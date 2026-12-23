@@ -1987,12 +1987,18 @@ final class StrongholdLeg {
                 return on;
             }
         }
-        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp && !waitsForDanger(portal)) {
+        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && (!descentGivenUp || lastPlace(portal, player, feet)) && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
             if (wood.isPresent()) return wood;
             // By water a dig of its own broke into, for this portal or another: not here again (F-25c6k24).
-            if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
+            if (lastPlace(portal, player, feet)) {
+                // But with no farther start left, from here after all, once a place (F-25c6k25).
+                lastTried.add(NativeNavigator.cell(feet));
+                KindredMod.LOGGER.info("{} dig down to the portal: no farther start left; tries it from where it stands, {}, {} from its nearest water mark, time {} (F-25c6k25)",
+                        player.getName().getString(), feet.toShortString(), campaign.waterMarks().nearest(world.getRegistryKey(), NativeNavigator.cell(feet))
+                                .map(at -> String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(at.squaredDistance(NativeNavigator.cell(feet))))).orElse("none"), lastTried.size());
+            } else if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
                 farStartsFor(portal);
                 if (farFailed < dev.kindred.core.route.WaterMarks.STARTS) {
                     farDue = true;
@@ -2666,6 +2672,7 @@ final class StrongholdLeg {
     /** The farther starts for {@code portal} begun afresh, if the last were for another (F-25c6k24). The marks stay: they are the ground's. */
     private void farStartsFor(BlockPos portal) {
         if (portal.equals(farPortal)) return;
+        lastTried.clear();
         farPortal = portal;
         farFailed = 0;
         farUnstood = 0;
@@ -2673,6 +2680,15 @@ final class StrongholdLeg {
         farDue = false;
         farTried.clear();
         awayWalks.reset();
+    }
+
+    /** Where a dig down to this portal was tried with no farther start left (F-25c6k25): once a place. */
+    private final List<dev.kindred.core.route.Cell> lastTried = new ArrayList<>();
+
+    /** No farther start left for {@code portal}, and {@code feet} a place to try the dig from all the same (F-25c6k25). */
+    private boolean lastPlace(BlockPos portal, ServerPlayerEntity player, BlockPos feet) {
+        return portal.equals(farPortal) && farFailed >= dev.kindred.core.route.WaterMarks.STARTS
+                && campaign.waterMarks().lastPlace(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet), lastTried);
     }
 
     /** A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24): marked, and the next start due, unless they are all spent. */
@@ -2934,6 +2950,14 @@ final class StrongholdLeg {
 
     /** How often this dig went aside from a danger (fixtures only). */
     int dangerAsidesForTest() { return dangerAsides; }
+
+    /** For the fixture: digs down to {@code portal} have met water at {@code marks}, and every farther start is used up (F-35c3). */
+    void farStartsSpentForTest(net.minecraft.registry.RegistryKey<World> dimension, BlockPos portal, List<BlockPos> marks) {
+        approachPortal = portal;
+        marks.forEach(mark -> campaign.waterMarks().note(dimension, NativeNavigator.cell(mark)));
+        farStartsFor(portal);
+        farFailed = dev.kindred.core.route.WaterMarks.STARTS;
+    }
 
     /** Whether its dig down to this portal is given up (fixtures only). */
     boolean descentGivenUpForTest() { return descentGivenUp; }
