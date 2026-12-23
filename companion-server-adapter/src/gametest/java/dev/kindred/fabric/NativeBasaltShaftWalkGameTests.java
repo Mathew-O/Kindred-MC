@@ -71,7 +71,7 @@ public final class NativeBasaltShaftWalkGameTests implements FabricGameTest {
                     var player = f.player();
                     if (!done[0]) {
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
-                        boolean ended = leg[0] < 0 || since[0] > 1 && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
+                        boolean ended = leg[0] < 0 || since[0] > 5 && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
                         var at = player.getPos().add(back.getX(), back.getY(), back.getZ());
                         if (trail.length() < 3000) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s%s ", at.x, at.y, at.z, player.isOnGround() ? "g" : "", player.isSprinting() ? "s" : ""));
                         boolean lava = player.isInLava() || !player.isAlive();
