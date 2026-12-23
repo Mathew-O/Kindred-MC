@@ -202,6 +202,10 @@ No block was refused in any of the six. Struck to 3.8 behind its cover, each bac
 
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
+## The neighbours
+
+**The blaze, cover and fight-for-a-drop classes, three times on 3ff0de7be:** 37 of 37, 37 of 37, 36 of 37. The red is `NativeBlazePointBlankGameTests.withdrawingBadlyHurtAZombieBesideItStillStopsTheWalk`: "protected steps stopped 0", the walk done and the player hidden and unhurt. None of this row's lines is in that player's log; it was not alight and had no food, and this row's changes to when such a walk is stopped or a meal held act only on one or the other. The class alone, ten a side: 10 of 10 on F-25c6i3f4's code without this row, 10 of 10 with it. So 1 of 13 with it, the cause not found; the walk was two blocks long, but walks of one block in the ten a side were stopped.
+
 ## Not in it
 
 **Three of the thirteen fell** after a fireball struck them on a climb or a perch with no fight on. That is another fault, and the same fire: a row of its own if the lead wants it.
