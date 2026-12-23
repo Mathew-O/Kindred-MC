@@ -288,10 +288,6 @@
   "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": [
    27,
    11
-  ],
-  "nativeturnstopgametests.asearchwalkchosenbeforeitturnsbackandbegunafterdoesnotrunonout": [
-   48,
-   48
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -2287,8 +2283,7 @@
   "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.onabottomslaboverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativeturnstopgametests.asearchwalkchosenbeforeitturnsbackandbegunafterdoesnotrunonout": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. HOME's open ground, 40 each way"
+  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI"
  },
  "runs": 12,
  "unanchored": [

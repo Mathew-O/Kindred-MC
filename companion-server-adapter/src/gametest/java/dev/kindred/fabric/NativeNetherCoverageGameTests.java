@@ -376,7 +376,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     }
 
     /** The cell round {@code feet}, five wide inside, its walls and floor bedrock; or opened, its walls air and its floor netherrack. */
-    static void cell(ServerWorld nether, BlockPos feet, boolean shut) {
+    private static void cell(ServerWorld nether, BlockPos feet, boolean shut) {
         for (BlockPos c : BlockPos.iterate(feet.add(-3, -1, -3), feet.add(3, OPEN_HIGH - 1, 3))) {
             boolean floor = c.getY() < feet.getY();
             boolean wall = Math.abs(c.getX() - feet.getX()) == 3 || Math.abs(c.getZ() - feet.getZ()) == 3;
@@ -387,7 +387,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     }
 
     /** Open netherrack round {@code stand}, {@code out} out each way, {@value #OPEN_HIGH} high inside, in a bedrock shell. */
-    static void openGround(TestContext context, ServerWorld nether, BlockPos stand, int out) {
+    private static void openGround(TestContext context, ServerWorld nether, BlockPos stand, int out) {
         int size = 2 * out + 1;
         BlockPos min = stand.add(-out, -2, -out), max = stand.add(out, OPEN_HIGH, out);
         forcedBox(context, nether, min, max);
@@ -561,7 +561,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
     }
 
-    static void discardMobs(ServerWorld nether, Box scene) {
+    private static void discardMobs(ServerWorld nether, Box scene) {
         for (var mob : nether.getEntitiesByClass(MobEntity.class, scene, m -> true)) mob.discard();
     }
 
@@ -625,7 +625,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         }
     }
 
-    abstract static class Lines {
+    private abstract static class Lines {
         final List<long[]> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
         /** What each line is stamped with; the test's tick when null. */
         java.util.function.IntSupplier stamp;
@@ -705,15 +705,6 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         /** The tick of the first, or null. */
         Integer first() {
             return seen.isEmpty() ? null : (int) seen.getFirst()[0];
-        }
-
-        int count() { return seen.size(); }
-
-        /** How many at or after {@code tick}. */
-        int since(long tick) {
-            int n = 0;
-            for (long[] s : seen) if (s[0] >= tick) n++;
-            return n;
         }
     }
 
