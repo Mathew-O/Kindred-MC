@@ -8,8 +8,8 @@
 
 | | |
 | --- | --- |
-| Worlds | **?** proposed: 848677377, 101, 1530142077, 31102026. **Picked from [the last batch](../s1-fortress-3/card.md) because a blaze was met there** in 3 of 4 runs each; in the other five worlds in 1 of 4 or none. So nothing here is a rate for whole crossings |
-| Runs | **?** proposed: nine a world a side, 36 a side; 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
+| Worlds | 848677377, 101, 1530142077, 31102026. **Picked from [the last batch](../s1-fortress-3/card.md) because a blaze was met there** in 3 of 4 runs each; in the other five worlds in 1 of 4 or none. So nothing here is a rate for whole crossings |
+| Runs | nine a world a side, 36 a side; 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
 | **Without (the base), played first** | **?** the commit F-25c4fh will stand on, by NETHER LAVA and MODES: a main after train 67, or MODES's F-25c6i3f4. **It must have** F-27a16's harness beside it (#941) and F-25c4fi's log fields (where the blaze is, and the player's fire) |
 | **With** | that same commit and F-25c4fh's own lines, nothing else. Main may move meanwhile |
 | Played on | GitHub's runners, both sides, after trains and gates; in halves if it would hold them up. Not compared with s1-fortress-3, which ran in a session's container |
@@ -18,25 +18,29 @@
 
 ## Judged
 
-1. **Runs of 36 in which the player who saw the fortress is killed by a blaze** (its fire and its lava "to escape Blaze" with it): fewer with the change, **one-sided Fisher p of 0.05 or less.** At the last batch's rate main
-   has about 25, and the change then needs about 17 or fewer.
-2. **The guard, so that running away cannot win it:** runs with at least one blaze killed by that player, **not worse than main at one-sided p < 0.10.** By the fight records: **?** how a record says it.
+**All three must hold.** The two tests compare within each world: the sides are shuffled inside a world, never across all 36 (`strat.py` here, exact, one-sided).
 
-Both must hold.
+1. **Runs in which the player who saw the fortress is killed by a blaze** (its fire, and lava "to escape Blaze", with it): fewer with the change, **p of 0.05 or less.** At the last batch's rate main has about 25, and
+   the change then needs about 17 or 18, by how they fall among the worlds.
+2. **Not from one world alone: no more blaze deaths than main in at least three of the four worlds.**
+3. **The guard, so that running away cannot win it:** runs with at least one blaze killed by that player, **not worse than main at p < 0.10.** **"Killed" means the record shows this player's blow took the blaze's last
+   health. ? The records cannot say that yet:** a fight that is won ends "The target was defeated or is gone", which holds as well for a blaze that despawned or burned out of sight, and its health there is the player's
+   belief. The console's "fight ends COMPLETED" is that same line. A `killed` event at the blow is asked for, with F-25c4fi's fields.
 
 **Told to the lead whatever these say:** no rod at all with the change, and three or more without.
 
-**A win from one world alone is not a win.** Nine runs of one world are not independent, and 1530142077 is one perch with no way off. So the counts are given by world, and the judged number once more with each world
-left out: if leaving one out turns its direction round, the page says "not shown".
+**Reported with them:** the counts by world, and the first test once more with each world left out. Nine runs of one world hang together, and 1530142077 is one perch with no way off.
 
 ## Beside it, deciding nothing
 
 - **Rods:** reported. Two or so are expected a side, and a killed blaze drops one only some of the time.
+- **"fight ends COMPLETED" beside "killed",** fight by fight, to learn how far the console can be trusted.
 - **Blazes killed,** in all and a fight. NETHER LAVA expects the change to cost a rod or two: one of the last four came from a fight begun at 6.2 health. More rods is not its claim.
 - **A fight, from its record:** health and fire in the first frame, and in the last before it broke off; each blow taken, with the health before and after; blows landed, and the tick of the first; how it ended.
 - **For F-25c4fi, over the frames in which the blaze is seen:** its height over the player and its distance across; the share of frames with it more than 4 up, and of the rest more than 3 across; which decision filled the
   time ("close in", "back from the edge", "close in out of sight").
 - Fights with no blow landed, counted apart. Ticks alive, by the death line's own tick. What killed the rest.
+- **A record holds a fight's last 1,200 ticks:** a longer one has lost its first frames (its header counts them), and its health at the start is then taken from the console.
 - **The records are the newest 50 fights a player,** which is all the game keeps; a run of 9,600 ticks should stay under it, and the page says if one did not.
 
 ## Its limits
