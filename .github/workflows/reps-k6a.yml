@@ -13,9 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: wood-base, ref: c3636928fd2194f53b934ee6e8730880f7d3ea43, runs: 2, kind: WT}
-          - {name: wood-new, ref: 6de59a3dd4dd0394ddee33a62cacc9ee5bf62ddb, runs: 2, kind: WT}
-          - {name: budget-new, ref: 6de59a3dd4dd0394ddee33a62cacc9ee5bf62ddb, runs: 1, kind: WB}
+          - {name: wood-base, ref: 307bfe46c97f3634b5d68a95c39d8750cc8b698d, runs: 2, kind: WT}
+          - {name: wood-new, ref: f645e8a5e1ef83373321cdcd7021b47930339339, runs: 3, kind: WT}
     steps:
       - uses: actions/checkout@v4
         with:
