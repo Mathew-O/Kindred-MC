@@ -11,10 +11,11 @@ import java.util.List;
  * calls them off: the caller asks for that, and for fire or lava on the way of a walk.
  */
 final class AlightStep {
-    /** Cover going down and the holds behind it, by how their labels begin; never cover from a creeper, whose blast is not waited out alight. */
-    static final List<String> COVER_OR_HOLD = List.of("Take cover from", "Keep behind cover from", "Rest behind cover from", "Out of the blaze's sight");
-    /** The walk out of a blaze's sight. */
-    static final List<String> WALK_OUT = List.of("Withdraw out of the blaze's sight");
+    /**
+     * Cover going down, the holds behind it, and the walk out of a blaze's sight, by how their labels begin (more than one begins with
+     * "Out of the blaze's sight"); never cover from a creeper, whose blast is not waited out alight.
+     */
+    static final List<String> STEPS = List.of("Take cover from", "Keep behind cover from", "Rest behind cover from", "Out of the blaze's sight", "Withdraw out of the blaze's sight");
     /** How long a shooter counts as seen, in ticks: behind its own block it no longer sees the blaze, just as the block works. */
     static final int SEEN_WITHIN = 40;
     /** How often it looks for a shooter during such a step when it does not burn. */
@@ -26,13 +27,9 @@ final class AlightStep {
     private boolean keptThisFire;
     private String told = "";
 
-    static boolean coverOrHold(String label) {
-        return label != null && !label.startsWith("Take cover from creeper") && COVER_OR_HOLD.stream().anyMatch(label::startsWith);
+    static boolean concerns(String label) {
+        return label != null && !label.startsWith("Take cover from creeper") && STEPS.stream().anyMatch(label::startsWith);
     }
-
-    static boolean walkOut(String label) { return label != null && WALK_OUT.stream().anyMatch(label::startsWith); }
-
-    static boolean concerns(String label) { return coverOrHold(label) || walkOut(label); }
 
     void saw(long now) { seenAt = now; }
 
@@ -44,10 +41,10 @@ final class AlightStep {
 
     /**
      * Whether that step goes on through its burning: alight and nothing worse, a ranged shooter seen lately (or a step kept already in
-     * this fire), and for a walk, no fire or lava where it steps next.
+     * this fire), and no fire or lava where it steps next, asked of a step that walks whatever its label says.
      */
     boolean keeps(String label, boolean alightOnly, boolean wayClear, long now) {
-        if (!alightOnly || !concerns(label) || walkOut(label) && !wayClear) return false;
+        if (!alightOnly || !wayClear || !concerns(label)) return false;
         if (!keptThisFire && now - seenAt > SEEN_WITHIN) return false;
         keptThisFire = true;
         return true;

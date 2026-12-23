@@ -3059,7 +3059,7 @@ final class PlayerRuntime {
         if (!burns || !AlightStep.concerns(label)) return false;
         var world = player.getServerWorld();
         var going = player.getVelocity();
-        boolean wayClear = !AlightStep.walkOut(label) || AlightStep.wayClear(player.getX(), player.getY(), player.getZ(), going.x, going.z, (x, y, z) -> {
+        boolean wayClear = !"native_goto".equals(entry.activeCampaignTask.skill()) || AlightStep.wayClear(player.getX(), player.getY(), player.getZ(), going.x, going.z, (x, y, z) -> {
             BlockPos cell = new BlockPos(x, y, z);
             return world.getBlockState(cell).isIn(BlockTags.FIRE) || world.getFluidState(cell).isIn(FluidTags.LAVA);
         });

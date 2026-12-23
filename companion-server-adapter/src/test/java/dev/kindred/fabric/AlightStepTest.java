@@ -11,7 +11,7 @@ class AlightStepTest {
     @Test
     void theStepsItKeepsAreCoverTheHoldsAndTheWalkOutOfSight() {
         for (String label : new String[]{"Take cover from blaze", "Take cover from skeleton", "Keep behind cover from blaze", "Rest behind cover from blaze",
-                "Out of the blaze's sight: a moment", WALK}) assertTrue(kept(label), label);
+                "Out of the blaze's sight: a moment", "Out of the blaze's sight: further round from it", WALK}) assertTrue(kept(label), label);
         for (String label : new String[]{"Take cover from creeper", "Fight blaze", "Rest to heal", "Explore east for blazes", "Back off from blaze", ""}) assertFalse(kept(label), label);
         assertFalse(kept(null));
     }
@@ -33,12 +33,13 @@ class AlightStepTest {
     }
 
     @Test
-    void fireOrLavaAheadStopsTheWalkAndNotAHold() {
+    void fireOrLavaAheadStopsAStepThatWalks() {
         var step = new AlightStep();
         step.saw(100);
         assertTrue(step.keeps(WALK, true, true, 100));
         assertFalse(step.keeps(WALK, true, false, 101));
-        assertTrue(step.keeps("Keep behind cover from blaze", true, false, 101), "it steps nowhere");
+        assertFalse(step.keeps("Out of the blaze's sight: further round from it", true, false, 102), "a walk by its skill, whatever its label");
+        assertTrue(step.keeps(WALK, true, true, 103), "the fire passed, it goes on");
     }
 
     @Test
