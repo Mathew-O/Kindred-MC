@@ -145,6 +145,35 @@ Actions 51212505042, 2026-12-23, branch `6f0afbc6`, main `39346b3b`: branch 100 
 Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
 292 tests, three times each, 876 of 876.
 
+## The foot of the fall: found by CI SPEED's replay, and mended (2026-12-23)
+
+CI SPEED staged Sol on world 707 at `57fdfc22`, twice, uncounted. It went down the shaft within about a second, and at the foot, -14, 62,
+62, two steps undid each other for about 700 ticks, one block from dry floor: "to dry ground", refused, and "up for air". It got
+out in the end. No case here had such a foot.
+
+**The cause:** the way out there is two high, its lintel level with the water over the player's head. The walk swam up whenever its
+waypoint was level with it or its head was under, so it floated against the lintel and could not go in. Staged by CI SPEED's
+table (Foot), the player **drowned** there on `57fdfc22`, in the one local run, a block from dry ground. Main fails the same scene;
+it seldom comes to such a place, as it cannot swim down to one.
+
+**The change:** out of the water by a dry way two high, at its own level or lower and a step off, the walk keeps to that level: it
+does not swim up, and swims down to it if it is over it. Its breath is not asked: the air is in that cell.
+
+**Criteria, set down before any counted run.** The Java has changed, so nothing counted above for the four carries over: all
+sixteen water cases are counted again x20, each at least 19, and the 70 classes three times, all passing. Main x10 for the two new
+cases, STAGED:
+
+| Case | Passes when | Main x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Foot: at the foot of a fall eight high, a dry way two high beside it | on dry ground, unhurt, in 120 ticks | fails at least 7 | at least 19 |
+| FootShort: the same with 60 ticks of breath | the same | a guard: passes at least 9 | at least 19 |
+
+Local runs, not counted: branch 2 of 2 on both (Foot 19 and 20 ticks, FootShort 15 and 16); main 0 of 1 and 1 of 1. Then CI SPEED's
+stage again on the new head, before the gate.
+
+Not explained yet: in a plain run of the same world, Sol was about a pool at 24, 62, 72 for 2,900 ticks, the way out let go four
+times (F-25c4ep's line), before it got out.
+
 ## Remaining
 
 The counts, the classes and the gate above.

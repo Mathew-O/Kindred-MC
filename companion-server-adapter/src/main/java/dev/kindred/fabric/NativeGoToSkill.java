@@ -641,6 +641,13 @@ final class NativeGoToSkill implements SkillBody {
                 && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
     }
 
+    /** A dry cell two high and no more, a solid block over it: only a body at its own level goes in. */
+    private static boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
+        var world = player.getServerWorld();
+        BlockPos lintel = next.up(2);
+        return world.getFluidState(next.up()).isEmpty() && !world.getBlockState(lintel).getCollisionShape(world, lintel).isEmpty();
+    }
+
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
     private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
         var world = player.getServerWorld();
@@ -735,8 +742,12 @@ final class NativeGoToSkill implements SkillBody {
         if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
             return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
         }
-        boolean jump = (grounded && (stepUp || player.horizontalCollision || sprintJump))
-                || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
+        // Out of the water by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for
+        // any other, it floated against the block over the way and drowned a block from dry ground, at the foot of a fall (F-25c4eo). Whatever its breath: the air is in that cell.
+        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
+        if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
+        boolean jump = !low && (grounded && (stepUp || player.horizontalCollision || sprintJump))
+                || !low && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
