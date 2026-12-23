@@ -505,9 +505,11 @@ final class NativeGoToSkill implements SkillBody {
         // want of breath, however short, and drowned where it was.
         if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !breathFor(player)) {
             if (!body.asksForAir()) {
-                body.askForAir();
-                KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under, its breath too short for its way to {}: asks for the air it knows (next air on its way {}, breath {}, tick {})",
-                        player.getName().getString(), player.getBlockPos().toShortString(), target.toShortString(), nextAir().toShortString(), player.getAir(), player.getServer().getTicks());
+                BlockPos ahead = nextAir();
+                boolean again = body.askForAir(ahead);
+                KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under, its breath too short for its way to {}: asks for the air it knows (next air on its way {}, breath {}, tick {}, set out with {}){}",
+                        player.getName().getString(), player.getBlockPos().toShortString(), target.toShortString(), ahead.toShortString(), player.getAir(), player.getServer().getTicks(),
+                        body.setOutWith(), again ? "; asked before: that way is too long for it" : "");
                 body.stopInputs();
                 return Step.blocked(ASKS_FOR_AIR, true);
             }
@@ -758,6 +760,12 @@ final class NativeGoToSkill implements SkillBody {
         if (forAir || !player.isSubmergedInWater() || body.swumUnder() == 0) return false;
         BlockPos air = nextAir();
         if (seenAir.contains(air)) return false;
+        if (!headUnder(air) && body.sawItsEnd(air)) {
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} goes on under water to {}, its air there seen as it turned back before", player.getName().getString(),
+                    player.getBlockPos().toShortString(), air.toShortString());
+            seenAir.add(air);
+            return false;
+        }
         if (!headUnder(air) && PortalRunCampaign.seenOpenFrom(player, air.up())) {
             seenAir.add(air);
             return false;
@@ -781,9 +789,9 @@ final class NativeGoToSkill implements SkillBody {
         body.sayGoesOn();
         BlockPos air = nextAir();
         boolean seen = !headUnder(air) && (seenAir.contains(air) || PortalRunCampaign.seenOpenFrom(player, air.up()));
-        KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under and no air it knows: on by its way to {}, its next air {}, breath {}, health {}", player.getName().getString(),
+        KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under and no air it knows: on by its way to {}, its next air {}, breath {}, health {}{}", player.getName().getString(),
                 player.getBlockPos().toShortString(), target.toShortString(), seen ? (path.indexOf(air) - index + 1) + " blocks on" : "not known", player.getAir(),
-                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), body.tooLongUnder(air) ? "; a way too long for it" : "");
     }
 
     /** Whether it has said that it dives; once a walk. */
