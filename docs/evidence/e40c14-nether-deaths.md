@@ -52,6 +52,8 @@ None of F-25c6n5d, n9, n11, n12, w1, i12 or E-07e4 was in this build. "Would hav
 **A cause with no sure row: a shaft one block wide between basalt columns, onto lava or magma. Four of 33 (3, 4, 24, 33).** The line is the same in all: "retreat cells: north no room (basalt, basalt above), south no room ...". Each came on the search for a fortress. The log
 does not say whether it jumped, stepped or was carried in, which decides whether F-25c6n12 has it. At 606 its digging had said "drop refused" of that cell twice in the 15 ticks before its walk took it over. e40c13's 303 Kindred (102187) died in one too.
 
+**Since this read:** staged from e40c14's own worlds, 101 Kindred's second shaft (4) fell 10 of 10 on main and 0 of 10 with F-25c6n12; the other three were not made to fall again. What kills on magma is F-25c6n15's.
+
 **Under many of the "none": hurt, and unable to heal.** 1, 5, 6, 15, 18 and 22 went on for thousands of ticks under 12 health or with nothing to eat, or both, until something came by.
 
 ## 2. The 16 first visits
