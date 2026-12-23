@@ -35,6 +35,8 @@ final class NativeFightAction extends NativeRecordedAction {
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
     private static final double STRIKE_RANGE = 2.8;
+    /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
+    private static final double LOOK_DOWN_WITHIN = 8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
     private static final int UNSAFE_TICKS = 40;
@@ -223,6 +225,11 @@ final class NativeFightAction extends NativeRecordedAction {
             if (decision.equals("unsafe")) { settle("The way to the target is unsafe", false); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
+        }
+        // Its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look is left where the
+        // last thing put it, and level with an enderman a block lower is in its eyes.
+        if (moved && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+            body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
         }
         record(player, target, visible, distance);
         if (!moved) settle("Movement authority denied", false);
