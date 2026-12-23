@@ -1358,10 +1358,7 @@ final class PortalRunCampaign {
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
-            if ("native_goto".equals(task.skill())) {
-                if (refusedFrom.size() >= 64) refusedFrom.clear();
-                refusedFrom.put(task, lastFeet.toImmutable());
-            }
+            if ("native_goto".equals(task.skill())) refusedFrom.refused(task, lastFeet.toImmutable(), tick);
         }
         BlockPos pos = position(task.args());
         // A lava fill refused from where the player stood is first tried again from closer up; the source is set
@@ -2370,7 +2367,7 @@ final class PortalRunCampaign {
     private String noStepKey, legKey;
     private BlockPos noStepFrom;
     /** Walks set aside after three refusals, and the cell each was refused in. */
-    private final Map<Task, BlockPos> refusedFrom = new HashMap<>();
+    private final dev.kindred.core.survival.RefusedHere<Task, BlockPos> refusedFrom = new dev.kindred.core.survival.RefusedHere<>();
     /** Whether the runtime has it handing something over (told each pass). */
     private boolean handingOver;
 
@@ -2461,11 +2458,7 @@ final class PortalRunCampaign {
         BlockPos from = noStepFrom;
         noStepFrom = null;
         if (lastFeet.equals(from)) return;
-        refusedFrom.entrySet().removeIf(refused -> {
-            if (!refused.getValue().equals(from)) return false;
-            setAside.remove(refused.getKey());
-            return true;
-        });
+        for (Task refused : refusedFrom.letGo(from)) setAside.remove(refused);
     }
 
     /** Progress on its goal (F-29b): the rescue's clock starts again and the spell it was wanted for is over. */
@@ -4073,8 +4066,8 @@ final class PortalRunCampaign {
                 refused(refusedSteps, step, "set aside until " + setAside.get(task.get()) + " [" + task.get().label() + "]");
                 continue;
             }
-            // A walk refused three times from this very cell is not asked for again from it (F-25c4fp).
-            if (task.isPresent() && lastFeet.equals(refusedFrom.get(task.get()))) {
+            // A walk refused three times from this very cell is not asked for again from it for five minutes (F-25c4fp).
+            if (task.isPresent() && refusedFrom.holds(task.get(), lastFeet, tick)) {
                 refused(refusedSteps, step, "refused from here [" + task.get().label() + "]");
                 continue;
             }

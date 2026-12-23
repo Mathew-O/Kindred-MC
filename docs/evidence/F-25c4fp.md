@@ -20,7 +20,8 @@ official stuck spells were at least half such standing, 162 of their 471 minutes
 - **The measuring stays honest.** An early move is no spell and does not reset the stuck clock, nor does ground stood on in it. Only a gain, or new ground on a step of the plan, resets it, as before.
 - **No model call and no rescue from it.**
 - **At most three on end** without progress; then the watchdog's own time.
-- **An errand refused** three times is set aside for a minute, as before, and is not asked again from the cell it was refused in. As an early move ends, the walks refused where it began are let go.
+- **An errand refused** three times is set aside for a minute, as before, and is not asked again from the cell it was refused in for 6,000 ticks (the lapse added at the lead's
+  word while the count ran: no case lasts that long; by unit test, `RefusedHereTest`). As an early move ends, the walks refused where it began are let go.
 - A line each time, and one when a purpose holds it, once each.
 
 ## Cases
