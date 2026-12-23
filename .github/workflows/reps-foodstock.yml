@@ -2,7 +2,7 @@
 name: MODES walk home in legs
 on:
   push:
-    branches: [claude/movement-1222-food-reps-o]
+    branches: [claude/movement-1222-food-reps-p]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativeHomeFarGameTests", sha: 5ad8fbedf1c79f370dfcb4b36fe0994e7106532e}
-          - {side: main, part: 2, n: 5, classes: "NativeHomeFarGameTests", sha: 5ad8fbedf1c79f370dfcb4b36fe0994e7106532e}
-          - {side: branch, part: 1, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
-          - {side: branch, part: 2, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
-          - {side: branch, part: 3, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
-          - {side: branch, part: 4, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: base, part: 1, n: 5, classes: "NativeHomeFarGameTests", sha: e7dca58d1ea9ac10e43045cfee0770b23855dbe6}
+          - {side: base, part: 2, n: 5, classes: "NativeHomeFarGameTests", sha: e7dca58d1ea9ac10e43045cfee0770b23855dbe6}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeStrongholdGameTests NativeHurtPearlGameTests NativeTreedSpellLogGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: related, part: 3, n: 3, classes: "NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
     steps:
       - uses: actions/checkout@v4
         with:
