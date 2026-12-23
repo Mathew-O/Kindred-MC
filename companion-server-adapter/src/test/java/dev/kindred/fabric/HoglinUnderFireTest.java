@@ -29,8 +29,11 @@ class HoglinUnderFireTest {
     }
 
     @Test
-    void upOnlyOutOfTheBlazesSightWithHeadRoomAndTime() {
-        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, true, false, true).way());
+    void upWithFootingAndTimeSeenOrNot() {
+        // Seen by the blaze two up is a reason in the line, not a bar (count 1's run 35).
+        var seen = HoglinUnderFire.choose(6, 64, 8, true, false, true);
+        assertEquals(HoglinUnderFire.Way.UP, seen.way());
+        assertTrue(seen.why().contains("though the blaze where it last saw it would see it"));
         assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, false, true, true).way());
         assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, true, true, false).way());
         // 4.8 off (SEAL run 1's second choice): on it in 14 ticks, too soon for a climb of 23.
@@ -58,6 +61,19 @@ class HoglinUnderFireTest {
         assertFalse(HoglinUnderFire.climbHeld(false, true, false, 0, false));
         // Only the hoglin it was chosen for.
         assertFalse(HoglinUnderFire.climbHeld(true, false, false, 0, false));
+    }
+
+    @Test
+    void theBlazeSeenDuringTheLookOutOpensTheFootOrPutsTheHeadBack() {
+        // Cobblestone with a stone pickaxe (hardness 2, speed 4): 15 ticks, opened at once.
+        assertEquals(15, HoglinUnderFire.breakTicks(2, 4, true));
+        assertEquals(HoglinUnderFire.Seen.OPEN_FOOT, HoglinUnderFire.onBlazeSeen(15, false));
+        // Cobblestone by hand (speed 1, no harvest): 200 ticks, put back.
+        assertEquals(200, HoglinUnderFire.breakTicks(2, 1, false));
+        assertEquals(HoglinUnderFire.Seen.RECLOSE, HoglinUnderFire.onBlazeSeen(200, false));
+        // Put back once already: out whatever it sees.
+        assertEquals(HoglinUnderFire.Seen.OPEN_FOOT, HoglinUnderFire.onBlazeSeen(200, true));
+        assertEquals(HoglinUnderFire.Seen.OPEN_FOOT, HoglinUnderFire.onBlazeSeen(40, false));
     }
 
     @Test

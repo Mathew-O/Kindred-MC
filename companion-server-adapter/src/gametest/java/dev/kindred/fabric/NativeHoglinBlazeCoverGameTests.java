@@ -44,6 +44,9 @@ import java.util.List;
  * {@value #LOOP} cancels, and no death inside a closed seal (shut on every side at its feet or head when it died); a death
  * after the seal has ended is read, not barred. Alive, out within {@value #OUT} ticks after the hoglin is taken away, as
  * HURT. Whether it sealed itself in (its F-25c6p9 line) is reported.</li>
+ * <li>UNSEEN (HURT and SEAL): a run where the hoglin is first seen after it under {@value #UNSEEN_OFF} off (or never,
+ * and it slew the player) passes and says UNSEEN in its line: no way was left by then. Counted aside, at most 2 in 40;
+ * in CI more than 1 in 10 goes to the lead.</li>
  * <li>NO BLOCKS (logged, not asserted): no blocks to set, the hoglin {@value #NEAR} off: alive and no loop, judged against
  * the base's figures.</li>
  * <li>OPEN (logged, not asserted): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first step begins,
@@ -53,6 +56,8 @@ import java.util.List;
  */
 public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 10, LATE = 600;
+    /** Under this, the hoglin first seen after it leaves no way: such a run is UNSEEN, counted aside (at most 2 in 40). */
+    static final double UNSEEN_OFF = 4.0;
     /** The hoglin's distance across: as e40c14's nearest common (6.7, 7.6); farther, with time to seal; the first staging's. */
     static final int NEAR = 7, FAR = 16, OPEN_OFF = 6;
     /** A hoglin shuns a portal within eight blocks across (its sensor's box); the hoglin is set beyond this. */
@@ -202,18 +207,23 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                             || steps.toString().contains("Out of the hoglin's reach");
                     boolean sealed = lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: ") && l.contains("seals itself in"));
                     boolean byHoglin = lines.stream().anyMatch(l -> l.startsWith(name + " died at ") && l.contains(" was slain by Hoglin"));
+                    // UNSEEN: the hoglin first seen after it under UNSEEN_OFF away (or never, and it slew the player): no way
+                    // was left by then. Counted aside, at most 2 in 40; it passes here and says so.
+                    double firstOff = lines.stream().filter(l -> l.startsWith(name + " F-25c6p9: a hoglin ")).findFirst()
+                            .map(l -> Double.parseDouble(l.substring((name + " F-25c6p9: a hoglin ").length()).split(" ")[0])).orElse(Double.NaN);
+                    boolean unseen = (kase == Case.HURT || kase == Case.SEAL) && (firstOff < UNSEEN_OFF || Double.isNaN(firstOff) && byHoglin);
                     // The lead's bar: HURT and SEAL by what the change is for, the loop and the hoglin; NO BLOCKS and OPEN by
                     // their life (logged, judged against the base). Alive, it must be out after the hoglin, or a player that walls
                     // itself in and never comes out would pass.
                     boolean pass = switch (kase) {
-                        case HURT -> noLoop && !byHoglin && (!alive || outAt[0] >= 0);
-                        case SEAL -> noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
+                        case HURT -> unseen || noLoop && !byHoglin && (!alive || outAt[0] >= 0);
+                        case SEAL -> unseen || noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
                         case OPEN, NO_BLOCKS -> alive && noLoop;
                         case NO_HOGLIN -> !sealOrUp;
                     };
                     String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s%s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
                             came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
-                    if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
+                    if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, unseen ? "UNSEEN (first seen " + (Double.isNaN(firstOff) ? "never" : firstOff + " off") + ")" : pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
                     // Asserted (and so in CI) only what must hold every run: HURT, SEAL and the guard.

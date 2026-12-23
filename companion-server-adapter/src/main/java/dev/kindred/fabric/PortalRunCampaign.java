@@ -12130,6 +12130,35 @@ final class PortalRunCampaign {
     /** F-25c6p9: the world its state from a hoglin was kept in. */
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hogWorld;
 
+    /** F-25c6p9: its last seal's cells, the side it put back (not opened again), and whether it put one back. */
+    private BlockPos hogSideTaken;
+    private final List<BlockPos> hogLastSealCells = new java.util.ArrayList<>();
+    private boolean hogReclosed;
+
+    /** The same column as {@code at}, a step up or down allowed. */
+    private static boolean sameColumn(BlockPos feet, BlockPos at) {
+        return feet.getX() == at.getX() && feet.getZ() == at.getZ() && Math.abs(feet.getY() - at.getY()) <= 1;
+    }
+
+    /** The ticks the block at {@code pos} takes to break with the fastest tool it owns, as the break itself takes it ({@link HoglinUnderFire#breakTicks}). */
+    private static long breakTicks(ServerPlayerEntity player, BlockPos pos) {
+        var world = player.getServerWorld();
+        var state = world.getBlockState(pos);
+        float hardness = state.getHardness(world, pos);
+        // The bare hand, then any owned stack that harvests it, the fastest.
+        float best = 1;
+        boolean harvest = !state.isToolRequired();
+        var inventory = player.getInventory();
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty() || state.isToolRequired() && !stack.isSuitableFor(state)) continue;
+            float speed = stack.getMiningSpeedMultiplier(state);
+            if (!harvest || speed > best) best = speed;
+            harvest = true;
+        }
+        return HoglinUnderFire.breakTicks(hardness, best, harvest);
+    }
+
     private void clearOpening() {
         hogOpenFrom = hogOpenHead = hogOpenFoot = null;
         hogLookUntil = Long.MIN_VALUE;
@@ -12140,6 +12169,9 @@ final class PortalRunCampaign {
         hogSealFeet = null;
         hogSealCells.clear();
         hogSealSeen = Long.MIN_VALUE;
+        hogLastSealCells.clear();
+        hogReclosed = false;
+        hogSideTaken = null;
         clearOpening();
         hogChoiceFor = null;
         hogChoice = null;
@@ -12196,33 +12228,59 @@ final class PortalRunCampaign {
         // Its way out of a seal that has ended, on the side away from where it last saw the blaze: its head's block first,
         // a look out through it, then its foot's. A hoglin cannot come in by the head's cell alone, and seen then, that one
         // cell closes again from three and a half off.
-        if (hogOpenFrom != null && !feet.equals(hogOpenFrom)) clearOpening();
+        // In its column, a step up or down allowed: breaking its head's block, its own drop falls at its head and its
+        // collection jumps for it (count 1's run 31, the drop at y 85.6), and that is no leaving its cell.
+        if (hogOpenFrom != null && !sameColumn(feet, hogOpenFrom)) clearOpening();
         if (hogOpenFrom != null && hogOpenHead != null) {
-            if (!passable(world, hogOpenHead)) return Optional.of(breakAt(hogOpenHead, "Out of its seal from the hoglin: open " + hogOpenHead.toShortString()));
+            if (!passable(world, hogOpenHead)) return Optional.of(breakAt(hogOpenHead, HOGLIN_SEAL + ": open " + hogOpenHead.toShortString()));
             hogOpenHead = null;
             hogLookUntil = lastTick + SEAL_LOOK;
         }
         if (hogOpenFrom != null) {
             if (hoglin != null) {
                 clearOpening(); // Chosen for again below, from inside its blocks.
-            } else if (lastTick < hogLookUntil) {
-                return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of its seal from the hoglin: a look out"));
-            } else if (hogOpenFoot != null && !passable(world, hogOpenFoot)) {
-                return Optional.of(breakAt(hogOpenFoot, "Out of its seal from the hoglin: open " + hogOpenFoot.toShortString()));
-            } else {
-                clearOpening();
+            } else if (lastTick < hogLookUntil && blazeInSight(player)) {
+                // The blaze sees in through its opened head's cell: the look ends, not the opening. Its foot's block at once
+                // if it breaks quickly (a blaze's first shot comes some 60 ticks after it sees a player); else its head's
+                // block back, and the other side after the next quiet spell; put back once before, out whatever it sees.
+                long footTicks = hogOpenFoot == null ? 0 : breakTicks(player, hogOpenFoot);
+                var seen = HoglinUnderFire.onBlazeSeen(footTicks, hogReclosed);
+                KindredMod.LOGGER.info("{} F-25c6p9: the blaze sees in through its opened head's cell; its foot's block breaks in about {} ticks: {}", name,
+                        footTicks == Long.MAX_VALUE ? "never" : footTicks, seen == HoglinUnderFire.Seen.OPEN_FOOT ? "opens it now" : "puts its head's block back");
+                if (seen == HoglinUnderFire.Seen.OPEN_FOOT) {
+                    hogLookUntil = Long.MIN_VALUE;
+                } else {
+                    hogReclosed = true;
+                    hogSealFeet = hogOpenFrom;
+                    hogSealCells.clear();
+                    hogSealCells.addAll(hogLastSealCells);
+                    hogSealSeen = lastTick;
+                    hogSideTaken = hogOpenFoot;
+                    clearOpening();
+                    return hoglinUnderFire(body);
+                }
+            }
+            if (hogOpenFrom != null && hoglin == null) {
+                if (lastTick < hogLookUntil) {
+                    return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": a look out"));
+                } else if (hogOpenFoot != null && !passable(world, hogOpenFoot)) {
+                    return Optional.of(breakAt(hogOpenFoot, HOGLIN_SEAL + ": open " + hogOpenFoot.toShortString()));
+                } else {
+                    clearOpening();
+                }
             }
         }
         if (hogSealFeet != null) {
             if (hoglin != null) hogSealSeen = lastTick;
             boolean done = sealCells(world, hogSealFeet).isEmpty();
-            String end = !feet.equals(hogSealFeet) ? "it is no longer where it sealed itself in"
+            String end = !sameColumn(feet, hogSealFeet) ? "it is no longer where it sealed itself in"
                     : !done && hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE ? "the hoglin on it before the seal was done"
                     : lastTick - hogSealSeen >= SEAL_QUIET ? "no hoglin seen after it for " + SEAL_QUIET + " ticks" : null;
             if (end != null) {
                 boolean out = end.startsWith("no hoglin");
                 Vec3d eye = hurtBlazeEye;
-                BlockPos side = !out ? null : hogSealCells.stream().filter(cell -> cell.getY() == hogSealFeet.getY()
+                BlockPos taken = hogSideTaken;
+                BlockPos side = !out ? null : hogSealCells.stream().filter(cell -> cell.getY() == hogSealFeet.getY() && !cell.equals(taken)
                                 && (hogSealCells.contains(cell.up()) || passable(world, cell.up())))
                         .max(java.util.Comparator.comparingDouble(cell -> eye == null ? 0 : eye.squaredDistanceTo(Vec3d.ofCenter(cell)))).orElse(null);
                 KindredMod.LOGGER.info("{} F-25c6p9: seal from the hoglin ends at {}: {}; {}", name, hogSealFeet.toShortString(), end,
@@ -12232,6 +12290,8 @@ final class PortalRunCampaign {
                     hogOpenHead = side.up();
                     hogOpenFoot = side;
                 }
+                hogLastSealCells.clear();
+                hogLastSealCells.addAll(hogSealCells);
                 hogSealFeet = null;
                 hogSealCells.clear();
                 hogChoiceFor = null;
@@ -12282,6 +12342,8 @@ final class PortalRunCampaign {
                     switch (choice.way()) { case SEAL -> "seals itself in"; case UP -> "up out of its reach"; case DEFEND -> "what it does for a hoglin"; },
                     choice.why());
             if ("seal".equals(hogChoice)) {
+                hogReclosed = false;
+                hogSideTaken = null;
                 hogSealFeet = feet.toImmutable();
                 hogSealCells.clear();
                 hogSealSeen = lastTick;

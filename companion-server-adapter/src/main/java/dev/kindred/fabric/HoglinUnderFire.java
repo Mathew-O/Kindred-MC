@@ -36,6 +36,28 @@ final class HoglinUnderFire {
         return chosenUp && sameHoglin && !reachedHeight && sinceHigher < CLIMB_STALL && !hitOnTheWay;
     }
 
+    /** A foot's block that takes longer than this to break is put back, its head's with it, rather than broken in the blaze's sight. */
+    static final long OPEN_UNDER_FIRE = 40;
+
+    enum Seen { OPEN_FOOT, RECLOSE }
+
+    /**
+     * The blaze seen during the look out through its opened head's cell: the foot's block is opened at once if it breaks
+     * within {@link #OPEN_UNDER_FIRE} ticks; else the head's block goes back and the other side is opened after the next
+     * quiet spell. Once only: put back before, it goes out whatever it sees.
+     */
+    static Seen onBlazeSeen(long footTicks, boolean reclosedBefore) {
+        return reclosedBefore || footTicks <= OPEN_UNDER_FIRE ? Seen.OPEN_FOOT : Seen.RECLOSE;
+    }
+
+    /** The ticks a block of {@code hardness} takes to break at {@code speed}, as vanilla counts them: a third of the pace without the right tool. */
+    static long breakTicks(float hardness, float speed, boolean harvestable) {
+        if (hardness < 0) return Long.MAX_VALUE;
+        if (hardness == 0) return 0;
+        double perTick = speed / hardness / (harvestable ? 30.0 : 100.0);
+        return perTick >= 1 ? 0 : (long) Math.ceil(1 / perTick);
+    }
+
     /** The ticks until a hoglin {@code off} blocks across is on it. */
     static long arrives(double off) {
         return Math.round(Math.max(0, off - HOGLIN_STRIKE_OFF) / HOGLIN_PACE);
@@ -53,12 +75,15 @@ final class HoglinUnderFire {
             return new Choice(Way.SEAL, String.format(java.util.Locale.ROOT, "%d cells, %d blocks, about %d ticks to set, the hoglin on it in about %d",
                     cells, blocks, needs, arrives));
         }
-        if (blocks > 0 && headRoom && hidden && timeToGetUp) {
+        // Seen by the blaze two up is the smaller danger: it needs some 60 ticks from seeing a player to its first shot, and
+        // the hoglin kills in one or two blows; defend climbed there anyway, only to be broken off halfway (count 1's run 35).
+        if (blocks > 0 && headRoom && timeToGetUp) {
             String seal = cells == 0 ? "nothing open to seal" : blocks < cells ? blocks + " blocks for " + cells + " cells"
                     : "about " + needs + " ticks to seal, the hoglin on it in about " + arrives + ", too little room";
-            return new Choice(Way.UP, seal + "; two up, the blaze where it last saw it cannot see it");
+            return new Choice(Way.UP, seal + (hidden ? "; two up, the blaze where it last saw it cannot see it"
+                    : "; two up, though the blaze where it last saw it would see it"));
         }
-        String why = blocks == 0 ? "no blocks" : !headRoom ? "no footing or head room for a climb" : !hidden ? "two up, the blaze where it last saw it would see it"
+        String why = blocks == 0 ? "no blocks" : !headRoom ? "no footing or head room for a climb"
                 : "the hoglin too near to get up in time (on it in about " + arrives + " ticks, a climb takes " + CLIMB_TICKS + " at the least)";
         return new Choice(Way.DEFEND, why);
     }
