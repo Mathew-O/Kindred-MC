@@ -1,6 +1,7 @@
 package dev.kindred.core.survival;
 
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * The hotbar slot a thing made ready goes into (F-25c4fr): never one that holds what was itself made ready a moment ago,
@@ -91,6 +92,18 @@ public final class ReadySlot {
             if (best < 0 || before(slot, hotbar.get(best))) best = s;
         }
         return best;
+    }
+
+    /**
+     * The hotbar slot a tool fetched from the bag takes with none empty (F-25c4fs): the last, as ever, unless the only water bucket
+     * is in it. Then the next one down that holds neither a sword nor the only food; else one that holds no sword; else the last.
+     */
+    public static int forTool(int slots, IntPredicate onlyWater, IntPredicate sword, IntPredicate onlyFood) {
+        int last = slots - 1;
+        if (!onlyWater.test(last)) return last;
+        for (int s = last - 1; s >= 0; s--) if (!sword.test(s) && !onlyFood.test(s)) return s;
+        for (int s = last - 1; s >= 0; s--) if (!sword.test(s)) return s;
+        return last;
     }
 
     private static boolean before(Slot a, Slot b) {

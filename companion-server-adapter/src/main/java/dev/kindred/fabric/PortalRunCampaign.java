@@ -3742,13 +3742,17 @@ final class PortalRunCampaign {
             int bucket = slotOf(body, Items.WATER_BUCKET);
             long now = player.getServerWorld().getServer().getTicks();
             int target = bucket >= 9 && bucket < 36 ? ReadySlot.forWater(hotbar(player, now), now) : -1;
-            if (target >= 0) {
+            var bring = target < 0 ? null : new Task("native_swap", Map.of("source", String.valueOf(bucket), "target", String.valueOf(target)),
+                    "Keep the water bucket to hand");
+            // Not one that has failed again and again: the plan goes on without it.
+            if (bring != null && setAside.getOrDefault(bring, Long.MIN_VALUE) <= tick) {
                 progress = stageLabel(stage) + ": keep the water bucket to hand";
-                if (now - waterSaid >= 20) KindredMod.LOGGER.info("F-25c4fs: {} brings its water bucket from the bag to slot {}, over {}", player.getName().getString(),
-                        target, player.getInventory().getStack(target).getItem());
+                if (now - waterSaid >= 20) {
+                    KindredMod.LOGGER.info("F-25c4fs: {} brings its water bucket from the bag to slot {}, over {}", player.getName().getString(),
+                            target, player.getInventory().getStack(target).getItem());
+                }
                 waterSaid = now;
-                return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(bucket), "target", String.valueOf(target)),
-                        "Keep the water bucket to hand"));
+                return Optional.of(bring);
             }
         }
         // Underground in the dark: light it, so nothing spawns beside the player while it works.
@@ -9088,6 +9092,12 @@ final class PortalRunCampaign {
     static boolean onlyWaterAt(ServerPlayerEntity player, int slot) {
         return player.getInventory().getStack(slot).isOf(Items.WATER_BUCKET) && !player.getServerWorld().getDimension().ultrawarm()
                 && onlyOne(player.getInventory(), slot, other -> other.isOf(Items.WATER_BUCKET));
+    }
+
+    /** Whether hotbar {@code slot} holds the only food there: a meal eaten to outlast a fire is taken from the hotbar alone. */
+    static boolean onlyFoodAt(ServerPlayerEntity player, int slot) {
+        return player.getInventory().getStack(slot).contains(DataComponentTypes.FOOD)
+                && onlyOne(player.getInventory(), slot, other -> other.contains(DataComponentTypes.FOOD));
     }
 
     /** Whether no hotbar slot but {@code slot} holds such a thing. */

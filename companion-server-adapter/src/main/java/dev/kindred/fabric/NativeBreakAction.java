@@ -195,10 +195,9 @@ final class NativeBreakAction extends NativeRecordedAction {
         var inventory = body.entity().getInventory();
         for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) return slot;
         // Otherwise displace whatever is in the last hotbar slot into the tool's old place; not the only water bucket, nor
-        // a sword in its stead (F-25c4fs).
-        if (!PortalRunCampaign.onlyWaterAt(body.entity(), 8)) return 8;
-        for (int slot = 7; slot >= 0; slot--) if (!inventory.getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.SWORDS)) return slot;
-        return 8;
+        // a sword or the only food in its stead (F-25c4fs).
+        return dev.kindred.core.survival.ReadySlot.forTool(9, slot -> PortalRunCampaign.onlyWaterAt(body.entity(), slot),
+                slot -> inventory.getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.SWORDS), slot -> PortalRunCampaign.onlyFoodAt(body.entity(), slot));
     }
 
     private boolean intact() { return body.entity().getWorld().isChunkLoaded(target) && body.entity().getWorld().getBlockState(target) == state; }

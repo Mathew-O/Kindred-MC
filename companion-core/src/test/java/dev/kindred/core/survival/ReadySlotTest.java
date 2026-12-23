@@ -118,6 +118,15 @@ class ReadySlotTest {
     }
 
     @Test
+    void aToolFetchedPassesOverTheBucketThenTheSwordAndTheOnlyFood() {
+        assertEquals(8, ReadySlot.forTool(9, s -> false, s -> s == 8, s -> false), "no bucket there: the last slot, as ever");
+        assertEquals(7, ReadySlot.forTool(9, s -> s == 8, s -> false, s -> false));
+        assertEquals(5, ReadySlot.forTool(9, s -> s == 8, s -> s == 7, s -> s == 6));
+        assertEquals(6, ReadySlot.forTool(9, s -> s == 8, s -> s != 6, s -> s == 6), "all swords but the food: the food, not a sword");
+        assertEquals(8, ReadySlot.forTool(9, s -> s == 8, s -> true, s -> false), "swords everywhere: the last after all");
+    }
+
+    @Test
     void aSwordOrTheToolInHandIsNeverPutAway() {
         // The spared ones were used longest ago of all, and still stay.
         assertEquals(4, ReadySlot.choose(hotbar(spared(Held.KEPT), spared(Held.KEPT), used(Held.KEPT, 10), used(Held.KEPT, 20), used(Held.KEPT, 30)), NOW));

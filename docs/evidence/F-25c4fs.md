@@ -54,6 +54,10 @@ Not every such line is this change's doing: with the falls habit learned, main b
 
 ## Results
 
-**The code was read by the lead before the count** (`3aa63d65`, 23 December): nothing to change. The count, run 51347051843, was queued before that read, cancelled with none of its jobs begun, and started again after it.
+**The code was read by the lead before the count** (`3aa63d65`, 23 December). Two small things went in after it, at the lead's word, before any count began:
+- The step is not given while it is set aside. Three failures of one task set it aside for 1,200 ticks, and this step had not asked. No unit: it needs a world with a swap that fails; read only.
+- A tool fetched to a full hotbar with the only bucket in the last slot passes over the swords and the only food, then over the swords alone (`ReadySlot.forTool`, a unit test).
+
+A count queued before this (run 51347051843) was cancelled twice with none of its jobs begun; the one below is new.
 
 **On one machine, not counted.** The scene first set eight health, as many as the fall takes; with that main's player lived twice in two, healed by just enough to land on 0.8. At six health, before any count: main dead 3 of 3 in both cases, the change alive 1 of 1 in both, landing unhurt.
