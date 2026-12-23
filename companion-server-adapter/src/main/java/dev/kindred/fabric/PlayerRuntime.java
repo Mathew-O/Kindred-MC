@@ -5758,6 +5758,7 @@ final class PlayerRuntime {
         entry.campaign.customs(customs);
         entry.campaign.pursue(goalOf(entry));
         entry.campaign.dragonAllowed(dragonFight);
+        entry.campaign.handingOver(entry.handOverStepId != null);
         entry.campaign.huntersKit(gearingHunter(body));
         entry.campaign.pace(entry.runtimeSettings.playstyleProfile() == PlaystyleProfile.SPEEDRUN_ANY_PERCENT
                 ? dev.kindred.core.guide.Playbook.Mode.SPEEDRUN : dev.kindred.core.guide.Playbook.Mode.NORMAL);

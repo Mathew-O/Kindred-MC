@@ -1,0 +1,93 @@
+package dev.kindred.core.survival;
+
+import dev.kindred.core.survival.NoStep.Purpose;
+import dev.kindred.core.survival.NoStep.Seen;
+import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** When a player with no step in its plan moves on, and what it may stand for (F-25c4fp). */
+class NoStepTest {
+    private static final Seen FREE = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false);
+
+    private static Optional<Purpose> of(boolean listed, boolean fortress, boolean dugIn, boolean night, boolean mob, boolean hurt, int food,
+                                        boolean held, boolean furnace, boolean portal, boolean hand, boolean edge) {
+        return NoStep.purpose(new Seen(listed, fortress, dugIn, night, mob, hurt, food, held, furnace, portal, hand, edge));
+    }
+
+    @Test
+    void eachPurposeHoldsItAndNoneDoesNot() {
+        assertEquals(Optional.empty(), NoStep.purpose(FREE));
+        assertEquals(Optional.of(Purpose.NOT_LISTED), of(false, false, false, false, false, false, 20, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.FORTRESS), of(true, true, false, false, false, false, 20, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.SHELTER), of(true, false, true, false, false, false, 20, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.NIGHT), of(true, false, false, true, false, false, 20, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.MOB), of(true, false, false, false, true, false, 20, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.FURNACE), of(true, false, false, false, false, false, 20, false, true, false, false, false));
+        assertEquals(Optional.of(Purpose.PORTAL), of(true, false, false, false, false, false, 20, false, false, true, false, false));
+        assertEquals(Optional.of(Purpose.HAND_OVER), of(true, false, false, false, false, false, 20, false, false, false, true, false));
+        assertEquals(Optional.of(Purpose.EDGE), of(true, false, false, false, false, false, 20, false, false, false, false, true));
+    }
+
+    @Test
+    void hurtItWaitsOnlyWhileItCanHeal() {
+        assertEquals(Optional.of(Purpose.HEALING), of(true, false, false, false, false, true, 18, false, false, false, false, false));
+        assertEquals(Optional.of(Purpose.HEALING), of(true, false, false, false, false, true, 6, true, false, false, false, false));
+        assertEquals(Optional.empty(), of(true, false, false, false, false, true, 17, false, false, false, false, false));
+        assertEquals(Optional.empty(), of(true, false, false, false, false, true, 6, false, false, false, false, false));
+    }
+
+    @Test
+    void itMovesOnAfterTenSecondsOnEndAndNotBefore() {
+        var n = new NoStep();
+        for (long t = 1000; t < 1200; t++) assertFalse(n.none(t, () -> { throw new AssertionError("asked early"); }).move());
+        var at = n.none(1200, () -> FREE);
+        assertTrue(at.move());
+        assertEquals(1, at.n());
+        assertEquals(200, at.stood());
+    }
+
+    @Test
+    void aStepBetweenBeginsItsTimeAgain() {
+        var n = new NoStep();
+        n.none(0, () -> FREE);
+        n.none(150, () -> FREE);
+        n.step();
+        n.none(160, () -> FREE);
+        assertFalse(n.none(300, () -> FREE).move());
+        assertTrue(n.none(360, () -> FREE).move());
+    }
+
+    @Test
+    void threeOnEndThenNoneTillProgress() {
+        var n = new NoStep();
+        long t = 0;
+        for (int k = 1; k <= NoStep.MOVES; k++) {
+            n.none(t, () -> FREE);
+            var a = n.none(t += 200, () -> FREE);
+            assertTrue(a.move());
+            assertEquals(k, a.n());
+            t++;
+        }
+        n.none(t, () -> FREE);
+        assertFalse(n.none(t + 5000, () -> FREE).move());
+        n.progress();
+        assertTrue(n.none(t + 5001, () -> FREE).move());
+    }
+
+    @Test
+    void aPurposeIsSaidOnceAndMovesNothing() {
+        var n = new NoStep();
+        var hurt = new Seen(true, false, false, false, false, true, 20, false, false, false, false, false);
+        n.none(0, () -> hurt);
+        var first = n.none(200, () -> hurt);
+        assertFalse(first.move());
+        assertEquals(Purpose.HEALING, first.hold());
+        assertTrue(first.say());
+        assertFalse(n.none(201, () -> hurt).say());
+        assertTrue(n.none(202, () -> FREE).move());
+        assertEquals(1, n.moves());
+    }
+}
