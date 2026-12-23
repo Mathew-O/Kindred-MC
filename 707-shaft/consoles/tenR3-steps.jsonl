@@ -1,0 +1,476 @@
+{"player":"Sol","tick":13349,"since":0,"nether":true,"at":[8.50,33.00,7.50],"on":"8, 32, 7 obsidian","stood":"-","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13360,"since":11,"nether":true,"at":[8.50,33.42,6.67],"on":"-","stood":"8, 32, 7 obsidian","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13368,"since":19,"nether":true,"at":[8.50,33.88,5.90],"on":"8, 33, 5 soul_sand","stood":"8, 32, 7 obsidian","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13376,"since":27,"nether":true,"at":[8.59,34.29,5.84],"on":"-","stood":"8, 33, 5 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13383,"since":34,"nether":true,"at":[9.13,35.00,5.64],"on":"9, 34, 5 dirt","stood":"8, 33, 5 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13392,"since":43,"nether":true,"at":[9.45,35.42,5.52],"on":"-","stood":"9, 34, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13400,"since":51,"nether":true,"at":[9.49,36.00,5.52],"on":"9, 35, 5 dirt","stood":"9, 34, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13407,"since":58,"nether":true,"at":[9.59,36.42,5.52],"on":"-","stood":"9, 35, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13415,"since":66,"nether":true,"at":[10.45,37.00,5.52],"on":"10, 36, 5 dirt","stood":"9, 35, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13416,"since":67,"nether":true,"at":[10.66,37.42,5.51],"on":"-","stood":"10, 36, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13424,"since":75,"nether":true,"at":[11.77,38.00,5.51],"on":"11, 37, 5 dirt","stood":"10, 36, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13425,"since":76,"nether":true,"at":[11.97,38.42,5.51],"on":"-","stood":"11, 37, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13433,"since":84,"nether":true,"at":[12.93,39.00,5.51],"on":"12, 38, 5 dirt","stood":"11, 37, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13434,"since":85,"nether":true,"at":[13.10,39.42,5.51],"on":"-","stood":"12, 38, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13442,"since":93,"nether":true,"at":[13.70,40.00,5.51],"on":"13, 39, 5 dirt","stood":"12, 38, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13446,"since":97,"nether":true,"at":[13.70,40.42,5.51],"on":"-","stood":"13, 39, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13454,"since":105,"nether":true,"at":[14.16,41.00,5.51],"on":"14, 40, 5 netherrack","stood":"13, 39, 5 dirt","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13470,"since":121,"nether":true,"at":[15.20,41.00,5.50],"on":"15, 40, 5 netherrack","stood":"14, 40, 5 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13599,"since":250,"nether":true,"at":[16.06,41.00,5.47],"on":"16, 40, 5 netherrack","stood":"15, 40, 5 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13604,"since":255,"nether":true,"at":[16.70,41.42,5.38],"on":"-","stood":"16, 40, 5 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13612,"since":263,"nether":true,"at":[17.16,42.00,5.25],"on":"17, 41, 5 netherrack","stood":"16, 40, 5 netherrack","lava":false,"fire":false,"dead":false,"health":19.2}
+{"player":"Sol","tick":13617,"since":268,"nether":true,"at":[18.18,42.00,5.11],"on":"18, 41, 5 netherrack","stood":"17, 41, 5 netherrack","lava":false,"fire":false,"dead":false,"health":19.2}
+{"player":"Sol","tick":13623,"since":274,"nether":true,"at":[18.70,42.42,5.14],"on":"-","stood":"18, 41, 5 netherrack","lava":false,"fire":false,"dead":false,"health":18.4}
+{"player":"Sol","tick":13631,"since":282,"nether":true,"at":[19.15,43.00,5.31],"on":"19, 42, 5 air","stood":"18, 41, 5 netherrack","lava":false,"fire":false,"dead":false,"health":18.4}
+{"player":"Sol","tick":13632,"since":283,"nether":true,"at":[19.35,42.92,5.34],"on":"-","stood":"19, 42, 5 air","lava":false,"fire":false,"dead":false,"health":18.4}
+{"player":"Sol","tick":13636,"since":287,"nether":true,"at":[19.71,42.00,5.42],"on":"19, 41, 5 netherrack","stood":"19, 42, 5 air","lava":false,"fire":false,"dead":false,"health":18.4}
+{"player":"Sol","tick":13640,"since":291,"nether":true,"at":[20.03,42.00,5.48],"on":"20, 41, 5 netherrack","stood":"19, 41, 5 netherrack","lava":false,"fire":false,"dead":false,"health":18.4}
+{"player":"Sol","tick":13721,"since":372,"nether":true,"at":[20.37,42.00,6.14],"on":"20, 41, 6 netherrack","stood":"20, 41, 5 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13727,"since":378,"nether":true,"at":[20.39,42.00,7.36],"on":"20, 41, 7 air","stood":"20, 41, 6 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13728,"since":379,"nether":true,"at":[20.39,41.92,7.47],"on":"-","stood":"20, 41, 7 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":13732,"since":383,"nether":true,"at":[20.38,41.00,7.30],"on":"20, 40, 7 netherrack","stood":"20, 41, 7 air","lava":false,"fire":false,"dead":false,"health":15.7}
+{"player":"Sol","tick":13751,"since":402,"nether":true,"at":[20.44,41.00,8.16],"on":"20, 40, 8 netherrack","stood":"20, 40, 7 netherrack","lava":false,"fire":false,"dead":false,"health":16.7}
+{"player":"Sol","tick":13782,"since":433,"nether":true,"at":[20.90,41.00,8.96],"on":"20, 40, 8 air","stood":"20, 40, 8 netherrack","lava":false,"fire":false,"dead":false,"health":14.0}
+{"player":"Sol","tick":13783,"since":434,"nether":true,"at":[21.59,41.51,8.98],"on":"-","stood":"20, 40, 8 air","lava":false,"fire":false,"dead":false,"health":14.0}
+{"player":"Sol","tick":13796,"since":447,"nether":true,"at":[24.55,41.00,9.04],"on":"24, 40, 9 netherrack","stood":"20, 40, 8 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13802,"since":453,"nether":true,"at":[25.15,41.00,9.28],"on":"25, 40, 9 netherrack","stood":"24, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13804,"since":455,"nether":true,"at":[25.50,41.42,9.47],"on":"-","stood":"25, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13812,"since":463,"nether":true,"at":[26.67,42.00,9.74],"on":"26, 41, 9 netherrack","stood":"25, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13814,"since":465,"nether":true,"at":[27.24,42.00,9.73],"on":"27, 41, 9 netherrack","stood":"26, 41, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13817,"since":468,"nether":true,"at":[28.08,42.00,9.68],"on":"28, 41, 9 netherrack","stood":"27, 41, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13821,"since":472,"nether":true,"at":[29.07,42.00,9.59],"on":"29, 41, 9 netherrack","stood":"28, 41, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13826,"since":477,"nether":true,"at":[30.16,42.00,9.52],"on":"30, 41, 9 netherrack","stood":"29, 41, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13832,"since":483,"nether":true,"at":[31.39,42.00,9.50],"on":"31, 41, 9 air","stood":"30, 41, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13833,"since":484,"nether":true,"at":[31.50,41.92,9.50],"on":"-","stood":"31, 41, 9 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13837,"since":488,"nether":true,"at":[31.94,41.00,9.50],"on":"31, 40, 9 netherrack","stood":"31, 41, 9 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13838,"since":489,"nether":true,"at":[32.19,41.00,9.50],"on":"32, 40, 9 netherrack","stood":"31, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13842,"since":493,"nether":true,"at":[33.27,41.00,9.52],"on":"33, 40, 9 netherrack","stood":"32, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13845,"since":496,"nether":true,"at":[34.03,41.00,9.76],"on":"34, 40, 9 netherrack","stood":"33, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13848,"since":499,"nether":true,"at":[34.79,41.00,10.02],"on":"34, 40, 10 netherrack","stood":"34, 40, 9 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13849,"since":500,"nether":true,"at":[35.03,41.00,10.08],"on":"35, 40, 10 netherrack","stood":"34, 40, 10 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13854,"since":505,"nether":true,"at":[36.10,41.00,10.37],"on":"36, 40, 10 netherrack","stood":"35, 40, 10 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13860,"since":511,"nether":true,"at":[37.30,41.00,10.54],"on":"37, 40, 10 air","stood":"36, 40, 10 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13861,"since":512,"nether":true,"at":[37.41,40.92,10.53],"on":"-","stood":"37, 40, 10 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13865,"since":516,"nether":true,"at":[37.75,40.00,10.51],"on":"37, 39, 10 netherrack","stood":"37, 40, 10 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13868,"since":519,"nether":true,"at":[38.35,40.00,10.50],"on":"38, 39, 10 air","stood":"37, 39, 10 netherrack","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13869,"since":520,"nether":true,"at":[38.52,39.92,10.52],"on":"-","stood":"38, 39, 10 air","lava":false,"fire":false,"dead":false,"health":14.2}
+{"player":"Sol","tick":13875,"since":526,"nether":true,"at":[39.21,38.00,10.70],"on":"38, 37, 10 netherrack","stood":"38, 39, 10 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13876,"since":527,"nether":true,"at":[39.35,38.42,10.79],"on":"-","stood":"38, 37, 10 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13887,"since":538,"nether":true,"at":[39.87,38.00,11.84],"on":"39, 37, 11 netherrack","stood":"38, 37, 10 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13889,"since":540,"nether":true,"at":[40.09,38.00,11.92],"on":"40, 37, 12 netherrack","stood":"39, 37, 11 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13895,"since":546,"nether":true,"at":[41.11,38.00,12.07],"on":"41, 37, 12 netherrack","stood":"40, 37, 12 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13902,"since":553,"nether":true,"at":[42.40,38.00,12.57],"on":"42, 37, 12 air","stood":"41, 37, 12 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13903,"since":554,"nether":true,"at":[42.51,37.92,12.57],"on":"-","stood":"42, 37, 12 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13907,"since":558,"nether":true,"at":[42.87,37.00,12.44],"on":"42, 36, 12 netherrack","stood":"42, 37, 12 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13908,"since":559,"nether":true,"at":[43.03,37.00,12.33],"on":"43, 36, 12 netherrack","stood":"42, 36, 12 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13911,"since":562,"nether":true,"at":[43.55,37.00,11.99],"on":"43, 36, 11 netherrack","stood":"43, 36, 12 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13914,"since":565,"nether":true,"at":[44.12,37.00,11.69],"on":"44, 36, 11 netherrack","stood":"43, 36, 11 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13921,"since":572,"nether":true,"at":[44.66,37.00,10.63],"on":"44, 36, 10 air","stood":"44, 36, 11 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13922,"since":573,"nether":true,"at":[44.64,36.92,10.53],"on":"-","stood":"44, 36, 10 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13926,"since":577,"nether":true,"at":[44.64,36.00,10.25],"on":"44, 35, 10 netherrack","stood":"44, 36, 10 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13928,"since":579,"nether":true,"at":[44.85,36.00,9.97],"on":"44, 35, 9 netherrack","stood":"44, 35, 10 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13930,"since":581,"nether":true,"at":[45.16,36.00,9.71],"on":"45, 35, 9 netherrack","stood":"44, 35, 9 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13936,"since":587,"nether":true,"at":[46.34,36.00,9.39],"on":"46, 35, 9 air","stood":"45, 35, 9 netherrack","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13937,"since":588,"nether":true,"at":[46.49,35.92,9.41],"on":"-","stood":"46, 35, 9 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13941,"since":592,"nether":true,"at":[46.78,35.00,9.48],"on":"46, 34, 9 netherrack","stood":"46, 35, 9 air","lava":false,"fire":false,"dead":false,"health":15.2}
+{"player":"Sol","tick":13980,"since":631,"nether":true,"at":[46.91,35.42,9.56],"on":"-","stood":"46, 34, 9 netherrack","lava":false,"fire":false,"dead":false,"health":16.2}
+{"player":"Sol","tick":13988,"since":639,"nether":true,"at":[46.96,36.00,10.24],"on":"46, 35, 10 netherrack","stood":"46, 34, 9 netherrack","lava":false,"fire":false,"dead":false,"health":17.2}
+{"player":"Sol","tick":13989,"since":640,"nether":true,"at":[47.07,36.00,10.39],"on":"47, 35, 10 netherrack","stood":"46, 35, 10 netherrack","lava":false,"fire":false,"dead":false,"health":17.2}
+{"player":"Sol","tick":13991,"since":642,"nether":true,"at":[47.35,36.42,10.62],"on":"-","stood":"47, 35, 10 netherrack","lava":false,"fire":false,"dead":false,"health":17.2}
+{"player":"Sol","tick":13999,"since":650,"nether":true,"at":[47.68,37.00,11.15],"on":"47, 36, 11 soul_soil","stood":"47, 35, 10 netherrack","lava":false,"fire":false,"dead":false,"health":18.0}
+{"player":"Sol","tick":14006,"since":657,"nether":true,"at":[47.56,37.42,12.20],"on":"-","stood":"47, 36, 11 soul_soil","lava":false,"fire":false,"dead":false,"health":18.7}
+{"player":"Sol","tick":14017,"since":668,"nether":true,"at":[47.48,37.00,15.14],"on":"47, 36, 15 netherrack","stood":"47, 36, 11 soul_soil","lava":false,"fire":false,"dead":false,"health":19.0}
+{"player":"Sol","tick":14018,"since":669,"nether":true,"at":[47.48,37.42,15.71],"on":"-","stood":"47, 36, 15 netherrack","lava":false,"fire":false,"dead":false,"health":19.0}
+{"player":"Sol","tick":14029,"since":680,"nether":true,"at":[47.48,37.00,19.24],"on":"47, 36, 19 netherrack","stood":"47, 36, 15 netherrack","lava":false,"fire":false,"dead":false,"health":19.3}
+{"player":"Sol","tick":14032,"since":683,"nether":true,"at":[47.48,37.00,20.24],"on":"47, 36, 20 netherrack","stood":"47, 36, 19 netherrack","lava":false,"fire":false,"dead":false,"health":19.5}
+{"player":"Sol","tick":14036,"since":687,"nether":true,"at":[47.48,37.00,21.16],"on":"47, 36, 21 netherrack","stood":"47, 36, 20 netherrack","lava":false,"fire":false,"dead":false,"health":19.5}
+{"player":"Sol","tick":14040,"since":691,"nether":true,"at":[47.49,37.00,22.03],"on":"47, 36, 22 netherrack","stood":"47, 36, 21 netherrack","lava":false,"fire":false,"dead":false,"health":19.5}
+{"player":"Sol","tick":14065,"since":716,"nether":true,"at":[47.83,37.00,23.03],"on":"47, 36, 23 netherrack","stood":"47, 36, 22 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14068,"since":719,"nether":true,"at":[47.70,37.36,22.77],"on":"-","stood":"47, 36, 23 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14077,"since":728,"nether":true,"at":[47.30,37.00,21.93],"on":"47, 36, 21 netherrack","stood":"47, 36, 23 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14078,"since":729,"nether":true,"at":[47.35,37.00,22.01],"on":"47, 36, 22 netherrack","stood":"47, 36, 21 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14084,"since":735,"nether":true,"at":[47.94,37.00,23.00],"on":"47, 36, 23 netherrack","stood":"47, 36, 22 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14085,"since":736,"nether":true,"at":[48.05,37.00,23.19],"on":"48, 36, 23 netherrack","stood":"47, 36, 23 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14090,"since":741,"nether":true,"at":[48.60,37.00,24.12],"on":"48, 36, 24 netherrack","stood":"48, 36, 23 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14094,"since":745,"nether":true,"at":[49.02,37.00,24.87],"on":"49, 36, 24 netherrack","stood":"48, 36, 24 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14095,"since":746,"nether":true,"at":[49.13,37.00,25.05],"on":"49, 36, 25 netherrack","stood":"49, 36, 24 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14100,"since":751,"nether":true,"at":[49.63,37.00,26.01],"on":"49, 36, 26 netherrack","stood":"49, 36, 25 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14112,"since":763,"nether":true,"at":[50.01,37.00,26.82],"on":"50, 36, 26 netherrack","stood":"49, 36, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14118,"since":769,"nether":true,"at":[50.06,37.00,27.08],"on":"49, 36, 27 netherrack","stood":"50, 36, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14124,"since":775,"nether":true,"at":[50.09,37.36,26.92],"on":"-","stood":"49, 36, 27 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14133,"since":784,"nether":true,"at":[50.10,37.00,25.80],"on":"50, 36, 25 netherrack","stood":"49, 36, 27 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14136,"since":787,"nether":true,"at":[50.06,37.00,26.14],"on":"50, 36, 26 netherrack","stood":"50, 36, 25 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14139,"since":790,"nether":true,"at":[49.98,37.00,26.73],"on":"49, 36, 26 netherrack","stood":"50, 36, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14141,"since":792,"nether":true,"at":[49.92,37.00,27.15],"on":"49, 36, 27 netherrack","stood":"49, 36, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14146,"since":797,"nether":true,"at":[49.70,37.00,28.20],"on":"49, 36, 28 netherrack","stood":"49, 36, 27 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14152,"since":803,"nether":true,"at":[49.33,37.00,29.44],"on":"49, 36, 29 air","stood":"49, 36, 28 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14153,"since":804,"nether":true,"at":[49.26,36.92,29.64],"on":"-","stood":"49, 36, 29 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14157,"since":808,"nether":true,"at":[49.04,36.00,30.19],"on":"49, 35, 30 netherrack","stood":"49, 36, 29 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14158,"since":809,"nether":true,"at":[48.94,36.00,30.41],"on":"48, 35, 30 netherrack","stood":"49, 35, 30 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14163,"since":814,"nether":true,"at":[48.60,36.00,31.03],"on":"48, 35, 31 netherrack","stood":"48, 35, 30 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14184,"since":835,"nether":true,"at":[47.97,36.00,31.74],"on":"47, 35, 31 netherrack","stood":"48, 35, 31 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14185,"since":836,"nether":true,"at":[48.26,36.36,31.51],"on":"-","stood":"47, 35, 31 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14194,"since":845,"nether":true,"at":[49.11,36.00,30.83],"on":"49, 35, 30 netherrack","stood":"47, 35, 31 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14196,"since":847,"nether":true,"at":[48.94,36.00,30.92],"on":"48, 35, 30 netherrack","stood":"49, 35, 30 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14197,"since":848,"nether":true,"at":[48.79,36.00,31.01],"on":"48, 35, 31 netherrack","stood":"48, 35, 30 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14202,"since":853,"nether":true,"at":[47.91,36.00,31.53],"on":"47, 35, 31 netherrack","stood":"48, 35, 31 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14207,"since":858,"nether":true,"at":[46.96,36.00,32.03],"on":"46, 35, 32 netherrack","stood":"47, 35, 31 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14212,"since":863,"nether":true,"at":[45.97,36.00,32.47],"on":"45, 35, 32 netherrack","stood":"46, 35, 32 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14217,"since":868,"nether":true,"at":[44.96,36.00,32.84],"on":"44, 35, 32 netherrack","stood":"45, 35, 32 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14220,"since":871,"nether":true,"at":[44.34,36.00,33.03],"on":"44, 35, 33 netherrack","stood":"44, 35, 32 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14222,"since":873,"nether":true,"at":[44.00,36.00,33.11],"on":"43, 35, 33 netherrack","stood":"44, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14244,"since":895,"nether":true,"at":[43.41,36.36,33.12],"on":"-","stood":"43, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14253,"since":904,"nether":true,"at":[44.55,36.00,32.90],"on":"44, 35, 32 netherrack","stood":"43, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14259,"since":910,"nether":true,"at":[43.82,36.00,32.95],"on":"43, 35, 32 netherrack","stood":"44, 35, 32 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14262,"since":913,"nether":true,"at":[43.19,36.00,33.02],"on":"43, 35, 33 netherrack","stood":"43, 35, 32 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14263,"since":914,"nether":true,"at":[42.98,36.00,33.04],"on":"42, 35, 33 netherrack","stood":"43, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14285,"since":936,"nether":true,"at":[41.93,36.00,33.75],"on":"41, 35, 33 netherrack","stood":"42, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14288,"since":939,"nether":true,"at":[41.42,36.00,34.10],"on":"41, 35, 34 netherrack","stood":"41, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14291,"since":942,"nether":true,"at":[40.84,36.00,34.37],"on":"40, 35, 34 netherrack","stood":"41, 35, 34 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14306,"since":957,"nether":true,"at":[40.38,36.00,33.89],"on":"40, 35, 33 netherrack","stood":"40, 35, 34 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14312,"since":963,"nether":true,"at":[40.30,36.42,33.30],"on":"-","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14323,"since":974,"nether":true,"at":[40.61,36.00,33.56],"on":"40, 35, 33 netherrack","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14325,"since":976,"nether":true,"at":[41.03,36.00,33.92],"on":"41, 35, 33 netherrack","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14327,"since":978,"nether":true,"at":[40.97,36.00,33.88],"on":"40, 35, 33 netherrack","stood":"41, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14343,"since":994,"nether":true,"at":[40.98,36.40,33.90],"on":"-","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14353,"since":1004,"nether":true,"at":[41.32,36.00,34.18],"on":"41, 35, 34 netherrack","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14355,"since":1006,"nether":true,"at":[41.14,36.00,33.97],"on":"41, 35, 33 netherrack","stood":"41, 35, 34 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14357,"since":1008,"nether":true,"at":[40.89,36.00,33.68],"on":"40, 35, 33 netherrack","stood":"41, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14363,"since":1014,"nether":true,"at":[40.49,36.42,33.30],"on":"-","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14371,"since":1022,"nether":true,"at":[40.05,37.00,32.98],"on":"40, 36, 32 netherrack","stood":"40, 35, 33 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14373,"since":1024,"nether":true,"at":[39.99,37.00,32.91],"on":"39, 36, 32 netherrack","stood":"40, 36, 32 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14380,"since":1031,"nether":true,"at":[39.67,37.00,31.88],"on":"39, 36, 31 netherrack","stood":"39, 36, 32 netherrack","lava":false,"fire":false,"dead":false,"health":14.3}
+{"player":"Sol","tick":14388,"since":1039,"nether":true,"at":[39.30,37.36,31.70],"on":"-","stood":"39, 36, 31 netherrack","lava":false,"fire":false,"dead":false,"health":10.4}
+{"player":"Sol","tick":14397,"since":1048,"nether":true,"at":[39.37,37.00,32.83],"on":"39, 36, 32 netherrack","stood":"39, 36, 31 netherrack","lava":false,"fire":false,"dead":false,"health":10.4}
+{"player":"Sol","tick":14444,"since":1095,"nether":true,"at":[39.59,37.00,33.15],"on":"39, 36, 33 netherrack","stood":"39, 36, 32 netherrack","lava":false,"fire":false,"dead":false,"health":11.4}
+{"player":"Sol","tick":14449,"since":1100,"nether":true,"at":[39.57,37.00,34.16],"on":"39, 36, 34 netherrack","stood":"39, 36, 33 netherrack","lava":false,"fire":false,"dead":false,"health":12.4}
+{"player":"Sol","tick":14454,"since":1105,"nether":true,"at":[39.03,37.00,35.05],"on":"39, 36, 35 netherrack","stood":"39, 36, 34 netherrack","lava":false,"fire":false,"dead":false,"health":12.4}
+{"player":"Sol","tick":14455,"since":1106,"nether":true,"at":[38.88,37.00,35.20],"on":"38, 36, 35 netherrack","stood":"39, 36, 35 netherrack","lava":false,"fire":false,"dead":false,"health":13.1}
+{"player":"Sol","tick":14460,"since":1111,"nether":true,"at":[37.93,37.00,35.62],"on":"37, 36, 35 netherrack","stood":"38, 36, 35 netherrack","lava":false,"fire":false,"dead":false,"health":13.1}
+{"player":"Sol","tick":14462,"since":1113,"nether":true,"at":[37.51,37.42,35.61],"on":"-","stood":"37, 36, 35 netherrack","lava":false,"fire":false,"dead":false,"health":13.1}
+{"player":"Sol","tick":14470,"since":1121,"nether":true,"at":[36.30,38.00,35.52],"on":"36, 37, 35 netherrack","stood":"37, 36, 35 netherrack","lava":false,"fire":false,"dead":false,"health":13.6}
+{"player":"Sol","tick":14471,"since":1122,"nether":true,"at":[36.30,38.42,35.50],"on":"-","stood":"36, 37, 35 netherrack","lava":false,"fire":false,"dead":false,"health":13.6}
+{"player":"Sol","tick":14479,"since":1130,"nether":true,"at":[35.84,39.00,35.47],"on":"35, 38, 35 netherrack","stood":"36, 37, 35 netherrack","lava":false,"fire":false,"dead":false,"health":14.1}
+{"player":"Sol","tick":14491,"since":1142,"nether":true,"at":[35.62,39.42,35.57],"on":"-","stood":"35, 38, 35 netherrack","lava":false,"fire":false,"dead":false,"health":14.4}
+{"player":"Sol","tick":14497,"since":1148,"nether":true,"at":[35.54,40.00,36.18],"on":"35, 39, 36 dirt","stood":"35, 38, 35 netherrack","lava":false,"fire":false,"dead":false,"health":14.6}
+{"player":"Sol","tick":14506,"since":1157,"nether":true,"at":[35.51,40.00,37.40],"on":"35, 39, 37 air","stood":"35, 39, 36 dirt","lava":false,"fire":false,"dead":false,"health":14.8}
+{"player":"Sol","tick":14507,"since":1158,"nether":true,"at":[35.50,39.92,37.51],"on":"-","stood":"35, 39, 37 air","lava":false,"fire":false,"dead":false,"health":14.8}
+{"player":"Sol","tick":14513,"since":1164,"nether":true,"at":[35.43,38.00,37.76],"on":"35, 37, 37 netherrack","stood":"35, 39, 37 air","lava":false,"fire":false,"dead":false,"health":14.8}
+{"player":"Sol","tick":14518,"since":1169,"nether":true,"at":[35.37,38.00,38.32],"on":"35, 37, 38 air","stood":"35, 37, 37 netherrack","lava":false,"fire":false,"dead":false,"health":14.9}
+{"player":"Sol","tick":14519,"since":1170,"nether":true,"at":[35.38,37.92,38.42],"on":"-","stood":"35, 37, 38 air","lava":false,"fire":false,"dead":false,"health":14.9}
+{"player":"Sol","tick":14523,"since":1174,"nether":true,"at":[35.47,37.00,38.72],"on":"35, 36, 38 netherrack","stood":"35, 37, 38 air","lava":false,"fire":false,"dead":false,"health":14.9}
+{"player":"Sol","tick":14525,"since":1176,"nether":true,"at":[35.51,37.00,39.10],"on":"35, 36, 39 netherrack","stood":"35, 36, 38 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14531,"since":1182,"nether":true,"at":[35.51,37.00,40.30],"on":"35, 36, 40 air","stood":"35, 36, 39 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14532,"since":1183,"nether":true,"at":[35.51,36.92,40.41],"on":"-","stood":"35, 36, 40 air","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14536,"since":1187,"nether":true,"at":[35.51,36.00,40.83],"on":"35, 35, 40 netherrack","stood":"35, 36, 40 air","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14537,"since":1188,"nether":true,"at":[35.51,36.00,41.08],"on":"35, 35, 41 netherrack","stood":"35, 35, 40 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14541,"since":1192,"nether":true,"at":[35.50,36.00,42.16],"on":"35, 35, 42 netherrack","stood":"35, 35, 41 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14546,"since":1197,"nether":true,"at":[35.05,36.00,43.16],"on":"34, 35, 43 netherrack","stood":"35, 35, 42 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14549,"since":1200,"nether":true,"at":[34.53,36.00,43.52],"on":"34, 35, 43 netherrack","stood":"34, 35, 43 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14552,"since":1203,"nether":true,"at":[33.85,36.00,43.64],"on":"33, 35, 43 netherrack","stood":"34, 35, 43 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14556,"since":1207,"nether":true,"at":[32.99,36.00,43.58],"on":"32, 35, 43 netherrack","stood":"33, 35, 43 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14562,"since":1213,"nether":true,"at":[31.86,36.00,43.92],"on":"31, 35, 43 netherrack","stood":"32, 35, 43 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14563,"since":1214,"nether":true,"at":[31.72,36.00,44.08],"on":"31, 35, 44 netherrack","stood":"31, 35, 43 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14569,"since":1220,"nether":true,"at":[30.92,36.00,45.08],"on":"30, 35, 45 netherrack","stood":"31, 35, 44 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14574,"since":1225,"nether":true,"at":[29.94,36.00,45.59],"on":"29, 35, 45 netherrack","stood":"30, 35, 45 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14579,"since":1230,"nether":true,"at":[28.97,36.00,45.90],"on":"28, 35, 45 netherrack","stood":"29, 35, 45 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14580,"since":1231,"nether":true,"at":[28.81,36.00,46.03],"on":"28, 35, 46 netherrack","stood":"28, 35, 45 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14585,"since":1236,"nether":true,"at":[27.93,36.00,46.57],"on":"27, 35, 46 netherrack","stood":"28, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14587,"since":1238,"nether":true,"at":[27.51,36.42,46.61],"on":"-","stood":"27, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14595,"since":1246,"nether":true,"at":[26.41,37.00,46.83],"on":"26, 36, 46 netherrack","stood":"27, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14597,"since":1248,"nether":true,"at":[26.32,37.42,47.18],"on":"-","stood":"26, 36, 46 netherrack","lava":false,"fire":false,"dead":false,"health":15.1}
+{"player":"Sol","tick":14605,"since":1256,"nether":true,"at":[25.98,38.00,47.88],"on":"25, 37, 47 netherrack","stood":"26, 36, 46 netherrack","lava":false,"fire":false,"dead":false,"health":16.1}
+{"player":"Sol","tick":14644,"since":1295,"nether":true,"at":[25.76,38.42,47.94],"on":"-","stood":"25, 37, 47 netherrack","lava":false,"fire":false,"dead":false,"health":17.1}
+{"player":"Sol","tick":14655,"since":1306,"nether":true,"at":[25.45,38.00,47.30],"on":"25, 37, 47 netherrack","stood":"25, 37, 47 netherrack","lava":false,"fire":false,"dead":false,"health":17.8}
+{"player":"Sol","tick":14656,"since":1307,"nether":true,"at":[25.43,38.42,47.30],"on":"-","stood":"25, 37, 47 netherrack","lava":false,"fire":false,"dead":false,"health":17.8}
+{"player":"Sol","tick":14664,"since":1315,"nether":true,"at":[25.44,39.00,46.84],"on":"25, 38, 46 netherrack","stood":"25, 37, 47 netherrack","lava":false,"fire":false,"dead":false,"health":18.3}
+{"player":"Sol","tick":14676,"since":1327,"nether":true,"at":[25.45,39.42,46.74],"on":"-","stood":"25, 38, 46 netherrack","lava":false,"fire":false,"dead":false,"health":18.8}
+{"player":"Sol","tick":14684,"since":1335,"nether":true,"at":[25.50,40.00,47.55],"on":"25, 39, 47 cobblestone","stood":"25, 38, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.1}
+{"player":"Sol","tick":14697,"since":1348,"nether":true,"at":[26.40,40.00,47.64],"on":"26, 39, 47 air","stood":"25, 39, 47 cobblestone","lava":false,"fire":false,"dead":false,"health":19.3}
+{"player":"Sol","tick":14698,"since":1349,"nether":true,"at":[26.49,39.92,47.59],"on":"-","stood":"26, 39, 47 air","lava":false,"fire":false,"dead":false,"health":19.3}
+{"player":"Sol","tick":14706,"since":1357,"nether":true,"at":[26.67,37.00,47.28],"on":"26, 36, 47 netherrack","stood":"26, 39, 47 air","lava":false,"fire":false,"dead":false,"health":19.4}
+{"player":"Sol","tick":14708,"since":1359,"nether":true,"at":[26.57,37.00,47.00],"on":"26, 36, 46 netherrack","stood":"26, 36, 47 netherrack","lava":false,"fire":false,"dead":false,"health":19.4}
+{"player":"Sol","tick":14716,"since":1367,"nether":true,"at":[27.33,37.00,46.38],"on":"27, 36, 46 air","stood":"26, 36, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.6}
+{"player":"Sol","tick":14717,"since":1368,"nether":true,"at":[27.43,36.92,46.39],"on":"-","stood":"27, 36, 46 air","lava":false,"fire":false,"dead":false,"health":19.6}
+{"player":"Sol","tick":14721,"since":1372,"nether":true,"at":[27.78,36.00,46.49],"on":"27, 35, 46 netherrack","stood":"27, 36, 46 air","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14723,"since":1374,"nether":true,"at":[28.18,36.00,46.53],"on":"28, 35, 46 netherrack","stood":"27, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14727,"since":1378,"nether":true,"at":[29.03,36.00,46.52],"on":"29, 35, 46 netherrack","stood":"28, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14733,"since":1384,"nether":true,"at":[30.32,36.00,46.51],"on":"30, 35, 46 air","stood":"29, 35, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14734,"since":1385,"nether":true,"at":[30.47,35.92,46.51],"on":"-","stood":"30, 35, 46 air","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14738,"since":1389,"nether":true,"at":[30.98,35.00,46.51],"on":"30, 34, 46 netherrack","stood":"30, 35, 46 air","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14739,"since":1390,"nether":true,"at":[31.25,35.00,46.51],"on":"31, 34, 46 netherrack","stood":"30, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14742,"since":1393,"nether":true,"at":[32.07,35.00,46.51],"on":"32, 34, 46 netherrack","stood":"31, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14746,"since":1397,"nether":true,"at":[33.19,35.00,46.51],"on":"33, 34, 46 netherrack","stood":"32, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14749,"since":1400,"nether":true,"at":[34.03,35.00,46.50],"on":"34, 34, 46 netherrack","stood":"33, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14753,"since":1404,"nether":true,"at":[35.15,35.00,46.50],"on":"35, 34, 46 netherrack","stood":"34, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14758,"since":1409,"nether":true,"at":[36.16,35.00,46.05],"on":"36, 34, 45 netherrack","stood":"35, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14764,"since":1415,"nether":true,"at":[37.34,35.42,45.33],"on":"-","stood":"36, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14775,"since":1426,"nether":true,"at":[40.33,35.00,45.12],"on":"40, 34, 45 netherrack","stood":"36, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14777,"since":1428,"nether":true,"at":[41.05,35.00,45.14],"on":"41, 34, 45 netherrack","stood":"40, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14781,"since":1432,"nether":true,"at":[42.22,35.00,45.25],"on":"42, 34, 45 netherrack","stood":"41, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14784,"since":1435,"nether":true,"at":[43.23,35.42,45.50],"on":"-","stood":"42, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14795,"since":1446,"nether":true,"at":[46.20,35.00,46.54],"on":"46, 34, 46 netherrack","stood":"42, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14798,"since":1449,"nether":true,"at":[47.02,35.00,46.93],"on":"47, 34, 46 netherrack","stood":"46, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14799,"since":1450,"nether":true,"at":[47.23,35.00,47.03],"on":"47, 34, 47 netherrack","stood":"47, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":19.8}
+{"player":"Sol","tick":14803,"since":1454,"nether":true,"at":[48.05,35.00,47.36],"on":"48, 34, 47 netherrack","stood":"47, 34, 47 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14809,"since":1460,"nether":true,"at":[49.05,35.42,47.41],"on":"-","stood":"48, 34, 47 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14820,"since":1471,"nether":true,"at":[52.01,35.00,47.01],"on":"52, 34, 47 netherrack","stood":"48, 34, 47 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14821,"since":1472,"nether":true,"at":[52.38,35.00,46.94],"on":"52, 34, 46 netherrack","stood":"52, 34, 47 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14823,"since":1474,"nether":true,"at":[53.01,35.00,46.83],"on":"53, 34, 46 netherrack","stood":"52, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14827,"since":1478,"nether":true,"at":[54.15,35.00,46.62],"on":"54, 34, 46 netherrack","stood":"53, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14831,"since":1482,"nether":true,"at":[55.17,35.00,46.24],"on":"55, 34, 46 netherrack","stood":"54, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14834,"since":1485,"nether":true,"at":[55.79,35.00,45.95],"on":"55, 34, 45 netherrack","stood":"55, 34, 46 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14836,"since":1487,"nether":true,"at":[56.16,35.00,45.73],"on":"56, 34, 45 netherrack","stood":"55, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14841,"since":1492,"nether":true,"at":[57.16,35.00,45.38],"on":"57, 34, 45 netherrack","stood":"56, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14848,"since":1499,"nether":true,"at":[58.11,35.42,44.86],"on":"-","stood":"57, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14859,"since":1510,"nether":true,"at":[60.31,35.00,42.81],"on":"60, 34, 42 soul_soil","stood":"57, 34, 45 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14863,"since":1514,"nether":true,"at":[61.09,35.00,41.98],"on":"60, 34, 41 netherrack","stood":"60, 34, 42 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14865,"since":1516,"nether":true,"at":[61.38,35.00,41.64],"on":"61, 34, 41 soul_sand","stood":"60, 34, 41 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14866,"since":1517,"nether":true,"at":[61.45,35.42,41.52],"on":"-","stood":"61, 34, 41 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14874,"since":1525,"nether":true,"at":[61.56,35.88,40.85],"on":"61, 35, 40 soul_sand","stood":"61, 34, 41 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14881,"since":1532,"nether":true,"at":[61.66,35.88,39.99],"on":"61, 35, 39 soul_sand","stood":"61, 35, 40 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14887,"since":1538,"nether":true,"at":[62.01,35.88,39.33],"on":"62, 35, 39 soul_sand","stood":"61, 35, 39 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14891,"since":1542,"nether":true,"at":[62.27,35.88,38.90],"on":"62, 35, 38 soul_sand","stood":"62, 35, 39 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14893,"since":1544,"nether":true,"at":[62.39,36.29,38.73],"on":"-","stood":"62, 35, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14901,"since":1552,"nether":true,"at":[63.03,36.88,38.52],"on":"63, 36, 38 soul_sand","stood":"62, 35, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14903,"since":1554,"nether":true,"at":[63.30,37.29,38.50],"on":"-","stood":"63, 36, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14911,"since":1562,"nether":true,"at":[64.04,37.88,38.50],"on":"64, 37, 38 soul_sand","stood":"63, 36, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14913,"since":1564,"nether":true,"at":[64.23,38.29,38.49],"on":"-","stood":"64, 37, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14921,"since":1572,"nether":true,"at":[64.48,38.88,37.93],"on":"64, 38, 37 soul_sand","stood":"64, 37, 38 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":14972,"since":1623,"nether":true,"at":[64.50,38.88,36.91],"on":"64, 38, 36 soul_sand","stood":"64, 38, 37 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15023,"since":1674,"nether":true,"at":[64.50,38.88,35.91],"on":"64, 38, 35 soul_sand","stood":"64, 38, 36 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15025,"since":1676,"nether":true,"at":[64.48,39.29,35.74],"on":"-","stood":"64, 38, 35 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15032,"since":1683,"nether":true,"at":[64.04,40.00,35.54],"on":"63, 39, 35 netherrack","stood":"64, 38, 35 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15037,"since":1688,"nether":true,"at":[63.62,40.42,35.45],"on":"-","stood":"63, 39, 35 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15045,"since":1696,"nether":true,"at":[63.42,41.00,34.98],"on":"63, 40, 34 soul_soil","stood":"63, 39, 35 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15053,"since":1704,"nether":true,"at":[63.70,41.42,34.30],"on":"-","stood":"63, 40, 34 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15061,"since":1712,"nether":true,"at":[63.71,42.00,34.22],"on":"63, 41, 33 soul_soil","stood":"63, 40, 34 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15074,"since":1725,"nether":true,"at":[64.01,42.00,33.68],"on":"64, 41, 33 soul_soil","stood":"63, 41, 33 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15079,"since":1730,"nether":true,"at":[64.46,42.00,32.82],"on":"64, 41, 32 soul_soil","stood":"64, 41, 33 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15083,"since":1734,"nether":true,"at":[64.70,42.42,32.05],"on":"-","stood":"64, 41, 32 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15091,"since":1742,"nether":true,"at":[64.90,43.00,30.91],"on":"65, 42, 30 soul_soil","stood":"64, 41, 32 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15096,"since":1747,"nether":true,"at":[65.35,43.00,29.85],"on":"65, 42, 29 soul_soil","stood":"65, 42, 30 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15102,"since":1753,"nether":true,"at":[65.77,43.00,28.84],"on":"65, 42, 28 soul_soil","stood":"65, 42, 29 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15124,"since":1775,"nether":true,"at":[66.00,43.00,28.09],"on":"66, 42, 28 soul_soil","stood":"65, 42, 28 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15126,"since":1777,"nether":true,"at":[65.97,43.36,28.41],"on":"-","stood":"66, 42, 28 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15135,"since":1786,"nether":true,"at":[65.83,43.00,29.50],"on":"65, 42, 29 soul_soil","stood":"66, 42, 28 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15139,"since":1790,"nether":true,"at":[65.88,43.00,28.94],"on":"65, 42, 28 soul_soil","stood":"65, 42, 29 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15144,"since":1795,"nether":true,"at":[65.93,43.00,27.89],"on":"65, 42, 27 soul_soil","stood":"65, 42, 28 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15151,"since":1802,"nether":true,"at":[65.94,43.00,26.66],"on":"65, 42, 26 air","stood":"65, 42, 27 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15152,"since":1803,"nether":true,"at":[65.94,42.92,26.62],"on":"-","stood":"65, 42, 26 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15156,"since":1807,"nether":true,"at":[65.94,42.00,26.36],"on":"65, 41, 26 soul_soil","stood":"65, 42, 26 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15168,"since":1819,"nether":true,"at":[66.03,42.00,26.00],"on":"66, 41, 26 soul_soil","stood":"65, 41, 26 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15169,"since":1820,"nether":true,"at":[66.13,42.00,25.85],"on":"66, 41, 25 soul_soil","stood":"66, 41, 26 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15174,"since":1825,"nether":true,"at":[66.55,42.00,24.93],"on":"66, 41, 24 soul_soil","stood":"66, 41, 25 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15183,"since":1834,"nether":true,"at":[66.52,42.00,23.64],"on":"66, 41, 23 air","stood":"66, 41, 24 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15184,"since":1835,"nether":true,"at":[66.50,41.92,23.50],"on":"-","stood":"66, 41, 23 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15188,"since":1839,"nether":true,"at":[66.46,41.00,23.21],"on":"66, 40, 23 soul_soil","stood":"66, 41, 23 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15212,"since":1863,"nether":true,"at":[67.03,41.00,23.32],"on":"67, 40, 23 soul_soil","stood":"66, 40, 23 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15214,"since":1865,"nether":true,"at":[67.42,41.42,23.46],"on":"-","stood":"67, 40, 23 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15222,"since":1873,"nether":true,"at":[68.65,42.00,23.64],"on":"68, 41, 23 soul_soil","stood":"67, 40, 23 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15223,"since":1874,"nether":true,"at":[69.13,42.42,23.65],"on":"-","stood":"68, 41, 23 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15234,"since":1885,"nether":true,"at":[71.94,41.88,23.64],"on":"71, 41, 23 soul_sand","stood":"68, 41, 23 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15235,"since":1886,"nether":true,"at":[72.10,41.88,23.64],"on":"72, 41, 23 soul_sand","stood":"71, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15241,"since":1892,"nether":true,"at":[73.07,41.88,23.61],"on":"73, 41, 23 soul_sand","stood":"72, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15247,"since":1898,"nether":true,"at":[74.05,41.88,23.59],"on":"74, 41, 23 soul_sand","stood":"73, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15255,"since":1906,"nether":true,"at":[75.10,41.88,23.55],"on":"75, 41, 23 soul_sand","stood":"74, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15263,"since":1914,"nether":true,"at":[76.10,41.88,23.52],"on":"76, 41, 23 soul_sand","stood":"75, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15273,"since":1924,"nether":true,"at":[77.36,41.88,23.51],"on":"77, 41, 23 air","stood":"76, 41, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15274,"since":1925,"nether":true,"at":[77.52,41.80,23.51],"on":"-","stood":"77, 41, 23 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15278,"since":1929,"nether":true,"at":[77.86,40.88,23.51],"on":"77, 40, 23 soul_sand","stood":"77, 41, 23 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15280,"since":1931,"nether":true,"at":[78.09,40.88,23.50],"on":"78, 40, 23 soul_sand","stood":"77, 40, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15298,"since":1949,"nether":true,"at":[78.72,40.88,22.96],"on":"78, 40, 22 soul_sand","stood":"78, 40, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15301,"since":1952,"nether":true,"at":[79.04,40.88,22.77],"on":"79, 40, 22 soul_sand","stood":"78, 40, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15311,"since":1962,"nether":true,"at":[80.00,40.88,21.97],"on":"80, 40, 21 soul_sand","stood":"79, 40, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15321,"since":1972,"nether":true,"at":[81.12,40.88,21.54],"on":"81, 40, 21 soul_sand","stood":"80, 40, 21 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15348,"since":1999,"nether":true,"at":[81.30,41.29,21.30],"on":"-","stood":"81, 40, 21 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15359,"since":2010,"nether":true,"at":[81.50,40.88,20.71],"on":"81, 40, 20 soul_sand","stood":"81, 40, 21 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15360,"since":2011,"nether":true,"at":[81.52,41.29,20.69],"on":"-","stood":"81, 40, 20 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15368,"since":2019,"nether":true,"at":[82.09,41.88,20.51],"on":"82, 41, 20 soul_sand","stood":"81, 40, 20 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15373,"since":2024,"nether":true,"at":[82.73,42.00,20.50],"on":"83, 41, 20 soul_soil","stood":"82, 41, 20 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15380,"since":2031,"nether":true,"at":[84.14,42.00,20.50],"on":"84, 41, 20 soul_soil","stood":"83, 41, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15386,"since":2037,"nether":true,"at":[85.36,42.00,20.50],"on":"85, 41, 20 air","stood":"84, 41, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15387,"since":2038,"nether":true,"at":[85.47,41.92,20.50],"on":"-","stood":"85, 41, 20 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15391,"since":2042,"nether":true,"at":[85.91,41.00,20.50],"on":"85, 40, 20 soul_soil","stood":"85, 41, 20 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15392,"since":2043,"nether":true,"at":[86.36,41.42,20.50],"on":"-","stood":"85, 40, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15403,"since":2054,"nether":true,"at":[89.39,41.00,20.50],"on":"89, 40, 20 netherrack","stood":"85, 40, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15404,"since":2055,"nether":true,"at":[89.97,41.42,20.50],"on":"-","stood":"89, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15415,"since":2066,"nether":true,"at":[93.51,41.00,20.50],"on":"93, 40, 20 netherrack","stood":"89, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15416,"since":2067,"nether":true,"at":[94.12,41.42,20.50],"on":"-","stood":"93, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15427,"since":2078,"nether":true,"at":[97.76,41.00,20.50],"on":"97, 40, 20 netherrack","stood":"93, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15428,"since":2079,"nether":true,"at":[98.37,41.42,20.50],"on":"-","stood":"97, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15439,"since":2090,"nether":true,"at":[102.03,41.00,20.50],"on":"102, 40, 20 netherrack","stood":"97, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15443,"since":2094,"nether":true,"at":[103.23,41.00,20.50],"on":"103, 40, 20 netherrack","stood":"102, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15447,"since":2098,"nether":true,"at":[103.82,41.42,20.50],"on":"-","stood":"103, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15458,"since":2109,"nether":true,"at":[106.45,41.00,20.50],"on":"106, 40, 20 netherrack","stood":"103, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15459,"since":2110,"nether":true,"at":[107.01,41.42,20.50],"on":"-","stood":"106, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15470,"since":2121,"nether":true,"at":[110.48,41.00,20.50],"on":"110, 40, 20 netherrack","stood":"106, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15472,"since":2123,"nether":true,"at":[111.23,41.00,20.50],"on":"111, 40, 20 netherrack","stood":"110, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15475,"since":2126,"nether":true,"at":[112.14,41.00,20.50],"on":"112, 40, 20 netherrack","stood":"111, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15479,"since":2130,"nether":true,"at":[113.20,41.00,20.50],"on":"113, 40, 20 netherrack","stood":"112, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15483,"since":2134,"nether":true,"at":[114.08,41.00,20.50],"on":"114, 40, 20 netherrack","stood":"113, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15488,"since":2139,"nether":true,"at":[115.16,41.00,20.50],"on":"115, 40, 20 netherrack","stood":"114, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15492,"since":2143,"nether":true,"at":[115.73,41.42,20.50],"on":"-","stood":"115, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15503,"since":2154,"nether":true,"at":[118.35,41.00,20.50],"on":"118, 40, 20 netherrack","stood":"115, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15504,"since":2155,"nether":true,"at":[118.91,41.42,20.50],"on":"-","stood":"118, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15515,"since":2166,"nether":true,"at":[122.37,41.00,20.50],"on":"122, 40, 20 netherrack","stood":"118, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15517,"since":2168,"nether":true,"at":[123.12,41.00,20.50],"on":"123, 40, 20 netherrack","stood":"122, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15520,"since":2171,"nether":true,"at":[124.03,41.00,20.50],"on":"124, 40, 20 netherrack","stood":"123, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15524,"since":2175,"nether":true,"at":[125.09,41.00,20.50],"on":"125, 40, 20 netherrack","stood":"124, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15529,"since":2180,"nether":true,"at":[126.19,41.00,20.50],"on":"126, 40, 20 netherrack","stood":"125, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15533,"since":2184,"nether":true,"at":[127.06,41.00,20.50],"on":"127, 40, 20 netherrack","stood":"126, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15537,"since":2188,"nether":true,"at":[127.62,41.42,20.50],"on":"-","stood":"127, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15548,"since":2199,"nether":true,"at":[130.25,41.00,20.50],"on":"130, 40, 20 netherrack","stood":"127, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15549,"since":2200,"nether":true,"at":[130.81,41.42,20.50],"on":"-","stood":"130, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15560,"since":2211,"nether":true,"at":[134.27,41.00,20.50],"on":"134, 40, 20 netherrack","stood":"130, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15562,"since":2213,"nether":true,"at":[135.02,41.00,20.50],"on":"135, 40, 20 netherrack","stood":"134, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15566,"since":2217,"nether":true,"at":[136.21,41.00,20.50],"on":"136, 40, 20 netherrack","stood":"135, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15569,"since":2220,"nether":true,"at":[137.03,41.00,20.50],"on":"137, 40, 20 netherrack","stood":"136, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15574,"since":2225,"nether":true,"at":[138.15,41.00,20.50],"on":"138, 40, 20 netherrack","stood":"137, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15578,"since":2229,"nether":true,"at":[139.02,41.00,20.50],"on":"139, 40, 20 netherrack","stood":"138, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15582,"since":2233,"nether":true,"at":[139.58,41.42,20.50],"on":"-","stood":"139, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15593,"since":2244,"nether":true,"at":[142.21,41.00,20.50],"on":"142, 40, 20 netherrack","stood":"139, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15594,"since":2245,"nether":true,"at":[142.77,41.42,20.50],"on":"-","stood":"142, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15605,"since":2256,"nether":true,"at":[146.23,41.00,20.50],"on":"146, 40, 20 netherrack","stood":"142, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15608,"since":2259,"nether":true,"at":[147.30,41.00,20.50],"on":"147, 40, 20 netherrack","stood":"146, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15611,"since":2262,"nether":true,"at":[148.17,41.00,20.50],"on":"148, 40, 20 netherrack","stood":"147, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15615,"since":2266,"nether":true,"at":[149.23,41.00,20.50],"on":"149, 40, 20 netherrack","stood":"148, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15619,"since":2270,"nether":true,"at":[150.11,41.00,20.50],"on":"150, 40, 20 netherrack","stood":"149, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15624,"since":2275,"nether":true,"at":[151.20,41.00,20.50],"on":"151, 40, 20 netherrack","stood":"150, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15628,"since":2279,"nether":true,"at":[151.76,41.42,20.50],"on":"-","stood":"151, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15639,"since":2290,"nether":true,"at":[154.38,41.00,20.50],"on":"154, 40, 20 netherrack","stood":"151, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15640,"since":2291,"nether":true,"at":[154.94,41.42,20.50],"on":"-","stood":"154, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15651,"since":2302,"nether":true,"at":[158.41,41.00,20.50],"on":"158, 40, 20 netherrack","stood":"154, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15653,"since":2304,"nether":true,"at":[159.16,41.00,20.50],"on":"159, 40, 20 netherrack","stood":"158, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15656,"since":2307,"nether":true,"at":[160.06,41.00,20.50],"on":"160, 40, 20 netherrack","stood":"159, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15660,"since":2311,"nether":true,"at":[161.12,41.00,20.50],"on":"161, 40, 20 netherrack","stood":"160, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15664,"since":2315,"nether":true,"at":[162.01,41.00,20.50],"on":"162, 40, 20 netherrack","stood":"161, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15669,"since":2320,"nether":true,"at":[163.09,41.00,20.50],"on":"163, 40, 20 netherrack","stood":"162, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15673,"since":2324,"nether":true,"at":[163.65,41.42,20.50],"on":"-","stood":"163, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15684,"since":2335,"nether":true,"at":[166.28,41.00,20.50],"on":"166, 40, 20 netherrack","stood":"163, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15685,"since":2336,"nether":true,"at":[166.84,41.42,20.50],"on":"-","stood":"166, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15696,"since":2347,"nether":true,"at":[170.30,41.00,20.50],"on":"170, 40, 20 netherrack","stood":"166, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15698,"since":2349,"nether":true,"at":[171.05,41.00,20.50],"on":"171, 40, 20 netherrack","stood":"170, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15702,"since":2353,"nether":true,"at":[172.25,41.00,20.50],"on":"172, 40, 20 netherrack","stood":"171, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15705,"since":2356,"nether":true,"at":[173.02,41.00,20.50],"on":"173, 40, 20 netherrack","stood":"172, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15710,"since":2361,"nether":true,"at":[174.12,41.00,20.50],"on":"174, 40, 20 netherrack","stood":"173, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15715,"since":2366,"nether":true,"at":[175.20,41.00,20.50],"on":"175, 40, 20 netherrack","stood":"174, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15719,"since":2370,"nether":true,"at":[175.77,41.42,20.50],"on":"-","stood":"175, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15730,"since":2381,"nether":true,"at":[178.39,41.00,20.50],"on":"178, 40, 20 netherrack","stood":"175, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15731,"since":2382,"nether":true,"at":[178.95,41.42,20.50],"on":"-","stood":"178, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15742,"since":2393,"nether":true,"at":[182.41,41.00,20.50],"on":"182, 40, 20 netherrack","stood":"178, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15744,"since":2395,"nether":true,"at":[183.16,41.00,20.50],"on":"183, 40, 20 netherrack","stood":"182, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15747,"since":2398,"nether":true,"at":[184.07,41.00,20.50],"on":"184, 40, 20 netherrack","stood":"183, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15751,"since":2402,"nether":true,"at":[185.13,41.00,20.50],"on":"185, 40, 20 netherrack","stood":"184, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15755,"since":2406,"nether":true,"at":[186.02,41.00,20.50],"on":"186, 40, 20 netherrack","stood":"185, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15760,"since":2411,"nether":true,"at":[187.10,41.00,20.50],"on":"187, 40, 20 netherrack","stood":"186, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15764,"since":2415,"nether":true,"at":[187.66,41.42,20.50],"on":"-","stood":"187, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15775,"since":2426,"nether":true,"at":[190.28,41.00,20.50],"on":"190, 40, 20 netherrack","stood":"187, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15776,"since":2427,"nether":true,"at":[190.85,41.42,20.50],"on":"-","stood":"190, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15787,"since":2438,"nether":true,"at":[194.31,41.00,20.50],"on":"194, 40, 20 netherrack","stood":"190, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15788,"since":2439,"nether":true,"at":[194.91,41.42,20.50],"on":"-","stood":"194, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15799,"since":2450,"nether":true,"at":[198.54,41.00,20.50],"on":"198, 40, 20 netherrack","stood":"194, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15800,"since":2451,"nether":true,"at":[199.15,41.42,20.50],"on":"-","stood":"198, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15811,"since":2462,"nether":true,"at":[202.80,41.00,20.50],"on":"202, 40, 20 netherrack","stood":"198, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15812,"since":2463,"nether":true,"at":[203.41,41.42,20.50],"on":"-","stood":"202, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15823,"since":2474,"nether":true,"at":[207.08,41.00,20.50],"on":"207, 40, 20 cobbled_deepslate","stood":"202, 40, 20 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15826,"since":2477,"nether":true,"at":[208.03,41.00,20.50],"on":"208, 40, 20 cobbled_deepslate","stood":"207, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15831,"since":2482,"nether":true,"at":[209.17,41.00,20.50],"on":"209, 40, 20 cobbled_deepslate","stood":"208, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15873,"since":2524,"nether":true,"at":[210.24,41.00,20.50],"on":"210, 40, 20 cobbled_deepslate","stood":"209, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15876,"since":2527,"nether":true,"at":[211.06,41.00,20.50],"on":"211, 40, 20 cobbled_deepslate","stood":"210, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15880,"since":2531,"nether":true,"at":[212.18,41.00,20.50],"on":"212, 40, 20 cobbled_deepslate","stood":"211, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15884,"since":2535,"nether":true,"at":[213.11,41.00,20.50],"on":"213, 40, 20 cobbled_deepslate","stood":"212, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15889,"since":2540,"nether":true,"at":[214.06,41.00,20.94],"on":"214, 40, 20 soul_soil","stood":"213, 40, 20 cobbled_deepslate","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15890,"since":2541,"nether":true,"at":[214.21,41.00,21.09],"on":"214, 40, 21 soul_soil","stood":"214, 40, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15892,"since":2543,"nether":true,"at":[214.46,41.42,21.43],"on":"-","stood":"214, 40, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15900,"since":2551,"nether":true,"at":[214.70,42.00,22.53],"on":"214, 41, 22 soul_soil","stood":"214, 40, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15901,"since":2552,"nether":true,"at":[214.70,42.42,22.69],"on":"-","stood":"214, 41, 22 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15912,"since":2563,"nether":true,"at":[214.70,42.00,22.96],"on":"214, 41, 22 soul_soil","stood":"214, 41, 22 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15913,"since":2564,"nether":true,"at":[214.70,42.42,22.89],"on":"-","stood":"214, 41, 22 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15921,"since":2572,"nether":true,"at":[214.96,43.00,22.47],"on":"215, 42, 22 soul_soil","stood":"214, 41, 22 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15927,"since":2578,"nether":true,"at":[215.56,43.00,21.86],"on":"215, 42, 21 soul_soil","stood":"215, 42, 22 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15928,"since":2579,"nether":true,"at":[215.62,43.42,21.71],"on":"-","stood":"215, 42, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15936,"since":2587,"nether":true,"at":[216.28,44.00,20.96],"on":"216, 43, 20 soul_soil","stood":"215, 42, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15938,"since":2589,"nether":true,"at":[216.53,44.42,20.62],"on":"-","stood":"216, 43, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15946,"since":2597,"nether":true,"at":[217.46,45.00,20.15],"on":"217, 44, 20 soul_soil","stood":"216, 43, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15947,"since":2598,"nether":true,"at":[217.68,45.42,20.17],"on":"-","stood":"217, 44, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15955,"since":2606,"nether":true,"at":[218.13,46.00,20.40],"on":"218, 45, 20 soul_soil","stood":"217, 44, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":15983,"since":2634,"nether":true,"at":[219.16,46.00,20.49],"on":"219, 45, 20 soul_soil","stood":"218, 45, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16034,"since":2685,"nether":true,"at":[219.44,46.42,20.70],"on":"-","stood":"219, 45, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16042,"since":2693,"nether":true,"at":[219.45,47.00,20.79],"on":"219, 46, 21 soul_soil","stood":"219, 45, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16047,"since":2698,"nether":true,"at":[219.36,47.36,20.59],"on":"-","stood":"219, 46, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16056,"since":2707,"nether":true,"at":[219.08,47.00,19.64],"on":"219, 46, 19 soul_soil","stood":"219, 46, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16061,"since":2712,"nether":true,"at":[219.28,47.00,20.42],"on":"219, 46, 20 air","stood":"219, 46, 19 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16062,"since":2713,"nether":true,"at":[219.33,46.92,20.62],"on":"-","stood":"219, 46, 20 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16066,"since":2717,"nether":true,"at":[219.48,46.00,20.70],"on":"219, 45, 20 soul_soil","stood":"219, 46, 20 air","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16067,"since":2718,"nether":true,"at":[219.54,46.42,20.70],"on":"-","stood":"219, 45, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16075,"since":2726,"nether":true,"at":[219.70,47.00,21.15],"on":"219, 46, 21 soul_soil","stood":"219, 45, 20 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16076,"since":2727,"nether":true,"at":[219.70,47.42,21.34],"on":"-","stood":"219, 46, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16084,"since":2735,"nether":true,"at":[219.78,47.88,22.43],"on":"220, 47, 22 soul_sand","stood":"219, 46, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16101,"since":2752,"nether":true,"at":[219.85,47.88,22.87],"on":"219, 47, 23 soul_sand","stood":"220, 47, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16104,"since":2755,"nether":true,"at":[219.78,48.24,22.55],"on":"-","stood":"219, 47, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16115,"since":2766,"nether":true,"at":[219.51,47.00,21.38],"on":"219, 46, 21 soul_soil","stood":"219, 47, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16121,"since":2772,"nether":true,"at":[219.68,47.00,22.39],"on":"219, 46, 22 soul_sand","stood":"219, 46, 21 soul_soil","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16122,"since":2773,"nether":true,"at":[219.70,46.92,22.53],"on":"-","stood":"219, 46, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16123,"since":2774,"nether":true,"at":[219.70,46.88,22.56],"on":"219, 46, 22 soul_sand","stood":"219, 46, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16125,"since":2776,"nether":true,"at":[219.70,47.29,22.70],"on":"-","stood":"219, 46, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16133,"since":2784,"nether":true,"at":[219.76,47.88,23.10],"on":"219, 47, 23 soul_sand","stood":"219, 46, 22 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16154,"since":2805,"nether":true,"at":[219.82,47.88,24.05],"on":"219, 47, 24 soul_sand","stood":"219, 47, 23 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16162,"since":2813,"nether":true,"at":[219.67,47.88,25.03],"on":"219, 47, 25 soul_sand","stood":"219, 47, 24 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16170,"since":2821,"nether":true,"at":[219.55,47.88,26.03],"on":"219, 47, 26 soul_sand","stood":"219, 47, 25 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16179,"since":2830,"nether":true,"at":[220.08,47.88,26.36],"on":"220, 47, 26 soul_sand","stood":"219, 47, 26 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16231,"since":2882,"nether":true,"at":[221.07,47.88,26.45],"on":"221, 47, 26 soul_sand","stood":"220, 47, 26 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16256,"since":2907,"nether":true,"at":[221.82,48.00,26.47],"on":"222, 47, 26 netherrack","stood":"221, 47, 26 soul_sand","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16281,"since":2932,"nether":true,"at":[223.03,48.00,26.49],"on":"223, 47, 26 netherrack","stood":"222, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16305,"since":2956,"nether":true,"at":[224.09,48.00,26.49],"on":"224, 47, 26 netherrack","stood":"223, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16329,"since":2980,"nether":true,"at":[225.16,48.00,26.50],"on":"225, 47, 26 netherrack","stood":"224, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16352,"since":3003,"nether":true,"at":[226.03,48.00,26.50],"on":"226, 47, 26 netherrack","stood":"225, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16376,"since":3027,"nether":true,"at":[227.09,48.00,26.50],"on":"227, 47, 26 netherrack","stood":"226, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16401,"since":3052,"nether":true,"at":[228.16,48.00,26.50],"on":"228, 47, 26 netherrack","stood":"227, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16424,"since":3075,"nether":true,"at":[229.03,48.00,26.50],"on":"229, 47, 26 netherrack","stood":"228, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16448,"since":3099,"nether":true,"at":[230.09,48.00,26.50],"on":"230, 47, 26 netherrack","stood":"229, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16472,"since":3123,"nether":true,"at":[231.17,48.00,26.50],"on":"231, 47, 26 netherrack","stood":"230, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16495,"since":3146,"nether":true,"at":[232.03,48.00,26.50],"on":"232, 47, 26 netherrack","stood":"231, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16519,"since":3170,"nether":true,"at":[233.10,48.00,26.50],"on":"233, 47, 26 netherrack","stood":"232, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16543,"since":3194,"nether":true,"at":[234.17,48.00,26.50],"on":"234, 47, 26 netherrack","stood":"233, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16566,"since":3217,"nether":true,"at":[235.04,48.00,26.50],"on":"235, 47, 26 netherrack","stood":"234, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16590,"since":3241,"nether":true,"at":[236.10,48.00,26.50],"on":"236, 47, 26 netherrack","stood":"235, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16614,"since":3265,"nether":true,"at":[237.17,48.00,26.50],"on":"237, 47, 26 netherrack","stood":"236, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16657,"since":3308,"nether":true,"at":[238.04,48.00,26.50],"on":"238, 47, 26 nether_quartz_ore","stood":"237, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16681,"since":3332,"nether":true,"at":[239.10,48.00,26.50],"on":"239, 47, 26 netherrack","stood":"238, 47, 26 nether_quartz_ore","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16705,"since":3356,"nether":true,"at":[240.17,48.00,26.50],"on":"240, 47, 26 netherrack","stood":"239, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16728,"since":3379,"nether":true,"at":[241.04,48.00,26.50],"on":"241, 47, 26 netherrack","stood":"240, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16752,"since":3403,"nether":true,"at":[242.10,48.00,26.50],"on":"242, 47, 26 netherrack","stood":"241, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16776,"since":3427,"nether":true,"at":[243.18,48.00,26.50],"on":"243, 47, 26 netherrack","stood":"242, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16799,"since":3450,"nether":true,"at":[244.04,48.00,26.50],"on":"244, 47, 26 netherrack","stood":"243, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16824,"since":3475,"nether":true,"at":[245.11,48.00,26.50],"on":"245, 47, 26 netherrack","stood":"244, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16850,"since":3501,"nether":true,"at":[246.18,48.00,26.50],"on":"246, 47, 26 netherrack","stood":"245, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16873,"since":3524,"nether":true,"at":[247.05,48.00,26.50],"on":"247, 47, 26 netherrack","stood":"246, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16897,"since":3548,"nether":true,"at":[248.11,48.00,26.50],"on":"248, 47, 26 netherrack","stood":"247, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16921,"since":3572,"nether":true,"at":[249.18,48.00,26.50],"on":"249, 47, 26 netherrack","stood":"248, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16944,"since":3595,"nether":true,"at":[250.05,48.00,26.50],"on":"250, 47, 26 netherrack","stood":"249, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16989,"since":3640,"nether":true,"at":[250.29,48.20,26.54],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16991,"since":3642,"nether":true,"at":[250.32,48.00,26.59],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":16992,"since":3643,"nether":true,"at":[250.36,48.42,26.65],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17002,"since":3653,"nether":true,"at":[250.65,48.00,26.70],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17029,"since":3680,"nether":true,"at":[250.66,48.42,26.61],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17039,"since":3690,"nether":true,"at":[250.36,48.00,26.30],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17068,"since":3719,"nether":true,"at":[250.38,48.20,26.33],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17070,"since":3721,"nether":true,"at":[250.49,48.00,26.37],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17071,"since":3722,"nether":true,"at":[250.57,48.42,26.41],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17081,"since":3732,"nether":true,"at":[250.98,48.00,26.58],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17082,"since":3733,"nether":true,"at":[251.01,48.00,26.59],"on":"251, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17119,"since":3770,"nether":true,"at":[251.06,48.42,26.52],"on":"-","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17129,"since":3780,"nether":true,"at":[251.22,48.00,26.30],"on":"251, 47, 26 netherrack","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17158,"since":3809,"nether":true,"at":[251.26,48.42,26.33],"on":"-","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17169,"since":3820,"nether":true,"at":[251.27,48.00,26.67],"on":"251, 47, 26 netherrack","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17197,"since":3848,"nether":true,"at":[251.20,48.42,26.69],"on":"-","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17208,"since":3859,"nether":true,"at":[250.67,48.00,26.68],"on":"250, 47, 26 netherrack","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17209,"since":3860,"nether":true,"at":[250.58,48.42,26.70],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17220,"since":3871,"nether":true,"at":[250.30,48.00,26.70],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17245,"since":3896,"nether":true,"at":[250.32,48.42,26.61],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17256,"since":3907,"nether":true,"at":[250.49,48.00,26.30],"on":"250, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17284,"since":3935,"nether":true,"at":[250.59,48.42,26.30],"on":"-","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17295,"since":3946,"nether":true,"at":[251.07,48.00,26.30],"on":"251, 47, 26 netherrack","stood":"250, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17326,"since":3977,"nether":true,"at":[252.15,48.00,26.45],"on":"252, 47, 26 netherrack","stood":"251, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}
+{"player":"Sol","tick":17349,"since":4000,"nether":true,"at":[253.02,48.00,26.49],"on":"253, 47, 26 netherrack","stood":"252, 47, 26 netherrack","lava":false,"fire":false,"dead":false,"health":20.0}

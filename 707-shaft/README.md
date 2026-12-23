@@ -103,3 +103,35 @@ The jar's sha256 is `d29429f0842e862ed26151882a918b01ed300bf05c31106dfd302eeea65
 
 The runs are `tenR1` to `tenR10`, 24,000 ticks each, one at a time with nothing else running, the worlds kept, the step note to 4,000 ticks. The bar is the one fixed above at 13:31 UTC. Beside it, no bar: how long after crossing Sol is over 5 blocks from the portal, any stepping to and fro there or later,
 F-25c6k24d's three lines, REFACTOR's sign, circles, "leg made no headway", and #929's turn-back line.
+
+## The ten for the shore, read (tenR1–10, 24,000 ticks each, 15:28 to 16:16 UTC)
+
+**The shore: again no answer.** The bar asked for at least 5 that pass within 5 blocks of 36, 32, 5 within 1,200 ticks of leaving the portal. **None did.** Seven of ten crossed. Their nearest in that time, by the step note (every block stepped on, not the sparser goal lines): 9.5, 15.3, 8.9, 15.3, 15.2, 8.4 and 12.4 blocks (tenR1, 2, 3, 4, 5, 7, 10). They pass above it: tenR7 was 1.5 blocks from it across, and 9 over it. No lava or burn death in the counted stretch; with none passing, that says nothing about the shore.
+
+| run | crossed | over 5 blocks from the portal after | to and fro there | end |
+|---|---|---|---|---|
+| tenR1 | 13,807 | 127 | 0 | alive |
+| tenR2 | 13,019 | 173 | 0 | alive |
+| tenR3 | 13,305 | 140 | 0 | walked into fire fighting a ghast, 10,657 after leaving |
+| tenR4 | 14,095 | 107 | 0 | alive |
+| tenR5 | 14,667 | 175 | 0 | alive |
+| tenR6 | never | | | above the portal, in the circle below |
+| tenR7 | 15,277 | 103 | 0 | lava, fleeing a skeleton, 2,241 after leaving, at 66, 30, 38 (last stood on soul sand 65, 37, 36) |
+| tenR8 | never | | | digging down, Y -47, 6 above the portal's level; shot by a skeleton at 18,086 on its first dig |
+| tenR9 | never | | | digging down, Y -3, after the circle below |
+| tenR10 | 15,241 | 163 | 0 | alive |
+
+(Crossing by the console's tick marks; the step note has it up to 116 later. The times to leave are goal lines'.)
+
+**The to-and-fro at the portal (F-25c6n11a) is gone:** 0 of 7, against 10 of 10 that crossed in longR1–11.
+
+**A circle over the portal, in 2 of the 3 that never crossed.** After its dig meets water, the player walks at its own height to the portal's column, 95 to 107 blocks over it, and there goes between two cells: "Climb to find another way: step up", "to the wall", "Make a way to the portal", again. No dig down is tried from there.
+- tenR6: at -5, 53, 62 for 3,214 ticks from 13,744, and again from 22,441 to the end. Water at -12, 58, 62 and at 18, 58, 76. Its three farther starts were used up by 12,241: the first met the second water, the second and third were refused at once, "cannot break" on all four sides. All three it had stood at, so F-25c6k24d gives none back.
+- tenR9: at -5, 47, 62 for 3,794 ticks from 13,054. Then "3 it never stood at given back, 0 failed (F-25c6k24d)" at 16,848, on the headway clock, and a start chosen. A move elsewhere came first and circled too (-5, 48, 79, 2,876 ticks), and it dug from 20,631. So F-25c6k24d does get it out, 7,577 ticks after the circle began.
+- longR1 circled in the same way at -5, 57, 62 to its end, on the build before F-25c6k24d. Same shape, 1 of 11 then and 2 of 10 now: no sign that the new build made it, and it is not mended.
+
+Why "cannot break" at 25, 71, 32 and 27, 68, 12 is not read here.
+
+F-25c6k24d's lines: "given back" once (tenR9), "takes its table along" once (tenR6), "not to be walked; climbs out" never. "leg made no headway": tenR5, 7, 8, 10 once, tenR6 and 9 twice. The turn-back line: never. Corridor ticks: 519 to 750, but 882 (tenR8) and 1,574 (tenR6); no circle there.
+
+Beside the runs: light Python at low priority only, no build.
