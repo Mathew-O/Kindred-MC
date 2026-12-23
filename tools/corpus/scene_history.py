@@ -22,7 +22,15 @@ import subprocess
 import zipfile
 
 REPO = 'Mathew-O/Kindred-MC'
+BY_HAND = '\n## Played on two builds by hand\n'
 LINE = re.compile(r'([A-Za-z0-9][\w.-]*-\d+) \(branch failed (\d) of (\d), main passed (\d) of (\d)\)')
+
+# Scenes whose result turns on the way the replayed player first faces, which its random id decides (F-27a12): of pairs of runs
+# with the same first heading and with different ones, how many disagreed. Counted by hand from kept runs; none was ever flagged.
+HEADING = {
+    'diag-factions303-079bdc2-303-echo-36120': '0 of 45 pairs of runs with the same heading disagreed, 110 of 165 with different ones',
+    'diag-holepit-079bdc2-31102026-echo-11660': '4 of 55, and 64 of 155',
+}
 
 
 def api(path, raw=False):
@@ -85,7 +93,20 @@ def table(gates):
              '| Scene | Gates | Main failed | Other branches failed |', '| --- | --- | --- | --- |']
     for scene, (n, bf, bo, mf, mo) in sorted(total.items(), key=lambda e: (-e[1][0], e[0])):
         lines.append(f'| {scene} | {n} | {mf} of {mo} ({100 * mf / mo:.0f}%) | {bf} of {bo} ({100 * bf / bo:.0f}%) |')
+    lines += ['', '## Where the first heading decides', '',
+              'The way a replayed player first faces comes from its random id, and in these scenes it settles the result. **Run one of them alone and '
+              'compare like headings only** (F-27a12):', '']
+    lines += [f'- `{scene}`: {why}.' for scene, why in HEADING.items()]
     return '\n'.join(lines) + '\n'
+
+
+def kept(path):
+    """The section written by hand at the end of an earlier table, so making the table again does not lose it."""
+    if not os.path.exists(path):
+        return ''
+    with open(path, encoding='utf-8') as f:
+        _, mark, rest = f.read().partition(BY_HAND)
+    return mark + rest
 
 
 def main():
@@ -108,8 +129,9 @@ def main():
         return
     text = table(gates)
     if args.out:
+        by_hand = kept(args.out)
         with open(args.out, 'w', encoding='utf-8') as f:
-            f.write(text)
+            f.write(text + by_hand)
     else:
         print(text, end='')
 
