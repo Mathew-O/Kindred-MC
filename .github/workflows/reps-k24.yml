@@ -13,15 +13,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: dry-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: DRY}
-          - {name: dry-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: DRY}
-          - {name: budget-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
-          - {name: budget-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
-          - {name: budget-branch-3, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
-          - {name: budget-branch-4, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
-          - {name: classes-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
-          - {name: classes-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
-          - {name: classes-branch-3, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
+          - {name: dry-branch-1, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: DRY}
+          - {name: dry-branch-2, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: DRY}
+          - {name: budget-branch-1, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: BUD}
+          - {name: budget-branch-2, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: BUD}
+          - {name: budget-branch-3, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: BUD}
+          - {name: budget-branch-4, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 5, kind: BUD}
+          - {name: classes-branch-1, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: a15b26ae005c91a133c352cfe8f001506b4d1f66, runs: 1, kind: CL}
           - {name: classes-main-1, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
           - {name: classes-main-2, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
           - {name: classes-main-3, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
