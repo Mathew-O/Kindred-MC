@@ -57,6 +57,7 @@ fault; the other five are only at such a place. The other 20 are mostly in water
 | Treetops (8675309's ground, too hungry to sprint) | the same | the same |
 | Gapone, Gaptwo (STAGED: three wide, straight on, food to sprint) | the same | the change 40 of 40; its median time at most 5% over main's |
 | Cornerone, Cornertwo (STAGED: a corner before the jump, another at its landing) | the same | the same |
+| Soulside (STAGED: one wide on soul sand, a turn against leaves, a gap of one, too hungry to sprint) | the same | the change 40 of 40; main's count reported |
 
 - The walking and crossing classes ×3.
 - Then the paired gate, as every walk is in reach. Falls first; they should be level or fewer.
@@ -65,6 +66,10 @@ fault; the other five are only at such a place. The other 20 are mostly in water
 Each case was played once on main's code before this was committed, to see that it stages right (uncounted): Canopy and Treetops fell, the four staged ways passed, 57 to 71 ticks.
 
 With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTests`' ten. The rule acted on Canopy, on Treetops, and on Cornertwo, where it takes the landing before it turns: 74 ticks against 71, close to that case's bar.
+
+**Read by NETHER LAVA** (`b25919d21` against #911's head), before any count: clear of F-25c6n9's jumps, and it mends a fault there, as a landing the route turns at could be passed in the air while the body was short of it. Two changes from that read:
+- On soul sand the feet are an eighth under the route's level, so once #911 is in, the hop there was not held back. The level is now the next waypoint's. Soulside is that case.
+- Carried over the gap by a jump before its route had got to it, it would have turned back for the take-off. On the landing's own block it has landed, whatever its route's place. Read, not met.
 
 ## Limits
 

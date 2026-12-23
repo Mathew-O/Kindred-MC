@@ -750,9 +750,16 @@ final class NativeGoToSkill implements SkillBody {
         return -1;
     }
 
-    /** On the ground at that landing or at a waypoint past it, where a sprint may have carried it. */
+    /**
+     * On the ground at that landing or at a waypoint past it, where a sprint may have carried it. Before its route has got to the jump, on
+     * the landing's own block only: carried over the gap by a jump on the way there, it must not turn back across it.
+     */
     private boolean landed(Vec3d pos, int landing) {
-        if (!body.entity().isOnGround() || index < landing) return false;
+        if (!body.entity().isOnGround()) return false;
+        if (index < landing) {
+            BlockPos at = path.get(landing);
+            return onLevel(pos, at) && (int) Math.floor(pos.x) == at.getX() && (int) Math.floor(pos.z) == at.getZ();
+        }
         for (int k = landing; k <= Math.min(path.size() - 1, landing + LOOK_AHEAD); k++) {
             if (Math.max(Math.abs(path.get(k).getX() + 0.5 - pos.x), Math.abs(path.get(k).getZ() + 0.5 - pos.z)) < 0.8 && onLevel(pos, path.get(k))) return true;
         }
@@ -766,9 +773,10 @@ final class NativeGoToSkill implements SkillBody {
         return (to.getX() + 0.5 - pos.x) * Integer.signum(to.getX() - from.getX()) + (to.getZ() + 0.5 - pos.z) * Integer.signum(to.getZ() - from.getZ()) > 0;
     }
 
-    /** Whether the way goes on at the level it stands on to where it takes off over a gap. */
+    /** Whether the way goes on at the level it stands on, or an eighth over it on soul sand, to where it takes off over a gap. */
     private boolean levelToJump(Vec3d pos) {
-        int level = (int) Math.floor(pos.y + 0.01);
+        if (!onLevel(pos, path.get(index))) return false;
+        int level = path.get(index).getY();
         for (int i = index; i < Math.min(path.size(), index + LOOK_AHEAD) && path.get(i).getY() == level; i++) if (jumpsFrom(i)) return true;
         return false;
     }
