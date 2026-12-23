@@ -65,7 +65,7 @@ Each death is counted once. In the Overworld it is put under the errand the play
 
 | | e40c14 | e40c13 | Row |
 | --- | --- | --- | --- |
-| **1. Looking for food in the Overworld** | **24 of 86** | 13 of 77 | **None for the cause.** F-25c4ej fills the bag beforehand; no open row was found for what a player does once it is "hurt and out of food" |
+| **1. Looking for food in the Overworld** | **24 of 86** | 13 of 77 | None when this was read; now **F-25c4ey**. F-25c4ej fills the bag beforehand |
 | **2. Underground for iron** (or its coal and gravel) | **13** | 17 | **None found** |
 | **3. Magma cubes in the Nether** | **7**, and 1 more likely | 4 | F-25c6w1 (#812, open; its corpus gate is not in) |
 
@@ -97,6 +97,8 @@ Largest by state instead of errand: **35 of the 53 Overworld deaths had no armou
 | First armour inside: 6 or more, 1 to 5, none, not logged | 17, 1, 9, 0 | 22, 0, 17, 1 |
 | A shield at the death | 19 of 25 | 21 of 33 |
 | **Died to a piglin** | 7 | **5** |
+
+**Nobody came home from a first visit.** 16 of the 40 were a first life's, and all 16 ended in death. The seven that came home all followed a death, and all were short: 510 to 7,670 ticks.
 
 **An empty bag is not always a hungry player.** Of the 21, the food bar going in was 16 or more in 7 and 6 or less in 6.
 
