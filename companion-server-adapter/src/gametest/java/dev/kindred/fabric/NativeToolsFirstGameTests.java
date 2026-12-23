@@ -41,7 +41,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     public void withOneLogItMakesItsPickaxeBeforeGoingForGravel(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] shift = new BlockPos[1];
-        watch(context, f, "Firster", WATCH, SOON, () -> {
+        watch(context, f, "Firster", true, WATCH, SOON, () -> {
             BlockPos p = f.player().getBlockPos();
             // Far off the test grid, as the boat's sea is, the run's own heights kept.
             shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - X0, 0, (p.getZ() >> 4 << 4) - Z0);
@@ -60,7 +60,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "toolsFirstFlint", tickLimit = FLINT_WATCH + 200)
     public void withAPickaxeItStillTakesFlintFromTheGravelAtHand(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FLINT_WATCH + 100);
-        watch(context, f, "Flinter", FLINT_WATCH, FLINT_WATCH, () -> {
+        watch(context, f, "Flinter", false, FLINT_WATCH, FLINT_WATCH, () -> {
             var world = context.getWorld();
             BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
             FixtureGround.keep(context, o.add(-16, -4, -16), o.add(16, 6, 16));
@@ -89,7 +89,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     public void withNothingAfterADeathItMakesItsPickaxeBeforeTheEndFightsFlint(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         boolean[] flint = new boolean[1];
-        watch(context, f, "Returner", WATCH, WATCH, () -> {
+        watch(context, f, "Returner", false, WATCH, WATCH, () -> {
             var world = context.getWorld();
             BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
             FixtureGround.keep(context, o.add(-18, -4, -18), o.add(18, 10, 18));
@@ -137,7 +137,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, SHUT_WATCH + 100);
         int[] idle = new int[1];
         boolean[] went = new boolean[1];
-        watch(context, f, "Shutin", SHUT_WATCH, SHUT_WATCH, () -> {
+        watch(context, f, "Shutin", true, SHUT_WATCH, SHUT_WATCH, () -> {
             var world = context.getWorld();
             BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
             FixtureGround.keep(context, o.add(-7, -4, -7), o.add(7, 7, 7));
@@ -163,17 +163,23 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
         }, "Gone for the gravel with at most " + IDLE_MOST + " ticks of waiting");
     }
 
-    private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, int ticksGiven, int soon, java.util.function.Supplier<BlockPos> scene,
+    private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, boolean roof, int ticksGiven, int soon, java.util.function.Supplier<BlockPos> scene,
             java.util.function.Predicate<net.minecraft.server.network.ServerPlayerEntity> done, String what) {
         BlockPos[] from = new BlockPos[1];
         int[] ticks = new int[1];
+        long[] laid = new long[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> from[0] = scene.get())
+                .createAndAdd(() -> {
+                    from[0] = scene.get();
+                    laid[0] = context.getTick();
+                })
+                // Under a roof just laid the goal's first tick could still see sky, and take its start for daylight (F-25c6k16d).
+                .createAndAdd(() -> { if (roof) FixtureGround.roofed(context, f.player().getBlockPos().up(), laid[0]); })
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);

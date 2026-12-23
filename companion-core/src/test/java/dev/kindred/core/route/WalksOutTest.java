@@ -71,4 +71,12 @@ class WalksOutTest {
         assertFalse(DiveBreath.covers(240, 6, 0, false, 10), "a leg at a time, no further than it can swim back");
         assertTrue(DiveBreath.covers(240, 6, 0, true, 10), "air at its foot: no way back wanted");
     }
+
+    @Test
+    void noAirSeenAheadItsBreathMustCoverTheWayBack() {
+        assertTrue(DiveBreath.back(300, 1));
+        assertTrue(DiveBreath.back(192, 11), "eleven back and what is kept");
+        assertFalse(DiveBreath.back(191, 11), "a tick short");
+        assertFalse(DiveBreath.back(DiveBreath.KEPT - 1, 0));
+    }
 }
