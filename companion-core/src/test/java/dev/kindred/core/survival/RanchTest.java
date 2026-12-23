@@ -594,18 +594,54 @@ class RanchTest {
     }
 
     @Test
-    void itOpensTheGateToLeaveOnlyOnceNoAnimalStandsJustInsideIt() {
+    void itOpensTheGateToLeaveOnlyFromJustInsideItWithNoneBetweenItAndTheGate() {
         var ranch = ranch();
-        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 4), true, false, false);
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 5), true, false, false);
         var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(1, 64, 1), true, false, false);
-        // Not ready to breed: it leaves, but Daisy stands by the gate inside.
-        assertEquals(new Ranch.Step.Wait(false, "Wait for the cows to move off the gate"), ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(daisy, bess), 0)));
-        var moved = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(1, 64, 2), true, false, false);
-        assertInstanceOf(Ranch.Step.Gate.class, ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(moved, bess), 40)));
+        // Not ready to breed: it leaves, from two back, by way of the middle of the cell just inside the gate.
+        var there = assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(3, 3, 0, true, false, daisy, bess)));
+        assertEquals(new Pos(3, 64, 5), there.target());
+        // There, but Daisy is between it and the gate.
+        assertEquals(new Ranch.Step.Wait(false, "Wait for the cows to move off the gate"), ranch.next(leaving(3, 5, 20, true, true, daisy, bess)));
+        // Beside it or behind it, she isn't waited for: about it in so small a pen they nearly always are.
+        assertInstanceOf(Ranch.Step.Gate.class, ranch.next(leaving(3, 5, 40, true, false, daisy, bess)));
+        assertTrue(ranch.takeOpenNote().contains("40 ticks"));
+        assertNull(ranch.takeOpenNote(), "said once");
+    }
+
+    @Test
+    void theWalkToTheGateAndTheWaitThereAreOneWaitAndEndInTheGateOpened() {
         // One that never moves off is not waited on for ever.
         var stays = ranch();
-        stays.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(daisy, bess), 0));
-        assertInstanceOf(Ranch.Step.Gate.class, stays.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(daisy, bess), 300)));
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 5), true, false, false);
+        stays.next(leaving(3, 5, 0, true, true, daisy));
+        for (long tick = 20; tick <= Ranch.CLEAR; tick += 20) assertInstanceOf(Ranch.Step.Wait.class, stays.next(leaving(3, 5, tick, true, true, daisy)));
+        assertInstanceOf(Ranch.Step.Gate.class, stays.next(leaving(3, 5, Ranch.CLEAR + 1, true, true, daisy)));
+        // Pushed off that cell again and again by its herd, it walks there again, and the wait is still the one begun.
+        var pushed = ranch();
+        for (long tick = 0; tick <= Ranch.CLEAR; tick += 20) assertInstanceOf(Ranch.Step.Go.class, pushed.next(leaving(4, 4, tick, true, false, daisy)));
+        assertInstanceOf(Ranch.Step.Gate.class, pushed.next(leaving(4, 4, Ranch.CLEAR + 1, true, false, daisy)));
+        // Pushed to the side of the cell, its middle is tried for a few times only.
+        var side = ranch();
+        for (int i = 0; i < Ranch.MIDDLES; i++) assertInstanceOf(Ranch.Step.Go.class, side.next(leaving(3, 5, i, false, false, daisy)));
+        assertInstanceOf(Ranch.Step.Gate.class, side.next(leaving(3, 5, 10, false, false, daisy)));
+    }
+
+    @Test
+    void itsWalkToTheGateRefusedItOpensTheGateFromWhereItStands() {
+        var ranch = ranch();
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(1, 64, 1), true, false, false);
+        assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(3, 4, 0, true, false, bess)));
+        ranch.refused();
+        assertInstanceOf(Ranch.Step.Gate.class, ranch.next(leaving(3, 4, 10, true, false, bess)));
+        // The next way out tries for the gate again.
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 8, List.of(bess), 20));
+        assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(3, 4, 30, true, false, bess)));
+    }
+
+    /** Inside with the gate shut and too few to breed or feed: on its way out. */
+    private static Ranch.Observation leaving(int x, int z, long tick, boolean middle, boolean ahead, Ranch.Animal... animals) {
+        return new Ranch.Observation(new Pos(x, 64, z), true, false, 0, List.of(animals), tick, middle, ahead);
     }
 
     @Test

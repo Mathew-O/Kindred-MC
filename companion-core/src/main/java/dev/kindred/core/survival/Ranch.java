@@ -60,8 +60,15 @@ public final class Ranch {
      * @param food     how many of the kind's food it carries
      * @param animals  the animals of every kind in sight round the pen
      * @param tick     the server's tick, for how long it has waited
+     * @param middle   whether it stands in the middle of its cell, not pushed to its side
+     * @param ahead    whether one of its kind is between it and the gate: in the cell just inside it on the gate's side of the player, or in the gateway
      */
-    public record Observation(Pos feet, boolean built, boolean gateOpen, int food, List<Animal> animals, long tick) { }
+    public record Observation(Pos feet, boolean built, boolean gateOpen, int food, List<Animal> animals, long tick, boolean middle, boolean ahead) {
+        /** In the middle of its cell, with none ahead of it. */
+        public Observation(Pos feet, boolean built, boolean gateOpen, int food, List<Animal> animals, long tick) {
+            this(feet, built, gateOpen, food, animals, tick, true, false);
+        }
+    }
 
     /** What to do next. */
     public sealed interface Step {
@@ -98,6 +105,10 @@ public final class Ranch {
     static final long DRAW = 60;
     /** Ticks it waits for animals to move off the gate before opening it to go out anyway. */
     static final long CLEAR = 200;
+    /** How near the middle of the cell inside the gate it walks before it opens it; and ticks without its way out asked for that make the next one another. */
+    public static final double MIDDLE = 0.2;
+    static final int MIDDLES = 3;
+    static final long OUT_AFRESH = 40;
     /** Ticks a pair stands jammed at a way in one wide before it puts the food away, and how long it then waits. */
     static final long JAM = 100, LOOSEN = 200;
     /** Times it goes back out for one animal hung on the fence beside the gate, to bring it round in line again. */
@@ -144,6 +155,16 @@ public final class Ranch {
     private boolean roundSaid;
     private String roundNote;
     private long waitingSince = -1, clearSince = -1, gatewaySince = -1;
+    /** When its way out was last asked for: one asked for afresh has its wait at the gate afresh (F-22c88b1). */
+    private long outAsked = -1;
+    /** Whether its last step was its walk to the middle of the cell inside the gate, and whether that walk was refused this way out (F-22c88b1). */
+    private boolean toGate, gateRefused;
+    /** Whether the gate opened from inside has been said yet, this way out (F-22c88b1). */
+    private boolean openSaid;
+    /** Walks to that cell's middle from within the cell, this way out (F-22c88b1). */
+    private int middled;
+    /** What there is to say of the gate opened from inside, once a way out (F-22c88b1), for the log. */
+    private String openNote;
     /** Whether the animal it leads has been brought round to the front of the gate. */
     private boolean lined;
     private final Set<UUID> givenUp = new HashSet<>();
@@ -254,6 +275,7 @@ public final class Ranch {
     public Step next(Observation seen) {
         goingFor = null;
         goingToSpot = false;
+        toGate = false;
         if (phase == Phase.DONE) return new Step.Done(outcome, bred);
         // Where it sees each grown one of its kind outside the pen, from the first: one may wander off while it builds.
         for (var a : seen.animals()) if (a.kind() == kind && a.adult() && !inside(a.at())) lastSeen.put(a.id(), a.at());
@@ -415,6 +437,12 @@ public final class Ranch {
      * or out of the pen, to the gate) is asked for again as before.
      */
     public void refused() {
+        // Its walk to the gate's inner cell: the gate opened from where it stands, as before F-22c88b1; nothing given up for it.
+        if (toGate) {
+            toGate = false;
+            gateRefused = true;
+            return;
+        }
         // Its way out to bring one round refused: that go spent, the one it goes for not given up for it (F-22c88).
         if (rounding != null) {
             endRound("its way out was refused");
@@ -709,16 +737,57 @@ public final class Ranch {
      * while), then one step out, so the gate stands open as briefly as it can.
      */
     private Step out(Observation seen, String open, String step) {
+        if (seen.tick() - outAsked > OUT_AFRESH) {
+            clearSince = -1;
+            gateRefused = false;
+            middled = 0;
+            openSaid = false;
+        }
+        outAsked = seen.tick();
         if (!seen.gateOpen()) {
-            boolean crowded = seen.animals().stream().anyMatch(a -> a.kind() == kind && inside(a.at()) && a.at().distanceSquared(inner()) <= 2);
-            if (crowded && Math.sqrt(gate().distanceSquared(seen.feet())) <= AT_GATE) {
-                if (clearSince < 0) clearSince = seen.tick();
-                if (seen.tick() - clearSince <= CLEAR) return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+            boolean near = Math.sqrt(gate().distanceSquared(seen.feet())) <= AT_GATE;
+            if (inside(seen.feet())) {
+                // To the middle of the cell just inside the gate first, and the gate opened only with none of its kind ahead of it there
+                // (F-22c88b1). Opened from two or three blocks back, through its herd, one between it and the gate was walked out ahead of
+                // it, or it was pushed off its line and stood jammed in the open gateway while they went by: 9 of 109 leaves.
+                // One wait for both, from within reach of the gate; then opened from where it stands, as before.
+                if (near && clearSince < 0) clearSince = seen.tick();
+                boolean over = near && seen.tick() - clearSince > CLEAR;
+                if (!over) {
+                    boolean there = seen.feet().equals(inner());
+                    // In its cell and pushed to the side of it, its middle is walked to a few times at most: the herd is all about it.
+                    if (!gateRefused && (!there || !seen.middle() && middled < MIDDLES)) {
+                        if (there) middled++;
+                        toGate = true;
+                        return go(inner(), MIDDLE, false, 0, "To the gate, before opening it");
+                    }
+                    if (near && seen.ahead()) return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+                }
+                if (near && !openSaid) openNote = (seen.tick() - clearSince) + " ticks from within reach of it" + (over ? ", its wait run out" : "")
+                        + (gateRefused ? ", its walk to it refused" : "") + (seen.ahead() ? ", one ahead of it" : ", none ahead of it");
+                openSaid |= near;
+            } else {
+                // In the shut gate's own cell, or outside: no cell inside it to walk to.
+                boolean crowded = seen.animals().stream().anyMatch(a -> a.kind() == kind && inside(a.at()) && a.at().distanceSquared(inner()) <= 2);
+                if (crowded && near) {
+                    if (clearSince < 0) clearSince = seen.tick();
+                    if (seen.tick() - clearSince <= CLEAR) return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+                }
             }
             return gate(seen, true, inner(), false, open);
         }
         clearSince = -1;
+        gateRefused = false;
+        middled = 0;
+        openSaid = false;
         return go(outside(), 0.6, false, 0, step);
+    }
+
+    /** What there is to say of the gate opened from inside, once each time (F-22c88b1), for the log; null when nothing. */
+    public String takeOpenNote() {
+        String note = openNote;
+        openNote = null;
+        return note;
     }
 
     /** Work the gate from within reach of it, else walk to {@code from} beside it first. */

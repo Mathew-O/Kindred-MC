@@ -153,6 +153,9 @@ final class RanchRunner {
         ranchWalk = false;
         String before = ranch.phase();
         var step = ranch.next(seen);
+        String opens = ranch.takeOpenNote();
+        if (opens != null) KindredMod.LOGGER.info("Ranch at {}: F-22c88b1: opens the gate from inside, {} from its middle, {}", origin.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(player.getX() - ranch.gate().x() - 0.5, player.getZ() - ranch.gate().z() - 0.5)), opens);
         String round = ranch.takeRoundNote();
         if (round != null) KindredMod.LOGGER.info("Ranch at {}: F-22c88: {}; standing at {}", origin.toShortString(), round, seen.feet());
         // What it saw as it gave up fetching, as well as at the end: the ranch fixture once left with cows at the gate
@@ -182,6 +185,8 @@ final class RanchRunner {
                 if (slot < 0) yield swapIn(player, go.holdFood());
                 var args = new java.util.HashMap<String, String>(Map.of("x", str(go.target().x()), "y", str(go.target().y()), "z", str(go.target().z()),
                         "range", String.valueOf(go.range()), "hold", str(slot)));
+                // To the middle of its cell, not only into the cell (F-22c88b1).
+                if (go.range() == Ranch.MIDDLE) args.putAll(Map.of("range", "0", "partial", "false", "centre_within", String.valueOf(Ranch.MIDDLE)));
                 if (go.leg() > 0) args.put("leg", str(go.leg()));
                 // With the food in hand, leading or looking for an animal: no drop it cannot step back up, nor the animal
                 // follow it back up (the wheat fixture: after a cow past the field's edge, down three and no way back).
@@ -240,6 +245,9 @@ final class RanchRunner {
         } else if (build != null && !build.done()) build.finished(task, completed, reason, world);
     }
 
+    /** In the middle of its cell: a little more than its walk there ends within ({@code Ranch.MIDDLE}). */
+    private static final double MIDDLE_WITHIN = 0.3;
+
     Ranch.Observation observe(ServerPlayerEntity player, ServerWorld world) {
         var animals = new ArrayList<Ranch.Animal>();
         Box around = new Box(origin).expand(Ranch.RANGE + 8, 6, Ranch.RANGE + 8);
@@ -260,7 +268,11 @@ final class RanchRunner {
         BlockPos feet = cell(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()), player.getX(), player.getZ(), world);
         var gate = world.getBlockState(pos(ranch.gate()));
         boolean open = gate.getBlock() instanceof FenceGateBlock && gate.get(FenceGateBlock.OPEN);
-        return new Ranch.Observation(new Pos(feet.getX(), feet.getY(), feet.getZ()), built(world), open, food(player), animals, world.getTime());
+        // In the middle of its cell, and whether one of its kind is between it and the gate, by their own middles (F-22c88b1).
+        boolean middle = Math.hypot(player.getX() - feet.getX() - 0.5, player.getZ() - feet.getZ() - 0.5) <= MIDDLE_WITHIN;
+        boolean ahead = animals.stream().filter(a -> a.kind() == ranch.kind()).anyMatch(a -> a.at().x() == ranch.gate().x() && a.at().z() == ranch.gate().z()
+                || a.at().x() == ranch.inner().x() && a.at().z() == ranch.inner().z() && found.get(a.id()).getZ() > player.getZ());
+        return new Ranch.Observation(new Pos(feet.getX(), feet.getY(), feet.getZ()), built(world), open, food(player), animals, world.getTime(), middle, ahead);
     }
 
     /**
