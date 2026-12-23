@@ -41,6 +41,11 @@ cannot beat, was refused about once a block all the way down, and went on asking
 In Items the death is told to its goal by the fixture, not died. Then the affected classes three times, all passing, and one
 gate, which it may share with F-25c4et's.
 
+First count, on `a6ff8a52` (Actions 51210624290): NOT met. Caught 20 of 20; Items 18 of 20, its bar 19; main 0 of 10 on both. In
+both misses the player, its things left alone, walked off the scene's bare edge on "Explore … for logs" and fell 28 to its death:
+the staging's fault, no column in it. The scene is shut in by obsidian since, nothing else in it changed, and both cases are
+counted again, main's ten too. The bar stays.
+
 Local runs, not counted: branch 2 of 2 once (Caught ashore at 125 ticks); main 0 of 2 once, dead on the magma in both.
 
 ## Remaining
