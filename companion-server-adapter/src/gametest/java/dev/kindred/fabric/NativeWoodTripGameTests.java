@@ -78,7 +78,7 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, Scene scene, int watch) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 100);
         BlockPos[] origin = new BlockPos[1];
-        int[] ticks = new int[1], out = {-1}, had = {-1}, dug = {-1}, level = {-1}, elsewhere = {-1}, shut = {-1}, gone = {-1};
+        int[] ticks = new int[1], out = {-1}, had = {-1}, dug = {-1}, level = {-1}, elsewhere = {-1}, shut = {-1}, gone = {-1}, knew = {-1};
         double[] far = {0};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
@@ -105,7 +105,7 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Not met by the watch's end: " + said(out, had, dug, level, elsewhere, shut, gone, far) + "; " + trace);
+                    context.assertTrue(player != null, (knew[0] == 0 ? "STAGING: it did not know the near tree as it set out. " : "") + "Not met by the watch's end: " + said(out, had, dug, level, elsewhere, shut, gone, far) + "; " + trace);
                     var campaign = f.runtime.campaignForTest(f.id);
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
@@ -121,6 +121,11 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
                     }
                     if (out[0] >= 0 && had[0] < 0 && wood(player) > 0) had[0] = ticks[0];
                     if (dug[0] < 0 && campaign.stronghold().descentOpenForTest()) dug[0] = ticks[0];
+                    // STAGING: whether it knew the near tree as it set out, or began its dig without setting out.
+                    if (scene == Scene.NEAR && knew[0] < 0 && (out[0] >= 0 || dug[0] >= 0)) {
+                        knew[0] = campaign.knowledge().nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
+                                p -> p.getSquaredDistance(origin[0]) <= 64 * 64).isPresent() ? 1 : 0;
+                    }
                     if (level[0] < 0 && (through || at.getY() <= -DEPTH + 1)) level[0] = ticks[0];
                     if (elsewhere[0] < 0 && goal.contains("tried elsewhere")) elsewhere[0] = ticks[0];
                     if (scene == Scene.NEAR && gone[0] < 0 && at.getY() >= HILL) {
@@ -139,10 +144,10 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
                     if (ticks[0]++ % 500 == 0) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ').append(goal).append("; ");
                     boolean met = switch (scene) {
                         case BACK -> out[0] >= 0 && had[0] >= 0 && level[0] >= 0 && elsewhere[0] < 0;
-                        case NEAR -> out[0] >= 0 && gone[0] >= 0 && dug[0] > gone[0] && far[0] < TOO_FAR;
+                        case NEAR -> knew[0] == 1 && out[0] >= 0 && gone[0] >= 0 && dug[0] > gone[0] && far[0] < TOO_FAR;
                         case STUCK -> shut[0] >= 0 && elsewhere[0] >= shut[0] && elsewhere[0] - shut[0] <= STUCK;
                     };
-                    context.assertTrue(ticks[0] <= watch && met, "In " + watch + " ticks: " + said(out, had, dug, level, elsewhere, shut, gone, far) + "; " + trace);
+                    context.assertTrue(ticks[0] <= watch && met, (knew[0] == 0 ? "STAGING: it did not know the near tree as it set out. " : "") + "In " + watch + " ticks: " + said(out, had, dug, level, elsewhere, shut, gone, far) + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("WOODTRIP {} met in {} ticks: {}", name, ticks[0], said(out, had, dug, level, elsewhere, shut, gone, far));
