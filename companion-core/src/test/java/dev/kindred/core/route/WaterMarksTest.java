@@ -93,5 +93,10 @@ class WaterMarksTest {
         assertTrue(marks.lastPlace("overworld", new Cell(3, 53, 62), java.util.List.of(column)), "eight off is another place");
         marks.note("overworld", new Cell(-6, 48, 63));
         assertFalse(marks.lastPlace("overworld", new Cell(-6, 45, 63), java.util.List.of(column)), "water met there: a mark of its own");
+        var six = new java.util.ArrayList<Cell>();
+        for (int i = 0; i < WaterMarks.LAST_TRIES - 1; i++) six.add(new Cell(100 + 10 * i, 53, 62));
+        assertTrue(marks.lastPlace("overworld", column, six), "a sixth");
+        six.add(new Cell(200, 53, 62));
+        assertFalse(marks.lastPlace("overworld", column, six), "and no seventh for one portal");
     }
 }
