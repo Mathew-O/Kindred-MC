@@ -8,6 +8,7 @@
 | waterY1–6, waterZ1–10 | `7cf60103` (#929) |
 | f35Y1, f35Y2, f35Z1–10 | `1be3bde4` (F-35c2 on `7cf60103`) |
 | all3A1–10 | `375d9a5f` (REFACTOR's `18ef1049`: k24, k24a, k24b, k20; #929's `7cf60103`; F-35c2) |
+| all3L1–6 | `375d9a5f` again, 24,000 ticks a run |
 | baseA1–6 | `30862849` (the same without F-35c2) |
 
 `f35Z*` and `waterZ*` are one batch of twenty, read by the bar on F-35c2's page (`0d3dad950`). Result: over 3,000 ticks in the corridor in 0 of 10 with F-35c2 and 7 of 10 without; nobody through the portal in any of the twenty.
