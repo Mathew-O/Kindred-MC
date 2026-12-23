@@ -345,6 +345,7 @@
       "dev.kindred.fabric.NativePitPocketGameTests",
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
+      "dev.kindred.fabric.NativeLowFoeGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
       "dev.kindred.fabric.NativeFutilePlanGameTests",
