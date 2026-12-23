@@ -51,7 +51,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | k22/k23 must be; k24 ? |
 | In deep water, no way to dry ground (505 Sol's pool with it, 89) | 205 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | must be |
 | No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | yes, train 64 |
-| Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | its line, to be named by CI SPEED | must be |
+| Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | `Dig its feet out at x, y, z`, in the goal and task lines (16 to 24 times in a whole corpus run with it, never on main) | must be |
 | Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
 | Hoglins: waited out, or behind cover from a blaze with one after it | 69 | 0 | 34 or fewer | F-25c6p9 (FACTIONS A) | to come | ? |
 | No pickaxe, over its portal | 37 | 0 | 18 or fewer | F-25c6k19 | to come | ? |
@@ -73,7 +73,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Change | The count | e40c14 | Mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
-| Circles on #841's F-25c6k16 (F-25c6k16d) | one player's goal line with "its own way back" at the same cell five times or more within 1,200 ticks (`goal at <x y z>: … its own way back`); every one is listed for the lead. Not the line `its own way back from … to daylight`: that is printed once for a whole circle | not in that build | **0** | the goal line itself | not required: seen in a test only, where the goal began before the light over a new roof was worked out |
+| Circles on #841's F-25c6k16 (F-25c6k16d) | one player's goal line with "its own way back" at the same cell five times or more within 1,200 ticks (`goal at <x y z>: … its own way back`); every one is listed for the lead. Not the line `its own way back from … to daylight`: that is printed once for a whole circle | not in that build | **0** | the goal line itself; if the build has F-25c6k16d, `its own way back is at its end at … with no open sky over it` | not required: seen in a test only, where the goal began before the light over a new roof was worked out |
 | The water changes, by STRONGHOLD's count | minutes on water steps, and how the longest stays began (below) | 232; begun by a climb or a retreat up a fall about 30 (8675309 Kindred 20, 404 Sol 10); lifted by the swim 108 (606 Kindred 66, 8675309 Sol 42) | none set; STRONGHOLD expects the lifted ones nearly gone | `F-25c4eo:`, `F-25c4ep:` | must be |
 | **Its own walk, whatever the cause** | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer, judged only if fixes for more than F-25c6n12's case are in | those fixes' own | ? |
 | F-25c6n12 (NETHER LAVA) | of those, falls down a shaft its walk meant to jump: listed one by one | 1 of the 6 shown to be its case (101 Kindred 268172); three others did not fall on their staged ground | not judged: too few | `(F-25c6n12)` | ? |
@@ -131,6 +131,6 @@ CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, an
 ## To settle before the start
 
 1. The build, and each "?" above.
-2. CI SPEED's marker line (F-25c4ew), slice E's, F-25c6p9's and F-25c6k19's.
+2. The marker lines of slice E's, F-25c6p9's and F-25c6k19's.
 3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
 4. The most each seed could fall, for this build.
