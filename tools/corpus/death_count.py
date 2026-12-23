@@ -18,6 +18,8 @@ F-25c6n's gate, run 2), so the bar's kinds were the recordings', not what died.
 The kind of a death message: lava first ("tried to swim in lava to escape Zombie" is lava), then the first of KINDS whose
 word it holds, else "other". A warden's sonic boom kills with "was obliterated by a sonically-charged shriek", which names
 no warden: that is a warden death (F-27a10, the lead's ruling; it had been counted other).
+Piglin, hoglin, blaze, magma cube and burning are named since 2026-12-23 (they had been "other"), after the kinds before them, so each of
+those counts what it did: checked over nine runs of main (docs/evidence/F-27a-nether-scenes.md).
 
 Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
   prints, for each run, its recorded and actual counts; then a table of each kind by run, recorded and actual; then the
@@ -26,7 +28,13 @@ Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
 Bar (as LEAD set it): lava mean <= main's mean; every other kind's mean <= main's worst run. Until LEAD refreshes the bar
 from actual counts, a gate is judged on recorded and reports both.
 
-The bar on F-27a10's replay (stone under an Overworld scene's lowest layer; for gates whose branch and main both have it),
+The bar for a gate on main 262cc554 (train 60) or later (2026-12-23, the lead's ruling; docs/evidence/F-27a10.md), from ACTUAL counts over nine
+runs on two builds, each kind's worst run, lava the highest three-run mean; the mean of a branch's three runs is held to each:
+  zombie 42, skeleton 25, drowned 14, spider 6, creeper 3, fall 3, other 4, warden 1, witch 2, slime 0, lava mean 7.67.
+That is without e40c12's 16 Nether scenes. For a branch that has them (from the change that brought them on), lava's mean is 10.0 and:
+  piglin 3, hoglin 2, blaze 1, magma cube 1, burning 2; they rest on three runs. The rest as above.
+
+The bar on F-27a10's replay, for a gate on an older main (stone under an Overworld scene's lowest layer; for gates whose branch and main both have it),
 by the same rule as the 2026-12-21 bar below, from ACTUAL counts over six Actions runs, all on main 5395c9f0 plus F-27a10
 (runs 51054637434 and 51079454790, three each):
   zombie 42, skeleton 25, drowned 13, spider 3, creeper 3, fall 3, other 4, warden 1, witch 2, slime 0, lava mean 7.67.
@@ -50,7 +58,11 @@ import xml.etree.ElementTree as ET
 
 KINDS = [("creeper", ["creeper"]), ("skeleton", ["skeleton", "stray"]), ("zombie", ["zombie"]),
          ("spider", ["spider"]), ("drowned", ["drowned"]), ("fall", ["fell", "hit the ground"]),
-         ("slime", ["slime"]), ("warden", ["warden", "sonically-charged shriek"]), ("witch", ["witch"])]
+         ("slime", ["slime"]), ("warden", ["warden", "sonically-charged shriek"]), ("witch", ["witch"]),
+         # Named apart from "other" on 2026-12-23, for the Nether's scenes. Last, so that no kind above loses a death to them, and
+         # the mobs before the fire: "burned to a crisp while fighting Blaze" is a blaze's.
+         ("piglin", ["piglin"]), ("hoglin", ["hoglin"]), ("blaze", ["blaze"]), ("magma cube", ["magma cube"]),
+         ("burning", ["burned", "went up in flames", "walked into fire"])]
 DEATH = re.compile(r"died again, as it did \((.*)\)")
 AT = re.compile(r"^\((-?\d+), (-?\d+), (-?\d+)\)")
 PLACED = re.compile(r"Corpus scene (\S+) placed at (-?\d+), (-?\d+), (-?\d+)")
