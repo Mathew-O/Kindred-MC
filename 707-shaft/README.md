@@ -135,3 +135,7 @@ Why "cannot break" at 25, 71, 32 and 27, 68, 12 is not read here.
 F-25c6k24d's lines: "given back" once (tenR9), "takes its table along" once (tenR6), "not to be walked; climbs out" never. "leg made no headway": tenR5, 7, 8, 10 once, tenR6 and 9 twice. The turn-back line: never. Corridor ticks: 519 to 750, but 882 (tenR8) and 1,574 (tenR6); no circle there.
 
 Beside the runs: light Python at low priority only, no build.
+
+**The shore is closed (the lead, 16:20 UTC, 23 December): no more runs for it, staged or long.** NETHER LAVA had staged that walk already, on the first death's own ground (F-25c6n11b, `NativeShore707GameTests`): without the change 0 of 20 went into the lava, so that scene can't tell the two apart. In these 21 long runs nobody passed there. The two deaths of all3L1 and all3L2 are all there were, and players no longer go that way. That is not proof that the shore is mended. It is opened again if e40c15 shows a lava death on a soul sand shore.
+
+The circle over the portal is REFACTOR's, as F-25c6k25.
