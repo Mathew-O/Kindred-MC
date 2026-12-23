@@ -309,7 +309,7 @@ final class StrongholdLeg {
             turnedBack = null;
             clockTurn.reset();
             turned.clear();
-            turnStop = false;
+            searchWalks.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
@@ -657,9 +657,9 @@ final class StrongholdLeg {
             heldUntil = campaign.lastTick() + 2 * campaign.stuckTicks();
             KindredMod.LOGGER.info("{} turns back toward its Nether entry at {}: {} (F-25c6v)", player.getName().getString(),
                     netherPortal.toShortString(), turnedBack);
-            // It stops where it turns: a walk out it was on would run on to its end while the way back was given. The
-            // runtime ends that walk ({@link #takeTurnStop}).
-            turnStop = true;
+            // It stops where it turns: a walk out it was on, or one dispatched and not yet begun, would run on to its end
+            // while the way back was given. The runtime ends it, whichever tick it begins ({@link #searchWalkToEnd}).
+            searchWalks.turnedBack();
         }
         // Turned back, it goes back and only back: with no way to its portal this pass, a look round, never the search
         // again. Falling through to the search, it stepped a block to the portal and a block on, pass after pass, and the
@@ -701,31 +701,17 @@ final class StrongholdLeg {
     private long heldUntil = -1;
     private boolean reentryHeldSaid;
 
-    /** What the fortress search looks for: its walks' labels end "for a fortress" (and the made ways' steps carry it on). */
+    /** What the fortress search looks for: its walks' labels end "for a fortress". */
     static final String FORTRESS_SEARCH = "a fortress";
 
-    /**
-     * Whether {@code task} is one of the fortress search's own walks out (F-25c6v): its explore, its made way, its cut
-     * through, each labelled "... for " {@link #FORTRESS_SEARCH}, a step of one with its step's name after. The turn back's
-     * interrupt ends only these. A label is all a task carries of its purpose, so this is tied to {@link #explore}'s and
-     * {@link #makeWay}'s labels, pinned by a unit test; the walk to the portal and the step out of it are never these.
-     */
-    static boolean fortressSearchWalk(PortalRunCampaign.Task task) {
-        if (task == null) return false;
-        String label = task.label();
-        String tail = " for " + FORTRESS_SEARCH;
-        return (label.startsWith("Explore ") || label.startsWith("Make a way ") || label.startsWith("Cut through "))
-                && (label.endsWith(tail) || label.contains(tail + ": "));
-    }
+    /** The search's own walks, for its turn back to end (F-25c6v). */
+    private final OwnSearchWalks searchWalks = new OwnSearchWalks();
 
-    /** Its turn back just taken (F-25c6v), for the runtime to end the walk out it is on: once. */
-    private boolean turnStop;
+    /** Whether {@code running} is a search walk given out before its turn back, for the runtime to end (F-25c6v). */
+    boolean searchWalkToEnd(PortalRunCampaign.Task running) { return searchWalks.toEnd(running); }
 
-    boolean takeTurnStop() {
-        boolean stop = turnStop;
-        turnStop = false;
-        return stop;
-    }
+    /** It died: no walk of its last life is left to end (F-25c6v). */
+    void searchWalksForgotten() { searchWalks.forget(); }
 
     /** The portal block the player stands in or right beside, as it is when it has just come through. */
     private static Optional<BlockPos> portalAt(ServerWorld world, BlockPos feet) {
@@ -988,6 +974,7 @@ final class StrongholdLeg {
 
     /** The campaign dispatched {@code task}: running onward if it is the very task last given for an onward step (F-25c6p1). */
     void taskStarted(PortalRunCampaign.Task task) {
+        searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
         runningOnward = task != null && task == givenOnward ? task : null;
     }
 
@@ -2645,7 +2632,9 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
-        return explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        if (FORTRESS_SEARCH.equals(what)) way.ifPresent(searchWalks::given);
+        return way;
     }
 
     /** {@code tried}: the headings this pass has given up on, and the way straight back from the first. */

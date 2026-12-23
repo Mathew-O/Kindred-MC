@@ -1346,6 +1346,7 @@ final class PortalRunCampaign {
         deathCount++;
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
+        stronghold.searchWalksForgotten();
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {

@@ -3703,16 +3703,15 @@ final class PlayerRuntime {
     }
 
     /**
-     * Turned back toward its Nether entry on the fortress search (F-25c6v): the search's walk out it is on ends where it
-     * turned, by the sighting interrupt's own cancel (the arbiter's lease, the runner's abort, its inputs stopped). Only the
-     * search's own walk ({@link StrongholdLeg#fortressSearchWalk}): the walk back, its step out of the portal among them,
-     * goes on. Asked where the sighting interrupt is, on its tick before it decides: the turn is taken in the slice that
-     * plans its goal, so the walk runs on for two ticks of its own before it ends (the FOOD fixture's allowance). True
-     * when it ended one. Asked only on the tick the turn's one-shot is taken ({@link StrongholdLeg#takeTurnStop}).
+     * Turned back toward its Nether entry on the fortress search (F-25c6v): a walk the search gave out before the turn ends,
+     * by the sighting interrupt's own cancel (the arbiter's lease, the runner's abort, its inputs stopped). Asked every tick
+     * until it has crossed, so one dispatched before the turn and begun after it ends too. Only those very walks
+     * ({@link StrongholdLeg#searchWalkToEnd}): the walk back, and its step out of the portal, go on. True when it ended one.
      */
     private boolean endSearchWalkOnTurn(Entry entry, NativePlayerBody body) {
-        if (body == null || entry.runner == null || !runnerBusy(entry) || !"native_goto".equals(entry.skillId)
-                || !StrongholdLeg.fortressSearchWalk(entry.activeCampaignTask)) return false;
+        if (body == null || entry.runner == null || entry.campaign == null || !"native_goto".equals(entry.skillId)
+                || !entry.campaign.stronghold().searchWalkToEnd(entry.activeCampaignTask)) return false;
+        KindredMod.LOGGER.info("{} ends a search walk given before its turn back: {} (F-25c6v)", entry.data.displayName(), entry.activeCampaignTask.label());
         entry.runner.lease().ifPresent(entry.arbiter::cancel);
         entry.runner.abort("Turned back toward its portal");
         body.stopInputs();
@@ -8572,9 +8571,8 @@ final class PlayerRuntime {
         } else if (!busy) {
             entry.sightingInterrupt = false;
         }
-        // The turn's one-shot is taken every tick, so one taken while idle never ends a later walk.
-        boolean turnStop = entry.campaign != null && entry.campaign.stronghold().takeTurnStop();
-        if (turnStop && usable && busy && endSearchWalkOnTurn(entry, body)) {
+        // Turned back for its portal: a search walk from before the turn ends, whichever tick it began (F-25c6v).
+        if (usable && busy && endSearchWalkOnTurn(entry, body)) {
             if (entry.runner == null) return;
             busy = runnerBusy(entry);
         }
