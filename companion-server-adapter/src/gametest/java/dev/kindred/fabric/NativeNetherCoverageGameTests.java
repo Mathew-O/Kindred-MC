@@ -211,7 +211,8 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             int half = widths.containsKey(d) ? widths.get(d) / 2 : core;
             int length = widths.containsKey(d) ? reach : core + 1;
             Direction side = d.rotateYClockwise();
-            BlockPos a = middle.offset(side, -(half + 1)).withY(floor), b = middle.offset(d, length).offset(side, half + 1).withY(roof);
+            // One block back behind its near end too: an arm wider than the middle has a face there that no other arm closes.
+            BlockPos a = middle.offset(d, half > core ? -1 : 0).offset(side, -(half + 1)).withY(floor), b = middle.offset(d, length).offset(side, half + 1).withY(roof);
             BlockPos min = new BlockPos(Math.min(a.getX(), b.getX()), floor, Math.min(a.getZ(), b.getZ()));
             BlockPos max = new BlockPos(Math.max(a.getX(), b.getX()), roof, Math.max(a.getZ(), b.getZ()));
             forcedBox(context, nether, min, max);
@@ -219,8 +220,8 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             for (BlockPos c : BlockPos.iterate(min, max)) {
                 int along = (c.getX() - middle.getX()) * d.getOffsetX() + (c.getZ() - middle.getZ()) * d.getOffsetZ();
                 int across = (c.getX() - middle.getX()) * side.getOffsetX() + (c.getZ() - middle.getZ()) * side.getOffsetZ();
-                boolean floorCell = c.getY() == floor && Math.abs(across) <= half && along < length;
-                boolean inside = c.getY() > floor && c.getY() < roof && Math.abs(across) <= half && along < length;
+                boolean floorCell = c.getY() == floor && Math.abs(across) <= half && along >= 0 && along < length;
+                boolean inside = c.getY() > floor && c.getY() < roof && Math.abs(across) <= half && along >= 0 && along < length;
                 // The arms meet in the middle: a cell inside any arm, or its floor, is never another arm's wall.
                 if (!inside && !floorCell && inAnyArm(middle, c, widths, reach, core)) {
                     if (c.getY() > floor && c.getY() < roof) continue;
@@ -247,7 +248,8 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             Direction side = d.rotateYClockwise();
             int along = (c.getX() - middle.getX()) * d.getOffsetX() + (c.getZ() - middle.getZ()) * d.getOffsetZ();
             int across = (c.getX() - middle.getX()) * side.getOffsetX() + (c.getZ() - middle.getZ()) * side.getOffsetZ();
-            if (along >= -core && along < length && Math.abs(across) <= half) return true;
+            // Behind its near end only as wide as the middle: a wide arm is not open there.
+            if (along >= (Math.abs(across) <= core ? -core : 0) && along < length && Math.abs(across) <= half) return true;
         }
         return false;
     }
