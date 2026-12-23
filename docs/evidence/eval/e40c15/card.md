@@ -97,7 +97,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | #899, F-25c6i13 | deaths while resting with a ghast in sight | 1 at most | not judged: too few | `F-25c6i13:` | ? |
 | #875, F-25c4dn1; #886 | nothing expected here | | none | | yes, train 63; ? |
 
-**Minutes on water steps, as STRONGHOLD counted e40c14:**
+**Minutes on water steps, as STRONGHOLD counted e40c14:** `python3 tools/eval/water_minutes.py <the consoles' folder>`, STRONGHOLD's. Run again here on e40c14's ten consoles it gives the same 232 minutes, in 772 stays.
+- It prints each stay of 5 minutes or more and gives no verdict: what began it is read by hand. Where a target is close to where the player went in, the console's "walk toward" lines settle it.
 - A goal line counts when its words hold "out of the water" or "deep water". Its time runs to that player's next goal line or its death, by the console's clock where the "asked again at tick" marks are sparse.
 - **A stay** is one place, within 6 across and 14 up or down of where it began; it ends at a goal further off or a death. The longest are read by hand.
 - **Begun by a climb or a retreat:** the goal just before is "Climb …", "Back off …" or "Hole up …", and its target ("walk toward x, y, z") is well above where the player went in.
