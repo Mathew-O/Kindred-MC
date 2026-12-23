@@ -63,6 +63,11 @@ public final class HerdWalk {
         return new Step(What.GO, herd, off, begun, refusals > 0, "");
     }
 
+    /** Whether there is a place to go to from {@code here}, asked without setting out. */
+    public boolean knows(Herds herds, Atlas.Place here, long tick, Predicate<Herds.Herd> allowed) {
+        return herds.nearest(here, REACH, known -> allowed.test(known) && aside.getOrDefault(known.at(), tick) <= tick && !justGivenUp(known.at(), here)).isPresent();
+    }
+
     /** One of its own steps ended at {@code tick}, {@code refused} for want of a way or not: the time it took is no breaking off. */
     public void ended(long tick, boolean refused) {
         touchedAt = tick;

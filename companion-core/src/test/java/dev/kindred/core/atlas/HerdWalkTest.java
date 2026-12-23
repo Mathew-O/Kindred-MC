@@ -149,6 +149,20 @@ class HerdWalkTest {
     }
 
     @Test
+    void whetherThereIsAPlaceIsAskedWithoutSettingOut() {
+        var walk = new HerdWalk();
+        var herds = herds(100);
+        assertTrue(walk.knows(herds, at(60), 10_000, herd -> true));
+        assertFalse(walk.knows(herds, at(60), 10_000, herd -> false));
+        assertFalse(walk.knows(herds(400), at(60), 10_000, herd -> true), "past its reach");
+        var step = ask(walk, herds, 60, 10_010);
+        assertTrue(step.begun(), "asking had begun nothing");
+        walk.noWay(step.herd(), at(60), 10_020);
+        assertFalse(walk.knows(herds, at(0), 10_030, herd -> true), "left, its time not up");
+        assertTrue(walk.knows(herds, at(0), 12_500, herd -> true));
+    }
+
+    @Test
     void placesNotAllowedAreLeftOut() {
         assertEquals(What.NONE, new HerdWalk().ask(herds(100), at(0), 1, herd -> false).what());
         assertEquals(What.NONE, ask(new HerdWalk(), herds(300), 0, 1).what(), "past its reach");
