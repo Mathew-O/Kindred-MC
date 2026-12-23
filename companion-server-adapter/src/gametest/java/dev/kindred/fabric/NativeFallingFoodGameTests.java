@@ -39,13 +39,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   below the rim, and it looks for animals within {@value #ON} ticks (the 100 the food is looked for, 20 for the refusal, 30 to come near, twice).
  *   Main at least 9 of 10; the branch 40 of 40.</li>
  *   <li>(c) Wellside, a guard: the hole is a shaft eight deep and one wide. Pass as (b). Main at least 9 of 10; the branch 40 of 40.</li>
+ *   <li>(d) Bothside: as (a), and a second raw beef lies at rest on the grass 4 blocks the other way. Pass: it eats the one at rest
+ *   before it goes below the rim, and has eaten both within {@value #BOTH} ticks, and lives. The limit: (a)'s 128, and the other's walk
+ *   there and back 38, a pass 20 and the eating 32, some 218; twice that is 436. Main is expected to fail at least 7 of 10; the branch
+ *   passes 40 of 40. Added at the lead's word before any count or run of it.</li>
  * </ul>
  */
 public final class NativeFallingFoodGameTests implements FabricGameTest {
-    static final int HALF = 20, OFF = 3, EATEN = 256, ON = 300, WATCH = 500;
+    static final int HALF = 20, OFF = 3, EATEN = 256, ON = 300, BOTH = 436, WATCH = 500;
     private static final int MID = 60;
 
-    private enum Kind { STAIR, LAVA, WELL }
+    private enum Kind { STAIR, LAVA, WELL, BOTH }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fallingFoodRimside", tickLimit = WATCH + 700)
     public void meatFallenDownAStairItCanWalkIsFetchedAndEaten(TestContext context) { run(context, "Rimside", Kind.STAIR); }
@@ -56,10 +60,13 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fallingFoodWellside", tickLimit = WATCH + 700)
     public void meatFallenDownADeepShaftIsLetGo(TestContext context) { run(context, "Wellside", Kind.WELL); }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fallingFoodBothside", tickLimit = WATCH + 700)
+    public void meatAtRestIsEatenBeforeTheMeatThatFell(TestContext context) { run(context, "Bothside", Kind.BOTH); }
+
     private static void run(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 600);
         List<String> lines = new CopyOnWriteArrayList<>();
-        int[] ticks = {0}, ate = {-1}, look = {-1}, lowest = {99};
+        int[] ticks = {0}, ate = {-1}, look = {-1}, lowest = {99}, first = {99}, both = {-1};
         boolean[] dead = {false};
         BlockPos[] at = new BlockPos[1];
         StringBuilder trail = new StringBuilder();
@@ -100,6 +107,11 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
                     var beef = new ItemEntity(context.getWorld(), at[0].getX() + 0.5, at[0].getY() + 0.9, at[0].getZ() + 0.5, new ItemStack(Items.BEEF, 1), 0, 0, 0);
                     context.getWorld().spawnEntity(beef);
                     FixtureGround.whenDone(context, beef::discard);
+                    if (kind == Kind.BOTH) {
+                        var lies = new ItemEntity(context.getWorld(), at[0].getX() + OFF + 4.5, at[0].getY(), at[0].getZ() + 0.5, new ItemStack(Items.BEEF, 1), 0, 0, 0);
+                        context.getWorld().spawnEntity(lies);
+                        FixtureGround.whenDone(context, lies::discard);
+                    }
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
@@ -107,7 +119,8 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
                     var player = f.player();
                     dead[0] = player == null || !player.isAlive();
                     if (!dead[0]) {
-                        if (player.getHungerManager().getFoodLevel() > 10 && ate[0] < 0) ate[0] = ticks[0];
+                        if (player.getHungerManager().getFoodLevel() > 10 && ate[0] < 0) { ate[0] = ticks[0]; first[0] = lowest[0]; }
+                        if (player.getHungerManager().getFoodLevel() >= 15 && both[0] < 0) both[0] = ticks[0];
                         lowest[0] = Math.min(lowest[0], player.getBlockY() - at[0].getY());
                     }
                     var bots = f.runtime.panelBots(Actor.console());
@@ -117,10 +130,11 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
                         last[0] = progress;
                         if (trail.length() < 700) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
-                    context.assertTrue(dead[0] || ticks[0] >= WATCH || ate[0] >= 0, "Watching: " + ticks[0]);
+                    context.assertTrue(dead[0] || ticks[0] >= WATCH || (kind == Kind.BOTH ? both[0] : ate[0]) >= 0, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
                     told[0] = (dead[0] ? "died" : "alive") + " at " + ticks[0] + "; ate at " + ate[0] + "; its first look at " + look[0] + "; lowest " + lowest[0]
+                            + "; both at " + both[0] + ", lowest before the first " + first[0]
                             + "; lines " + lines + "; steps" + trail;
                     KindredMod.LOGGER.info("Falling food fixture {}: {}", name, GameTestMessages.cap(told[0]));
                     f.runtime.stop();
@@ -129,7 +143,10 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
                     String t = GameTestMessages.cap(told[0]);
                     context.assertTrue(!dead[0], "Alive: " + t);
                     if (kind == Kind.STAIR) context.assertTrue(ate[0] >= 0 && ate[0] <= EATEN, "The beef eaten: " + t);
-                    else {
+                    else if (kind == Kind.BOTH) {
+                        context.assertTrue(first[0] >= 0, "The one at rest first: " + t);
+                        context.assertTrue(both[0] >= 0 && both[0] <= BOTH, "Both eaten: " + t);
+                    } else {
                         context.assertTrue(lowest[0] >= 0, "Not down after it: " + t);
                         context.assertTrue(look[0] >= 0 && look[0] <= ON, "On to a look: " + t);
                     }
@@ -140,9 +157,9 @@ public final class NativeFallingFoodGameTests implements FabricGameTest {
 
     /** The hole at {@code o}, one wide: the foot of a stair that comes down to it from the side away from the player, or a pit over lava, or a deep shaft. */
     private static void hole(ServerWorld world, BlockPos o, Kind kind) {
-        int deep = switch (kind) { case STAIR -> 2; case LAVA -> 3; case WELL -> 8; };
+        int deep = switch (kind) { case STAIR, BOTH -> 2; case LAVA -> 3; case WELL -> 8; };
         for (int y = 1; y <= deep; y++) world.setBlockState(o.down(y), Blocks.AIR.getDefaultState());
-        if (kind == Kind.STAIR) world.setBlockState(o.add(-1, -1, 0), Blocks.AIR.getDefaultState());
+        if (kind == Kind.STAIR || kind == Kind.BOTH) world.setBlockState(o.add(-1, -1, 0), Blocks.AIR.getDefaultState());
         if (kind == Kind.LAVA) world.setBlockState(o.down(deep), Blocks.LAVA.getDefaultState());
     }
 }
