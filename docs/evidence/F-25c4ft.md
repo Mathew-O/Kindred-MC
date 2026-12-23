@@ -62,4 +62,4 @@ field main does not read. New captures carry it.
 On `753d7f797`: **5 of the first 26 runs failed, all ECHO.** The step out was asked for at the cell its wall had stood in, and outside Echo's wall the floor is one lower, so "No walkable route" and it cut a stair of its own on another side. The runs that passed did so because the walk to pick up
 its dirt had carried it through. The step now goes onto the floor it sees there. Counted again from zero.
 
-**The count on `da9e1cf69` goes on under the change for LAVA:** neither capture has lava, fire, a berry bush or powder snow anywhere in its box, only water, the nearest five below Kindred and eleven off for Echo.
+**The count on `da9e1cf69` goes on under the change for LAVA:** neither capture has lava, fire, a berry bush or powder snow anywhere in its box, only water, the nearest 6 off for Kindred and 13 for Echo.
