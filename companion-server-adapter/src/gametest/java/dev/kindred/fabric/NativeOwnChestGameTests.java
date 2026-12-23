@@ -89,6 +89,7 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
         String name = "Chester";
         UUID[] mate = new UUID[1];
         long[] at = {-1};
+        String[] task = {"", ""};
         boolean[] placedByIt = {false}, said = {false}, verdict = {false};
         String[] outcome = {""};
         var runner = context.createTimedTaskRunner()
@@ -115,16 +116,18 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                         var other = playerNamed(context, "Mate");
                         kit(other, context.getAbsolutePos(AT).add(0, 0, 2));
                         context.assertTrue(f.runtime.nativePlace(f.source, mate[0], context.getAbsolutePos(CHEST), "up", 0) == 1, "The teammate places its chest");
+                        task[1] = f.runtime.nativeTaskForTest(mate[0])[0];
                     } else if (kase != Case.PERSON && kase != Case.FOUND) {
                         context.assertTrue(f.runtime.nativePlace(f.source, f.id, context.getAbsolutePos(CHEST), "up", 0) == 1, "It places its chest");
+                        task[0] = f.runtime.nativeTaskForTest(f.id)[0];
                         placedByIt[0] = true;
                     }
                     at[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
+                    if (placedByIt[0]) idle(context, f, f.id, at[0], task[0]);
+                    if (mate[0] != null) idle(context, f, mate[0], at[0], task[1]);
                     context.assertTrue(context.getWorld().getBlockState(context.getAbsolutePos(CHEST)).isOf(Blocks.CHEST), "A chest stands there");
-                    idle(context, f, f.id, at[0]);
-                    if (mate[0] != null) idle(context, f, mate[0], at[0]);
                     var world = context.getWorld();
                     BlockPos chest = context.getAbsolutePos(CHEST);
                     // STAGED: its own chest broken and another set in its place by someone else.
@@ -143,10 +146,11 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                     if (kase == Case.EDITS_OFF) f.runtime.setEditsForTest(EditPolicy.ServerPolicy.deferredD4());
                     context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, "native_store", where(chest, Map.of("items", "minecraft:dirt"))) == 1,
                             "Its put-in asked");
+                    task[0] = f.runtime.nativeTaskForTest(f.id)[0];
                     at[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
-                    idle(context, f, f.id, at[0]);
+                    idle(context, f, f.id, at[0], task[0]);
                     var chest = chest(context);
                     // Someone else's bread, after its dirt.
                     if (kase == Case.OTHERS_ITEMS) {
@@ -165,6 +169,8 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                     .createAndAdd(() -> context.assertTrue(f.runtime.nativeStatuses(Actor.console()).stream().anyMatch(s -> s.id().equals(f.id)
                             && s.phase() == StoredNativePlayer.Phase.ESTABLISHED && s.connected()), "Established again"))
                     .createAndAdd(() -> context.assertTrue(f.runtime.storesReadForTest(f.id), "What it knows of its stores read back"))
+                    // A restart never sets it going: set going again, as its owner would, so that its tasks are taken.
+                    .createAndAdd(() -> context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Set going again"))
                     .createAndAdd(() -> {
                         var player = f.player();
                         BlockPos stand = context.getAbsolutePos(AT);
@@ -176,10 +182,11 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
             runner = runner.createAndAdd(() -> {
                         context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, "native_store",
                                 where(context.getAbsolutePos(CHEST), Map.of("take", "all"))) == 1, "Its take asked");
+                        task[0] = f.runtime.nativeTaskForTest(f.id)[0];
                         at[0] = context.getTick();
                     })
                     .createAndAdd(() -> {
-                        idle(context, f, f.id, at[0]);
+                        idle(context, f, f.id, at[0], task[0]);
                         var chest = chest(context);
                         outcome[0] += "; take: chest dirt " + count(chest, Items.DIRT) + ", chest bread " + count(chest, Items.BREAD)
                                 + ", held dirt " + count(f.player().getInventory(), Items.DIRT) + ", held bread " + count(f.player().getInventory(), Items.BREAD)
@@ -212,11 +219,14 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    /** The task it was given has finished, or {@value #TASK_WITHIN} ticks have gone by. */
-    private static void idle(TestContext context, NativePaidSkillsGameTests.Fixture f, UUID id, long since) {
-        String state = f.runtime.nativeTaskForTest(id)[1];
-        boolean busy = state.equals("RUNNING") || state.equals("PAUSING") || state.equals("COMPLETING");
-        if (busy && context.getTick() - since < TASK_WITHIN) throw new net.minecraft.test.GameTestException("Its task still running: " + state);
+    /**
+     * The task it was last given (as {@code nativeTaskForTest} names it when asked) has ended: completed, blocked or
+     * cancelled; or {@value #TASK_WITHIN} ticks have gone by. Not a state read before the task had started.
+     */
+    private static void idle(TestContext context, NativePaidSkillsGameTests.Fixture f, UUID id, long since, String task) {
+        String[] now = f.runtime.nativeTaskForTest(id);
+        boolean ended = now[0].equals(task) && (now[1].equals("COMPLETED") || now[1].equals("BLOCKED") || now[1].equals("CANCELLED"));
+        if (!ended && context.getTick() - since < TASK_WITHIN) throw new net.minecraft.test.GameTestException("Its task not ended: " + now[1]);
     }
 
     private static Map<String, String> where(BlockPos at, Map<String, String> more) {
