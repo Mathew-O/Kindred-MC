@@ -5121,7 +5121,9 @@ final class PortalRunCampaign {
             case CRAFT -> craft(body, step.item());
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
             case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
-            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+            // Not on the stairs it is to go back up, while there is another place for it (F-25c6k24d).
+            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table", stronghold::onItsStairs)
+                    .or(() -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table"));
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
             // Looking at the furnace as it waits (E-33a).
@@ -7527,6 +7529,12 @@ final class PortalRunCampaign {
     Optional<Task> climbOut(NativePlayerBody body) {
         standing(body);
         return wayUp(body, "Climb out to the build");
+    }
+
+    /** Up toward the ground by its own climb, as for wood (F-25c6k24d); empty when it is up, or there is no way. */
+    Optional<Task> climbUp(NativePlayerBody body, String label) {
+        standing(body);
+        return wayUp(body, label);
     }
 
     /** As {@link #digDown(NativePlayerBody, int, String)}, digging only cells {@code allowed} lets it. */
