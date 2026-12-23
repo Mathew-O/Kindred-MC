@@ -36,6 +36,81 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lastPlaceWet", tickLimit = WATCH + 200)
     public void overWaterItTriesOnceAPlaceAndLetsNoneOfItIn(TestContext context) { run(context, "Lastwet", true); }
 
+    /** tenR6's ground, west, low and north corner and how far it goes, and the cells of its circle, its marks and its portal. */
+    private static final int X0 = -26, Y0 = -60, Z0 = 41, NX = 42, NY = 126, NZ = 42, DEEP = 8000;
+    private static final String GROUND = "/fixtures/ten-707-circle";
+    private static final BlockPos CIRCLE = new BlockPos(-5, 53, 62), MARK = new BlockPos(-12, 58, 62), OTHER = new BlockPos(18, 58, 76), PORTAL = new BlockPos(-5, -53, 62);
+
+    /**
+     * tenR6's own ground, from the world kept of it at tick 24,000 (`707-shaft/circle-tenR6` on CI SPEED's data branch), the portal in it: x -26 to 15, y -60 to 65, z 41 to 82.
+     * It stands where it circled, with the marks and the used-up starts of then. STAGED: its bag is the fixtures' kit. At its portal's level, 106 below, within {@value #DEEP} ticks.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lastPlaceTenR6", tickLimit = DEEP + 200)
+    public void whereItCircledOver707sPortalItDigsDownToIt(TestContext context) {
+        String name = "Circled";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, DEEP + 100);
+        var lines = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        NativeUnderSnowGameTests.listen(context, name + " dig down to the portal: no farther start left", lines);
+        BlockPos[] shift = new BlockPos[1];
+        int[] ticks = new int[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos p = f.player().getBlockPos();
+                    // Far off the test grid, the run's own heights kept.
+                    BlockPos s = shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - X0, 0, (p.getZ() >> 4 << 4) - Z0);
+                    lay(context, s);
+                    BlockPos frame = PORTAL.add(s).east().down();
+                    NativeSealedPortalGameTests.stage(context, f, CIRCLE.add(s), new PortalRunCampaign.PortalSite(frame, Direction.WEST, Direction.NORTH, frame.west().south()));
+                    for (int slot : new int[] {1, 2, 20}) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(CIRCLE.add(shift[0])), "Where it circled"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, PORTAL.add(shift[0]), java.util.List.of(MARK.add(shift[0]), OTHER.add(shift[0])));
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    ticks[0]++;
+                    context.assertTrue(player != null, "Not at the portal's level by the watch's end; " + lines);
+                    boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
+                    BlockPos off = player.getBlockPos().subtract(PORTAL.add(shift[0]));
+                    context.assertTrue(through || off.getY() <= 1 && Math.hypot(off.getX(), off.getZ()) <= 8, "Down at its portal's level in " + DEEP + " ticks: now " + off.toShortString()
+                            + " from it, " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress() + "; " + lines);
+                    KindredMod.LOGGER.info("LASTPLACE {} at its portal's level in {} ticks; tries {}", name, ticks[0], lines);
+                    context.assertTrue(!lines.isEmpty(), "STAGING: by a dig from where it stood, with no start left");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static void lay(TestContext context, BlockPos shift) {
+        var world = context.getWorld();
+        int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
+        BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = min.add(NX - 1, NY - 1, NZ - 1);
+        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
+        FixtureGround.whenDone(context, () -> {
+            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
+            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
+        });
+        try (var names = NativeLastPlaceGameTests.class.getResourceAsStream(GROUND + ".txt");
+             var cells = new java.util.zip.InflaterInputStream(NativeLastPlaceGameTests.class.getResourceAsStream(GROUND + ".bin"))) {
+            var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeDeepWalkGameTests::state).toArray(net.minecraft.block.BlockState[]::new);
+            byte[] b = cells.readAllBytes();
+            int i = 0;
+            for (int y = 0; y < NY; y++) for (int z = 0; z < NZ; z++) for (int x = 0; x < NX; x++, i += 2) {
+                world.setBlockState(min.add(x, y, z), states[(b[i] & 255) << 8 | b[i + 1] & 255], quiet);
+            }
+        } catch (java.io.IOException failed) {
+            throw new AssertionError("The recorded ground could not be read", failed);
+        }
+    }
+
     private static void run(TestContext context, String name, boolean wet) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         var lines = new java.util.concurrent.CopyOnWriteArrayList<String>();
