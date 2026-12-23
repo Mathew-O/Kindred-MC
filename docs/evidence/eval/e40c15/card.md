@@ -14,6 +14,8 @@ start rule were set again on 2026-12-23 (F-25c6k24 from "if it is there" to requ
 | **The numbers it should move** | **stuck minutes, official plus missed: down.** Deaths a game hour: read by the same rule as before |
 | Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, a rise in deaths by the test, and a stay in water where the swim lifted a player (below), are told at once |
 
+**Every row below can be counted by script, or says where a person must read:** [the dry run on e40c14](dry-run.md), with four marks it finds no good as they stand. `read.sh` does it in one go.
+
 ## Two rules, set now
 
 Each seed gives one difference, e40c14's less e40c15's; both use [pairtest.py](../e40c11r-97a9e8f/pairtest.py), the exact one-sided signed-rank test.
@@ -111,7 +113,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Digs still lost to a cover (F-25c6k24f) | digs that find no way down for what lies on the ground | not logged before | none: the number. **With F-25c6k26 in, the night's dig is not among them; without it, it is** | `F-25c6k24f: … finds no way down at …` | ? |
 | #888, #840 and #794 | LOOPS and STRONGHOLD to give each one's count | to come | to come | to come | ? |
 | #830, F-25c6p1 (met in e40c14) | Nether deaths by a piglin, per visit | 3 in 40; 5 with two in lava getting away from one | no new mark. More than 5 in 40, counted with the lava, is reported | `F-25c6p1` | yes |
-| **Pearl hunts** (reported; F-25c6i17, **wanted if ready, not required,** the lead, 2026-12-23) | every fight begun by "An enderman in sight: its pearl", by health at its start: endermen within 8, whether it was begun again after a lost round, and how it ended (finished, pearl, broken off, dead). Beside it, deaths by an enderman | hunts: 13 of 28 enderman fights (e40c13: 11 of 25). Meetings a hunt opened, both batches: at 16 health or more 8, with 3 pearls and no death; at 12 to 15 2, both dead; under 10 2, never joined. Deaths by an enderman: 2, one a hunt's (e40c13: 1, a hunt's) | none. **This is the first batch with F-25c6i11's look,** which made the enderman of one scene deadlier (13 of 20 against 3), so the figures beside it are of an easier enderman | `An enderman in sight: its pearl - Fight enderman`, then `fight starts with enderman: health …` | ? |
+| **Pearl hunts** (reported; F-25c6i17, **wanted if ready, not required,** the lead, 2026-12-23) | every fight begun by "An enderman in sight: its pearl", by health at its start: endermen within 8, whether it was begun again after a lost round, and how it ended (finished, pearl, broken off, dead). Beside it, deaths by an enderman | hunts: 50 of 65 enderman fights (e40c13: 26 of 40). Meetings a hunt opened, both batches, those that had an enderman within 8 in brackets: at 16 health or more 21 (8), with 6 pearls and no death by it; at 12 to 15 3 (2), 2 dead; at 10.6 1 (1), alive; under 10 6 (3), none hurt. Deaths by an enderman: 2, one a hunt's (e40c13: 1, a hunt's) | none. **This is the first batch with F-25c6i11's look,** which made the enderman of one scene deadlier (13 of 20 against 3), so the figures beside it are of an easier enderman | `An enderman in sight: its pearl - Fight enderman`, then `fight starts with enderman: health …` | ? |
 | #887, F-25c6n5d | deaths alight at the edge of a fire | 2 | not judged: too few | `(F-25c6n5d)` | ? |
 | #867, F-25c6k13 | deaths at night on the shelter's or the wait's errand | 2 at most | not judged: too few | `F-25c6k13` | yes, train 63 |
 | STRONGHOLD's F-25c4et, F-25c4eu | drownings while digging up; deaths on magma under bubbles | 1; 0 | not judged: too few | `F-25c4et:`, `F-25c4eu:` | ? |
@@ -142,7 +144,7 @@ Their own marks stand as they were. No second halving.
 | Change | The count | e40c13 | e40c14 | Mark |
 | --- | --- | --- | --- | --- |
 | #861, #862 (F-25c4ej) | visits with an empty bag | 16 of 27 | 21 of 40 | 29% or fewer |
-| the same | play with no food in the bag, "carried" | 52.0% | 54.6% | 26.0% or less |
+| the same | play with no food in the bag, "carried" (`food_share.py --floor`) | 52.0% | 54.6% | 26.0% or less |
 | #834 (F-25c6k10) | looks cut short whose next goes the same way | 10 of 14 | 12 of 26 | 36% or fewer |
 | #857 (F-25c6k11) | Prepare deaths soon after another, an hour; without 20261030 | 1.01; 1.12 | 0.69; 0.75 | 0.50; 0.56 |
 | #847 (F-25c6k5) | has a pickaxe, no nearer a deep portal, minutes | 149 | 117 | 75 or fewer. 88 of the 117 are the stay in gravel; e40c14's "not met" stands |
