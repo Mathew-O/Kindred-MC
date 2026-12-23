@@ -47,6 +47,35 @@ class FoodStockTest {
     }
 
     @Test
+    void looksBeforeTheIronPickaxeShareTheStopsTwoMinutes() {
+        var stock = new FoodStock();
+        long t = 0;
+        for (; t <= 1200; t += 20) stock.took(t, false);
+        for (int i = 0; i <= 60; i++, t += 20) {
+            assertTrue(stock.mayLook(t, false), "tick " + t);
+            stock.looked(t, false);
+        }
+        assertFalse(stock.mayLook(t, false));
+        assertTrue(stock.mayLook(t, true), "with the pickaxe, a look of its own");
+    }
+
+    @Test
+    void theFirstLookWithThePickaxeIsLongAndLaterOnesShort() {
+        var stock = new FoodStock();
+        assertEquals(6000, looks(stock, 0));
+        assertFalse(stock.mayLook(23_999, true));
+        assertEquals(2400, looks(stock, 24_000));
+        assertFalse(stock.mayLook(47_999, true));
+        assertTrue(stock.mayLook(48_000, true));
+    }
+
+    private static long looks(FoodStock stock, long from) {
+        long t = from;
+        for (; stock.mayLook(t, true); t += 20) stock.looked(t, true);
+        return t - 20 - from;
+    }
+
+    @Test
     void aGapBeginsANewStop() {
         var stock = new FoodStock();
         stock.took(0, true);

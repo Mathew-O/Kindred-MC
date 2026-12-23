@@ -22,7 +22,8 @@ import java.util.function.Supplier;
  * forward, and left or right to turn, easing off the turn as the bow comes round. It ends on arriving, on
  * reaching a shore (land under the bow, or the boat aground and going nowhere), or when its time is up, and
  * says which. It never leaves the boat. Set off {@code fromLand}, a boat on the ground is rowed over it to
- * the water first (slowly, as on land), and only a shore met once afloat ends it.
+ * the water first (slowly, as on land), and only a shore met once afloat ends it. Rowed {@code against} the
+ * shore, land ahead does not end it: it goes on till the boat is aground (F-22c156c).
  */
 final class NativeRowSkill implements SkillBody {
     /** Degrees off course within which it rows straight on, and beyond which it turns without rowing. */
@@ -35,6 +36,8 @@ final class NativeRowSkill implements SkillBody {
     private final double x, z, range;
     private final int maxTicks;
     private final boolean fromLand;
+    /** F-22c156c: rowed on until it lies against the shore, not stopped with the shore still ahead of it. */
+    private boolean against;
     private int ticks, stillTicks;
     private boolean afloat;
     private Vec3d last;
@@ -57,6 +60,20 @@ final class NativeRowSkill implements SkillBody {
         this.range = range;
         this.maxTicks = seconds * 20;
         this.fromLand = fromLand;
+    }
+
+    /**
+     * F-22c156c: rows on until the boat lies against the shore. Land ahead alone ends a row as much as 1.6 from the boat's
+     * middle to it, a block of water between them, and whether it coasts the rest of the way is chance.
+     */
+    NativeRowSkill against() {
+        against = true;
+        return this;
+    }
+
+    /** Whether land ahead ends the row: set off from land, only once afloat; and never one rowed against the shore. */
+    static boolean endsAtShore(boolean landAhead, boolean fromLand, boolean afloat, boolean against) {
+        return landAhead && !against && (!fromLand || afloat);
     }
 
     /** Moves the rowing on by one tick. */
@@ -84,7 +101,7 @@ final class NativeRowSkill implements SkillBody {
                     && !world.getBlockState(bow).getCollisionShape(world, bow).isEmpty();
         }
         afloat |= boat.get().isTouchingWater();
-        if (landAhead && (!fromLand || afloat)) return end("shore", at);
+        if (endsAtShore(landAhead, fromLand, afloat, against)) return end("shore", at);
         if (last != null && Math.abs(off) < ON_COURSE * 2 && at.squaredDistanceTo(last) < 0.03 * 0.03) {
             if (++stillTicks > AGROUND_TICKS) return end("shore", at);
         } else stillTicks = 0;
