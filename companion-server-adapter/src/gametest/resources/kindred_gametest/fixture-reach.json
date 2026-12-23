@@ -28,6 +28,22 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornwiththeblazeuponititfights": [
+   32,
+   32
+  ],
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
    32,
    32
@@ -2283,6 +2299,10 @@
  "reasons": {
   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
+  "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornwiththeblazeuponititfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
