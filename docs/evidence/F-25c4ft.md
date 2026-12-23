@@ -63,3 +63,20 @@ On `753d7f797`: **5 of the first 26 runs failed, all ECHO.** The step out was as
 its dirt had carried it through. The step now goes onto the floor it sees there. Counted again from zero.
 
 **The count on `da9e1cf69` goes on under the change for LAVA:** neither capture has lava, fire, a berry bush or powder snow anywhere in its box, only water, the nearest 6 off for Kindred and 13 for Echo.
+
+
+## The count, on `da9e1cf69` (2026-12-23)
+
+| Case | Main `125f8881f` | F-25c4fp alone | This change |
+| --- | --- | --- | --- |
+| **KINDRED, ECHO** | 0 of 10 each: inside at 1,800 ticks, no wall dug | 0 of 10 each | **40 of 40 each**, out by its own wall |
+| **OTHER** | 0 of 10: its wall never opened | 0 of 10: its wall never opened | **40 of 40** |
+| **MOB, HEALING, NIGHT, SHELTER** | 10 of 10 each | 10 of 10 each | **40 of 40 each** |
+
+No wall was opened twice in any run. SHELTER and the rest are guards: they pass where nothing opens a wall at all, so both of the others pass them.
+
+## The step out onto standing ground, on `66268cf11` (2026-12-23)
+
+**LAVA 20 of 20,** and the seven other cases 20 of 20 each with the change in. It opens its west side, sees lava two down, does not step out and climbs on another way.
+
+**Played once on `da9e1cf69`,** without the change: the walk was asked for, onto the cell over the lava, and refused by the walk's own planner ("No walkable route"). So the planner held there by itself; the change keeps it from being asked. One down, the lava would touch the wall's own cell, and `liquidNear` keeps that side shut.
