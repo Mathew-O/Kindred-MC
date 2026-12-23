@@ -566,8 +566,8 @@ final class NativeFightAction extends NativeRecordedAction {
         if (lava > standing || !blowSinceStep) return false;
         long started = System.nanoTime();
         double clear = (target.getWidth() + player.getWidth()) / 2;
-        lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), lavaShoreSeen(player, (int) Math.ceil(standing) + dev.kindred.core.route.LavaStep.FARTHEST),
-                player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear, standing).orElse(null);
+        var shore = lavaShoreSeen(player, navigator.core(), (int) Math.ceil(standing) + dev.kindred.core.route.LavaStep.FARTHEST);
+        lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), shore, player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear, standing).orElse(null);
         lavaLongest = Math.max(lavaLongest, System.nanoTime() - started);
         if (lavaSaid == null) {
             lavaSaid = String.format(java.util.Locale.ROOT, "with lava %.1f behind it: %s", lava, lavaStep == null ? "stayed, no better ground"
@@ -583,29 +583,51 @@ final class NativeFightAction extends NativeRecordedAction {
     }
 
     /**
-     * The edge of the lava it sees from where it stands, within {@code reach} across, at its feet or as far under as a safe drop
-     * goes: the open tops with something other than lava beside them, each with a clear line from its eyes (the nearest lava is always
-     * one of those). Gathered once a look; what it does not see is not in it.
+     * The near edge of the lava it sees from where it stands, within {@code reach} across, at its feet or as far under as a safe
+     * drop goes: the open tops with open ground beside them, each with a clear line from its eyes (from any ground, the nearest lava
+     * is one of those). Each column is read down to its first solid block, and only what it sees is in it.
      */
-    private static java.util.List<dev.kindred.core.route.Cell> lavaShoreSeen(net.minecraft.server.network.ServerPlayerEntity player, int reach) {
+    private static java.util.List<dev.kindred.core.route.Cell> lavaShoreSeen(net.minecraft.server.network.ServerPlayerEntity player, dev.kindred.core.route.Navigator navigator, int reach) {
         var world = player.getServerWorld();
-        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        int fx = (int) Math.floor(player.getX()), fy = (int) Math.floor(player.getY() + 0.2), fz = (int) Math.floor(player.getZ());
+        int width = 2 * reach + 1;
+        // The height of the lava's open top in each column, or of its first solid block, marked as one or the other.
+        int none = Integer.MIN_VALUE;
+        int[] top = new int[width * width];
+        java.util.Arrays.fill(top, none);
+        var at = new BlockPos.Mutable();
+        net.minecraft.world.chunk.WorldChunk chunk = null;
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < width; dz++) {
+            if ((dx - reach) * (dx - reach) + (dz - reach) * (dz - reach) > reach * reach) continue;
+            int x = fx - reach + dx, z = fz - reach + dz;
+            if (chunk == null || chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) chunk = world.getChunkManager().getWorldChunk(x >> 4, z >> 4);
+            if (chunk == null) continue;
+            for (int y = fy; y >= fy - dev.kindred.core.route.Navigator.MAX_SAFE_DROP - 1; y--) {
+                var state = chunk.getBlockState(at.set(x, y, z));
+                if (state.isAir()) continue;
+                if (state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.LAVA)) top[dx * width + dz] = y;
+                else if (state.getCollisionShape(world, at).isEmpty()) continue;
+                break;
+            }
+        }
         var eye = player.getEyePos();
         var shore = new java.util.ArrayList<dev.kindred.core.route.Cell>();
-        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -dev.kindred.core.route.Navigator.MAX_SAFE_DROP - 1, -reach), feet.add(reach, 0, reach))) {
-            if (!world.isChunkLoaded(cell) || !isLava(world, cell)) continue;
-            BlockPos above = cell.up();
-            if (isLava(world, above) || !world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < width; dz++) {
+            int y = top[dx * width + dz];
+            if (y == none) continue;
+            int x = fx - reach + dx, z = fz - reach + dz;
             boolean edge = false;
-            for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.Type.HORIZONTAL) edge |= !isLava(world, cell.offset(side));
-            if (edge && PortalRunCampaign.seesLavaTop(world, player, eye, cell)) shore.add(new dev.kindred.core.route.Cell(cell.getX(), cell.getY(), cell.getZ()));
+            for (var side : SIDES) {
+                int ox = dx + side.getOffsetX(), oz = dz + side.getOffsetZ();
+                if (edge || ox < 0 || oz < 0 || ox >= width || oz >= width || top[ox * width + oz] != none) continue;
+                edge = navigator.clear(new dev.kindred.core.route.Cell(x + side.getOffsetX(), fy, z + side.getOffsetZ()));
+            }
+            if (edge && PortalRunCampaign.seesLavaTop(world, player, eye, at.set(x, y, z))) shore.add(new dev.kindred.core.route.Cell(x, y, z));
         }
         return shore;
     }
 
-    private static boolean isLava(net.minecraft.server.world.ServerWorld world, BlockPos cell) {
-        return world.getFluidState(cell).isIn(net.minecraft.registry.tag.FluidTags.LAVA);
-    }
+    private static final java.util.List<net.minecraft.util.math.Direction> SIDES = net.minecraft.util.math.Direction.Type.HORIZONTAL.stream().toList();
 
     /** Whether the step it is on goes on; once there, out of time or its way no longer safe, it is over. */
     private boolean stillStepping(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator) {

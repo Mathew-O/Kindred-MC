@@ -1,5 +1,7 @@
 package dev.kindred.core.route;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,25 +46,38 @@ public final class LavaStep {
         double here = room(lava, x, z, enough);
         if (here + WORTH > enough) return Optional.empty();
         double keep = Math.min(clear, Math.hypot(x - mx, z - mz));
-        boolean byDrop = KnockbackGuard.drop(navigator, x, y, z, away(x, z, mx, mz));
-        Spot best = null;
-        double bestLength = 0;
+        float push = away(x, z, mx, mz);
+        // The ends by their room alone, best first; the ground under a walk is read only for the ones that come up.
+        var ends = new ArrayList<double[]>();
         for (int way = 0; way < WAYS; way++) {
             double radians = Math.toRadians(way * 360.0 / WAYS);
             double sx = -Math.sin(radians), sz = Math.cos(radians);
             for (double length = 0.5; length <= FARTHEST; length += 0.5) {
                 double ax = x + sx * length, az = z + sz * length;
-                if (Math.hypot(ax - mx, az - mz) < keep - 1.0E-6 || !level(navigator, ax, y, az, sx, sz)) break;
-                if (length < 1) continue;
-                double room = room(lava, ax, az, enough);
-                if (room < here + WORTH) continue;
-                boolean better = best == null || room > best.room() + 0.25 || room > best.room() - 0.25 && length < bestLength;
-                if (!better || !byDrop && KnockbackGuard.drop(navigator, ax, y, az, away(ax, az, mx, mz))) continue;
-                best = new Spot(ax, az, room);
-                bestLength = length;
+                if (Math.hypot(ax - mx, az - mz) < keep - 1.0E-6) break;
+                double room = length < 1 ? 0 : room(lava, ax, az, enough);
+                if (room >= here + WORTH) ends.add(new double[] {room, length, sx, sz});
             }
         }
-        return Optional.ofNullable(best);
+        // A quarter of a block more room is worth a longer walk, less is not.
+        ends.sort(Comparator.<double[]>comparingDouble(end -> -Math.floor(end[0] * 4)).thenComparingDouble(end -> end[1]));
+        Boolean byDrop = null;
+        for (double[] end : ends) {
+            double ax = x + end[2] * end[1], az = z + end[3] * end[1];
+            if (!walk(navigator, x, y, z, end[2], end[3], end[1])) continue;
+            if (KnockbackGuard.drop(navigator, ax, y, az, away(ax, az, mx, mz))) {
+                if (byDrop == null) byDrop = KnockbackGuard.drop(navigator, x, y, z, push);
+                if (!byDrop) continue;
+            }
+            return Optional.of(new Spot(ax, az, end[0]));
+        }
+        return Optional.empty();
+    }
+
+    /** Whether the walk of {@code length} along sx, sz is level all the way. */
+    private static boolean walk(Navigator navigator, double x, double y, double z, double sx, double sz, double length) {
+        for (double at = 0.5; at <= length; at += 0.5) if (!level(navigator, x + sx * at, y, z + sz * at, sx, sz)) return false;
+        return true;
     }
 
     /** The way a blow from a mob at {@code mx, mz} pushes a body at x, z, in Minecraft's degrees. */

@@ -97,7 +97,8 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
         server.setDifficulty(Difficulty.NORMAL, true);
         MobEntity[] mob = {null};
         int[] tick = {0}, taken = {0}, landed = {0}, asked = {0}, hurtBefore = {0, 0};
-        double[] nearest = {99}, furthest = {0}, from = {0, 0};
+        double[] nearest = {99}, furthest = {0}, from = {0, 0, 0};
+        boolean[] standing = {true}, struckStanding = {true};
         boolean[] burned = {false}, died = {false}, killed = {false}, flying = {false};
         String[] verdict = {null};
         List<String> said = new CopyOnWriteArrayList<>();
@@ -162,10 +163,18 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                         flying[0] = true;
                         from[0] = player.getX();
                         from[1] = player.getZ();
+                        from[2] = off;
+                        struckStanding[0] = standing[0];
                     } else if (flying[0]) {
                         furthest[0] = Math.max(furthest[0], Math.hypot(player.getX() - from[0], player.getZ() - from[1]));
-                        if (player.isOnGround()) { flying[0] = false; nearest[0] = Math.min(nearest[0], off); }
+                        if (player.isOnGround() || burned[0]) {
+                            flying[0] = false;
+                            nearest[0] = Math.min(nearest[0], off);
+                            KindredMod.LOGGER.info(String.format(Locale.ROOT, "Toss (%s) %d: tick %d, struck %s %.2f from the lava, carried %.2f, down %.2f from it%s",
+                                    name, taken[0], tick[0], struckStanding[0] ? "standing" : "in the air", from[2], Math.hypot(player.getX() - from[0], player.getZ() - from[1]), off, burned[0] ? ", in it" : ""));
+                        }
                     }
+                    standing[0] = player.isOnGround();
                     var hit = mob[0].getRecentDamageSource();
                     if (mob[0].hurtTime > hurtBefore[1] && hit != null && hit.getAttacker() == player) landed[0]++;
                     hurtBefore[0] = player.hurtTime;
