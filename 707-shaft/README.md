@@ -29,3 +29,14 @@ Through the portal in 6 of 6; the bar, fixed before, was at least 4. Two died in
 - Chance is what is left. That is by elimination, not shown.
 
 Of the 65 staged runs here and in the sets before them, a build or test run of this session lay beside two: A7 and baseA5.
+
+## Twenty at 24,000 ticks for #911 (written before any is played)
+
+The shore as a scene didn't show the fault: without #911, 0 of 20 died and 0 of 20 touched the lava (NETHER LAVA, `docs/evidence/F-25c6n11a.md` on `claude/f25c6n11a-shore-707-1223`). So, by the lead's rule, twenty long runs.
+
+- **Build:** main with train 68 (#911 in it), #936's last head and #929's new one. One build for all twenty; its commit and jar's sha256 go here before the first run. The base, all3L1–6, was another build (`375d9a5f`), so main's other changes since lie between the two as well as #911.
+- **Same start** as all3L1–6, 24,000 ticks, one at a time, nothing else running, each world kept.
+- **What is counted:** of the runs in which Sol crosses, those where Sol dies in lava or burned within 1,200 ticks of crossing. The base is 2 of 6 (L1 lava, L2 burned). A run that never crosses, or ends within 1,200 ticks of crossing with Sol alive, is reported and not counted.
+- **The bar (the lead's):** 0 = fewer lava deaths, just past the line (0 of 20 against 2 of 6 is p 0.046, one-sided; 0 of 19 is 0.050 and 0 of 18 is 0.054, so with fewer counted the p is given as it falls). 1 or more = not shown, and each is read by hand.
+- **Also reported, no bar:** crossings; every "saw lava under it", "walks on" and "does not hop" near 36, 32, 5 with the positions before it; "leg made no headway"; seconds of thinking in the first 12,000 ticks.
+- All twenty are played whatever the first ones show. A run lost to the machine is played again and said.
