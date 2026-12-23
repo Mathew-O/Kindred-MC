@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; its count under way
+Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; one reading beside the count is over its mark and is with the lead
 
 ## What was read
 
@@ -119,6 +119,26 @@ Reported with no bar: when it first goes for the blaze and at what health, the l
 2. **In the batch, from the fight records (F-25c4fj):** fights begun under 12 with the blaze in reach that went on with it more than 6 off, and how they ended.
 3. **In the corpus and the batch, what it costs:** ticks from the rule's line to "done healing", how many ended with "no gain", and how many were a player on its way home with its rods.
 4. **Also there:** players killed by a skeleton or ghast within 200 ticks of a walk that the exemption kept going.
+
+## The count (3e4b39b9c; "main" is 9944a5c6a with the same fixture)
+
+| Case | Main ×10 | With the rule ×40 |
+| --- | --- | --- |
+| Blazeworn | **failed 8:** dead at tick 76 to 114, begun at tick 1 or 2. In the other two it killed the blaze, by tick 97 and 102 | **passed 40:** first on the blaze at tick 439 to 594 with 16.7 to 20 health, the blaze dead by tick 525 to 1,390 (median 612), least health 6.3; 2 to 6 bread eaten |
+| Blazecorner | **failed 10:** begun on the blaze at tick 1 or 2 | **passed 40:** hidden by tick 54 to 61, no stop, no fight |
+| Blazefair, Blazeupon, Blazebare | passed 10 each | passed 40 each, begun by tick 6 |
+
+### Beside it: "nothing to get behind" with blocks in hand, 14 of the 40 (the mark was 2)
+
+- **In 12 the player was in a fight begun in good health,** at 16.8 to 20. A fireball took it under 12 counted, the rule began a healing spell behind the running fight, found no cover at that moment and gave it up. The fight went on as it would have, so the line is wrong there: nothing was "not begun".
+- **But it isn't harmless.** Giving up also rules out breaking a fight off by the counted health for 200 ticks. So in those 12 the third part of the rule was off for the rest of the fight. None died of it.
+- **In 2 (runs 31 and 35) it is what the lead feared.** At 10.2 health, 5.2 counted, it broke off, put its block up, still saw the blaze, had no second block to place and no hidden cell in sight, and went back into the fight within a second. Both won it.
+
+### The other reads, from these forty
+
+- **Going on more than 6 off after beginning under 12:** none, in 2 such fights with a record of any length. The guards end as the fight begins, so this says next to nothing; it is for the batch.
+- **Killed by a skeleton or ghast:** there are none in the scene. For the corpus and the batch.
+- **Healing took** from the start to tick 439 to 594. No spell ended with "no gain".
 
 ## Not in it
 
