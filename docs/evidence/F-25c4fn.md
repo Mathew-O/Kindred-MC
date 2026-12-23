@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), `claude/f25c4fn-gap-jump-1223`, at the lead's word
-Status: open (counted, every bar met; the walking and crossing classes and the gate to come)
+Status: open (counted, every bar met; the walking and crossing classes green; the gate, 51341662021, to come)
 
 ## Where it comes from
 
@@ -88,6 +88,8 @@ With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTe
 | Soulside | 20 of 20 | 40 of 40 | 213 / 213 |
 
 **Every bar is met.** Cornertwo is the one place where it costs time: two ticks, as the landing is taken before the turn. Each case plays almost the same every time (its ticks differ by three at most), so these counts say the fault is mended on this ground, and little about other ground.
+
+**The walking and crossing classes three times (44 classes, 227 tests, its own seven among them):** 227 of 227 each, on `7cc22f41f`. The rule's line comes only in Canopy, Treetops and Cornertwo, so in the other 43 classes it is shown to do no harm, not to do good.
 
 ## Limits
 
