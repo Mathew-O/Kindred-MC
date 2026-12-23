@@ -284,6 +284,23 @@ final class NativePlayerBody implements BodyAdapter {
 
     dev.kindred.core.tactics.HealthBeliefs beliefs() { return beliefs; }
 
+    /**
+     * A fight that ended by itself, its foe still alive (F-25c4er): whether a hit landed either way, and where the foe was.
+     * One stopped for something else (a hazard, a stop, the match's end) is not recorded.
+     */
+    record FightEnd(UUID foe, boolean touched, double distance, net.minecraft.util.math.Vec3d at, String why) { }
+
+    private FightEnd fightEnd;
+
+    void fightEnded(FightEnd end) { fightEnd = end; }
+
+    /** The last fight's end, once. */
+    java.util.Optional<FightEnd> takeFightEnd() {
+        var end = java.util.Optional.ofNullable(fightEnd);
+        fightEnd = null;
+        return end;
+    }
+
     void pvp(java.util.function.BiPredicate<UUID, UUID> rule) { pvp = java.util.Objects.requireNonNull(rule); }
 
     /** Whether a strike at {@code target} is allowed at all: any creature but this player, a player only as {@link #pvp} allows. */
@@ -705,7 +722,34 @@ final class NativePlayerBody implements BodyAdapter {
         });
     }
 
+    /**
+     * The pitch it looks at an enderman with (F-25c6i11): at its body, or lower still where that is near the line to its
+     * eyes, as over it in a jump. An enderman after a player that looks it in the eye from within four blocks blinks away at
+     * random, up to 32 each way (vanilla's {@code EndermanEntity.TeleportTowardsPlayerGoal}): a blow aimed at its eyes lost it.
+     */
+    static float belowItsEyes(Vec3d from, net.minecraft.entity.mob.EndermanEntity mob) {
+        double across = Math.hypot(mob.getX() - from.x, mob.getZ() - from.z);
+        double body = -Math.toDegrees(Math.atan2(mob.getY() + mob.getHeight() * 0.4 - from.y, across));
+        double eyes = -Math.toDegrees(Math.atan2(mob.getEyeY() - from.y, across));
+        return (float) Math.min(90, Math.max(body, eyes + EYES_CLEAR));
+    }
+
+    /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
+    static final double EYES_CLEAR = 25;
+
+    /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
+    boolean tilt(ActionLease lease, float pitch) {
+        requireThread();
+        if (!Float.isFinite(pitch) || Math.abs(pitch) > 90) throw new IllegalArgumentException("Invalid look");
+        return execute(lease, Intent.MOVE, null, () -> player.setPitch(pitch));
+    }
+
     boolean attack(ActionLease lease, UUID targetId, int slot) {
+        return attack(lease, targetId, slot, false);
+    }
+
+    /** As {@link #attack(ActionLease, UUID, int)}; {@code belowEyes}, an enderman struck with the look kept off its eyes (F-25c6i11). */
+    boolean attack(ActionLease lease, UUID targetId, int slot, boolean belowEyes) {
         requireThread();
         if (targetId == null) return false;
         var entity = player.getServerWorld().getEntity(targetId);
@@ -723,7 +767,8 @@ final class NativePlayerBody implements BodyAdapter {
             Vec3d diff = target.getEyePos().subtract(player.getEyePos());
             double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
             float yaw = (float) Math.toDegrees(Math.atan2(-diff.x, diff.z));
-            float pitch = (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
+            float pitch = belowEyes && target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)
+                    : (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
             player.setYaw(yaw);
             player.setPitch(pitch);
             float charge = player.getAttackCooldownProgress(0.5f);
