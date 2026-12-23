@@ -98,6 +98,6 @@ Files: core `tactics/Standoffs` (new); adapter `NativeFightAction` (`touched`, `
 | The 32 fight, cover, way-off and hearing classes ×3 | not run | 579 of 579 (193 tests) | met |
 
 **The one failure:** the creeper came over the new way straight at the player with its fuse lit. The player stepped away five times and the creeper was gone within a second or
-so, the player unhurt, so there was nothing left to fight. On main it would have been fought. That is the cost of stepping away from a lit one, seen in 1 of 20.
+so (blown up, most likely; not logged), and the player went back to its work, its health then not logged. There was nothing left to fight. On main it would have been fought. That is the cost of stepping away from a lit one, seen in 1 of 20.
 
 Since then only the words of one log line have changed ("it left its spot or came nearer"), and main `23cf683f5` (train 61) is merged in.
