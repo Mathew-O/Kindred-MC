@@ -12937,7 +12937,34 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
-        return "A hostile mob is attacking; fight back first";
+        return landsFirst(player, running) ? null : MOB_STOP;
+    }
+
+    private static final String MOB_STOP = "A hostile mob is attacking; fight back first";
+    /** The longest a fight waits for a jump under way to land (F-25c6n13): a jump down four comes down in fewer. */
+    static final int LAND_WAIT = 20;
+    /** When the jump under way was first let land before a fight, in ticks; -1 on the ground. */
+    private long landingSince = -1;
+
+    /**
+     * Whether a mob's attack waits for the jump its step is in to land (F-25c6n13): off the ground, a deep drop or lava under it or beside, no blow
+     * taken in the air, and at most {@link #LAND_WAIT} ticks. Its inputs let go in mid-jump, e40c13's 707 Sol fell from its own staircase
+     * into the lava sea, a magma cube 3.2 off.
+     */
+    private boolean landsFirst(ServerPlayerEntity player, Task running) {
+        if (player.isOnGround() || player.isTouchingWater() || player.isInLava() || player.isClimbing() || player.hasVehicle()) {
+            landingSince = -1;
+            return false;
+        }
+        long now = player.getServerWorld().getTime();
+        if (landingSince >= 0 && now - landingSince > 2 * LAND_WAIT) landingSince = -1;
+        if (player.hurtTime > 0 || landingSince >= 0 && now - landingSince >= LAND_WAIT || !NativeGoToSkill.deepAround(player)) return false;
+        if (landingSince < 0) {
+            landingSince = now;
+            KindredMod.LOGGER.info("{} lands its jump first, a mob after it and a deep drop by it at {}, before it fights back: {} (F-25c6n13)", player.getName().getString(),
+                    player.getBlockPos().toShortString(), running == null ? "its step" : running.label());
+        }
+        return true;
     }
 
     /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */

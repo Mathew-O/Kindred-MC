@@ -782,7 +782,7 @@ final class NativeGoToSkill implements SkillBody {
         for (BlockPos cell : BlockPos.iterate(Math.min(from.getX(), end.getX()) - 1, to.getY() - 1, Math.min(from.getZ(), end.getZ()) - 1,
                 Math.max(from.getX(), end.getX()) + 1, to.getY() + 2, Math.max(from.getZ(), end.getZ()) + 1)) {
             if (burns(cell)) { harm = true; byDrop = false; break; }
-            if (drops != null && !harm && cell.getY() == to.getY() && deep(drops, cell)) harm = byDrop = true;
+            if (drops != null && !harm && cell.getY() == to.getY() && deep(body.entity().getServerWorld(), drops, cell)) harm = byDrop = true;
         }
         timed(began);
         return harm;
@@ -792,22 +792,30 @@ final class NativeGoToSkill implements SkillBody {
      * Whether a body in this open cell would fall more than {@value #FALL_BORNE}, or into lava or fire, as far as it can see; into water it would not (F-25c6n12). Three of
      * e40c13's players missed such a jump high over the lava sea, where F-25c6n9 looked for lava only by the gap itself.
      */
-    private boolean deep(NativeNavigator navigator, BlockPos cell) {
-        var world = body.entity().getServerWorld();
+    private static boolean deep(net.minecraft.server.world.ServerWorld world, NativeNavigator navigator, BlockPos cell) {
         for (int down = 0; down <= FALL_BORNE + 1; down++) {
             BlockPos at = cell.down(down);
-            if (burns(at)) return true;
+            if (burns(world, at)) return true;
             if (!world.getFluidState(at).isEmpty() || !navigator.passable(at)) return false;
         }
         return true;
+    }
+
+    /** Whether such a drop is under a body or beside it, a block each way (F-25c6n13). */
+    static boolean deepAround(net.minecraft.server.network.ServerPlayerEntity player) {
+        var navigator = new NativeNavigator(player.getServerWorld());
+        for (BlockPos cell : BlockPos.iterate(player.getBlockPos().add(-1, 0, -1), player.getBlockPos().add(1, 0, 1))) if (deep(player.getServerWorld(), navigator, cell)) return true;
+        return false;
     }
 
     /** A fall of this many blocks takes a heart's half; a longer one is a deep drop. */
     private static final int FALL_BORNE = 4;
 
     /** Lava or fire: what a jump here is reckoned against, and nothing else that harms. */
-    private boolean burns(BlockPos cell) {
-        var state = body.entity().getServerWorld().getBlockState(cell);
+    private boolean burns(BlockPos cell) { return burns(body.entity().getServerWorld(), cell); }
+
+    private static boolean burns(net.minecraft.server.world.ServerWorld world, BlockPos cell) {
+        var state = world.getBlockState(cell);
         return state.getBlock() instanceof net.minecraft.block.AbstractFireBlock || state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.LAVA);
     }
 
