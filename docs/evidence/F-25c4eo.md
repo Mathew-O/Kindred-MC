@@ -212,7 +212,7 @@ never under a roof, where a stop would be worst. Its breath too short, it looks 
 **A level step that cuts a corner under a block** (found, staged and first mended by LOOPS: e40c14's 505 Sol, 81 minutes in a pool at -82, 62, 35, its own shelter's
 cobblestone on the edge). The way out goes one down, then level and slantwise under that block, over neither cell of the step but over a corner of it; the low way looked only
 straight over the next cell, so the player floated up and bobbed there. It now looks over the corners of a level slantwise step too, and asks for breath at the mouth as for the rest.
-**STAGED** (`NativeShelterPoolGameTests`, LOOPS's, on that game's own ground). The one walk is counted. The whole player is for the page: once out it goes back in, "Walk to
+**STAGED** (`NativeShelterPoolGameTests`, LOOPS's, on that game's own ground). The one walk is counted and is the only case taken in here; the whole player's stays with LOOPS for F-35c2, as it fails about half the time for that row's reason: once out it goes back in, "Walk to
 the portal" and "Make a way" by turns across the pool, which is F-35c2 (LOOPS). Local: the walk out after 39 ticks in every run; the whole player at most 1,500 of 3,000 ticks in the pool in 6 of 11 runs
 with this mend, 4 of 4 by LOOPS's runs of `f498a786` without it, none of 4 on main.
 
