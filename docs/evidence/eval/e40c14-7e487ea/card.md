@@ -115,7 +115,8 @@ before, its last errand, and which fix **not in this build** would have changed 
 can be laid side by side. The fixes asked about, all in hand on 2026-12-23 and **not in this build**:
 
 - **Nether:** #812 (F-25c6w1, magma cubes), F-25c6n5d (the edge of a fire), F-25c6n9, n11 and n12 (its own walk, lava), F-25c6p3 (back from piglins, a rule only) and p4
-  (gold boots), #876 (F-25c6n10, up onto the deck), F-25c6i8 and the walk home by legs (MODES), #884 (F-25c6j7a, through its portal at night);
+  (gold boots), #876 (F-25c6n10, up onto the deck), F-25c6i8 and the walk home by legs (MODES), F-25c6i11 (endermen) and
+  F-25c6i13 (resting in front of a ghast) (MODES), #884 (F-25c6j7a, through its portal at night);
 - **after a death and at night:** F-25c6k7b (the iron left in the furnace), #840 (F-25c6k8, its bed), #867 (F-25c6k13, the shelter closed), #843 (F-25c6k15a, the first pickaxe
   before flint);
 - **the water:** STRONGHOLD's three; **held or lost:** #841 (F-25c6k16, out by its own steps), F-25c4er (the fight that starts again for ever), #874 (F-25c4en, a herd's last two).
