@@ -10592,6 +10592,11 @@ final class PortalRunCampaign {
      * the notes say what was dropped. A four-block cell is put back as the cell its least corner falls in now.
      */
     List<String> restoreMemory(com.google.gson.JsonObject memory, BlockPos origin, int width, int height, long tick) {
+        return restoreMemory(memory, origin, width, height, tick, null);
+    }
+
+    /** As above, for a player in {@code world} (a dimension's id): the blocks it knew are of that world and outlast its first sweep (F-27a14). */
+    List<String> restoreMemory(com.google.gson.JsonObject memory, BlockPos origin, int width, int height, long tick, String world) {
         var dropped = new java.util.ArrayList<String>();
         if (memory == null) return dropped;
         if (!memory.has("version") || memory.get("version").getAsInt() != 1) {
@@ -10673,6 +10678,7 @@ final class PortalRunCampaign {
             setAside.merge(new Task(one.get("skill").getAsString(), Map.copyOf(args), one.get("label").getAsString()), tick + one.get("left").getAsLong(), Math::max);
         });
         if (memory.has("known")) {
+            if (world != null) knowledge.in(world);
             for (var entry : memory.getAsJsonObject("known").entrySet()) {
                 WorldKnowledge.Kind kind;
                 try {
