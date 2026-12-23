@@ -11393,6 +11393,11 @@ final class PortalRunCampaign {
         return hurtSpell && worn;
     }
 
+    /** Healing before it begins on a blaze, and one in its sight: no meal now, but once it is hidden (F-25c4fh). */
+    boolean mealWaitsForCover(ServerPlayerEntity player) {
+        return worn() && blazeInSight(player);
+    }
+
     /** Its best health this worn spell, and when it was last bettered; until when, or until well, none is begun. */
     private float wornBest;
     private long wornGainAt = Long.MIN_VALUE;

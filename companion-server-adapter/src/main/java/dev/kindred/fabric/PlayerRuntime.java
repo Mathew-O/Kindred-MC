@@ -4181,7 +4181,9 @@ final class PlayerRuntime {
         int alightMeal = -1;
         // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
         var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
-        if (outlasted && alightMob == null) {
+        // Nor in the sight of a blaze it is getting out of (F-25c4fh): 8 off, one let it stand and eat 36 ticks.
+        boolean mealWaits = entry.campaign != null && entry.campaign.mealWaitsForCover(player);
+        if (outlasted && alightMob == null && !mealWaits) {
             boolean canEat = player.canConsume(false);
             for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
                 if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
@@ -4341,7 +4343,7 @@ final class PlayerRuntime {
         // mid-meal (F-25c4dh). Only one that can reach it: walled in for the night with a zombie outside, it eats as before.
         // And with the bar at six or below, where hunger is about to cost health, only one already in reach holds it back.
         var pressing = mobReachingToEat(player, foodLevel <= 6 ? 3.0 : 6.0);
-        boolean pressedToEat = pressing != null;
+        boolean pressedToEat = pressing != null || mealWaits;
         // With nothing better held, rotten flesh or raw chicken is eaten when hurt with too little in the bar to heal (under
         // 18) or too hungry to sprint, as a player does: their hunger costs less than going on unhealed. In E-40's iteration
         // 8 (`e40a8-aed3e82`) 20 of the 23 deaths came with the bar under 18, and Echo on 101 died at two health and two
@@ -4351,7 +4353,9 @@ final class PlayerRuntime {
                 || lastResort && canEatVanilla && (stack.isOf(Items.ROTTEN_FLESH) || stack.isOf(Items.CHICKEN));
         // A meal it would take held back by that mob, logged once a spell (F-25c4dh4): "refused, or never asked for".
         boolean heldBack = pressedToEat && (canEatVanilla || needsHealth) && !outOfBreath && holdsEligibleFood(player, canEatVanilla, needsHealth, worth);
-        if (heldBack && !entry.mealHeldBack) KindredMod.LOGGER.info("{} meal held back: {} {} blocks off can get at it ({})", entry.data.displayName(),
+        if (heldBack && !entry.mealHeldBack && pressing == null) KindredMod.LOGGER.info("F-25c4fh: {} meal held back: in a blaze's sight, out of it first ({})",
+                entry.data.displayName(), fightState(player));
+        else if (heldBack && !entry.mealHeldBack) KindredMod.LOGGER.info("{} meal held back: {} {} blocks off can get at it ({})", entry.data.displayName(),
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;

@@ -37,10 +37,11 @@ import java.util.List;
  * a cell five off that hides it: passes when it stands out of the blaze's sight within {@value #HIDDEN_IN}, its walk there never
  * stopped and no fight begun. OVER: a fight just broken off, as in runs 31 and 35 of the first count: {@value #WORN} health and {@value #SPENT} ticks
  * of fire, one cobblestone up at its feet and the blaze 4.7 off, two up, seeing over it; passes as WORN does. In every case the longest spell of
- * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor walking.
+ * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor walking,
+ * a meal counted as neither; over {@value #IDLE} fails the case. CORNER also asks for its first bite within {@value #BITE_IN} ticks of hiding.
  */
 public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
-    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99;
+    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99, IDLE = 10, BITE_IN = 60;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
     public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
@@ -88,6 +89,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         String[] verdict = {null};
         boolean corner = health == CORNER, over = fire == SPENT;
         int[] idle = {0}, idlest = {0};
+        long[] hiddenAt = {-1}, biteAt = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -156,15 +158,17 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                             begun[0] = t;
                             atBegin[0] = player.getHealth();
                         }
-                        boolean hidden = corner && t > 5 && player.isOnGround() && !player.canSee(blaze[0]);
+                        if (hiddenAt[0] < 0 && t > 5 && player.isOnGround() && !player.canSee(blaze[0])) hiddenAt[0] = t;
+                        if (hiddenAt[0] >= 0 && biteAt[0] < 0 && player.isUsingItem() && player.getActiveItem().contains(net.minecraft.component.DataComponentTypes.FOOD)) biteAt[0] = t;
+                        boolean hidden = corner && hiddenAt[0] >= 0;
                         long stops = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
-                        boolean ended = died || (corner ? hidden || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
+                        boolean ended = died || (corner ? hidden && (biteAt[0] >= 0 || t - hiddenAt[0] >= BITE_IN) || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
                         if (!ended) throw new net.minecraft.test.GameTestException("Watching: " + t);
                         long starts = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();
-                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d; idle in its sight %d at most",
-                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops, idlest[0]);
+                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d; idle in its sight %d at most; first hidden at %d, first bite after at %d",
+                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops, idlest[0], hiddenAt[0], biteAt[0]);
                         KindredMod.LOGGER.info("Blaze-heal fixture: {}", counts);
-                        boolean good = !died && (corner ? hidden && stops == 0 && begun[0] < 0 : toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
+                        boolean good = !died && idlest[0] <= IDLE && (corner ? hidden && biteAt[0] >= 0 && stops == 0 && begun[0] < 0 : toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
                         verdict[0] = good ? "" : GameTestMessages.cap(counts);
                     }
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);

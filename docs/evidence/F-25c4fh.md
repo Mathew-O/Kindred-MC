@@ -152,7 +152,11 @@ By the lead's word of 23 December, all from zero:
 | Blazeworn, Blazecorner, Blazefair, Blazeupon, Blazebare | as before | as before | as before; main's ten stand, its code being the same |
 | Blazeover | a fight just broken off: 10 health, 99 ticks of fire (5 counted), one cobblestone up at its feet, the blaze 4.7 off and two up, seeing over it | as Blazeworn | main fails at least 7 of 10: the change 40 of 40. Main wins more often: a guard, 40 of 40 alive, and the health it ends with no lower than main's on average |
 
-**Beside it:** in every run the longest spell of ticks in which the player, under 12 counted and seen by the blaze with no fight on, neither placed a block nor walked. Over 10 in any run goes to the lead. And "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
+**In all six cases, a criterion for the change:** over 10 ticks on end in which the player, under 12 counted and seen by the blaze with no fight on, neither places a block nor walks, a meal included, fails the run. Main is judged by the table alone.
+
+**Added after three trials of the mends, before the count (the lead's yes):** in Blazecorner the player first stood and ate one bread, 36 to 38 ticks in the blaze's sight: main holds a meal back only for a mob within 6 that can get at it, and the blaze was 8 off. The first count had it too, unseen. **While the healing spell is on and a blaze sees the player, the meal now waits till it is hidden.** Under 6 health nothing changes. Blazecorner asks for the first bite within 60 ticks of hiding, so that the meal isn't lost.
+
+**Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
 ## Not in it
 
