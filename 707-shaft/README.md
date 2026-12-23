@@ -95,3 +95,11 @@ Thinking in the first 12,000 ticks: 9.3 to 11.5 seconds, as on `375d9a5f` (8 to 
 
 Build `cc66524473936c8e972d814a7cbba8f2c2a63cf5` (LOOPS), which differs from the long runs' build in `StrongholdLeg` alone; the jar's sha256 is `4f4daf4938787168e421ac11b11836c984e9db98efdf0012f4878061d4ed83e8`. Ticks in the corridor: 974, 475, 699; none looped. "Sol dry start for its dig down to the portal: chosen": never.
 Nobody was through the portal by 12,000 ticks, as in every set of that length; all three were digging down at the end, at Y -21, -3 and -44.
+
+## The ten for the shore: the build (2026-12-23, before the first run)
+
+`0eb66e5a551de070fedb81408023ba4f46729129`, on `claude/ci-speed-1223-ten-runs-build`: main `6a02f96b` (train 69), F-35c2's joint head `114aa887` (with #929 at `e5cb76f1` and #936 at `8b621570`), F-25c6n11a `e9d37a3b` and F-25c6k24d `8e5b2660` (with F-25c6k20a's code). The game code merged without a clash.
+The jar's sha256 is `d29429f0842e862ed26151882a918b01ed300bf05c31106dfd302eeea653c6d0`. The five classes of new cases (21 cases) passed on it once. On main of these when the runs began: train 69's part alone.
+
+The runs are `tenR1` to `tenR10`, 24,000 ticks each, one at a time with nothing else running, the worlds kept, the step note to 4,000 ticks. The bar is the one fixed above at 13:31 UTC. Beside it, no bar: how long after crossing Sol is over 5 blocks from the portal, any stepping to and fro there or later,
+F-25c6k24d's three lines, REFACTOR's sign, circles, "leg made no headway", and #929's turn-back line.
