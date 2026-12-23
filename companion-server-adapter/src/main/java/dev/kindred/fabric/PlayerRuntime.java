@@ -12824,6 +12824,9 @@ final class PlayerRuntime {
         /** The blocks of the bridge the line is laid on over water, in the line's order; and every one it put down. */
         List<BlockPos> bridge;
         final Set<BlockPos> bridged = new HashSet<>();
+        /** F-22c175: where the boat holding the villager was broken as it gave up; its item is looked for there too. Null when none was. */
+        BlockPos boatBroken;
+        boolean boatBrokenSaid;
         /**
          * The block of its own that stops the line's open end, beyond a rail of its own in the cell it pushes from, and
          * whether the stop was looked at for this roll (F-22c30): a loaded cart rolling back fast went through the player
@@ -12892,6 +12895,8 @@ final class PlayerRuntime {
         int railsNoted;
         /** When it began waiting in the cell's front for what lies in the cell to be picked up. */
         long fetchFrom;
+        /** F-22c64: whether it has said what it goes into the cell's front for, or leaves there, with no cart's item to fetch. */
+        boolean fetchTold;
         /** When it began waiting in the front, under its trapdoor, for the front rail's drop to be picked up; -1 before (F-22c64). */
         long underFrom = -1;
         /**
@@ -13969,11 +13974,24 @@ final class PlayerRuntime {
                 // the cell, as players leave one: broken, it popped onto the bed, out of reach from the front. What falls
                 // there, out of reach, it leaves lying and says so; it does not wait on it.
                 var cell = new net.minecraft.util.math.Box(b.floor).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0, 1, 0);
-                // F-22c156: in an adopted cell, no cart's item to go in for; the front's shutter, broken just now, is gone in
-                // for on its own (in a cell the cart came to, it is picked up on the way to the cart's).
-                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, b.adopted ? cell.union(new net.minecraft.util.math.Box(b.slot)) : cell,
-                        item -> item.isAlive() && (item.getStack().isOf(Items.MINECART)
-                                || b.adopted && java.util.Arrays.stream(SHUTTERS).anyMatch(item.getStack()::isOf)));
+                // The front's shutter, broken just now, and a rail that dropped in there are gone in for on their own too: with the
+                // cart's item come out by itself, or none in an adopted cell (F-22c156), they were shut in behind the job block
+                // for good (F-22c64: the front rail's drop on the cell's floor, 62 rails of 63 back).
+                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell.union(new net.minecraft.util.math.Box(b.slot)),
+                        item -> item.isAlive() && (item.getStack().isOf(Items.MINECART) || item.getStack().isOf(Items.RAIL) || isShutterItem(item.getStack())));
+                if (!lying.isEmpty() && lying.stream().noneMatch(item -> item.getStack().isOf(Items.MINECART))) {
+                    // Not past the villager for those, stood in the front itself: a rail lost sooner than the villager let out.
+                    boolean inTheWay = villager.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot));
+                    if (!b.fetchTold) {
+                        b.fetchTold = true;
+                        KindredMod.LOGGER.info("{} bringing: F-22c64: {} for {} lying in the {}'s cell", entry.data.displayName(),
+                                inTheWay ? "the " + b.noun + " is in the front; not in" : "in", lying.stream().map(item -> item.getStack() + " at " + item.getBlockPos().toShortString()).toList(), b.noun);
+                    }
+                    if (inTheWay) {
+                        lying.forEach(item -> b.unreached.add(item.getBlockPos()));
+                        lying = List.of();
+                    }
+                }
                 if (!lying.isEmpty()) {
                     // Into the cell's front for them, where they are picked up from (two seconds at most, by the clock: the
                     // step is looked at more than once a tick).
@@ -14060,6 +14078,7 @@ final class PlayerRuntime {
                         }
                         return List.of(goNear(task, boat.getBlockPos()));
                     }
+                    b.boatBroken = boat.getBlockPos().toImmutable();
                     return List.of(new NativeTaskCandidate(bringTask(entry, "undo boat"), "native_boat", Map.of("mode", "break", "target", boat.getUuid().toString())));
                 }
                 // Given up with the cart down: broken and taken back, whoever rides it set down where it is.
@@ -14194,6 +14213,19 @@ final class PlayerRuntime {
                             item -> item.isAlive() && !b.unreached.contains(item.getBlockPos())
                                     && (item.getStack().isOf(Items.RAIL) || isShutterItem(item.getStack()) || item.getStack().isIn(net.minecraft.registry.tag.ItemTags.BOATS)
                                         || b.opened.values().stream().anyMatch(was -> item.getStack().isOf(was.getBlock().asItem()))));
+                    // F-22c175: the villager boarded where it had strolled to, off the line planned from where it stood, and its boat was
+                    // broken there: that spot looked over too. Out of the line's reach by a block or two, the boat lay till it was gone.
+                    if (b.boatBroken != null) {
+                        var there = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(b.boatBroken).expand(4, 2, 4),
+                                item -> item.isAlive() && !b.unreached.contains(item.getBlockPos()) && item.getStack().isIn(net.minecraft.registry.tag.ItemTags.BOATS)
+                                        && !lying.contains(item));
+                        if (!there.isEmpty() && !b.boatBrokenSaid) {
+                            b.boatBrokenSaid = true;
+                            KindredMod.LOGGER.info("{} bringing: F-22c175: its boat lies where it was broken, at {}, off the line; gone for", entry.data.displayName(),
+                                    there.getFirst().getBlockPos().toShortString());
+                        }
+                        lying.addAll(there);
+                    }
                     if (!lying.isEmpty() && b.pickups++ < 40) {
                         var item = lying.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
                         var drop = item.getBlockPos();

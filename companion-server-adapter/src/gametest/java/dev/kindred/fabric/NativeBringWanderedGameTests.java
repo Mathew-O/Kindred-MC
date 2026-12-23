@@ -96,4 +96,25 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aLibrarianBeyondMoreWaterThanItHasBlocksForIsStillBroughtHome(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 23);
     }
+
+    /**
+     * F-22c64. As the first, the front's rail, taken up once the librarian is in, dropping on the cell's own floor, as in #838's CI (run
+     * 51159798466): out of reach of the break, and behind the block the front is then shut with. Hal has every rail back but the
+     * floor's own, and leaves none lying. Staged: the drop, set there once as the rail comes up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringRailInCell", tickLimit = 14000)
+    public void theFrontRailsDropOnTheCellsFloorIsTakenBackToo(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 24);
+    }
+
+    /**
+     * F-22c175. As the strolling librarian's, it boards Hal's boat off by the field's corner, where no line has room for it, as in #926's CI
+     * (run 51276925676): Hal lets it out, gives that bring up, and has its boat back as it ends, not left lying there till it was gone. With
+     * it, Hal brings the librarian home the next time. Staged: the boat, set there once as it takes the librarian up, and the librarian back where
+     * it first stood once that bring is given up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatLeft", tickLimit = 18000)
+    public void aBoatBrokenWhereNoLineHasRoomIsTakenBackAsTheBringIsGivenUp(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 25);
+    }
 }
