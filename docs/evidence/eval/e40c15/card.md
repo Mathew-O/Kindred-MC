@@ -74,6 +74,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | --- | --- | --- | --- | --- | --- |
 | #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
 | Circles on #841's F-25c6k16 (F-25c6k16d) | one player's goal line with "its own way back" at the same cell five times or more within 1,200 ticks (`goal at <x y z>: … its own way back`); every one is listed for the lead. Not the line `its own way back from … to daylight`: that is printed once for a whole circle | not in that build | **0** | the goal line itself | not required: seen in a test only, where the goal began before the light over a new roof was worked out |
+| The water changes, by STRONGHOLD's count | minutes on water steps, and how the longest stays began (below) | 232; begun by a climb or a retreat up a fall about 30 (8675309 Kindred 20, 404 Sol 10); lifted by the swim 108 (606 Kindred 66, 8675309 Sol 42) | none set; STRONGHOLD expects the lifted ones nearly gone | `F-25c4eo:`, `F-25c4ep:` | must be |
 | **Its own walk, whatever the cause** | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer, judged only if fixes for more than F-25c6n12's case are in | those fixes' own | ? |
 | F-25c6n12 (NETHER LAVA) | of those, falls down a shaft its walk meant to jump: listed one by one | 1 of the 6 shown to be its case (101 Kindred 268172); three others did not fall on their staged ground | not judged: too few | `(F-25c6n12)` | ? |
 | #892, F-25c6n9 | its own looks and stops, by its line | new | counted only: none of the six above is its case | `(F-25c6n9)` | ? |
@@ -95,6 +96,13 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | #894, F-25c6i3f3 | deaths to a blaze's fire during a walk under way | 0 | none judged | `F-25c6i3f3:` | ? |
 | #899, F-25c6i13 | deaths while resting with a ghast in sight | 1 at most | not judged: too few | `F-25c6i13:` | ? |
 | #875, F-25c4dn1; #886 | nothing expected here | | none | | yes, train 63; ? |
+
+**Minutes on water steps, as STRONGHOLD counted e40c14:**
+- A goal line counts when its words hold "out of the water" or "deep water". Its time runs to that player's next goal line or its death, by the console's clock where the "asked again at tick" marks are sparse.
+- **A stay** is one place, within 6 across and 14 up or down of where it began; it ends at a goal further off or a death. The longest are read by hand.
+- **Begun by a climb or a retreat:** the goal just before is "Climb …", "Back off …" or "Hole up …", and its target ("walk toward x, y, z") is well above where the player went in.
+- **Lifted:** the target was below or level, and the player rose all the same. Counted apart.
+- Water steps only, good to a few minutes, and **not to be added to the stuck minutes above.**
 
 ### Marks not met in e40c14, read a second time
 
