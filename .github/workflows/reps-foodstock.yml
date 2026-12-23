@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES rods go home
+name: MODES enderman fights
 on:
   push:
-    branches: [claude/movement-1222-food-reps-q]
+    branches: [claude/movement-1222-food-reps-r]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: without, part: 1, n: 5, classes: "NativeRodsHomeGameTests", sha: ad90135d890276cf3b225d773d4bd1f0c20ecfda}
-          - {side: without, part: 2, n: 5, classes: "NativeRodsHomeGameTests", sha: ad90135d890276cf3b225d773d4bd1f0c20ecfda}
-          - {side: with, part: 1, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
-          - {side: with, part: 2, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
-          - {side: with, part: 3, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
-          - {side: with, part: 4, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests NativeHomeFarGameTests NativeHurtPearlGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
-          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeBlazeReachGameTests NativeFightForDropGameTests NativeNetherGameTests NativeFoodFloorGameTests NativeCoverBlazeCloseGameTests NativeHoglinFlipGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: main, part: 1, n: 5, classes: "NativeEndermanFightGameTests", sha: eacb6c826bab1666b41fcc7689bd99860152df45}
+          - {side: main, part: 2, n: 5, classes: "NativeEndermanFightGameTests", sha: eacb6c826bab1666b41fcc7689bd99860152df45}
+          - {side: branch, part: 1, n: 5, classes: "NativeEndermanFightGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
+          - {side: branch, part: 2, n: 5, classes: "NativeEndermanFightGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
+          - {side: branch, part: 3, n: 5, classes: "NativeEndermanFightGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
+          - {side: branch, part: 4, n: 5, classes: "NativeEndermanFightGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
+          - {side: related, part: 1, n: 3, classes: "NativeHurtPearlGameTests NativeStrongholdGameTests NativeMeleeMechanicsGameTests NativeBlazeReachGameTests NativeBlazeLavaRimGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
+          - {side: related, part: 2, n: 3, classes: "NativeFightForDropGameTests NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeAttackWearGameTests NativeGazeGameTests NativeMobGriefGameTests", sha: 53f40e6813ce3042ce6d0ceda7d1a4bf1141e77c}
     steps:
       - uses: actions/checkout@v4
         with:
