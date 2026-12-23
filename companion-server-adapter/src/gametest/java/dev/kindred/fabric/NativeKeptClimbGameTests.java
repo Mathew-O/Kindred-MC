@@ -19,11 +19,13 @@ import net.minecraft.util.math.Direction;
  * In plain terms: a player in a hole far over its portal, with no way down to it from there, climbs out of the hole. It does not climb
  * one step, walk back down it toward the portal, and climb it again.
  *
- * Technical: F-35c3, STAGED on real ground: 707's pit, where CI SPEED's longR1 went round from tick 9,370 to 24,000 (352 climb steps
- * undone), and 505's, where two of e40c14's players ended their game. Each is cut from that run's kept world, raised, bedrock for its lowest
- * layer, the lit portal handed over where it lay from there, and the bag set out by hand. In both runs the dig down to the portal had
- * been refused for water and given up: so it is from the start here, but in Pitted, where it is refused at the pit's floor and may yet be
- * begun from higher up. Sunken, 505's, is a guard: from its ground alone a way up is found on either side, without the loop.
+ * Technical: F-35c3, STAGED on real ground, each cut from a kept world, raised, bedrock for its lowest layer, the lit portal handed over where
+ * it lay from there, and the bag set out by hand.
+ * <ul><li>Circler: over 707's portal, where CI SPEED's tenR6 went round to its end. Nothing is laid but the lowest layer. As there, two digs have
+ * met water beside it and its farther starts are used up; it has pickaxes enough, its search for wood being over in the run.
+ * <li>Stranded and Pitted: longR1's pit over the same portal (352 climb steps undone), its dig given up in the one, as in the run, and in the
+ * other refused at the pit's floor by bedrock laid there, and still to be begun from higher up.
+ * <li>Sunken: 505's pit, where two of e40c14's players ended their game. A guard: from its ground alone a way up is found on either side.</ul>
  */
 public final class NativeKeptClimbGameTests implements FabricGameTest {
     private static final int WATCH = 2400;
@@ -32,23 +34,29 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbPit", tickLimit = WATCH + 600)
     public void in707sPitOverItsPortalItClimbsOut(TestContext context) {
-        run(context, "Pitted", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, false,
+        run(context, "Pitted", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, false, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbGivenUp", tickLimit = WATCH + 600)
     public void in707sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
-        run(context, "Stranded", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true,
+        run(context, "Stranded", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbCircle", tickLimit = WATCH + 600)
+    public void over707sPortalWithNoStartLeftItClimbsOut(TestContext context) {
+        run(context, "Circler", "climbcircle-707", new BlockPos(-5 + 22, 53 - 46, 62 - 44), new BlockPos(0, -106, 0), 20, 20, false, false, List.of(new BlockPos(-12 + 22, 58 - 46, 62 - 44), new BlockPos(18 + 22, 58 - 46, 76 - 44)),
+                List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.BREAD, 30), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.WATER_BUCKET)));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimb505", tickLimit = WATCH + 600)
     public void in505sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
-        run(context, "Sunken", "climbpit-505", new BlockPos(-79 + 96, 48 - 47, 2 + 14), new BlockPos(-1, -73, 0), 20, 16, false, true,
+        run(context, "Sunken", "climbpit-505", new BlockPos(-79 + 96, 48 - 47, 2 + 14), new BlockPos(-1, -73, 0), 20, 16, false, true, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.STICK, 11), new ItemStack(Items.BREAD, 16)));
     }
 
-    private static void run(TestContext context, String name, String ground, BlockPos start, BlockPos toPortal, float health, int food, boolean deep, boolean givenUp, List<ItemStack> bag) {
+    private static void run(TestContext context, String name, String ground, BlockPos start, BlockPos toPortal, float health, int food, boolean deep, boolean givenUp, List<BlockPos> marks, List<ItemStack> bag) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH);
         BlockPos[] origin = new BlockPos[1];
         int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
@@ -84,6 +92,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     inventory.clear();
                     for (int slot = 0; slot < bag.size(); slot++) inventory.setStack(slot, bag.get(slot).copy());
                     if (givenUp) f.runtime.campaignForTest(f.id).stronghold().descentGivenUpForTest(portal);
+                    if (!marks.isEmpty()) f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(world.getRegistryKey(), portal, marks.stream().map(corner::add).toList());
                     f.player().setHealth(health);
                     f.player().getHungerManager().setFoodLevel(food);
                 })

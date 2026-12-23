@@ -49,7 +49,7 @@ public final class KeptClimb {
     /** Whether it is still to be kept to, at {@code feet}, standing or not. Back at the bottom of the last one, it is begun again. */
     public boolean holds(Cell feet, boolean standing, long now) {
         if (!held) {
-            if (!standing || spent || !atBottom(feet)) return false;
+            if (spent || !atBottom(feet)) return false; // Standing or not: it is mostly asked as it comes down, and once up a step again it is not at the bottom.
             if (far >= MOST) {
                 spent = true;
                 return false;
