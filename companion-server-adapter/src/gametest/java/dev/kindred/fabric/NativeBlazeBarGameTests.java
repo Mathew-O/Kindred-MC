@@ -25,9 +25,9 @@ import java.util.List;
  * Sol kept its cover 61,600 ticks, to its death. (F-25c6i7 frees one more than 48 from its portal; this is for one nearer.)
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, passage, hurt, hunger and blaze; but its portal, the one it came out by,
- * stands lit in the hall itself, by its south-west corner, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
+ * stands lit in the hall itself, by the middle of its south side, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
  * out it is set in the hall {@value #BACK} west of its middle, by the passage's mouth, the blaze {@value #OFF} east of it. (In the middle, as first staged, it found no ground out of the
- * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins.)
+ * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins. With the portal by the hall's south-west corner it hid behind the portal's own frame, a block from it, in all four trials: no walk home to judge.)
  * <ul>
  * <li>Near: once the blaze has not seen it for {@value #GONE} ticks the blaze is taken away. Passes when it is in the Overworld within
  * {@value #WATCH} ticks of that; fails when it is not, or dies. A STAGING ERROR when it is not out of the blaze's sight in {@value #OUT_BY} ticks, or
@@ -38,8 +38,8 @@ import java.util.List;
  */
 public final class NativeBlazeBarGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 9, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
-    /** The portal from the hall's middle: in the hall, by its south-west corner. */
-    private static final int PORTAL_X = -7, PORTAL_Z = 6;
+    /** The portal from the hall's middle: in the hall, by the middle of its south side. */
+    private static final int PORTAL_X = 0, PORTAL_Z = 6;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeBarNear", tickLimit = GUARD + 2400)
     public void hiddenFromABlazeLongGoneItGoesHome(TestContext context) {
