@@ -12855,6 +12855,8 @@ final class PlayerRuntime {
         int railsNoted;
         /** When it began waiting in the cell's front for what lies in the cell to be picked up. */
         long fetchFrom;
+        /** F-22c64: whether it has said what it goes into the cell's front for, or leaves there, with no cart's item to fetch. */
+        boolean fetchTold;
         /** When it began waiting in the front, under its trapdoor, for the front rail's drop to be picked up; -1 before (F-22c64). */
         long underFrom = -1;
         /**
@@ -13932,11 +13934,24 @@ final class PlayerRuntime {
                 // the cell, as players leave one: broken, it popped onto the bed, out of reach from the front. What falls
                 // there, out of reach, it leaves lying and says so; it does not wait on it.
                 var cell = new net.minecraft.util.math.Box(b.floor).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0, 1, 0);
-                // F-22c156: in an adopted cell, no cart's item to go in for; the front's shutter, broken just now, is gone in
-                // for on its own (in a cell the cart came to, it is picked up on the way to the cart's).
-                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, b.adopted ? cell.union(new net.minecraft.util.math.Box(b.slot)) : cell,
-                        item -> item.isAlive() && (item.getStack().isOf(Items.MINECART)
-                                || b.adopted && java.util.Arrays.stream(SHUTTERS).anyMatch(item.getStack()::isOf)));
+                // The front's shutter, broken just now, and a rail that dropped in there are gone in for on their own too: with the
+                // cart's item come out by itself, or none in an adopted cell (F-22c156), they were shut in behind the job block
+                // for good (F-22c64: the front rail's drop on the cell's floor, 62 rails of 63 back).
+                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell.union(new net.minecraft.util.math.Box(b.slot)),
+                        item -> item.isAlive() && (item.getStack().isOf(Items.MINECART) || item.getStack().isOf(Items.RAIL) || isShutterItem(item.getStack())));
+                if (!lying.isEmpty() && lying.stream().noneMatch(item -> item.getStack().isOf(Items.MINECART))) {
+                    // Not past the villager for those, stood in the front itself: a rail lost sooner than the villager let out.
+                    boolean inTheWay = villager.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot));
+                    if (!b.fetchTold) {
+                        b.fetchTold = true;
+                        KindredMod.LOGGER.info("{} bringing: F-22c64: {} for {} lying in the {}'s cell", entry.data.displayName(),
+                                inTheWay ? "the " + b.noun + " is in the front; not in" : "in", lying.stream().map(item -> item.getStack() + " at " + item.getBlockPos().toShortString()).toList(), b.noun);
+                    }
+                    if (inTheWay) {
+                        lying.forEach(item -> b.unreached.add(item.getBlockPos()));
+                        lying = List.of();
+                    }
+                }
                 if (!lying.isEmpty()) {
                     // Into the cell's front for them, where they are picked up from (two seconds at most, by the clock: the
                     // step is looked at more than once a tick).
