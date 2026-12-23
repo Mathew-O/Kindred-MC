@@ -3570,6 +3570,8 @@ final class PortalRunCampaign {
             String label = defense.get().label();
             if (label.startsWith("Fight") || label.startsWith("Close in")) {
                 fightHeldUntil = lastTick + FIGHT_HOLD;
+                // F-25c6p5 (log only): a fight with a piglin, and whether the way it came gives a way back from it.
+                if (label.equals("Fight piglin")) PiglinFightLog.started(player, () -> trailBackFromHunters(player));
                 if (foe != null && !foe.equals(reportedFoe)) {
                     reportedFoe = foe;
                     event(label.toLowerCase(java.util.Locale.ROOT) + " at " + lastFeet.toShortString().replace(",", "") + ", health "
@@ -10967,6 +10969,13 @@ final class PortalRunCampaign {
     private static int hunters(ServerPlayerEntity player) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12),
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
+    }
+
+    /** Whether the way it came gives a way back from the mobs after it, as {@link #backOff} finds one (F-25c6p5, log only). */
+    private boolean trailBackFromHunters(ServerPlayerEntity player) {
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob));
+        return !hunters.isEmpty() && trailAwayFrom(hunters).isPresent();
     }
 
     /** Too hurt to fight: put distance between the player and whatever is after it. */
