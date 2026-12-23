@@ -9,6 +9,7 @@ import net.minecraft.test.TestContext;
  *
  * Technical: F-25c4ey3's extra case, STAGED, told and with no bar: {@link NativeFishingErrandGameTests}' field, health 5, food 0, the pond 60
  * off. Played on main and on the branch alike; what is compared is who is alive.
+ * Not in the suite: {@code tools/run-apart.sh NativeFishingFamishedGameTests}.
  */
 public final class NativeFishingFamishedGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingFamished", tickLimit = NativeFishingErrandGameTests.LONG + 900)
