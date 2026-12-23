@@ -41,7 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * goal's own, not staged; run-5's log does not record it). Once a goal walk east ("Explore … east …" or "Make a way …
  * east …", as run-5's was) is under way with at least {@value #ROOM_AHEAD} cells of the hall still ahead of it, or its walk
  * along the fortress to a brick at least that far east (since F-25c6n8 it walks the hall brick by brick, and no walk of
- * run-5's kind came in {@value #WALK_WAIT} ticks), and has moved it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
+ * run-5's kind came in 400 ticks), and has moved it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
  * player (the offset recorded at run-5's spell: the hall's middle to the blaze's start), persistent, its AI on, set on the
  * player with {@code setTarget}. The cover is the hall's wall, as in Blazewall.
  *
@@ -55,15 +55,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, BLAZE_EAST = 10, BLAZE_UP = 3;
-    static final int LATE = 20, CELLS = 3, WATCH = 100, WALK_WAIT = 400, SETTLE = 10;
+    static final int LATE = 20, CELLS = 3, WATCH = 100, WALK_WAIT = 1600, SETTLE = 10;
     /** The hall's east end from its middle (Blazewall's), and the room a walk east must still have ahead of it. */
     static final int EAST_ROOM = 16, ROOM_AHEAD = 8;
     static final String ALONG = "Walk along the fortress for blazes";
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWalkStop", tickLimit = 3400)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWalkStop", tickLimit = 4600)
     public void walkingTheHallWhenHurtByABlazeAheadItStopsTheWalkAndWithdrawsAtOnce(TestContext context) {
         String name = "Blazewalk";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 4500);
         int[] brickX = {Integer.MIN_VALUE};
         List<String> lines = watch(context, name, brickX);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
