@@ -36,7 +36,7 @@ The consoles cannot say whether game stood nearer than a look went.
 
 Under 12 health is F-25c4ey's (CENSUS 2). Looks while held at the portal are wired by F-25c4ea1 (NETHER LAVA), whose hold has the food steps there.
 
-**When F-25c4ea1 lands,** "nothing to eat and hungry" in `climbForLook` must follow its hold's new sign (a food bar under 18), or the climb and the hold take turns again. Whoever lands second does it.
+**When F-25c4ea1 lands,** "nothing to eat and hungry" in `climbForLook` must follow its hold's new sign, or the climb and the hold take turns again: nothing to eat, at any food bar, once the trip is at its crossing, by `StrongholdLeg.holdsCrossing`. F-25c4ea1 is to land second, and changes it.
 
 **Lines a gate reads it by:** `too little day left to climb out for its look`; `its looks keep within 160 of`; `climbs out for its look from`; `up at … for its look`; `its climb for a look given up`; `F-25c4ej: <name> at … explores … back toward`. **Silent:** a longer clock, or the floor asked before the first dig, shows only as `food floor: … before going below` lines with `Explore for animals` where main has none.
 
