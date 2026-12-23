@@ -10648,7 +10648,7 @@ final class PortalRunCampaign {
      * Whether it sees that the portal it remembers is gone: a sight line from its eyes (portal blocks stopping it) reaches the
      * cell and finds no portal there. A cell it cannot see keeps its memory.
      */
-    private static boolean portalSeenGone(ServerPlayerEntity player, BlockPos portal) {
+    static boolean portalSeenGone(ServerPlayerEntity player, BlockPos portal) {
         var world = player.getServerWorld();
         var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(portal),
                 net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
@@ -10804,7 +10804,7 @@ final class PortalRunCampaign {
         Optional<Task> step = cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
         // In the open with nowhere to go, it rests no longer than it does today. In its box but for a gap no block will go in
         // just now (the ghast is in it), it stays: it went out by it at ten health, in front of the ghast, and died (2 of 12).
-        ghastHidFrom = step.isPresent() || openings(player.getServerWorld(), player.getBlockPos()).size() <= BOX_GAPS;
+        ghastHidFrom = step.isPresent() || inBox(player);
         if (step.isPresent() && !ghastTold) {
             // Once a spell, at its first step: what a gate reads it by.
             ghastTold = true;
@@ -10818,6 +10818,15 @@ final class PortalRunCampaign {
     /** Any part of it in a portal block. */
     private static boolean inPortal(ServerPlayerEntity player) {
         return BlockPos.stream(player.getBoundingBox()).anyMatch(cell -> player.getServerWorld().getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL));
+    }
+
+    /**
+     * In its box, no more than {@link #BOX_GAPS} ways in still open, and a block in hand for each of them (F-25c6i13): the end
+     * of a one-wide tunnel has two ways in as well, and with nothing to close them it is no box but the ghast's plain sight.
+     */
+    private boolean inBox(ServerPlayerEntity player) {
+        var open = openings(player.getServerWorld(), player.getBlockPos());
+        return open.size() <= BOX_GAPS && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
     }
 
     /** The ways in still open, of nine, with which it counts as in its box; and the ticks after which a refused one is tried again. */
@@ -11509,6 +11518,19 @@ final class PortalRunCampaign {
         return at != null && lastTick - at < COVER_REFUSED_FOR;
     }
 
+    /** The slot of a block it could put into {@code cell}, or -1. */
+    private int slotFor(ServerPlayerEntity player, BlockPos cell) {
+        var inventory = player.getInventory();
+        int slot = wayBlockSlot(inventory);
+        // With none of those, sand or gravel into a cell over solid ground, where it rests: a desert dug by hand gives nothing
+        // else, and its night shelter was left open (in the live run on `91c1290` Kindred, its staircase unsealed, was killed
+        // by a husk come down it; F-25c4aq). Never over an open cell, which it would fall through, onto the player below.
+        if (slot < 0 && !passable(player.getServerWorld(), cell.down())) {
+            for (int s = 0; s < 36 && slot < 0; s++) if (RESTING.contains(inventory.getStack(s).getItem())) slot = s;
+        }
+        return slot;
+    }
+
     /**
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
      * that is not the player's own space.
@@ -11521,14 +11543,7 @@ final class PortalRunCampaign {
         // seal, and the territory guard refused each block put there (in RUNNER 2's `factions-e40a16seeds-d5057a4`, on 505,
         // 29 refused seals of a shelter in the hub). Its other openings, outside them, are sealed as before.
         if (blocked(cell) || eyeDistance(player, cell) > 5.0 || !mayWork(player, cell)) return Optional.empty();
-        var inventory = player.getInventory();
-        int slot = wayBlockSlot(inventory);
-        // With none of those, sand or gravel into a cell over solid ground, where it rests: a desert dug by hand gives nothing
-        // else, and its night shelter was left open (in the live run on `91c1290` Kindred, its staircase unsealed, was killed
-        // by a husk come down it; F-25c4aq). Never over an open cell, which it would fall through, onto the player below.
-        if (slot < 0 && !passable(world, cell.down())) {
-            for (int s = 0; s < 36 && slot < 0; s++) if (RESTING.contains(inventory.getStack(s).getItem())) slot = s;
-        }
+        int slot = slotFor(player, cell);
         if (slot < 0) return Optional.empty();
         // The swap named for what the block is for: a block readied to take cover or hole up is that step, which a mob on
         // it does not stop, as the weapon taken to hand is not (F-25c4cv). Readied under the one name, it was stopped "A
