@@ -368,6 +368,7 @@
       "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
       "dev.kindred.fabric.NativeNetherLavaExploreGameTests",
       "dev.kindred.fabric.NativeBlazeHurtGameTests",
+      "dev.kindred.fabric.NativeBlazeInReachGameTests",
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalDoorstepGameTests",
