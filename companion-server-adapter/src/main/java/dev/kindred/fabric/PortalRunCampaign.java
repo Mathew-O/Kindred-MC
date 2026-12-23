@@ -4469,12 +4469,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> upToTheLedge(NativePlayerBody body) {
         var player = body.entity();
-        if (ledgeUse.over()) {
-            if (!ledgeOverSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} no further up to the ledge: {}; not tried again until it has stood dry", player.getName().getString(),
-                    player.getBlockPos().toShortString(), ledgeUse);
-            ledgeOverSaid = true;
-            return Optional.empty();
-        }
+        if (ledgeUse.ended()) return noFurtherUp(player);
         if (player.isSubmergedInWater()) return Optional.empty();
         var world = player.getServerWorld();
         BlockPos top = player.getBlockPos();
@@ -4517,6 +4512,8 @@ final class PortalRunCampaign {
             walksOut.forget(); // A way out by a walk again, by its own block.
             return Optional.of(go(pos(ledge.get()), 0.8, false, LEDGE_LABEL + ": up onto it"));
         }
+        // Only now: a last block that made the step is no reason not to go up it.
+        if (ledgeUse.spent()) return noFurtherUp(player);
         var step = dev.kindred.core.route.LedgeStep.next(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
         if (step.isEmpty()) return Optional.empty();
         BlockPos put = pos(step.get().put());
@@ -4542,6 +4539,13 @@ final class PortalRunCampaign {
         }
         return Optional.of(new Task("native_place", coords(put, Map.of("side", direction(step.get().against()).getOpposite().asString(), "slot", String.valueOf(slot))),
                 LEDGE_LABEL + " at " + put.toShortString()));
+    }
+
+    private Optional<Task> noFurtherUp(ServerPlayerEntity player) {
+        if (!ledgeOverSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} no further up to the ledge: {}; not tried again until it has stood dry", player.getName().getString(),
+                player.getBlockPos().toShortString(), ledgeUse);
+        ledgeOverSaid = true;
+        return Optional.empty();
     }
 
     /** Whether it sees and reaches the {@code face} of the solid block at {@code support}, water between or not. */

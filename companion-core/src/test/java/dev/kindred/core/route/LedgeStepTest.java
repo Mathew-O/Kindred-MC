@@ -65,22 +65,42 @@ class LedgeStepTest {
     }
 
     @Test
-    void threeBlocksOrSixMovesAsideAreTheEndOfItUntilItStandsDry() {
+    void threeBlocksOrSixMovesAsideAreAllOfThoseUntilItStandsDry() {
         var use = new LedgeStep.Use();
         use.put();
         use.put();
-        assertFalse(use.over(), "the two a ledge takes");
+        assertFalse(use.spent(), "the two a ledge takes");
         use.put();
-        assertTrue(use.over());
+        assertTrue(use.spent());
+        assertFalse(use.ended(), "up the step the third block made it still goes");
         use.clear();
-        assertFalse(use.over());
+        assertFalse(use.spent());
         for (int i = 0; i < 5; i++) use.aside();
-        assertFalse(use.over());
+        assertFalse(use.spent());
         use.aside();
-        assertTrue(use.over());
-        use.clear();
+        assertTrue(use.spent());
+        assertFalse(use.ended());
+    }
+
+    @Test
+    void sixRefusalsEndItUpIncluded() {
+        var use = new LedgeStep.Use();
         for (int i = 0; i < 5; i++) assertTrue(use.failed());
+        assertFalse(use.ended());
         assertFalse(use.failed());
-        assertTrue(use.over());
+        assertTrue(use.ended());
+        use.clear();
+        assertFalse(use.ended());
+    }
+
+    @Test
+    void theStepMadeTheLedgeIsReady() {
+        pocket();
+        Cell at = new Cell(0, 9, 0);
+        assertTrue(LedgeStep.ready(ground, at).isEmpty());
+        solid.add(new Cell(2, 9, 0));
+        assertTrue(LedgeStep.ready(ground, at).isEmpty(), "under the ledge, no head room over it");
+        solid.add(new Cell(1, 9, 0));
+        assertEquals(new Cell(2, 11, 0), LedgeStep.ready(ground, at).orElseThrow());
     }
 }

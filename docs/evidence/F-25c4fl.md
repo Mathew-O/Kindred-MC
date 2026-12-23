@@ -61,9 +61,10 @@ seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a 
 first needs one to go against, and it goes up from there. It puts down stone, dirt and the like first, then planks, then logs; never its table, and its last log only with its health or its air going. Only what it has
 seen or touches this time in the water counts: the ledge, the cells over it, the face a block goes against. With nothing to put down it says once what it lacks ("nothing to stand on") and waits as before.
 
-**Its end:** in one time in the water at most three blocks put down, six moves aside, six refusals; past any of them it is out until it has stood dry, and says so once. No counted play should reach it.
+**Its end:** in one time in the water at most three blocks put down, six moves aside, six refusals; past any of them it is out until it has stood dry, and says so once.
+Up the step its last block made it still goes; only refusals end that too (the lead's find, mended after the count was sent on `0fac52ef`; that count stands if "no further up to the ledge" is said in none of its plays).
 
-Built in the core's `LedgeStep` (the geometry and the end, four unit tests) and `PortalRunCampaign.upToTheLedge`. It is asked both where walks out were refused, as Echo's were, and where there was never one to ask for.
+Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `PortalRunCampaign.upToTheLedge`. It is asked both where walks out were refused, as Echo's were, and where there was never one to ask for.
 
 1. **POCKET** (STAGED: a flooded room, a pocket of air, the ledge two over the water's top cell, 7 logs and a table): `e5cb76f1` 0 of 10 out in 1,200 ticks; the new Java 20 of 20, on the ledge, unhurt, at most 3 logs used. To join CI the four cases want 40 of 40, played at once.
 2. **STONE** (the same with 7 cobblestone): the new Java 20 of 20.

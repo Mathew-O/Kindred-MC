@@ -93,8 +93,11 @@ public final class LedgeStep {
         /** A step of it was refused. Whether another may be tried. */
         public boolean failed() { return ++refusals < REFUSALS; }
 
-        /** Whether it has had its share. */
-        public boolean over() { return blocks >= BLOCKS || asides >= ASIDES || refusals >= REFUSALS; }
+        /** Whether it has had its share of blocks or moves aside: no more of those, and up the step they made it still goes. */
+        public boolean spent() { return blocks >= BLOCKS || asides >= ASIDES; }
+
+        /** Whether it was refused too often for any more of it, up included. */
+        public boolean ended() { return refusals >= REFUSALS; }
 
         /** It stands dry, or died. */
         public void clear() { blocks = asides = refusals = 0; }
