@@ -203,6 +203,9 @@ final class WorldKnowledge {
 
     int count(Kind kind) { return sight.count(sight(kind)); }
 
+    /** Whether it remembers a block of {@code kind} at {@code pos}: from memory alone (F-25c6n8). */
+    boolean knows(Kind kind, BlockPos pos) { return sight.knows(sight(kind), cell(pos)); }
+
     /** For tests: where it last looked round from, as a scan sets it; the far ones go from here when a kind is full. */
     void centerAt(BlockPos at) { sight.centerAt(at == null ? null : cell(at)); }
 
