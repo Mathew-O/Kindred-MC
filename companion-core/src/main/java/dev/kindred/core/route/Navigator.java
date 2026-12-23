@@ -95,6 +95,25 @@ public final class Navigator {
     /** How many stands of one portal are taken for its own: the widest a portal's inside may be. */
     static final int PORTAL_WIDTH = 21;
 
+    /** Whether a floor that burns whoever stands on it upright (magma) may be crossed, for {@link #overHotFloor}. */
+    private boolean overHotFloor;
+
+    /**
+     * A walk off hot ground (F-25c6n15): a floor of magma is one it may cross, crouched, on the way to one that does not burn. Never where it ends: {@link
+     * #coolStand}. Fire is not crossed, nor lava.
+     */
+    public Navigator overHotFloor() {
+        overHotFloor = true;
+        standables.clear();
+        costs.clear();
+        return this;
+    }
+
+    /** A stand whose floor does not burn: where a walk off hot ground ends (F-25c6n15). */
+    public boolean coolStand(Cell feet) {
+        return standable(feet) && !terrain.scorches(feet.x(), feet.y() - 1, feet.z());
+    }
+
     /**
      * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that stand and those beside it in the
      * same portal ({@link #portalStands}) are free of {@link #PORTAL_COST}; every other portal's cells still cost it, so the walk does not end in another portal or cross
@@ -555,7 +574,7 @@ public final class Navigator {
         Cell below = feet.down();
         if (!loaded(below)) return false;
         int x = below.x(), y = below.y(), z = below.z();
-        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return false;
+        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return overHotFloor && terrain.scorches(x, y, z) && terrain.supports(x, y, z);
         if (terrain.fluid(x, y, z) == Terrain.Fluid.LAVA) return false;
         return terrain.supports(x, y, z);
     }

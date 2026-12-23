@@ -203,6 +203,16 @@ final class NativeGoToSkill implements SkillBody {
     private boolean otherStandSaid;
     private static volatile long enterSaidAt;
 
+    /** A walk off hot ground (F-25c6n15): over magma to a floor that does not burn, the body crouching as long as it is on it. */
+    private boolean offHotFloor;
+
+    NativeGoToSkill offHotFloor() {
+        offHotFloor = true;
+        return this;
+    }
+
+    private NativeNavigator footing(NativeNavigator navigator) { return offHotFloor ? navigator.overHotFloor() : navigator; }
+
     NativeGoToSkill entering() {
         enter = true;
         return this;
@@ -281,7 +291,7 @@ final class NativeGoToSkill implements SkillBody {
 
     private boolean plan() {
         var player = body.entity();
-        var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
+        var navigator = footing(new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors());
         if (fall >= 0) navigator.fallingAtMost(fall);
         // Gaps jumped as a player jumps them (MOVEMENT): one block at a run, two only with food to sprint the run-up.
         if (hold < 0) navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
@@ -440,7 +450,7 @@ final class NativeGoToSkill implements SkillBody {
             }
             next = path.get(index);
         }
-        var navigator = new NativeNavigator(player.getServerWorld()).throughDoors();
+        var navigator = footing(new NativeNavigator(player.getServerWorld()).throughDoors());
         if (navigator.hazard(next) || navigator.hazard(next.up())) {
             if (!replan()) {
                 body.stopInputs();
@@ -632,7 +642,7 @@ final class NativeGoToSkill implements SkillBody {
 
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
-        var navigator = new NativeNavigator(player.getServerWorld());
+        var navigator = footing(new NativeNavigator(player.getServerWorld()));
         boolean inWater = player.isTouchingWater();
         boolean grounded = player.isOnGround();
         if (grounded || inWater) leapt = false;

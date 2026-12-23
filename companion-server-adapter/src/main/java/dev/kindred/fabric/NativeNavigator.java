@@ -150,6 +150,14 @@ final class NativeNavigator {
         return this;
     }
 
+    /** As {@link Navigator#overHotFloor} (F-25c6n15). */
+    NativeNavigator overHotFloor() {
+        core.overHotFloor();
+        return this;
+    }
+
+    boolean coolStand(BlockPos feet) { return core.coolStand(cell(feet)); }
+
     NativeNavigator throughDoors() {
         doors = true;
         core.forgetPassage();
