@@ -8870,6 +8870,7 @@ final class PortalRunCampaign {
         closeInFrom = null;
         closeInWay = null;
         closeInStood.clear();
+        closeInWalk.reset();
         closeInHealth = -1;
         closeInHit = false;
         closeInSaid = null;
@@ -8965,6 +8966,18 @@ final class PortalRunCampaign {
             closeInSays(player, why + ", nothing to dig into and nothing to shut it with");
             return Optional.empty();
         }
+        // Looked at again as it digs: the floor it could not see from outside, once it can. Open, or its walk in not taken in a
+        // while, that way is given up, counted as a step, and the next chosen: asked for again it was the same walk all night.
+        BlockPos to = closeInWay.to(feet);
+        boolean dug = closeInWay.cells(feet).stream().allMatch(cell -> passable(world, cell));
+        if (!dug || !begun) closeInWalk.reset();
+        long walked = dug && begun ? closeInWalk.asked(lastTick) : 0;
+        boolean noFloor = seenOpen(player, to.down());
+        if (noFloor || walked > CLOSE_IN_WALK) {
+            closeInSays(player, "the way " + closeInWay.way().asString() + " given up: " + (noFloor ? "no floor to it, seen once it was dug" : "it does not get in"));
+            giveUpWayIn(to);
+            return Optional.empty();
+        }
         closeInFrom = feet.toImmutable();
         closeInStood.add(closeInFrom);
         nightShelterAt = closeInFrom;
@@ -8973,12 +8986,34 @@ final class PortalRunCampaign {
             if (passable(world, cell)) continue;
             boolean tool = breakableNow(body, cell);
             if (tool || handClearable(body, cell)) return closeInGiven(clearAt(cell, "Dig in for the night: closer in, clear " + cell.toShortString() + (tool ? "" : " by hand")));
-            closeInWay = null; // Refused since it was chosen: another way next time, or the wait.
-            closeInFrom = null;
-            closeInSteps++;
+            giveUpWayIn(to); // Refused since it was chosen: another way next time, or the wait.
             return Optional.empty();
         }
-        return closeInGiven(intoTheMiddle(closeInWay.to(feet), "Dig in for the night: step closer in"));
+        return closeInGiven(intoTheMiddle(to, "Dig in for the night: step closer in"));
+    }
+
+    /** How long, a step in dug, its walk into it is asked for before that way is given up (F-25c6k13). */
+    private static final int CLOSE_IN_WALK = 100;
+    /** How long the walk into the step dug has been asked for: a fight or a meal in between does not count. */
+    private final dev.kindred.core.survival.AskedClock closeInWalk = new dev.kindred.core.survival.AskedClock();
+
+    /** That way not again tonight, and a step counted for it. */
+    private void giveUpWayIn(BlockPos to) {
+        closeInStood.add(to.toImmutable());
+        closeInWay = null;
+        closeInFrom = null;
+        closeInWalk.reset();
+        closeInSteps++;
+    }
+
+    /**
+     * Whether it knows {@code cell} is open (F-25c6k13, the rule of F-22c135): open, and touching the cell its feet or its head are in, or with a
+     * clear line to it from its eyes. What it cannot see counts as solid, whatever is there.
+     */
+    private static boolean seenOpen(ServerPlayerEntity player, BlockPos cell) {
+        if (!passable(player.getServerWorld(), cell)) return false;
+        BlockPos feet = player.getBlockPos();
+        return cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1 || seenOpenFrom(player, cell);
     }
 
     /** To the middle of {@code cell}: across its edge, its body fills an opening and the seal counts both cells' ways in. */
@@ -9003,8 +9038,9 @@ final class PortalRunCampaign {
      * how soon it is off the open cell, and a step down has a block more to dig there (F-25c6k13's ledge: Stone ended at 3 and
      * 4 health with the step down first). Or, with
      * blocks to shut them all and no more than {@link #seal} will shut, the one with least to dig; of those alike, the one
-     * with less to dig, and round a corner from an open side before straight on from it. Its end cell is solid now and so is
-     * the floor under it; no liquid by a cell to dig, nothing that falls over them, and each its own to break. Never back into a cell it stood in tonight, or under one.
+     * with less to dig, and round a corner from an open side before straight on from it. Only what it sees open is open
+     * ({@link #seenOpen}): the floor under the cell it would dig to and what lies past it are rock until it is there. Its end
+     * cell is solid now and so is the floor under it, as far as it sees; no liquid by a cell to dig, nothing that falls over them, and each its own to break. Never back into a cell it stood in tonight, or under one.
      */
     private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open) {
         var player = body.entity();
@@ -9016,23 +9052,25 @@ final class PortalRunCampaign {
         for (boolean down : new boolean[] {false, true}) for (Direction way : Direction.Type.HORIZONTAL) {
             var step = new FartherIn(way, down);
             BlockPos to = step.to(feet);
-            if (passable(world, to) || passable(world, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
+            if (seenOpen(player, to) || seenOpen(player, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
             int dig = 0;
             boolean may = true;
             for (BlockPos cell : step.cells(feet)) {
-                if (passable(world, cell)) continue;
+                if (seenOpen(player, cell)) continue;
                 dig++;
-                // Reach and sight only once it is dug to: the last cell of a step down is hidden by the one over it.
-                may &= !blocked(cell) && !liquidNear(world, cell) && mayWork(player, cell) && RoamingEdits.breakDenial(player, cell, policy, false) == null
-                        && world.getBlockState(cell).getHardness(world, cell) >= 0
+                // A step down's last cell is hidden by the one over it: what it is, and whether it breaks, is found once it is
+                // dug to. Liquid and what falls are the shared guards' own reads.
+                boolean hidden = cell.equals(to) && down;
+                may &= !blocked(cell) && !liquidNear(world, cell) && mayWork(player, cell)
+                        && (hidden || RoamingEdits.breakDenial(player, cell, policy, false) == null && world.getBlockState(cell).getHardness(world, cell) >= 0)
                         && !(world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock);
             }
             if (!may) continue;
-            int left = down || passable(world, to.up(2)) ? 1 : 0;
+            int left = down || seenOpen(player, to.up(2)) ? 1 : 0;
             for (Direction side : Direction.Type.HORIZONTAL) {
                 if (side == way.getOpposite()) continue;
-                if (passable(world, to.offset(side))) left++;
-                if (passable(world, to.up().offset(side))) left++;
+                if (seenOpen(player, to.offset(side))) left++;
+                if (seenOpen(player, to.up().offset(side))) left++;
             }
             int cost = (left + (down ? 1 : 2) <= Math.min(blocks, 4) ? dig * 10 + left : 1_000 + left * 100 + dig * 10) + (open.contains(way.getOpposite()) ? 1 : 0);
             if (cost < least) {
