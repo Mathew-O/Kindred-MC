@@ -2,48 +2,91 @@ package dev.kindred.core.survival;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WoodSearchTest {
-    /** Passes 20 apart from {@code from} for {@code ticks}: whether it is given up at the end. */
-    private static boolean look(WoodSearch search, long from, int ticks, int uses, int wood, boolean pickaxe) {
-        boolean over = false;
-        for (int t = 0; t <= ticks; t += 20) over = search.givenUp(from + t, uses, wood, pickaxe);
-        return over;
+    private static WoodSearch out(boolean nearMiss) {
+        var trip = new WoodSearch();
+        trip.begin(0, nearMiss);
+        return trip;
     }
 
     @Test void withNoTreeAnywhereItDigsWithWhatItHas() {
-        var search = new WoodSearch();
-        assertFalse(look(search, 0, WoodSearch.AFTER - 20, 40, 0, true));
-        assertTrue(search.givenUp(WoodSearch.AFTER, 40, 0, true));
-        assertTrue(search.givenUp(90_000, 39, 0, true), "not asked again as the pickaxe wears");
+        var trip = out(false);
+        trip.pass(WoodSearch.AFTER - 1, false);
+        assertFalse(trip.givenUp(true));
+        trip.pass(WoodSearch.AFTER, false);
+        assertTrue(trip.givenUp(true));
+        assertFalse(trip.on());
     }
 
-    @Test void moreWoodThanItHadIsLookedForAgain() {
-        var search = new WoodSearch();
-        assertTrue(look(search, 0, WoodSearch.AFTER, 40, 0, true));
-        assertFalse(search.givenUp(7_000, 40, 8, true), "a log, not yet a pickaxe");
-        assertTrue(look(search, 7_020, WoodSearch.AFTER, 40, 8, true));
-        assertFalse(search.givenUp(20_000, 171, 8, true), "a pickaxe more");
+    @Test void givenUpItIsNotSentAgainForTheSamePortal() {
+        var trip = out(false);
+        trip.pass(WoodSearch.AFTER, false);
+        assertTrue(trip.givenUp(true));
+        trip.begin(7_000, false);
+        assertFalse(trip.on());
+        assertTrue(trip.givenUp(true));
+        trip.reset();
+        trip.begin(8_000, false);
+        assertTrue(trip.on(), "another portal");
+        assertFalse(trip.givenUp(true));
     }
 
-    @Test void aGainStartsTheClockAfresh() {
-        var search = new WoodSearch();
-        assertFalse(look(search, 0, 5_000, 40, 0, true));
-        assertFalse(look(search, 5_020, 5_000, 171, 16, true));
+    @Test void whateverItDoesOnTheWayCounts() {
+        var trip = out(false);
+        trip.pass(100, false);
+        trip.pass(5_900, false); // A long fight, an errand: no pass between.
+        assertEquals(5_900, trip.spent());
     }
 
-    @Test void aNightDugInIsNotLooking() {
-        var search = new WoodSearch();
-        assertFalse(look(search, 0, 3_000, 40, 0, true));
-        assertFalse(look(search, 14_000, 2_900, 40, 0, true));
-        assertTrue(look(search, 16_920, 200, 40, 0, true));
+    @Test void aNightDugInDoesNotCount() {
+        var trip = out(false);
+        trip.pass(3_000, true);
+        trip.pass(9_000, true);
+        trip.pass(13_000, false);
+        assertEquals(3_000, trip.spent());
+        trip.pass(13_100, false);
+        assertEquals(3_100, trip.spent());
     }
 
-    @Test void withNoPickaxeItGoesOnLooking() {
-        var search = new WoodSearch();
-        assertFalse(look(search, 0, 60_000, 0, 0, false));
-        assertTrue(search.givenUp(60_020, 0, 0, true), "one in hand again");
+    @Test void withNoPickaxeItGoesOnAndItsClockBeginsWithOneInHand() {
+        var trip = out(false);
+        trip.pass(60_000, false);
+        assertFalse(trip.givenUp(false));
+        assertFalse(trip.givenUp(true));
+        trip.pass(60_000 + WoodSearch.AFTER, false);
+        assertTrue(trip.givenUp(true));
+        assertFalse(trip.givenUp(false), "broken since: it needs one");
+    }
+
+    @Test void aSecondTripHasAClockOfItsOwn() {
+        var trip = out(false);
+        trip.pass(5_000, false);
+        trip.got();
+        trip.pass(9_000, false);
+        trip.begin(9_000, false);
+        trip.pass(9_500, false);
+        assertEquals(500, trip.spent());
+    }
+
+    @Test void aNearMissStaysOneAndEndsWithNoTreeNear() {
+        var trip = out(true);
+        trip.begin(500, false);
+        assertTrue(trip.nearMiss());
+        assertFalse(trip.noneNear(600, false));
+        assertFalse(trip.noneNear(700, true), "in sight again");
+        assertFalse(trip.noneNear(800, false));
+        assertFalse(trip.noneNear(799 + WoodSearch.NONE_NEAR, false));
+        assertTrue(trip.noneNear(800 + WoodSearch.NONE_NEAR, false));
+        assertTrue(trip.givenUp(true));
+    }
+
+    @Test void aTripThatMustHaveWoodGoesAsFarAsItTakes() {
+        var trip = out(false);
+        assertFalse(trip.noneNear(0, false));
+        assertFalse(trip.noneNear(5_000, false));
     }
 }

@@ -1126,7 +1126,8 @@ final class StrongholdLeg {
     private boolean atHeight;
     /** The portal it fetches wood for, before its dig down to it (F-25c6k6), or null; since when; and what its budget said last. */
     private BlockPos woodFor;
-    private long woodSince;
+    /** Where that trip began (F-25c6k6a): what is near is near there, not wherever it has got to. */
+    private BlockPos woodFrom;
     /** Its bound: no wood to be found, it digs with the pickaxe it has. */
     private final dev.kindred.core.survival.WoodSearch woodSearch = new dev.kindred.core.survival.WoodSearch();
     /** The portal that search is for. Not {@link #approachPortal}, which {@link #noHeadway} forgets every 3,600 ticks: with it the bound was never come to. */
@@ -2210,6 +2211,21 @@ final class StrongholdLeg {
         return from != null && next.getX() == from.getX() && next.getZ() == from.getZ() ? way.rotateYClockwise() : way;
     }
 
+    /** Whether it had a pickaxe when its trip for wood was last asked for: with none it has no bound of its own, and the leg's clock runs (F-25c6k6a). */
+    private boolean woodPickaxe;
+
+    /** Every pass of the campaign's (F-25c6k6a): the trip for wood goes on whatever it does meanwhile, a night {@code dugIn} left out. */
+    void woodTripPass(long tick, boolean dugIn) {
+        woodSearch.pass(tick, dugIn);
+    }
+
+    /** Its trip for wood is over, with it or without: the way back is judged from here (F-25c6k6a). */
+    private void woodTripOver() {
+        if (woodFor == null) return;
+        woodFor = null;
+        campaign.legAfresh();
+    }
+
     /** The uses left on every pickaxe it holds (F-25c6k6). */
     static int pickaxeUses(ServerPlayerEntity player) {
         int uses = 0;
@@ -2219,18 +2235,6 @@ final class StrongholdLeg {
             if (stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) uses += stack.getMaxDamage() - stack.getDamage();
         }
         return uses;
-    }
-
-    /** The wood it holds by one measure, in sticks' worth: any gain of it reopens a search given up (F-25c6k6). */
-    private static int woodHeld(ServerPlayerEntity player) {
-        int wood = 0;
-        for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
-            if (stack.isOf(Items.STICK)) wood += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) wood += 2 * stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) wood += 8 * stack.getCount();
-        }
-        return wood;
     }
 
     /** What its pickaxes and its wood dig (F-25c6k6, {@link dev.kindred.core.survival.DigBudget}). */
@@ -2255,42 +2259,61 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> woodForDig(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, int below) {
         var player = body.entity();
         int has = digUses(player);
+        if (!portal.equals(woodSearchFor)) {
+            woodSearchFor = portal;
+            woodSearch.reset();
+        }
         var verdict = dev.kindred.core.survival.DigBudget.verdict(below, has);
+        // Begun on a near miss it stays one: its own climb out had made it "wood first", with no limit on how far (F-25c6k6a).
+        if (woodSearch.nearMiss() && verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_FIRST) verdict = dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR;
         boolean near = verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR
-                && campaign.treeWithin(player, dev.kindred.core.survival.DigBudget.TREE_NEAR);
+                && campaign.treeWithin(player, woodSearch.nearMiss() ? woodFrom : player.getBlockPos(), dev.kindred.core.survival.DigBudget.TREE_NEAR);
         String said = verdict + (near ? " near" : "") + " " + portal.toShortString();
         if (!said.equals(budgetSaid)) {
             budgetSaid = said;
             KindredMod.LOGGER.info("{} dig budget: {} uses for {} levels, {} needed: {}{} (F-25c6k6)", player.getName().getString(), has, below,
                     dev.kindred.core.survival.DigBudget.needed(below), verdict, near ? ", a tree near" : "");
         }
-        long now = player.getServerWorld().getTime();
-        if (verdict == dev.kindred.core.survival.DigBudget.Verdict.BEGIN || verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR && !near) {
-            if (woodFor != null) {
-                KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
-                        now - woodSince, has, below);
-                woodFor = null;
-            }
+        long now = campaign.lastTick();
+        woodPickaxe = pickaxeUses(player) > 0;
+        if (verdict == dev.kindred.core.survival.DigBudget.Verdict.BEGIN
+                || verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR && !near && !woodSearch.nearMiss()) {
+            if (woodFor != null) KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
+                    woodSearch.spent(), has, below);
+            woodSearch.got();
+            woodTripOver();
             return Optional.empty();
         }
-        if (!portal.equals(woodSearchFor)) {
-            woodSearchFor = portal;
-            woodSearch.reset();
-        }
-        if (woodSearch.givenUp(now, has, woodHeld(player), pickaxeUses(player) > 0)) {
-            if (woodFor != null) {
-                KindredMod.LOGGER.info("{} looked for wood before a dig: none in {} ticks of looking; digs with what it has, {} uses for {} levels (F-25c6k6)",
-                        player.getName().getString(), woodSearch.spent(), has, below);
-                woodFor = null;
-            }
+        if (woodSearch.givenUp(woodPickaxe)) {
+            if (woodFor != null) KindredMod.LOGGER.info("{} looked for wood before a dig: not enough in {} ticks away; digs with what it has, {} uses for {} levels (F-25c6k6)",
+                    player.getName().getString(), woodSearch.spent(), has, below);
+            woodTripOver();
             return Optional.empty();
         }
-        if (woodFor == null) {
-            woodFor = portal;
-            woodSince = now;
+        if (!woodSearch.on()) {
+            woodFrom = player.getBlockPos().toImmutable();
+            woodSearch.begin(now, verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR);
         }
-        return pickaxeUses(player) <= 0 ? campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
-                : campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks");
+        woodFor = portal;
+        Optional<PortalRunCampaign.Task> step = woodPickaxe ? campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks")
+                : campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
+        if (woodSearch.noneNear(now, near && step.map(this::nearWood).orElse(true)) && woodPickaxe) {
+            KindredMod.LOGGER.info("{} looked for wood before a dig: no tree left within {} of {} in {} ticks away; digs with what it has, {} uses for {} levels (F-25c6k6a)",
+                    player.getName().getString(), dev.kindred.core.survival.DigBudget.TREE_NEAR, woodFrom.toShortString(), woodSearch.spent(), has, below);
+            woodTripOver();
+            return Optional.empty();
+        }
+        return step;
+    }
+
+    /** Whether a step of its trip for wood goes no further than what counted as near where it began (F-25c6k6a), by the place it names. */
+    private boolean nearWood(PortalRunCampaign.Task step) {
+        try {
+            BlockPos at = new BlockPos(Integer.parseInt(step.args().get("x")), Integer.parseInt(step.args().get("y")), Integer.parseInt(step.args().get("z")));
+            return at.isWithinDistance(woodFrom, dev.kindred.core.survival.DigBudget.TREE_NEAR + 2);
+        } catch (NumberFormatException none) {
+            return true; // A step that names no place.
+        }
     }
 
     /**
@@ -2603,6 +2626,8 @@ final class StrongholdLeg {
 
     /** Dead (F-25c6k24): its way across, its stairs, the start they led from and the next one due are of the life before. The marks are the ground's and stay. */
     void farDied() {
+        woodFor = null; // A trip of the life before (F-25c6k6a).
+        woodSearch.reset();
         // Its way down was sound: not among the starts tried in vain, if it stands there in this life.
         if (farAcross != null && farTop != null) farTried.remove(NativeNavigator.cell(farTop));
         atFoot = null; // F-25c6k24b.
@@ -2660,6 +2685,9 @@ final class StrongholdLeg {
      * portal was, the clock ran out on a sound way down and the start was forgotten with it.
      */
     private Headway headwayTo(BlockPos portal, BlockPos feet, double off, int below) {
+        // Away for wood it has a clock of its own, the trip's (F-25c6k6a). By how far off the portal was, a trip up out of the ground could
+        // only lose, and the way back only make up what it had lost: on 707 it broke off a dig, or sent it elsewhere, in 9 of 11.
+        if (woodFor != null && woodSearch.on() && woodPickaxe) return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "away for the wood its dig down lacks");
         if (descentPortal != null && descentShaft != null) return new Headway(WALK_TO_PORTAL, descentShaft.withY(portal.getY()), below, null);
         if (dryStart != null && farShaft != null) return new Headway(WALK_TO_PORTAL, dryStart, Math.sqrt(feet.getSquaredDistance(dryStart)), null);
         if (farDue && farVia != null) return new Headway(WALK_TO_PORTAL, farVia, Math.sqrt(feet.getSquaredDistance(farVia)), null);

@@ -1,53 +1,85 @@
 package dev.kindred.core.survival;
 
 /**
- * In plain terms: how long a player has looked for wood before a dig without finding any, and when to leave off and dig with
- * the pickaxe it has. In a desert there is none to find.
+ * In plain terms: a player's trip for wood before a dig: how long it has been away for it, and when to leave off and dig with
+ * the pickaxe it has. In a desert there is no wood to find.
  *
- * Technical: F-25c6k6, the lead's bound. Asked on each pass of the search. Only the time between two passes close together
- * counts, as {@code WalkClock}'s: a night dug in, a fight or a meal is left out. More uses for the dig than at the last gain
- * start it afresh. Given up, it stays so for that portal until the uses or the wood held go up. With no pickaxe held it is
- * never given up: there is nothing to dig with.
+ * Technical: F-25c6k6, F-25c6k6a. The whole trip counts, from its start until the wood is had: the climb out, the walk, a fight,
+ * a meal, another errand; only a night dug in is left out. Counted by passes of the search alone, 707's A1 was away 9,800 ticks on a
+ * bound of 6,000. Given up, it stays so for that portal: it is not sent for wood again on the same dig. With no pickaxe held it is
+ * never given up, and its clock has not begun: there is nothing to dig with.
+ *
+ * <p>A trip begun on a near miss, for a tree near, stays one (F-25c6k6a). Three levels up its own climb had turned the budget's
+ * answer to "wood first", which has no limit on distance.
  */
 public final class WoodSearch {
-    /** Ticks of looking with no more uses for the dig, after which it is given up. */
+    /** Ticks of the trip after which it is given up. */
     public static final int AFTER = 6_000;
-    /** Passes further apart than this had something else between them. */
-    static final int PASS = 100;
+    /** Ticks a near miss's trip goes on with no tree near where it began: seen from afar, one is lost sight of on the way. */
+    public static final int NONE_NEAR = 200;
 
-    private long last = Long.MIN_VALUE / 2, spent;
-    private int best = -1;
-    private boolean over;
-    private int overUses, overWood;
+    private boolean on, near, over, night;
+    private long last, spent, noneSince = -1;
 
-    /**
-     * A pass at tick {@code now}, short of wood: {@code uses} for the dig (held and makeable), {@code wood} held in all by any
-     * one measure, a {@code pickaxe} held or not. True where the search is given up and the dig is to begin.
-     */
-    public boolean givenUp(long now, int uses, int wood, boolean pickaxe) {
-        if (over && (uses > overUses || wood > overWood)) reset();
-        if (over) return pickaxe;
-        long since = now - last;
+    /** Sets out at tick {@code now}, on a near miss or not; one under way goes on as it began. */
+    public void begin(long now, boolean nearMiss) {
+        if (on || over) return;
+        on = true;
+        near = nearMiss;
+        night = false;
         last = now;
-        if (uses > best) {
-            best = uses;
-            spent = 0;
-        } else if (since <= PASS) {
-            spent += since;
-        }
-        if (!pickaxe || spent < AFTER) return false;
+        spent = 0;
+        noneSince = -1;
+    }
+
+    /** Every pass, whatever it is doing, at tick {@code now}: the time since the last counts unless it was {@code dugIn} for the night then. */
+    public void pass(long now, boolean dugIn) {
+        if (!on) return;
+        if (!night) spent += Math.max(0, now - last);
+        last = now;
+        night = dugIn;
+    }
+
+    /** Whether its trip is over with no wood for it, a {@code pickaxe} held or not: it digs with what it has. */
+    public boolean givenUp(boolean pickaxe) {
+        if (over) return pickaxe;
+        if (!pickaxe) spent = 0;
+        if (!on || spent < AFTER) return false;
         over = true;
-        overUses = uses;
-        overWood = wood;
+        on = false;
         return true;
     }
 
+    /** On a near miss's trip, at tick {@code now}, whether what it goes for is {@code withinReach} of where it began: false for long enough, the trip is over. */
+    public boolean noneNear(long now, boolean withinReach) {
+        if (!on || !near || withinReach) {
+            noneSince = -1;
+            return false;
+        }
+        if (noneSince < 0) noneSince = now;
+        if (now - noneSince < NONE_NEAR) return false;
+        over = true;
+        on = false;
+        return true;
+    }
+
+    /** It has what its dig needs: the trip is done, and a later one its own. */
+    public void got() {
+        on = false;
+    }
+
+    public boolean on() { return on; }
+
+    /** Whether the trip under way began on a near miss. */
+    public boolean nearMiss() { return on && near; }
+
     public long spent() { return spent; }
 
+    /** For another portal, or in another life. */
     public void reset() {
-        last = Long.MIN_VALUE / 2;
-        spent = 0;
-        best = -1;
+        on = false;
         over = false;
+        spent = 0;
+        noneSince = -1;
     }
 }

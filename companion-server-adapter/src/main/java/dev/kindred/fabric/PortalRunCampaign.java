@@ -1003,9 +1003,14 @@ final class PortalRunCampaign {
         return realize(new PortalRunPlanner.Step(PortalRunPlanner.Action.GATHER_LOGS, "", 2, PortalRunPlanner.Stage.WOOD, why), snapshot(body), body, policy);
     }
 
-    /** A tree it remembers within {@code reach}, or sees from afar within it (F-25c6k6): its own knowledge only. */
-    boolean treeWithin(ServerPlayerEntity player, int reach) {
-        BlockPos feet = player.getBlockPos();
+    /** The leg's clock begins afresh from where it stands (F-25c6k6a): its best was of before a trip that led away. */
+    void legAfresh() {
+        leg.reset();
+        lastStepHeadway = null;
+    }
+
+    /** A tree it remembers within {@code reach} of {@code feet}, or sees from afar within it (F-25c6k6): its own knowledge only. */
+    boolean treeWithin(ServerPlayerEntity player, BlockPos feet, int reach) {
         return knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, feet, p -> p.getSquaredDistance(feet) <= (double) reach * reach).isPresent()
                 || treeSeen != null && treeSeen.isWithinDistance(feet, reach) || toldTrees != null && toldTrees.isWithinDistance(feet, reach);
     }
@@ -1916,6 +1921,7 @@ final class PortalRunCampaign {
         // Echo was stepped out by the watchdog's move and back in by the dig-in: 56 of the watchdog's lines (F-25c4cd).
         var dweller = body.entity();
         boolean nightIn = dugInForTheNight(dweller);
+        stronghold.woodTripPass(tick, nightIn);
         // Its work only: a walk up for air, a back-off, a run from a creeper or any other safety step goes as before.
         if (nightIn && planned.isPresent() && !passive(planned.get()) && !surfacing(planned.get())
                 && outUnderTheSky(dweller, planned.get(), tick)) {
