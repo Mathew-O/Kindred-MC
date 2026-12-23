@@ -593,7 +593,7 @@ final class StrongholdLeg {
     /** Its way ended, {@code why}: a miss for the unseen ground it was after, unless something else broke it off (F-25c6v). */
     private void coverEnded(ServerPlayerEntity player, String why) {
         int out = coverage.leave(!coverBrokenOff);
-        if (out > 0) coverLeftOut.add(player.getName().getString() + " leaves out " + out + " unseen chunk(s) it went " + heading.asString()
+        if (out > 0) coverLeftOut.add(player.getName().getString() + " leaves out " + out + " unseen chunk(s), " + coverage.justLeftOutText() + ", it went " + heading.asString()
                 + " for twice and did not get to: " + why + " at " + player.getBlockPos().toShortString() + "; " + unseenText(player.getBlockPos()) + " (F-25c6v)");
     }
 
@@ -2991,6 +2991,7 @@ final class StrongholdLeg {
             if (next != null && !skip.contains(next) && frontierToward(feet, next) > 0) {
                 KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {}; {} (F-25c6v)", player.getName().getString(), heading.asString(),
                         feet.toShortString(), next.asString(), unseenText(feet));
+                coverage.turnsToward(feet.getX(), feet.getZ(), next.getOffsetX(), next.getOffsetZ());
                 coverEnded(player, "seen out");
                 heading = next;
                 coverTake(feet);

@@ -31,6 +31,12 @@ final class NetherCoverage {
     private final java.util.Map<Long, Miss> before = new java.util.HashMap<>();
     /** The unseen chunks it took its present way for. */
     private final Set<Long> wanted = new HashSet<>();
+    /** Of those, the one it was only on its way toward, past its reach: with none counted that way, the nearest it knows of. */
+    private Long nearing;
+    /** How far off that one was when it took the way. */
+    private double nearingOff;
+    /** The chunks the last {@link #leave} left out, for its line. */
+    private final java.util.List<Long> justLeftOut = new java.util.ArrayList<>();
     private long now;
 
     void clear() {
@@ -39,6 +45,7 @@ final class NetherCoverage {
         missed.clear();
         before.clear();
         wanted.clear();
+        nearing = null;
     }
 
     /** A pass at {@code tick}: the chunks whose time is up count again. */
@@ -73,14 +80,32 @@ final class NetherCoverage {
         return m == null || m.until() == 0;
     }
 
-    /** It takes the way {@code (ox, oz)} from the block {@code (fx, fz)}: for the unseen chunks counted that way, or with none, the nearest. */
+    /**
+     * It takes the way {@code (ox, oz)} from the block {@code (fx, fz)}: for the unseen chunks counted that way, or with none, the
+     * nearest, if that lies that way at all: a way tried at a dead end, off to the side of it, does not go for it.
+     */
     void take(int fx, int fz, int ox, int oz, double reach) {
         wanted.clear();
+        nearing = null;
         for (long k : frontier) if (counts(k) && isToward(k, fx, fz, ox, oz, reach)) wanted.add(k);
         if (wanted.isEmpty()) {
             int[] nearest = nearest(fx, fz);
-            if (nearest != null) wanted.add(key(chunk(nearest[0]), chunk(nearest[1])));
+            long k = nearest == null ? 0 : key(chunk(nearest[0]), chunk(nearest[1]));
+            if (nearest != null && isToward(k, fx, fz, ox, oz, Double.MAX_VALUE)) {
+                wanted.add(k);
+                nearing = k;
+                nearingOff = Math.hypot(nearest[0] - fx, nearest[1] - fz);
+            }
         }
+    }
+
+    /**
+     * From the block {@code (fx, fz)} it turns to {@code (ox, oz)}, toward the very ground it was nearing: got nearer, not
+     * missed. Only if it is nearer than when it took the way: else the way did not serve, and it is a miss as any other.
+     */
+    void turnsToward(int fx, int fz, int ox, int oz) {
+        if (nearing != null && isToward(nearing, fx, fz, ox, oz, Double.MAX_VALUE)
+                && Math.hypot(centre(chunkX(nearing)) - fx, centre(chunkZ(nearing)) - fz) < nearingOff) wanted.remove(nearing);
     }
 
     /**
@@ -90,17 +115,27 @@ final class NetherCoverage {
      */
     int leave(boolean ended) {
         int out = 0;
+        justLeftOut.clear();
         if (ended) for (long k : wanted) {
             if (!frontier.contains(k) || !counts(k)) continue;
             Miss m = missed.get(k);
             if (m != null && now - m.last() < ONE_TRY) continue;
             int count = m == null ? 1 : m.count() + 1;
             missed.put(k, new Miss(count, now, count >= MISSES ? now + LEFT_OUT : 0));
-            if (count >= MISSES) out++;
+            if (count >= MISSES) {
+                out++;
+                justLeftOut.add(k);
+            }
         }
         wanted.clear();
+        nearing = null;
         neverNone();
         return out;
+    }
+
+    /** Where the chunks the last {@link #leave} left out lie, their centres. */
+    String justLeftOutText() {
+        return justLeftOut.stream().sorted().map(k -> centre(chunkX(k)) + " " + centre(chunkZ(k))).collect(java.util.stream.Collectors.joining(", "));
     }
 
     /** How many unseen chunks are left out now. */

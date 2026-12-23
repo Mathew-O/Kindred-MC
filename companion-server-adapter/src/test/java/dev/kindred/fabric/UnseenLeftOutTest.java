@@ -36,6 +36,15 @@ class UnseenLeftOutTest {
         unseen(west, z, new int[][] {{-58, 4}, {-90, 20}, {102, 20}, {-106, 36}, {-122, 52}, {-122, 68}, {134, 52}, {134, 68}, {-138, 84}, {150, 84},
                 {-138, 116}, {22, 260}, {-10, 276}, {6, 292}});
         assertTrue(toward(east, z, WEST) > 0 && toward(west, z, EAST) > 0, "each side shows some beyond the other");
+        assertEquals(4, crossingsUntilNoneCounts(east, west, z), "twice each way");
+        // On its way south the three farther ones come into its reach, and go the same way; then the open hall's is counted.
+        assertEquals(2, crossingsUntilNoneCounts(east, west, z + 40));
+        assertEquals(4, crossingsUntilNoneCounts(east, west, z + 80));
+        assertTrue(toward(west + 4, z + 116, SOUTH) > 0);
+        assertEquals(0, toward(west + 4, z + 116, EAST) + toward(west + 4, z + 116, WEST));
+    }
+
+    private int crossingsUntilNoneCounts(int east, int west, int z) {
         int crossings = 0;
         while (crossings < 20 && (toward(east, z, WEST) > 0 || toward(west, z, EAST) > 0)) {
             boolean westward = toward(east, z, WEST) > 0;
@@ -45,15 +54,7 @@ class UnseenLeftOutTest {
             later(5);
             crossings++;
         }
-        assertEquals(4, crossings, "twice each way");
-        // Three more behind the walls lie past its reach: each gone for twice as the nearest, then the open arm's is next.
-        for (int[] off : new int[][] {{-138, 84}, {150, 84}, {-138, 116}}) for (int i = 0; i < 2; i++) {
-            assertArrayEquals(new int[] {west + off[0], z + off[1]}, coverage.nearest(west, z));
-            take(west, z, NORTH);
-            later(110);
-            coverage.leave(true);
-        }
-        assertArrayEquals(new int[] {west + 22, z + 260}, coverage.nearest(west, z));
+        return crossings;
     }
 
     @Test
@@ -70,6 +71,91 @@ class UnseenLeftOutTest {
             legs++;
         }
         assertEquals(4, legs, "twice each way");
+    }
+
+    /** FAR's four arms, as run A1 of the first final count went: the open arms' ground was left out at the crossing. */
+    @Test
+    void groundItIsOnItsWayToIsNotMissedAtADeadEndNorWhereItTurnsToIt() {
+        int x = -914_440, z = -1_064_168;
+        unseen(x, z, new int[] {0, 144}, new int[] {0, -144});
+        for (int[] end : new int[][] {{x - 232, z}, {x + 228, z}}) {
+            int[] back = end[0] < x ? EAST : WEST;
+            for (int[] side : new int[][] {NORTH, SOUTH}) { // The arm's end: each side tried, none open.
+                take(end[0], end[1], side);
+                later(110);
+                coverage.leave(true);
+            }
+            take(end[0], end[1], back); // Back toward the crossing, for the nearest it knows of.
+            later(900);
+            int[] nearest = coverage.nearest(x, z);
+            int[] turn = nearest[1] > z ? SOUTH : NORTH;
+            coverage.turnsToward(x, z, turn[0], turn[1]);
+            coverage.leave(true); // Seen out at the crossing: it turns to that ground.
+        }
+        assertEquals(0, coverage.leftOut());
+        take(x, z, SOUTH);
+        later(200);
+        assertEquals(0, coverage.leave(true), "gone for once now, its first miss");
+    }
+
+    /** Two of the four arms lead toward the one chunk, and neither gets to it: whatever the order, one round of the arms leaves it out. */
+    @Test
+    void fourArmsAndGroundNoneOfThemReachesIsOverWithinFourCrossings() {
+        int[][] arms = {NORTH, EAST, SOUTH, WEST};
+        for (int order = 0; order < 256; order++) {
+            int[] turn = {order & 3, order >> 2 & 3, order >> 4 & 3, order >> 6 & 3};
+            if (java.util.Arrays.stream(turn).distinct().count() < 4) continue;
+            coverage.clear();
+            coverage.pass(tick += 1000);
+            unseen(0, 0, new int[] {120, -120}, new int[] {0, 900}); // None of the arms' and past its reach; and some far off.
+            int crossings = 0;
+            while (coverage.leftOut() == 0 && crossings < 20) {
+                int[] out = arms[turn[crossings % 4]], next = arms[turn[(crossings + 1) % 4]];
+                take(0, 0, out);
+                later(900);
+                coverage.leave(true); // The arm's end: no way on.
+                take(230 * out[0], 230 * out[1], new int[] {-out[0], -out[1]});
+                later(900);
+                coverage.turnsToward(0, 0, next[0], next[1]);
+                coverage.leave(true); // At the crossing again, seen out.
+                crossings++;
+            }
+            assertTrue(crossings <= 4, crossings + " crossings, order " + java.util.Arrays.toString(turn));
+            assertArrayEquals(new int[] {8, 904}, coverage.nearest(0, 0));
+        }
+    }
+
+    @Test
+    void turningTowardGroundItIsNoNearerToIsAMiss() {
+        for (boolean nearer : new boolean[] {true, false}) {
+            coverage.clear();
+            coverage.pass(tick += 1000);
+            unseen(0, 0, new int[] {200, -200}, new int[] {0, 900});
+            for (int i = 0; i < 2; i++) {
+                take(0, 0, EAST);
+                later(500);
+                int along = nearer ? 60 : 0; // Out along the way and turning north there; or back where it took it.
+                coverage.turnsToward(along, 0, NORTH[0], NORTH[1]);
+                coverage.leave(true);
+            }
+            assertEquals(nearer ? 0 : 1, coverage.leftOut());
+        }
+    }
+
+    @Test
+    void groundCountedTowardAWayIsMissedEvenWhereTheNextWayShowsIt() {
+        // d5's: from its other end the same ground lies the other way, and is no nearer got to.
+        int x = 1_108_633, south = -878_441, north = -878_568;
+        unseen(x, south, new int[] {63, -63}, new int[] {-1, 241});
+        assertEquals(1, toward(x, south, NORTH));
+        assertEquals(1, toward(x, north, SOUTH), "the same ground");
+        for (int i = 0; i < 2; i++) {
+            take(x, south, NORTH);
+            later(600);
+            coverage.turnsToward(x, north, SOUTH[0], SOUTH[1]);
+            coverage.leave(true);
+        }
+        assertEquals(1, coverage.leftOut());
     }
 
     @Test
