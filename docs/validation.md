@@ -32,7 +32,9 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
     clears when none of the change's own lines fired near those deaths. **"Not checked"** for those lines counts as sent for a read, never as clear. About every other harmless gate is
     sent for some read.
   - **A scene only one side has** is named on the page and not judged. New scenes are judged once both sides have them.
-  - **Sunday 04:17 UTC, this week's main against last week's,** 20 runs a side (`corpus-weekly.yml`). If it is stopped, it goes to the lead and the gates pause.
+  - **Sunday 04:17 UTC, this week's main against last week's,** 20 runs a side (`corpus-weekly.yml`). If it is stopped, it goes to the lead and the gates pause. When last week's main does not build
+    with this week's replay code it says "Not judged this week", makes no run, and the gates go on.
+  - **Worlds** are kept a week for the first three runs of each side, as `corpus-world-<side>-<run>`.
   - **Gates sent before the switch,** queued ones too, stay under the rule and caps they were sent under. Nobody runs a branch under both.
 - **The gate before it (F-27a), at the lead's word only:** `old_rule` in `corpus-gate.yml`, or `tools/corpus/gate.sh` in a container. Three runs of the branch flag a scene that passed every run in
   `tools/corpus/baseline.json` and now fails 2 of 3; each is run alone ×3 on the branch and on its merge-base with main (`KINDRED_CORPUS_ONLY`; `--main-ref REF` picks another), and blocks only if the branch fails 2 of 3 or
@@ -218,6 +220,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 - [F-27a9](evidence/F-27a9.md) (2026-12-21, Actions run 50719677767): `NativeLogsKeptOutGameTests` alone, main `94f945d9` 0 of 20 failing (3 lines at exactly 8 blocks), the fix `8b60ba32` 20 of 20 with one run on main's failing path rescued; log-only, no corpus gate.
 - [F-27a10](evidence/F-27a10.md) (2026-12-22, the replay's ground; test infrastructure only): `NativeReplayGroundGameTests` (STAGED, a scene of its own) on main `db0152fc` with the hook only (a `groundUnder` that touches no block, called by the fixture alone) fails 10 of 10 on each of the dig-down and the water; the branch `a70bf774` passes 20 of 20 on each; the replay classes 18 of 18. Re-base on one main (`5395c9f0`), six runs a side (old 51047599640 and 51066892053, new 51054637434 and 51079454790): deaths a run 77/82/77/81/84/79 → 92/88/90/95/80/90. Scenes with a fully solid floor are flat (−10 deaths over six runs, p 0.96; the settle before the body equal in 75 of 77); the rise is where the floor is open (10% to 30% p 0.017, 30% or more p 0.007). Caps re-derived by the counter's own rule and the baseline from the six new runs: 277 pass, 129 intermittent, 66 fail.
+- [e40c12's Nether scenes](evidence/F-27a-nether-scenes.md) (2026-12-23, test infrastructure only): 16 STAGED corpus scenes from Nether deaths, 14 with their portals and fortress put back from the consoles. Three runs on main `262cc554`: seven die every time, four never. `tools/corpus/death_count.py` names piglins, hoglins, blazes, magma cubes and burning apart from "other"; over nine runs every older kind counts as before.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 

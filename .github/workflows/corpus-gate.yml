@@ -51,8 +51,9 @@ jobs:
   # did, between the runs and the report of 50688132713) would otherwise put jobs of one gate on different commits.
   resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     outputs:
+      go: ${{ steps.fits.outputs.go }}
       sha: ${{ steps.sha.outputs.sha }}
       main: ${{ steps.pair.outputs.main }}
       runs: ${{ steps.pair.outputs.runs }}
@@ -87,6 +88,23 @@ jobs:
           echo "main=$main" >> "$GITHUB_OUTPUT"
           echo "runs=$(seq -s, 1 "$RUNS" | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
           echo "Against $main, $RUNS runs a side" | tee -a "$GITHUB_STEP_SUMMARY"
+      # With same_replay the other side is built with this side's replay code, which may call what that main has not got: compiled
+      # once here, before any run. When it does not build, nothing is judged and no run is made; the gates go on.
+      - if: ${{ inputs.same_replay && !inputs.old_rule && !inputs.baseline_only }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: fits
+        if: ${{ inputs.same_replay && !inputs.old_rule && !inputs.baseline_only }}
+        env:
+          MAIN: ${{ steps.pair.outputs.main }}
+        run: |
+          git show "$GITHUB_SHA:tools/corpus/replay_fits.sh" > "$RUNNER_TEMP/replay_fits.sh"
+          status=0
+          bash "$RUNNER_TEMP/replay_fits.sh" HEAD "$MAIN" "$RUNNER_TEMP/other" > "$RUNNER_TEMP/fits.md" || status=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/fits.md"
+          case $status in 0) echo "go=true" ;; 2) echo "go=false" ;; *) exit 1 ;; esac >> "$GITHUB_OUTPUT"
   runs:
     if: ${{ inputs.old_rule || inputs.baseline_only }}
     needs: resolve
@@ -307,7 +325,8 @@ jobs:
           retention-days: 30
   paired_runs:
     needs: resolve
-    if: ${{ !inputs.old_rule && !inputs.baseline_only }}
+    # `go` is false only when same_replay's other side does not build (above).
+    if: ${{ !inputs.old_rule && !inputs.baseline_only && needs.resolve.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:
@@ -344,6 +363,31 @@ jobs:
           path: build/pair/
           overwrite: true
           retention-days: 14
+      # The first three runs' worlds of each side, kept a week as the old rule keeps its own (F-22c69), to read a scene's ground and
+      # records. Named so that no later job's download of paired-* takes them.
+      - name: Pack the run's world
+        if: ${{ always() && matrix.run <= 3 }}
+        run: |
+          base=companion-server-adapter/build/corpus
+          [ -d "$base/world" ] || [ -d "$base/kindred" ] || { echo "No world to keep"; exit 0; }
+          mkdir -p build/corpus-world
+          tar -C "$base" -czf build/corpus-world/world.tar.gz world kindred 2>/dev/null || true
+          size=$(stat -c %s build/corpus-world/world.tar.gz 2>/dev/null || echo 0)
+          if [ "$size" -gt 1073741824 ]; then
+            echo "Whole world archive $((size / 1048576)) MB, over 1 GB: keeping the records and player data only"
+            tar -C "$base" -czf build/corpus-world/world.tar.gz kindred $(cd "$base" && ls -d world/playerdata 2>/dev/null) 2>/dev/null || true
+            size=$(stat -c %s build/corpus-world/world.tar.gz)
+          fi
+          echo "Kept world archive: $((size / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: ${{ always() && matrix.run <= 3 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-world-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/corpus-world/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+          compression-level: 0
   paired_first:
     needs: [resolve, paired_runs]
     runs-on: ubuntu-latest
