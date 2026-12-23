@@ -239,6 +239,11 @@ final class PortalRunCampaign {
     private BlockPos dropSite;
     private java.util.UUID foe;
     private final Map<java.util.UUID, Long> ignoredFoes = new HashMap<>();
+    /** Foes fought to no effect, neither touching the other, left alone at any distance (F-25c4er). */
+    private final dev.kindred.core.tactics.Standoffs standoffs = new dev.kindred.core.tactics.Standoffs();
+    /** The last step of its work given out, set aside with the foe it would work beside; and when it last stepped away from one. */
+    private Task workGiven;
+    private long steppedAwayAt = Long.MIN_VALUE / 2;
     private long foeUntil;
     private BlockPos home;
     /** 4×4×4 cells of cave the player has already walked through; exploration heads for the rest. */
@@ -1834,6 +1839,7 @@ final class PortalRunCampaign {
         if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
+        fightToNoEffect(body);
         // Under its own roof or up (F-25c4cr3): a pass up lets the logs it held go, to be asked for again from here. Judged
         // only while something is held; a refusal judges where it stands then.
         logHoldBody = body;
@@ -2001,6 +2007,7 @@ final class PortalRunCampaign {
         }
         lastActive = active;
         if (stuckLevel > 0) progress += " (tried elsewhere " + stuckLevel + (stuckLevel == 1 ? " time)" : " times)");
+        if (planned.isPresent() && !passive(planned.get())) workGiven = planned.get();
         return planned;
     }
 
@@ -10927,7 +10934,7 @@ final class PortalRunCampaign {
         // A mob on foot already in reach is past any block put up: no cover is taken while one is (in the first of B7's
         // second pairs, five of nine deaths were a zombie's or a spider's while the player held a block for cover from a
         // skeleton or a witch, or after a way off failed).
-        MobEntity close = onFootInReach(player);
+        MobEntity close = onFootInReach(player, mob -> !leftAlone(player, mob));
         if (shooter != null && close == null && (player.getHealth() < 6 || ignoredFoes.getOrDefault(shooter.getUuid(), Long.MIN_VALUE) >= lastTick)) {
             Optional<Task> cover = cover(body, shooter);
             if (cover.isPresent()) return cover;
@@ -10944,6 +10951,8 @@ final class PortalRunCampaign {
             // spare, and faces one whose fuse is already burning close by rather than run, however hurt it is.
             boolean shield = player.getOffHandStack().isOf(Items.SHIELD);
             if (shield && creeper.getFuseSpeed() > 0 && player.distanceTo(creeper) < 6) return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+            // Left alone, and its work has brought it close or its fuse is lit: away from it, not the same fight again (F-25c4er).
+            if (leftAlone(player, creeper) && lastTick >= runFailedUntil) return Optional.of(stepAway(player, creeper));
             float nerve = shield ? 6 : 10;
             if (strike.args().containsKey("slot") && player.getHealth() >= nerve) return Optional.of(new Task("native_fight", strike.args(), strike.label()));
             if (lastTick >= runFailedUntil) return Optional.of(runFrom(player, creeper));
@@ -11778,13 +11787,84 @@ final class PortalRunCampaign {
 
     /**
      * A creeper close by that is after the player or already hissing. One that could not be fought is left alone
-     * for a while unless it comes within five blocks.
+     * for a while unless it comes within five blocks. One fought to no effect, neither touching the other, is left alone at
+     * any distance (F-25c4er): on 8675309 in E-40's iteration 13 one on a ledge across lava, 4.2 off, was fought 771 times
+     * in 198 game minutes. That one counts again only close by or with its fuse lit, to be stepped away from.
      */
     private CreeperEntity creeperAfter(ServerPlayerEntity player) {
         return player.getServerWorld().getEntitiesByClass(CreeperEntity.class, player.getBoundingBox().expand(8, 4, 8),
                         creeper -> creeper.isAlive() && (creeper.getTarget() == player || creeper.getFuseSpeed() > 0) && player.canSee(creeper)
-                                && (ignoredFoes.getOrDefault(creeper.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(creeper) < 5 * 5))
+                                && (leftAlone(player, creeper) ? tooNear(player, creeper)
+                                        : ignoredFoes.getOrDefault(creeper.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(creeper) < 5 * 5))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** A creeper left alone nearer than this is stepped away from: within three it lights, across lava or not (F-25c4er). */
+    static final double CREEPER_ROOM = 3.5;
+    /** At least this long between two steps away from one whose fuse is not lit, so they cannot take the work's place. */
+    static final long STEP_AWAY_REST = 200;
+
+    /** A creeper left alone that is stepped away from: its fuse lit, or too near, once in a while. */
+    private boolean tooNear(ServerPlayerEntity player, CreeperEntity creeper) {
+        return creeper.getFuseSpeed() > 0 || player.distanceTo(creeper) < CREEPER_ROOM && lastTick - steppedAwayAt >= STEP_AWAY_REST
+                && lastTick >= runFailedUntil;
+    }
+
+    /** Away from a creeper it cannot get at, and the work that took it there set aside for as long as the creeper is (F-25c4er). */
+    private Task stepAway(ServerPlayerEntity player, CreeperEntity creeper) {
+        steppedAwayAt = lastTick;
+        BlockPos at = workGiven == null ? null : position(workGiven.args());
+        boolean beside = at != null && at.isWithinDistance(creeper.getPos(), CREEPER_ROOM + 1.5);
+        if (beside) standoffs.of(creeper.getUuid()).ifPresent(aside -> setAside.merge(workGiven, aside.until(), Math::max));
+        KindredMod.LOGGER.info("F-25c4er: {} steps away from the creeper it leaves alone, {} off{}{} (tick {})", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(creeper)), creeper.getFuseSpeed() > 0 ? ", its fuse lit" : "",
+                beside ? "; set aside: " + workGiven.label() : "", lastTick);
+        return runFrom(player, creeper);
+    }
+
+    /** The last fight's end, if it ended by itself: with no hit either way its foe is left alone (F-25c4er). */
+    private void fightToNoEffect(NativePlayerBody body) {
+        var end = body.takeFightEnd().orElse(null);
+        if (end == null) return;
+        var player = body.entity();
+        // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
+        // back-off), and a player is fought by the match's.
+        if (!(player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob) || mob instanceof net.minecraft.entity.mob.HoglinEntity
+                || mob instanceof net.minecraft.entity.mob.ZoglinEntity || mob instanceof net.minecraft.entity.mob.BlazeEntity
+                || mob instanceof net.minecraft.entity.mob.GhastEntity) return;
+        if (end.touched()) {
+            standoffs.touched(end.foe());
+            return;
+        }
+        // One it lost from sight was not shown to be out of its reach: beyond four blocks it is left alone as before, and nearer
+        // it is fought as it comes back, before its blow (staged, one answered only once in reach struck first). A creeper so
+        // lost is let be, as it was fought nine times running on 707 in E-40's iteration 12.
+        if (NativeFightAction.LOST_SIGHT.equals(end.why()) && !(mob instanceof CreeperEntity)) return;
+        var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, lastTick);
+        KindredMod.LOGGER.info("F-25c4er: {} leaves the {} alone for {} ticks, {} off: fought {} time(s) with no hit either way, the last \"{}\" (tick {})",
+                player.getName().getString(), Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), aside.until() - aside.since(),
+                String.format(java.util.Locale.ROOT, "%.1f", end.distance()), aside.count(), end.why(), lastTick);
+    }
+
+    /**
+     * Whether {@code mob} is left alone still (F-25c4er): not once it hurts the player, comes nearer by itself, or its time is
+     * up; nor, but for a creeper, once it is seen in reach of a blow, as one lost behind a corner close by comes back.
+     */
+    private boolean leftAlone(ServerPlayerEntity player, MobEntity mob) {
+        var aside = standoffs.of(mob.getUuid()).orElse(null);
+        if (aside == null) return false;
+        boolean hurt = player.getAttacker() == mob && player.age - player.getLastAttackedTime() < lastTick - aside.since();
+        boolean inReach = !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= NativeFightAction.STRIKE_RANGE && player.canSee(mob);
+        standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, inReach, lastTick).ifPresent(why ->
+                KindredMod.LOGGER.info("F-25c4er: {} no longer leaves the {} alone, {} off, {} when it did: {} (tick {})", player.getName().getString(),
+                        Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
+                        String.format(java.util.Locale.ROOT, "%.1f", aside.distance()), switch (why) {
+                            case TIME_UP -> "its time is up";
+                            case CAME_NEARER -> "it left its spot or came nearer";
+                            case IN_REACH -> "it is in reach";
+                            case HURT_BY_IT -> "it hurt the player";
+                        }, lastTick));
+        return standoffs.aside(mob.getUuid(), lastTick);
     }
 
     /** The label of the steps that get a player out of a hoglin's reach (E-07e). */
@@ -13565,7 +13645,7 @@ final class PortalRunCampaign {
     private net.minecraft.entity.LivingEntity outmatchedBy(ServerPlayerEntity player) {
         boolean shield = player.getOffHandStack().isOf(Items.SHIELD);
         CreeperEntity creeper = creeperAfter(player);
-        if (creeper != null && !shield) return creeper;
+        if (creeper != null && !shield && !leftAlone(player, creeper)) return creeper;
         // A provoked enderman out-hits anything short of an iron sword, and cannot follow into a two-high passage.
         var enderman = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16),
                 mob -> mob.isAlive() && mob.getTarget() == player).stream().findFirst();
@@ -13682,7 +13762,8 @@ final class PortalRunCampaign {
     private static final Set<Item> RESTING = Set.of(Items.SAND, Items.RED_SAND, Items.GRAVEL);
 
     private MobEntity rememberedFoe(ServerPlayerEntity player) {
-        if (foe == null || lastTick > foeUntil || player.getHealth() < 6 || ignoredFoes.getOrDefault(foe, Long.MIN_VALUE) >= lastTick) return null;
+        if (foe == null || lastTick > foeUntil || player.getHealth() < 6 || ignoredFoes.getOrDefault(foe, Long.MIN_VALUE) >= lastTick
+                || standoffs.aside(foe, lastTick)) return null;
         if (player.getServerWorld().getEntity(foe) instanceof MobEntity mob && Threats.counted(mob) && Threats.reachable(mob) && mob.isAlive() && mob.getTarget() == player
                 && !(mob instanceof EndermanEntity) && !(mob instanceof CreeperEntity)
                 && player.squaredDistanceTo(mob) < 24 * 24) {
@@ -13780,7 +13861,8 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && Threats.reachable(mob) && player.canSee(mob)
                         // An enderman is not chased (it out-teleports and out-hits early gear); it is struck when it comes close.
                         && !(mob instanceof EndermanEntity && player.squaredDistanceTo(mob) > 3.5 * 3.5)
-                        && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4), player, "threats");
+                        && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4)
+                        && !leftAlone(player, mob), player, "threats");
     }
 
     /** Why the running goal task should stop, or null: a hostile after the player while other work runs, or a fight that has worn the player down. */
@@ -13952,7 +14034,7 @@ final class PortalRunCampaign {
         if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
-        MobEntity inReach = onFootInReach(player);
+        MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
         if (threats.isEmpty() && !creeper && inReach == null) return null;
         // Hurt, getting out of a blaze's sight or keeping behind cover from it, with only a blaze in reach (and only blazes
         // after it): the step goes on. Walking out of its sight is walking away from it, as "Take cover" already is; stopped,
@@ -14094,8 +14176,13 @@ final class PortalRunCampaign {
      * rested to heal in its line of fire and was shot (4 of 6 replays on main b7027be).
      */
     private static MobEntity onFootInReach(ServerPlayerEntity player) {
+        return onFootInReach(player, mob -> true);
+    }
+
+    /** As {@link #onFootInReach(ServerPlayerEntity)}, only those {@code counted}. */
+    private static MobEntity onFootInReach(ServerPlayerEntity player, Predicate<MobEntity> counted) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(3.0, 1.5, 3.0),
-                        mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob)
+                        mob -> counted.test(mob) && mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob)
                                 && (!Threats.ranged(mob) || player.distanceTo(mob) < POINT_BLANK)
                                 && player.distanceTo(mob) < 3.0 && player.canSee(mob), player, "on foot in reach")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
