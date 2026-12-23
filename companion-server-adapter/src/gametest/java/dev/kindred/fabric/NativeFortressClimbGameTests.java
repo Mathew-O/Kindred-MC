@@ -26,8 +26,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * In plain terms: a player beside a Nether fortress a few blocks over it climbs up onto it by steps of its own, and does not
  * give the climb up in the middle of its own step (F-25c6n16).
  *
- * Technical: F-25c6n16, STAGED. In nine fortress worlds no climb of 38 got onto the fortress; most were given up within 20 ticks,
- * while the player's own step up still ran, since no way is planned in mid-jump and that was taken for no way there. Here the
+ * Technical: F-25c6n16, STAGED. Of 53 climbs onto a fortress in two batches one got up, and 38 of the 52 given up were given up
+ * while the player's own step still ran, most within 20 ticks, since no way is planned in mid-jump and that was taken for no way there. Here the
  * player crosses into the Nether on its own End goal, stocked for it, and comes out in a sealed stand built before it sets out.
  * East of it a bridge of nether bricks: a deck five wide from x {@value #WEST} to {@value #EAST}, a parapet one high. The ground
  * under and beside it lies {@value #DOWN} below the deck. Once its goal says "Blaze rods" the player is set down on that ground,
@@ -45,8 +45,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class NativeFortressClimbGameTests implements FabricGameTest {
     static final int DOWN = 5, ASIDE = 8, UP = 600, LATER = 45, WEST = 6, EAST = 40;
-    /** Main's slowest of ten in (b), from the way's beginning to its end; none counted yet. */
-    static final int MAIN_GIVES_UP = 600;
+    /** Main's slowest of ten in (b), from the way's beginning to its end: the same tick in each. */
+    static final int MAIN_GIVES_UP = 0;
     private static final int MIN_X = -9, MAX_X = 42, MIN_Y = -DOWN - 4, MAX_Y = 9, SIDE = 14, SET_X = 20;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressClimb", tickLimit = 4400)

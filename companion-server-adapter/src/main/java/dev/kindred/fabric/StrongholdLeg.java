@@ -291,6 +291,7 @@ final class StrongholdLeg {
             alongTo = null;
             upTo = null;
             upSince = -1;
+            upWay.given(Optional.empty());
             deckReturn.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
@@ -1139,8 +1140,8 @@ final class StrongholdLeg {
 
     /**
      * A way made step by step, kept through a look taken in the air (F-25c6n16). No way is planned in mid-jump, and that nothing
-     * was taken for no way there: of 52 climbs onto a fortress 38 were given up while the player's own step up still ran. In the
-     * air the step it was given stands until it lands, {@link AirHold#LANDS_WITHIN} ticks at most; that step ended, it lands first.
+     * was taken for no way there: of 53 climbs onto a fortress in two batches one got up, and 38 of the 52 given up were given up
+     * while the player's own step still ran. In the air the step it was given stands until it lands, {@link AirHold#LANDS_WITHIN} ticks at most; that step ended, it lands first.
      */
     private final class AirWay {
         private final dev.kindred.core.route.AirHold hold = new dev.kindred.core.route.AirHold();
@@ -1165,7 +1166,7 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("{} keeps its way in the air, {}: {} at {} (F-25c6n16)", player.getName().getString(), what,
                         over ? "to land first" : step.label(), player.getBlockPos().toShortString());
             }
-            return Optional.of(over ? new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), what + ": land first") : step);
+            return Optional.of(over ? new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1", "landed", "true"), what + ": land first") : step);
         }
 
         /** The step planned for it now, or none. */
@@ -2656,6 +2657,7 @@ final class StrongholdLeg {
         if (onFortress(player)) {
             KindredMod.LOGGER.info("{} is up on the fortress at {}, {} ticks on (F-25c6n8)", player.getName().getString(), feet.toShortString(), tick - upSince);
             upSince = -1;
+            upWay.given(Optional.empty());
             upTo = null;
             return Optional.empty();
         }
@@ -2686,6 +2688,7 @@ final class StrongholdLeg {
                 upTo == null ? ": no brick it sees room over" : " at " + upTo.toShortString(), tick - upSince);
         if (upTo != null) sidesRefused.put(upTo, tick + SIDE_TICKS);
         upSince = -1;
+        upWay.given(Optional.empty());
         upTo = null;
         return Optional.empty();
     }
