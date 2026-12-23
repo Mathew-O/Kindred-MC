@@ -1,0 +1,56 @@
+package dev.kindred.fabric;
+
+/**
+ * F-25c6p9: the way a badly hurt player behind cover from a blaze takes from a hoglin after it, from what it knows: the open
+ * cells round its feet and head, the blocks it carries, how far off the hoglin is, and, two up, whether it has head room,
+ * whether the blaze where it last saw it would see it there, and whether the hoglin leaves it time to get up.
+ */
+final class HoglinUnderFire {
+    private HoglinUnderFire() { }
+
+    /** How fast a hoglin closes on its target, in blocks a tick: its 0.3 speed at a chase's 1.0, about four blocks a second. */
+    static final double HOGLIN_PACE = 0.2;
+    /** How far off a hoglin strikes, centre to centre, with a margin: its attack box reaches a little past its own width. */
+    static final double HOGLIN_STRIKE_OFF = 2.0;
+    /** The ticks one block of a seal takes, placing and its acknowledgement: measured at 5 to 6 in the fixture's seal (F-25c6p9). */
+    static final int SEAL_TICKS_EACH = 6;
+
+    /** The seal is chosen only with the hoglin's time at least this much longer than the seal's: a block that will not go in leaves it half shut. */
+    static final double SEAL_ROOM = 1.25;
+    /** A climb chosen from a hoglin that has gained no height this long is not kept from a fight any more (F-25c6i5 again). */
+    static final long CLIMB_STALL = 30;
+
+    enum Way { SEAL, UP, DEFEND }
+
+    record Choice(Way way, String why) { }
+
+    /**
+     * Whether a climb chosen from a hoglin (its way {@link Way#UP}) is still kept from being broken off to fight that hoglin:
+     * only that hoglin, only while it gains (a block higher within {@link #CLIMB_STALL} ticks) with no hit taken on the way,
+     * and never once it has reached its height, even if it is knocked off again.
+     */
+    static boolean climbHeld(boolean chosenUp, boolean sameHoglin, boolean reachedHeight, long sinceHigher, boolean hitOnTheWay) {
+        return chosenUp && sameHoglin && !reachedHeight && sinceHigher < CLIMB_STALL && !hitOnTheWay;
+    }
+
+    /** The ticks until a hoglin {@code off} blocks across is on it. */
+    static long arrives(double off) {
+        return Math.round(Math.max(0, off - HOGLIN_STRIKE_OFF) / HOGLIN_PACE);
+    }
+
+    static Choice choose(int cells, int blocks, double off, boolean headRoom, boolean hidden, boolean timeToGetUp) {
+        long arrives = arrives(off), needs = (long) cells * SEAL_TICKS_EACH;
+        if (cells > 0 && blocks >= cells && arrives >= needs * SEAL_ROOM) {
+            return new Choice(Way.SEAL, String.format(java.util.Locale.ROOT, "%d cells, %d blocks, about %d ticks to set, the hoglin on it in about %d",
+                    cells, blocks, needs, arrives));
+        }
+        if (blocks > 0 && headRoom && hidden && timeToGetUp) {
+            String seal = cells == 0 ? "nothing open to seal" : blocks < cells ? blocks + " blocks for " + cells + " cells"
+                    : "about " + needs + " ticks to seal, the hoglin on it in about " + arrives + ", too little room";
+            return new Choice(Way.UP, seal + "; two up, the blaze where it last saw it cannot see it");
+        }
+        String why = blocks == 0 ? "no blocks" : !headRoom ? "no head room two up" : !hidden ? "two up, the blaze where it last saw it would see it"
+                : "the hoglin too near to get up in time";
+        return new Choice(Way.DEFEND, why);
+    }
+}

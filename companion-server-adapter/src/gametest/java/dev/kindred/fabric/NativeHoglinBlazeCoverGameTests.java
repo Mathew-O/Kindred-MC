@@ -40,8 +40,8 @@ import java.util.List;
  * within {@value #OUT} ticks it is out and on its way: not closed in on every side at its feet, and its step no hole-up.
  * The base is to fail at least 7 of 10; the change is to pass at least 19 of 20 (40 of 40 on the branch for CI, the first
  * 20 counted).</li>
- * <li>SEAL (counted, the same bars): the hoglin {@value #FAR} off, time to set its blocks. As HURT, and it sealed itself in
- * (its F-25c6p9 line says so).</li>
+ * <li>SEAL (counted, the same bars): the hoglin {@value #FAR} off, time to set its blocks with room to spare. As HURT, and
+ * it sealed itself in (its F-25c6p9 line says so).</li>
  * <li>NO BLOCKS (the change only; the base reported): no blocks to set, the hoglin {@value #NEAR} off. The same judging at
  * {@value #JUDGED} ticks.</li>
  * <li>OPEN (a figure, ten runs a side, no bar): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first

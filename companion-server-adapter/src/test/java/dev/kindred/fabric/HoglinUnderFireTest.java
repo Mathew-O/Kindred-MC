@@ -1,0 +1,64 @@
+package dev.kindred.fabric;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * In plain terms: with a hoglin after it behind blaze cover, it seals itself in only when the blocks can all be set before
+ * the hoglin is on it; otherwise it goes two up if the blaze could not see it there and there is time; otherwise it does
+ * what it does for a hoglin.
+ *
+ * Technical: F-25c6p9 commit 1, the lead's "is there time" rule.
+ */
+class HoglinUnderFireTest {
+    @Test
+    void sealsOnlyWithTheTimeAndTheBlocks() {
+        // 16 off: on it in 70 ticks; 8 cells take 48, and 70 is more than a quarter over 48.
+        assertEquals(HoglinUnderFire.Way.SEAL, HoglinUnderFire.choose(8, 64, 16, true, true, true).way());
+        // 14 off: on it in 60 ticks, just a quarter over 48.
+        assertEquals(HoglinUnderFire.Way.SEAL, HoglinUnderFire.choose(8, 64, 14, true, true, true).way());
+        // 12 off: on it in 50 ticks: time for 48, but not a quarter to spare.
+        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(8, 64, 12, true, true, true).way());
+        // 6 off: on it in 20 ticks.
+        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(6, 64, 6, true, true, true).way());
+        // Too few blocks for the cells.
+        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(6, 5, 16, true, true, true).way());
+    }
+
+    @Test
+    void upOnlyOutOfTheBlazesSightWithHeadRoomAndTime() {
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, true, false, true).way());
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, false, true, true).way());
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, true, true, false).way());
+    }
+
+    @Test
+    void withNoBlocksWhatItDoesForAHoglin() {
+        var choice = HoglinUnderFire.choose(6, 0, 30, true, true, true);
+        assertEquals(HoglinUnderFire.Way.DEFEND, choice.way());
+        assertEquals("no blocks", choice.why());
+    }
+
+    @Test
+    void theClimbIsKeptFromAFightOnlyWhileItGains() {
+        assertTrue(HoglinUnderFire.climbHeld(true, true, false, 0, false));
+        assertTrue(HoglinUnderFire.climbHeld(true, true, false, 29, false));
+        // No block higher in 30 ticks, or a hit on the way: F-25c6i5's rule again.
+        assertFalse(HoglinUnderFire.climbHeld(true, true, false, 30, false));
+        assertFalse(HoglinUnderFire.climbHeld(true, true, false, 0, true));
+        // At its height, or the choice over, the line is dead.
+        assertFalse(HoglinUnderFire.climbHeld(true, true, true, 0, false));
+        assertFalse(HoglinUnderFire.climbHeld(false, true, false, 0, false));
+        // Only the hoglin it was chosen for.
+        assertFalse(HoglinUnderFire.climbHeld(true, false, false, 0, false));
+    }
+
+    @Test
+    void theHoglinsArrivalIsItsDistanceLessItsStrikeAtItsPace() {
+        assertEquals(20, HoglinUnderFire.arrives(6));
+        assertEquals(0, HoglinUnderFire.arrives(1.5));
+    }
+}
