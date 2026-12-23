@@ -13,18 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: dry-branch-1, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: DRY}
-          - {name: dry-branch-2, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: DRY}
-          - {name: budget-branch-1, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: BUD}
-          - {name: budget-branch-2, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: BUD}
-          - {name: budget-branch-3, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: BUD}
-          - {name: budget-branch-4, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 5, kind: BUD}
-          - {name: classes-branch-1, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 1, kind: CL}
-          - {name: classes-branch-2, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 1, kind: CL}
-          - {name: classes-branch-3, ref: bafa749ad2f15b9db604da5bcdfdc4569a464140, runs: 1, kind: CL}
-          - {name: classes-main-1, ref: 22138cf8d7be97b15536643052ebb8386d7e996c, runs: 1, kind: CL}
-          - {name: classes-main-2, ref: 22138cf8d7be97b15536643052ebb8386d7e996c, runs: 1, kind: CL}
-          - {name: classes-main-3, ref: 22138cf8d7be97b15536643052ebb8386d7e996c, runs: 1, kind: CL}
+          - {name: dry-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: DRY}
+          - {name: dry-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: DRY}
+          - {name: budget-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
+          - {name: budget-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
+          - {name: budget-branch-3, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
+          - {name: budget-branch-4, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 5, kind: BUD}
+          - {name: classes-branch-1, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: c7eefce1ff188ae8e327489f92d693ce7301c368, runs: 1, kind: CL}
+          - {name: classes-main-1, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
+          - {name: classes-main-2, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
+          - {name: classes-main-3, ref: 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1, runs: 1, kind: CL}
     steps:
       - uses: actions/checkout@v4
         with:
