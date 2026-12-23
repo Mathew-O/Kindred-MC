@@ -174,6 +174,16 @@ final class FixtureGround {
     }
 
     /**
+     * Waits until no sky is seen from {@code pos}: the light under a roof just laid is worked out on the server's own light thread, a
+     * tick or more behind. A goal begun in the tick the roof is laid now and then found the sky still open over it, took itself to be on
+     * top, and looked about for animals instead of climbing (2 of 40 counted runs of F-25c6k23's room). Says how long it took.
+     */
+    static void roofed(TestContext context, BlockPos pos, long laid) {
+        context.assertTrue(!context.getWorld().isSkyVisible(pos), "The light under the roof");
+        KindredMod.LOGGER.info("Fixture ground: no sky from {} {} tick(s) after its roof was laid", pos.toShortString(), context.getTick() - laid);
+    }
+
+    /**
      * Every block kept put back, without updates to its neighbours, then everything on the ground but players taken
      * away: animals, mobs, and the items a container put back scattered. What lies in another test's plot is left as
      * it is (F-22c75b): the server places the next batch within the tick that ends this one, before this test's own
