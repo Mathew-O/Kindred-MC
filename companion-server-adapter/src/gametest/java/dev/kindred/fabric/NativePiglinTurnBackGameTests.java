@@ -115,6 +115,8 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
         float[] least = {20};
         String[] last = {""};
         boolean[] said = {false};
+        // As F-25c6p5's lines tell it: how it stood at the fight's start (its first turn back or fight) and at the first blow.
+        String[] atStart = {"-"}, atBlow = {"-"};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -146,7 +148,11 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
                         for (int x = -4; x <= 4; x++) for (int y = 1; y <= 3; y++) nether.setBlockState(c[0].add(x, y, 4), Blocks.AIR.getDefaultState());
                     }
                     if (openedAt[0] >= 0) {
-                        if (firstHit[0] < 0 && player.hurtTime > 0 && player.hurtTime == player.maxHurtTime - 1) firstHit[0] = ticks[0];
+                        if (firstHit[0] < 0 && player.hurtTime > 0 && player.hurtTime == player.maxHurtTime - 1) {
+                            firstHit[0] = ticks[0];
+                            atBlow[0] = stood(player, piglins, progress);
+                        }
+                        if ("-".equals(atStart[0]) && (progress.contains(TURN_BACK) || progress.contains("Fight piglin"))) atStart[0] = stood(player, piglins, progress);
                         if (diedAt[0] < 0 && (!player.isAlive() || player.getHealth() <= 0)) diedAt[0] = ticks[0];
                         if (player.isAlive()) least[0] = Math.min(least[0], player.getHealth());
                         if (progress.contains(TURN_BACK)) { turned[0]++; if (turnAt[0] < 0) turnAt[0] = ticks[0]; }
@@ -167,7 +173,8 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
                     boolean outOfReach = alive && java.util.Arrays.stream(piglins).allMatch(p -> p == null || !p.isAlive()
                             || p.squaredDistanceTo(player) > REACH * REACH || !p.canSee(player));
                     String done = "wall out @" + openedAt[0] + ", first hit @" + firstHit[0] + ", died @" + diedAt[0] + ", least health " + least[0]
-                            + ", first turn back @" + turnAt[0] + ", first fight @" + fightAt[0] + ", ticks turning back " + turned[0] + ", fighting " + fought[0]
+                            + "; at the fight's start: " + atStart[0] + "; at the first blow: " + atBlow[0]
+                            + "; first turn back @" + turnAt[0] + ", first fight @" + fightAt[0] + ", ticks turning back " + turned[0] + ", fighting " + fought[0]
                             + "; its steps:" + steps;
                     // Said once: a step that fails is tried again each tick until the test's end.
                     if (!said[0]) {
@@ -194,6 +201,22 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * How it stands, as F-25c6p5's lines say it: health, armour, the piglins it sees within 8 and 16 (its own eyes), and the
+     * step it is on (a turn back, a fight, or other).
+     */
+    private static String stood(net.minecraft.server.network.ServerPlayerEntity player, PiglinEntity[] piglins, String progress) {
+        int near = 0, mid = 0;
+        for (var p : piglins) {
+            if (p == null || !p.isAlive() || !player.canSee(p)) continue;
+            double d = Math.sqrt(p.squaredDistanceTo(player));
+            if (d <= 8) near++;
+            if (d <= 16) mid++;
+        }
+        String step = progress.contains(TURN_BACK) ? "turn back" : progress.contains("Fight piglin") ? "fight" : "other";
+        return String.format(java.util.Locale.ROOT, "health %.1f, armour %d, seen within 8 %d, within 16 %d, %s", player.getHealth(), player.getArmor(), near, mid, step);
     }
 
     /**
