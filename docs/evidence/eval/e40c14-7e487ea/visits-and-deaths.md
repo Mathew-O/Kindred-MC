@@ -16,7 +16,8 @@ which give e40c13's published numbers again. **Read from consoles; nothing here 
 **Not one player.** On 606 it is Echo 7, Sol 4, Kindred 3; on 404 Echo 4, Kindred 4, Sol 3. Every death but the first of each came 12,000 ticks or more after the one before.
 
 **On 606, one place, all three players.** All seven Nether visits ended in death within 32 blocks of its Nether portal at 13, 67, -14, five of them within 10 blocks of -4, 77, -37. Five were magma cubes, one
-an enderman, one lava. On e40c13 that seed had two visits, from another portal. The seven Overworld deaths there, and the eleven on 404, are in separate places.
+an enderman, one lava. On e40c13 that seed had two visits, from another portal. The next ten games should be looked at there first: F-25c6w1 (#812) is about
+those cubes, and RUNNER 2 reads the place as a basalt pocket at about -4, 78, -37 holding two to six of them. The seven Overworld deaths there, and the eleven on 404, are in separate places.
 
 **Two things rose:**
 
