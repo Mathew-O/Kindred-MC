@@ -578,8 +578,50 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0));
     }
+
+    /**
+     * Whether it goes home with the rods in its bag (F-25c6i8): in the Nether with one or more, once it is badly hurt, or
+     * under {@link PortalRunCampaign#HURT_SPELL_END} health with nothing to eat. Kept until it is through or has none left:
+     * asked afresh, a player healed behind its cover went straight back to the spawner (e40c13's 303 Echo). On a
+     * trip begun low, its wait at home given up, only badly hurt again: it would turn round as it came out.
+     */
+    private boolean rodsHome(ServerPlayerEntity player, boolean hurt, boolean unfed) {
+        var inventory = player.getInventory();
+        int rods = inventory.count(Items.BLAZE_ROD), powder = inventory.count(Items.BLAZE_POWDER);
+        boolean carries = rods > 0 || powder >= 2;
+        String why = null;
+        if (!nether(player) || !carries) {
+            if (rodsHome) why = carries ? "home with its rods" : "has no rod left to take home";
+            rodsHome = false;
+            if (!carries) cameLow = false;
+        } else {
+            boolean low = player.getHealth() < PortalRunCampaign.HURT_SPELL_END;
+            if (!low) cameLow = false;
+            if (!rodsHome && player.isAlive() && (campaign.tooHurtToFight(player) || !cameLow && (hurt || low && unfed))) {
+                rodsHome = true;
+                why = hurt ? "goes home, badly hurt" : "goes home, low with nothing to eat";
+            }
+        }
+        if (why != null) {
+            KindredMod.LOGGER.info("F-25c6i8: {} {}: {} rod(s), {} powder, {} pearl(s); {} health, food {}", player.getName().getString(), why,
+                    rods, powder, inventory.count(Items.ENDER_PEARL), String.format(Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
+        }
+        return rodsHome;
+    }
+
+    /**
+     * Badly hurt now, by the campaign's own watch (F-25c6i8): it rests and keeps its cover ahead of this leg, so the leg is not
+     * asked again before the spell is over, and would not have known of it.
+     */
+    void badlyHurt(ServerPlayerEntity player) { rodsHome(player, true, false); }
+
+    /** Going home with its rods (F-25c6i8), until it is through or has none. */
+    private boolean rodsHome;
+    /** It went through low, its wait to heal or eat given up (F-25c6i8): that alone does not turn it round. */
+    private boolean cameLow;
 
     /** In a boat now: it has one, on the water. */
     private static boolean inBoat(ServerPlayerEntity player) {
@@ -955,32 +997,43 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> crossingFood(StrongholdRunPlanner.Step step, StrongholdRunSnapshot s, PortalRunSnapshot p,
                                                          NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
+        // Nor low with a rod in its bag (F-25c6i8), with nothing to eat or not yet healed of being badly hurt: over there it
+        // would come straight back.
+        boolean lowWithRod = s.carriesRod() && player.getHealth() < PortalRunCampaign.HURT_SPELL_END;
         if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER
-                || s.foodLevel() > HUNGRY_CROSSING || s.edibleFood() > 0) {
+                || !(s.edibleFood() == 0 && (s.foodLevel() <= HUNGRY_CROSSING || lowWithRod) || lowWithRod && s.hurt())) {
             crossingHoldOver = false;
             crossingHold.reset();
             return Optional.empty();
         }
         if (crossingHoldOver) return Optional.empty();
         long now = campaign.lastTick();
-        var food = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
+        Optional<PortalRunCampaign.Task> food = s.edibleFood() > 0 ? Optional.empty() // It has food: a wait while it eats and heals (F-25c6i8).
+                : shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
                 .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy));
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
-        var kind = food.isEmpty() ? CrossingHold.Step.NONE
+        // Healing is a step too while it can (F-25c6i8): from four health to sixteen takes over the hold's 600 ticks without one.
+        var kind = lowWithRod && (s.edibleFood() > 0 || s.foodLevel() >= StrongholdRunPlanner.STARVING_BELOW) ? CrossingHold.Step.OTHER
+                : food.isEmpty() ? CrossingHold.Step.NONE
                 : food.get().label().startsWith(CLIMB_FOR_FOOD) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
         String why = crossingHold.pass(now, player.getBlockY(), kind);
         var hunger = player.getHungerManager();
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {
             crossingHoldOver = true;
+            cameLow = lowWithRod;
             KindredMod.LOGGER.info("{} crossing held: given up, {}; goes through at food {}, saturation {} (F-25c6j1)",
                     player.getName().getString(), why, hunger.getFoodLevel(), saturation);
             return Optional.empty();
         }
-        var task = food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Look for food before going through"));
+        var task = food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"),
+                s.edibleFood() > 0 ? "Heal before going back through with its rods" : "Look for food before going through"));
         if (crossingSaidAt < 0 || now - crossingSaidAt >= 20) {
             crossingSaidAt = now;
-            KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}): {} (F-25c6j1)",
+            if (lowWithRod) KindredMod.LOGGER.info("F-25c6i8: {} not back through yet, {} with a rod in its bag: {} health, food {}, {} to eat: {}",
+                    player.getName().getString(), s.hurt() ? "badly hurt" : "low", String.format(Locale.ROOT, "%.1f", player.getHealth()),
+                    s.foodLevel(), s.edibleFood(), task.label());
+            else KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}): {} (F-25c6j1)",
                     player.getName().getString(), hunger.getFoodLevel(), saturation, task.label());
         }
         return Optional.of(task);

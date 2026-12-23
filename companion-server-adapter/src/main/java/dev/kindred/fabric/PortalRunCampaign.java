@@ -10248,6 +10248,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3: {} out of its hurt spell ({} health)", player.getName().getString(),
                     String.format("%.1f", player.getHealth()));
         }
+        if (hurtSpell) stronghold.badlyHurt(player); // With a rod in its bag it goes home, healed or not (F-25c6i8).
         return hurtSpell;
     }
 
@@ -10580,7 +10581,7 @@ final class PortalRunCampaign {
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
      * which a fight is broken off ({@link #stopFor}) and the hoglin not fought ({@link #defend}), one rule for both (F-25c6i).
      */
-    private boolean tooHurtToFight(ServerPlayerEntity player) {
+    boolean tooHurtToFight(ServerPlayerEntity player) {
         return player.getHealth() < 6 && finishable(player, 5.0) == null && !cornered(player);
     }
 
