@@ -96,17 +96,21 @@ class CrossingHoldTest {
     }
 
     @Test
-    void fedByAMealItIsOverOnlyOnceALookAfterItHasEnded() {
+    void fedByAMealItIsOverOnceALookAfterItHasEndedOrItsBarHasBurntDown() {
         var hold = hold();
         assertNull(hold.pass(0, 0, 64, CrossingHold.Step.OTHER, false));
         hold.looked();
-        assertFalse(hold.fedAndLooked(), "a look with no meal");
+        assertFalse(hold.fedEnough(9), "a look with no meal");
         hold.ate();
-        assertFalse(hold.fedAndLooked(), "the look was before the meal");
+        assertFalse(hold.fedEnough(9), "the look was before the meal");
+        assertTrue(hold.fedEnough(8), "burnt down again");
+        assertFalse(hold.fedEnough(6), "too hungry to go");
         hold.looked();
-        assertTrue(hold.fedAndLooked());
+        assertTrue(hold.fedEnough(9));
+        assertTrue(hold.fedEnough(20));
+        assertFalse(hold.fedEnough(6), "too hungry to go");
         hold.ate();
-        assertFalse(hold.fedAndLooked(), "another meal, another look");
+        assertFalse(hold.fedEnough(12), "another meal, another look");
     }
 
     @Test

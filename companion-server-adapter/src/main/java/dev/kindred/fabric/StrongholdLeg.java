@@ -793,6 +793,7 @@ final class StrongholdLeg {
      */
     void taskStarted(PortalRunCampaign.Task task) {
         runningOnward = task != null && task == givenOnward ? task : null;
+        runningLook = task != null && task.equals(heldLook) ? task : null;
         if (task != null) {
             breaking = "native_break".equals(task.skill());
             lastLegTask = task.label();
@@ -800,12 +801,14 @@ final class StrongholdLeg {
     }
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
-    void taskEnded(PortalRunCampaign.Task task) {
+    void taskEnded(PortalRunCampaign.Task task) { taskEnded(task, false); }
+
+    void taskEnded(PortalRunCampaign.Task task, boolean completed) {
         if (task != null && task == runningOnward) runningOnward = null;
-        // The hold's look ended: what it found is asked on the next pass (F-25c4ea1).
-        if (task != null && task.equals(heldLook)) {
-            heldLook = null;
-            crossingHold.looked();
+        // The hold's look walked to its end (F-25c4ea1): what it found is asked on the next pass. Refused, or cut short by a mob or the night, it is no look.
+        if (task != null && task == runningLook) {
+            runningLook = null;
+            if (completed) crossingHold.looked();
         }
     }
 
@@ -992,8 +995,12 @@ final class StrongholdLeg {
     private static final int CLIMB_RESTS = 1200;
     /** Daylight on end with nothing gained, and the hold is given up (F-25c4ea1). */
     private static final int NOTHING_GAINED = 1800;
-    /** The hold's look for food now running, and its food bar on the last pass, for a meal eaten in the hold (F-25c4ea1). */
-    private PortalRunCampaign.Task heldLook;
+    /**
+     * The hold's look for food last given, and the one running now, begun since its last meal (F-25c4ea1); its food bar on the last pass, what it held to eat then,
+     * and what it has eaten in this hold.
+     */
+    private PortalRunCampaign.Task heldLook, runningLook;
+    private String heldToEat = "", heldAte = "";
     private int heldFood = -1;
     /** The hold's clocks (F-25c4ea1): a whole day's light. */
     private final CrossingHold crossingHold = new CrossingHold(CrossingHold.LIGHT, NOTHING_GAINED, FollowUps.IDLE_TICKS, CLIMB_RESTS);
@@ -1021,8 +1028,13 @@ final class StrongholdLeg {
      * ({@link HungryTrip}); a blaze fight under way is finished first. Its hold's end, once out of the Overworld.
      */
     private boolean hungryHome(ServerPlayerEntity player, StrongholdRunSnapshot s) {
-        if (heldFood >= 0 && s.foodLevel() > heldFood) crossingHold.ate();
+        if (heldFood >= 0 && s.foodLevel() > heldFood && crossingHold.held()) {
+            crossingHold.ate();
+            runningLook = null; // Begun before the meal.
+            heldAte += (heldAte.isEmpty() ? "" : ", ") + heldToEat + " (food " + heldFood + " to " + s.foodLevel() + ")";
+        }
         heldFood = s.foodLevel();
+        if (s.edibleFood() > 0) heldToEat = PortalRunCampaign.foodHeld(player);
         if (overworld(player)) {
             letInHungry = false;
             if (s.edibleFood() > 0) crossingHoldOver = false;
@@ -1056,8 +1068,10 @@ final class StrongholdLeg {
     /** The line at a hold's end (F-25c4ea1): how long, how much by day, how much with no task, and how it ended. */
     private void endHold(ServerPlayerEntity player, StrongholdRunSnapshot s, String how) {
         if (!crossingHold.held()) return;
-        KindredMod.LOGGER.info("{} crossing held {} ticks, {} by day, {} with no task; ended: {}; food {}, {} to eat (F-25c4ea1)", player.getName().getString(), crossingHold.ticks(),
-                crossingHold.lit(), crossingHold.idled(), how, s.foodLevel(), s.edibleFood());
+        KindredMod.LOGGER.info("{} crossing held {} ticks, {} by day, {} with no task; ended: {}; food {}, {} to eat, ate {} (F-25c4ea1)", player.getName().getString(), crossingHold.ticks(),
+                crossingHold.lit(), crossingHold.idled(), how, s.foodLevel(), s.edibleFood(), heldAte.isEmpty() ? "nothing" : heldAte);
+        heldAte = "";
+        heldLook = runningLook = null;
         crossingHold.reset();
         holdGains.reset();
     }
@@ -1091,16 +1105,15 @@ final class StrongholdLeg {
         }
         // First, food: game in sight, else the look for some.
         Optional<PortalRunCampaign.Task> task = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
-        // Its bag empty again after a meal in this hold, its bar full enough to heal, and a look since found no more: through.
-        if (task.isEmpty() && crossingHold.fedAndLooked() && s.foodLevel() >= StrongholdRunPlanner.STARVING_BELOW) {
+        // Its bag empty again after a meal in this hold, no game in sight and none to be got by looking: through, whatever its bar over six (the lead's ruling).
+        if (task.isEmpty() && crossingHold.fedEnough(s.foodLevel())) {
             crossingHoldOver = true;
-            endHold(player, s, "fed, all of it eaten, and a look since found no more");
+            endHold(player, s, "let through hungry, its meal eaten and " + (s.foodLevel() <= CrossingHold.BURNT_TO ? "its bar burnt down again" : "a look since found no more"));
             return Optional.empty();
         }
         if (task.isEmpty() && crossingHold.looks(now)) {
             task = shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
-            if (task.isPresent() && !climbs(task.get())) heldLook = task.get();
-            else if (task.isEmpty() && player.getServerWorld().isDay()) crossingHold.looked();
+            if (task.isPresent() && task.get().label().startsWith("Explore ")) heldLook = task.get();
         }
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
         var kind = task.isEmpty() ? CrossingHold.Step.NONE
@@ -1122,7 +1135,7 @@ final class StrongholdLeg {
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {
             crossingHoldOver = true;
-            endHold(player, s, "let through, " + why);
+            endHold(player, s, "let through hungry, " + why);
             KindredMod.LOGGER.info("{} crossing held: given up, {}; goes through at food {}, saturation {} (F-25c6j1)",
                     player.getName().getString(), why, hunger.getFoodLevel(), saturation);
             return Optional.empty();

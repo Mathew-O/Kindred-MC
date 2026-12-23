@@ -9,8 +9,8 @@ package dev.kindred.fabric;
  * and a climb without gain, each {@code idle} ticks, ended 17 of e40c14's 18 holds that were given up. They no longer do: with no step toward food the hold's other work has the player,
  * once none has come for {@value #NO_LOOK} ticks, and keeps it for {@code rest}: turn and turn about, a climb out and a mine for iron undid each other. So too for {@code rest} ticks after {@code idle} ticks spent in climb steps since the hold's highest Y last rose (paused through any other step,
  * cleared only by a gain). It gives up early only once it gets nowhere (the lead's ruling): {@code nothing} ticks of daylight on end
- * with nothing gained by whatever it did, as {@link HoldGains} has it. And fed by a hunt whose meat is all eaten, it is over once a look after the meal has ended with no game ({@link #ate},
- * {@link #looked}). It counts the ticks it had no task, for the line at its end.
+ * with nothing gained by whatever it did, as {@link HoldGains} has it. And fed by a hunt whose meat is all eaten, it is over once one whole look begun after the meal has ended with no game, or its food
+ * bar has fallen to {@value #BURNT_TO} ({@link #ate}, {@link #looked}, {@link #fedEnough}): more looking burns the food it ate. It counts the ticks it had no task, for the line at its end.
  */
 final class CrossingHold {
     /** The kind of step the hold took on a pass: a climb out for food, another step toward food, other work, or none. */
@@ -71,11 +71,14 @@ final class CrossingHold {
         looked = false;
     }
 
-    /** A look for food has ended, or there was none to take by day. */
+    /** Its food bar at this or less after a meal, it looks no longer: one point more, and the way home would call it back (the lead's ruling). */
+    static final int BURNT_TO = 8;
+
+    /** One whole look begun after the meal has ended by itself, never one refused or cut short. */
     void looked() { looked = ate; }
 
-    /** Fed by what it ate in this hold, and a look since found nothing more. */
-    boolean fedAndLooked() { return since >= 0 && ate && looked; }
+    /** Fed by what it ate in this hold, and no more to be got by looking: a look since found nothing, or its bar has burnt down. Not at {@link StrongholdLeg#HUNGRY_CROSSING} or less. */
+    boolean fedEnough(int food) { return since >= 0 && ate && food > StrongholdLeg.HUNGRY_CROSSING && (looked || food <= BURNT_TO); }
 
     /** The light there has been from the clock's start to {@code clock}. */
     static long lightTo(long clock) {
