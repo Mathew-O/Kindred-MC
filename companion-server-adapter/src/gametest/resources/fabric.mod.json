@@ -323,6 +323,7 @@
       "dev.kindred.fabric.NativeTreeFarmGameTests",
       "dev.kindred.fabric.NativePatchMineGameTests",
       "dev.kindred.fabric.NativeDeliveryGameTests",
+      "dev.kindred.fabric.NativeHandOverCornerGameTests",
       "dev.kindred.fabric.NativeSmelterGameTests",
       "dev.kindred.fabric.NativeBunkerGameTests",
       "dev.kindred.fabric.NativePetGameTests",
