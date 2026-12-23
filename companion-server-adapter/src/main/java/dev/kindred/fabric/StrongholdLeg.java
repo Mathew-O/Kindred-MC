@@ -55,6 +55,11 @@ final class StrongholdLeg {
 
     private final PortalRunCampaign campaign;
     private BlockPos overworldPortal, netherPortal, fortress;
+    /**
+     * Its Nether portal is only where it stood when this leg first looked (F-31k): after a restart the leg does not know how it
+     * got there, and its saved memory is read after that first look. A guess never stands against a remembered portal.
+     */
+    private boolean netherPortalGuessed;
 
     /**
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
@@ -275,7 +280,7 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         String here = world.getRegistryKey().getValue().toString();
         BlockPos feet = player.getBlockPos();
-        boolean arrived = !here.equals(dimension);
+        boolean firstLook = dimension.isEmpty(), arrived = !here.equals(dimension);
         dimension = here;
         if (arrived) { // Another dimension's coordinates.
             explored.clear();
@@ -295,7 +300,15 @@ final class StrongholdLeg {
             if (overworldPortal == null) overworldPortal = campaign.litPortal(player).or(() -> seenPortal(player)).orElse(null);
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
         } else if (nether(player)) {
-            if (arrived) netherPortal = portalAt(world, feet).orElse(feet.toImmutable());
+            // Stood in a portal, that is its way home. Come through one with none about it, its feet, as before. On a first look
+            // with none about it, its feet only when it remembers no other, and only as a guess (F-31k).
+            if (arrived) {
+                var stoodIn = portalAt(world, feet);
+                if (stoodIn.isPresent() || !firstLook || netherPortal == null) {
+                    netherPortal = stoodIn.orElse(feet.toImmutable());
+                    netherPortalGuessed = firstLook && stoodIn.isEmpty();
+                }
+            }
             if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
             if (fortress == null) lookFar(player);
         }
@@ -330,7 +343,13 @@ final class StrongholdLeg {
     void recall(PlayerMemoryStore.Memory memory) {
         endFight.dragonKilled(memory.dragonKilled);
         if (overworldPortal == null) overworldPortal = pos(memory.overworldPortal);
-        if (netherPortal == null) netherPortal = pos(memory.netherPortal);
+        if ((netherPortal == null || netherPortalGuessed) && memory.netherPortal != null) {
+            if (netherPortal != null) {
+                KindredMod.LOGGER.info("F-31k: its way home in the Nether is the portal it remembers, {}, not {} where it woke", pos(memory.netherPortal), netherPortal);
+            }
+            netherPortal = pos(memory.netherPortal);
+            netherPortalGuessed = false;
+        }
         if (fortress == null) fortress = pos(memory.fortress);
         if (endPortal == null) endPortal = pos(memory.endPortal);
         if (flights.isEmpty() && memory.flights != null) {
@@ -347,6 +366,92 @@ final class StrongholdLeg {
             KindredMod.LOGGER.info("Remembered: portals {} / {}, fortress {}, {} eye flights, stronghold {}{}", overworldPortal, netherPortal, fortress,
                     flights.size(), estimate == null ? "unknown" : Math.round(estimate[0]) + " " + Math.round(estimate[1]), pinned ? " (pinned)" : "");
         }
+    }
+
+    // ------------------------------------------------------------------ what a replay keeps (F-27a13)
+
+    /**
+     * What the leg knows, for a replay whose box stands at {@code origin}: its own places, its eye flights and where it reckons
+     * the stronghold, nothing read from the world. Without them a player recorded in "End: Prepare" was replayed as if its
+     * portal had never been lit. A place in the scene's own dimension is kept from the box's corner, in or out of the box: it is
+     * remembered, not walked on. One in another dimension is kept as it is; the box moves only in its own. Null when it knows nothing.
+     */
+    com.google.gson.JsonObject memoryIn(BlockPos origin) {
+        if (overworldPortal == null && netherPortal == null && fortress == null && endPortal == null && flights.isEmpty() && estimate == null) return null;
+        var memory = new com.google.gson.JsonObject();
+        memory.addProperty("dimension", dimension);
+        keep(memory, "overworldPortal", overworldPortal, OVERWORLD, origin);
+        keep(memory, "netherPortal", netherPortal, NETHER, origin);
+        keep(memory, "fortress", fortress, NETHER, origin);
+        keep(memory, "endPortal", endPortal, OVERWORLD, origin);
+        int x = dimension.equals(OVERWORLD) ? origin.getX() : 0, z = dimension.equals(OVERWORLD) ? origin.getZ() : 0;
+        if (!flights.isEmpty()) {
+            var list = new com.google.gson.JsonArray();
+            for (var f : flights) list.add(numbers(f.x() - x, f.z() - z, f.dx(), f.dz()));
+            memory.add("flights", list);
+        }
+        if (estimate != null) {
+            memory.add("stronghold", numbers(estimate[0] - x, estimate[1] - z));
+            memory.addProperty("pinned", pinned);
+        }
+        if (endFight.dragonKilled()) memory.addProperty("dragonKilled", true);
+        return memory;
+    }
+
+    /** Puts back what {@link #memoryIn} kept, the box now at {@code origin}; what does not read is dropped and noted. */
+    void restoreMemory(com.google.gson.JsonObject memory, BlockPos origin, List<String> dropped) {
+        for (String key : memory.keySet()) if (!REPLAY_KEYS.contains(key)) dropped.add("leg " + key + ": not known");
+        // The dimension with them: a leg that thinks it has just arrived takes where it stands for its portal home (observe).
+        dimension = memory.has("dimension") ? memory.get("dimension").getAsString() : "";
+        overworldPortal = kept(memory, "overworldPortal", OVERWORLD, origin, dropped);
+        netherPortal = kept(memory, "netherPortal", NETHER, origin, dropped);
+        fortress = kept(memory, "fortress", NETHER, origin, dropped);
+        endPortal = kept(memory, "endPortal", OVERWORLD, origin, dropped);
+        int x = dimension.equals(OVERWORLD) ? origin.getX() : 0, z = dimension.equals(OVERWORLD) ? origin.getZ() : 0;
+        try {
+            if (memory.has("flights")) for (var one : memory.getAsJsonArray("flights")) {
+                var f = one.getAsJsonArray();
+                flights.add(new EyeFlights.Flight(f.get(0).getAsDouble() + x, f.get(1).getAsDouble() + z, f.get(2).getAsDouble(), f.get(3).getAsDouble()));
+            }
+            if (memory.has("stronghold")) {
+                var at = memory.getAsJsonArray("stronghold");
+                estimate = new double[] {at.get(0).getAsDouble() + x, at.get(1).getAsDouble() + z};
+                pinned = memory.has("pinned") && memory.get("pinned").getAsBoolean();
+            }
+        } catch (RuntimeException malformed) {
+            dropped.add("leg flights or stronghold: " + malformed.getMessage());
+        }
+        if (memory.has("dragonKilled")) endFight.dragonKilled(memory.get("dragonKilled").getAsBoolean());
+        KindredMod.LOGGER.info("Replay: its leg's memory put back: portals {} / {}, fortress {}, end portal {}, {} eye flights (F-27a13)",
+                overworldPortal, netherPortal, fortress, endPortal, flights.size());
+    }
+
+    private static final String OVERWORLD = "minecraft:overworld", NETHER = "minecraft:the_nether";
+    private static final java.util.Set<String> REPLAY_KEYS = java.util.Set.of("dimension", "overworldPortal", "netherPortal", "fortress",
+            "endPortal", "flights", "stronghold", "pinned", "dragonKilled");
+
+    private void keep(com.google.gson.JsonObject memory, String key, BlockPos pos, String in, BlockPos origin) {
+        if (pos == null) return;
+        BlockPos at = in.equals(dimension) ? pos.subtract(origin) : pos;
+        memory.add(key, numbers(at.getX(), at.getY(), at.getZ()));
+    }
+
+    private BlockPos kept(com.google.gson.JsonObject memory, String key, String in, BlockPos origin, List<String> dropped) {
+        if (!memory.has(key)) return null;
+        try {
+            var at = memory.getAsJsonArray(key);
+            BlockPos pos = new BlockPos(at.get(0).getAsInt(), at.get(1).getAsInt(), at.get(2).getAsInt());
+            return in.equals(dimension) ? pos.add(origin) : pos;
+        } catch (RuntimeException malformed) {
+            dropped.add("leg " + key + ": " + memory.get(key));
+            return null;
+        }
+    }
+
+    private static com.google.gson.JsonArray numbers(Number... all) {
+        var list = new com.google.gson.JsonArray();
+        for (Number one : all) list.add(one);
+        return list;
     }
 
     private static PlayerMemoryStore.Place place(String dimension, BlockPos pos) {
@@ -498,6 +603,7 @@ final class StrongholdLeg {
         provisions = followUps.assess(player, p, java.util.EnumSet.of(Objective.END_FIGHT, Objective.SURVIVAL), java.util.Set.of(Objective.END_FIGHT),
                 s.swordTier(), false);
         stage = StrongholdRunPlanner.Stage.PROVISION;
+        onwardStage();
         if (!provisions.due(Objective.END_FIGHT)) {
             endFight.restocked();
             return Optional.empty();
@@ -533,6 +639,7 @@ final class StrongholdLeg {
         if (campaign.dragonFight() && (s.dimension() == StrongholdRunSnapshot.Dimension.END || s.portalRoomSeen())) {
             leaveDescent(player.getBlockPos(), "the End fight's steps");
             stage = StrongholdRunPlanner.Stage.DONE;
+            onwardStage();
             Optional<PortalRunCampaign.Task> fight = endFight.next(body, p, policy);
             progress = endFight.progress();
             if (endFight.dragonKilled() && !killRemembered) {
@@ -546,6 +653,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        onwardStage();
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
@@ -575,8 +683,7 @@ final class StrongholdLeg {
         // gold walk refused, and two piglins took it from 20 to 3 health in 5 s: slain by a piglin, no rod.
         net.minecraft.entity.mob.PiglinEntity piglin = nether(player) ? piglinSeenNoGold(player) : null;
         for (var step : steps) {
-            if (piglin != null && (step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS || step.action() == StrongholdRunPlanner.Action.SEEK_BLAZE
-                    || step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE)) {
+            if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin seen, no gold worn");
                 long now = player.getServerWorld().getTime();
                 if (now - piglinHeldSaid >= 20) {
@@ -602,6 +709,9 @@ final class StrongholdLeg {
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
                 if (gate != null) followUps.idle(gate, player, true);
+                // The task given for a step on toward the fortress or its blazes, by its step, not its words (F-25c6p1): the
+                // one the hold stops once a piglin is seen with no gold worn. Any other task given in its place clears it.
+                givenOnward = ONWARD.contains(step.action()) ? task.get() : null;
                 return task;
             }
         }
@@ -616,6 +726,59 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
+    /** The steps on toward the fortress or its blazes that a piglin seen with no gold worn holds (F-25c6p) and stops (F-25c6p1). */
+    static final java.util.Set<StrongholdRunPlanner.Action> ONWARD = java.util.EnumSet.of(StrongholdRunPlanner.Action.FIND_FORTRESS,
+            StrongholdRunPlanner.Action.SEEK_BLAZE, StrongholdRunPlanner.Action.FIGHT_BLAZE);
+
+    /**
+     * The task last given for one of the {@link #ONWARD} steps, this very object, until another is given in its place
+     * (F-25c6p1). The plan is asked again while a task runs, and each asking gives a new object: only the one dispatched is
+     * kept running, in {@link #runningOnward}.
+     */
+    private PortalRunCampaign.Task givenOnward;
+    /** The onward task dispatched and running now, that very object (F-25c6p1); null once it ends or the stage changes. */
+    private PortalRunCampaign.Task runningOnward;
+    /** The stage the two were given in: a new stage clears them. */
+    private StrongholdRunPlanner.Stage onwardStage;
+
+    /** A new stage: no onward task carries over into it (F-25c6p1). */
+    private void onwardStage() {
+        if (stage != onwardStage) {
+            onwardStage = stage;
+            givenOnward = null;
+            runningOnward = null;
+        }
+    }
+
+    /** The campaign dispatched {@code task}: running onward if it is the very task last given for an onward step (F-25c6p1). */
+    void taskStarted(PortalRunCampaign.Task task) {
+        runningOnward = task != null && task == givenOnward ? task : null;
+    }
+
+    /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
+    void taskEnded(PortalRunCampaign.Task task) {
+        if (task != null && task == runningOnward) runningOnward = null;
+    }
+
+    /** For the unit test: what is kept, {given, running} (F-25c6p1). */
+    PortalRunCampaign.Task[] onwardKeptForTest() { return new PortalRunCampaign.Task[] {givenOnward, runningOnward}; }
+
+    /** For the unit test: as a plan pass gives {@code task}, for an onward step or not (F-25c6p1). */
+    void givenForTest(PortalRunCampaign.Task task, boolean onwardStep) { givenOnward = onwardStep ? task : null; }
+
+    /**
+     * Whether {@code running} is the onward task running now, that very task (F-25c6p1): by the step it was given for, never
+     * by its words. A retreat, a way home, cover, eating or a fight back is never such a task, so it is never this.
+     */
+    boolean onwardRunning(PortalRunCampaign.Task running) {
+        return stopsOnward(running, runningOnward, true);
+    }
+
+    /** {@link #onwardRunning}'s rule, with whether a piglin is seen and no gold worn: stopped only when both hold. */
+    static boolean stopsOnward(PortalRunCampaign.Task running, PortalRunCampaign.Task runningOnward, boolean piglinSeenNoGold) {
+        return piglinSeenNoGold && running != null && running == runningOnward;
+    }
+
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
     private long piglinHeldSaid = Long.MIN_VALUE / 2;
 
@@ -624,14 +787,49 @@ final class StrongholdLeg {
      * at, with no gold worn (F-25c6p); null for none. Not a brute, which gold does not calm.
      */
     static net.minecraft.entity.mob.PiglinEntity piglinSeenNoGold(ServerPlayerEntity player) {
-        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
-                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
-            if (FollowUps.golden(player.getEquippedStack(slot))) return null;
-        }
+        if (wearsGold(player)) return null;
         return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
                 piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin)
-                        && piglin.squaredDistanceTo(player) <= Math.pow(piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2))
+                        && piglin.squaredDistanceTo(player) <= Math.pow(followRange(piglin), 2))
                 .stream().min(java.util.Comparator.comparingDouble(piglin -> piglin.squaredDistanceTo(player))).orElse(null);
+    }
+
+    /** Whether any piece it wears is golden (F-25c6p): piglins let such a player be. */
+    static boolean wearsGold(ServerPlayerEntity player) {
+        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
+            if (FollowUps.golden(player.getEquippedStack(slot))) return true;
+        }
+        return false;
+    }
+
+    /** The distance a piglin notices a player at: its follow range. */
+    static double followRange(net.minecraft.entity.mob.PiglinEntity piglin) {
+        return piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE);
+    }
+
+    /**
+     * The adult piglins it perceives (F-25c6p1): seen from its own eyes ({@code canSee}), as {@link #piglinSeenNoGold} sees
+     * them, as {x, y, z, follow range}; none while it wears gold. Only what it sees: never a piglin read near a landing it
+     * has not looked at.
+     */
+    static List<double[]> piglinsPerceivedNoGold(ServerPlayerEntity player) {
+        if (wearsGold(player)) return List.of();
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
+                piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin))
+                .stream().map(piglin -> new double[] {piglin.getX(), piglin.getY(), piglin.getZ(), followRange(piglin)}).toList();
+    }
+
+    /**
+     * Whether a landing at {@code landing} (a cell's bottom centre) is within the follow range of a piglin it perceives
+     * ({@code piglins}, from {@link #piglinsPerceivedNoGold}: none while gold is worn, and then today's rule stands).
+     */
+    static boolean landingByPiglin(double[] landing, List<double[]> piglins) {
+        for (double[] p : piglins) {
+            double dx = p[0] - landing[0], dy = p[1] - landing[1], dz = p[2] - landing[2];
+            if (dx * dx + dy * dy + dz * dz <= p[3] * p[3]) return true;
+        }
+        return false;
     }
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
@@ -860,6 +1058,12 @@ final class StrongholdLeg {
      */
     private boolean makingWayInto;
     private int madeWaysInto;
+    /**
+     * A way made into its portal because the walk in was refused from beside it (F-25c6j7), and how many of those since it
+     * last came near the portal: at most {@link #MAX_MADE_WAY_INTO}, then the walk alone until it has been away.
+     */
+    private boolean refusedWalkIn;
+    private int refusedWaysInto;
     private boolean madeWayIntoLogged;
 
     /**
@@ -1341,6 +1545,19 @@ final class StrongholdLeg {
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
             portalWalkFrom = -1;
             madeWayFrom = -1;
+            // Refused the walk in from beside it, time and again (F-25c6j7): a way made into it, by the same steps and bound as
+            // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
+            // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
+            PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
+            if (dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
+                refusedWaysInto++;
+                makingWayInto = true;
+                refusedWalkIn = true;
+                dugToPortalWalkFrom = 0;
+                KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
+                        player.getName().getString(), feet.toShortString(), portal.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off),
+                        refusedWaysInto, MAX_MADE_WAY_INTO);
+            }
             // At the foot of its own stair down to the portal, a walk into it that got it no nearer is followed by a way
             // made into it through the rock between (F-25c6k): step on step while the plan gives steps, then the walk into
             // it again; at most MAX_MADE_WAY_INTO such ways a descent. Elsewhere the walk into it, as before.
@@ -1351,6 +1568,12 @@ final class StrongholdLeg {
                     if (step.isPresent()) return step;
                     makingWayInto = false;
                     dugToPortalWalkFrom = 0;
+                    // The way made, or none to be made: the walk in asked again, and refused again it may make another (F-25c6j7).
+                    if (refusedWalkIn) {
+                        refusedWalkIn = false;
+                        dugToPortalWalkFrom = -1;
+                        campaign.takeUpAgain(walkIn);
+                    }
                 } else {
                     // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
                     boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
@@ -1380,7 +1603,13 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(walkIn);
+        }
+        refusedWaysInto = 0;
+        if (refusedWalkIn) { // Gone from beside it before that way was made.
+            refusedWalkIn = false;
+            makingWayInto = false;
+            dugToPortalWalkFrom = -1;
         }
         // On its way back to dry ground to dig down from there (F-25c6k4).
         if (dryStart != null) {
@@ -3098,6 +3327,13 @@ final class StrongholdLeg {
 
     /** The room cells walked to, for the fixtures (F-25c6k3, slice f). */
     int roomCellsForTest() { return roomCells.size(); }
+
+    /** A fixture's own portal (F-25c6j7), STAGED: known by this cell of it, as the player that lit or came through it knows one. */
+    void ownPortalForTest(BlockPos cell) {
+        overworldPortal = cell.toImmutable();
+        dimension = "minecraft:overworld"; // Not newly arrived: the first look would take the portal cell nearest it.
+        memoryRevision++;
+    }
 
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {
