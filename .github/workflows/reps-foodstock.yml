@@ -1,8 +1,8 @@
-# Throwaway (MODES, MODES): ghast rest. Never merged.
-name: MODES ghast rest, second count, tunnel guards in
+# Throwaway (MODES): enderman fights. Never merged.
+name: MODES enderman, low look in the hunt only
 on:
   push:
-    branches: [claude/movement-1222-food-reps-x]
+    branches: [claude/movement-1222-food-reps-y]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: 3a577aef7713d0c3200d6e11842f3138e598e8e7}
-          - {side: main, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: 3a577aef7713d0c3200d6e11842f3138e598e8e7}
-          - {side: branch, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
-          - {side: branch, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
-          - {side: branch, part: 3, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
-          - {side: branch, part: 4, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWorldCoverGameTests NativeCoverStaleGameTests NativeCoverBlazeCloseGameTests NativeBlazeSeekSeenGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
-          - {side: related, part: 2, n: 3, classes: "NativeNetherGameTests NativeNetherLavaExploreGameTests NativeStrongholdGameTests NativeHurtPearlGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests NativeTacticalRefreshGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: main, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 7ffd6f80840aac528385706de7a7e962e1022b61}
+          - {side: branch, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
+          - {side: branch, part: 2, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
     steps:
       - uses: actions/checkout@v4
         with:
