@@ -99,6 +99,31 @@ class DeathCount(unittest.TestCase):
         self.assertEqual(death_count.kind("R627ef30_1 was slain by Husk"), "other")
         self.assertEqual(death_count.kind("R3c6bbb7_1 was shot by Bogged"), "other")
 
+    def test_the_nethers_deaths_have_their_own_kinds(self):
+        # Messages from the corpus's and the gates' own deaths, and vanilla's own wording for the rest (en_us.json, 1.21.1).
+        for message, kind in {
+            "Sol was slain by Piglin": "piglin", "Sol was shot by Piglin": "piglin", "Sol was slain by Piglin Brute": "piglin",
+            "Sol was slain by Zombified Piglin": "zombified piglin", "Sol was slain by Hoglin": "hoglin", "Sol was slain by Zoglin": "hoglin",
+            "Sol was slain by Magma Cube": "magma cube", "Sol was slain by Slime": "slime",
+            "Sol was slain by Wither Skeleton": "wither", "Sol withered away while fighting Wither Skeleton": "wither",
+            "Sol withered away": "wither", "Sol was shot by a skull from Wither": "wither", "Sol was shot by Skeleton": "skeleton",
+            "Sol burned to death": "fire", "Sol was burned to a crisp while fighting Blaze": "fire", "Sol was fireballed by Blaze": "fire",
+            "Sol went up in flames": "fire", "Sol was fireballed by Ghast": "fire", "Sol was slain by Blaze": "fire",
+            "Sol was burned to a crisp while fighting Zombie": "zombie", "Sol was slain by Zombie Villager": "zombie",
+            "Sol tried to swim in lava to escape Zombified Piglin": "lava", "Sol discovered the floor was lava": "lava",
+            "Sol was slain by Husk": "other", "Sol was slain by Enderman": "other", "Sol was stung to death": "other",
+        }.items():
+            self.assertEqual(death_count.kind(message), kind, message)
+
+
+    def test_the_water_and_the_mob_called_drowned_are_two_kinds(self):
+        for message, kind in {
+            "Sol drowned": "water", "Sol drowned while trying to escape Zombie": "zombie", "Sol drowned while trying to escape Drowned": "drowned",
+            "Sol was slain by Drowned": "drowned", "Sol was impaled by Drowned": "drowned", "Sol walked into the danger zone due to Drowned": "drowned",
+            "Sol hit the ground too hard while trying to escape Drowned": "drowned",
+        }.items():
+            self.assertEqual(death_count.kind(message), kind, message)
+
 
 if __name__ == "__main__":
     unittest.main()
