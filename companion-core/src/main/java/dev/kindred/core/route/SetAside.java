@@ -89,6 +89,16 @@ public final class SetAside {
         told(key, until, "put");
     }
 
+    /**
+     * The cell with key {@code key} no longer set aside, its failures counted as {@code failed}: what a walk of the player's
+     * own early move left there, taken back as that move ends (F-25c4fp).
+     */
+    public void reopen(long key, int failed) {
+        blockedUntil.remove(key);
+        if (failed > 0) failures.put(key, failed);
+        else failures.remove(key);
+    }
+
     /** Told of each cell set aside, its key, until when and by which call (F-22c135i1, log only). */
     public interface Written {
         void wrote(long key, long until, String how);

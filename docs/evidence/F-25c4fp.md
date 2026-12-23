@@ -70,3 +70,12 @@ run each, not counted).
 - **CLOCK:** the watchdog's time set to 600 ticks: its spell is counted then, in the middle of an early move and the new ground it stands on.
 - **By unit test only (`NoStepTest`):** dug in for the night, night under the sky, a portal's cooldown, a hand-over, the Fortress, and three on end. **Dug in for the night cannot come up with an empty plan as it is:** the plan gives
   "Wait for daylight" there. The entry is on the list for the day it does.
+
+## Found by the classes, and mended while the count ran
+
+`NativeRescueGameTests.inThePitItAsksWithinAMinuteItsOwnMoveUnderWayAndTheReportSaysWhereItCanWalk` failed in the first round, for this change's doing: in a pit with no way out the three early moves are each refused and
+their places set aside; the rescue's own move, begun at a minute, then took one of those headings and ended as it began. **A place set aside by an early move's own refused walk is open again when that move ends,** its failures
+counted as before, so the watchdog's move and a rescue's find what they would have found with no early move. A place set aside before the move began stays aside.
+
+The first mend tried, a heading none of them was refused at, was not enough and is not in: with all four headings refused, a rescue's rounds came one straight after another, three asks where main makes one
+(`aPlanOfSevenStepsIsRefusedWithNothingMoved` and `aPlanWithAnUnknownStepIsRefusedWithNothingMoved`, one run each).

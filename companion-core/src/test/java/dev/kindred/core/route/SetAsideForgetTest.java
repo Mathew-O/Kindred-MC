@@ -51,4 +51,20 @@ class SetAsideForgetTest {
         assertTrue(aside.unreachable(tree, 200, surface), "the surface's: stands");
         assertTrue(aside.blocked(tree.asLong(), 200));
     }
+
+    /** F-25c4fp: a place an early move's walk was refused at is as it was before that move. */
+    @Test
+    void aPlaceReopenedIsNoLongerAsideAndItsCountIsAsBefore() {
+        var aside = new SetAside();
+        aside.avoid(TABLE, false, false, 100, FLOOR);
+        aside.reopen(TABLE.asLong(), 0);
+        assertFalse(aside.blocked(TABLE.asLong(), 101));
+        assertFalse(aside.failures().containsKey(TABLE.asLong()));
+        aside.avoid(TABLE, false, false, 200, FLOOR);
+        assertTrue(aside.blocked(TABLE.asLong(), 200 + 2399));
+        assertFalse(aside.blocked(TABLE.asLong(), 200 + 2400), "the first failure's time, not doubled");
+        aside.avoid(TABLE, false, false, 3000, FLOOR);
+        aside.reopen(TABLE.asLong(), 1);
+        assertEquals(1, aside.failures().get(TABLE.asLong()));
+    }
 }

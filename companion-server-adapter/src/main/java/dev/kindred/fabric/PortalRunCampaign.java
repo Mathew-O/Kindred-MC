@@ -2366,6 +2366,9 @@ final class PortalRunCampaign {
     private boolean noStepMove, noStepTimed;
     private String noStepKey, legKey;
     private BlockPos noStepFrom;
+    /** Where that move goes, if the place wasn't set aside as it began, and the failures counted there then. */
+    private BlockPos noStepTo;
+    private int noStepToFailures;
     /** Walks set aside after three refusals, and the cell each was refused in. */
     private final dev.kindred.core.survival.RefusedHere<Task, BlockPos> refusedFrom = new dev.kindred.core.survival.RefusedHere<>();
     /** Whether the runtime has it handing something over (told each pass). */
@@ -2406,6 +2409,8 @@ final class PortalRunCampaign {
         noStepTimed = active;
         noStepKey = legKey;
         noStepFrom = lastFeet.toImmutable();
+        noStepTo = blocked(relocate) ? null : relocate;
+        noStepToFailures = cellsAside.failures().getOrDefault(relocate.asLong(), 0);
         if (endLeg) {
             legRelocate = true;
             legRelocateWorld = player.getServerWorld().getRegistryKey();
@@ -2457,6 +2462,10 @@ final class PortalRunCampaign {
         noStepKey = null;
         BlockPos from = noStepFrom;
         noStepFrom = null;
+        // A place set aside by this move's own refused walk is open again: the watchdog's move and a rescue's find every heading
+        // as they would have with no early move. Left aside, a rescue's own move ended as it began, and its rounds came at once.
+        if (noStepTo != null) cellsAside.reopen(noStepTo.asLong(), noStepToFailures);
+        noStepTo = null;
         if (lastFeet.equals(from)) return;
         for (Task refused : refusedFrom.letGo(from)) setAside.remove(refused);
     }
