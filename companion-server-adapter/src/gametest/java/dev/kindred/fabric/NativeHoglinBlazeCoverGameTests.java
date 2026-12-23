@@ -98,6 +98,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
         boolean[] died = {false}, said = {false}, diedClosedIn = {false};
         int[] cancelsAtJudge = {-1};
         double[] firstSeen = {Double.NaN};
+        boolean[] verdict = {false};
         String[] atJudge = {""}, last = {""}, hogAtJudge = {""};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
@@ -231,7 +232,10 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     };
                     // UNSEEN only excuses a failure: a run that meets the bar passes, however late it saw the hoglin.
                     boolean unseen = (kase == Case.HURT || kase == Case.SEAL) && !met && seenLate;
-                    boolean pass = met || unseen;
+                    // The verdict is fixed once, at the judging: the runner retries a step that throws, and a failure retried
+                    // passed once the player came out, however late (count 2). A failure stays one to the test's end.
+                    if (!said[0]) verdict[0] = met || unseen;
+                    boolean pass = verdict[0];
                     String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s%s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
                             came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, unseen ? "UNSEEN (first in clear sight and after it " + (Double.isNaN(firstOff) ? "never" : String.format(java.util.Locale.ROOT, "%.1f off", firstOff)) + ")" : pass ? "PASS" : "FAIL", GameTestMessages.cap(done));

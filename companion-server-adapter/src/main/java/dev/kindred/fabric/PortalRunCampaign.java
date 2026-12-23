@@ -12229,10 +12229,12 @@ final class PortalRunCampaign {
         // a look out through it, then its foot's. A hoglin cannot come in by the head's cell alone, and seen then, that one
         // cell closes again from three and a half off.
         // In its column, a step up or down allowed: breaking its head's block, its own drop falls at its head and its
-        // collection jumps for it (count 1's run 31, the drop at y 85.6), and that is no leaving its cell.
+        // collection jumps for it (count 1's run 31, the drop at y 85.6), and that is no leaving its cell. Its blocks are
+        // broken without that collection (clearAt): in count 2 it walked the player into its opened head's gap, onto the
+        // foot's block still shut, another column, and left it boxed in, 10 of 40.
         if (hogOpenFrom != null && !sameColumn(feet, hogOpenFrom)) clearOpening();
         if (hogOpenFrom != null && hogOpenHead != null) {
-            if (!passable(world, hogOpenHead)) return Optional.of(breakAt(hogOpenHead, HOGLIN_SEAL + ": open " + hogOpenHead.toShortString()));
+            if (!passable(world, hogOpenHead)) return Optional.of(clearAt(hogOpenHead, HOGLIN_SEAL + ": open " + hogOpenHead.toShortString()));
             hogOpenHead = null;
             hogLookUntil = lastTick + SEAL_LOOK;
         }
@@ -12264,7 +12266,7 @@ final class PortalRunCampaign {
                 if (lastTick < hogLookUntil) {
                     return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": a look out"));
                 } else if (hogOpenFoot != null && !passable(world, hogOpenFoot)) {
-                    return Optional.of(breakAt(hogOpenFoot, HOGLIN_SEAL + ": open " + hogOpenFoot.toShortString()));
+                    return Optional.of(clearAt(hogOpenFoot, HOGLIN_SEAL + ": open " + hogOpenFoot.toShortString()));
                 } else {
                     clearOpening();
                 }
