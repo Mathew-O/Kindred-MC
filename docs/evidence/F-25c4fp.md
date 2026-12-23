@@ -98,7 +98,7 @@ from. The early move gives them one; whether it gets them out is for the gate, a
 stand and the change 40 of 40 twice over, were of a player buried in rock, not in its pocket with the cave and its tunnels round it. The guards and the clock stood on the same ground. **None of them counts.** Found on F-25c4ft's first look, where a guard passed
 for the wrong reason.
 
-**Mended:** the box is emptied before the capture is placed. It has 1,746 open cells for 8675309 Kindred and 1,888 for 707 Echo, as many as each capture leaves out; the fixture says so, and refuses to run if the player's own two cells are not open. Nothing else in it
+**Mended:** the box is emptied before the capture is placed. It has 1,746 open cells for 8675309 Kindred and 1,888 for 707 Echo, as many as each capture leaves out; the fixture counts them each time and refuses to run if they are not as many as the capture leaves out, or if the player's own two cells are not open. That check stays. (The lead asked for one open neighbour besides; the pocket, walled in on every side, has none, so the whole box is asked for instead.) Nothing else in it
 is changed, nor any bar. Main ×10 and the change ×40 are counted again from zero on it.
 
 **Not touched by this:** the reading of the consoles and captures, the unit tests, and the classes, none of which use this ground.

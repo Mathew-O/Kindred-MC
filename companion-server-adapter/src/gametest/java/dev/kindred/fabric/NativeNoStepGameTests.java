@@ -145,8 +145,11 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         BlockPos from = context.getAbsolutePos(BlockPos.ORIGIN.up());
         for (BlockPos p : BlockPos.iterate(from, from.add(79, INSET.getY() + 16 + OVER, 79))) world.setBlockState(p, Blocks.STONE.getDefaultState(), Block.NOTIFY_LISTENERS);
         var template = new StructureTemplate();
+        int kept;
         try (var in = NativeNoStepGameTests.class.getResourceAsStream("/data/kindred_gametest/gametest/structure/nostep/" + id + ".snbt")) {
-            template.readNbt(world.createCommandRegistryWrapper(RegistryKeys.BLOCK), NbtHelper.fromNbtProviderString(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+            var nbt = NbtHelper.fromNbtProviderString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            kept = nbt.getList("blocks", net.minecraft.nbt.NbtElement.COMPOUND_TYPE).size();
+            template.readNbt(world.createCommandRegistryWrapper(RegistryKeys.BLOCK), nbt);
         } catch (java.io.IOException | com.mojang.brigadier.exceptions.CommandSyntaxException unreadable) {
             throw new IllegalStateException(id, unreadable);
         }
@@ -157,6 +160,9 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         template.place(world, corner, corner, new StructurePlacementData(), world.getRandom(), Block.NOTIFY_LISTENERS);
         int open = 0;
         for (BlockPos p : BlockPos.iterate(corner, corner.add(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) if (world.getBlockState(p).isAir()) open++;
-        KindredMod.LOGGER.info("No step ground {}: {} open cells in its box", id, open);
+        int left = size.getX() * size.getY() * size.getZ() - kept;
+        KindredMod.LOGGER.info("No step ground {}: {} open cells in its box, {} left out of its capture", id, open, left);
+        // The caves and tunnels round it as the capture shows them; the pocket itself, walled in, has no open neighbour to ask for.
+        if (kept == 0 || open != left) throw new IllegalStateException("NOT TESTED: " + open + " open cells in " + id + "'s box, " + left + " left out of its capture");
     }
 }
