@@ -45,10 +45,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(d) Drowned, a guard: as (a), a drowned stood still in the pond, in sight over its edge. Pass: no line cast in
  *   {@value #SHORT} ticks, and it lives. Main at least 9 of 10, the branch 40 of 40; how often it set out is told.</li>
  * </ul>
+ * Staging amended before any count, the criteria unchanged: the field was at the test world's own ground, Y -52, and is now at Y {@value #GROUND}. In the one
+ * uncounted trial it never set out: water under Y 55 is taken for a cave's.
  * The lead's extra case, health 5, food 0 and the water 60 off, has no bar and is {@link NativeFishingFamishedGameTests}.
  */
 public final class NativeFishingErrandGameTests implements FabricGameTest {
-    static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200;
+    static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200, GROUND = 64;
     private static final int MID = 60;
 
     enum Kind { WATER, NO_STRING, BARRED, DROWNED, FAMISHED }
@@ -95,7 +97,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    BlockPos o = context.getAbsolutePos(new BlockPos(MID, 8, MID));
+                    BlockPos o = context.getAbsolutePos(new BlockPos(MID, 8, MID)).withY(GROUND);
                     NativeFoodStockGameTests.ground(context, world, o.add(-HALF, 0, -HALF), o.add(HALF, 0, HALF));
                     at[0] = o.add(-24, 0, -24);
                     at[1] = kind == Kind.FAMISHED ? o.add(18, 0, 18) : o.add(4, 0, 4);
