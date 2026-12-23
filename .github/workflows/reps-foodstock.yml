@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES walk home in legs
+name: MODES rods go home
 on:
   push:
-    branches: [claude/movement-1222-food-reps-p]
+    branches: [claude/movement-1222-food-reps-q]
 permissions:
   contents: read
 jobs:
@@ -13,11 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: base, part: 1, n: 5, classes: "NativeHomeFarGameTests", sha: e7dca58d1ea9ac10e43045cfee0770b23855dbe6}
-          - {side: base, part: 2, n: 5, classes: "NativeHomeFarGameTests", sha: e7dca58d1ea9ac10e43045cfee0770b23855dbe6}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
-          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeStrongholdGameTests NativeHurtPearlGameTests NativeTreedSpellLogGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
-          - {side: related, part: 3, n: 3, classes: "NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: without, part: 1, n: 5, classes: "NativeRodsHomeGameTests", sha: ad90135d890276cf3b225d773d4bd1f0c20ecfda}
+          - {side: without, part: 2, n: 5, classes: "NativeRodsHomeGameTests", sha: ad90135d890276cf3b225d773d4bd1f0c20ecfda}
+          - {side: with, part: 1, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: with, part: 2, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: with, part: 3, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: with, part: 4, n: 5, classes: "NativeRodsHomeGameTests NativeStrongholdGameTests NativeHungryCrossingGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests NativeHomeFarGameTests NativeHurtPearlGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
+          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeBlazeReachGameTests NativeFightForDropGameTests NativeNetherGameTests NativeFoodFloorGameTests NativeCoverBlazeCloseGameTests NativeHoglinFlipGameTests", sha: 60b54a1fe241a1cc3bfa6d04b84c40d3b73486c7}
     steps:
       - uses: actions/checkout@v4
         with:
