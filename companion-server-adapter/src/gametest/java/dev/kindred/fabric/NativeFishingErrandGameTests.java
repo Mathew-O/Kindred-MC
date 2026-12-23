@@ -38,22 +38,27 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   luck of the casts alone in 2 to 7 runs of 100, twice in under 1.</li>
  *   <li>(b) Stringless, a guard: as (a) with no string. Pass: its first look for animals comes within {@value #FIRST} ticks, as
  *   before, no walk to water comes, and it lives. Main at least 9 of 10, the branch 40 of 40.</li>
- *   <li>(c) Barred: as (a), the pond shut in bedrock four high, and its foot. Pass: it sets out for the water; it leaves it; it
- *   looks for animals within {@value #ON_BY} ticks of the start (the walk 190, the {@code HerdWalk}'s 600 with no ground gained, 200 to
- *   plan, and a fifth over); it does not set out for it again; it lives. The branch 40 of 40. Main never sets out, so it fails this by
- *   its first part alone: that says nothing for the change, and main's own first look is told beside it.</li>
+ *   <li>(c) Barred, a guard: as (a), the pond shut in bedrock four high, and its foot. Pass: it is not still at the water by
+ *   {@value #ON_BY} ticks: it never set out for it, or it left it, looked for animals by then and did not set out for it again (the walk 190,
+ *   the {@code HerdWalk}'s 600 with no ground gained, 200 to plan, and a fifth over); it lives. Main at least 9 of 10, the branch 40 of
+ *   40; how often it set out is told. The lead's ruling, before any count: as first written its pass needed it to set out,
+ *   which main never does.</li>
  *   <li>(d) Drowned, a guard: as (a), a drowned stood still in the pond, in sight over its edge. Pass: no line cast in
  *   {@value #SHORT} ticks, and it lives. Main at least 9 of 10, the branch 40 of 40; how often it set out is told.</li>
+ *   <li>(e) Passerby: as (a), a zombie stood still {@value #BY} or so from where it sets out, away from the pond, which is clear. Pass: its line
+ *   is out within {@value #THERE} ticks, and it lives: the walk 190 and the crafts 200, twice. Main is expected to fail at least 7 of 10;
+ *   the branch passes 40 of 40. Added at the lead's word before any count or run of it: the first cut gave up a pond for a mob near
+ *   the player, however far that pond was.</li>
  * </ul>
  * Staging amended before any count, the criteria unchanged: the field was at the test world's own ground, Y -52, and is now at Y {@value #GROUND}. In the one
  * uncounted trial it never set out: water under Y 55 is taken for a cave's.
  * The lead's extra case, health 5, food 0 and the water 60 off, has no bar and is {@link NativeFishingFamishedGameTests}.
  */
 public final class NativeFishingErrandGameTests implements FabricGameTest {
-    static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200, GROUND = 64;
+    static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200, GROUND = 64, BY = 13, THERE = 780;
     private static final int MID = 60;
 
-    enum Kind { WATER, NO_STRING, BARRED, DROWNED, FAMISHED }
+    enum Kind { WATER, NO_STRING, BARRED, DROWNED, PASSERBY, FAMISHED }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandAngler", tickLimit = LONG + 900)
     public void hurtAndHungryWithTheMakingsOfARodItFishesAtWaterItHasSeen(TestContext context) { run(context, "Angler", Kind.WATER); }
@@ -66,6 +71,9 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandDrowned", tickLimit = SHORT + 900)
     public void withADrownedInTheWaterItDoesNotFishThere(TestContext context) { run(context, "Wader", Kind.DROWNED); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandPasserby", tickLimit = SHORT + 900)
+    public void aZombieByItsStartDoesNotKeepItFromClearWater(TestContext context) { run(context, "Passerby", Kind.PASSERBY); }
 
     static void run(TestContext context, String name, Kind kind) {
         int watch = kind == Kind.WATER || kind == Kind.FAMISHED ? LONG : SHORT;
@@ -135,6 +143,16 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                         context.getWorld().spawnEntity(drowned);
                         FixtureGround.whenDone(context, drowned::discard);
                     }
+                    if (kind == Kind.PASSERBY) {
+                        var zombie = EntityType.ZOMBIE.create(context.getWorld());
+                        zombie.refreshPositionAndAngles(at[0].getX() - 9.5, at[0].getY(), at[0].getZ() - 8.5, 0, 0);
+                        zombie.setAiDisabled(true);
+                        zombie.setPersistent();
+                        // No sun on it, and nothing that wears out.
+                        zombie.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
+                        context.getWorld().spawnEntity(zombie);
+                        FixtureGround.whenDone(context, zombie::discard);
+                    }
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "In the far corner"))
                 .createAndAdd(() -> {
@@ -181,12 +199,13 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                         case WATER -> context.assertTrue(food[0] >= FED, "Fed: " + t);
                         case NO_STRING -> context.assertTrue(firstLook[0] >= 0 && firstLook[0] <= FIRST && set[0] == 0, "A look as before: " + t);
                         case BARRED -> {
-                            context.assertTrue(set[0] >= 1, "It set out for the water: " + t);
-                            context.assertTrue(left[0] >= 0, "The water left: " + t);
-                            context.assertTrue(look[0] >= 0 && look[0] <= ON_BY, "On to a look: " + t);
+                            context.assertTrue(set[0] == 0 || left[0] >= 0, "The water left: " + t);
+                            int on = set[0] == 0 ? firstLook[0] : look[0];
+                            context.assertTrue(on >= 0 && on <= ON_BY, "On to a look: " + t);
                             context.assertTrue(again[0] == 0, "Not set out for again: " + t);
                         }
                         case DROWNED -> context.assertTrue(cast[0] < 0, "No line cast: " + t);
+                        case PASSERBY -> context.assertTrue(cast[0] >= 0 && cast[0] <= THERE, "Its line out: " + t);
                         default -> { }
                     }
                 })
