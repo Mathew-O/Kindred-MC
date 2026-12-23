@@ -21,6 +21,8 @@ final class BlazeWorn {
     static final int NO_GAIN = 600;
     /** With nothing to get behind it fights, and is not asked again for this long. */
     static final int NEITHER_FOR = 200;
+    /** With a block in hand, this long on end in the blaze's sight with no cover found before it fights: as long as a refused cell is passed over. */
+    static final int OPEN_FOR = 40;
     /** A blow's reach, feet to feet: a blaze this near is struck, not hidden from. */
     static final double REACH = 2.8;
 

@@ -2000,6 +2000,14 @@ final class PlayerRuntime {
         return new String[] {entry.nativeTask == null ? "" : Integer.toHexString(System.identityHashCode(entry.nativeTask)), entry.runner.state().name()};
     }
 
+    /** The goal task running now, its skill and label, or "" with none, for fixtures. */
+    String goalTaskForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        var task = entry == null ? null : entry.activeCampaignTask;
+        return task == null ? "" : task.skill() + " " + task.label();
+    }
+
     /** The world identity a native player's claims are keyed by, for fixtures. */
     UUID nativeWorldIdForTest(UUID id) {
         requireThread();

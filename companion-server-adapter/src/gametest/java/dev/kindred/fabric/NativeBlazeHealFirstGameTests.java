@@ -35,10 +35,12 @@ import java.util.List;
  * IT: as WORN, the blaze one and a half blocks off; the same bound. NOTHING TO HIDE BEHIND: as WORN with no block to put up,
  * the hall bare; the same. CORNER: {@value #CORNER} health and no fire, no block to put up, the blaze {@value #NEAR} off and held still, a wall beside
  * a cell five off that hides it: passes when it stands out of the blaze's sight within {@value #HIDDEN_IN}, its walk there never
- * stopped and no fight begun.
+ * stopped and no fight begun. OVER: a fight just broken off, as in runs 31 and 35 of the first count: {@value #WORN} health and {@value #SPENT} ticks
+ * of fire, one cobblestone up at its feet and the blaze 4.7 off, two up, seeing over it; passes as WORN does. In every case the longest spell of
+ * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor walking.
  */
 public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
-    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200;
+    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
     public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
@@ -65,6 +67,11 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         run(context, "Blazecorner", CORNER, 0, NEAR, false, false);
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealOver", tickLimit = 5200)
+    public void brokenOffWithTheBlazeSeeingOverItsBlockItHealsFirst(TestContext context) {
+        run(context, "Blazeover", WORN, SPENT, 4, true, true);
+    }
+
     /** A roof of nether brick over {@value #HIGH} of air, laid once the player is through and its portal taken away. */
     private static void lid(ServerWorld world, BlockPos p) {
         for (BlockPos at : BlockPos.iterate(p.add(-NativeBlazeHurtGameTests.WEST, HIGH, -NativeBlazeHurtGameTests.SIDE),
@@ -79,7 +86,8 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         long[] set = {-1}, begun = {-1};
         float[] least = {20}, atBegin = {-1};
         String[] verdict = {null};
-        boolean corner = health == CORNER;
+        boolean corner = health == CORNER, over = fire == SPENT;
+        int[] idle = {0}, idlest = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -114,6 +122,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                     // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
                     NativeBlazeHurtGameTests.clearDrops(nether, p[0]);
                     lid(nether, p[0]);
+                    if (over) nether.setBlockState(p[0].east(), net.minecraft.block.Blocks.COBBLESTONE.getDefaultState());
                     if (corner) for (BlockPos at : BlockPos.iterate(p[0].add(1, 0, 4), p[0].add(1, HIGH - 1, 8))) nether.setBlockState(at, net.minecraft.block.Blocks.NETHER_BRICKS.getDefaultState());
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
@@ -123,7 +132,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                     if (!blocks) player.getInventory().setStack(4, ItemStack.EMPTY);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
-                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : 1), p[0].getZ() + 0.5, 90, 0);
+                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : over ? 2 : 1), p[0].getZ() + (over ? 2 : 0.5), 90, 0);
                     mob.setPersistent();
                     mob.setAiDisabled(corner);
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
@@ -138,17 +147,22 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                     boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
                     if (verdict[0] == null) {
                         least[0] = Math.min(least[0], player.getHealth());
+                        String doing = f.runtime.goalTaskForTest(f.id);
+                        boolean worn = player.getHealth() - (Math.max(0, player.getFireTicks()) + 19) / 20 < 12;
+                        idle[0] = !died && worn && blaze[0].isAlive() && blaze[0].canSee(player) && !doing.startsWith("native_fight") && !doing.startsWith("native_place")
+                                && !doing.startsWith("native_goto") ? idle[0] + 1 : 0;
+                        idlest[0] = Math.max(idlest[0], idle[0]);
                         if (begun[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " fight starts with blaze"))) {
                             begun[0] = t;
                             atBegin[0] = player.getHealth();
                         }
                         boolean hidden = corner && t > 5 && player.isOnGround() && !player.canSee(blaze[0]);
                         long stops = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
-                        boolean over = died || (corner ? hidden || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
-                        if (!over) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                        boolean ended = died || (corner ? hidden || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
+                        if (!ended) throw new net.minecraft.test.GameTestException("Watching: " + t);
                         long starts = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();
-                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d",
-                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops);
+                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d; idle in its sight %d at most",
+                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops, idlest[0]);
                         KindredMod.LOGGER.info("Blaze-heal fixture: {}", counts);
                         boolean good = !died && (corner ? hidden && stops == 0 && begun[0] < 0 : toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
                         verdict[0] = good ? "" : GameTestMessages.cap(counts);

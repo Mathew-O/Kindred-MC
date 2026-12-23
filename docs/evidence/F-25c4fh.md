@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; one reading beside the count is over its mark and is with the lead
+Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; mended after it at the lead's word, and to be counted again from zero
 
 ## What was read
 
@@ -139,6 +139,20 @@ Reported with no bar: when it first goes for the blaze and at what health, the l
 - **Going on more than 6 off after beginning under 12:** none, in 2 such fights with a record of any length. The guards end as the fight begins, so this says next to nothing; it is for the batch.
 - **Killed by a skeleton or ghast:** there are none in the scene. For the corpus and the batch.
 - **Healing took** from the start to tick 439 to 594. No spell ended with "no gain".
+
+## The two mends, and the second count's criteria (fixed before any run of it)
+
+By the lead's word of 23 December, all from zero:
+
+1. **No healing spell begins or goes on while a blaze fight runs** (`BlazeFightRule`). Whether a fight may be broken off under 6 counted is fixed as it starts, and nothing found out during it changes that; a unit test holds it. A fight begun with nothing to get behind isn't broken off so: it was given again each tick.
+2. **With a block in hand, "nothing to get behind" takes 40 ticks on end** without cover or a hidden cell. It doesn't stand and look meanwhile: it backs off from the blaze, where the line is flatter and a block may go up. With no block it fights at once, as before; also with no way off, since standing there is worst.
+
+| Case | Staged | Passes when | Bar |
+| --- | --- | --- | --- |
+| Blazeworn, Blazecorner, Blazefair, Blazeupon, Blazebare | as before | as before | as before; main's ten stand, its code being the same |
+| Blazeover | a fight just broken off: 10 health, 99 ticks of fire (5 counted), one cobblestone up at its feet, the blaze 4.7 off and two up, seeing over it | as Blazeworn | main fails at least 7 of 10: the change 40 of 40. Main wins more often: a guard, 40 of 40 alive, and the health it ends with no lower than main's on average |
+
+**Beside it:** in every run the longest spell of ticks in which the player, under 12 counted and seen by the blaze with no fight on, neither placed a block nor walked. Over 10 in any run goes to the lead. And "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
 ## Not in it
 
