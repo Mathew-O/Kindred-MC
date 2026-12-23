@@ -548,6 +548,8 @@ final class NativeFightAction extends NativeRecordedAction {
                 boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
                 touched |= landed;
                 events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
+                // Its own blow killed it (F-25c4fi): the fight's ending says the same of a foe that is only gone.
+                if (landed && !target.isAlive()) events.add("killed target=" + shortId(target));
             }
         }
         return moved;
@@ -751,10 +753,11 @@ final class NativeFightAction extends NativeRecordedAction {
         var seen = new dev.kindred.core.tactics.EncounterRecorder.Seen(shortId(target),
                 net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), distance, visible,
                 NativePlayerBody.believedHealth(player, target), belief.confidence(),
-                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player);
+                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player,
+                target.getX() - player.getX(), target.getY() - player.getY(), target.getZ() - player.getZ());
         var self = new dev.kindred.core.tactics.EncounterRecorder.Self(player.getX(), player.getY(), player.getZ(), player.getHealth(),
                 player.getAttackCooldownProgress(0.5f), player.isOnGround(), player.isBlocking(),
-                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString());
+                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString(), Math.max(0, player.getFireTicks()));
         recorder.record(new dev.kindred.core.tactics.EncounterRecorder.Frame(player.getServerWorld().getTime(), self, java.util.List.of(seen), decision, events));
         events.clear();
     }
