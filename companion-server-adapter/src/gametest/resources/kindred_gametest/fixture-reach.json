@@ -245,6 +245,10 @@
    11,
    20
   ],
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": [
+   12,
+   20
+  ],
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
    47,
    22
@@ -2251,6 +2255,7 @@
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
@@ -2289,6 +2294,7 @@
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome",
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
  ],

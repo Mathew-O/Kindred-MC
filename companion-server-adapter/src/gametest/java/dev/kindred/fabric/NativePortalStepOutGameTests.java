@@ -58,13 +58,31 @@ public final class NativePortalStepOutGameTests implements FabricGameTest {
      * In plain terms: the portal comes out inside rock with lava behind the wall on one side. The player digs out on the
      * other, and no lava comes in.
      *
-     * Technical: F-25c6k3m, never into or beside lava. As the first case, with lava two cells off on the side it would
+     * Technical: F-25c6k3m. What this shows is the dig's own rule, that no block is broken that would let lava out: the step
+     * out itself does not ask about lava behind a wall, which a player could not see. As the first case, with lava two cells off on the side it would
      * try first (north, or east), closed in by the rock. Fails too if any of that lava's wall is dug.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stepOutLava", tickLimit = 3000)
     public void withLavaBehindTheWallOnOneSideItDigsOutOnTheOther(TestContext context) {
         play(context, "Lavawall", (x, y, z) -> y < 0 || y >= ROOF || !inside(x, z) ? null
                 : (z == -2 && Math.abs(x) <= 1 || x == 2 && Math.abs(z) <= 1) && y <= 1 ? Blocks.LAVA.getDefaultState() : Blocks.NETHERRACK.getDefaultState());
+    }
+
+    /**
+     * In plain terms: a second guard. The only cell beside the portal is at the edge of a lava pool, and nothing can be dug
+     * or laid. The player steps there and goes home, as before, rather than wait in the portal for good.
+     *
+     * Technical: F-25c6k3m, the lead's. Bedrock on every side but one cell in front of the portal and the cell beside that,
+     * whose floor is lava.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stepOutPool", tickLimit = 3000)
+    public void withOnlyACellByALavaPoolItStepsThereAsBefore(TestContext context) {
+        play(context, "Poolside", (x, y, z) -> {
+            if (!inside(x, z) || y >= ROOF) return null;
+            if (x == 1 && z == 1 && y == -1) return Blocks.LAVA.getDefaultState();
+            boolean open = y >= 0 && y <= 2 && (x == 0 && z == 1 || x == 1 && z == 0 || x == 1 && z == 1);
+            return (open ? Blocks.AIR : Blocks.BEDROCK).getDefaultState();
+        });
     }
 
     /**

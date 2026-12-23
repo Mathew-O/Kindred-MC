@@ -1438,11 +1438,17 @@ final class StrongholdLeg {
     private final Map<String, Long> outAsked = new java.util.HashMap<>();
     /** How long one way out has: a walk of a cell or two, a block laid. A dig has {@link #OUT_DIG}, by hand the longest. */
     static final long OUT_WALK = 100, OUT_DIG = 400;
+    /** Every way out of time, and since when: after this long they are all asked for again. */
+    static final long OUT_AGAIN = 600;
+    private long outSpentAt = -1;
+    /** The sides whose wall it may not dig, found once it has leaned to them. */
+    private final java.util.Set<Direction> outShut = java.util.EnumSet.noneOf(Direction.class);
 
     /**
      * Out of the portal it came through, to cross back (F-25c6k3i, F-25c6k3m): to the nearest cell beside it, one or two
-     * away, on its level, else a step down or up; else to one it opens in front of the portal, the block at head or feet
-     * height dug or a floor laid over a drop. Never into or beside lava, and never the frame. In F-31l's fixture, 1 run in
+     * away, on its level, else a step down or up; else to one it opens in front of the portal, a floor laid over a drop or
+     * the block at head or feet height dug. Never into lava, never the frame, and beside lava it sees only when there is no
+     * other way, as on main before. In F-31l's fixture, 1 run in
      * 32, and again on CI, the portal it arrived by had no cell on its level, and it waited in it for good, hurt and unfed.
      * With none of these it says so once, with what lies round it.
      */
@@ -1451,44 +1457,36 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         long now = campaign.lastTick();
-        for (int dy : new int[]{0, -1, 1}) for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
-            BlockPos out = feet.offset(side, n).up(dy);
-            if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out) || lavaBeside(world, out)) continue;
-            // Off its level, or past the first cell, only with the cells between clear to walk through.
-            if (n == 2 && !navigator.passable(feet.offset(side).up(Math.max(dy, 0)))) continue;
-            if (dy == -1 && !navigator.passable(feet.offset(side, n)) || dy == 1 && !navigator.passable(feet.up(2))) continue;
-            if (!asked("walk " + out.asLong(), now, OUT_WALK)) continue;
-            if (!steppedOutLogged) {
-                steppedOutLogged = true;
-                KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place{}",
-                        player.getName().getString(), dy == 0 ? "" : dy < 0 ? " (a step down, F-25c6k3m)" : " (a step up, F-25c6k3m)");
-            }
-            return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, STEP_OUT));
-        }
+        Optional<PortalRunCampaign.Task> walk = walkOut(player, navigator, feet, now, new int[]{0, -1, 1}, false);
+        if (walk.isPresent()) return walk;
         var axis = world.getBlockState(feet).get(net.minecraft.block.NetherPortalBlock.AXIS);
         Direction[] fronts = axis == Direction.Axis.X ? new Direction[]{Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.EAST, Direction.WEST};
-        // Where there is a floor already before where one must be laid.
-        for (boolean floored : new boolean[]{true, false}) for (Direction side : fronts) {
+        // A floor laid where the way is open and it sees the drop, before a wall dug with what lies behind it not known.
+        for (boolean open : new boolean[]{true, false}) for (Direction side : fronts) {
             BlockPos out = feet.offset(side), head = out.up(), floor = out.down();
-            if (lavaBeside(world, out) || world.getBlockState(floor).isSideSolidFullSquare(world, floor, Direction.UP) != floored) continue;
-            Optional<PortalRunCampaign.Task> step = Optional.empty();
-            for (BlockPos cell : new BlockPos[]{head, out}) {
-                if (step.isPresent() || world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) continue;
+            if (open != (clear(world, out) && clear(world, head))) continue;
+            Optional<PortalRunCampaign.Task> step;
+            if (open) {
+                // Open and not stepped onto: no floor, or no longer worth asking for.
+                if (navigator.standable(out) || lavaBeside(world, out)) continue;
+                step = campaign.layFloor(body, feet, side, STEP_OUT + ": a floor at " + floor.toShortString());
+                if (step.isEmpty() || !asked("lay " + floor.asLong(), now, OUT_WALK)) continue;
+            } else {
+                if (outShut.contains(side)) continue;
+                BlockPos cell = clear(world, head) ? out : head;
                 // From the portal's middle its own sheet is in the way of anything past it: to that side of it first.
                 double off = (player.getX() - feet.getX() - 0.5) * side.getOffsetX() + (player.getZ() - feet.getZ() - 0.5) * side.getOffsetZ();
                 if (off < NativeStepInSkill.LEAN - 0.05 && asked("lean " + side, now, OUT_WALK)) {
                     return Optional.of(new PortalRunCampaign.Task("native_step_in", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
                             "z", String.valueOf(feet.getZ()), "lean", side.asString()), STEP_OUT + ": to the " + side.asString() + " side of it"));
                 }
+                // Lava behind it is the dig's own check, as for any block it digs; what the hole shows is judged above once open.
                 step = campaign.clearBeside(body, cell, STEP_OUT + ": clear " + cell.toShortString());
-                if (step.isEmpty() || !asked("dig " + cell.asLong(), now, OUT_DIG)) { step = null; break; }
+                if (step.isEmpty() || !asked("dig " + cell.asLong(), now, OUT_DIG)) {
+                    outShut.add(side); // Refused from that side of the portal: not leaned to again, by turns with the other.
+                    continue;
+                }
             }
-            if (step == null) continue;
-            if (step.isEmpty() && !floored) {
-                step = campaign.layFloor(body, feet, side, STEP_OUT + ": a floor at " + floor.toShortString());
-                if (step.isPresent() && !asked("lay " + floor.asLong(), now, OUT_WALK)) continue;
-            }
-            if (step.isEmpty()) continue;
             if (!steppedOutLogged) {
                 steppedOutLogged = true;
                 KindredMod.LOGGER.info("F-25c6k3m: {} makes itself a way out of the portal it came through to cross back, no cell to step to beside it: {}; {}",
@@ -1496,12 +1494,47 @@ final class StrongholdLeg {
             }
             return step;
         }
+        // Last, a cell on its level with lava beside it, as before F-25c6k3m: better than to wait in the portal for good.
+        walk = walkOut(player, navigator, feet, now, new int[]{0}, true);
+        if (walk.isPresent()) return walk;
+        // Every way tried and its time out: a mob may have stood in the only one. All over again in a while.
+        if (outSpentAt < 0) outSpentAt = now;
+        else if (now - outSpentAt >= OUT_AGAIN) {
+            outSpentAt = -1;
+            outAsked.clear();
+            outShut.clear();
+        }
         if (!noWayOutLogged) {
             noWayOutLogged = true;
             KindredMod.LOGGER.info("F-25c6k3m: {} has no way out of the portal it came through and waits in it at {}: {}", player.getName().getString(),
                     feet.toShortString(), roundPortal(world, feet));
         }
         return Optional.empty();
+    }
+
+    /** A walk to the nearest cell beside the portal at these heights, with lava beside it or with none. */
+    private Optional<PortalRunCampaign.Task> walkOut(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, BlockPos feet, long now,
+                                                     int[] heights, boolean byLava) {
+        var world = player.getServerWorld();
+        for (int dy : heights) for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos out = feet.offset(side, n).up(dy);
+            if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
+            // Off its level, or past the first cell, only with the cells between clear to walk through. On its level as before.
+            if (!byLava && n == 2 && !navigator.passable(feet.offset(side).up(Math.max(dy, 0)))) continue;
+            if (dy == -1 && !navigator.passable(feet.offset(side, n)) || dy == 1 && !navigator.passable(feet.up(2))) continue;
+            if (lavaBeside(world, out) != byLava || !asked("walk " + out.asLong(), now, OUT_WALK)) continue;
+            if (!steppedOutLogged) {
+                steppedOutLogged = true;
+                KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place{}", player.getName().getString(),
+                        byLava ? " (beside lava, no other way out, F-25c6k3m)" : dy == 0 ? "" : dy < 0 ? " (a step down, F-25c6k3m)" : " (a step up, F-25c6k3m)");
+            }
+            return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, STEP_OUT));
+        }
+        return Optional.empty();
+    }
+
+    private static boolean clear(ServerWorld world, BlockPos cell) {
+        return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
     }
 
     /** Whether this way out still has time left, first asked for now if it was not before. */
@@ -1572,6 +1605,8 @@ final class StrongholdLeg {
         steppedOutLogged = false;
         noWayOutLogged = false;
         outAsked.clear();
+        outShut.clear();
+        outSpentAt = -1;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
