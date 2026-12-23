@@ -57,8 +57,8 @@ met is not proof the change did it. **With fewer than 5 chances in this batch, n
 | #857, F-25c6k11: a weapon first after a death | deaths in `End: Prepare` within 20 minutes of another, an hour, without 20261030 as well | 1.01; without it 1.12 | 0.50; 0.56 | `(F-25c6k11)` | **[open]** |
 | #856, F-25c6j6: the wait for a weapon has a limit | players still unarmed 24,000 ticks after Prepare's gate opened | not measured | none judged. If a quarter or more, the lead's ruling moves it to 36,000 | `(F-25c6j6)` | **[open]** |
 | #855, F-25c6k6: pickaxes enough for the dig | official minutes: no pickaxe, over its portal, every dig refused "cannot break" | 315 | 157 or fewer | `(F-25c6k6)` | **[open]** |
-| #841, F-25c6k16: out by its own steps | official minutes: no pickaxe, below ground, far from its portal | 272 | 136 or fewer | **[open]** | **[open]** |
-| F-25c6k4b: back from the water to dig | official minutes: over its portal in or by water, digs refused for liquid | 209 | 105 or fewer | **[open]** | **[open]** |
+| #841, F-25c6k16: out by its own steps | official minutes: no pickaxe, below ground, far from its portal | 272 | **not judged: #841 is not in this build.** Its last count found a loop of its own making: main walks the player down, it brings it straight back up, and round again. It is first in line for the next batch, and this is its "before" | | no (the lead, 2026-12-23) |
+| #882, F-25c6k4b: back from the water to dig | official minutes: over its portal in or by water, digs refused for liquid | 209 | 105 or fewer | `(F-25c6k4b)`; its lines are below | **[open]**: in if its classes are clear within half an hour of train 62 landing |
 | #847, F-25c6k5: a walk to a deep portal | official minutes: has a pickaxe, its walk to a deep portal gets no nearer | 149 | 75 or fewer | **[open]** | **[open]** |
 | The missed stays, whatever their cause (F-25c4er, F-25c4es) | minutes the official figure misses | 535, in 5 stays | 267 or fewer | none of its own: judged only if a change for one is in the build | **[open]** |
 | #867, F-25c6k13: a shelter closed before it is waited in | deaths at night on the shelter's or the wait's errand | 4 | none judged: fewer than 5 | **[open]** | **[open]** |
@@ -68,7 +68,7 @@ met is not proof the change did it. **With fewer than 5 chances in this batch, n
 | The walk home refused (MODES) | "too far for one route [Back through the portal for food]" lines | 24,802, two players on 303 | 0 | **[open]** | **[open]** |
 | F-25c6i8: home with its rods (MODES) | **blaze rods brought home, of those picked up.** Picked up: "picked up N minecraft:blaze_rod". Home: the rods on a "home with its rods" line; without one, those picked up on a visit that ends in a step home through the portal, alive | 0 of 4, both players dead | none judged: under 5 chances in e40c13. Each player with a rod is listed | `F-25c6i8:`; its "not back through yet" is counted by spell, not line | **[open]**, may miss this batch |
 | #840, F-25c6k8: its bed taken up | lives after a death that begin below Y 50 in the Overworld (the first goal line) | 36 of 77 (e40c12r 46 of 98) | 23% or fewer | **[open]** | **[open]** |
-| #841's line for a way out that leads down | each time it refuses one | none: the line is new | none judged; each is listed | **[open]** | **[open]** |
+| #841's line for a way out that leads down | each time it refuses one | none: the line is new | not judged: not in this build | | no |
 | COMMS's two: "holds off going back through", "may go back through" | each hold, how long, and what it held when let through | none: the lines are new | none judged; each is listed | the lines themselves | **[open]** |
 | F-25c6n5d, F-25c6n9 and n11, F-25c6p3 and p4, F-25c6w1 (#812), if they land | Nether deaths of the kind each is for, by [e40c13's table](../e40c13-2fc0e75/deaths.md) | fire's edge 2; over an edge 3; "Fight piglin" first 4; magma cubes by lava 4 | none judged: fewer than 5 each | **[open]** | **[open]** |
 
@@ -81,6 +81,19 @@ scores 0, as 606 Sol and 8675309 Sol do in e40c13, held in one place for most of
 **The stuck minutes above are cut as REFACTOR cut e40c13's** ([its table](../../E-40-e40c13-stuck.md), section 2: by the goal before each spell, a pickaxe held or
 not, over the portal within about 12 or further, and liquid in the dig's refusals), so the two can be laid side by side. The missed stays are beside
 them, not in them.
+
+**F-25c6k4b's own lines** (REFACTOR's list; no marks), each with the player's name first:
+
+| What | Text | e40c13 |
+| --- | --- | --- |
+| Starts chosen | `dry start for its dig down to the portal: chosen` | 13 |
+| Of those, back from the water | `is back from the water (F-25c6k4b)` | new |
+| Digs begun from one | `reached, its dig down begun (F-25c6k4)` | 0 |
+| Refused at the start | `, refused (F-25c6k4)` on a `dry start` line | 3 |
+| Walks left for an errand | a `dry start` line with `left: another step, FOLLOW_UP` | 7, should be 0 |
+| Errands held off | `to dry ground to dig down to the portal at` with `(F-25c6k4b)` | new, at most once a portal |
+
+It is not working if starts are chosen and still no dig is begun, or if a start with no "back from the water" line is then refused.
 
 **On the watch list, no mark:**
 - **The late ticks:** ticks over 50 ms for each seed, from the server's own count in `eval-result.json` (`server.ticksOver50ms`; no console line says it).
