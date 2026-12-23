@@ -1067,7 +1067,7 @@ final class PortalRunCampaign {
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
-        herdWalkEnded(task, completed, why); // F-25c4ey
+        herdWalkEnded(task, completed, why, tick); // F-25c4ey
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -3622,7 +3622,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("{} hungry and on top at {}: its looks its own for the spell", player.getName().getString(), feet.toShortString());
             }
             if (band && hungryUpAt != null && rim && !hungryOnTop) {
-                boolean look = food.isPresent() && (food.get().label().startsWith("Explore ") || food.get().label().startsWith(TO_HERD));
+                boolean look = food.isPresent() && LookWalk.is(food.get().skill(), food.get().label());
                 if (climbHeld(player) || look && lookGoesDown(player, food.get(), hungryUpAt)) {
                     // A climbing step only: a walk back the way it came is no climb. Held, its way up chosen afresh each
                     // step, the walk back and the stair took turns, and with them the look, which walked it down again,
@@ -14246,20 +14246,13 @@ final class PortalRunCampaign {
     /** Under this health, with nothing to eat, it goes for food before its work (F-25c4ey; ten before). */
     static final float HUNGRY_HURT = 12;
     /** Its walk back to where it saw animals, by its label. */
-    static final String TO_HERD = "Back to where it saw animals";
-    /** How far off a place it goes back to may be, across; a place a walk there was refused is left this long. */
-    static final int HERD_REACH = 256, HERD_ASIDE = 2400;
+    static final String TO_HERD = LookWalk.TO_HERD;
     /** How near a place with none in sight it must stand, and for how many looks a second apart, before it is struck off. */
     private static final int BARE_WITHIN = 16, BARE_LOOKS = 3;
-    /** Refused, or this long with no four blocks gained, a place is set aside. */
-    private static final int HERD_REFUSALS = 3, HERD_STALL = 600;
 
-    /** The place it is going back to, the last one it gave up, and those left for now, each by where it is. */
-    private dev.kindred.core.atlas.Atlas.Place herdTo, herdGivenUp;
-    private final Map<dev.kindred.core.atlas.Atlas.Place, Long> herdsAside = new HashMap<>();
-    private double herdNearest;
-    private long herdGainedAt;
-    private int herdRefusals, bareLooks;
+    /** Which place it is going back to, and when to leave one ({@link dev.kindred.core.atlas.HerdWalk}). */
+    private final dev.kindred.core.atlas.HerdWalk herdWalk = new dev.kindred.core.atlas.HerdWalk();
+    private int bareLooks;
 
     /**
      * Once a second, above ground in the Overworld: the animals it could eat that it sees go into its atlas as a place, never as
@@ -14287,7 +14280,6 @@ final class PortalRunCampaign {
         if (++bareLooks < BARE_LOOKS) return;
         bareLooks = 0;
         atlas.herds().bare(bare.get());
-        if (bare.get().at().equals(herdTo)) herdTo = null;
         KindredMod.LOGGER.info("{} strikes off where it saw animals, {}: none there now (F-25c4ey)", player.getName().getString(), herdWords(bare.get(), player));
     }
 
@@ -14308,9 +14300,9 @@ final class PortalRunCampaign {
 
     /**
      * With no animal in sight, back to the nearest place it saw some (F-25c4ey), a leg at a time; once there, a look round until
-     * they are seen (and hunted) or the place is struck off ({@link #glanceForHerds}). A walk refused is made a way for; with no way,
-     * or no ground gained, the place is left for {@value #HERD_ASIDE} ticks, and never taken up again next. Empty with no place
-     * known: the caller looks as it did before. Any search for food above ground may ask it.
+     * they are seen (and hunted) or the place is struck off ({@link #glanceForHerds}). A walk refused is made a way for; with no
+     * way, or no ground gained, the place is left for a time ({@link dev.kindred.core.atlas.HerdWalk}). Not to land it may not
+     * work, a faction's. Empty with no place known: the caller looks as it did before. Any search for food above ground may ask it.
      */
     Optional<Task> toHerd(NativePlayerBody body) {
         var player = body.entity();
@@ -14318,50 +14310,32 @@ final class PortalRunCampaign {
         if (atlas == null || world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
         BlockPos feet = player.getBlockPos();
         var here = place(world, feet);
-        herdsAside.values().removeIf(until -> until <= lastTick);
-        var going = herdTo;
-        var herd = atlas.herds().nearest(here, HERD_REACH, known -> known.at().equals(going));
-        if (herd.isEmpty()) {
-            herd = atlas.herds().nearest(here, HERD_REACH, known -> !herdsAside.containsKey(known.at()) && !known.at().equals(herdGivenUp));
-            herdTo = herd.map(dev.kindred.core.atlas.Herds.Herd::at).orElse(null);
-            if (herd.isEmpty()) return Optional.empty();
-            herdGivenUp = null; // Another place now: the one before may be next again, once its time is up.
-            herdNearest = Double.MAX_VALUE;
-            herdGainedAt = lastTick;
-            herdRefusals = 0;
-            KindredMod.LOGGER.info("{} goes back to where it saw animals: {} (F-25c4ey)", player.getName().getString(), herdWords(herd.get(), player));
-        }
-        var at = new BlockPos(herdTo.x(), herdTo.y(), herdTo.z());
-        double off = Math.hypot(at.getX() - feet.getX(), at.getZ() - feet.getZ());
-        if (off <= herdNearest - 4) {
-            herdNearest = off;
-            herdGainedAt = lastTick;
-            herdRefusals = 0;
-        }
+        var step = herdWalk.ask(atlas.herds(), here, lastTick, herd -> TerritoryGuard.mayWork(player, herdAt(herd)));
+        if (step.what() == dev.kindred.core.atlas.HerdWalk.What.LEFT) return herdLeft(player, step);
+        if (step.what() == dev.kindred.core.atlas.HerdWalk.What.NONE) return Optional.empty();
+        if (step.begun()) KindredMod.LOGGER.info("{} goes back to where it saw animals: {} (F-25c4ey)", player.getName().getString(), herdWords(step.herd(), player));
+        BlockPos at = herdAt(step.herd());
         String label = TO_HERD + " at " + at.toShortString();
-        if (herdRefusals >= HERD_REFUSALS || lastTick - herdGainedAt > HERD_STALL) return herdLeft(player, herd.get(), "no nearer than " + Math.round(herdNearest) + " blocks");
-        if (off <= 4) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TO_HERD + ": a look round"));
-        BlockPos to = off > 40 ? legToward(feet, at, 40) : at;
-        if (herdRefusals > 0) {
-            Optional<Task> way = buildRoute(body, to, cell -> cell.getSquaredDistance(to) <= 3 * 3, false, label);
-            return way.isPresent() ? way : herdLeft(player, herd.get(), "no way there");
-        }
-        return Optional.of(go(to, 3, true, label));
+        if (step.off() <= 4) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TO_HERD + ": a look round"));
+        BlockPos to = step.off() > 40 ? legToward(feet, at, 40) : at;
+        if (!step.makeWay()) return Optional.of(go(to, 3, true, label));
+        Optional<Task> way = buildRoute(body, to, cell -> cell.getSquaredDistance(to) <= 3 * 3, false, label);
+        return way.isPresent() ? way : herdLeft(player, herdWalk.noWay(step.herd(), here, lastTick));
     }
 
-    /** A place it cannot get to left for now (F-25c4ey); the next it knows, if any, at once. */
-    private Optional<Task> herdLeft(ServerPlayerEntity player, dev.kindred.core.atlas.Herds.Herd herd, String why) {
-        herdsAside.put(herd.at(), lastTick + HERD_ASIDE);
-        herdGivenUp = herd.at();
-        herdTo = null;
-        KindredMod.LOGGER.info("{} leaves where it saw animals for {} ticks, {}: {} (F-25c4ey)", player.getName().getString(), HERD_ASIDE, herdWords(herd, player), why);
+    private static BlockPos herdAt(dev.kindred.core.atlas.Herds.Herd herd) { return new BlockPos(herd.at().x(), herd.at().y(), herd.at().z()); }
+
+    /** A place it cannot get to, left for now (F-25c4ey): said, and nothing given this pass. */
+    private Optional<Task> herdLeft(ServerPlayerEntity player, dev.kindred.core.atlas.HerdWalk.Step step) {
+        KindredMod.LOGGER.info("{} leaves where it saw animals for {} ticks, {}: {} (F-25c4ey)", player.getName().getString(),
+                dev.kindred.core.atlas.HerdWalk.ASIDE, herdWords(step.herd(), player), step.why());
         return Optional.empty();
     }
 
-    /** Its walk back to a place refused: a way is made for it next. Broken off for a fight or a hurt it is no refusal. */
-    private void herdWalkEnded(Task task, boolean completed, String why) {
-        if (task != null && !completed && herdTo != null && task.label().startsWith(TO_HERD) && why != null
-                && (why.contains("No walkable route") || why.contains("is blocked"))) herdRefusals++;
+    /** One of its steps back to a place ended: refused for want of a way, or done or broken off, which is no refusal. */
+    private void herdWalkEnded(Task task, boolean completed, String why, long tick) {
+        if (task == null || !task.label().startsWith(TO_HERD)) return;
+        herdWalk.ended(tick, !completed && why != null && (why.contains("No walkable route") || why.contains("is blocked")));
     }
 
     /** The grown animals in sight it hunts for food, but those {@code spare} names. */
