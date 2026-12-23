@@ -17,14 +17,15 @@ Inside a wall of its own, below ground, a player opens it when all of these hold
 
 - **As well as it can get:** health 18 or more, or nothing to heal on (food under 18 and nothing to eat in the bag).
 - **Quiet:** no hostile seen, and none within 8, for 200 ticks on end.
-- **Not night under the sky:** at night, not where opening it lets it out under the open sky.
+- **Not night under the sky:** at night, not where opening it lets it out under the open sky. **Nor by night while the place is its night's shelter** (the lead's, on reading the code): it would sit there with its wall open.
 
 Then:
 
 - **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side.
 - **Only the blocks it put up for that shelter.** The rest of that wall stands, but is no longer set aside, so a stair may be cut through it. A cell set aside since for another reason stays aside, and the cave stays marked dangerous as before.
 - **The blocks it digs go back in the bag.**
-- A line when it opens, with how long the wall had stood.
+- **A dig of it that is refused or fails ends the opening** (the lead's): it is not asked for again.
+- A line when it opens, with how long the wall had stood, and one when it opens a wall again within 1,200 ticks and 8 blocks of the last.
 
 While it cannot heal, the wait "recover behind the wall" (up to 2,400 ticks) ends by the same rule: it heals nothing. A wall opened is not a gain and no new ground, so no stuck clock is put back by it.
 
@@ -43,12 +44,14 @@ field main does not read. New captures carry it.
 - **MOB:** a zombie that cannot move, walled in four off (within 8, not seen).
 - **HEALING:** 6 health, food 18, eight bread: the wall stands until its health is 18.
 - **NIGHT:** night, its pocket right under the open sky.
+- **SHELTER** (added at the lead's word before any run): by night, below ground with no sky, the place its night's shelter, health 20.
 - **OTHER:** one of the four set aside again for another reason: that cell is not dug.
 
 ## Bars
 
 - KINDRED and ECHO: main still inside at 1,800 ticks in at least 7 of 10 of each; the change out by the wall 40 of 40. **F-25c4fp alone is counted too, 10 runs:** it gets out by a tunnel, so it should fail this, and is said either way.
 - Each guard: 40 of 40.
-- By unit test: the three conditions and the choice of side.
+- By unit test: the three conditions, the choice of side, and a refused dig not asked for again.
+- **Opened twice within 1,200 ticks and 8 blocks: 0 in every case here.** In the classes and the gate each one is named.
 - The classes ×3 whose source names the hole-up, a night's shelter or its seal, a dig-in, or a cell set aside, but for this row's, F-25c4fp's own and the replay classes: `NativeBackOffFlip`, `NativeBedRetry`, `NativeClosedShelter`, `NativeCombat`, `NativeDryStartOpenSea`, `NativeEndermanFight`, `NativeFactionPlay`, `NativeFactionShelter`, `NativeHotbarSwap`, `NativeKitBeforeNight`, `NativeLogsKeptOut`, `NativeNightMeanwhile`, `NativeNightPortal`, `NativeNightShelter`, `NativeNightWalk`, `NativeNights`, `NativePassageSeal`, `NativePortalCampaign`, `NativePortalNightfall`, `NativeRelocateColumn`, `NativeShelterWay`, `NativeStaleRetry`, `NativeSwimBack`, `NativeTripDown`, `NativeUnarmedHeld`, `NativeUnreachedFoe`.
 - A paired gate, its deaths read: any death within 1,200 ticks of a wall opened is named.

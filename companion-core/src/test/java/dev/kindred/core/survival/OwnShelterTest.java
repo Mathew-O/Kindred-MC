@@ -45,6 +45,29 @@ class OwnShelterTest {
 
     private static final Cell FEET = new Cell(0, 0, 0);
 
+    /** A dig refused, by policy, land or a claim, ends the opening: it was asked again as long as the cell stood. */
+    @Test
+    void aRefusedDigIsNotAskedForAgain() {
+        var shelter = new OwnShelter();
+        Cell head = new Cell(-1, 1, 0), foot = new Cell(-1, 0, 0);
+        shelter.open(0, FEET, List.of(head, foot));
+        assertEquals(java.util.Optional.of(head), shelter.next(cell -> false));
+        assertEquals(java.util.Optional.of(foot), shelter.next(head::equals), "the first dug, the next");
+        shelter.giveUp();
+        assertEquals(java.util.Optional.empty(), shelter.next(cell -> false));
+        assertFalse(shelter.opening());
+    }
+
+    @Test
+    void openedAgainSoonAndNearIsCounted() {
+        var shelter = new OwnShelter();
+        assertEquals(-1, shelter.open(0, FEET, List.of(FEET)));
+        assertEquals(1_200, shelter.open(1_200, new Cell(8, 0, 0), List.of(FEET)));
+        assertEquals(-1, shelter.open(2_401, new Cell(8, 0, 0), List.of(FEET)), "too long after");
+        assertEquals(-1, shelter.open(2_500, new Cell(17, 0, 0), List.of(FEET)), "too far off");
+        assertEquals(1, shelter.again());
+    }
+
     private static List<Cell> way(Cell toward, Set<Cell> open, Set<Cell> wall) {
         return OwnShelter.wayOut(FEET, toward, open::contains, wall::contains);
     }

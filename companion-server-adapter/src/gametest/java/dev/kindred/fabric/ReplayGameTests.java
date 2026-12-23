@@ -555,6 +555,10 @@ public final class ReplayGameTests implements FabricGameTest {
                             default -> dug > 0 ? Boolean.FALSE : in >= ticks ? Boolean.TRUE : null;
                         };
                         if (ok == null) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                        // Nor its wall opened twice within 1,200 ticks and 8 blocks.
+                        int again = runtime.campaignForTest(id[0]).wallOpenedAgainForTest();
+                        told = "opened again " + again + "; " + told;
+                        ok = ok && again == 0;
                         KindredMod.LOGGER.info("Own shelter {} {} of {}: {}; {}", wanted, run, name, ok ? "ok" : "wrong", told);
                         runtime.stop();
                         if (!ok) throw new net.minecraft.test.GameTestException("Its own shelter, " + wanted + ": " + told);

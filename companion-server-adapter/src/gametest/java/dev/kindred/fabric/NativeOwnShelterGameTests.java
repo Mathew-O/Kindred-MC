@@ -63,6 +63,15 @@ public final class NativeOwnShelterGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ownShelterShelter", tickLimit = GUARD + 600)
+    public void itsNightsShelterStaysShutByNight(TestContext context) {
+        // STAGED: well, by night, below ground with no sky, and where it stands its night's shelter.
+        play(context, "kindred-8675309", KINDRED_HOME, "shelter", GUARD, replay -> {
+            replay.addProperty("timeOfDay", 15_000);
+            replay.addProperty("health", 20);
+        }, (world, feet, campaign) -> campaign.nightShelterForTest(feet));
+    }
+
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ownShelterOther", tickLimit = GUARD + 600)
     public void aCellSetAsideForAnotherReasonStays(TestContext context) {
         // The north one, which it would open first.

@@ -3,8 +3,10 @@ package dev.kindred.core.survival;
 import dev.kindred.core.route.Cell;
 import dev.kindred.core.route.Side;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -22,20 +24,57 @@ public final class OwnShelter {
     /** Under this much food a wait heals nothing. */
     public static final int HEALS_AT = 18;
 
-    /** A player inside its own wall: {@code edible} with anything to eat, {@code hostile} seen or near, {@code outUnderNight} let out under the night's sky. */
-    public record Seen(float health, int food, boolean edible, boolean hostile, boolean outUnderNight) { }
+    /** A player inside its own wall: {@code edible} with anything to eat, {@code hostile} seen or near, {@code night} held by the night: let out under its sky, or in its night's shelter. */
+    public record Seen(float health, int food, boolean edible, boolean hostile, boolean night) { }
 
     private long quietSince = -1;
 
     /** Whether it opens now. */
     public boolean ready(long tick, Seen seen) {
         if (seen.hostile() || quietSince < 0 || quietSince > tick) quietSince = tick;
-        if (tick - quietSince < QUIET || seen.outUnderNight()) return false;
+        if (tick - quietSince < QUIET || seen.night()) return false;
         return seen.health() >= WELL || seen.food() < HEALS_AT && !seen.edible();
     }
 
     /** Out of its wall, or none: the quiet is counted from the start next time. */
     public void outside() { quietSince = -1; }
+
+    /** How soon and how near a second opening is "again". */
+    public static final int AGAIN_WITHIN = 1_200, AGAIN_NEAR = 8;
+
+    private final ArrayDeque<Cell> opening = new ArrayDeque<>();
+    private long openedAt = Long.MIN_VALUE;
+    private Cell openedFrom;
+    private int again;
+
+    /**
+     * Its wall opened from {@code feet}: {@code cells} to dig, in order. Whether it opened one within {@link #AGAIN_WITHIN} ticks and
+     * {@link #AGAIN_NEAR} blocks of here before: the ticks since, else -1.
+     */
+    public long open(long tick, Cell feet, List<Cell> cells) {
+        opening.clear();
+        opening.addAll(cells);
+        outside();
+        long since = openedFrom != null && tick - openedAt <= AGAIN_WITHIN && openedFrom.squaredDistance(feet) <= AGAIN_NEAR * AGAIN_NEAR ? tick - openedAt : -1;
+        if (since >= 0) again++;
+        openedAt = tick;
+        openedFrom = feet;
+        return since;
+    }
+
+    /** The next cell to dig, those already open passed over; empty when done. */
+    public Optional<Cell> next(Predicate<Cell> open) {
+        while (!opening.isEmpty() && open.test(opening.getFirst())) opening.removeFirst();
+        return Optional.ofNullable(opening.peekFirst());
+    }
+
+    /** The opening given up: a dig of it failed or was refused, a hostile, or a cell out of reach. It is not asked for again. */
+    public void giveUp() { opening.clear(); }
+
+    public boolean opening() { return !opening.isEmpty(); }
+
+    /** How often it opened a wall again so soon and so near. */
+    public int again() { return again; }
 
     /**
      * The cells of its wall to dig, nearest its head first, for the way out of {@code feet} that goes most toward {@code toward}: level, a
