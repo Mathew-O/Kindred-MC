@@ -1012,6 +1012,12 @@ public final class Digger {
                 if (!passable(world, cell.up()) || passable(world, cell.down()) && !swimming) break;
             }
         }
+        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
+        // Whether or not there is another: looked at only with one, two spots a step apart were walked between for good (F-25c6k22).
+        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
+            deadWall = feet;
+            deadWallTick = now;
+        }
         // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
         if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
         // Not over to the wall of the cell it has just stepped aside out of, whose head room it may not dig: there it
@@ -1027,11 +1033,6 @@ public final class Digger {
         // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
         // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
         // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
-        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
-        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
-            deadWall = feet;
-            deadWallTick = now;
-        }
         if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
             if (now - wallRefusedSaid >= 20) {
                 wallRefusedSaid = now;
