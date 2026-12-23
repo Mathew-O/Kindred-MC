@@ -91,3 +91,15 @@ The first mend tried, a heading none of them was refused at, was not enough and 
 
 So of the seven, four stood by water, two inside walls of their own and one (505 Kindred) had a stair cell aside. **The refusals are right:** each of those cuts lets the lake in. What is missing is a way round: another place to climb
 from. The early move gives them one; whether it gets them out is for the gate, as neither stand staged here is by water.
+
+## The fixture's ground was wrong, and every count on it is void (2026-12-23, 15:30 UTC)
+
+**A capture leaves its air out, and the fixture filled the box with stone before placing it.** So every open cell was rock: 0 open cells in either box, the player's own two among them, checked block by block. The counts made on it, main 0 of 10 of each
+stand and the change 40 of 40 twice over, were of a player buried in rock, not in its pocket with the cave and its tunnels round it. The guards and the clock stood on the same ground. **None of them counts.** Found on F-25c4ft's first look, where a guard passed
+for the wrong reason.
+
+**Mended:** the box is emptied before the capture is placed. It has 1,746 open cells for 8675309 Kindred and 1,888 for 707 Echo, as many as each capture leaves out; the fixture says so, and refuses to run if the player's own two cells are not open. Nothing else in it
+is changed, nor any bar. Main ×10 and the change ×40 are counted again from zero on it.
+
+**Not touched by this:** the reading of the consoles and captures, the unit tests, and the classes, none of which use this ground.
+
