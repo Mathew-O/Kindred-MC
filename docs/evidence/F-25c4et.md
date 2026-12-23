@@ -62,7 +62,7 @@ unseen water.
 The longest one plan took in each case, two local runs: Overhang 0.4 and 0.6 ms, Remembered 0.5 and 0.8, TooFar 0.9 and 1.4,
 Unseen 1.4 and 1.6. In a throwaway hall of water 17 by 17 and 11 deep under rock, with no air at all, one plan took 18 ms at
 first and about 1 ms once warm; now 3.6 at most, the search cut from 800 cells to 400 and one that found no way not taken again
-from the same cell for 20 ticks.
+from the same cell for 20 ticks, unless the low place it found has been opened since.
 
 ## Not read
 
