@@ -1,5 +1,5 @@
 # Throwaway (F-25c6k16d): the way-back and tools-first classes on main's campaign x10 and on the branch x40.
-# Both arms are the branch at 9eaddf8fa8ed6a33b8163e28ebe985c3efef4f17; main's has PortalRunCampaign.java as at 8fbcdc30.
+# Both arms are the branch at b2adeba88714aff7cb298b18920b10756e192b6e; main's has PortalRunCampaign.java as at 8fbcdc30.
 name: F-25c6k16d lost daylight reps
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9eaddf8fa8ed6a33b8163e28ebe985c3efef4f17
+          ref: b2adeba88714aff7cb298b18920b10756e192b6e
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
