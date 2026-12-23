@@ -88,3 +88,5 @@ Thinking in the first 12,000 ticks: 9.3 to 11.5 seconds, as on `375d9a5f` (8 to 
 - Read first: how many pass within 5 blocks of 36, 32, 5 within 1,200 ticks of leaving the portal. Fewer than 5: again no answer.
 - Of those that pass: deaths in lava or burned within 1,200 ticks of leaving the portal, against the base's 2 of 2. With 5 passing, 0 deaths (p 0.048, one-sided) = "the shore is mended". One or more: each is read, death by death.
 - #911's own shore cases, 120 of 120 on #929's head (the lead's figure), stay the proof of the rule itself.
+
+**longR11,** the last played: crossed at 16,364, to and fro at the portal 109 times, away after 933 ticks, alive at 1,200 from either count, never nearer the shore than 26 blocks in that time. So of eleven: ten crossed, one stuck for good, no turn-back line, no early lava death, and none by the shore.
