@@ -4416,6 +4416,20 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** Places whose drops it has said it leaves under a column that pulls down (F-25c4eu). */
+    private final Set<Long> bubblesSaid = new HashSet<>();
+
+    /** Whether a drop lies in a column of bubbles that pulls down, over magma: left there, said once a place (F-25c4eu). */
+    private boolean underBubbles(ServerPlayerEntity player, ItemEntity drop) {
+        BlockPos at = drop.getBlockPos();
+        if (!NativeNavigator.dragsDown(drop.getWorld().getBlockState(at)) && !NativeNavigator.dragsDown(drop.getWorld().getBlockState(at.up()))) return false;
+        if (bubblesSaid.size() < 256 && bubblesSaid.add(at.asLong())) {
+            KindredMod.LOGGER.info("F-25c4eu: {} leaves {} {} at {}, under a column of bubbles that pulls down on magma", player.getName().getString(),
+                    drop.getStack().getCount(), Registries.ITEM.getId(drop.getStack().getItem()).getPath(), at.toShortString());
+        }
+        return true;
+    }
+
     private Optional<Task> recoverDrops(ServerPlayerEntity player, long tick) {
         if (dropSite == null) return Optional.empty();
         var world = player.getServerWorld();
@@ -4424,7 +4438,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         var drops = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8),
-                drop -> drop.isAlive() && !drop.isInLava() && !unreachedDrops.contains(drop.getBlockPos().asLong()));
+                drop -> drop.isAlive() && !drop.isInLava() && !unreachedDrops.contains(drop.getBlockPos().asLong()) && !underBubbles(player, drop));
         if (drops.isEmpty()) {
             dropSite = null;
             return Optional.empty();
@@ -4446,7 +4460,7 @@ final class PortalRunCampaign {
         if (dropSite == null || tick > dropSiteUntil) return Optional.empty();
         var world = player.getServerWorld();
         if (!world.isChunkLoaded(dropSite)) return Optional.empty();
-        var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava()
+        var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava() && !underBubbles(player, drop)
                 && !unreachedDrops.contains(drop.getBlockPos().asLong()) && kitPiece(drop.getStack()));
         if (kit.isEmpty()) return Optional.empty();
         ItemEntity nearest = kit.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
@@ -13122,7 +13136,7 @@ final class PortalRunCampaign {
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
                         // left, under the shore, the obsidian it mined was never seen again and was left behind.
-                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop)
+                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop) && !underBubbles(player, drop)
                         && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()));
         if (drops.isEmpty()) {
             // One still in the water, close by: a moment for the water to drain off it rather than walk away from it (a

@@ -304,7 +304,17 @@ final class NativeNavigator {
         return state.isOf(Blocks.LAVA) || state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)
                 || state.isOf(Blocks.CAMPFIRE) || state.isOf(Blocks.SOUL_CAMPFIRE) || state.isOf(Blocks.CACTUS)
                 || state.isOf(Blocks.SWEET_BERRY_BUSH) || state.isOf(Blocks.COBWEB) || state.isOf(Blocks.POWDER_SNOW)
-                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE);
+                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE)
+                || dragsDown(state);
+    }
+
+    /**
+     * A column of bubbles that pulls down, over magma (F-25c4eu): no way for a body to take. In it, a route's first step is out
+     * of it to a side, and no route goes through one. In e40c13 three walks out of a lake swam up such a column against its
+     * pull, refused block by block for twenty blocks, and died on the magma at its foot, still water on every side of it.
+     */
+    static boolean dragsDown(BlockState state) {
+        return state.isOf(Blocks.BUBBLE_COLUMN) && state.get(net.minecraft.block.BubbleColumnBlock.DRAG);
     }
 
     /**
