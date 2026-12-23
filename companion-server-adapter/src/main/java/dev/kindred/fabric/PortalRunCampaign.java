@@ -3363,6 +3363,9 @@ final class PortalRunCampaign {
         // In deep water nothing else matters until it can breathe and stand: but a log it wants that it can cut from where
         // it swims, with breath to spare, it cuts there, treading water (F-25c4as).
         Optional<Task> air = surface(body);
+        if (air.isPresent() && surfacing(air.get()) && position(air.get().args()) != null) {
+            leavingWater.given(cell(body.entity().getBlockPos()), cell(position(air.get().args())), lastTick);
+        }
         if (air.isPresent()) {
             // A walk that took it into the water to a log it cuts from there went where it meant to: not a dip (F-22c13).
             Optional<Task> chop = chopFromTheWater(body);
@@ -3858,6 +3861,10 @@ final class PortalRunCampaign {
     void noteDry(net.minecraft.server.network.ServerPlayerEntity player) {
         var world = player.getServerWorld();
         String dimension = world.getRegistryKey().getValue().toString();
+        if (!dimension.equals(waterIn)) {
+            outOfTheWater(); // Nothing of a way out of another dimension's water (F-25c4ep).
+            waterIn = dimension;
+        }
         dryMemory.in(dimension);
         BlockPos here = player.getBlockPos();
         if (player.isOnGround() && !player.isTouchingWater() && world.getFluidState(here).isEmpty()
@@ -3898,10 +3905,19 @@ final class PortalRunCampaign {
         var player = body.entity();
         // Where it last stood on dry ground, on its own feet (M-06m3): what it swims back to with none in reach.
         noteDry(player);
-        // Begun on a way out without a walk, it is kept to until it stands dry (F-25c4eo): bobbing, its feet go from the
-        // water's top cell to the air over it, and the goal's own climb took each other look, neither's dig got through.
-        boolean keptTo = walksOut.held(cell(player.getBlockPos()), lastTick);
-        if (!keptTo && !PlayerRuntime.inDeepWater(player) && !wadingTwoDeep(player)) return Optional.empty();
+        // Begun on, the way out is kept to until it stands on ground, no bob an end of it: afloat, its feet go from the water's top
+        // cell to the air over it and back, and each time another step had its turn. On e40c12r's 31102026 Kindred took the
+        // water step up 1,249 times in a cove, 892 of them a bob from Y 63 to 62 (F-25c4ep). One rule for the walk out and for
+        // the way out without one (F-25c4eo), where neither's dig got through for it.
+        boolean deep = PlayerRuntime.inDeepWater(player) || wadingTwoDeep(player);
+        boolean heldHere = walksOut.held(cell(player.getBlockPos()), lastTick);
+        if (!deep) {
+            if (player.isOnGround()) leavingWater.done();
+            if (!stillInWater(player) || !heldHere && !leavingWater.kept(lastTick)) return Optional.empty();
+        }
+        // A mob after it: at a bob the fight, the back-off or the cover from it has the turn, as ever, and now keeps it for a
+        // while, no dip handing it back; then the way out has as long.
+        if (!heldHere && fightAfloat(player, deep)) return Optional.empty();
         surfacePlans++;
         // Swimming across on the way somewhere, head above water with breath to spare: the crossing goes on (the
         // staged End run was turned back to the shore on every pass across a bay).
@@ -4029,6 +4045,33 @@ final class PortalRunCampaign {
         return climb(body, "Climb out of the water");
     }
 
+    /** Getting out of the water, kept to between bobs (F-25c4ep). */
+    private final dev.kindred.core.route.LeavingWater leavingWater = new dev.kindred.core.route.LeavingWater();
+    /** The dimension its way out of the water is in. */
+    private String waterIn;
+    /** Until when a mob after it has the turn from the way out, and from when it may again (F-25c4ep). */
+    private long fightAfloatUntil = Long.MIN_VALUE, fightAfloatAgain = Long.MIN_VALUE;
+    private static final int FIGHT_AFLOAT = 200;
+
+    /** In the water yet, its feet in it or bobbed up into the air straight over it: not standing on anything out of it. */
+    private static boolean stillInWater(ServerPlayerEntity player) {
+        return player.isTouchingWater() || !player.isOnGround()
+                && player.getServerWorld().getFluidState(player.getBlockPos().down()).isIn(FluidTags.WATER);
+    }
+
+    /** Whether a mob after it within 8 has the turn: taken at a bob, its head out and half its breath or more, for a while at a time. */
+    private boolean fightAfloat(ServerPlayerEntity player, boolean deep) {
+        if (player.isSubmergedInWater() || player.getAir() < player.getMaxAir() / 2 || !hostileAfterWithin(player, AFLOAT_FIGHT)) {
+            fightAfloatUntil = Long.MIN_VALUE;
+            return false;
+        }
+        if (lastTick < fightAfloatUntil) return true;
+        if (deep || lastTick < fightAfloatAgain) return false;
+        fightAfloatUntil = lastTick + FIGHT_AFLOAT;
+        fightAfloatAgain = fightAfloatUntil + FIGHT_AFLOAT;
+        return true;
+    }
+
     /** Its walks out of the water refused from where it is (F-25c4eo). */
     private final dev.kindred.core.route.WalksOut walksOut = new dev.kindred.core.route.WalksOut();
     static final String WALK_OUT_LABEL = "Get out of the water: to dry ground";
@@ -4099,6 +4142,7 @@ final class PortalRunCampaign {
 
     /** It stands dry, or died: nothing of a way out of the water is kept (F-25c4eo). */
     private void outOfTheWater() {
+        leavingWater.done();
         walksOut.forget();
         outDig = null;
         outStandTries = 0;
