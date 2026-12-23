@@ -281,8 +281,12 @@ alone, run here: `7cf60103` fails 7 of 12, main `8fbcdc30` 0 of 11.
 
 **The rule (the lead's):** the start of a dive is as it was. Under water, the next air on its way counts once it has had it in sight; until then
 its breath must cover the way back to its last air, with the 60 ticks kept as before. When it is about to no longer, it turns round, swims back to
-that air before any other way out of the water, and that way is too long for it until it has stood on dry ground 16 blocks from where it turned.
+that air before any other way out of the water, and that way is too long for it until it has stood on dry ground 16 blocks from where it turned, or has
+that air in sight.
 It says when it dives (two blocks down or more, once a walk; how far, its breath, whether its way gets there) and when it turns back.
+
+**Two limits.** It turns back only while something keeps its way back and swims it there: a goal, a build or an iron errand; a walk alone goes on as
+before. The line for a dive is for a way down; a level swim into a tunnel says none.
 
 **Criteria.** Both cases are STAGED (`NativeSeenAirGameTests`).
 
@@ -293,6 +297,10 @@ It says when it dives (two blocks down or more, once a walk; how far, its breath
    said, the case is played to 20 again and passes at least 19. Known already from the first runs: a Faller's and a Pooler's case.
 4. The iron test with its channel closed at its ends: 40 of 40 on this branch, the first 20 on `7cf60103`; 20 of 20 on main, the first 8 done.
 5. The classes x3, all pass.
+
+6. The flooded cave x10 on the new Java: all pass, no spot over the bar.
+7. The corpus on the new head alone, all scenes, three rounds: where the turn-back line is said. In none, gate 51281569594 (`7cf60103`) stands for
+   the new Java; in 1 to 15, those scenes x10 a side, `7cf60103` against the new head, by the gate's rule for one scene; in more, a new gate.
 
 The flooded cave in its whole shard (51270823162): **criterion not met**. The old build's test failed 0 of 6, so the run says nothing of that red.
 Beside it: held at a spot over the bar, old build 6 of 6, main `8fbcdc30` 4 of 4, `8d390e1b` 0 of 6; there in 3,764 to 4,354, 3,770 to 4,330 and

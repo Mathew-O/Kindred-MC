@@ -672,6 +672,10 @@ final class NativePlayerBody implements BodyAdapter {
     }
     private static final int ELSEWHERE = 16;
 
+    /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
+    BlockPos tooLongTo() { return tooLongTo; }
+    void seesItsEnd() { tooLongTo = null; }
+
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {
         return Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw()));

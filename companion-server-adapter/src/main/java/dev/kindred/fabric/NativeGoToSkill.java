@@ -389,6 +389,9 @@ final class NativeGoToSkill implements SkillBody {
                 return Step.blocked("No walkable route toward " + target.toShortString(), true);
             }
         }
+        // A way it turned back from, its air in sight after all, from this side or another: free again (F-25c4eo).
+        BlockPos setAside = body.tooLongTo();
+        if (setAside != null && !headUnder(setAside) && PortalRunCampaign.seenOpenFrom(player, setAside.up())) body.seesItsEnd();
         if (turnsBack(player)) {
             body.stopInputs();
             return Step.blocked("Route to " + target.toShortString() + " is under water, further than its breath", true);
