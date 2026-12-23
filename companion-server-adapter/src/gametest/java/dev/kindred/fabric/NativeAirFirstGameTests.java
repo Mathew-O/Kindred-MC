@@ -72,6 +72,23 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
         }, LONG, 140, 135, 300, 0, null);
     }
 
+    /**
+     * STAGED: its air ten blocks back, and the way there two down first, under a sill, and then up a well; breath for that swim and 25
+     * ticks more, no more. Its head out before its breath is gone: a swim for air is not refused for the breath it wants (the lead's
+     * reading of 84c59443).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "airUnderSill", tickLimit = 1200)
+    public void withItsAirUnderASillItSwimsDownForItOnTheBreathItHas(TestContext context) {
+        run(context, "Sill", (world, o) -> {
+            fill(world, o, Blocks.STONE);
+            for (int y = -5; y <= -1; y++) world.setBlockState(o.up(y), Blocks.WATER.getDefaultState());
+            for (int y = 0; y <= 8; y++) world.setBlockState(o.up(y), Blocks.AIR.getDefaultState());
+            for (int z = 1; z <= 3; z++) flood(world, o.add(0, -5, z));
+            for (int z = 3; z <= 4; z++) flood(world, o.add(0, -3, z));
+        }, List.of(new BlockPos(0, -1, 0), new BlockPos(0, -2, 0), new BlockPos(0, -3, 0), new BlockPos(0, -4, 0), new BlockPos(0, -5, 0), new BlockPos(0, -5, 1),
+                new BlockPos(0, -5, 2), new BlockPos(0, -5, 3), new BlockPos(0, -4, 3), new BlockPos(0, -3, 3), new BlockPos(0, -3, 4)), 145, 200, 300, 0, null);
+    }
+
     /** Down the well, seven south, seven east and four back north. */
     private static final List<BlockPos> LONG = longWay();
 

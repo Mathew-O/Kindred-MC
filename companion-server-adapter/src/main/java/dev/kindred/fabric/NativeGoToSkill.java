@@ -279,6 +279,14 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
+    /** A swim for air (F-25c4et): its way under water is not asked whether its breath covers it, as staying is no better. */
+    private boolean forAir;
+
+    NativeGoToSkill forAir() {
+        forAir = true;
+        return this;
+    }
+
     /** Its way went under water further than its breath: the rest of this walk is planned with its head out (F-25c4eo). */
     private boolean noDive;
 
@@ -658,15 +666,16 @@ final class NativeGoToSkill implements SkillBody {
                 && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
     }
 
-    /** A cell its head is out of the water in, a solid block straight over that: only a body at its own level goes in. */
+    /** A cell two high and no more, a solid block straight over it, flooded or not: only a body at its own level goes in. */
     private static boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
         var world = player.getServerWorld();
         BlockPos lintel = next.up(2);
-        return world.getFluidState(next.up()).isEmpty() && !world.getBlockState(lintel).getCollisionShape(world, lintel).isEmpty();
+        return world.getBlockState(next.up()).getCollisionShape(world, next.up()).isEmpty() && !world.getBlockState(lintel).getCollisionShape(world, lintel).isEmpty();
     }
 
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
     private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (forAir) return true;
         var world = player.getServerWorld();
         int down = 0, along = 0;
         boolean out = false;
@@ -764,8 +773,9 @@ final class NativeGoToSkill implements SkillBody {
             if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
             return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
         }
-        // Out of the water by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for
-        // any other, it floated against the block over the way and drowned a block from dry ground, at the foot of a fall (F-25c4eo). Whatever its breath: the air is in that cell.
+        // On by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for any other, it
+        // floated against the block over the way: it drowned a block from dry ground at the foot of a fall (F-25c4eo), and under a sill
+        // with its air a few blocks on (F-25c4et).
         boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
         if (low && !lowSaid) {
             lowSaid = true; // Once a walk.
