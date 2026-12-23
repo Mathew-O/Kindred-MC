@@ -15065,6 +15065,20 @@ final class PlayerRuntime {
         return entry == null ? Set.of() : Set.copyOf(entry.brought);
     }
 
+    /**
+     * For the fixtures (F-22c187): set out on its walk into its villager's cell for what lies there, and not in it yet, the while it is
+     * given for that runs out now, as it did in CI. Whether it was so, and did.
+     */
+    boolean bringFetchTimeOutForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.bring == null || entry.nativeBody == null || entry.bring.phase != Bring.Phase.KEEP || entry.bring.underFrom < 0
+                || entry.currentTaskId == null || !entry.currentTaskId.equals(bringTaskId(entry, "into the front"))
+                || entry.nativeBody.entity().getBoundingBox().intersects(new net.minecraft.util.math.Box(entry.bring.slot))) return false;
+        entry.bring.underFrom -= UNDER_TRAPDOOR_TICKS;
+        return true;
+    }
+
     String bringNote(UUID id) {
         requireThread();
         Entry entry = entries.get(id);
