@@ -3830,6 +3830,7 @@ final class PortalRunCampaign {
             // to within a few blocks of the open sky it knows, where it seals itself in and waits as before.
             climbingByNight = !tonightsShelter && deepBelowSky(player);
             Optional<Task> up = climbingByNight ? wayUp(body, "Climb toward the surface for logs") : Optional.empty();
+            if (climbingByNight && up.isEmpty()) sayNoWayUpByNight(player);
             climbingByNight = false;
             if (up.isPresent()) {
                 sayClimbsByNight(player);
@@ -7617,6 +7618,18 @@ final class PortalRunCampaign {
 
     /** The world's day in whose night it last said that it climbs on. */
     private long climbedByNightSaid = -1;
+
+    /** The world's day in whose night it last said that it asked for a way up and found none. */
+    private long noWayUpByNightSaid = -1;
+
+    /** Said once a night: such an ask gives no step, yet the climb may keep what it looked at (F-25c6k16a). */
+    private void sayNoWayUpByNight(ServerPlayerEntity player) {
+        long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        if (day == noWayUpByNightSaid) return;
+        noWayUpByNightSaid = day;
+        KindredMod.LOGGER.info("{} asked by night for a way up from {} and found none: it waits as before (F-25c6k16a)",
+                player.getName().getString(), player.getBlockPos().toShortString());
+    }
 
     /** Said once a night, for by night its steps have the same words as by day (F-25c6k16a). */
     private void sayClimbsByNight(ServerPlayerEntity player) {
