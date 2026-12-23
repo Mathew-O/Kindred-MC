@@ -1132,6 +1132,7 @@ final class PortalRunCampaign {
         // NativeBaseGameTests' stone-tools cabin, three refused walks to its own cobblestone in the pit it mined stranded
         // the builder, and its trip for logs then found none, a tree twenty off usable (F-22c73).
         if (task != null && "native_goto".equals(task.skill()) && !completed && !task.label().startsWith("Pick up ")) {
+            if (position(task.args()) != null) wallRefusedToward = position(task.args()); // The way it wanted out by (F-25c4ft).
             if (strandedAt != null && strandedAt.getSquaredDistance(lastFeet) <= 3 * 3 && tick - strandedTick <= STRANDED_FOR) {
                 strandedWalks++;
             } else {
@@ -1340,7 +1341,11 @@ final class PortalRunCampaign {
             }
         }
         if (task != null && completed && task.label().startsWith("Hole up: seal") && position(task.args()) != null) {
-            cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
+            long key = position(task.args()).asLong(), until = tick + CAVE_DANGER_TICKS;
+            cellsAside.until(key, until); // Leave the wall standing: until its own rule opens it (F-25c4ft).
+            if (ownWall.size() > 64) ownWall.clear();
+            ownWall.put(key, new Wall(tick, until));
+            wallRefusedToward = null;
         }
         if (task != null && completed) repeatFailures.remove(task);
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
@@ -3720,6 +3725,12 @@ final class PortalRunCampaign {
         boolean gainless = lastTick < backOffGainlessUntil && huntedOnFootWithin(player, 8);
         // Unarmed with nothing on it yet, its passage is still a way out, each step once a hold (F-25c4ee (a)).
         boolean unarmedHeld = gainless && !fighting && UnarmedHold.applies(true, armed(player), onFootInReach(player) != null);
+        // As well as it can get and nothing about: out of the wall it put up round itself (F-25c4ft).
+        Optional<Task> byItsWall = fighting ? Optional.empty() : openOwnWall(body, snapshot);
+        if (byItsWall.isPresent()) {
+            progress = stageLabel(stage) + ": " + byItsWall.get().label();
+            return byItsWall;
+        }
         Optional<Task> hole = fighting || gainless && !unarmedHeld ? Optional.empty() : holeUp(body, snapshot);
         if (unarmedHeld) {
             unarmedEntered(player, "hole-up");
@@ -13714,6 +13725,102 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** A block it put up to wall itself in ("Hole up: seal"): when, and until when that set its cell aside. */
+    private record Wall(long since, long until) { }
+    /** Its wall's cells, by {@link BlockPos#asLong()} (F-25c4ft). */
+    private final Map<Long, Wall> ownWall = new java.util.LinkedHashMap<>();
+    private final dev.kindred.core.survival.OwnShelter ownShelter = new dev.kindred.core.survival.OwnShelter();
+    /** Of its wall being opened, the cells left to dig; and the walk last refused since the wall went up, or null. */
+    private final java.util.ArrayDeque<BlockPos> wallOpening = new java.util.ArrayDeque<>();
+    private BlockPos wallRefusedToward;
+    static final String OPEN_WALL = "Open its shelter: dig ";
+    /** The most cells a pocket behind its own wall has. */
+    private static final int POCKET = 12;
+
+    /**
+     * Walled in by itself below ground, as well as it can get and nothing seen or near for a while: it digs its way out through
+     * its own wall, on the side it wants to leave by, and the rest of that wall is no longer set aside (F-25c4ft). A cell set
+     * aside since for another reason stays so.
+     */
+    private Optional<Task> openOwnWall(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        if (ownWall.isEmpty() && wallOpening.isEmpty()) return Optional.empty();
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        boolean hostile = !Threats.in(world, player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && (mob.squaredDistanceTo(player) <= 8 * 8 || mob.canSee(player)), player, "own wall").isEmpty();
+        while (!wallOpening.isEmpty()) {
+            BlockPos cell = wallOpening.getFirst();
+            if (hostile || eyeDistance(player, cell) > REACH || !passable(world, cell) && !breakableNow(body, cell) && !handClearable(body, cell)) {
+                wallOpening.clear();
+            } else if (passable(world, cell)) {
+                wallOpening.removeFirst();
+            } else {
+                return Optional.of(breakAt(cell, OPEN_WALL + cell.toShortString()));
+            }
+        }
+        if (!player.isOnGround() || !insideOwnWall(world, feet)) {
+            ownShelter.outside();
+            return Optional.empty();
+        }
+        var seen = new dev.kindred.core.survival.OwnShelter.Seen(player.getHealth(), player.getHungerManager().getFoodLevel(), snapshot.edibleFood() > 0,
+                hostile, world.isNight() && underOpenSky(world, feet));
+        if (!ownShelter.ready(lastTick, seen)) return Optional.empty();
+        BlockPos toward = wallRefusedToward != null ? wallRefusedToward : home != null ? home : feet.offset(digDirection(), 16);
+        var dig = dev.kindred.core.survival.OwnShelter.wayOut(cell(feet), cell(toward), at -> passable(world, pos(at)), at -> {
+            BlockPos cell = pos(at);
+            var wall = ownWall.get(cell.asLong());
+            return wall != null && !liquidNear(world, cell) && cellsAside.blockedUntil().getOrDefault(cell.asLong(), Long.MIN_VALUE) <= wall.until()
+                    && (breakableNow(body, cell) || handClearable(body, cell));
+        });
+        if (dig.isEmpty()) return Optional.empty();
+        long since = ownWall.values().stream().mapToLong(Wall::since).max().orElse(lastTick);
+        for (var wall : ownWall.entrySet()) {
+            if (cellsAside.blockedUntil().getOrDefault(wall.getKey(), Long.MIN_VALUE) == wall.getValue().until()) {
+                cellsAside.reopen(wall.getKey(), cellsAside.failures().getOrDefault(wall.getKey(), 0));
+            }
+        }
+        ownWall.clear();
+        ownShelter.outside();
+        holedUpSince = -1;
+        for (var cell : dig) wallOpening.add(pos(cell));
+        KindredMod.LOGGER.info("F-25c4ft: {} opens its own wall at {} toward {}, {} cells to dig from {}, {} ticks after its last block: health {}, food {}",
+                player.getName().getString(), feet.toShortString(), toward.toShortString(), dig.size(), wallOpening.getFirst().toShortString(), lastTick - since,
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
+        return Optional.of(breakAt(wallOpening.getFirst(), OPEN_WALL + wallOpening.getFirst().toShortString()));
+    }
+
+    /** Whether {@code feet} stand in a pocket of at most {@link #POCKET} cells with no way out and a block of its own wall at its side. */
+    private boolean insideOwnWall(ServerWorld world, BlockPos feet) {
+        boolean near = false;
+        for (long key : ownWall.keySet()) near |= BlockPos.fromLong(key).getSquaredDistance(feet) <= 4 * 4;
+        if (!near) return false;
+        var seen = new java.util.HashSet<BlockPos>(List.of(feet.toImmutable()));
+        var next = new java.util.ArrayDeque<BlockPos>(seen);
+        boolean own = false;
+        while (!next.isEmpty()) {
+            BlockPos at = next.removeFirst();
+            for (Direction side : Direction.values()) {
+                BlockPos to = at.offset(side);
+                if (!passable(world, to)) own |= ownWall.containsKey(to.asLong());
+                else if (seen.add(to)) next.add(to);
+                if (seen.size() > POCKET) return false;
+            }
+        }
+        return own;
+    }
+
+    /** Whether a block of its wall round {@code feet} dug out would let the sky in. */
+    private boolean underOpenSky(ServerWorld world, BlockPos feet) {
+        if (world.isSkyVisible(feet.up())) return true;
+        for (long key : ownWall.keySet()) {
+            BlockPos cell = BlockPos.fromLong(key);
+            if (cell.getSquaredDistance(feet) > 4 * 4) continue;
+            for (Direction side : Direction.values()) if (world.isSkyVisible(cell.offset(side))) return true;
+        }
+        return false;
+    }
+
     /**
      * Woken with nothing at night in the open, a mob coming but none in reach (F-25c4di1h): it holes up in its own column,
      * three down by hand and its own dug block over its head, as a player with nothing does. Its night's dig-in, a staircase,
@@ -15128,6 +15235,7 @@ final class PortalRunCampaign {
             unreachable.add(one);
         }
         memory.add("unreachable", unreachable);
+        memory.add("wall", cells(ownWall.keySet(), false, origin, width, height, left));
         memory.add("coverHeld", cells(coverHeld, false, origin, width, height, left));
         memory.add("treesGivenUp", columns(treesGivenUp, origin, width, height, left));
         memory.add("dug", cells(digger.dugCells(), false, origin, width, height, left));
@@ -15247,7 +15355,7 @@ final class PortalRunCampaign {
             dropped.add("all: version " + memory.get("version"));
             return dropped;
         }
-        var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
+        var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "wall", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
                 "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
@@ -15301,6 +15409,8 @@ final class PortalRunCampaign {
             if (one.has("from") && from == null) dropped.add("unreachable from: " + one);
             cellsAside.unreachable(pos.asLong(), tick + one.get("left").getAsLong(), from == null ? null : cell(from));
         });
+        // Its own wall (F-25c4ft), each cell set aside as its wall's as it stands here.
+        cellsOf.accept("wall", pos -> ownWall.put(pos.asLong(), new Wall(tick, cellsAside.blockedUntil().getOrDefault(pos.asLong(), tick))));
         cellsOf.accept("coverHeld", pos -> coverHeld.add(pos.asLong()));
         cellsOf.accept("treesGivenUp", pos -> treesGivenUp.add(BlockPos.asLong(pos.getX() >> 2, 0, pos.getZ() >> 2)));
         cellsOf.accept("dug", pos -> digger.dug(cell(pos)));
