@@ -77,5 +77,7 @@ goal past the Nether portal. The two tries before that, a goal that wanted neith
 Main took 403 to 406 turns in 2,400 ticks, to the end. With the change it was one turn each time, with flint by tick 84 to 92.
 A first count, begun on `8a06a338` (run 51332684416), was cancelled for the bucket's rule before any result was read; this one began from zero.
 
+**Its gate is one with F-25c4fs's:** see [there](F-25c4fs.md). Run 51354710176.
+
 **A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
 things within 30 seconds. None took turns there. It follows the count, if that meets its bars.

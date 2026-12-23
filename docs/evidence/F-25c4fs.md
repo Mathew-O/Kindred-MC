@@ -49,7 +49,7 @@ not needed. Main: at least 7 of 10 dead in each. The change: 40 of 40 alive in e
 
 **Units** (`ReadySlotTest`): the bucket from the bag takes a free slot or what is not needed; never the sword's, the only food's or a needed one.
 
-**One gate of its own** (F-25c4fr's had begun): the line "F-25c4fs: … brings its water bucket from the bag" says where it acted.
+**One gate:** the line "F-25c4fs: … brings its water bucket from the bag" says where it acted.
 Not every such line is this change's doing: with the falls habit learned, main brings the bucket too, only without a line (the lead). So a player with the habit is left out when the gate's own lines are read.
 
 ## Results
@@ -63,6 +63,10 @@ Not every such line is this change's doing: with the falls habit learned, main b
 | The ten other cases all passed | – | **40** | 40 |
 
 With the change every one of the 80 landed unhurt, at 6.8 health. On main F-25c4fr's own case failed 10 of 10 beside them, as it should without that change; the other nine passed each time.
+
+**Its gate is one with F-25c4fr's** (the lead, 23 December, 14:21 UTC): run 51354710176, `d25bf04ad` against main `125f8881`. F-25c4fr's own (51340930462) was cancelled with nothing played. The gated code is the counted code by `git patch-id` over the
+modules: F-25c4fs's part `cea4630cba3a2c9e` at `6b17f47d0` and at `d25bf04ad`; F-25c4fr's `0833191906f84c49` at `cfc758ca8` and after main was merged in. If it stops, the two log lines say which of the two acted; where neither did, it is neither's. Only if that does not settle
+it does this change get a gate of its own against F-25c4fr.
 
 **The code was read by the lead before the count** (`3aa63d65`, 23 December). Two small things went in after it, at the lead's word, before any count began:
 - The step is not given while it is set aside. Three failures of one task set it aside for 1,200 ticks, and this step had not asked. No unit: it needs a world with a swap that fails; read only.
