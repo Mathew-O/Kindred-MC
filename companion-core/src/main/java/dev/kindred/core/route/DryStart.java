@@ -15,13 +15,20 @@ import java.util.function.Predicate;
  * dig's own ring of the portal's column: there the dig is begun as before. A cell further across than the portal is below it
  * is never offered: the descent is a staircase, one down for each block on, and from further out it is at the portal's depth
  * before it is over the column.
+ *
+ * <p>A cell with no seen water within {@value #BACK} of it goes before any nearer one (F-25c6k4b): at the waterline every step
+ * down has the sea under it or by its landing, and no dig was begun from any of e40c13's 13 starts. With none such, the
+ * nearest as before.
  */
 public final class DryStart {
+    /** How far back from seen water a start is looked for first, either way. */
+    static final int BACK = 3;
+
     private DryStart() { }
 
     /**
-     * The dry cell to begin from: the nearest to {@code portal}'s column of those {@code stood} in, ties by the nearest to
-     * {@code feet}; or empty. {@code ring}: how far across the dig is begun without it. {@code spent}: the starts already tried
+     * The dry cell to begin from: the nearest to {@code portal}'s column of those {@code stood} in, those back from the water
+     * before those by it, ties by the nearest to {@code feet}; or empty. {@code ring}: how far across the dig is begun without it. {@code spent}: the starts already tried
      * for this portal, never offered again.
      */
     public static Optional<Cell> choose(Collection<Cell> stood, Predicate<Cell> seenWater, Cell feet, Cell portal, int ring,
@@ -30,17 +37,30 @@ public final class DryStart {
         if (!seenWater.test(feet)) return Optional.empty();
         Cell best = null;
         long bestAcross = Long.MAX_VALUE;
+        boolean bestBack = false;
         for (Cell cell : stood) {
             if (seenWater.test(cell)) continue;
             long across = across(cell, portal);
             if (across <= (long) ring * ring) return Optional.empty();
             if (!reaches(cell, portal) || spent.contains(cell)) continue;
-            if (best == null || across < bestAcross || across == bestAcross && cell.squaredDistance(feet) < best.squaredDistance(feet)) {
+            boolean nearer = best == null || across < bestAcross || across == bestAcross && cell.squaredDistance(feet) < best.squaredDistance(feet);
+            if (!nearer && bestBack) continue;
+            boolean back = backFromWater(cell, seenWater);
+            if (back && !bestBack || nearer && back == bestBack) {
                 best = cell;
                 bestAcross = across;
+                bestBack = back;
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /** Whether no column within {@link #BACK} of {@code cell}'s is one seen as water. */
+    public static boolean backFromWater(Cell cell, Predicate<Cell> seenWater) {
+        for (int dx = -BACK; dx <= BACK; dx++) for (int dz = -BACK; dz <= BACK; dz++) {
+            if (seenWater.test(new Cell(cell.x() + dx, cell.y(), cell.z() + dz))) return false;
+        }
+        return true;
     }
 
     /** Whether a staircase from {@code from} can be over {@code portal}'s column by the time it is at its depth. */
