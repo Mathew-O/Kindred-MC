@@ -54,4 +54,14 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aBoatThatStopsShortOfTheBankIsBroughtInToIt(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 17);
     }
+
+    /**
+     * F-22c156e. As the lake's, the boat rowed across still moving along the bank as Hal is to get out of it, as CI's was (#865, run
+     * 51184291427): the rails were planned past where it was then, it came to rest three blocks on, and the cart rolled past it. Hal lets
+     * it come to rest first, and the librarian is brought home. Staged: the boat given one push along the bank, at a rowed boat's speed.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDriftingBoat", tickLimit = 16000)
+    public void aBoatStillMovingAlongTheBankIsLetComeToRestFirst(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 20);
+    }
 }
