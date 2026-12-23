@@ -153,6 +153,10 @@
    43,
    43
   ],
+  "nativeghastrestgametests.hurtwithaghastboxedinnetherrack": [
+   43,
+   43
+  ],
   "nativegoldgametests.apiglinleavesaplayerwearinggoldalone": [
    19,
    19
@@ -2226,6 +2230,7 @@
   "nativeghastrestgametests.hurtwithaghastafteritandnoblocksitgoesroundthecorner": "F-25c6i13: a closed hall 21 each way round where it came out, 43 across, wide enough for a ghast 15 off",
   "nativeghastrestgametests.hurtwithaghastafteritandnowheretogoitdoesnotgobackandforth": "F-25c6i13: a closed hall 21 each way round where it came out, 43 across, wide enough for a ghast 15 off",
   "nativeghastrestgametests.hurtwithaghastafterititgetsoutofitssightbeforeitrests": "F-25c6i13: a closed hall 21 each way round where it came out, 43 across, wide enough for a ghast 15 off",
+  "nativeghastrestgametests.hurtwithaghastboxedinnetherrack": "F-25c6i13: as its other cases (reported only)",
   "nativegoldgametests.apiglinleavesaplayerwearinggoldalone": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.nogoldisminedwhileapiglinisnear": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

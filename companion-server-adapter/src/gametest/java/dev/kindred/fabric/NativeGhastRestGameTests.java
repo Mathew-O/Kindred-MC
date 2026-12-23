@@ -46,6 +46,9 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
 
     public void hurtWithAGhastAfterItItGetsOutOfItsSightBeforeItRests(TestContext context) { run(context, "Seared", true, Ground.BLOCKS); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRest", tickLimit = 4500)
+    public void hurtwithaghastboxedinnetherrack(TestContext context) { run(context, "Racked", true, Ground.BLOCKS); }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRestCorner", tickLimit = 4500)
     public void hurtWithAGhastAfterItAndNoBlocksItGoesRoundTheCorner(TestContext context) { run(context, "Singed", true, Ground.CORNER); }
 
@@ -92,7 +95,7 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                     BlockPos feet = NetherHall.build(context, player, HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(),
                             (x, y, z) -> ground == Ground.CORNER && x == 4 && z >= 2 && z <= 6 && y >= 0 && y < 5 ? Blocks.NETHERRACK.getDefaultState() : null, false);
                     player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                    if (ground != Ground.BLOCKS) player.getInventory().setStack(4, ItemStack.EMPTY); // Its cobblestone.
+                    player.getInventory().setStack(4, ground == Ground.BLOCKS ? new ItemStack(Items.NETHERRACK, 64) : ItemStack.EMPTY);
                     player.setYaw(-90);
                     player.setHealth(ghast ? 9 : 5);
                     player.getHungerManager().setFoodLevel(20);
@@ -114,10 +117,10 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                         if (!dead) {
                             if (mob[0].isAlive() && mob[0].getTarget() == null) mob[0].setTarget(player);
                             boolean inSight = mob[0].isAlive() && NativeBlazeWithdrawGameTests.seen(mob[0], player);
-                            if (t % 20 == 0 && ghast && ground == Ground.CORNER) {
+                            if (t % 20 == 0 && ghast) {
                                 int left = 0;
                                 for (int z = 2; z <= 6; z++) for (int y = 0; y < 5; y++) if (player.getServerWorld().getBlockState(out[0].add(4, y, z)).isOf(Blocks.NETHERRACK)) left++;
-                                KindredMod.LOGGER.info("RACK {} sight {} hp {} off {} corner left {} of 25, at {} | {}", t, inSight, String.format(Locale.ROOT, "%.1f", player.getHealth()), Math.round(mob[0].distanceTo(player)), left, player.getBlockPos().subtract(out[0]).toShortString(), progress);
+                                KindredMod.LOGGER.info("RACK " + name + " {} sight {} hp {} off {} corner left {} of 25, at {} | {}", t, inSight, String.format(Locale.ROOT, "%.1f", player.getHealth()), Math.round(mob[0].distanceTo(player)), left, player.getBlockPos().subtract(out[0]).toShortString(), progress);
                             }
                             if (inSight) seen[0]++;
                             else if (hidden[0] < 0 && t > 0) hidden[0] = t;
