@@ -13,11 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: danger-branch-1, ref: bf5f19118ca2accab16cc0b062b634b0237009a3, runs: 3, kind: DAN}
-          - {name: danger-branch-2, ref: bf5f19118ca2accab16cc0b062b634b0237009a3, runs: 3, kind: DAN}
-          - {name: danger-base-1, ref: baaf50037f291b0a1ebde323a35dd4cac5495036, runs: 3, kind: DAN}
-          - {name: wayin-branch-1, ref: bf5f19118ca2accab16cc0b062b634b0237009a3, runs: 5, kind: WAY}
-          - {name: wayin-branch-2, ref: bf5f19118ca2accab16cc0b062b634b0237009a3, runs: 5, kind: WAY}
+          - {name: danger-branch-1, ref: cbec53347e97b515784e1353c71f887979c30d4b, runs: 3, kind: DAN}
+          - {name: danger-branch-2, ref: cbec53347e97b515784e1353c71f887979c30d4b, runs: 3, kind: DAN}
+          - {name: danger-base-1, ref: b5e2c054f938fa10dfd92511877acedf8de0a11e, runs: 3, kind: DAN}
+          - {name: wayin-k24-1, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: WAY}
+          - {name: wayin-k24-2, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: WAY}
+          - {name: wayin-k24-3, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: WAY}
+          - {name: wayin-k24-4, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: WAY}
+          - {name: wayin-k20-1, ref: cbec53347e97b515784e1353c71f887979c30d4b, runs: 5, kind: WAY}
+          - {name: wayin-k20-2, ref: cbec53347e97b515784e1353c71f887979c30d4b, runs: 5, kind: WAY}
+          - {name: dry-k24-1, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: DRY}
+          - {name: dry-k24-2, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 5, kind: DRY}
+          - {name: slice-k24-1, ref: 7c14f7d3452264ea58bbb137573c848030de5210, runs: 1, kind: SLA}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +39,8 @@ jobs:
           git log -1 --format='%H %s'
           CLS=NativeDangerBelowGameTests
           if [ "${{ matrix.kind }}" = "WAY" ]; then CLS=NativeWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "DRY" ]; then CLS="NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "SLA" ]; then CLS="NativeStairsBackUpGameTests NativeRoundTheWaterGameTests"; fi
           if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests"; fi
           python3 - $CLS <<'PY'
           import json, sys
@@ -54,7 +63,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'DANGER \|WAYIN \|danger below at\|given up for the portal\|Stairs down' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'DANGER \|WAYIN \|danger below at\|given up for the portal\|OPENSEA\|out of reach; straight across' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
