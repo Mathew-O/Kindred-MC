@@ -64,6 +64,28 @@ class KitPlannerTest {
         assertEquals("iron_chestplate", toward(held(0, 0, 56, 0, 8, 2, true, false, false, 0), "iron_chestplate").item());
     }
 
+    /** F-25c6k7b: the ingots the snapshot counts include the furnace's; {@code carried} is what is in the pack. */
+    private static boolean takenFirst(String item, int carried, int output, boolean smelting) {
+        return PortalRunPlanner.smeltedFirst(held(0, 0, 56, smelting ? 1 : 0, carried + output, 2, true, true, smelting, output), item)
+                .filter(step -> step.action() == Action.COLLECT_SMELTED).isPresent();
+    }
+
+    @Test
+    void whatTheFurnaceFinishedIsTakenOutBeforeAnyIronIsSpent() {
+        for (var spend : Map.of("shield", 1, "iron_sword", 2, "iron_boots", 4, "iron_helmet", 5, "iron_chestplate", 8).entrySet()) {
+            String item = spend.getKey();
+            int wanted = spend.getValue();
+            assertTrue(takenFirst(item, 0, 1, false), item + ": the furnace done, whatever it made");
+            assertTrue(takenFirst(item, 0, wanted, true), item + ": still smelting, what it made is enough");
+            assertTrue(takenFirst(item, wanted - 1, 1, true), item + ": with what it carries, enough");
+            if (wanted > 1) assertFalse(takenFirst(item, 0, wanted - 1, true), item + ": still smelting and short: not an ingot at a time");
+            assertFalse(takenFirst(item, wanted, 3, false), item + ": enough in its pack already");
+            assertFalse(takenFirst(item, 0, 0, false), item + ": nothing finished");
+        }
+        assertFalse(takenFirst("stone_sword", 0, 3, false), "no iron in it");
+        assertTrue(PortalRunPlanner.smeltedFirst(held(0, 0, 56, 0, 1, 2, true, false, false, 1), "shield").isEmpty(), "no furnace near");
+    }
+
     private static StrongholdRunSnapshot ready() {
         return new StrongholdRunSnapshot(Dimension.OVERWORLD, true, 12, 20, 2, 2, 2, 0, 0, 56, 0, 0, 0, 0, 0,
                 false, false, false, false, 0, false, false, false, false, 0, 0, 0, 0, false, 10, 0);
