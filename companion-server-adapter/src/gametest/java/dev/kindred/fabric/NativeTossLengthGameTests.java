@@ -140,7 +140,8 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     if (kept) player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 60_000));
                     context.getWorld().setTimeOfDay(6000);
-                    mob[0] = context.spawnEntity(hog ? EntityType.HOGLIN : EntityType.ZOMBIE, context.getRelative(player.getPos().add(2, 0, 0)));
+                    Vec3d at = context.getRelative(player.getPos().add(2, 0, 0));
+                    mob[0] = hog ? context.spawnEntity(EntityType.HOGLIN, at) : context.spawnEntity(EntityType.ZOMBIE, at);
                     if (mob[0] instanceof HoglinEntity h) h.setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     else mob[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // So the day does not burn it.
                     mob[0].setPersistent();
