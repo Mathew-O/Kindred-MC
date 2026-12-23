@@ -27,6 +27,16 @@ Played and read 2026-12-23 by Claude (RUNNER 2) by [the card](card.md). **STAGED
 **The changes' own lines:** "keeps its way in the air" 96 times in 14 runs; "moves to the middle of its step" 4; "turns back to its step" 0. So F-25c6n16 acted often, and F-25c6n17's middle a little. Neither is
 on the other side. **What each did apart cannot be told from this batch.**
 
+**Steps the goal left while they still ran,** CENSUS 2's count over all players, by the same script as for 2b (2b: 61 of 123 onto the fortress, 58 of 3,134 to it):
+
+| Steps | With | Without |
+| --- | --- | --- |
+| Onto the fortress | **10 of 115** | **30 of 39** |
+| To the fortress | 11 of 4,709 | 65 of 3,258 |
+| Back up to the deck | 11 of 940 | 107 of 416 |
+
+A step counts as left if the goal line changes before the step's own end line, for whatever reason. So the plan no longer flips in the middle of a step; it does not say that more players get there.
+
 ## By world, of 2 runs
 
 | | 101 | 202 | 303 | 606 | 31102026 | 891567637 | 1530142077 | 121616477 | 848677377 |
