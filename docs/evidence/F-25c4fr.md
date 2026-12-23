@@ -49,4 +49,13 @@ one up.
 
 ## Results
 
-None yet.
+**On one machine, before the count (`8a06a338`; not counted):** the case on main's `PortalRunCampaign` circled 3 of 3, 404 to
+408 turns in 2,400 ticks. With the change it had its flint by tick 88 with one turn, and F-25c4dk's case passed beside it, 1 of 1.
+
+**The case's goal is the End portal's,** not the portal's as first tried: flint and a bow for later are wanted on the way only by a
+goal past the Nether portal. The two tries before that, a goal that wanted neither and one the fixture refuses, are not counted.
+
+**The count** (main 10, this change 40, on Actions, run 51332684416): not in yet.
+
+**A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
+things within 30 seconds. None took turns there. It follows the count, if that meets its bars.
