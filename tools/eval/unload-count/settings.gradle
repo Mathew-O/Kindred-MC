@@ -1,0 +1,10 @@
+// A build of its own (F-22c158a, test-only): never part of Kindred's build, its jar or a pack.
+// From the repository's root: ./gradlew -p tools/eval/unload-count build
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'unload-count'
