@@ -20,9 +20,13 @@ import net.minecraft.world.World;
  * for it some 31 over the portal, where the second digs of F-25c6k5's end-to-end runs began, with two iron picks, by day. Its
  * dig is its own. Judged from the tick it is first a block or less over the portal's foot to the tick it is through:
  * {@value #IN_WITHIN} at most. The two far starts' digs end 5.7 off, their way in a step up first; the two near ones are the guard.
+ *
+ * Its ground is recorded again from the run's own kept world, {@value #WIDER} wider on each side: a dig that went aside from a danger
+ * (F-25c6k20) came to the old box's edge 18 to 21 off, and one player drowned in the water running down outside it.
  */
 public final class NativeWayInGameTests implements FabricGameTest {
-    private static final int IN_WITHIN = 600, WATCH = 8000;
+    private static final int IN_WITHIN = 600, WATCH = 8000, WIDER = 16;
+    private static final String BOX = "/fixtures/e40c12-20261030-way-in";
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "wayInFar", tickLimit = WATCH + 200)
     public void fromTheFarSideItMakesItsWayInAtOnce(TestContext context) { run(context, "Wayfar", new BlockPos(-161, -19, -116)); }
@@ -50,7 +54,7 @@ public final class NativeWayInGameTests implements FabricGameTest {
                     BlockPos p = f.player().getBlockPos();
                     // Far off the test grid, as the boat's sea is, the run's own heights kept.
                     BlockPos shift = new BlockPos((p.getX() >> 4 << 4) + 4000 - NativeDeepWalkGameTests.X0, 0, (p.getZ() >> 4 << 4) + 137);
-                    NativeDeepWalkGameTests.layCave(context, shift);
+                    NativeDeepWalkGameTests.layCave(context, shift, BOX, WIDER);
                     BlockPos at = start.add(shift);
                     for (BlockPos cell : new BlockPos[] {at, at.up()}) context.getWorld().setBlockState(cell, Blocks.AIR.getDefaultState());
                     portal[0] = NativeDeepWalkGameTests.PORTAL.add(shift);
