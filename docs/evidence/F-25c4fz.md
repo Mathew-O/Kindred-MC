@@ -1,6 +1,6 @@
 # F-25c4fz — With no pickaxe and the makings of one in its pack, it goes on by hand
 
-2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In progress: read by the lead, being counted.
+2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In review: read by the lead, counted; its gate to come.
 
 ## What was seen
 
@@ -44,3 +44,16 @@ The flag itself stays as it is: opened, it would also make spares that nobody ne
 - The three staged cases: 3 of 3, twice; the pickaxe made at tick 23 in the one looked at. Without the call MAKINGS red, 0 of 1, and the guards pass.
 - `Sol-128560` without the call: no pickaxe, still in its spell after 3,600 ticks (1 play). With it: one made, out of the spell after 635 ticks (3 plays of 3).
 - **Why 635:** it stands in a hole one wide, with no room for a table. Prepare makes the planks and the table, then two blocks are cleared by hand, some 150 ticks each, before the table can be set down. 
+
+## The count, on `76af94cf` (51905070161, 2026-12-26)
+
+| Criterion | Result | |
+| --- | --- | --- |
+| MAKINGS without the call | 0 of 10 | met |
+| MAKINGS with it | 40 of 40 | met |
+| A PLANK SHORT and USES LEFT with it | 40 of 40 each | met |
+| `Sol-128560` without the call: no pickaxe in 3,600 ticks | 10 of 10 have none, all still in the spell | met |
+| `Sol-128560` with it: one within 800 | 10 of 10, out of the spell after 632 to 637 ticks | met |
+| The classes x3 | 895 of 897 | two reds, below |
+
+**Both reds are one case that is known to fail on main:** `NativeClosedShelterGameTests.withNothingOnAStoneLedgeItDigsInUntilOneSideIsOpen` (F-22c186), once shot dead at tick 880, once not closed in within 1,200. Its player never says this change's line; it is in the Wood stage, with no portal.
