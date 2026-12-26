@@ -32,6 +32,8 @@ import net.minecraft.util.math.Vec3d;
  * set aside. HELD (F-22c180): CANCEL's scene, and the obsidian's drop, STAGED, put to rest in the mined cell's corner, where
  * CI's lay, and kept from pick-up until its mine has given up collecting it. Asserted: it has the obsidian within
  * {@value #HELD_WITHIN} ticks of the cancel; before, the cancel had set the cell aside for 2,400 and the drop was left there.
+ * WET (F-22c180): HELD, the drop kept {@value #WET_FOR} ticks, and {@value #DIPS} times, as it sets out for its stand, it is put, STAGED, in
+ * the mined cell, its own poured water over it, as a stumble left it in CI's job 160719810860. Asserted as HELD, all {@value #DIPS} staged.
  * EVERY, its guard: every mine of the nearest pool's obsidian cancelled, another pool in view. Asserted: that cell set aside,
  * after {@value #EVERY_MOST} mines at the most, and obsidian gained from the second pool.
  */
@@ -39,7 +41,7 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
     /** The pool's cell, and where the player stands, relative to the test. */
     static final BlockPos L = new BlockPos(10, 1, 6), P = new BlockPos(6, 2, 6), SECOND = new BlockPos(10, 1, 12);
     /** HELD: the drop's own wait for pick-up, past the 70 ticks a mine collects for; and the time it has from the cancel. */
-    static final int HELD_FOR = 90, HELD_WITHIN = 600, EVERY_MOST = 4;
+    static final int HELD_FOR = 90, WET_FOR = 200, DIPS = 3, HELD_WITHIN = 600, EVERY_MOST = 4;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "obsidianSiteNear", tickLimit = 400)
     public void aSiteInPlainViewIsChosenAsBefore(TestContext context) {
@@ -71,6 +73,11 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
         deep(context, Under.HELD);
     }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "obsidianSiteWet", tickLimit = 3600)
+    public void itsWalksEndingInItsOwnPouredWaterTheObsidianIsStillPickedUp(TestContext context) {
+        deep(context, Under.WET);
+    }
+
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "obsidianSiteEvery", tickLimit = 3600)
     public void itsEveryMineCancelledTheObsidianIsGivenUpAndMadeElsewhere(TestContext context) {
         deep(context, Under.EVERY);
@@ -82,9 +89,11 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
      * a lease lost mid-skill cancels it, "authority lost" on #646's CI, run 50715785622).
      */
     enum Under {
-        LAVA, LOST, CANCEL, /** As CANCEL, the drop kept from pick-up a while (F-22c180). */ HELD, /** Every mine of the first cancelled. */ EVERY;
+        LAVA, LOST, CANCEL, /** As CANCEL, the drop kept from pick-up a while (F-22c180). */ HELD, /** Every mine of the first cancelled. */ EVERY, /** As HELD, and three walks to its stand end in its own water. */ WET;
 
-        boolean cancels() { return this == CANCEL || this == HELD; }
+        boolean cancels() { return this == CANCEL || holds(); }
+
+        boolean holds() { return this == HELD || this == WET; }
     }
 
     /** The floor, the pool, the walls; with {@code far}, lava under the west stand. */
@@ -158,7 +167,8 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
         List<Boolean> gained = new ArrayList<>();
         String[] lastMine = {""};
         boolean[] staged = {false}, cancelled = {false};
-        int[] sinceCancel = {0}, every = {0};
+        int[] sinceCancel = {0}, every = {0}, dips = {0};
+        boolean[] ashore = {true};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Caster"))
@@ -205,14 +215,25 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
                     }
                     if (cancelled[0]) sinceCancel[0]++;
                     // HELD, STAGED: the drop of the mine after the cancel kept from pick-up past that mine's own collecting.
-                    if (under == Under.HELD && cancelled[0] && !staged[0]) {
+                    if (under.holds() && cancelled[0] && !staged[0]) {
                         for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(nearest).expand(1, 3, 1),
                                 i -> i.isAlive() && i.getStack().isOf(Items.OBSIDIAN))) {
-                            item.setPickupDelay(HELD_FOR);
+                            item.setPickupDelay(under == Under.WET ? WET_FOR : HELD_FOR);
                             item.setVelocity(Vec3d.ZERO);
                             item.setPosition(nearest.getX() + 0.875, nearest.getY(), nearest.getZ() + 0.875);
                             staged[0] = true;
-                            KindredMod.LOGGER.info("Obsidian-site fixture (HELD): STAGED, the obsidian's drop kept from pick-up {} ticks, {} after the cancel", HELD_FOR, sinceCancel[0]);
+                            KindredMod.LOGGER.info("Obsidian-site fixture ({}): STAGED, the obsidian's drop kept from pick-up {} ticks, {} after the cancel", under,
+                                    under == Under.WET ? WET_FOR : HELD_FOR, sinceCancel[0]);
+                        }
+                    }
+                    // WET, STAGED: set out for its stand, it is in the mined cell again, its own water over it; once for each such walk.
+                    if (under == Under.WET && staged[0] && dips[0] < DIPS) {
+                        if (progress.contains("Get out of the water")) ashore[0] = true;
+                        else if (ashore[0] && progress.contains("Obsidian: stand beside lava at " + nearest.toShortString())) {
+                            ashore[0] = false;
+                            dips[0]++;
+                            f.player().refreshPositionAndAngles(nearest.getX() + 0.5, nearest.getY(), nearest.getZ() + 0.5, f.player().getYaw(), 0);
+                            KindredMod.LOGGER.info("Obsidian-site fixture (WET): STAGED, in its own water at {}, {} so far, {} after the cancel", nearest.toShortString(), dips[0], sinceCancel[0]);
                         }
                     }
                     int mark = progress.indexOf("Obsidian: mine ");
@@ -231,13 +252,14 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
                     boolean fromSecond = mines.stream().anyMatch(m -> m.startsWith(second.toShortString()) && m.endsWith(" gained"));
                     if (under.cancels()) {
                         // Asserted at every tick from then on: once over, it stays so.
-                        context.assertTrue(under != Under.HELD || sinceCancel[0] <= HELD_WITHIN, GameTestMessages.cap("Its obsidian not in hand within "
+                        context.assertTrue(!under.holds() || sinceCancel[0] <= HELD_WITHIN, GameTestMessages.cap("Its obsidian not in hand within "
                                 + HELD_WITHIN + " ticks of the cancel, its drop held " + staged[0] + ": " + mines + "; " + progress));
                         // The cancel lands while the cell is still obsidian and this is the only pool: obsidian held, the cell broken, is a later mine's.
                         boolean minedAfter = cancelled[0] && now > 0 && !world.getBlockState(nearest).isOf(Blocks.OBSIDIAN);
                         if (!minedAfter) throw new net.minecraft.test.GameTestException("Not yet its hardened obsidian mined after the cancel"
                                 + (cancelled[0] ? "" : " (the cancel not yet staged)") + ": " + mines + "; " + progress);
-                        context.assertTrue(under != Under.HELD || staged[0], "Staging: the drop kept from pick-up");
+                        context.assertTrue(!under.holds() || staged[0], "Staging: the drop kept from pick-up");
+                        context.assertTrue(under != Under.WET || dips[0] == DIPS, "Staging: in its own water " + dips[0] + " times");
                         KindredMod.LOGGER.info("Obsidian-site fixture ({}): mines {}; obsidian held {}, {} ticks after the cancel", under, mines, now, sinceCancel[0]);
                         f.runtime.stop();
                         return;

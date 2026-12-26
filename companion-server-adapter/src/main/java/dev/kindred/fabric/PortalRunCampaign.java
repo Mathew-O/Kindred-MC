@@ -1992,6 +1992,8 @@ final class PortalRunCampaign {
 
     /** How often a walk toward each place has been cut short in deep water, by the place it names (F-25c4az). */
     private final Map<Long, Integer> wetDips = new HashMap<>();
+    /** The obsidian's site a walk was last said to have ended in its own water at: once a site (F-22c180). */
+    private BlockPos ownWaterSaid;
     /** Walks on into the caves that ended in deep water near {@code caveDipAt}, and the caves near {@code cavesHeldAt} left alone until {@code cavesHeldUntil} (F-25c4cf). */
     private BlockPos caveDipAt, cavesHeldAt;
     private int caveDips;
@@ -2036,6 +2038,14 @@ final class PortalRunCampaign {
         // and two swims to its log afloat set the stump's cell aside, and with it the log floating there, and the tree-in-water
         // fixture went ashore without it (CI on PR #25, both runs on b3f1590) (F-22c13).
         if (walk.label().startsWith("Pick up ") && world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return;
+        // Its own water, poured at the obsidian's site and to be taken back: it says nothing of the lava's cell, which such a walk names. Counted,
+        // the third set that cell aside, and with it the obsidian lying in it, left there once the water was back (F-22c180, #1026's CI).
+        if (obsidianSite != null && (at.equals(obsidianSite.lava()) || at.equals(obsidianSite.water())) && world.getFluidState(obsidianSite.water()).isIn(FluidTags.WATER)) {
+            if (!obsidianSite.lava().equals(ownWaterSaid)) KindredMod.LOGGER.info("F-22c180: a walk at its obsidian's site ended in its own water, not counted: {} [{}]",
+                    lastFeet.toShortString(), walk.label());
+            ownWaterSaid = obsidianSite.lava();
+            return;
+        }
         if (wetDips.size() > 256) wetDips.clear();
         if (wetDips.merge(at.asLong(), 1, Integer::sum) < 3) return;
         wetDips.remove(at.asLong());
