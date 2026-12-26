@@ -140,14 +140,24 @@ Committed before any batch has the change. Read on **e40c14**, with e40c13 as th
 
 | Measure | e40c12 |
 |---|---|
-| Share of play with no food at all (by ticks) | **23.2%** |
+| Share of play with no food at all (by ticks) | 23.2% (withdrawn, below) |
 | The same, Sol / Echo / Kindred | 101: 0 / 5 / 11%. 202: 17 / 2 / 31%. 303: 37 / 4 / 27%. 20261030: 50 / 40 / 54% |
 | Food points at the first descent below Y 50 (picked up by then, meals not taken off, so an upper bound) | 101: 9 / 18 / 9. 202: 8 / 12 / 10. 303: 0 / 15 / 19. 20261030: 0 / 0 / 0 |
 | Food at the first descent after the iron pickaxe (the floor's last reading, in items: points were not logged) | 101: Sol 0. 202: Sol 0, Kindred 2. 303: Sol 0, Echo 1. 20261030: 0 / 0 / 0. No reading for the other four |
 | Deaths with an empty bag in the 2 minutes before | 6 of 41, an undercount: the line shows only when the floor is considered |
 | Median minutes to an iron pickaxe | 20.7 (the lead's figure) |
 
-**If the share with no food does not at least halve (11.6% or less), it has not worked, whatever the deaths do.** The floor's line keeps its item count, so the share is read the same way on both sides; the points go beside it. F-25c4ea's cost line applies too: a median pickaxe over 23.8 minutes, or the portal lit in under 7 of 10.
+**If the share with no food does not at least halve (26.0% or less, corrected below), it has not worked, whatever the deaths do.** The floor's line keeps its item count, so the share is read the same way on both sides; the points go beside it. F-25c4ea's cost line applies too: a median pickaxe over 23.8 minutes, or the portal lit in under 7 of 10.
+
+**Corrected 2026-12-23: the 23.2% is withdrawn as the "before", and the 11.6% with it.** It counted only the time between two readings of the food line at most 60 ticks apart, which sees about a quarter of play (26%), and it was e40c12's, not e40c13's. Carrying each reading forward until the next covers all of it:
+
+| Batch | Readings close together (the withdrawn way) | Each carried to the next | Share of readings |
+|---|---|---|---|
+| e40c12, its four seeds | 23.2% | 52.0% | 26.2% |
+| e40c12r | 31.1% | 63.4% | 35.0% |
+| e40c13, the "before" | 31.0% | **52.0%** | 36.3% |
+
+**The bar on e40c14 is 26.0% or less, read by carrying each reading forward, against e40c13's 52.0%.** The rule is as it was, at least half, and it was set before e40c14 exists (the lead, 2026-12-22). RUNNER 2 ran the same script on all three batches and got the same figures. The script is `tools/corpus/food_share.py`, which comes in with #873.
 
 ## The fixtures for A and B (STAGED), and their bars
 

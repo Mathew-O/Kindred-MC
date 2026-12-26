@@ -394,6 +394,7 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] from = new Vec3d[1];
         int[] completed = {0};
         boolean[] died = {false}, stopped = {false};
+        String[] by = {null};
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
@@ -460,7 +461,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     }
                     release(runtime);
                     runtime.observeRun(new RunObserver() {
-                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { died[0] = true; }
+                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
                         @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
@@ -470,7 +471,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (state.has("memory") && state.get("memory").isJsonObject()) {
                         var campaign = runtime.campaignForTest(id[0]);
                         var dropped = campaign.restoreMemory(state.getAsJsonObject("memory"), boxOrigin, sizeOf(state, 0, DeathReplays.WIDTH),
-                                sizeOf(state, 1, DeathReplays.HEIGHT), server.getTicks());
+                                sizeOf(state, 1, DeathReplays.HEIGHT), server.getTicks(), body.getServerWorld().getRegistryKey().getValue().toString());
                         KindredMod.LOGGER.info("Replay {} of {}: its goal's memory put back, {} entries dropped{}", run, name, dropped.size(),
                                 dropped.isEmpty() ? "" : ": " + String.join("; ", dropped.subList(0, Math.min(8, dropped.size()))));
                         var hook = ON_RESTORE.get(state.get("player").getAsString());
@@ -492,7 +493,8 @@ public final class ReplayGameTests implements FabricGameTest {
                             stopped[0] = true;
                             runtime.stop();
                         }
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": died again, as it did (" + state.get("cause").getAsString() + ")");
+                        // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
+                        throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.
@@ -736,6 +738,43 @@ public final class ReplayGameTests implements FabricGameTest {
         });
         play(context, scene, 1, 300);
     }
+
+    /**
+     * In plain terms: a replayed player still knows, a second into its scene, the ore it knew when the scene was recorded, though it
+     * cannot see it from where it stands.
+     *
+     * Technical: F-27a14. {@code restoreMemory} puts a scene's {@code known} blocks into a goal whose knowledge has no dimension yet, and the
+     * first scan took the player's own for a new one and forgot them all; {@link #aScenesMemoryIsPutBackIntoItsReplaysGoal} looks at
+     * set-aside logs, and in the tick they are put back. STAGED: a scene made as the recorder writes one (above), one iron ore on open
+     * ground two blocks behind the pen's bedrock wall, in its memory's {@code known}. Passes if the goal knows it as it is put back and
+     * still {@link #KNOWN_FOR} ticks on, nothing dropped, and the player lives the scene's 300 ticks.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayKnown", tickLimit = 1400)
+    public void anOreItKnewOutOfItsSightIsStillKnownASecondOn(TestContext context) {
+        var scene = pennedScene(context, "Knowing", 4747, "{\"version\":1,\"known\":{\"IRON_ORE\":[[24,4,16]]}}");
+        BlockPos ore = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(24, 4, 16).toImmutable();
+        context.getWorld().setBlockState(ore, net.minecraft.block.Blocks.IRON_ORE.getDefaultState());
+        MUST_RESTORE.add("Knowing");
+        PortalRunCampaign[] goal = new PortalRunCampaign[1];
+        long[] since = {-1};
+        ON_RESTORE.put("Knowing", (campaign, dropped) -> {
+            ON_RESTORE.remove("Knowing");
+            context.assertTrue(dropped.isEmpty(), "Nothing dropped: " + dropped);
+            context.assertTrue(campaign.knowledge().all(WorldKnowledge.Kind.IRON_ORE).contains(ore), "The ore known as it is put back");
+            goal[0] = campaign;
+            since[0] = context.getTick();
+        });
+        for (int tick = 1; tick < 1100; tick++) context.runAtTick(tick, () -> {
+            if (since[0] < 0 || context.getTick() != since[0] + KNOWN_FOR) return;
+            var ores = goal[0].knowledge().all(WorldKnowledge.Kind.IRON_ORE);
+            KindredMod.LOGGER.info("Knowing: {} ticks after its memory was put back it knows iron ore at {} (F-27a14)", KNOWN_FOR, ores);
+            context.assertTrue(ores.contains(ore), "The ore still known " + KNOWN_FOR + " ticks on; it knows " + ores);
+        });
+        play(context, scene, 1, 300);
+    }
+
+    /** How long after a scene's memory is put back a block it knew is looked for: a second, many sweeps' steps past the first. */
+    private static final int KNOWN_FOR = 20;
 
     /**
      * In plain terms: a scene recorded before replays kept their goal's memory plays as it always did.
