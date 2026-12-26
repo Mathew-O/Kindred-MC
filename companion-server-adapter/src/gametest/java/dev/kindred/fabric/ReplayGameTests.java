@@ -339,6 +339,25 @@ public final class ReplayGameTests implements FabricGameTest {
         return "R" + Integer.toHexString(key & 0xfffffff) + "_" + run;
     }
 
+    /** F-27a23, measurement only: stone one layer over the box in the columns the file KINDRED_ROOFS names for this scene. */
+    private static void roofOver(net.minecraft.server.world.ServerWorld world, BlockPos box, String scene) {
+        String file = System.getenv("KINDRED_ROOFS");
+        if (file == null || scene == null) return;
+        try {
+            var roofs = JsonParser.parseString(Files.readString(Path.of(file))).getAsJsonObject();
+            if (!roofs.has(scene)) return;
+            int up = roofs.getAsJsonObject(scene).get("up").getAsInt(), n = 0;
+            for (var c : roofs.getAsJsonObject(scene).getAsJsonArray("cols")) {
+                var at = c.getAsJsonArray();
+                world.setBlockState(box.add(at.get(0).getAsInt(), up, at.get(1).getAsInt()), net.minecraft.block.Blocks.STONE.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+                n++;
+            }
+            KindredMod.LOGGER.info("Roof put back over {}: {} cells (F-27a23)", scene, n);
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException(unreadable);
+        }
+    }
+
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
         var testWorld = context.getWorld();
@@ -364,6 +383,7 @@ public final class ReplayGameTests implements FabricGameTest {
         var runtime = new PlayerRuntime(server, directory, NativePlayerSaves::read, writer -> writer);
         // An Overworld scene stands on vanilla's cleared gap until its ground is put under it (F-27a10).
         if (recorded == null) groundUnder(testWorld, testBox, sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 2, DeathReplays.WIDTH), scene);
+        if (recorded == null) roofOver(testWorld, testBox, scene); // F-27a23, measurement only: not to be merged as it stands.
         BlockPos boxOrigin = recorded == null ? testBox : stageIn(recorded, context, testBox, state, runtime);
         Vec3d start = Vec3d.of(boxOrigin).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
         // Made in the test world, beside the scene as placed there, whichever dimension the scene plays in: a native player
