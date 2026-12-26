@@ -36,11 +36,27 @@ Each seed gives one difference, e40c14's less e40c15's; both use [pairtest.py](.
 | --- | --- | --- |
 | First iron pickaxe, median under 30 min | 21.9 | 23.9 |
 | Portal lit, 7 of 10 seeds | 10 | 10 |
-| **Stuck under 10% (24 minutes) on 7 of 10 seeds, official plus missed** | 0; 1,777 min | 0; 1,077 min |
+| **Stuck under 10% (24 minutes) on 7 of 10 seeds** (e40c13 and e40c14 here on official plus missed; e40c15 on the four columns below) | 0; 1,777 min | 0; 1,077 min |
 | Deaths a game hour, median 0.5 or less | 1.5 | 1.875 |
 
-**Judged against 24 minutes: official, missed, and the time in a circle that is in neither (F-25c4fm; the lead, 2026-12-26, before any e40c15 game).** LOOPS's `circles.py` (#990) on e40c14: 241.8 minutes in circles, 203.0 of them near, 96.6 in the long ones.
-The two rules above stay as they were set, on official plus missed. `after-train/page.py` prints the three, game by game.
+**The stuck bar is judged on four columns together: official, missed, the time in a circle that is in neither, and the time held in one place under steps the bot's stuck clock skips** (the lead, 2026-12-26, before any e40c15 game; not changed after the first one). Under 24 minutes a game on 7 of 10 seeds, as before. A minute counts in one column only.
+
+- **The circles** are LOOPS's (`circles.py`, #990, F-25c4fm).
+- **The fourth is REFACTOR's** (`tools/eval/unclocked_stays.py`, #1020; the rule in full, with every stay, in `stuck-by-change/clock-not-running.md` there). A player keeps within 8 blocks of where it began, without dying, and spends three minutes or more under such steps. "Wait for daylight" and the first six minutes of digging by hand in a stay are left out. The six: eight blocks of stair up through deepslate by bare hand took 7,420 ticks, 6.2 minutes, in three staged plays of three; the rule takes six and never more.
+
+| A game | Official | Missed | Circles in neither | Clock not running | Together | Under 24 | *Waiting for daylight* | *By hand, all of it* |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| e40c14 | 101.1 | 6.7 | 10.8 | 10.2 | **128.7** | 0 of 10 | 78 | 82 |
+| main-t72c | 54.7 | 25.1 | 6.0 | 18.1 | **103.8** | 0 of 10 | 104 | 72 |
+
+The last two are told, not judged. So are two more by COMMS (`waits.py`, F-25c6k36), as that change may turn some of today's to-and-fro into waiting: compare them only by that script.
+
+| | e40c14 | main-t72c |
+| --- | --- | --- |
+| Minutes a player night on "Wait for daylight" | 2.50 | 2.51 |
+| Nights with six turns or more between the night's dig and another errand | 39 of 136 | 27 of 122 |
+
+The two rules above against e40c14 (p, and the median seed's fall) stay as they were set, on official plus missed.
 
 The official figure adds the three players' stuck minutes over one game's 240 minutes. **It can pass 100%, and is not a share of the players' time.**
 
