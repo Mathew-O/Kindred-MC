@@ -27,7 +27,7 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
     private static final int PACK_WATCH = 5_000, CAVE_WATCH = (int) (DAWN - NIGHT), GUARD_WATCH = 3_000;
     private static final int WIDE = 34, DEEP = 14, HIGH = 8, MOUTH = 14, IRON = 9;
 
-    private enum Scene { PACK, CAVE, DAYTIME, HURT, BED, EIGHT }
+    private enum Scene { PACK, CAVE, DAYTIME, HURT, BED, EIGHT, NOCOAL }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "kitOrderPack", tickLimit = PACK_WATCH + 1_200)
     public void byNightWithTheIronInItsPackItMakesTheChestplate(TestContext context) { play(context, "Packed", Scene.PACK, PACK_WATCH); }
@@ -47,6 +47,9 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "kitOrderEight", tickLimit = PACK_WATCH + 1_200)
     public void withEightIronItSpendsNoneOfTheShields(TestContext context) { play(context, "Eightiron", Scene.EIGHT, PACK_WATCH); }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "kitOrderNoCoal", tickLimit = GUARD_WATCH + 1_200)
+    public void withItsIronHeldAndNoCoalKnownTheSearchIsTheShields(TestContext context) { play(context, "Nocoal", Scene.NOCOAL, GUARD_WATCH); }
+
     private static java.util.List<BlockPos> iron(BlockPos o) {
         var ore = new java.util.ArrayList<BlockPos>();
         for (int in = 0; in < 2; in++) for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) ore.add(o.add(-MOUTH - 13 - in, -10 + y, z));
@@ -61,9 +64,9 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
             int down = o.getY() - cell.getY();
             world.setBlockState(cell, (down <= 0 ? Blocks.AIR : down <= 3 ? Blocks.DIRT : Blocks.STONE).getDefaultState());
         }
-        if (scene == Scene.CAVE) {
+        if (scene == Scene.CAVE || scene == Scene.NOCOAL) {
             for (int i = 0; i <= 12; i++) for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) world.setBlockState(o.add(-MOUTH - i, -Math.min(i, 10) + y, z), Blocks.AIR.getDefaultState());
-            for (BlockPos at : iron(o)) world.setBlockState(at, Blocks.IRON_ORE.getDefaultState());
+            for (BlockPos at : iron(o)) world.setBlockState(at, (scene == Scene.CAVE ? Blocks.IRON_ORE : Blocks.COAL_ORE).getDefaultState());
         }
         BlockPos foot = o.add(9, 0, -9);
         for (int x = 0; x < 4; x++) for (int y = 0; y < 5; y++) if (x == 0 || x == 3 || y == 0 || y == 4) world.setBlockState(foot.add(x, y, 0), Blocks.OBSIDIAN.getDefaultState());
@@ -77,7 +80,7 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
         boolean pack = scene != Scene.CAVE;
         ItemStack[] kit = {new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COOKED_BEEF, 12),
                 new ItemStack(Items.COBBLESTONE, 56), new ItemStack(Items.TORCH, 8), pack ? new ItemStack(Items.RAW_IRON, scene == Scene.EIGHT ? IRON - 1 : IRON) : ItemStack.EMPTY,
-                pack ? new ItemStack(Items.CRAFTING_TABLE) : ItemStack.EMPTY, pack ? new ItemStack(Items.FURNACE) : ItemStack.EMPTY, pack ? new ItemStack(Items.COAL, 4) : ItemStack.EMPTY,
+                pack ? new ItemStack(Items.CRAFTING_TABLE) : ItemStack.EMPTY, pack ? new ItemStack(Items.FURNACE) : ItemStack.EMPTY, pack && scene != Scene.NOCOAL ? new ItemStack(Items.COAL, 4) : ItemStack.EMPTY,
                 scene == Scene.BED ? new ItemStack(Items.WHITE_BED) : ItemStack.EMPTY};
         for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
         player.setHealth(scene == Scene.HURT ? 8 : 20);
@@ -105,13 +108,13 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 1_000);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40));
         long from = scene == Scene.DAYTIME ? DAY : NIGHT;
-        int[] n = {0}, waited = {0}, open = {0}, dug = {-1}, made = {-1}, slept = {-1}, lines = {0}, most = {0};
+        int[] n = {0}, waited = {0}, open = {0}, dug = {-1}, coal = {0}, made = {-1}, slept = {-1}, lines = {0}, most = {0};
         String[] last = {""}, failed = {null};
         StringBuilder trail = new StringBuilder();
         ServerPlayerEntity[] dead = {null};
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("kitOrder" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
-                if (event.getMessage().getFormattedMessage().startsWith("F-25c4gg: " + name)) lines[0]++;
+                if (event.getMessage().getFormattedMessage().startsWith("F-25c4gg: " + name) && event.getMessage().getFormattedMessage().contains(" passes its ")) lines[0]++;
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
@@ -170,6 +173,7 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
                     }
                     var held = player.getInventory();
                     if (last[0].contains("aylight")) waited[0]++;
+                    if (last[0].contains("coal")) coal[0]++;
                     // Out under the open sky by night, once it had a roof over it tonight.
                     boolean sky = world.isSkyVisible(player.getBlockPos().up());
                     if (dug[0] < 0 && !sky && t > 40) dug[0] = t;
@@ -182,6 +186,8 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
                         case PACK -> made[0] >= 0;
                         case CAVE -> most[0] >= IRON;
                         case BED -> slept[0] >= 0;
+                        // With coal in the pack the case is over: what comes then is the first case's.
+                        case NOCOAL -> held.count(Items.COAL) > 0;
                         default -> false;
                     };
                     context.assertTrue(done || t >= watch, "Watching: " + t);
@@ -191,10 +197,11 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
                         case CAVE -> most[0] < IRON ? "No more than " + most[0] + " iron by dawn" : null;
                         case BED -> slept[0] < 0 ? "Not asleep in " + watch + " ticks" : made[0] >= 0 ? "A chestplate before it slept" : null;
                         case DAYTIME, HURT -> made[0] >= 0 ? "A chestplate made" : lines[0] > 0 ? "Its shield passed over" : null;
+                        case NOCOAL -> coal[0] == 0 ? "No search for coal" : lines[0] > 0 ? "Its shield passed over for the same coal" : null;
                         case EIGHT -> made[0] >= 0 ? "A chestplate made with the shield's iron" : null;
                     };
-                    KindredMod.LOGGER.info("Kit order ({}): {}; {} ticks, a chestplate at {}, iron in the pack {} (most {}), waited for daylight in {}, a roof over it from {} and out under the sky after that in {}, asleep at {}, its line {} time(s), health {}; steps:{}", name,
-                            failed[0] == null ? "passed" : "failed: " + failed[0], t, made[0], iron, most[0], waited[0], dug[0], open[0], slept[0], lines[0], Math.round(player.getHealth()), trail);
+                    KindredMod.LOGGER.info("Kit order ({}): {}; {} ticks, a chestplate at {}, iron in the pack {} (most {}), waited for daylight in {}, a roof over it from {} and out under the sky after that in {}, asleep at {}, after coal in {}, its line {} time(s), health {}; steps:{}", name,
+                            failed[0] == null ? "passed" : "failed: " + failed[0], t, made[0], iron, most[0], waited[0], dug[0], open[0], slept[0], coal[0], lines[0], Math.round(player.getHealth()), trail);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
