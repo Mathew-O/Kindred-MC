@@ -3871,6 +3871,7 @@ final class PortalRunCampaign {
         if (!night) {
             nightShelterAt = null;
             closeInOver();
+            outOfLineTonight = false;
         }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
@@ -9616,11 +9617,94 @@ final class PortalRunCampaign {
         }
         float health = player.getHealth();
         if (closeInBlowHealth >= 0 && health < closeInBlowHealth) {
+            closeInBlowAt = lastTick;
             KindredMod.LOGGER.info("F-25c6k13 blow: {} at {}, {} -> {}, steps in {} (tick {})", player.getName().getString(),
                     player.getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", closeInBlowHealth),
                     String.format(java.util.Locale.ROOT, "%.1f", health), closeInSteps, player.getServerWorld().getServer().getTicks());
         }
         closeInBlowHealth = health;
+    }
+
+    /** When it was last struck while it closes itself in (F-22c193), in server ticks. */
+    private long closeInBlowAt = Long.MIN_VALUE / 2;
+    /** The cell out of a shooter's line it goes to before it digs on, once a night; when it set out; whether it has tonight. */
+    private BlockPos outOfLineTo;
+    private long outOfLineSince;
+    private boolean outOfLineTonight;
+    /** How far it looks for one, how long a blow counts, how long a walk there may last, and how far it keeps from other mobs on the way. */
+    private static final int OUT_OF_LINE_REACH = 8, OUT_OF_LINE_BLOW = 80, OUT_OF_LINE_WALK = 120, OUT_OF_LINE_CLEAR = 4;
+    static final String OUT_OF_LINE = "Dig in for the night: out of its line of fire first", OUT_OF_LINE_STOP = "Shot at while it digs in; out of its line of fire first";
+    /** Ticks one cell of a way takes, a jump up among them, for the walk against what is left of the dig. */
+    private static final int CELL_TICKS = 10;
+
+    /**
+     * Shot while it digs itself in for the night (F-22c193): the way to the nearest ground it has seen, within
+     * {@value #OUT_OF_LINE_REACH}, that the shooter's eyes have no line to, past no other mob it sees, when that takes less than the
+     * dig has left. Null when none, or once it has gone tonight. In the open cell it was dead at some 510 ticks with every arrow
+     * hitting, and bare stone takes 645 to close.
+     */
+    private BlazeClearWay.Way wayOutOfLine(NativePlayerBody body, MobEntity shooter) {
+        var player = body.entity();
+        if (outOfLineTonight || shooter == null || !player.isOnGround()) return null;
+        var others = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), mob -> mob != shooter && mob.isAlive() && player.canSee(mob), player, "out of line");
+        var way = searchClearWay(player, shooter, OUT_OF_LINE_REACH, cell -> others.stream().noneMatch(mob ->
+                mob.squaredDistanceTo(Vec3d.ofBottomCenter(cell)) < OUT_OF_LINE_CLEAR * OUT_OF_LINE_CLEAR), null);
+        return way != null && way.steps() * CELL_TICKS < digLeft(player) ? way : null;
+    }
+
+    /** What the step in under way has left to dig and, with no block to shut its cell, one more like it: in ticks, by its own hand or tool. */
+    private int digLeft(ServerPlayerEntity player) {
+        if (closeInWay == null) return Integer.MAX_VALUE;
+        var world = player.getServerWorld();
+        double left = 0, whole = 0;
+        BlockPos from = closeInFrom != null ? closeInFrom : player.getBlockPos();
+        for (BlockPos cell : closeInWay.cells(from)) {
+            float a = passable(world, cell) ? 0 : world.getBlockState(cell).calcBlockBreakingDelta(player, world, cell);
+            if (a > 0) left += 1 / a;
+            whole = Math.max(whole, a > 0 ? 1 / a : 0);
+        }
+        return (int) (left + (wayBlockSlot(player.getInventory()) < 0 ? 2 * whole : 0));
+    }
+
+    private boolean shotAtDiggingIn() { return lastTick - closeInBlowAt <= OUT_OF_LINE_BLOW; }
+
+    /** Why the dig of its shelter stops now: a block it can put in the line, or a way out of it (F-22c197, F-22c193); null for no reason. */
+    private String shotStops(NativePlayerBody body, Task running) {
+        if (!"native_break".equals(running.skill()) || !running.label().startsWith("Dig in for the night: closer in") || !shotAtDiggingIn()) return null;
+        var player = body.entity();
+        var shooter = shooter(player);
+        if (shooter == null) return null;
+        return cover(body, shooter).isPresent() || wayOutOfLine(body, shooter) != null ? OUT_OF_LINE_STOP : null;
+    }
+
+    /** Out of the shooter's line before it digs on, a block in it first (F-22c193); empty to dig on. */
+    private Optional<Task> outOfItsLine(NativePlayerBody body) {
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        if (outOfLineTo != null) {
+            if (feet.equals(outOfLineTo) || lastTick - outOfLineSince > OUT_OF_LINE_WALK) {
+                KindredMod.LOGGER.info("F-22c193: {} {} {}, {} ticks on, health {}: digs in there", player.getName().getString(), feet.equals(outOfLineTo) ? "is at" : "did not reach",
+                        outOfLineTo.toShortString(), lastTick - outOfLineSince, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+                closeInOver();
+                nightShelterAt = feet.toImmutable();
+                return Optional.empty();
+            }
+            return Optional.of(goWary(outOfLineTo, 0.4, false, OUT_OF_LINE, ""));
+        }
+        if (!shotAtDiggingIn()) return Optional.empty();
+        var shooter = shooter(player);
+        if (shooter == null) return Optional.empty();
+        Optional<Task> wall = cover(body, shooter);
+        if (wall.isPresent()) return wall;
+        var way = wayOutOfLine(body, shooter);
+        if (way == null) return Optional.empty();
+        outOfLineTonight = true;
+        outOfLineTo = way.cell();
+        outOfLineSince = lastTick;
+        KindredMod.LOGGER.info("F-22c193: {} is shot at by a {} while it digs in at {}: goes to {}, {} steps, out of its line, with some {} ticks left to dig; health {} (tick {})", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(shooter.getType()).getPath(), feet.toShortString(), way.cell().toShortString(), way.steps(), digLeft(player),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        return Optional.of(goWary(outOfLineTo, 0.4, false, OUT_OF_LINE, ""));
     }
 
     /** A step farther in given, now. */
@@ -9638,6 +9722,7 @@ final class PortalRunCampaign {
     }
 
     private void closeInOver() {
+        outOfLineTo = null;
         closeInSteps = 0;
         closeInMiddles = 0;
         closeInFrom = null;
@@ -9684,6 +9769,9 @@ final class PortalRunCampaign {
             if (!player.isOnGround()) closeInGivenAt = given; // In the air a moment: nothing decided.
             return Optional.empty();
         }
+        Optional<Task> outOfLine = outOfItsLine(body);
+        if (outOfLine.isPresent()) return closeInGiven(outOfLine.get());
+        feet = player.getBlockPos();
         if (closeInHealth >= 0 && player.getHealth() < closeInHealth - 0.5f) closeInHit = true;
         closeInHealth = player.getHealth();
         if (closeInFrom != null && !closeInFrom.equals(feet)) {
@@ -11653,10 +11741,15 @@ final class PortalRunCampaign {
     }
 
     private BlazeClearWay.Way searchClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
+        return searchClearWay(player, blaze, WITHDRAW_REACH, cell -> true, only);
+    }
+
+    /** As above from any {@code shooter} (F-22c193), over cells {@code also} takes within {@code reach}. */
+    private BlazeClearWay.Way searchClearWay(ServerPlayerEntity player, net.minecraft.entity.LivingEntity blaze, int reach, Predicate<BlockPos> also, BlockPos only) {
         var world = player.getServerWorld();
         Vec3d eye = blaze.getEyePos();
         return BlazeClearWay.first(player.getBlockPos(), player.getX(), player.getZ(), blaze.getX(), blaze.getZ(),
-                cell -> cell.getSquaredDistance(player.getBlockPos()) <= WITHDRAW_REACH * WITHDRAW_REACH && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && standable(world, cell),
+                cell -> cell.getSquaredDistance(player.getBlockPos()) <= reach * reach && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && standable(world, cell) && also.test(cell),
                 cell -> only != null ? cell.equals(only) : !withdrawSeenFrom.contains(cell.asLong()) && hidden(player, eye, cell));
     }
 
@@ -12563,6 +12656,9 @@ final class PortalRunCampaign {
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
             if (place.isEmpty() && !cell.down().equals(feet) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
+            // On a ledge it digs in from, two below it, against the ledge's own side: there was nothing for the other two (F-22c197).
+            if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet)
+                    && opening(world, cell.down()) && opening(world, cell.down(2))) place = placeBlock(body, cell.down(2), label);
             return place;
         }
         return Optional.empty();
@@ -14443,6 +14539,7 @@ final class PortalRunCampaign {
                 return BlazeWalkStop.REASON;
             }
         }
+        if (stop == null && running != null) stop = shotStops(body, running);
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.

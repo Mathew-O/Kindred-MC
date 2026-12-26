@@ -23,7 +23,7 @@ final class BlazeClearWay {
     }
 
     /** A cell found, and where to walk first: the farthest cell of the way that a straight walk reaches with all of it as clear. */
-    record Way(BlockPos cell, BlockPos next) { }
+    record Way(BlockPos cell, BlockPos next, int steps) { }
 
     /** The first cell reached from {@code feet} that {@code wanted} takes, {@code (px, pz)} where the player stands and {@code (bx, bz)} the blaze, or null. */
     static Way first(BlockPos feet, double px, double pz, double bx, double bz, Predicate<BlockPos> walkable, Predicate<BlockPos> wanted) {
@@ -38,12 +38,19 @@ final class BlazeClearWay {
                 BlockPos cell = at.add(side[0], dy, side[1]);
                 if (from.containsKey(cell) || Math.hypot(cell.getX() + 0.5 - bx, cell.getZ() + 0.5 - bz) < least || !walkable.test(cell)) continue;
                 from.put(cell, at);
-                if (wanted.test(cell)) return new Way(cell, leg(from, feet, cell, px, pz, bx, bz, least));
+                if (wanted.test(cell)) return new Way(cell, leg(from, feet, cell, px, pz, bx, bz, least), steps(from, feet, cell));
                 next.add(cell);
                 break;
             }
         }
         return null;
+    }
+
+    /** How many cells the way to {@code cell} is long. */
+    private static int steps(HashMap<BlockPos, BlockPos> from, BlockPos feet, BlockPos cell) {
+        int n = 0;
+        for (BlockPos at = cell; !at.equals(feet); at = from.get(at)) n++;
+        return n;
     }
 
     /**

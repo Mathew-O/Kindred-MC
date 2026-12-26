@@ -114,7 +114,19 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
     }
 
-    private static void night(TestContext context, String name, Ground ground) {
+    private static void night(TestContext context, String name, Ground ground) { night(context, name, ground, false); }
+
+    /** STAGED: each arrow the skeleton has just loosed flies straight and level at the player's eyes: with a clear line, it hits. */
+    private static void aim(TestContext context, SkeletonEntity skeleton, net.minecraft.server.network.ServerPlayerEntity player) {
+        for (var arrow : context.getWorld().getEntitiesByClass(net.minecraft.entity.projectile.PersistentProjectileEntity.class, skeleton.getBoundingBox().expand(4),
+                arrow -> arrow.getOwner() == skeleton && arrow.age <= 1)) {
+            arrow.setNoGravity(true);
+            arrow.setVelocity(player.getEyePos().subtract(0, 0.1, 0).subtract(arrow.getPos()).normalize().multiply(1.6));
+            arrow.velocityModified = true;
+        }
+    }
+
+    private static void night(TestContext context, String name, Ground ground, boolean aimed) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
         int limit = ground == Ground.STONE || ground.unseen() ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
@@ -142,6 +154,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     int t = ticks[0]++;
                     context.getWorld().setTimeOfDay(FROM + t);
                     var player = f.player();
+                    if (aimed && player != null) aim(context, skeleton[0], player);
                     if (failed[0] == null) {
                         BlockPos feet = player == null ? o : player.getBlockPos();
                         String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + ", health " + (player == null ? "?" : Math.round(player.getHealth()))
@@ -287,5 +300,26 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: shot at while it digs, with every arrow on the mark: it gets out of the skeleton's line first and lives.
+     *
+     * Technical: F-22c193, Aimed. Stone as above, the arrows STAGED ({@link #aim}). Digging on where it stands it has some 510
+     * ticks and needs 645.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterStoneAimed", tickLimit = 6_600)
+    public void withEveryArrowOnTheMarkItGetsOutOfTheLineBeforeItDigsOn(TestContext context) {
+        night(context, "Stoneaimed", Ground.STONE, true);
+    }
+
+    /**
+     * In plain terms: the same with blocks to hand: it puts them in the line first.
+     *
+     * Technical: F-22c197, Aimed. Blocks as above, the arrows STAGED ({@link #aim}).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterBlocksAimed", tickLimit = 6_600)
+    public void withBlocksAndEveryArrowOnTheMarkItWallsTheLineFirst(TestContext context) {
+        night(context, "Blockaimed", Ground.BLOCKS, true);
     }
 }
