@@ -62,7 +62,7 @@ All 98 cost 31.3 hours so, of 120 player hours; the 59 reached 18.6 of them.
 - **18 carried eight blocks or more, most of them hundreds.** 17 died on a walk, a fight or a back-off, not behind a wall.
 - **12 have all of it.** Three of these died of a creeper, a fall and in a wall; the other nine by the one mob on foot. 606 Kindred 215385: 3.7 health, 923 blocks, backing off from one zombie.
 - **They had been hurt for long:** half for six minutes or more, five for over 25.
-- **Food earlier is not the answer for most.** Only 7 had gone more than five minutes well with an empty bag before the hurt; there it was mostly "below ground", where the food floor is not offered.
+- **Food earlier:** ~~Only 7 had gone more than five minutes well with an empty bag.~~ **Corrected the same day:** 11 of the 20 had, and 7 never held any food in that life ([why had they no food](../food-stock/README.md)).
 - Rule a of F-25c4gc reaches four others of this kind, F-25c6k35 six.
 
 ### The rest
