@@ -117,4 +117,33 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aBoatBrokenWhereNoLineHasRoomIsTakenBackAsTheBringIsGivenUp(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 25);
     }
+
+    /**
+     * F-22c179. As the lake's, a boat that did not hold the librarian broken on the water by the field's fence, as in #908's and #936's CI (runs
+     * 51290187163 and 51300534319): the one dry block within two of its item is outside the fence. Hal gets it from the water, and brings the
+     * librarian home by boat in the same bring. Staged: the first boat to take it up, broken there and then, and its item set on the lake.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatOnWater", tickLimit = 16000)
+    public void itsBoatsItemOnTheWaterByAFenceIsTakenBackAndTheBringGoesOn(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 26);
+    }
+
+    /**
+     * F-22c179. The same with a drowned in sight in the water by the boat: Hal doesn't go in for it. It gives the bring up, says it couldn't get
+     * its boat back out of the water, and is alive and dry 200 ticks on. Staged: as the last, and the drowned, its AI off, three blocks from the item.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatDrowned", tickLimit = 16000)
+    public void withADrownedInSightItDoesNotGoInForItsBoat(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 27);
+    }
+
+    /**
+     * F-22c187. As main's CI had it (run 51357314686): the while Hal has to fetch what lies in its librarian's cell runs out as it sets out on its
+     * walk in; the walk goes on, and Hal stands on the cell's floor as the front is to be shut. It comes out first, and the librarian is brought
+     * home. Staged: that while, run out on the walk's first tick. Criteria in docs/evidence/F-22c187.md, set before any run.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOutFirst", tickLimit = 14000)
+    public void inItsLibrariansCellAsTheFrontIsToBeShutHalComesOutFirst(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 28);
+    }
 }
