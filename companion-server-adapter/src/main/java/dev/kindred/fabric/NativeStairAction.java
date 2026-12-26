@@ -47,7 +47,9 @@ import java.util.function.Supplier;
  * <p>
  * F-25c6n17: with part of its body under a block beside or behind its column the jump would be stopped at a fifth of a
  * block, so it moves to the middle of its step first. A jump that will not reach the step turns back to the block it left:
- * it went on, over a step never set, and fell. One that ends no higher than it began is refused, not completed.
+ * it went on, over a step never set, and fell. One that ends no higher than it began is refused, not completed, unless it has
+ * set the block of the step it was at: that is worth a step, and the way goes on from there. A jump that has once been high enough
+ * is not short, though it comes down beside its step: off soul sand, slow to run up, the first jump sets the block and the next gets on it.
  */
 final class NativeStairAction extends NativeRecordedAction {
     /** The most steps one flight takes; the route is planned again after it. */
@@ -101,6 +103,8 @@ final class NativeStairAction extends NativeRecordedAction {
     /** Ticks spent getting its head clear on this step; the jump under way turned back; each said once a flight (F-25c6n17). */
     private int middleTicks;
     private boolean turnedBack, saidMiddle, saidBack;
+    /** The jump under way has been high enough for its step; the block of the step it is at was set by this flight (F-25c6n17). */
+    private boolean highEnough, stepSet;
     private final List<Placement> all = new ArrayList<>();
     private int placed;
     private Step result;
@@ -232,6 +236,7 @@ final class NativeStairAction extends NativeRecordedAction {
         }
         airTicks = 0;
         turnedBack = false;
+        highEnough = false;
         flight.setLength(0);
         traced = false;
         var hand = player.getInventory();
@@ -258,7 +263,8 @@ final class NativeStairAction extends NativeRecordedAction {
         sample(String.valueOf(airTicks));
         Placement block = placing.isEmpty() ? null : placing.getLast();
         // (Its jump is not under way yet while it still stands on the first tick after it.)
-        if (!turnedBack && !(airTicks == 0 && player.isOnGround()) && fallsShort(block != null && !block.settled)) {
+        highEnough |= player.getY() >= target.getY() + (block != null && !block.settled ? CLEARANCE : 0) - 1e-3;
+        if (!turnedBack && !highEnough && !(airTicks == 0 && player.isOnGround()) && fallsShort(block != null && !block.settled)) {
             turnedBack = true;
             if (!saidBack) {
                 saidBack = true;
@@ -285,6 +291,7 @@ final class NativeStairAction extends NativeRecordedAction {
         } else if (player.isOnGround() && player.getBlockY() == target.getY()
                 && Math.abs(player.getX() - (target.getX() + 0.5)) < 0.8 && Math.abs(player.getZ() - (target.getZ() + 0.5)) < 0.8) {
             airTicks = -1;
+            stepSet = false;
             feet = target;
             placing = null;
             if (++step == directions.size()) return finish(null);
@@ -426,6 +433,7 @@ final class NativeStairAction extends NativeRecordedAction {
         p.settled = true;
         if (done && conserved(before, after, 1)) {
             placed++;
+            stepSet |= !p.filler;
             p.admission.verify(after.description() + "; block=" + resource + "; pos=" + p.cell.toShortString(), "Native staircase block verified");
             return null;
         }
@@ -438,11 +446,11 @@ final class NativeStairAction extends NativeRecordedAction {
         return end(Step.blocked("Staircase block effect cannot be verified; reconcile", true));
     }
 
-    /** Ends the flight: completed if it stands higher than it began, in words how far; else refused with {@code reason} (F-25c6n17). */
+    /** Ends the flight: completed if it stands higher than it began or has set its step's block, in words how far; else refused with {@code reason} (F-25c6n17). */
     private Step finish(String reason) {
         if (airTicks >= 0 && reason != null) traceFlight(reason);
-        String climbed = "climbed " + step + " of " + directions.size() + (reason == null ? "" : ": " + reason);
-        if (step == 0 || body.entity().getY() < start.getY() + 0.9) return end(Step.blocked(climbed, true));
+        String climbed = "climbed " + step + " of " + directions.size() + (reason != null && stepSet ? ", the next one's block set" : "") + (reason == null ? "" : ": " + reason);
+        if (!stepSet && (step == 0 || body.entity().getY() < start.getY() + 0.9)) return end(Step.blocked(climbed, true));
         return end(Step.completed(Map.of("steps", String.valueOf(step), "blocks", String.valueOf(placed),
                 "pos", body.entity().getBlockPos().toShortString(), "stopped", climbed)));
     }
