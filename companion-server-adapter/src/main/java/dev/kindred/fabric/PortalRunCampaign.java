@@ -1095,6 +1095,7 @@ final class PortalRunCampaign {
     void taskFinished(Task task, boolean completed, long tick, String why) {
         // Its walk round to a blaze cut short because it burns (F-25c6i18): no refusal, it is on its way still; the fire is out in seconds.
         boolean roundCut = task != null && !completed && task.label().startsWith(GO_ROUND) && task.equals(cutForSafety);
+        if (roundCut) cutForSafety = null; // Once: refused later, the same walk is refused.
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
