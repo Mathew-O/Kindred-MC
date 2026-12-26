@@ -14,7 +14,7 @@ import net.minecraft.util.math.Vec3d;
  *
  * Technical: F-27a21, {@link ReplayGameTests.Out}. STAGED: a real player with its goal stands 16 blocks from the place the judge
  * is told it was caught at, from the first tick to the last. Each case also asks what the rule before it said, out for half the
- * budget: yes in all three.
+ * budget: yes in all three. And F-27a22: a spell's verdict falls once, on the last tick of its budget.
  */
 public final class NativeReplayOutGameTests implements FabricGameTest {
     /** A spell scene's budget is {@link DeathReplays#SPELL_TICKS}; a third of it here. */
@@ -74,5 +74,56 @@ public final class NativeReplayOutGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    // ------------------------------------------------------------------ the verdict falls once (F-27a22)
+
+    /** A spell scene's own budget: the last tick on which it is judged. */
+    private static final int WHOLE = 3600;
+    private static final long NEVER = Long.MAX_VALUE;
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayOutLate", tickLimit = WHOLE + 600)
+    public void outFromTick2200IsFailedAtTheEndOfItsBudget(TestContext context) { judge(context, "Outlate", 2200, NEVER, ReplayGameTests.Verdict.FAILED, WHOLE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayOutInTime", tickLimit = WHOLE + 600)
+    public void outFromTick1700IsOutAtTheEndOfItsBudget(TestContext context) { judge(context, "Outintime", 1700, NEVER, ReplayGameTests.Verdict.OUT, WHOLE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayGainInTime", tickLimit = WHOLE + 600)
+    public void aGainAtTick3590Passes(TestContext context) { judge(context, "Gainintime", NEVER, 3590, ReplayGameTests.Verdict.GAINED, 3590); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayGainLate", tickLimit = WHOLE + 600)
+    public void aGainAtTick3650IsTooLate(TestContext context) { judge(context, "Gainlate", NEVER, 3650, ReplayGameTests.Verdict.FAILED, WHOLE); }
+
+    /**
+     * A spell scene through the judge's own play, whole: its player, with no goal, is put 4 blocks from its start until tick
+     * {@code outFrom} and 12 blocks from it after, and its goal is told to have gained at {@code gainAt}. The verdict has to be
+     * {@code want}, once, at tick {@code at}.
+     */
+    private static void judge(TestContext context, String name, long outFrom, long gainAt, ReplayGameTests.Verdict want, long at) {
+        var scene = ReplayGameTests.pennedScene(context, name, 4242, null);
+        scene.addProperty("kind", "spell");
+        scene.addProperty("goal", "NONE");
+        scene.addProperty("ticks", WHOLE);
+        Vec3d[] start = new Vec3d[1];
+        int[] verdicts = {0};
+        ReplayGameTests.STAGED.put(name, new ReplayGameTests.Staged() {
+            @Override public void tick(net.minecraft.server.network.ServerPlayerEntity body, long played) {
+                if (start[0] == null) start[0] = body.getPos();
+                body.refreshPositionAndAngles(start[0].x - (played < outFrom ? 4 : -4), start[0].y + (played < outFrom ? 0 : 12), start[0].z, 0, 0);
+                body.setVelocity(Vec3d.ZERO);
+                body.fallDistance = 0;
+            }
+            @Override public boolean gained(long played) { return played >= gainAt; }
+            @Override public void judged(ReplayGameTests.Verdict verdict, long played) {
+                ReplayGameTests.STAGED.remove(name);
+                verdicts[0]++;
+                KindredMod.LOGGER.info("Replay verdict fixture {}: {} at tick {}", name, verdict, played);
+                // Not assertTrue: a step that fails is tried again, and this one has been judged.
+                if (verdict != want || played != at || verdicts[0] != 1) {
+                    ReplayGameTests.failNow(context, name + " judged " + verdict + " at tick " + played + ", not " + want + " at " + at + "; " + verdicts[0] + " verdicts");
+                }
+            }
+        });
+        ReplayGameTests.play(context, scene, 1, WHOLE);
     }
 }
