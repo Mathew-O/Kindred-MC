@@ -1,0 +1,31 @@
+# F-25c4fe — Water it may not fill from comes before its pickaxe
+
+Date: 2026-12-26
+Agent / branch: Claude (COMMS), `claude/f25c4fe-water-at-hand-1226`, at the lead's word; found under F-25c4fq
+Build: on main `624e3df2d` (train 72)
+Status: in progress; the criteria below committed before the case and the code
+
+## The fault
+
+Two rules disagree on water. `FollowUps.atHand` puts the water bucket ahead of Prepare's own work when any water the player knows is within 16 blocks. `fillWater` leaves water under the open sky for daylight when the player is below ground at night. So a lake overhead comes first and cannot be filled from, and the player tunnels to look for water, past the table where it has all it needs for its spare pickaxe.
+
+Seen once, on e40c14's 606 Sol to tick 67,340: 36 times back to its table with 871 cobblestone and 28 sticks, and no craft given or refused; 73 change-overs. The capture of that spell does not show which water it knew.
+
+## The rule
+
+Water is at hand only if `fillWater` would go for it now, by one shared test. By day, and for a pool below ground at any hour, nothing changes.
+
+## Cases, STAGED
+
+In stone, a tunnel nine long at Y 0 of the scene, a crafting table beside its west end; one iron pickaxe, cobblestone, sticks and an empty bucket in hand; the portal lit; the trip's own gathering given up. The water is one the player knows from before.
+
+- **LAKE:** night. A lake under the open sky 13 up, 15.8 blocks from the tunnel's cell 7 and 16.4 from cell 8, where the player stands. Passes if it holds a second pickaxe within 1,200 ticks.
+- **POOL, a guard:** night. A pool below ground at the tunnel's west end. Passes if its bucket is filled within 1,200 ticks, before it holds a second pickaxe.
+- **DAY, a guard:** the lake again, by day, from cell 4. Passes if its bucket is filled within 2,400 ticks, before it holds a second pickaxe.
+
+## Bars, set by the lead
+
+- LAKE: without the change red at least 7 of 10; with it 40 of 40.
+- POOL and DAY: 20 of 20 with it. They must pass without it too.
+- One short paired gate.
+- If LAKE shows the player held up by other water than the lake, the lead hears of it before the case is changed.
