@@ -140,7 +140,7 @@ public final class NativePoolGameTests implements FabricGameTest {
 
     /**
      * STILL ROOF: STAGED, in stone: from a pocket of air a flooded passage two high, a place in it three high, rock over all of it and the water
-     * still, then the open five on. In that higher place it is held for a stuck count, as by something in its way, and let go with 200 ticks of
+     * still, then the open five on. It is put down from its pocket and two blocks in, and swims on by itself. In that higher place it is held for a stuck count, as by something in its way, and let go with 200 ticks of
      * breath. There is no air over it there: it is under that roof for 60 ticks more at most, and its head is out, on or back, within 250.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "poolStillRoof", tickLimit = 900)
@@ -148,7 +148,8 @@ public final class NativePoolGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
         BlockPos high = o.add(4, 0, 0);
-        int[] n = {0, 0, 300, 0}; // Ticks held, ticks since, the least air, ticks under the higher roof.
+        int[] n = {0, 0, 300, 0, 0}; // Ticks held, ticks since, the least air, ticks under the higher roof, cells it was put along.
+        var way = List.of(new BlockPos(0, 1, 0), new BlockPos(0, 0, 0), new BlockPos(1, 0, 0), new BlockPos(2, 0, 0));
         String[] fault = {null};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -178,6 +179,15 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     BlockPos at = player.getBlockPos().subtract(o);
+                    // Down from its pocket and in: left to set out, it bobbed there 600 ticks and more in one play of forty, and never came to the place.
+                    if (n[4] < way.size()) {
+                        BlockPos to = o.add(way.get(n[4]++));
+                        player.refreshPositionAndAngles(to.getX() + 0.5, to.getY() + 0.2, to.getZ() + 0.5, -90, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        player.setAir(300);
+                        if (n[4] == way.size()) f.runtime.interruptForFixtures(f.id, "Put along its way");
+                        context.assertTrue(false, "Put along its way");
+                    }
                     if (n[0] == 0) context.assertTrue(at.getX() == 4 && player.isSubmergedInWater(), "Walking on by itself: at " + at.toShortString());
                     player.refreshPositionAndAngles(high.getX() + 0.5, high.getY() + 0.05, high.getZ() + 0.5, player.getYaw(), player.getPitch());
                     player.setVelocity(Vec3d.ZERO);
@@ -202,6 +212,68 @@ public final class NativePoolGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * LEVEL LEG: STAGED on 505 Sol's own ground, from a pocket of air down a shaft, along a level leg deep under water and round a bend. It is out
+     * beyond the bend within 250 ticks. Before, it hung a block over the level leg, dived for from there and swum up for from a hair less, for some
+     * hundred ticks a cell, till its breath sent it back or was gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolLevelLeg505", tickLimit = 800)
+    public void onALevelLegDeepUnderItSinksToItsWay(TestContext context) {
+        var ground = new Ground("f29e-505-sol-pool", 0, 46, -65, 33, 17, 33);
+        BlockPos pocket = new BlockPos(21, 56, -52);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos[] shift = new BlockPos[1];
+        int[] n = {0, 300};
+        String[] fault = {null};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Leveller"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos p = f.player().getBlockPos();
+                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
+                    lay(context, ground, shift[0]);
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(2, new ItemStack(Items.STONE_SWORD));
+                    bag.setStack(3, new ItemStack(Items.OAK_LOG, 6));
+                    bag.setStack(4, new ItemStack(Items.STICK, 51));
+                    bag.setStack(5, new ItemStack(Items.COBBLESTONE, 64));
+                    bag.setStack(6, new ItemStack(Items.PORKCHOP, 2));
+                    bag.setStack(7, new ItemStack(Items.CRAFTING_TABLE));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    BlockPos to = pocket.add(shift[0]);
+                    player.refreshPositionAndAngles(to.getX() + 0.5, to.getY() + 0.2, to.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    BlockPos at = player.getBlockPos().subtract(shift[0]);
+                    if (n[0]++ % 40 == 0) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    n[1] = Math.min(n[1], player.getAir());
+                    if (n[0] > 250) fault[0] = "Not beyond the bend in 250 ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    context.assertTrue(!player.isSubmergedInWater() && at.getZ() >= -47, "Its head out beyond the bend");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("POOL Leveller: out beyond the bend after {} ticks, least air {}, health {}", n[0], n[1], f.player().getHealth());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 

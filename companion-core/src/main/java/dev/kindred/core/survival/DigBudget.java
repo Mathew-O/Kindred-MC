@@ -5,12 +5,13 @@ package dev.kindred.core.survival;
  * can make on the way.
  *
  * Technical: F-25c6k6. A staircase down took 2.3 breaks a level in the two clean cases on e40c12r (101 Sol, 66 over 29
- * levels; 202 Sol, 68 over 29). The dig gives its own cobble, so a stone pickaxe on the way costs two sticks, and a table
+ * levels; 202 Sol, 68 over 29), in the shaft two cells wide it dug then; stairs that can be climbed again take 2.9 (F-25c6k24a: 258
+ * over 88 levels). The dig gives its own cobble, so a stone pickaxe on the way costs two sticks, and a table
  * once: carried, or four planks. Only its own inventory, as counts; nothing of the world.
  */
 public final class DigBudget {
     /** Uses a level: what a dig needs to begin. */
-    public static final double A_LEVEL = 2.3;
+    public static final double A_LEVEL = 3.0;
     /** This share of it or more is a near miss: wood is fetched only if a tree is near, else the dig begins at once. */
     public static final double NEAR = 0.75;
     /** How near a tree it sees or remembers must be for a near miss to fetch its wood. */

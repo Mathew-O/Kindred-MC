@@ -122,6 +122,7 @@ public final class NativeFactionUndergroundGameTests implements FabricGameTest {
                     context.assertTrue(server.getTicks() - start[0] <= ASKED || asked, "At the surface, a faction walk asked within " + ASKED
                             + " ticks: none; move " + f.runtime.factionMoveForTest(f.id) + ", " + blocked[0] + " refused, at " + f.player().getBlockPos().toShortString());
                     context.assertTrue(asked, "A faction walk asked at the surface");
+                    KeptLimit.took("faction underground, a walk asked", server.getTicks() - start[0], ASKED);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

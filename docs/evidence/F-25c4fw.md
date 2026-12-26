@@ -107,14 +107,16 @@ It hovers at the edge between the two, and a waypoint a block down never counts 
 
 **Two mends:**
 
-1. **On a level leg under water it sinks to the way** (`NativeGoToSkill.steer`, `sinksTo`): its head under, the way ahead under too, 0.3 of a block over it or more, and its breath for it.
+1. **On a level leg under water it sinks to the way** (`NativeGoToSkill.steer`, `sinksTo`). The dive is #929's, so the mend is in #929 (the lead), with its own case there, LEVEL LEG.
 2. **Only just under, two blocks at most from its air and its breath 280 or more, it is as with its head out:** refused as ever, that place set aside.
 
-SEEN ONCE locally, three plays: out after 126 ticks with 187 ticks of breath left; before, 492 to 851 ticks and 43. It no longer turns back there at all. So it shows the way swum now, and the memory of seen air rests on TOO FAR, NEARER AHEAD and the two glimpse cases.
+**SEEN ONCE is taken out of this row's cases.** With the first mend a player swims that way at once, 126 ticks with 187 of breath left where it took 492 to 851 and 43; it no longer turns back there, so the case shows #929's mend and not the memory of seen air. That rests on TOO FAR, NEARER AHEAD and the two glimpse cases.
+
+**All is counted again from zero,** on #929's head with that mend and main `69a580f0` in it.
 
 ## Criteria
 
-Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each is measured alone.
+Built on #929's head, without F-25c4fl's ledge, so that each is measured alone.
 
 1. **NO AIR LEFT** (STAGED: under rock in a flooded passage, its air at 0, health whole, the way out seven blocks on round a corner, a pickaxe in its bag): `e5cb76f1` fails at least 7 of 10, drowned; the new Java 40 of 40, its head out and alive.
 2. **AIR BEHIND** (STAGED: under water with 60 ticks left, air it has been in three blocks back, a way of twenty ahead): 40 of 40 back at its last air, not on.
@@ -124,15 +126,14 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
    sight, is shut): x20, at least 19 back in its last air and alive, the turn-back line said. With `turnsBack`'s first condition (`swumUnder * 12 > air`) at least 7 of 10 fail. With no condition at all it would always turn back and pass, so that is not the
    comparison. It is the only case here that goes through `turnsBack`: in AIR BEHIND and AIR JUST IN REACH the plan itself sends the player back.
    **AIR ON THE WAY** (STAGED: none known as it begins, the way out ten along, a pocket beside the passage in sight only from in it): 40 of 40, its head out in that pocket for 20 ticks and not past it first. What it does with its breath back is its own.
-   **SEEN ONCE** (STAGED on 505 Sol's own ground, in the pocket it came back to each time): its head out beyond the bend within 1,500 ticks, alive, 40 of 40; #929's head without this change fails at least 7 of 10.
    **SEEN ONCE, TOO FAR** (STAGED: a level passage under rock, the air at its far end put in the player's memory as seen; walking on by itself, eight blocks from its last air and fourteen from that, its breath is cut to 60 ticks): back in its last air with at least 14 of 20 health,
    20 of 20; without the condition at least 7 of 10 not. It is on the level because on a way down this row's own question sends the player back in any case.
-   **NEARER AHEAD** (STAGED: the same, twelve blocks from its last air and seven from the remembered one, its breath cut to 60): on, and out alive, 20 of 20. Seven, not fewer: out of the passage the water is five deep.
+   **NEARER AHEAD** (STAGED: the same, twelve blocks from its last air and seven from the remembered one, its breath cut to 60): on, and out alive, 40 of 40; #929's head fails at least 7 of 10, as it turns back. Seven, not fewer: out of the passage the water is five deep.
    **SEEN, THEN NOT** (STAGED: as AIR ON THE WAY; once it swims for the pocket it has come to see, blocks are set into its line of sight and not into its way): its head out in the pocket within 300 ticks and the walk it had stopped not planned again, 40 of 40; without the memory at least 7 of 10 plan it again.
    **SEEN, THEN SHUT** (STAGED: the same, and the pocket is shut with stone, sight and way): it drops that air and is out at the far end within 600 ticks, alive, 20 of 20.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
-4. **505's Sol, forty a side,** #929's mended head `ddd7a8ea` against the new Java. At most 4 of 40 drowned with it, in any case. Beyond that, by what the other side does:
+4. **505's Sol, forty a side,** #929's head against the new Java. At most 4 of 40 drowned with it, in any case. Beyond that, by what the other side does:
    - it drowns 11 or more: a one-sided p of 0.05 or under as well;
    - it drowns fewer: this change drowns no more than it does. What the change does is then shown by SEEN ONCE, NO AIR LEFT and the stopped walks, not by this scene.
 

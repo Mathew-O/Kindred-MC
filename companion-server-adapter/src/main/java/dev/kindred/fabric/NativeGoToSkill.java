@@ -995,7 +995,7 @@ final class NativeGoToSkill implements SkillBody {
         // A block or more over the waypoint, or on a leg of the way that goes down and not yet at its foot: by whole blocks
         // alone it swam up again each time it had sunk a hand's breadth into the next one.
         double over = pos.y - next.getY();
-        // On a level leg under water too (F-25c4fw): dived for from a whole block over it and swum up for from a hair less, its head under, it hung
+        // On a level leg under water too (F-25c4eo): dived for from a whole block over it and swum up for from a hair less, its head under, it hung
         // just that block over the way, where no waypoint counts as reached. On 505 Sol's ground it hung so for 300 ticks in one cell and drowned.
         boolean sinksTo = inWater && over > 0.3 && player.isSubmergedInWater() && headUnder(next) && breathFor(player);
         boolean goesDown = over >= 1 || sinksTo || over > 0.3 && from != null && from.getY() > next.getY();

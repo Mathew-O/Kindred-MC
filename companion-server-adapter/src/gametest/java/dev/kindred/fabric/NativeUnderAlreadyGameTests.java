@@ -78,68 +78,6 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
         run(context, "Nigher", new Scene(8, true, false, false), in(2), 300, 200, true, 7, 60, true);
     }
 
-    /**
-     * SEEN ONCE: STAGED on 505 Sol's own ground, in the pocket of air it came back to each time: the way out goes nine down and round a bend. It
-     * turns back for want of air in sight, sees that air as it rises, and goes by that way the next time: its head out beyond the bend within 1,500
-     * ticks, alive. Before, it turned back at the same place again and again.
-     */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSeenOnce", tickLimit = 2200)
-    public void airItSawAsItTurnedBackItGoesToTheNextTime(TestContext context) {
-        var ground = new NativePoolGameTests.Ground("f29e-505-sol-pool", 0, 46, -65, 33, 17, 33);
-        BlockPos pocket = new BlockPos(21, 56, -52);
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2100);
-        BlockPos[] shift = new BlockPos[1];
-        int[] n = {0, 300};
-        String[] fault = {null};
-        StringBuilder seen = new StringBuilder();
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Riser"))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> {
-                    BlockPos p = f.player().getBlockPos();
-                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
-                    NativePoolGameTests.lay(context, ground, shift[0]);
-                    context.getWorld().setTimeOfDay(6000);
-                    var player = f.player();
-                    var bag = player.getInventory();
-                    bag.clear();
-                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
-                    bag.setStack(1, new ItemStack(Items.STONE_PICKAXE));
-                    bag.setStack(2, new ItemStack(Items.STONE_SWORD));
-                    bag.setStack(3, new ItemStack(Items.OAK_LOG, 6));
-                    bag.setStack(4, new ItemStack(Items.STICK, 51));
-                    bag.setStack(5, new ItemStack(Items.COBBLESTONE, 64));
-                    bag.setStack(6, new ItemStack(Items.PORKCHOP, 2));
-                    bag.setStack(7, new ItemStack(Items.CRAFTING_TABLE));
-                    player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(20);
-                    BlockPos to = pocket.add(shift[0]);
-                    player.refreshPositionAndAngles(to.getX() + 0.5, to.getY() + 0.2, to.getZ() + 0.5, -90, 0);
-                    player.setVelocity(Vec3d.ZERO);
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                })
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(6000);
-                    var player = f.player();
-                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
-                    context.assertTrue(fault[0] == null, fault[0] + seen);
-                    BlockPos at = player.getBlockPos().subtract(shift[0]);
-                    if (n[0]++ % 40 == 0) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append("; ");
-                    n[1] = Math.min(n[1], player.getAir());
-                    if (n[0] > 1500) fault[0] = "Not beyond the bend in 1,500 ticks; ";
-                    context.assertTrue(fault[0] == null, fault[0] + seen);
-                    context.assertTrue(!player.isSubmergedInWater() && at.getZ() >= -47, "Its head out beyond the bend");
-                })
-                .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("UNDER Riser: out beyond the bend after {} ticks, least air {}, health {}", n[0], n[1], f.player().getHealth());
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .completeIfSuccessful();
-    }
-
     /** From the pocket over the shaft down and {@code along} blocks into the passage. */
     private static List<BlockPos> in(int along) {
         var way = new java.util.ArrayList<BlockPos>();
