@@ -77,6 +77,8 @@ All 98 cost 31.3 hours so, of 120 player hours; the 59 reached 18.6 of them.
 2. **A magma cube coming at it: up two on its own blocks, or shut in, before it lands.** 3 here, and the 20 of #1030's three batches.
 3. **Under water with the way out blocked, it digs what blocks it, toward the air it last had.** 2 here in one cell; the other two had a drowned on them.
 
+1 is [F-25c4gh](../../F-25c4gh.md), where the cause is found: the plan's shelter is switched off for these players. 2 is with FACTIONS A. 3 is F-25c4gi, resting.
+
 ## What this can't tell
 
 - Ticks between two known ones are reckoned by lines. "Began" is the start of the last stretch of threat with no gap over 300 ticks.
