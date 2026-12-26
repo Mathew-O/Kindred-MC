@@ -60,7 +60,7 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
         BlockPos[] feet = {null};
         long[] set = {-1}, ended = {-1};
         int[] atEdge = {0}, most = {0}, edgeAll = {0}, starts = {0}, blows = {0};
-        float[] was = {20}, lost = {0}, lostSoon = {0};
+        float[] was = {20}, lost = {0}, lostSoon = {0}, soonLetBe = {0};
         double[] endX = {0}, endZ = {0}, endOff = {0}, nearest = {99};
         boolean[] on = {false};
         String[] verdict = {null}, again = {null};
@@ -107,6 +107,8 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                         if (health < was[0]) {
                             lost[0] += was[0] - health;
                             if (t <= LOST_IN) lostSoon[0] += was[0] - health;
+                            // Its fight over and none on: let be. A burn caught in the fight and felt after it is counted here too.
+                            if (t <= LOST_IN && ended[0] >= 0 && !on[0]) soonLetBe[0] += was[0] - health;
                         }
                         was[0] = health;
                         double off = died || !mob.isAlive() ? 99 : player.distanceTo(mob);
@@ -139,8 +141,8 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                         };
                         // NO WAY goes on to its 300 ticks when it has failed, so that the health lost is told for both sides alike.
                         if (end == null || kind == Case.NO_WAY && !died && t < LOST_IN) throw new GameTestException("Watching: " + t);
-                        String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d; nearest %.1f; the foe %s, %.1f of %.0f health; steps: %s",
-                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, nearest[0], mob.isAlive() ? "alive" : "dead", mob.getHealth(), mob.getMaxHealth(),
+                        String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d (%.1f in the fight, %.1f after it was let be); nearest %.1f; the foe %s, %.1f of %.0f health; steps: %s",
+                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, lostSoon[0] - soonLetBe[0], soonLetBe[0], nearest[0], mob.isAlive() ? "alive" : "dead", mob.getHealth(), mob.getMaxHealth(),
                                 String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().limit(8).toList()));
                         KindredMod.LOGGER.info("Across-edge fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, GameTestMessages.cap(told));
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);

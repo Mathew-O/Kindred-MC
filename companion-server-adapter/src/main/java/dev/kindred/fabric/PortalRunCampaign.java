@@ -12994,11 +12994,14 @@ final class PortalRunCampaign {
     /** The blazes given up for the edge between them (F-25c6i18), each till it can be fought again. */
     private final Set<java.util.UUID> acrossAnEdge = new HashSet<>();
     /** The way round it takes to one of them: to whom, where to, and until when; or null. When it last took one, by foe. */
-    private record WayRound(java.util.UUID foe, BlockPos stand, long until, boolean there) { }
+    private record WayRound(java.util.UUID foe, String name, BlockPos stand, long until, Round part) { }
+    private enum Round { WALK, LOOK, FIGHT }
     private WayRound wayRound;
     private final Map<java.util.UUID, Long> roundTaken = new HashMap<>();
     static final String GO_ROUND = "Go round to the ";
     private static final int ROUND_TICKS = 600, ROUND_REACH = 24, ROUND_CELLS = 800;
+    /** How far over a stand the blaze may be for the way to be worth it: it rises and sinks as it hovers, and was 4 to 5 up for a moment in 2 of 6 plays. */
+    private static final double ROUND_UP = 6;
     /** How many cells the last look for a way round went over, for its line. */
     private int roundCells;
 
@@ -13009,14 +13012,14 @@ final class PortalRunCampaign {
     private void leftAtAnEdge(ServerPlayerEntity player, MobEntity mob, NativePlayerBody.FightEnd end) {
         acrossAnEdge.add(end.foe());
         wayRound = null;
+        String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
         var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, dev.kindred.core.tactics.Standoffs.EDGE_FIRST, lastTick);
         BlockPos stand = lastTick - roundTaken.getOrDefault(end.foe(), Long.MIN_VALUE / 2) < dev.kindred.core.tactics.Standoffs.LONGEST ? null : knownWayRound(player, mob);
         if (roundTaken.size() > 64) roundTaken.clear();
         if (stand != null) {
             roundTaken.put(end.foe(), lastTick);
-            wayRound = new WayRound(end.foe(), stand, lastTick + ROUND_TICKS, false);
+            wayRound = new WayRound(end.foe(), name, stand, lastTick + ROUND_TICKS, Round.WALK);
         }
-        String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
         KindredMod.LOGGER.info("F-25c6i18: {} {} (tick {})", player.getName().getString(), stand != null ? "goes round to the " + name + " by a way it knows, to " + stand.toShortString()
                 : "leaves the " + name + " alone for " + (aside.until() - aside.since()) + " ticks, no way to it known in " + roundCells + " cells looked at, it " + String.format(java.util.Locale.ROOT, "%.1f", mob.getY() - player.getY()) + " up", lastTick);
     }
@@ -13039,7 +13042,7 @@ final class PortalRunCampaign {
             BlockPos at = queue.poll().at();
             double up = mob.getY() - at.getY();
             roundCells = steps.size();
-            if (!at.equals(from) && Math.hypot(mob.getX() - at.getX() - 0.5, mob.getZ() - at.getZ() - 0.5) <= 2 && up >= -2 && up <= 3.5) return at;
+            if (!at.equals(from) && Math.hypot(mob.getX() - at.getX() - 0.5, mob.getZ() - at.getZ() - 0.5) <= 2 && up >= -2 && up <= ROUND_UP) return at;
             for (Direction side : Direction.Type.HORIZONTAL) for (int dy : new int[] {0, 1, -1}) {
                 BlockPos next = at.offset(side).up(dy);
                 // A step up wants room over its own head, one down over the other's.
@@ -13056,25 +13059,33 @@ final class PortalRunCampaign {
     private Optional<Task> roundToIt(ServerPlayerEntity player) {
         var way = wayRound;
         if (way == null) return Optional.empty();
-        if (!(player.getServerWorld().getEntity(way.foe()) instanceof MobEntity mob) || !mob.isAlive() || lastTick >= way.until() || player.getHealth() < ROUND_HEALTH
-                || Math.hypot(mob.getX() - way.stand().getX() - 0.5, mob.getZ() - way.stand().getZ() - 0.5) > 6) {
+        // Where it is now, and whether it lives, only by its own eyes: out of its sight it walks on to its stand and looks from there.
+        MobEntity mob = player.getServerWorld().getEntity(way.foe()) instanceof MobEntity there && player.canSee(there) ? there : null;
+        String over = mob != null && !mob.isAlive() ? "it is dead" : lastTick >= way.until() ? way.part() == Round.LOOK ? "it is not seen from there" : "its time is up"
+                : player.getHealth() < ROUND_HEALTH ? "too hurt for it"
+                : mob != null && Math.hypot(mob.getX() - way.stand().getX() - 0.5, mob.getZ() - way.stand().getZ() - 0.5) > 6 ? "it has moved off" : null;
+        if (over != null) {
             wayRound = null;
-            if (!way.there()) KindredMod.LOGGER.info("F-25c6i18: {} gives up its way round to {} (tick {})", player.getName().getString(), way.stand().toShortString(), lastTick);
+            if (way.part() != Round.FIGHT) KindredMod.LOGGER.info("F-25c6i18: {} gives up its way round to the {}, to {}: {} (tick {})", player.getName().getString(), way.name(),
+                    way.stand().toShortString(), over, lastTick);
             return Optional.empty();
         }
-        String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
+        if (way.part() == Round.WALK && !player.getBlockPos().isWithinDistance(way.stand(), 1.5)) return Optional.of(go(way.stand(), 0.8, false, GO_ROUND + way.name()));
         // There, it is fought for as long as one lost behind a corner is: a blaze between two shots is after nobody, and the way round was walked for nothing.
-        if (way.there()) return Optional.of(fight(player, mob, name));
-        if (player.getBlockPos().isWithinDistance(way.stand(), 1.5)) {
-            wayRound = new WayRound(way.foe(), way.stand(), lastTick + 100, true);
+        if (way.part() != Round.FIGHT && mob != null) {
+            wayRound = new WayRound(way.foe(), way.name(), way.stand(), lastTick + 100, Round.FIGHT);
             acrossAnEdge.remove(way.foe());
             standoffs.touched(way.foe());
-            KindredMod.LOGGER.info("F-25c6i18: {} is round to the {}, {} off, and fights it (tick {})", player.getName().getString(), name,
+            KindredMod.LOGGER.info("F-25c6i18: {} is round to the {}, {} off, and fights it (tick {})", player.getName().getString(), way.name(),
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)), lastTick);
-            return Optional.of(fight(player, mob, name));
         }
-        return Optional.of(go(way.stand(), 0.8, false, GO_ROUND + name));
+        if (mob != null) return Optional.of(fight(player, mob, way.name()));
+        if (way.part() == Round.FIGHT) return Optional.empty();
+        if (way.part() == Round.WALK) wayRound = new WayRound(way.foe(), way.name(), way.stand(), lastTick + ROUND_LOOK, Round.LOOK);
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Look for the " + way.name() + " from here"));
     }
+    /** How long it looks for it from its stand, two seconds. */
+    private static final int ROUND_LOOK = 40;
 
     private static Task fight(ServerPlayerEntity player, MobEntity mob, String name) {
         Task strike = strike(player, mob, "Fight " + name);
