@@ -1,8 +1,10 @@
 package dev.kindred.core.route;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -15,6 +17,9 @@ import java.util.function.Predicate;
  * dig's own ring of the portal's column: there the dig is begun as before. A cell further across than the portal is below it
  * is never offered: the descent is a staircase, one down for each block on, and from further out it is at the portal's depth
  * before it is over the column.
+ *
+ * <p>Nor is one offered right over another it stood in (F-25c6k24): e40c14's 505 Sol was sent back to a cell it had jumped through,
+ * stood under it, and lost one of its two tries to "not got back to".
  *
  * <p>A cell with no seen water within {@value #BACK} of it goes before any nearer one (F-25c6k4b): at the waterline every step
  * down has the sea under it or by its landing, and no dig was begun from any of e40c13's 13 starts. With none such, the
@@ -38,11 +43,13 @@ public final class DryStart {
         Cell best = null;
         long bestAcross = Long.MAX_VALUE;
         boolean bestBack = false;
+        Set<Cell> cells = stood instanceof Set<Cell> set ? set : new HashSet<>(stood);
         for (Cell cell : stood) {
             if (seenWater.test(cell)) continue;
             long across = across(cell, portal);
             if (across <= (long) ring * ring) return Optional.empty();
-            if (!reaches(cell, portal) || spent.contains(cell)) continue;
+            // Over another it stood in, it only jumped through it, or has dug the ground from under it since: no start (F-25c6k24).
+            if (!reaches(cell, portal) || spent.contains(cell) || cells.contains(cell.down())) continue;
             boolean nearer = best == null || across < bestAcross || across == bestAcross && cell.squaredDistance(feet) < best.squaredDistance(feet);
             if (!nearer && bestBack) continue;
             boolean back = backFromWater(cell, seenWater);

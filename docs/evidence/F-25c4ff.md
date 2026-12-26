@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (COMMS), `claude/f25c4ff-hunt-reach-1223`, at the lead's word; found in F-22c177's count
-Build: stacked on F-25c4fb (#933, `bc5bb8b44`), whose `NativeFightAction.reaches` it uses
+Build: stacked on F-25c4fb (#933, `bc5bb8b44`), whose `NativeFightAction.reaches` it uses; main `69a580f09` (train 71, #933 in it) merged in since, every line of its own Java the same
 Status: counted, every bar met; its gate passes without having seen it act; in review
 
 ## The fault

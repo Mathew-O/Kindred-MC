@@ -42,6 +42,12 @@ class DeathCount(unittest.TestCase):
         with open(self.xml, "w", encoding="utf-8") as f:
             f.write(XML)
 
+    def test_the_replays_own_cause_before_it_leaves_the_recorded_one_as_it_was(self):
+        before = death_count.count(self.xml)
+        with open(self.xml, "w", encoding="utf-8") as f:
+            f.write(XML.replace("Replay 1: died", "Replay 1: Ra_1 was slain by Zombie (again); died"))
+        self.assertEqual(before, death_count.count(self.xml))
+
     def test_recorded_counts_the_recordings_and_leaves_out_no_progress(self):
         self.assertEqual({"fall": 1, "zombie": 1, "lava": 1}, dict(death_count.count(self.xml)))
 

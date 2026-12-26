@@ -102,6 +102,7 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                     watched[0]++;
                     if (handedBack[0] < 0 && campaign.lastEvents(16).stream().anyMatch(e -> e.contains("too wide to get out from under"))) {
                         handedBack[0] = watched[0];
+                        KeptLimit.took("water box, the climb handed back", watched[0], HAND_BACK);
                         gaveUpAt[0] = player.getBlockPos().toImmutable();
                         seenCompleted[0] = campaign.completedForTest().size();
                     }
