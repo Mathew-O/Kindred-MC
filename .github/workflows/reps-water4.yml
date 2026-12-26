@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD): #929, held down in a pocket, ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, against e5cb76f1 (its case on 9b2ac4b4c52317221728ce1dde3865b2a7580bed). Never merged.
-name: held down, before x10 pocket x40 seen air x40 air cave x20 classes x3 404 Kindred
+# Throwaway (STRONGHOLD): STILL ROOF from zero, d642bf7f7c8e38155ae1e2747e58bba578e6494b, first form on 35a18bc29bd5f07e20e46b81fbbc52264dd909ef. Never merged.
+name: still roof, first form x10, mend x40
 on:
   push:
-    branches: [claude/pocket-reps-1223]
+    branches: [claude/roof-reps-1226]
 permissions:
   contents: read
 jobs:
@@ -13,25 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: before10, part: 1, n: 10, ref: 9b2ac4b4c52317221728ce1dde3865b2a7580bed, cls: "NativePoolGameTests"}
-          - {kind: first10, part: 1, n: 10, ref: 517f7a780378f2ccbd3656c11d85d4797a530ea1, cls: "NativePoolGameTests"}
-          - {kind: new40, part: 1, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativePoolGameTests"}
-          - {kind: new40, part: 2, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativePoolGameTests"}
-          - {kind: new40, part: 3, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativePoolGameTests"}
-          - {kind: new40, part: 4, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativePoolGameTests"}
-          - {kind: seen40, part: 1, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeSeenAirGameTests"}
-          - {kind: seen40, part: 2, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeSeenAirGameTests"}
-          - {kind: seen40, part: 3, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeSeenAirGameTests"}
-          - {kind: seen40, part: 4, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeSeenAirGameTests"}
-          - {kind: air20, part: 1, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeAirFirstGameTests"}
-          - {kind: air20, part: 2, n: 10, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeAirFirstGameTests"}
-          - {kind: cave20, part: 1, n: 5, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeDeepWalkGameTests"}
-          - {kind: cave20, part: 2, n: 5, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeDeepWalkGameTests"}
-          - {kind: cave20, part: 3, n: 5, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeDeepWalkGameTests"}
-          - {kind: cave20, part: 4, n: 5, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeDeepWalkGameTests"}
-          - {kind: classes, part: 1, n: 1, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
-          - {kind: classes, part: 2, n: 1, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
-          - {kind: classes, part: 3, n: 1, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
+          - {kind: first10, part: 1, n: 10, ref: 35a18bc29bd5f07e20e46b81fbbc52264dd909ef, cls: "NativePoolGameTests"}
+          - {kind: new40, part: 1, n: 10, ref: d642bf7f7c8e38155ae1e2747e58bba578e6494b, cls: "NativePoolGameTests"}
+          - {kind: new40, part: 2, n: 10, ref: d642bf7f7c8e38155ae1e2747e58bba578e6494b, cls: "NativePoolGameTests"}
+          - {kind: new40, part: 3, n: 10, ref: d642bf7f7c8e38155ae1e2747e58bba578e6494b, cls: "NativePoolGameTests"}
+          - {kind: new40, part: 4, n: 10, ref: d642bf7f7c8e38155ae1e2747e58bba578e6494b, cls: "NativePoolGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,41 +47,8 @@ jobs:
           name: ${{ matrix.kind }}-${{ matrix.part }}
           path: out/
           retention-days: 7
-  sol:
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {side: old, part: 1, ref: 9b2ac4b4c52317221728ce1dde3865b2a7580bed}
-          - {side: new, part: 1, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2}
-          - {side: new, part: 2, ref: ddd7a8eab65b2cc1beb0596cd4dfae4f246963f2}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: |
-          mkdir -p out
-          for r in $(seq 10); do
-            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred companion-server-adapter/build/corpus-results.xml
-            KINDRED_CORPUS_ONLY=e40a20-79a9aad-404-kindred-99080 timeout 900 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$r.log 2>&1 || true
-            cp companion-server-adapter/build/corpus-results.xml out/run-$r.xml || true
-            gzip -f out/run-$r.log
-          done
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sol-${{ matrix.side }}-${{ matrix.part }}
-          path: out/
-          retention-days: 7
   bar:
-    needs: [reps, sol]
+    needs: reps
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -104,56 +57,17 @@ jobs:
           path: all
       - run: |
           python3 - <<'PY'
-          import glob, gzip, os, re, collections, xml.etree.ElementTree as ET
-          ok=True; T=['| set | test | passed | runs | bar |','| --- | --- | --- | --- | --- |']
-          # Which cases the before set must fail at least 7 of 10; the rest of that set is for the page.
-          fails={'before10':('pinnedonacorner',),'first10':('underastillroof',)}
-          for kind,want,need in (('before10',10,None),('first10',10,None),('new40',40,40),('seen40',40,40),('air20',20,19),('cave20',20,19),('classes',3,3)):
-              n=collections.Counter(); p=collections.Counter(); fs=glob.glob(f'all/{kind}-*/run-*.xml')
-              for f in fs:
+          import glob, os, collections, xml.etree.ElementTree as ET
+          ok=True; T=['| set | test | passed | runs |','| --- | --- | --- | --- |']
+          for kind,want in (('first10',10),('new40',40)):
+              n=collections.Counter(); p=collections.Counter()
+              for f in glob.glob(f'all/{kind}-*/run-*.xml'):
                   for tc in ET.parse(f).iter('testcase'):
                       k=tc.get('name').lower(); n[k]+=1; p[k]+=tc.find('failure') is None and tc.find('error') is None
-              judged=[k for k in n if need is not None or any(x in k for x in fails[kind])]
-              short=[k for k in judged if n[k]!=want or (p[k]>3 if need is None else p[k]<need)]
-              ok&=len(fs)==want and bool(judged) and not short and (need is not None or len(judged)==len(fails[kind]))
-              T.append(f'| {kind} | {len(n)} tests, all runs | {sum(p.values())} | {sum(n.values())} | {len(fs)} of {want} result files; {len(short)} short of the bar |')
-              for k in (sorted(n) if kind!='classes' else short): T.append(f'| {kind} | {k} | {p[k]} | {n[k]} | {"for the page" if k not in judged else "NOT met" if k in short else "met"} |')
-          caves=sorted(glob.glob('all/cave20-*/run-*.log.gz')); ok&=len(caves)==20
-          for f in caves:
-              g=[]; on=False; took='-'
-              for l in gzip.open(f,'rt',errors='replace'):
-                  m=re.search(r'Caver goal at (-?\d+) (-?\d+) (-?\d+): (.*)',l)
-                  if m:
-                      on|='Through the portal to the Nether' in m[4]
-                      if on: g.append(('G',int(m[1]),int(m[2]),int(m[3])))
-                  elif on and re.search(r'Caver walk toward .*stuck count \d+ at .*\(no progress\)',l): g.append(('N',))
-                  m=re.search(r'DEEPWALK Caver there in (\d+) ticks',l); took=m[1] if m else took
-              sp=[]; c=None
-              for e in g:
-                  if e[0]=='N':
-                      if c: c[2]+=1
-                  elif c and abs(e[1]-c[0][0])+abs(e[3]-c[0][2])<=3 and abs(e[2]-c[0][1])<=4: c[1]+=1
-                  else: c=[e[1:],1,0]; sp.append(c)
-              over=[x for x in sp if x[1]>40 and x[2]>=5]; ok&=not over and bool(sp)
-              T.append(f'| cave spots | {f[4:]} | most goal lines {max((x[1] for x in sp),default=0)}, most no progress {max((x[2] for x in sp),default=0)} | {took} ticks | {"met" if sp and not over else "NOT met"} |')
-          D={}
-          for side in ('old','new'):
-              R=collections.Counter()
-              for f in glob.glob(f'all/sol-{side}-*/run-*.xml'):
-                  m=[(t.find('failure').get('message') or '') if t.find('failure') is not None else 'pass' for t in ET.parse(f).iter('testcase') if 'spacer' not in t.get('name')]
-                  R['empty' if not m else 'drowned' if 'drowned' in m[0] else 'died' if 'died' in m[0] else 'passed' if m[0]=='pass' else 'stuck']+=1
-              D[side]=R; T.append(f'| 404 Kindred | {side} | {dict(R)} | {sum(R.values())} | |')
-          n=D['new']; good=sum(n.values())==20 and n['passed']>=17 and not n['drowned'] and not n['died'] and D['old']['passed']<=3; ok&=good
-          T.append(f'| 404 Kindred | bar | none drowned, at most 3 failed of 20 | | {"met" if good else "NOT met"} |')
-          notout=0; said=collections.Counter(); runs=collections.Counter()
-          for f in glob.glob('all/*/run-*.log.gz'):
-              who=set()
-              for l in gzip.open(f,'rt',errors='replace'):
-                  m=re.search(r'F-25c4eo: (\S+) at .* gets nowhere on the low way',l)
-                  notout+='its head not out in' in l
-                  if m: said[f.split('/')[1].rsplit('-',1)[0],m[1]]+=1; who.add(m[1])
-              for w in who: runs[f.split('/')[1].rsplit('-',1)[0],w]+=1
-          for k in sorted(said): T.append(f'| line said | {k[0]} | {k[1]} | {said[k]} times in {runs[k]} runs | |')
-          T.append(f'| head not out in 40 ticks | {notout} times | | | |'); ok&=runs['new40','Pinned']==40
+              T+=[f'| {kind} | {k} | {p[k]} | {n[k]} |' for k in sorted(n)]
+              for k in n:
+                  if kind=='new40': ok&=n[k]==want and p[k]==want
+                  elif 'stillroof' in k: ok&=n[k]==want and p[k]<=3
+              ok&=bool(n)
           s='\n'.join(T); print(s); open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
           PY
