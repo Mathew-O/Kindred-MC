@@ -1,0 +1,76 @@
+# Throwaway (LOOPS): F-25c6i17a and b counted. Never merged. Bars: docs/evidence/F-25c6i17-healed-hunt.md.
+name: LOOPS low roof (F-25c6i17a)
+on:
+  push:
+    branches: [claude/f25c6i17a-count-1226]
+permissions:
+  contents: read
+env:
+  MAIN: "624e3df2d82c1376d43bbcb127d7137ac65bd992"
+  HUNT: "128d99ffa72faf8a8c99a9dcb443b09efb198eb4"
+  BRANCH: "480b8f699473d73ee52c820ffcc7a5b7c6f2b333"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {what: cases, side: branch, part: 1}
+          - {what: cases, side: branch, part: 2}
+          - {what: cases, side: branch, part: 3}
+          - {what: cases, side: branch, part: 4}
+          - {what: cases, side: main, part: 1}
+          - {what: scene, side: branch, part: 1}
+          - {what: scene, side: branch, part: 2}
+          - {what: scene, side: branch, part: 3}
+          - {what: scene, side: branch, part: 4}
+          - {what: scene, side: hunt, part: 1}
+          - {what: scene, side: hunt, part: 2}
+          - {what: scene, side: hunt, part: 3}
+          - {what: scene, side: hunt, part: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || matrix.side == 'hunt' && env.HUNT || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          G=companion-server-adapter/src/gametest
+          # Main is played by the branch's own cases: the fixtures and their ground, and no line of the player's code.
+          if [ "${{ matrix.side }}" = main ]; then
+            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeLowRoofGameTests.java $G/java/dev/kindred/fabric/NativeLowRoofElseGameTests.java $G/resources/kindred_gametest/fixture-reach.json
+          fi
+          git log -1 --format='%H %s'; git status --short
+          if [ "${{ matrix.what }}" = cases ]; then
+            python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeLowRoofGameTests','dev.kindred.fabric.NativeLowRoofElseGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          fi
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml companion-server-adapter/build/corpus-results.xml
+            if [ "${{ matrix.what }}" = cases ]; then
+              bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            else
+              KINDRED_CORPUS_ONLY=e40c14-7e487ea-606-kindred-176897 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            fi
+            cp companion-server-adapter/build/$([ "${{ matrix.what }}" = cases ] && echo gametest || echo corpus)-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i $(grep -c 'LOWROOF.*killed at' out/run-$i.log) $(grep -m1 -o 'died at.*' out/run-$i.log | cut -c1-120)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lr-${{ matrix.what }}-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
