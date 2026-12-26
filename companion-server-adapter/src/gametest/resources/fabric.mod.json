@@ -389,6 +389,8 @@
       "dev.kindred.fabric.NativeNetherSearchLoopGameTests",
       "dev.kindred.fabric.NativeBlazeHurtGameTests",
       "dev.kindred.fabric.NativeBlazeInReachGameTests",
+      "dev.kindred.fabric.NativeBlazeRoundWallGameTests",
+      "dev.kindred.fabric.NativeBlazeShadowGameTests",
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalDoorstepGameTests",
