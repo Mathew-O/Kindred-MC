@@ -86,6 +86,32 @@ Count 51370521551 on `4f27a090`, against `e5cb76f1`.
    stopped was begun again, two and three times over. The same in eleven of the forty, two to five times each; nine of those lived.
    It has only been seen, with no way known to it from where it is, so a walk for it can end as near as it gets, its head still under. **A walk for it over and it no nearer, that air is dropped,** and it goes on by its own way, not holding to it again this time under (the lead's; `PortalRunCampaign.dropGlimpsed`, one line each time).
 
+## The second count: three lines missed (2026-12-23)
+
+Count 51411738325 on `462b9f88`, against #929's mended head `ddd7a8ea`.
+
+| Criterion | Result |
+| --- | --- |
+| 505's Sol, forty a side | **none drowned against 12,** one-sided p 0.0001: met |
+| Before and without sides | NO AIR LEFT and SEEN ONCE 0 of 10 before; TOO FAR and SEEN, THEN NOT 0 of 10 without their conditions: met |
+| Twelve of the thirteen cases x40 | 480 of 480: met |
+| SEEN ONCE x40 | **37 of 40: not met.** Three drowned |
+| TOO LONG, ROUND THE CORNER x40; pool and air first x20; the flooded cave x20 | 80 of 80; 260 of 260; 40 of 40, no spot over its bar: met |
+| The classes x3 | 1,085 of 1,086: not met. The staircase test, F-22c188 |
+| Asked twice for the same air within 1,200 ticks | **3 of 266: not met.** Two plays of the flooded cave, 41 ticks apart |
+
+**The three that drowned in SEEN ONCE hung in one cell for some 300 ticks,** a block over a way that went on beside them. Logged every five ticks: on a level leg deep under water the body hangs 0.97 to 1.03 blocks over its way. At a whole block over, it dives (F-25c4eo's rule); a hair under that, its head is under, so it swims up.
+It hovers at the edge between the two, and a waypoint a block down never counts as reached. It is the bob of the first count's drowning and of the scouting plays' two, and of the slow swims all along: every play of this case lost some 100 ticks to it. The rule that dives is #929's; main has none.
+
+**Asked twice, in the cave:** afloat over a fall sixteen deep, its breath whole at 297, it dipped for a tick, was asked as if under, and sent the one block back; the place not set aside, the same walk was given again. It cost 41 ticks and one or two of breath each time, no more.
+
+**Two mends:**
+
+1. **On a level leg under water it sinks to the way** (`NativeGoToSkill.steer`, `sinksTo`): its head under, the way ahead under too, 0.3 of a block over it or more, and its breath for it.
+2. **Only just under, a block at most from its air and its breath 280 or more, it is as with its head out:** refused as ever, that place set aside.
+
+SEEN ONCE locally, three plays: out after 126 ticks with 187 ticks of breath left; before, 492 to 851 ticks and 43. It no longer turns back there at all. So it shows the way swum now, and the memory of seen air rests on TOO FAR, NEARER AHEAD and the two glimpse cases.
+
 ## Criteria
 
 Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each is measured alone.

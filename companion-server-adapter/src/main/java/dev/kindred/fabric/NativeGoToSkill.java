@@ -503,7 +503,10 @@ final class NativeGoToSkill implements SkillBody {
         // Its head under already, a refusal is right only where waiting is safer than going, and it is not (F-25c4fw): the air it knows is
         // asked for, once, and with none known it goes on by this way. On 505 Sol, its breath gone as it began, was refused every way out for
         // want of breath, however short, and drowned where it was.
-        if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !breathFor(player)) {
+        // Only just under, a bob from its air and its breath whole, it is as with its head out: refused as ever, that place set aside. Asked, it was
+        // sent the one block back and given the same walk again, over a fall sixteen deep (the flooded cave).
+        boolean dipped = body.swumUnder() <= 1 && player.getAir() >= WHOLE_BREATH;
+        if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !dipped && !breathFor(player)) {
             if (!body.asksForAir()) {
                 body.askForAir();
                 KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under, its breath too short for its way to {}: asks for the air it knows (next air on its way {}, {} blocks on, breath {}, tick {})",
@@ -846,6 +849,7 @@ final class NativeGoToSkill implements SkillBody {
     }
 
     /** Why a walk stopped that its breath does not cover, its head under: not a place out of its reach (F-25c4fw). */
+    private static final int WHOLE_BREATH = 280;
     static final String ASKS_FOR_AIR = "Its head under and its breath too short for the way: the air it knows first";
     private boolean goesOnSaid;
 
@@ -991,7 +995,10 @@ final class NativeGoToSkill implements SkillBody {
         // A block or more over the waypoint, or on a leg of the way that goes down and not yet at its foot: by whole blocks
         // alone it swam up again each time it had sunk a hand's breadth into the next one.
         double over = pos.y - next.getY();
-        boolean goesDown = over >= 1 || over > 0.3 && from != null && from.getY() > next.getY();
+        // On a level leg under water too (F-25c4fw): dived for from a whole block over it and swum up for from a hair less, its head under, it hung
+        // just that block over the way, where no waypoint counts as reached. On 505 Sol's ground it hung so for 300 ticks in one cell and drowned.
+        boolean sinksTo = inWater && over > 0.3 && player.isSubmergedInWater() && headUnder(next) && breathFor(player);
+        boolean goesDown = over >= 1 || sinksTo || over > 0.3 && from != null && from.getY() > next.getY();
         if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
             // Standing on the edge of a block over it, it walks off first: the sneak that swims down keeps a body on its edge.
             if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
@@ -1009,7 +1016,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
         boolean jump = !low && (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
-                || !low && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
+                || !low && !sinksTo && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
