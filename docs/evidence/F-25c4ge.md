@@ -124,6 +124,39 @@ By [nether.py](F-25c4ge-scripts/nether.py) and [worth.py](F-25c4ge-scripts/worth
 
 **So the two halves are apart. The bed can be kept without waking by it:** set down in a closed niche by the portal, not used, remembered, and taken up on coming back. The player wakes near the world's spawn as now. To use it as well is right only where the portal is not deep: ten of the 30, all on seed 303.
 
+## The waits at "End: Prepare": what was needed next
+
+The lead's question: no bed rule reaches these. 1,472 player minutes in the thirty games, over waits whose larger part was at Prepare. By the last errand before each wait ([prep2.py](F-25c4ge-scripts/prep2.py)):
+
+| Next need | Minutes | Where |
+| --- | --- | --- |
+| logs | 602 | above |
+| food | 397 | above |
+| no way on, or nothing feasible | 141 | – |
+| flint, stone, iron or coal | 129 | below |
+| after a death: just woken, or going for what it dropped | 70 | above |
+| other | 133 | – |
+
+**But much was still short that lies below.** By what the log shows each player to have made since its last death ([pick.py](F-25c4ge-scripts/pick.py)):
+
+| At the start of the wait | Minutes |
+| --- | --- |
+| no pickaxe | 567 |
+| a wooden one only | 119 |
+| **stone or iron, the shield or the iron chestplate not both made** | **584** |
+| stone or iron, both made | 201 |
+
+So in about 40 % of these minutes a player had the tool for iron, and iron still to use. It stood waiting because its *next* step was a log or an animal. That is some 195 minutes in ten games at most. A pickaxe worn out since still counts as had.
+
+962 of the minutes began within a day of the player's last death, 433 within 6,000 ticks.
+
+## Slice A: two faults known, read at each place
+
+By [stand.py](F-25c4ge-scripts/stand.py):
+
+- **Its own body in the bed's cells: ten refusals, seven nights or parts of nights.** The first refusal comes with it standing beside the bed's place. The next find it **in the bed's foot cell**. `carriedBedNight` keeps a room it has chosen while the player stands in it, and its "step clear" goes to the middle of the cell its feet are in: that same cell.
+- **Digging where there is nothing to dig, or nothing it can reach:** 3,582 times on 505 Sol (water had come into the cell, and it stood in it), and 3,601 and 3,600 on 505 Echo and 606 Echo. Those two stood in their own lit portal, and the line to the cell met the portal's block. A room dig refused is asked for again on the next tick, all night.
+
 ## What this can't tell
 
 - The give-back is an upper bound: the bed two minutes after the first sheep, never lost, used each night.
