@@ -16443,6 +16443,18 @@ final class PortalRunCampaign {
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 
+    /** Whether it may go back to {@code cell} now before it shuts itself in, one way back at a time ({@link dev.kindred.core.survival.FightsFromDig#goesBackIn}); noted as begun. */
+    private boolean wayBackIn(BlockPos cell) {
+        long since = lastTick - backInBegun;
+        if (!dev.kindred.core.survival.FightsFromDig.goesBackIn(since, cell.equals(backInto), backInThere)) return false;
+        if (since > dev.kindred.core.survival.FightsFromDig.BACK_IN_ONCE) {
+            backInBegun = lastTick;
+            backInto = cell;
+            backInThere = false;
+        }
+        return true;
+    }
+
     /** Few enough ways in for it to wall itself in where it stands: what {@link #holeUp} asks of a place, and the step to the middle keeps out of. */
     private static boolean sealable(List<BlockPos> openings) { return openings.size() <= 4; }
 
@@ -16457,6 +16469,7 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        if (feet.equals(backInto)) backInThere = true;
         // Its own pit in the open (F-25c4di1h), capped or not, is its hole-up until that ends; ended, the pit is its night's
         // shelter, and the hole-up below ground is not taken up again there until a hostile is seen.
         if (pitTop != null || !underground(player)) {
@@ -16488,8 +16501,8 @@ final class PortalRunCampaign {
             BlockPos dig = digBehind(player);
             // A dig it has begun to dig away from, walled in too long, is none to go back to: it went to and fro between the two for good.
             if (lastTick - holedUpSince > HOLE_UP_LIMIT) dugAwayFrom = snug;
-            // Only from a mob on foot: with a shooter after it those steps are in its line of fire.
-            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !dig.equals(dugAwayFrom) && !blocked(dig) && !nearerToDig(player, dig)) {
+            // Nor for one shut in where it stands already. Only from a mob on foot: with a shooter after it those steps are in its line of fire.
+            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !open.isEmpty() && !dig.equals(dugAwayFrom) && !blocked(dig) && !nearerToDig(player, dig) && wayBackIn(dig)) {
                 if (lastTick - backInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
                     KindredMod.LOGGER.info("F-25c6k35: {} goes back into its dig at {} before it shuts itself in, {} step(s), health {} (tick {})", player.getName().getString(), dig.toShortString(), stepsBackTo(dig),
                             String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
@@ -16515,9 +16528,13 @@ final class PortalRunCampaign {
                 }
                 if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait behind the wall"));
             }
-            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug)) {
+            // Where it could shut itself in but for its own body in the opening it came through, back once, and then to the middle of its cell
+            // for the block to go in: it went to and fro between that cell and its work (F-25c6k35).
+            boolean inItsOwnWay = sealable(open) && open.stream().anyMatch(cell -> player.getBoundingBox().intersects(new Box(cell)));
+            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug) && (!inItsOwnWay || wayBackIn(snug))) {
                 return Optional.of(go(snug, 0.3, true, "Hole up: back into the passage"));
             }
+            if (inItsOwnWay) return Optional.of(intoTheMiddle(feet, "Hole up: to the middle of its cell"));
             return Optional.empty(); // Nowhere to hole up: fight, run or back off as before.
         }
         // A look before going in: a cave that shows mobs the player is no match for yet is walled off from the
@@ -16827,6 +16844,10 @@ final class PortalRunCampaign {
 
     /** The narrow place it was walled in at when it began to dig away from what is after it (F-25c6k35), until it notes one with nothing after it. */
     private BlockPos dugAwayFrom;
+    /** Its last way back into its dig before it shuts itself in: when it began, to which cell, and whether it got there (F-25c6k35). One at a time. */
+    private long backInBegun = Long.MIN_VALUE / 2;
+    private BlockPos backInto;
+    private boolean backInThere;
 
     /** How long it waits walled in with what it is no match for still about, before it digs away from it. */
     private static final long HOLE_UP_LIMIT = 1200;

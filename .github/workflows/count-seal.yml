@@ -1,4 +1,4 @@
-# Throwaway (LOOPS): F-25c6k40 counted. Never merged. Bars: docs/evidence/F-25c6k40.md.
+# Throwaway (LOOPS): F-25c6k40, three zombies counted. Never merged. docs/evidence/F-25c6k40.md.
 name: LOOPS seals once (F-25c6k40)
 on:
   push:
@@ -7,8 +7,8 @@ permissions:
   contents: read
 env:
   MAIN: "4e10996418f28af9a50eee8737a68582dcbfdc10"
-  OLD: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
-  BRANCH: "22798cce0c18d9b3e679d79498ea66ca2f231526"
+  OLD: "a0ef279439f29290c4bf78214dd1e0a6f6113232"
+  BRANCH: "9540a8365566166680251d4bbe18fe47ae82dd7a"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -44,11 +44,11 @@ jobs:
           python3 - <<'PY'
           import json,re
           j='companion-server-adapter/src/gametest/java/dev/kindred/fabric/'
-          # Without the case of three, which has no mark yet.
-          for c,keep in (('NativeSealsOnceGameTests','threeZombies'),):
+          # The case of three alone.
+          for c,keep in (('NativeSealsOnceGameTests','beforeThree'),):
               x=open(j+c+'.java',encoding='utf-8',newline='').read()
-              x=re.sub(r'@GameTest\([^)]*\)(\s+public void (?='+keep+'))',r'\1',x)
-              assert len(re.findall(r'@GameTest\(',x))==3,c
+              x=re.sub(r'@GameTest\([^)]*\)(\s+public void (?!'+keep+'))',r'\1',x)
+              assert len(re.findall(r'@GameTest\(',x))==1,c
               open(j+c+'.java','w',encoding='utf-8',newline='').write(x)
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSealsOnceGameTests']; json.dump(d,open(p,'w'),indent=2)
