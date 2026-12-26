@@ -3609,7 +3609,9 @@ final class PortalRunCampaign {
         // both of NETHER LAVA's Blazestarve deaths it stood so behind its cover and was struck.
         var upon = blazeUponIt(player);
         boolean cornered = upon != null && !NativeFightAction.wayOff(player, upon);
-        if (cornered || upon != null && outOfFire.map(Task::skill).filter("native_wait"::equals).isPresent()) outOfFire = Optional.of(shieldUp(player, upon));
+        // Cornered, a block that fits between them ends it, where the shield only waits: that first, and what readies it.
+        if (cornered && !outOfFire.filter(PortalRunCampaign::blockGoingUp).isPresent()) outOfFire = cover(body, upon).filter(PortalRunCampaign::blockGoingUp).or(() -> Optional.of(shieldUp(player, upon)));
+        else if (!cornered && upon != null && outOfFire.map(Task::skill).filter("native_wait"::equals).isPresent()) outOfFire = Optional.of(shieldUp(player, upon));
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
@@ -14298,7 +14300,7 @@ final class PortalRunCampaign {
             if (SHIELD_UP.equals(running.label())) {
                 if (otherUponIt(player)) return FIGHT_BACK_FIRST;
                 if (blazeGuard.about(player.getServerWorld().getServer().getTicks()) > 1) return SECOND_BLAZE;
-            } else if ((due != null || blazeUponIt(player) instanceof net.minecraft.entity.mob.BlazeEntity upon && ("native_wait".equals(running.skill()) || !NativeFightAction.wayOff(player, upon))) && !"native_place".equals(running.skill()) && !"native_break".equals(running.skill()) && !urgentTask(running)) {
+            } else if ((due != null || blazeUponIt(player) instanceof net.minecraft.entity.mob.BlazeEntity upon && ("native_wait".equals(running.skill()) || !NativeFightAction.wayOff(player, upon))) && !blockGoingUp(running) && !"native_break".equals(running.skill()) && !urgentTask(running)) {
                 return SHIELD_FIRST;
             }
         }
@@ -14615,6 +14617,9 @@ final class PortalRunCampaign {
         args.put("hold", "true");
         return new Task("native_fight", Map.copyOf(args), SHIELD_UP);
     }
+
+    /** A step that puts a block up, or readies one. */
+    private static boolean blockGoingUp(Task step) { return "native_place".equals(step.skill()) || "native_swap".equals(step.skill()); }
 
     /** The blazes it sees: one range for what begins a hold and for the hold. */
     static List<net.minecraft.entity.mob.BlazeEntity> blazesSeen(ServerPlayerEntity player) {
