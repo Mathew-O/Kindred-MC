@@ -76,6 +76,7 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
         MobEntity[] shooter = new MobEntity[1];
         long[] arrived = {-1}, set = {-1}, lastSeen = {-1}, killedAt = {-1};
         int[] crossed = {0};
+        int[] look = new int[4]; // TRIAL: ticks watched, shield up, the shooter using its item (loading or drawing), its crossbow loaded
         boolean[] died = {false};
         String[] last = {""};
         StringBuilder steps = new StringBuilder();
@@ -162,6 +163,12 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
                         }
                     }
                     var mob = shooter[0];
+                    if (!died[0] && mob.isAlive()) {
+                        look[0]++;
+                        if (player.isUsingItem() && player.getActiveItem().isOf(Items.SHIELD)) look[1]++;
+                        if (mob.isUsingItem()) look[2]++;
+                        if (mob.getMainHandStack().isOf(Items.CROSSBOW) && net.minecraft.item.CrossbowItem.isCharged(mob.getMainHandStack())) look[3]++;
+                    }
                     if (killedAt[0] < 0 && mob.isDead()) killedAt[0] = t;
                     if (mob.isAlive() && !died[0] && mob.getWorld() == player.getWorld() && mob.canSee(player)) lastSeen[0] = t;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -181,7 +188,7 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
                             "%s @%d, health %.1f, in %s; the %s %s, through a portal %d time(s); last seen by it @%d; shots blocked %d, in the warm-up %d, open %d, other hits %d",
                             alive ? "alive" : "died", t, player.getHealth(), player.getWorld().getRegistryKey().getValue().getPath(),
                             kase == Case.PIGLIN ? "piglin" : "skeleton", killed ? "killed @" + killedAt[0] : "alive", crossed[0], lastSeen[0],
-                            hits[0], hits[1], hits[2], hits[3]) + "; its steps:" + steps;
+                            hits[0], hits[1], hits[2], hits[3]) + String.format(java.util.Locale.ROOT, "; ticks watched %d, shield up %d, the shooter using its item %d, loaded %d", look[0], look[1], look[2], look[3]) + "; its steps:" + steps;
                     KindredMod.LOGGER.info("{} F-25c6p11 {} way {}: {}; {}{}", name, kase, PortalRunCampaign.P11_TRIAL.isEmpty() ? "main" : PortalRunCampaign.P11_TRIAL,
                             pass ? "PASS" : "FAIL", boxed ? "boxed in at the end; " : "", GameTestMessages.cap(done));
                     if (mob.isAlive()) mob.discard();
