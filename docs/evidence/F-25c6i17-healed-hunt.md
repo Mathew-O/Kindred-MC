@@ -106,3 +106,46 @@ A player with no food at 13 health waits for its hunt until it finds some. Right
 - A fight that turns bad (broken off under six, walked away from, blinked after) is F-25c6i17a, after this one's figures and only if enough such fights are left.
 - **Open: the Pearls stage loses the enderman it leaves** (the price above).
 - Not tested: hard and normal; a second enderman that attacks by itself while the player heals beside it, but for what the two cases show.
+
+## F-25c6i17a: a losing enderman fight, measured (2026-12-26)
+
+No rule yet; a measuring branch, `claude/f25c6i17a-measure-1226`, never to be merged. STAGED: a passage one wide and three high in solid stone, an enderman beside the player and after it, brought back when it blinks out; easy; stone sword, iron chestplate, food 17 and nothing to eat; 20 plays each from 5, 9 and 13 health, 900 ticks (runs 51896333553 and the two after it).
+
+| What it does | Died, from 5 / 9 / 13 | Enderman killed | At most one more blow |
+| --- | --- | --- | --- |
+| As now (two sets) | 6 / 15 / 16 and 8 / 11 / 16 | 3 of 120 | - |
+| Fights on, never breaks off (two sets) | 1 / 0 / 0 and 3 / 0 / 0 | 116 of 120 | 54 of 60 in the second |
+| Walls itself in | 0 / 0 / 0 | 0 | 20 / 19 / 19, but closed in 16 / 4 / 8 |
+| One block overhead, stands still | 0 / 0 / 0 | 0 | 60 of 60 |
+| **Low all round, and strikes at what it sees of it** | **0 / 0 / 0** | **60 of 60,** in some 165 ticks | **60 of 60;** one blow in all |
+
+**In the recorded scene,** taken up at 9.5 health or less with an enderman after it, 20 plays each, deaths of any kind: as now 13, fights on 13, one block overhead 8, low and standing still 5, **low and strikes 13.** With any of them none was killed by an enderman; as now 2 were.
+
+- **The 5 are not saved players.** They stood in their hole until the play was over, the enderman beside them. An earlier reading here, "5 against 13", took them for saved.
+- **The 13 die after the enderman is gone:** at some 9 health, nothing to eat, food 17, the next step is the search for a fortress, among four to nine magma cubes and lava. That is F-25c6i17c.
+
+**From the game's own code:** a mob strikes only what it sees, its eyes to the player's, and a roof two high is in between when it stands beside. An enderman does not forget: a blow's anger ends after 300 ticks unseen, but once it sees the player its other goal takes over, which asks neither for sight nor for time; only day under open sky ends it. It carries off dirt kinds, sand, gravel, clay and both nyliums; not cobblestone, stone or netherrack.
+
+**The bars for the rule, set by the lead before any count:** the staged cases, 40 each at 5, 9 and 13 health: killed in at least 36, dead in none. The scene is a guard only, 40 a side against F-25c6i17: stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less. Magma cubes and slimes don't keep it from its roof; how often one strikes it under there is counted. F-25c6i17b goes into the same rule.
+
+## F-25c6i17c: low in the Nether and unable to heal, counted (2026-12-26)
+
+Read from the consoles of e40c13 and e40c14, no code. An episode: in the Nether, under ten health, food under 18, nothing to eat. **Health is only written at fights, so episodes without one are missing, and those here are the ones with a mob about.** 45 episodes; what the player did first, but for fighting and fleeing:
+
+| | Episodes | Under six health | Dead within 2,400 ticks | Got out |
+| --- | --- | --- | --- | --- |
+| Home for food | 22 | 17 | 11 | 5 |
+| **On with its search** | 12 | 0 | **6** | 1 |
+| Neither, before it ate or died | 11 | 7 | 9 | 0 |
+
+**At six to ten health, where the rule would be new:**
+
+| | Episodes | Dead within 2,400 ticks | Got out alive |
+| --- | --- | --- | --- |
+| Home first | 5 | 0 | 3 |
+| Search first | 12 | 6 | 1 |
+
+- One-sided p 0.07, on 17 episodes, and not alike: a player that goes home at that health mostly comes from a hurt spell, or was near its portal (6, 18 and 48 blocks for the three that got out).
+- The six: blaze fire, burning twice, lava twice, a hoglin. Of the twelve, ten died before they left the Nether, some much later.
+- How far the portal was for the twelve, in a straight line: 1 to 312 blocks, half under 100.
+- Rods: one episode of 45 had one in the bag, so rods or not can't be told apart.
