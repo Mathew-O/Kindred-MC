@@ -44,7 +44,7 @@ final class BlazeGuard {
     static final double BLOW = 2.4;
 
     /** One blaze as last seen: when, whether aflame then, since when that is known ({@code dawn}: seen to light up), when last aflame, and how far off. */
-    private record Seen(long at, boolean aflame, long since, boolean dawn, long lastAflame, double off) { }
+    private record Seen(long at, boolean aflame, long since, boolean dawn, long lastAflame, double off, String before) { }
 
     /** After a blow, how long a blaze within {@link #BLOW} strikes no more: its 20 ticks less the five a shield takes to go up. */
     static final int BETWEEN_BLOWS = 15;
@@ -69,12 +69,13 @@ final class BlazeGuard {
         Seen was = seen.get(blaze);
         boolean known = was != null && now - was.at() <= UNKNOWN_AFTER;
         if (!aflame) {
-            seen.put(blaze, new Seen(now, false, now, false, known ? was.lastAflame() : Long.MIN_VALUE / 2, off));
+            seen.put(blaze, new Seen(now, false, now, false, known ? was.lastAflame() : Long.MIN_VALUE / 2, off, ""));
             return;
         }
         // Dark a tick or two ago and aflame now: it lit up before the player's eyes. Otherwise when it lit is not known.
         boolean dawn = known && (was.aflame() ? was.dawn() : now - was.at() <= 2);
-        seen.put(blaze, new Seen(now, true, known && was.aflame() ? was.since() : now, dawn, now, off));
+        String before = known && was.aflame() ? was.before() : was == null ? "" : ", last seen dark " + (now - was.at()) + " ticks before";
+        seen.put(blaze, new Seen(now, true, known && was.aflame() ? was.since() : now, dawn, now, off, before));
     }
 
     /** How many blazes it has seen in the last {@value #ABOUT_FOR} ticks: one behind a block for a moment is about still. */
@@ -112,6 +113,14 @@ final class BlazeGuard {
         if (s == null || !aflame(blaze, now)) return false;
         // When it lit was not seen, or it has gone dark a moment ago: its shot may be now.
         return !s.aflame() || !s.dawn() || now - s.since() >= LATE;
+    }
+
+    /** What is known of its fire now, for the log: seen to light up, lit when first or again seen, or dark. */
+    String told(UUID blaze, long now) {
+        Seen s = seen.get(blaze);
+        if (s == null) return "not seen";
+        return !s.aflame() ? "dark, lit " + (s.lastAflame() < 0 ? "never seen" : (now - s.lastAflame()) + " ticks ago")
+                : s.dawn() ? "seen to light up " + (now - s.since()) + " ticks ago" : "lit as it came in sight " + (now - s.since()) + " ticks ago" + s.before();
     }
 
     /** Whether it was last seen aflame and is out of sight since: not to be stepped out before (F-25c6i3k). */

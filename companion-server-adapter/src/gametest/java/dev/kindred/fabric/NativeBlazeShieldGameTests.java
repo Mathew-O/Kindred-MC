@@ -33,14 +33,18 @@ import net.minecraft.world.World;
  *   <li><b>BROKEN OFF</b>: no block to put up, in the open at once, the blaze {@value #FAR} off, so that its fireball flies 20 ticks, and lit. As it goes dark, its
  *   third fireball still coming and the first two taken away, a zombie stands beside the player for a moment, so that its hold is broken off and begun again. Passes
  *   when that was so and it lost no health up to {@value #LANDS} ticks after.</li>
+ *   <li><b>DARK UPON IT</b>: at once shut in two cells with a dark blaze in the other that is after no one, no block and no bread; {@value #FIRST_BLOW} ticks
+ *   on it is after the player, and strikes.</li>
+ *   <li><b>FAR OFF</b>: no block to put up, a lit blaze {@value #FAR_OFF} off down a passage. Passes when, 90 ticks on, it lost no health and its hold was begun
+ *   once.</li>
  * </ul>
  * BOTH SIDES and WORN begin at 6.8 health and full food. Each passes when the player is alive {@value #AFTER} ticks on. A death not by a blaze or its fire is told as such, and fails too. A
  * STAGING ERROR, which fails, when it dies or never rests before the blaze is set.
  */
 public final class NativeBlazeShieldGameTests implements FabricGameTest {
-    static final int HURT = 5, RESTED = 20, AFTER = 400, STAGE_BY = 900, LEFT = 8, HIGH = 4, LIT = 40, LANDS = 30, FAR = 15;
+    static final int HURT = 5, RESTED = 20, AFTER = 400, STAGE_BY = 900, LEFT = 8, HIGH = 4, LIT = 40, LANDS = 30, FAR = 15, FAR_OFF = 28, FIRST_BLOW = 40;
 
-    enum Case { STRUCK, BOTH_SIDES, WORN, BROKEN_OFF }
+    enum Case { STRUCK, BOTH_SIDES, WORN, BROKEN_OFF, DARK_UPON, FAR_OFF }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeShieldStruck", tickLimit = 3800)
     public void struckBehindItsBlocksItPutsItsShieldUpAndLives(TestContext context) { run(context, "Blazeshield", Case.STRUCK); }
@@ -53,6 +57,12 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeShieldAgain", tickLimit = 3800)
     public void itsHoldBrokenOffWithTheLastFireballInTheAirTheShieldIsUpForIt(TestContext context) { run(context, "Blazeagain", Case.BROKEN_OFF); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeShieldDark", tickLimit = 3800)
+    public void corneredByADarkBlazeWithNoBlockTheShieldStaysUp(TestContext context) { run(context, "Blazedark", Case.DARK_UPON); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeShieldFar", tickLimit = 3800)
+    public void aLitBlazeTwentyEightOffItHoldsItsShieldUpInOneGo(TestContext context) { run(context, "Blazefar", Case.FAR_OFF); }
 
     private static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -75,6 +85,15 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     FixtureGround.keep(context, nether, p[0].add(-NativeBlazeHurtGameTests.WEST - 1, -4, -NativeBlazeHurtGameTests.SIDE - 1),
                             p[0].add(NativeBlazeHurtGameTests.EAST + 1, NativeBlazeHurtGameTests.ROOF + 1, NativeBlazeHurtGameTests.SIDE + 1));
+                    if (kind == Case.FAR_OFF) {
+                        FixtureGround.keep(context, nether, p[0].add(NativeBlazeHurtGameTests.EAST, -2, -3), p[0].add(FAR_OFF + 4, HIGH + 2, 3));
+                        long far = p[0].getX() + FAR_OFF + 4;
+                        for (int cx = p[0].getX() >> 4; cx <= far >> 4; cx++) for (int cz = (p[0].getZ() - 3) >> 4; cz <= (p[0].getZ() + 3) >> 4; cz++) {
+                            nether.setChunkForced(cx, cz, true);
+                            int x = cx, z = cz;
+                            FixtureGround.whenDone(context, () -> nether.setChunkForced(x, z, false));
+                        }
+                    }
                     NativeBlazeHurtGameTests.hall(nether, p[0], true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     BlockPos built = p[0];
@@ -98,17 +117,24 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                     NativeBlazeHurtGameTests.hall(nether, p[0], true);
                     NativeBlazeHurtGameTests.clearDrops(nether, p[0]);
                     lid(nether, p[0]);
+                    if (kind == Case.DARK_UPON) niche(nether, p[0]);
+                    if (kind == Case.FAR_OFF) passage(nether, p[0]);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(HURT);
                     player.getHungerManager().setFoodLevel(NativeBlazeHurtGameTests.FOOD);
                     player.getHungerManager().setSaturationLevel(0);
-                    blaze[0] = put(nether, player, p[0].getX() + 0.5 + (kind == Case.BROKEN_OFF ? FAR : NativeBlazeHurtGameTests.OFF), p[0].getY() + 1, p[0].getZ() + 0.5);
+                    blaze[0] = put(nether, player, p[0].getX() + 0.5 + (kind == Case.BROKEN_OFF ? FAR : kind == Case.FAR_OFF ? FAR_OFF : kind == Case.DARK_UPON ? 1.1 : NativeBlazeHurtGameTests.OFF), p[0].getY() + (kind == Case.DARK_UPON ? 0 : 1), p[0].getZ() + 0.5);
                     lines.clear();
                     set[0] = context.getTick();
-                    if (kind == Case.BROKEN_OFF) {
-                        player.getInventory().remove(stack -> stack.isOf(Items.COBBLESTONE), 64, player.playerScreenHandler.getCraftingInput());
-                        lit(blaze[0], LIT);
+                    if (kind == Case.BROKEN_OFF || kind == Case.DARK_UPON || kind == Case.FAR_OFF) {
+                        player.getInventory().remove(stack -> stack.isOf(Items.COBBLESTONE) || kind == Case.DARK_UPON && stack.isOf(Items.BREAD), 128, player.playerScreenHandler.getCraftingInput());
+                        if (kind == Case.DARK_UPON) {
+                            // Dark, the player lost to it: it strikes at nothing yet.
+                            blaze[0].setTarget(null);
+                            blaze[0].setAiDisabled(true);
+                        }
+                        else lit(blaze[0], LIT);
                         at[0] = set[0];
                         least[0] = HURT;
                     }
@@ -153,6 +179,11 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                         if (blaze[0].isAlive() && blaze[0].canSee(player) || blaze[1] != null && blaze[1].isAlive() && blaze[1].canSee(player)) seen[0]++;
                         if (player.isUsingItem() && player.getActiveItem().contains(net.minecraft.component.DataComponentTypes.FOOD)
                                 && (blaze[0].isAlive() && blaze[0].canSee(player) || blaze[1] != null && blaze[1].isAlive() && blaze[1].canSee(player))) ate[0]++;
+                        if (kind == Case.DARK_UPON && t == FIRST_BLOW) {
+                            blaze[0].setAiDisabled(false);
+                            blaze[0].setTarget(player);
+                            fire(blaze[0], 0, 0, false);
+                        }
                         if (kind == Case.BROKEN_OFF) {
                             // As the blaze goes dark, its third fireball six ticks out: a zombie beside the player for a moment, which breaks the hold off.
                             if (darkAt[0] < 0 && blaze[0].isAlive() && !blaze[0].isOnFire() && t > 60 - LIT) {
@@ -168,7 +199,7 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                             }
                             if (zombie[0] != null && !zombie[0].isRemoved() && lines.stream().anyMatch(l -> l.startsWith(name + " fight ends CANCELLED")) || darkAt[0] >= 0 && t - darkAt[0] > 2 && zombie[0] != null) zombie[0].discard();
                         }
-                        if (!died && t < (kind != Case.BROKEN_OFF ? AFTER : darkAt[0] < 0 ? 200 : darkAt[0] + LANDS)) throw new GameTestException("Watching: " + t + " " + doing);
+                        if (!died && t < (kind == Case.FAR_OFF ? 90 : kind != Case.BROKEN_OFF ? AFTER : darkAt[0] < 0 ? 200 : darkAt[0] + LANDS)) throw new GameTestException("Watching: " + t + " " + doing);
                         boolean byBlaze = death != null && (death.contains("Blaze") || death.contains("burn") || death.contains("flames"));
                         String told = String.format(Locale.ROOT, "%s%d ticks after the blaze was set; health %.1f, least %.1f; shield up %d ticks, seen by a blaze %d, eating so %d, wear %d; bread %d; the blaze %s; %s",
                                 died ? byBlaze ? "Died, " : "Died, not of the blaze, " : "", t, player.getHealth(), least[0], guarded[0], seen[0], ate[0], player.getOffHandStack().isOf(Items.SHIELD) ? player.getOffHandStack().getDamage() : -1,
@@ -177,6 +208,11 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                             boolean again = darkAt[0] >= 0 && lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count() > 1;
                             died = least[0] < HURT || !again;
                             told = (darkAt[0] < 0 ? "The blaze never went dark; " : !again ? "Its hold was not broken off and begun again; " : died ? "Hit; " : "") + told;
+                        }
+                        if (kind == Case.FAR_OFF && !died) {
+                            long holds = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();
+                            died = least[0] < HURT || holds != 1;
+                            told = "holds begun " + holds + "; " + told;
                         }
                         KindredMod.LOGGER.info("Blaze-shield fixture ({}): {}; {}", name, died ? "FAIL" : "PASS", GameTestMessages.cap(told));
                         verdict[0] = died ? GameTestMessages.cap(told) : "";
@@ -189,6 +225,22 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** Bedrock round the player's cell and the one east of it, where the blaze stands: no way off it, for either. */
+    private static void niche(ServerWorld world, BlockPos p) {
+        for (BlockPos at : BlockPos.iterate(p.add(-1, 0, -1), p.add(2, 2, 1))) {
+            int dx = at.getX() - p.getX();
+            world.setBlockState(at, dx < 0 || dx > 1 || at.getZ() != p.getZ() || at.getY() == p.getY() + 2 ? net.minecraft.block.Blocks.BEDROCK.getDefaultState() : net.minecraft.block.Blocks.AIR.getDefaultState());
+        }
+    }
+
+    /** A passage on east from the hall, three wide, for a blaze {@value #FAR_OFF} off in plain sight. */
+    private static void passage(ServerWorld world, BlockPos p) {
+        for (BlockPos at : BlockPos.iterate(p.add(NativeBlazeHurtGameTests.EAST + 1, -1, -2), p.add(FAR_OFF + 3, HIGH, 2))) {
+            int dx = at.getX() - p.getX(), dy = at.getY() - p.getY(), dz = Math.abs(at.getZ() - p.getZ());
+            world.setBlockState(at, dy < 0 || dy == HIGH || dz == 2 || dx == FAR_OFF + 3 ? net.minecraft.block.Blocks.BEDROCK.getDefaultState() : net.minecraft.block.Blocks.AIR.getDefaultState());
+        }
+    }
+
     private static void lid(ServerWorld world, BlockPos p) {
         for (BlockPos at : BlockPos.iterate(p.add(-NativeBlazeHurtGameTests.WEST, HIGH, -NativeBlazeHurtGameTests.SIDE),
                 p.add(NativeBlazeHurtGameTests.EAST, HIGH, NativeBlazeHurtGameTests.SIDE))) world.setBlockState(at, net.minecraft.block.Blocks.NETHER_BRICKS.getDefaultState());
@@ -198,7 +250,10 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
      * {@code blaze} as one that lit up {@code ago} ticks back: its fire's goal begun and its count that far on (STAGED). Left to light by
      * itself, how long it had burned hung on when the player had last been out of its sight, which the change itself alters.
      */
-    private static void lit(BlazeEntity blaze, int ago) {
+    private static void lit(BlazeEntity blaze, int ago) { fire(blaze, 1, BlazeGuard.WIND_UP - ago, true); }
+
+    /** Its fire's goal begun, {@code fired} and {@code cooldown} its counts, lit or dark (STAGED). */
+    private static void fire(BlazeEntity blaze, int fired, int cooldown, boolean aflame) {
         try {
             var goals = net.minecraft.entity.mob.MobEntity.class.getDeclaredField("goalSelector");
             goals.setAccessible(true);
@@ -206,14 +261,14 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                 var goal = each.getGoal();
                 if (!goal.getClass().getSimpleName().equals("ShootFireballGoal")) continue;
                 each.start();
-                for (var set : java.util.Map.of("fireballsFired", 1, "fireballCooldown", BlazeGuard.WIND_UP - ago).entrySet()) {
+                for (var set : java.util.Map.of("fireballsFired", fired, "fireballCooldown", cooldown).entrySet()) {
                     var field = goal.getClass().getDeclaredField(set.getKey());
                     field.setAccessible(true);
                     field.setInt(goal, set.getValue());
                 }
                 var fire = BlazeEntity.class.getDeclaredMethod("setFireActive", boolean.class);
                 fire.setAccessible(true);
-                fire.invoke(blaze, true);
+                fire.invoke(blaze, aflame);
                 return;
             }
             throw new IllegalStateException("No fire goal");

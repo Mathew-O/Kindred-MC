@@ -166,6 +166,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private BlazeGuard blazes;
     private final Map<UUID, net.minecraft.util.math.Vec3d> stood = new HashMap<>();
     private int quiet;
+    private boolean holdTold;
     private float heldHealth;
     /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
     static final int HOLD_TICKS = 400;
@@ -198,17 +199,28 @@ final class NativeFightAction extends NativeRecordedAction {
         boolean came = blazes.felt(now, shield.getDamage(), hurt);
         net.minecraft.entity.mob.BlazeEntity facing = null, strikes = null;
         double nearest = Double.MAX_VALUE;
-        for (var blaze : world.getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), b -> b.isAlive() && player.canSee(b))) {
+        boolean cornered = false;
+        // As far as the campaign that begins it looks: a hold that saw less far had nothing to face, and was begun again and again.
+        for (var blaze : PortalRunCampaign.blazesSeen(player)) {
             double off = player.distanceTo(blaze);
             blazes.saw(blaze.getUuid(), now, blaze.isOnFire(), off);
             stood.put(blaze.getUuid(), blaze.getPos());
-            if (!blazes.holds(blaze.getUuid(), now, off)) continue;
+            // Dark and upon it with no way off, the ticks between its blows are no use to get away in, and too few to put the shield up again.
+            boolean stays = off <= BlazeGuard.BLOW && !wayOff(player, blaze);
+            if (!stays && !blazes.holds(blaze.getUuid(), now, off)) continue;
             if (off < nearest) {
                 nearest = off;
                 facing = blaze;
+                cornered = stays && !blaze.isOnFire();
             }
         }
-        if (facing != null && nearest <= STRIKE_RANGE && player.getHealth() >= STRIKES_AT && blazes.mayStrike(now)) strikes = facing;
+        // With no way off a dark one, its own swing between the blows is all there is to end it, at any health.
+        if (facing != null && nearest <= STRIKE_RANGE && (player.getHealth() >= STRIKES_AT || cornered) && blazes.mayStrike(now)) strikes = facing;
+        if (!holdTold && facing != null) {
+            holdTold = true;
+            KindredMod.LOGGER.info("F-25c6i3k: {} holds: the blaze {} off, {}{}", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", nearest),
+                    blazes.told(facing.getUuid(), now), cornered ? "; no way off it" : "");
+        }
         net.minecraft.util.math.Vec3d toward = facing != null ? facing.getPos() : null;
         // Out of its sight for a moment and aflame when last seen: still faced, where it was.
         if (toward == null) for (var at : stood.entrySet()) if (blazes.lurks(at.getKey(), now)) toward = at.getValue();
@@ -260,6 +272,14 @@ final class NativeFightAction extends NativeRecordedAction {
         if (facing != null) record(player, facing, true, nearest);
         if (!moved) settle("Movement authority denied", false);
         return Step.running(Map.of("hits", String.valueOf(hits), "decision", decision), true);
+    }
+
+    /** Whether any way off from {@code foe} is open to it: straight away, or to either side by a quarter turn at most. */
+    static boolean wayOff(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.Entity foe) {
+        float away = (float) Math.toDegrees(Math.atan2(-(player.getX() - foe.getX()), player.getZ() - foe.getZ()));
+        var navigator = new NativeNavigator(player.getServerWorld());
+        for (float turn : new float[] {0, 45, -45, 90, -90}) if (navigator.safeHeading(player, away + turn) && open(player, away + turn)) return true;
+        return false;
     }
 
     /** Which way is off the fire its body touches, or null with none, or none safe. */

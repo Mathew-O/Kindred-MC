@@ -4348,7 +4348,7 @@ final class PlayerRuntime {
                 fightState(player));
         entry.mealHeldBack = heldBack;
         // Nor hurt with a blaze in its sight and a block to put up: behind that first (F-25c6i3k). A blaze is no mob on foot.
-        boolean coverFirst = entry.campaign != null && entry.campaign.mealWaitsForCover(player);
+        boolean coverFirst = entry.campaign != null && entry.nativeBody != null && entry.campaign.mealWaitsForCover(entry.nativeBody);
         if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat && !coverFirst) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
@@ -8554,7 +8554,7 @@ final class PlayerRuntime {
 
         // Hurt, its meal under way and a blaze come to see it: the meal ends for a block between them (F-25c6i3k). It ate on for 31 of the
         // 34 ticks a staged blaze took to kill it.
-        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealWaitsForCover(body.entity())) {
+        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealWaitsForCover(body)) {
             KindredMod.LOGGER.info("F-25c6i3k: {} breaks off its meal, {} ticks of it left: a blaze sees it", entry.data.displayName(), body.entity().getItemUseTimeLeft());
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort("A blaze in sight; a block first, then the meal");
