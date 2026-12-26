@@ -81,6 +81,9 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
+                    // A portal under the Nether's roof leaves the hall no room: it is built further down (one play of 120 was not staged for it).
+                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - 9 - 1;
+                    if (player.getBlockY() > room) player.refreshPositionAndAngles(player.getX(), room, player.getZ(), player.getYaw(), 0);
                     feet[0] = NetherHall.build(context, player, FLOOR, 9, 2, Blocks.NETHER_BRICKS.getDefaultState(), kind != Case.LAVA ? null
                             : (x, y, z) -> x < 2 || x > OFF + 1 || Math.abs(z) > 3 ? null : y == -1 && z > 0 ? Blocks.LAVA.getDefaultState()
                                     : y >= 0 && y <= 2 && z < 0 ? Blocks.NETHER_BRICKS.getDefaultState() : null, false);
