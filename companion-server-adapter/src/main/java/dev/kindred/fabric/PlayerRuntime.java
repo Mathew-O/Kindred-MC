@@ -8540,7 +8540,11 @@ final class PlayerRuntime {
      * at best. Woken after a death, the player has 5 cooked beef, a stone sword and a stone pickaxe put in its pack, credited
      * to the item audit as their own source ("trial.wake-kit"), one line each time.
      */
+    /** TRIAL ONLY (F-25c4gl): on only when the evaluation scenario says "wakekit=on"; off otherwise. */
+    static volatile boolean wakeKitTrial;
+
     private void wakeKitTrial(Entry entry, ServerPlayerEntity player) {
+        if (!wakeKitTrial) return;
         var kit = java.util.List.of(new net.minecraft.item.ItemStack(Items.COOKED_BEEF, 5), new net.minecraft.item.ItemStack(Items.STONE_SWORD),
                 new net.minecraft.item.ItemStack(Items.STONE_PICKAXE));
         EvalItemSources.enter(player);

@@ -70,6 +70,14 @@ final class EvalBootstrap implements RunObserver {
     static Optional<EvalBootstrap> fromEnvironment() {
         String text = System.getenv("KINDRED_EVAL");
         if (text == null || text.isBlank()) return Optional.empty();
+        // TRIAL ONLY (F-25c4gl, never merged): "wakekit=on" in the scenario turns the wake kit on; taken out before the parse.
+        var parts = new java.util.ArrayList<String>();
+        for (String part : text.split(";")) {
+            if (part.replace(" ", "").equalsIgnoreCase("wakekit=on")) PlayerRuntime.wakeKitTrial = true;
+            else if (!part.isBlank()) parts.add(part);
+        }
+        text = String.join(";", parts);
+        if (PlayerRuntime.wakeKitTrial) KindredMod.LOGGER.info("Evaluation run: F-25c4gl TRIAL, the wake kit on (5 cooked beef, a stone sword, a stone pickaxe at each waking after a death)");
         try {
             var scenario = EvalScenario.parse(text);
             KindredMod.LOGGER.info("Evaluation run: {} ({})", scenario.asText(), scenario.earned() ? "earned" : "staged");
