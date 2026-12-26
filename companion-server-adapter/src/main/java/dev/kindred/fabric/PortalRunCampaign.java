@@ -1120,7 +1120,7 @@ final class PortalRunCampaign {
         }
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
-        if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalkRefusedAt = tick; // F-25c6n24.
+        if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         heldPlans.removeIf(held -> held.task.filter(given -> given.equals(task)).isPresent()); // The step a plan gave is over: planned afresh (F-25c6k1b).
@@ -13616,7 +13616,7 @@ final class PortalRunCampaign {
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
                 player.getHungerManager().getFoodLevel()));
         boolean near = player.getBlockPos().getSquaredDistance(portal) <= StrongholdLeg.PORTAL_LEG * StrongholdLeg.PORTAL_LEG;
-        // Within a leg the walk alone, unless it was refused lately: then the trip's own way there, a pillar, a stair or a bridge made
+        // Within a leg the walk alone, unless it was refused lately from about here: then the trip's own way there, a pillar, a stair or a bridge made
         // where the walk ends, its plans with their own pauses (F-25c6n24). On main-t73's 303 four players died 11 to 15 under their
         // portal with 240 to 400 blocks in the pack, the walk refused up to 3,394 times.
         if (near && !homeWalkRefused()) {
@@ -13636,8 +13636,8 @@ final class PortalRunCampaign {
         Optional<Task> leg = stronghold.wayHome(body, policy);
         if (leg.isEmpty()) return handBack(player, near ? "its walk home refused, no way to be made" : "no way on toward its portal, more than a leg off");
         // Said once a spell of it: with none asked in the last ten seconds, a new one.
-        if (near && lastTick - homeStepAskedAt > 200) KindredMod.LOGGER.info("{} makes its way home to its portal at {}, {} off, its walk refused: {} (F-25c6n24)", player.getName().getString(),
-                portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), leg.get().label());
+        if (near && lastTick - homeStepAskedAt > 200) KindredMod.LOGGER.info("{} makes its way home to its portal at {}, {} off, its walk refused {} from here: {} (F-25c6n24)", player.getName().getString(),
+                portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), Math.round(homeWalk.off(cell(lastFeet))), leg.get().label());
         else if (lastTick - homeStepAskedAt > 200) KindredMod.LOGGER.info("{} walks home by legs to its portal at {}, {} off (F-25c6i7)", player.getName().getString(),
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))));
         // The walk of a leg keeps out of mobs' notice, as the short walk home does.
@@ -13646,12 +13646,11 @@ final class PortalRunCampaign {
         return Optional.of(homeStep);
     }
 
-    /** When a walk to its portal was last refused for having no way there, and how long that counts (F-25c6n24). */
-    private long homeWalkRefusedAt = Long.MIN_VALUE / 2;
-    static final int HOME_WALK_REFUSED = 1200;
+    /** The walk to its portal, when it was last refused for having no way there, and from where (F-25c6n24). */
+    private final dev.kindred.core.route.RefusedWalk homeWalk = new dev.kindred.core.route.RefusedWalk();
 
-    /** Whether a walk to its portal found no way within the last {@value #HOME_WALK_REFUSED} ticks (F-25c6n24). */
-    boolean homeWalkRefused() { return lastTick - homeWalkRefusedAt <= HOME_WALK_REFUSED; }
+    /** Whether a walk to its portal found no way from about here lately (F-25c6n24). */
+    boolean homeWalkRefused() { return homeWalk.holds(cell(lastFeet), lastTick); }
 
     /** The step of its walk home from more than a leg off now given (F-25c6i7), until it ends or another comes first; or null. */
     private Task homeStep;
