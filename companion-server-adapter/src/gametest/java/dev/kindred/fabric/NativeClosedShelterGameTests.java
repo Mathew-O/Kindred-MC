@@ -74,11 +74,50 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         return sidesOpen(context, feet) <= (ground == Ground.STONE || ground.unseen() ? 1 : 0);
     }
 
+    /** The ledge, {@code o} the cell it settles in, of {@code ground}. */
+    private static void lay(TestContext context, BlockPos o, Ground ground) {
+        BlockPos low = o.add(-14, -12, -10), high = o.add(12, 19, 10);
+        var world = context.getWorld();
+        FixtureGround.keep(context, low, high);
+        Block rock = ground == Ground.DIRT ? Blocks.DIRT : Blocks.STONE;
+        for (BlockPos cell : BlockPos.iterate(low, high)) {
+            int x = cell.getX() - o.getX(), y = cell.getY() - o.getY(), z = cell.getZ() - o.getZ();
+            // The ground below runs down through the air layer the test server leaves under a plot.
+            boolean solid = y <= -10 || y == 19
+                    || x >= 1 && y <= Math.min(x, 3)
+                    || x >= 0 && z >= 1 && y <= Math.min(z - 1, 3)
+                    || x == 0 && z == 0 && y <= -1;
+            if (ground.unseen()) {
+                solid = y <= -10 || y == 19 || !(z == 0 && y >= 0 && (x == 0 || x < 0 && y <= 2));
+                if (ground == Ground.CAVE && z <= -2 && z >= -5 && x == 0 && y >= 0 && y <= 1) solid = false;
+                if (ground == Ground.HOLE && x == 0 && z == -1 && y <= -1 && y >= -6) solid = false;
+            }
+            world.setBlockState(cell, (solid ? y == 19 ? Blocks.STONE : rock : Blocks.AIR).getDefaultState());
+        }
+    }
+
+    /** The player on the ledge as it woke: nothing but what {@code ground} gives it, well and fed, at midnight, its play going. */
+    private static void wake(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, Ground ground) {
+        var world = context.getWorld();
+        var player = f.player();
+        player.getInventory().clear();
+        for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
+        if (ground == Ground.BLOCKS || ground == Ground.REFUSED) player.getInventory().setStack(0, new ItemStack(Items.DIRT, 16));
+        player.setHealth(20);
+        player.getHungerManager().setFoodLevel(20);
+        world.setWeather(12_000, 0, false, false);
+        world.setTimeOfDay(FROM);
+        player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+        player.setVelocity(Vec3d.ZERO);
+        context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+        context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
+        context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+    }
+
     private static void night(TestContext context, String name, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
         int limit = ground == Ground.STONE || ground.unseen() ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
-        BlockPos low = o.add(-14, -12, -10), high = o.add(12, 19, 10);
         int[] ticks = new int[3];
         String[] failed = new String[1];
         SkeletonEntity[] skeleton = new SkeletonEntity[1];
@@ -89,41 +128,14 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    FixtureGround.keep(context, low, high);
-                    Block rock = ground == Ground.DIRT ? Blocks.DIRT : Blocks.STONE;
-                    for (BlockPos cell : BlockPos.iterate(low, high)) {
-                        int x = cell.getX() - o.getX(), y = cell.getY() - o.getY(), z = cell.getZ() - o.getZ();
-                        // The ground below runs down through the air layer the test server leaves under a plot.
-                        boolean solid = y <= -10 || y == 19
-                                || x >= 1 && y <= Math.min(x, 3)
-                                || x >= 0 && z >= 1 && y <= Math.min(z - 1, 3)
-                                || x == 0 && z == 0 && y <= -1;
-                        if (ground.unseen()) {
-                            solid = y <= -10 || y == 19 || !(z == 0 && y >= 0 && (x == 0 || x < 0 && y <= 2));
-                            if (ground == Ground.CAVE && z <= -2 && z >= -5 && x == 0 && y >= 0 && y <= 1) solid = false;
-                            if (ground == Ground.HOLE && x == 0 && z == -1 && y <= -1 && y >= -6) solid = false;
-                        }
-                        world.setBlockState(cell, (solid ? y == 19 ? Blocks.STONE : rock : Blocks.AIR).getDefaultState());
-                    }
+                    lay(context, o, ground);
                     // The skeleton's pen: fences it can't cross, open over it.
                     BlockPos pen = o.add(-9, -9, 0);
                     for (Direction side : Direction.Type.HORIZONTAL) world.setBlockState(pen.offset(side), Blocks.COBBLESTONE_WALL.getDefaultState());
                     skeleton[0] = FixtureGround.hostile(context, EntityType.SKELETON, context.getRelative(Vec3d.ofBottomCenter(pen)));
                     if (ground.unseen()) skeleton[0].discard();
                     skeleton[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-                    var player = f.player();
-                    player.getInventory().clear();
-                    for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-                    if (ground == Ground.BLOCKS || ground == Ground.REFUSED) player.getInventory().setStack(0, new ItemStack(Items.DIRT, 16));
-                    player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(20);
-                    world.setWeather(12_000, 0, false, false);
-                    world.setTimeOfDay(FROM);
-                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
-                    player.setVelocity(Vec3d.ZERO);
-                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
-                    context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    wake(context, f, o, ground);
                     if (ground == Ground.REFUSED) for (BlockPos cell : new BlockPos[] {o, o.up()}) f.runtime.setAsideForTest(f.id, cell, DAWN - FROM);
                 })
                 .createAndAdd(() -> {
@@ -220,5 +232,60 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterHole", tickLimit = 6_600)
     public void aHoleItHasNotSeenIsFoundOnceDugAndNotSteppedInto(TestContext context) {
         night(context, "Holefloor", Ground.HOLE);
+    }
+
+    /** How long Cornered stands in the corner of its cell once it is there: longer than its next look takes to come. */
+    private static final int HELD = 40;
+
+    /**
+     * In plain terms: a step into the rock, it digs on into the rock, not along the edge to a cell it saw stand open a moment
+     * ago, wherever in its cell it stands.
+     *
+     * Technical: F-22c186, Corner. Stone's ledge with no skeleton. STAGED: its first cell dug, it is put in that
+     * cell's north-east corner, where arrows from the west push it, and kept there {@value #HELD} ticks: from there no sight
+     * line reaches the open cells west of the one to the north ({@code seenOpenFrom}), which it stood beside on the ledge.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterCorner", tickLimit = 2_000)
+    public void inTheCornerOfItsCellItStillKnowsWhichSideStoodOpen(TestContext context) {
+        String name = "Cornered";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2_000);
+        BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40)), first = o.east();
+        int[] ticks = new int[2];
+        String[] failed = new String[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    lay(context, o, Ground.STONE);
+                    wake(context, f, o, Ground.STONE);
+                })
+                .createAndAdd(() -> {
+                    int t = ticks[0]++;
+                    context.getWorld().setTimeOfDay(FROM + t);
+                    var player = f.player();
+                    context.assertTrue(player != null && player.isAlive(), "Alive");
+                    BlockPos feet = player.getBlockPos();
+                    // From the ledge, its first cell just dug: it chose its way in the tick it came in, before it could be moved (1 play in 3).
+                    if ((feet.equals(o) || feet.equals(first)) && ticks[1] < HELD && open(context, first) && open(context, first.up())) {
+                        ticks[1]++;
+                        player.refreshPositionAndAngles(first.getX() + 0.69, first.getY(), first.getZ() + 0.31, player.getYaw(), player.getPitch());
+                        player.setVelocity(Vec3d.ZERO);
+                    }
+                    String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + ", in the corner " + ticks[1] + " ticks)";
+                    boolean along = open(context, first.north()) || open(context, first.north().up()) || open(context, first.south()) || open(context, first.south().up());
+                    boolean told = failed[0] != null;
+                    if (failed[0] == null && along) failed[0] = "Dug along the edge, toward the side that stood open" + at;
+                    if (failed[0] == null && t > CLOSED_STONE) failed[0] = (ticks[1] < HELD ? "NOT TESTED, never in the corner: n" : "N") + "ot closed in within " + CLOSED_STONE + " ticks" + at;
+                    if (failed[0] != null && !told) KindredMod.LOGGER.info("Closed shelter ({}): failed: {}", name, failed[0]);
+                    context.assertTrue(failed[0] == null, failed[0]);
+                    context.assertTrue(ticks[1] >= HELD && feet.equals(first.east()) && closed(context, feet, Ground.STONE), "Watching: " + t);
+                    KindredMod.LOGGER.info("Closed shelter ({}): passed, closed in{}", name, at);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
     }
 }
