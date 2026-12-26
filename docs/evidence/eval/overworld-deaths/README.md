@@ -52,6 +52,7 @@ Seven of the twelve had no sword in hand at the end.
 **Corrected 2026-12-26.** This page first said that one or two steps down counts as sheltered. That was read from the goals alone, and it was wrong: the code asks for a roof and about three blocks of depth. The ground kept with the replays shows what happened instead.
 
 1. **A tree counts as cover.** The plan digs in only while the player is not "underground", and that test leaves out leaves over its head but not logs. Under a trunk or a branch, in the open, it is below ground: no dig, and nothing shut.
+   - **On today's main this one is mostly mended.** F-25c6k13 (22 December) digs in a player that waits below ground with ways open, and so also under a tree: shut in by about tick 310 in one look. e40c14's build is older than that. What main still does is take turns between dig and errand when the next step is not logs: 91 turns in one night in the same look (F-25c6k36).
    - 707 Kindred 21627 waited about 7,200 ticks beside the tree it had been cutting. Its own line there says "a log over its head ... under a trunk".
    - 404 Echo 283485 was seven blocks up in a jungle tree. In the ground kept earlier in that life, one of its stands has a log far overhead and the next has none. It swapped the dig for its errand 108 times.
    - `underTrunk` (F-22c135d) knows the first case, but only the climb asks it. It looks eight blocks up, so it would miss the second.
