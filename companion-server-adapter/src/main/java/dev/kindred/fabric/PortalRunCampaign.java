@@ -4661,7 +4661,7 @@ final class PortalRunCampaign {
         Optional<AirWay> known = nearestAir(airLook(player, feet)).filter(air -> livesTo(player, air));
         // Seen a moment ago and not from here, it is still known: on 505 Sol, bobbing, it was in sight one look and not the next, and each time
         // the walk it had just stopped for it was begun again, until it drowned.
-        if (known.isEmpty() && glimpsed != null) {
+        if (false) {
             var there = new AirWay(glimpsed, feet.getManhattanDistance(glimpsed));
             if (!there.cell().equals(feet) && livesTo(player, there)) known = Optional.of(there);
         }
