@@ -7,8 +7,8 @@ permissions:
   contents: read
 env:
   MAIN: "4e10996418f28af9a50eee8737a68582dcbfdc10"
-  OLD: "df16ad22f933321287edc4e7ee962111a73b29ef"
-  BRANCH: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
+  OLD: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
+  BRANCH: "a0ef279439f29290c4bf78214dd1e0a6f6113232"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -45,8 +45,8 @@ jobs:
           python3 - <<'PY'
           import json,re
           j='companion-server-adapter/src/gametest/java/dev/kindred/fabric/'
-          # Two cases alone: the new one, and the one that came red in CI.
-          for c,keep in (('NativeFightsFromDigGameTests','onceItDigsAway'),('NativePortalCampaignGameTests','walledInWithAMobStillAfterIt')):
+          # All of its own cases, and of the big class the one that came red in CI.
+          for c,keep in (('NativePortalCampaignGameTests','walledInWithAMobStillAfterIt'),):
               x=open(j+c+'.java',encoding='utf-8',newline='').read()
               x=re.sub(r'@GameTest\([^)]*\)(\s+public void (?!'+keep+'))',r'\1',x)
               assert len(re.findall(r'@GameTest\(',x))==1,c
