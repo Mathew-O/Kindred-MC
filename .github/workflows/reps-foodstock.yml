@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-35i3 counted. Never merged.
-name: MODES walked off (F-35i3)
+# Throwaway (MODES): F-22c198 counted. Never merged.
+name: MODES step pace (F-22c198)
 on:
   push:
-    branches: [claude/movement-1226-walked-off-count]
+    branches: [claude/movement-1226-step-pace-count]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: p1, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
-          - {side: branch, part: p2, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
-          - {side: branch, part: p3, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
-          - {side: branch, part: p4, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
-          - {side: base, part: p1, n: 10, classes: "NativeFactionBackOffGameTests", sha: f69a80b99f9ad35390746f8522497c3cd203b2eb}
-          - {side: branch, part: own, n: 3, classes: "NativeLifeLookGameTests NativeFoodLookEndGameTests NativeFoodStockGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
+          - {side: branch, part: idle1, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
+          - {side: branch, part: idle2, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
+          - {side: branch, part: load1, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
+          - {side: branch, part: load2, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
+          - {side: branch, part: voice, n: 3, classes: "NativeVoiceGameTests NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +50,10 @@ jobs:
           mkdir -p out
           for i in $(seq 1 ${{ matrix.n }}); do
             rm -f companion-server-adapter/build/gametest-results.xml
+            # Under load: twice as many busy loops as cores, for the whole run.
+            P=""; case "${{ matrix.part }}" in load*) for k in $(seq $(( $(nproc) * 2 ))); do (while :; do :; done) & P="$P $!"; done;; esac
             bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            [ -z "$P" ] || kill $P || true
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             python3 - out/run-$i.xml ${{ matrix.side }} ${{ matrix.part }} $i >> out/rows.jsonl <<'PY'
           import json, os, sys, xml.etree.ElementTree as ET
