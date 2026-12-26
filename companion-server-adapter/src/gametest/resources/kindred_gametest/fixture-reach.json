@@ -425,6 +425,26 @@
    12,
    20
   ],
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing": [
+   26,
+   26
+  ],
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
    47,
    22
@@ -2715,6 +2735,11 @@
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
@@ -2774,6 +2799,11 @@
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore",
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome",
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore",
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava",
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava",
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
  ],

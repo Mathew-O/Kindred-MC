@@ -27,7 +27,8 @@ import java.util.function.Supplier;
  * the sheet, the wall on that side can be dug.
  *
  * <p>Within (F-25c6n26), the player already in a Nether portal goes to the middle of another cell of it on its level, slowly
- * and never off the portal's own line: lava may lie along both sides of it.
+ * and never off the portal's own line: lava may lie along both sides of it. Or, from the stand right before that cell, level
+ * with it or a step up, in to its middle as slowly, lava beside it (F-25c6n22).
  */
 final class NativeStepInSkill implements SkillBody {
     private static final int MAX_TICKS = 100;
@@ -38,6 +39,7 @@ final class NativeStepInSkill implements SkillBody {
     private final String world;
     private final Direction lean;
     private final boolean within;
+    private final BlockPos from;
     /** How far off the block's middle a lean goes: past the sheet (an eighth to each side), against a wall beside it. */
     static final double LEAN = 0.2;
     private int ticks;
@@ -56,10 +58,12 @@ final class NativeStepInSkill implements SkillBody {
         if (lean != null && (!state.isOf(Blocks.NETHER_PORTAL) || lean.getAxis().isVertical() || !player.getBlockPos().equals(target))) {
             throw new IllegalArgumentException("Only in the portal block it stands in, to a side");
         }
-        if (within && (lean != null || !state.isOf(Blocks.NETHER_PORTAL) || player.getBlockY() != target.getY()
-                || !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL))) {
-            throw new IllegalArgumentException("Only from one cell of a Nether portal to another on its level");
+        if (within && (lean != null || !state.isOf(Blocks.NETHER_PORTAL))) throw new IllegalArgumentException("Only to a cell of a Nether portal");
+        if (within && (player.getBlockY() != target.getY()
+                || !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)) && !before(player.getBlockPos())) {
+            throw new IllegalArgumentException("Only from one cell of a Nether portal to another on its level, or from right before it");
         }
+        this.from = player.getBlockPos().toImmutable();
         this.world = player.getWorld().getRegistryKey().getValue().toString();
     }
 
@@ -107,13 +111,19 @@ final class NativeStepInSkill implements SkillBody {
         return Step.running(Map.of("off", String.format(java.util.Locale.ROOT, "%.2f", off)), true);
     }
 
+    /** Whether {@code feet} is the cell right before the target, level with it or a step up. */
+    private boolean before(BlockPos feet) {
+        int up = feet.getY() - target.getY();
+        return (up == 0 || up == 1) && Math.abs(feet.getX() - target.getX()) + Math.abs(feet.getZ() - target.getZ()) == 1;
+    }
+
     private Step within(net.minecraft.server.network.ServerPlayerEntity player) {
         double dx = target.getX() + 0.5 - player.getX(), dz = target.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
         if (off < 0.15) {
             body.stopInputs();
             return Step.completed(Map.of("off", String.format(java.util.Locale.ROOT, "%.2f", off)));
         }
-        if (++ticks > MAX_TICKS || !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)) {
+        if (++ticks > MAX_TICKS || !player.getBlockPos().equals(from) && !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)) {
             body.stopInputs();
             return Step.blocked("Did not get to the portal's other cell", true);
         }

@@ -30,7 +30,7 @@ import net.minecraft.world.World;
  */
 public final class NativePortalLavaGameTests implements FabricGameTest {
     private static final int OUT_IN = 1_200;
-    private static final int REACH = 9, ROOF = 6, DEPTH = 3, FOOT = 78, LOWEST = 76;
+    static final int REACH = 9, ROOF = 6, DEPTH = 3;
 
     /**
      * In plain terms: lava lies on the floor along both sides of the portal, and the dry ground is just west of it. The player
@@ -96,17 +96,7 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
                     context.assertTrue(nether.getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL), "In its portal");
                     var axis = nether.getBlockState(player.getBlockPos()).get(NetherPortalBlock.AXIS);
                     Direction along = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
-                    // The portal's lower west cell (north, for one along z), the ground's own 42, 78, -13.
-                    BlockPos first = player.getBlockPos();
-                    while (nether.getBlockState(first.down()).isOf(Blocks.NETHER_PORTAL)) first = first.down();
-                    while (nether.getBlockState(first.offset(along.getOpposite())).isOf(Blocks.NETHER_PORTAL)) first = first.offset(along.getOpposite());
-                    portal[0] = first.toImmutable();
-                    BlockState[][][] ground = ground(mirror, dry);
-                    NetherHall.build(context, nether, portal[0], REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(), (x, y, z) -> {
-                        int a = axis == Direction.Axis.X ? x : z, b = axis == Direction.Axis.X ? z : x;
-                        return Math.abs(a) > REACH || Math.abs(b) > REACH || y < -2 || y > 5 ? null : ground[y + 2][b + REACH][a + REACH];
-                    }, true);
-                    frameOnly(nether, portal[0], axis, ground);
+                    portal[0] = lay(context, nether, player.getBlockPos(), axis, ground("606", mirror, dry ? 1 : 0));
                     BlockPos stand = portal[0].offset(along, column);
                     context.assertTrue(nether.getBlockState(stand).isOf(Blocks.NETHER_PORTAL) && nether.getBlockState(portal[0].offset(along)).isOf(Blocks.NETHER_PORTAL)
                             && !nether.getBlockState(portal[0].offset(along, 2)).isOf(Blocks.NETHER_PORTAL), "A portal two wide");
@@ -141,8 +131,22 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** The ground laid in a closed hall round the portal {@code in} is a cell of. Returns its lower west cell (north, for one along z), the ground's middle. */
+    static BlockPos lay(TestContext context, ServerWorld nether, BlockPos in, Direction.Axis axis, BlockState[][][] ground) {
+        Direction back = axis == Direction.Axis.X ? Direction.WEST : Direction.NORTH;
+        BlockPos first = in;
+        while (nether.getBlockState(first.down()).isOf(Blocks.NETHER_PORTAL)) first = first.down();
+        while (nether.getBlockState(first.offset(back)).isOf(Blocks.NETHER_PORTAL)) first = first.offset(back);
+        NetherHall.build(context, nether, first, REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(), (x, y, z) -> {
+            int a = axis == Direction.Axis.X ? x : z, b = axis == Direction.Axis.X ? z : x;
+            return Math.abs(a) > REACH || Math.abs(b) > REACH || y < -2 || y > 5 ? null : ground[y + 2][b + REACH][a + REACH];
+        }, true);
+        frameOnly(nether, first, axis, ground);
+        return first.toImmutable();
+    }
+
     /** The obsidian the hall kept that is not the portal's own frame (the ledge vanilla lays) put as the ground has it. */
-    private static void frameOnly(ServerWorld nether, BlockPos first, Direction.Axis axis, BlockState[][][] ground) {
+    static void frameOnly(ServerWorld nether, BlockPos first, Direction.Axis axis, BlockState[][][] ground) {
         for (BlockPos at : BlockPos.iterate(first.add(-REACH, -2, -REACH), first.add(REACH, 5, REACH))) {
             int x = at.getX() - first.getX(), y = at.getY() - first.getY(), z = at.getZ() - first.getZ();
             int a = axis == Direction.Axis.X ? x : z, b = axis == Direction.Axis.X ? z : x;
@@ -151,15 +155,15 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
         }
     }
 
-    /** Seed 606's ground by layer, row and column, the portal's west cell in the middle of layer 2; mirrored about the portal, or its south side dry. */
-    private static BlockState[][][] ground(boolean mirror, boolean dry) {
+    /** Seed 606's ground by layer, row and column, the portal's west cell in the middle of layer 2; mirrored about the portal, or one side dry, 1 the south, -1 the north. */
+    static BlockState[][][] ground(String of, boolean mirror, int dry) {
         var ground = new BlockState[8][2 * REACH + 1][2 * REACH + 1];
-        try (var in = NativePortalLavaGameTests.class.getResourceAsStream("/kindred_gametest/portal-lava-606.txt")) {
+        try (var in = NativePortalLavaGameTests.class.getResourceAsStream("/kindred_gametest/portal-lava-" + of + ".txt")) {
             int layer = -1, row = 0;
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList()) {
                 if (line.startsWith("#")) continue;
                 if (line.startsWith("Y ")) {
-                    layer = Integer.parseInt(line.substring(2)) - LOWEST;
+                    layer++;
                     row = 0;
                     continue;
                 }
@@ -167,7 +171,7 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
                     // Mirrored, the portal's two cells change places: 0 and 1, so the column past the edge is the edge's own again.
                     int from = mirror ? Math.min(2 * REACH, 2 * REACH + 1 - i) : i;
                     char c = line.charAt(from);
-                    if (dry && layer == FOOT - LOWEST && row > REACH && Character.isDigit(c)) c = row == REACH + 1 && i <= REACH + 1 ? '.' : 'n';
+                    if (dry != 0 && layer == 2 && (row - REACH) * dry > 0 && Character.isDigit(c)) c = row == REACH + dry && i <= REACH + 1 ? '.' : 'n';
                     ground[layer][row][i] = state(c);
                 }
                 row++;
@@ -184,6 +188,7 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
             case '.' -> Blocks.AIR;
             case 'P', 'O' -> Blocks.OBSIDIAN; // The portal it came by stands there and is kept.
             case 'w' -> Blocks.WARPED_NYLIUM;
+            case 'C' -> Blocks.COBBLESTONE;
             case 'b' -> Blocks.BASALT;
             case 'k' -> Blocks.BLACKSTONE;
             case 'M' -> Blocks.MAGMA_BLOCK;

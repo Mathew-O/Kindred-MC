@@ -2131,7 +2131,7 @@ final class StrongholdLeg {
         for (BlockPos cell : cells) for (Direction side : fronts) {
             BlockPos out = cell.offset(side), top = out.up();
             boolean step = navigator.standable(top);
-            if (!step && !(lava(world, out) && firm(world, navigator, out.down()) && open(world, navigator, top, null) && open(world, navigator, top.up(), null))) continue;
+            if (!step && !shallow(world, navigator, out)) continue;
             BlockPos dry = dryBeyond(player, navigator, out, side.getOpposite());
             if (dry == null) continue;
             Optional<PortalRunCampaign.Task> task = !cell.equals(feet)
@@ -2149,6 +2149,117 @@ final class StrongholdLeg {
             return task;
         }
         return Optional.empty();
+    }
+
+    /** Lava a block set into it makes ground of: over a full floor, two clear cells above it and no lava or fire about those. */
+    private static boolean shallow(ServerWorld world, NativeNavigator navigator, BlockPos out) {
+        return lava(world, out) && firm(world, navigator, out.down()) && open(world, navigator, out.up(), null) && open(world, navigator, out.up(2), null);
+    }
+
+    /** How long it has for its way in past the lava, a walk or two and a block each; then none for {@link #OUT_AGAIN} (F-25c6n22). */
+    static final long PAST_LAVA = 600;
+    private long pastLavaSince = Long.MIN_VALUE / 2, pastLavaSaid = Long.MIN_VALUE / 2;
+    /** Its last step at the portal was one past the lava: the walk in, set aside before, is asked again. */
+    private boolean pastLavaDone;
+
+    /**
+     * In plain terms: at its portal, kept from walking in by lava on the floor along it, a player sets a block into that lava
+     * from where it sees the floor under it, till one of the portal's cells has none beside it; then it walks in as always.
+     * With no block to set or no place to set it from, and well enough, it steps in slowly beside the lava.
+     *
+     * Technical: F-25c6n22. Asked only where the walk in is not found and every foot cell of the portal is refused, one at
+     * least for lava at a side. The cell with the fewest such sides first, each side lava as {@link #overLava} takes it. The
+     * block is set from a stand whose view of that floor no portal's sheet crosses, as a person's click would meet the sheet;
+     * at any health. The step in, from the stand right before the cell, only above {@value #BY_LAVA_ABOVE} health. In
+     * main-t72c Sol stood one step from 606's portal at one health for some 14 minutes, refused by lava on its far side.
+     */
+    private Optional<PortalRunCampaign.Task> pastLava(NativePlayerBody body, BlockPos portal, BlockPos feet, PortalRunCampaign.Task walkIn) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var navigator = new NativeNavigator(world);
+        boolean x = world.getBlockState(portal).get(net.minecraft.block.NetherPortalBlock.AXIS) == Direction.Axis.X;
+        var cells = new java.util.ArrayList<BlockPos>(java.util.List.of(portal));
+        for (Direction along : x ? new Direction[]{Direction.WEST, Direction.EAST} : new Direction[]{Direction.NORTH, Direction.SOUTH}) {
+            for (int n = 1; n <= 3 && world.getBlockState(portal.offset(along, n)).isOf(Blocks.NETHER_PORTAL); n++) cells.add(portal.offset(along, n));
+        }
+        var sides = new java.util.HashMap<BlockPos, java.util.List<BlockPos>>();
+        for (BlockPos cell : cells) {
+            if (navigator.standable(cell)) { // The walk in has a cell to go to.
+                if (pastLavaDone) campaign.takeUpAgain(walkIn);
+                pastLavaDone = false;
+                return Optional.empty();
+            }
+            var wet = new java.util.ArrayList<BlockPos>();
+            for (Direction side : Direction.Type.HORIZONTAL) if (lava(world, cell.offset(side)) || lava(world, cell.up().offset(side))) wet.add(cell.offset(side));
+            if (!wet.isEmpty()) sides.put(cell, wet);
+        }
+        long now = campaign.lastTick();
+        if (sides.isEmpty() || now - pastLavaSince > PAST_LAVA && now - pastLavaSince <= PAST_LAVA + OUT_AGAIN
+                || NativeGoToSkill.walkIntoPortalFinds(player, portal)) return Optional.empty();
+        cells.removeIf(cell -> !sides.containsKey(cell));
+        cells.sort(java.util.Comparator.<BlockPos>comparingInt(cell -> sides.get(cell).size()).thenComparingDouble(cell -> cell.getSquaredDistance(feet)));
+        Optional<PortalRunCampaign.Task> task = Optional.empty();
+        for (BlockPos cell : cells) {
+            var wet = sides.get(cell);
+            if (!wet.stream().allMatch(out -> shallow(world, navigator, out))) continue;
+            // One it can set from where it stands before one it has to walk for.
+            for (BlockPos out : wet) {
+                if (task.isEmpty() && setsFrom(player, player.getEyePos(), out)) task = campaign.placeBlock(body, out, "Into the portal: a block into the lava at " + out.toShortString());
+            }
+            if (task.isEmpty() && campaign.hasBlockFor(player, wet.getFirst())) for (BlockPos out : wet) {
+                if (task.isEmpty()) task = toSetFrom(player, navigator, feet, out);
+            }
+            if (task.isPresent()) break;
+        }
+        if (task.isEmpty() && player.getHealth() > BY_LAVA_ABOVE) task = stepInByLava(player, navigator, cells, feet);
+        if (task.isEmpty()) return task;
+        if (now - pastLavaSince > PAST_LAVA) pastLavaSince = now;
+        if (now - pastLavaSaid > 1200) {
+            KindredMod.LOGGER.info("F-25c6n22: {} at {} has no walk into its portal at {} for the lava along it, health {}: {}; {}", player.getName().getString(),
+                    feet.toShortString(), portal.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), task.get().label(), roundPortal(world, cells.getFirst()));
+        }
+        pastLavaSaid = now;
+        pastLavaDone = true;
+        return task;
+    }
+
+    /** No step in beside lava at this health or less: one touch of it and its fire take more. */
+    static final float BY_LAVA_ABOVE = 6;
+
+    /** Whether a block can be set on the floor of {@code out} from these eyes: in reach, and seen with no portal's sheet between. */
+    private static boolean setsFrom(ServerPlayerEntity player, net.minecraft.util.math.Vec3d eye, BlockPos out) {
+        var floor = new net.minecraft.util.math.Vec3d(out.getX() + 0.5, out.getY() + 0.01, out.getZ() + 0.5);
+        if (eye.distanceTo(floor) > 4.3) return false;
+        return player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, floor, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** A walk to the nearest stand a block can be set into {@code out} from. */
+    private Optional<PortalRunCampaign.Task> toSetFrom(ServerPlayerEntity player, NativeNavigator navigator, BlockPos feet, BlockPos out) {
+        var stands = new java.util.ArrayList<BlockPos>();
+        for (BlockPos at : BlockPos.iterate(out.add(-4, -1, -4), out.add(4, 2, 4))) {
+            if (!at.equals(feet) && navigator.standable(at) && !player.getServerWorld().getBlockState(at).isOf(Blocks.NETHER_PORTAL)
+                    && setsFrom(player, new net.minecraft.util.math.Vec3d(at.getX() + 0.5, at.getY() + player.getStandingEyeHeight(), at.getZ() + 0.5), out)) stands.add(at.toImmutable());
+        }
+        stands.sort(java.util.Comparator.comparingDouble(at -> at.getSquaredDistance(feet)));
+        return stands.stream().map(at -> PortalRunCampaign.go(at, 0.4, false, "Into the portal: to where a block goes into the lava at " + out.toShortString()))
+                .filter(walk -> !campaign.setAside(walk)).findFirst();
+    }
+
+    /** To the stand right before one of the portal's cells, level with it or a step up, and from there slowly in. */
+    private Optional<PortalRunCampaign.Task> stepInByLava(ServerPlayerEntity player, NativeNavigator navigator, java.util.List<BlockPos> cells, BlockPos feet) {
+        Optional<PortalRunCampaign.Task> to = Optional.empty();
+        for (BlockPos cell : cells) for (Direction side : Direction.Type.HORIZONTAL) for (int up = 0; up <= 1; up++) {
+            BlockPos before = cell.offset(side).up(up);
+            if (!navigator.standable(before) || player.getServerWorld().getBlockState(before).isOf(Blocks.NETHER_PORTAL)) continue;
+            if (before.equals(feet) && player.isOnGround()) {
+                return Optional.of(new PortalRunCampaign.Task("native_step_in", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()),
+                        "z", String.valueOf(cell.getZ()), "within", "true"), "Into the portal: slowly in beside the lava, no block to set"));
+            }
+            var walk = PortalRunCampaign.go(before, 0.4, false, "Into the portal: to the stand before it");
+            if (to.isEmpty() && !campaign.setAside(walk)) to = Optional.of(walk);
+        }
+        return to;
     }
 
     /** Dry ground next to {@code out}, level with a block's top there or one down, that the player sees; not back toward the portal. */
@@ -2490,6 +2601,10 @@ final class StrongholdLeg {
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
             // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
             PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
+            if (!inAir && !campaign.dugInForTheNight(player)) {
+                Optional<PortalRunCampaign.Task> past = pastLava(body, portal, feet, walkIn);
+                if (past.isPresent()) return past;
+            }
             if (!inAir && dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
                 refusedWaysInto++;
                 makingWayInto = true;
