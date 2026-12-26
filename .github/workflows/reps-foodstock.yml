@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i3k counted, second. Never merged.
-name: MODES shield, second count (F-25c6i3k)
+# Throwaway (MODES): Forager on main. Never merged.
+name: MODES Forager on main
 on:
   push:
-    branches: [claude/movement-1226-shield-count2]
+    branches: [claude/movement-1226-forager-main]
 permissions:
   contents: read
 jobs:
@@ -13,16 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: base, part: xboth1, n: 20, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: xboth2, n: 20, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: xboth3, n: 20, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: xstruck1, n: 25, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: zombie1, n: 10, classes: "NativeBlazePointBlankGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: branch, part: xboth1, n: 20, classes: "NativeBlazeShieldGameTests", sha: da9910f9a9bb14e817f48c443de0156db7ea63bd}
-          - {side: branch, part: xboth2, n: 20, classes: "NativeBlazeShieldGameTests", sha: da9910f9a9bb14e817f48c443de0156db7ea63bd}
-          - {side: branch, part: xboth3, n: 20, classes: "NativeBlazeShieldGameTests", sha: da9910f9a9bb14e817f48c443de0156db7ea63bd}
-          - {side: branch, part: xstruck1, n: 25, classes: "NativeBlazeShieldGameTests", sha: da9910f9a9bb14e817f48c443de0156db7ea63bd}
-          - {side: branch, part: zombie1, n: 20, classes: "NativeBlazePointBlankGameTests", sha: da9910f9a9bb14e817f48c443de0156db7ea63bd}
+          - {side: main, part: p1, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
+          - {side: main, part: p2, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
+          - {side: main, part: p3, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
+          - {side: main, part: p4, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
+          - {side: main, part: p5, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
     steps:
       - uses: actions/checkout@v4
         with:
