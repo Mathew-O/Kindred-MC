@@ -37,6 +37,8 @@ import java.util.List;
  * bed, and it is never in the Nether. Main at least 9 of 10, the change at least 19 of 20.
  * Nightstay: its plan is not to cross yet (no sword, no stone: the trip's makings first). Nighthungry: to cross, but at food 6
  * with nothing to eat, where the crossing is held for food (F-25c6j1).
+ *
+ * Nightmild: Nighthungry at food 12, where the crossing is held as well (F-25c4ea1). The change 40 of 40.
  */
 public final class NativePortalNightfallGameTests implements FabricGameTest {
     static final int WATCH = 1200;
@@ -65,15 +67,21 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallStay", tickLimit = WATCH + 1800)
     public void notToCrossYetItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
-        guard(context, "Nightstay", false);
+        guard(context, "Nightstay", 20);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallHungry", tickLimit = WATCH + 1800)
     public void tooHungryToCrossItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
-        guard(context, "Nighthungry", true);
+        guard(context, "Nighthungry", 6);
     }
 
-    private static void guard(TestContext context, String name, boolean hungry) {
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallMild", tickLimit = WATCH + 1800)
+    public void heldAtHomeAtFoodTwelveItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
+        guard(context, "Nightmild", 12);
+    }
+
+    private static void guard(TestContext context, String name, int food) {
+        boolean hungry = food < 20;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos corner = context.getAbsolutePos(new BlockPos(OPEN - 1, TOP, OPEN)), feet = corner.add(1, 1, -2);
         var site = new PortalRunCampaign.PortalSite(corner, Direction.EAST, Direction.SOUTH, feet);
@@ -100,12 +108,12 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     inventory.setStack(6, new net.minecraft.item.ItemStack(net.minecraft.item.Items.WHITE_BED));
                     for (int slot = 0; slot < 36; slot++) {
                         var stack = inventory.getStack(slot);
-                        boolean food = stack.contains(net.minecraft.component.DataComponentTypes.FOOD);
+                        boolean edible = stack.contains(net.minecraft.component.DataComponentTypes.FOOD);
                         boolean sword = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS);
-                        if (hungry ? food : sword) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
+                        if (hungry ? edible : sword) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
                     }
                     player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(hungry ? 6 : 20);
+                    player.getHungerManager().setFoodLevel(food);
                     player.getHungerManager().setSaturationLevel(0);
                     f.runtime.campaignForTest(f.id).portalSiteForTest(site);
                     f.runtime.campaignForTest(f.id).followUps().spareGivenUpForTest();

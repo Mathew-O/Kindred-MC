@@ -241,6 +241,72 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * At home by its lit portal with a rod and bread, badly hurt, then kept at {@value #LOW} health (STAGED: it cannot heal; under ten it rests before its hold is asked), its trip's gathering given up
+     * and {@value #LIGHT_LEFT} ticks of light left its hold to heal (F-25c4ea1). It is let through low by that hold's own line, once, and goes through
+     * within {@value #LET_BY} ticks, no second hold begun. The change 40 of 40.
+     */
+    static final int LOW = 12, LIGHT_LEFT = 200, LET_BY = 1200;
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsHomeLetOnce", tickLimit = LET_BY + 1500)
+    public void itsHoldToHealGivenUpItGoesThroughAndIsNotHeldAgain(TestContext context) {
+        String name = "Mender";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, LET_BY + 1000);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " crossing held");
+        long[] set = {-1}, over = {-1};
+        boolean[] lit = {false};
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(3, new ItemStack(Items.BREAD, 16));
+                    player.getInventory().insertStack(new ItemStack(Items.BLAZE_ROD));
+                    player.setHealth(5);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
+                            "STAGED: the trip's gathering given up");
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    if (verdict[0] == null) {
+                        context.getWorld().setTimeOfDay(1000);
+                        var player = f.player();
+                        long t = context.getTick() - set[0];
+                        boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
+                        if (!through && player.isAlive() && t >= 20) player.setHealth(LOW);
+                        var hold = f.runtime.campaignForTest(f.id).stronghold().crossingHoldForFixtures();
+                        if (!lit[0] && hold.held()) {
+                            hold.litForFixtures(CrossingHold.LIGHT - LIGHT_LEFT);
+                            lit[0] = true;
+                        }
+                        long given = lines.stream().filter(l -> l.startsWith(name + " crossing held: given up, ")).count();
+                        if (over[0] < 0 && given > 0) over[0] = t;
+                        String at = String.format(Locale.ROOT, " %d ticks in, let through at %d, %.1f health: %s", t, over[0], player.getHealth(),
+                                f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        if (!player.isAlive()) verdict[0] = "Died" + at;
+                        else if (over[0] >= 0 && !through && hold.held()) verdict[0] = "Held again once let through" + at;
+                        else if (through) verdict[0] = given == 1 ? "" : "Through, its hold given up " + given + " times" + at;
+                        else if (t >= LET_BY) verdict[0] = "Not through" + at;
+                        if (verdict[0] == null) throw new net.minecraft.test.GameTestException("Watching:" + at);
+                        KindredMod.LOGGER.info("Rods home (LET_ONCE): {}{}; {}", verdict[0].isEmpty() ? "as wanted," : verdict[0], at,
+                                lines.stream().filter(l -> l.contains(" crossing held")).limit(6).toList());
+                    }
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** The lines about {@code name} logged until the case ends. */
     private static List<String> listen(TestContext context, String name) {
         List<String> lines = new CopyOnWriteArrayList<>();
