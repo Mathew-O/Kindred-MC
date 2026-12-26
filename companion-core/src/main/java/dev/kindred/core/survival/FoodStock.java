@@ -118,6 +118,24 @@ public final class FoodStock {
         return true;
     }
 
+    /**
+     * How long that climb goes on with no step higher and no cell it had not been in, 15 seconds. A stair's step dug in deepslate with a stone
+     * pickaxe takes seven. Between two walls with no step up it walked to and fro for the whole of {@link #CLIMB_TICKS}.
+     */
+    public static final int CLIMB_STALL = 300;
+    private final java.util.Set<Long> climbCells = new java.util.HashSet<>();
+    private int climbTop = Integer.MIN_VALUE;
+    private long climbGained;
+
+    /** At {@code cell}, {@code y} up, on that climb: whether it has got nowhere for {@link #CLIMB_STALL}. */
+    public boolean climbStalls(long tick, long cell, int y) {
+        if (!climbing()) return false;
+        boolean anew = climbCells.add(cell), higher = y > climbTop;
+        if (higher) climbTop = y;
+        if (anew || higher) climbGained = tick;
+        return tick - climbGained >= CLIMB_STALL;
+    }
+
     /** Up on the ground, or with no way up: that look's climb is over. True if one was on. */
     public boolean climbOver() {
         boolean on = climbBegan >= 0 && !climbed;
@@ -129,6 +147,8 @@ public final class FoodStock {
     public void lookAfresh() {
         climbBegan = -1;
         climbed = false;
+        climbCells.clear();
+        climbTop = Integer.MIN_VALUE;
     }
 
     /** A stop that ran out of time: none again for {@link #REST_TICKS}. */

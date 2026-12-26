@@ -143,4 +143,26 @@ class FoodStockTest {
         stock.lookAfresh();
         assertTrue(stock.mayClimb(100), "a new look");
     }
+
+    @Test void aClimbForALookThatGetsNowhereIsGivenUp() {
+        FoodStock stock = new FoodStock();
+        assertFalse(stock.climbStalls(0, 1, 40), "none is on");
+        stock.climbs(0);
+        // To and fro between two walls: the first visit to each counts, no later one.
+        assertFalse(stock.climbStalls(0, 1, 40));
+        assertFalse(stock.climbStalls(20, 2, 40));
+        assertFalse(stock.climbStalls(300, 1, 40));
+        assertTrue(stock.climbStalls(20 + FoodStock.CLIMB_STALL, 2, 40), "nowhere new for that long");
+        // A new cell, as on a long walk back along its tunnel, and a step higher each begin it again.
+        assertFalse(stock.climbStalls(330, 3, 40), "somewhere new");
+        assertFalse(stock.climbStalls(600, 3, 41), "higher");
+        assertFalse(stock.climbStalls(899, 3, 41));
+        assertTrue(stock.climbStalls(900, 3, 41));
+        stock.climbOver();
+        assertFalse(stock.climbStalls(2000, 3, 41), "over");
+        stock.lookAfresh();
+        stock.climbs(2000);
+        assertFalse(stock.climbStalls(2000, 3, 20), "a new look's climb starts afresh, lower down too");
+        assertTrue(stock.climbStalls(2300, 3, 20));
+    }
 }

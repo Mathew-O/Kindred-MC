@@ -6657,6 +6657,14 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         if (floorSpent) floorLookAfresh();
+        // Its own end. Between a walk back and a walk to a wall, both on one level, the way up goes to and fro: the walk back is asked first at the
+        // wall, so the climb never comes to find that wall no way up.
+        if (foodStock.climbStalls(lastTick, player.getBlockPos().asLong(), player.getBlockPos().getY())) {
+            foodStock.climbOver();
+            KindredMod.LOGGER.info("{} food floor: neither higher nor anywhere new in {} ticks at {}, its climb for a look given up (F-25c4ej)",
+                    player.getName().getString(), FoodStock.CLIMB_STALL, player.getBlockPos().toShortString());
+            return Optional.empty();
+        }
         Optional<Task> up = wayUp(body, "Climb out to look for animals").map(this::heldClimb);
         if (up.isEmpty()) {
             if (foodStock.climbOver()) KindredMod.LOGGER.info("{} food floor: no way on up at {}, its climb for a look given up (F-25c4ej)",
