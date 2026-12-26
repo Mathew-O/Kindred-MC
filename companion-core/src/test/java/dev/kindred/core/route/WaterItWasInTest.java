@@ -55,10 +55,41 @@ class WaterItWasInTest {
     @Test
     void withTheWaterItIsInCountedAStartIsChosenAndRealDryGroundInTheRingStillStopsIt() {
         Cell portal = new Cell(0, -15, 0), afloat = new Cell(12, 45, 0), shore = new Cell(44, 46, 0), causeway = new Cell(9, 46, 0);
-        assertEquals(Optional.empty(), DryStart.choose(List.of(shore, afloat), was::water, afloat, portal, 12, Set.of()), "as before");
+        assertEquals(Optional.empty(), DryStart.choose(List.of(shore, afloat), was::water, afloat, portal, 12, Set.of(), c -> true), "as before");
         was.note("overworld", afloat, true, false);
-        assertEquals(Optional.of(shore), DryStart.choose(List.of(shore, afloat), was::water, afloat, portal, 12, Set.of()));
+        assertEquals(Optional.of(shore), DryStart.choose(List.of(shore, afloat), was::water, afloat, portal, 12, Set.of(), c -> true));
         was.note("overworld", causeway, false, true);
-        assertEquals(Optional.empty(), DryStart.choose(List.of(shore, causeway, afloat), was::water, afloat, portal, 12, Set.of()));
+        assertEquals(Optional.empty(), DryStart.choose(List.of(shore, causeway, afloat), was::water, afloat, portal, 12, Set.of(), c -> true));
+    }
+
+    /** LOOPS' play of the open sea: 47 was hopped through, 46 under it passed between two of its plans and so in no trail (F-25c6k4c). */
+    @Test
+    void aCellItOnlyHoppedThroughIsNoStartThoughTheTrailLacksTheGroundUnderIt() {
+        Cell portal = new Cell(0, -15, 0), afloat = new Cell(12, 45, 0), hop = new Cell(44, 47, 0), next = new Cell(45, 46, 0);
+        was.note("overworld", next, false, true);
+        was.note("overworld", hop, false, false);
+        was.note("overworld", afloat, true, false);
+        assertEquals(Optional.of(hop), DryStart.choose(List.of(next, hop, afloat), was::water, afloat, portal, 12, Set.of(), c -> true), "as before");
+        assertEquals(Optional.of(next), DryStart.choose(List.of(next, hop, afloat), was::water, afloat, portal, 12, Set.of(), was::stoodOn));
+        // Ground it stands on later in that column makes the column dry, and the hop over it no more a place to stand.
+        was.note("overworld", hop.down(), false, true);
+        assertTrue(was.stoodDry(hop) && !was.stoodOn(hop) && was.stoodOn(hop.down()));
+        // A hop within the ring still counts as dry ground there, as before: the dig is begun as it was.
+        Cell overRing = new Cell(9, 47, 0);
+        assertEquals(Optional.empty(), DryStart.choose(List.of(next, overRing, afloat), was::water, afloat, portal, 12, Set.of(), was::stoodOn));
+    }
+
+    @Test
+    void theCellsStoodOnAreForgottenAndLetGoAsTheColumnsAre() {
+        was.note("overworld", HERE, false, true);
+        assertTrue(was.stoodOn(HERE));
+        was.clear();
+        assertFalse(was.stoodOn(HERE));
+        was.note("overworld", HERE, false, true);
+        was.note("nether", BESIDE, false, true);
+        assertFalse(was.stoodOn(HERE));
+        for (int x = 0; x < WaterItWasIn.LIMIT; x++) was.note("nether", new Cell(x, 90, 7), false, true);
+        assertFalse(was.stoodOn(BESIDE));
+        assertTrue(was.stoodOn(new Cell(0, 90, 7)));
     }
 }

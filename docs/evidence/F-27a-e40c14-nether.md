@@ -2,39 +2,39 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (RUNNER 2), claude/e40c14-nether-scenes-1223, at the lead's word
-Build: main `22138cf8` (train 63) with the scene files and no change to play
+Build: main `22138cf8` (train 63) with the scene files and no change to play; the counts below are main `4dfc95039`'s (train 70 and F-27a14)
 
 **These are STAGED scenes.** None is earned progress.
 
 ## The scenes, and how they play on main
 
-Ten games each, alone, on one machine (110 games, with the one left out below). **"By" is each replay's own cause, from its log.** The result file
-printed only the cause the scene was recorded with ("died again, as it did (…)"); from this change on it gives the replay's own before it. The gate was never wrong by this:
-`death_count.py` reads the log.
+Ten games each, alone, on one machine, 2026-12-23, main `4dfc95039`'s code, with [F-27a14](F-27a14.md): the players keep the lava they knew. **"By" is each replay's own cause, from its log.** The result file's message
+gives the replay's own cause and then the one the scene was recorded with.
 
-**Of the 64 deaths, magma blocks have 19 and magma cubes 22,** with 6 falls and 1 lava death more in getting away from a cube. Skeletons have 9.
-
-**These counts are of players that had forgotten the lava they knew** ([F-27a14](F-27a14.md)): until that mend a replayed player lost every block it knew on its first tick. Eight of the ten scenes have known blocks, and all
-eight have known lava, 1 to 130 blocks of it; 404-echo-133904 and 707-echo-257523 have none. **So the 64 of 100 and the causes are not to be quoted** as what a player does there. The hundred games are to be played again with the mend.
+**60 of 100 die.** Magma blocks have 22 and magma cubes 18; skeletons 8, one of them by fire in the fight; an enderman 6; lava 4; falls 2. **A cube is named in 20:** its 18, a fall in getting away from one, and a walk onto magma because of one.
 
 | Scene (`e40c14-7e487ea-…`) | What it is | Died | By | Can show |
 | --- | --- | --- | --- | --- |
-| 101-kindred-268172 | falls down the shaft it died in | 10 | magma, at the recorded cells: it lives through the fall and burns on the magma at the foot | a fix |
+| 101-kindred-268172 | falls down the shaft it died in | 10 | magma, at the foot: it lives through the fall and burns there | a fix |
 | 101-kindred-218482 | **stands at the edge of a magma block at -173, 70, -104,** about 8 blocks from the shaft it died in, every task stopped for the hazard until it burns (F-25c6n15, NETHER LAVA's reading) | 7 | magma, all 7 | harm and a fix |
-| 8675309-kindred-118624 | falls down one of two holes near the one it died in | 3 | lava, all 3 | harm and a fix |
+| 8675309-kindred-118624 | falls down one of two holes near the one it died in | 2 | lava, both | harm, and little of a fix |
 | 606-echo-52626 | **by the shafts, nobody falls on main** | 0 | | harm only |
-| 606-sol-154437 | among magma cubes | 9 | magma cube 8, a fall by one 1 | a fix, **in the survival layer only:** in 8 of 10 it is killed before its plan is asked for |
-| 606-kindred-176897 | among magma cubes; recorded as an enderman's | 9 | magma cube 4, a fall by one 2, magma 2, **enderman 1** | a fix, for cubes and not for endermen |
-| 606-kindred-84922 | among magma cubes | 8 | magma cube 7, a fall 1 | a fix |
-| 606-echo-101032 | among magma cubes, no armour | 7 | magma cube 3, a fall by one 3, lava getting away from one 1 | harm and a fix |
-| 707-echo-257523 | a skeleton on the walk home, 1.3 health | 6 | skeleton | harm and a fix |
-| 404-echo-133904 | a skeleton, just in from its portal | 5 | skeleton 3, burned 2 | harm and a fix |
+| 606-sol-154437 | among magma cubes | 8 | magma cube 7, lava 1 | a fix, **half of it in the survival layer only:** in 5 of 10 it never comes to its plan |
+| 606-kindred-176897 | among magma cubes; recorded as an enderman's | 10 | **enderman 6,** magma 3 (one because of a cube), magma cube 1 | a fix, for endermen more than for cubes |
+| 606-kindred-84922 | among magma cubes | 8 | magma cube 5, magma 2, lava 1 | a fix |
+| 606-echo-101032 | among magma cubes, no armour | 6 | magma cube 5, a fall in getting away from one 1 | harm and a fix |
+| 707-echo-257523 | a skeleton on the walk home, 1.3 health | 7 | skeleton 6, a fall 1 | harm and a fix |
+| 404-echo-133904 | a skeleton, just in from its portal | 2 | skeleton 1, fire in fighting one 1 | harm, and little of a fix |
+
+**The first hundred, without F-27a14, are not to be quoted.** They were played on `22138cf8`, where a replayed player forgot every block it knew on its first tick, and eight of these ten knew lava, 1 to 130 blocks of it
+(404-echo-133904 and 707-echo-257523 knew none). They gave 64 deaths, 30 of them naming a cube; this page said 29, one walk onto magma left out. **The two hundreds do not show what the mend does:** six trains of changes to main
+lie between them as well. No scene's deaths differ by more than 3 of 10. The largest change in a cause is 176897's enderman, 1 to 6 (p 0.06).
 
 **These are replays that die on main, so the rule that a new CI case passes 40 of 40 (from train 65) is not for them** (the lead): the gate judges them by its comparison, as it does the others.
 
 Ten games is a loose rate: 3 of 10 is anywhere from about 1 to 6 in ten.
 
-**The nine other than 154437 play in "End:"** nearly throughout; their portals came with the recording (F-27a13).
+**The nine other than 154437 play in "End:"** nearly throughout, but for 5 of their 90 games, in which the player never came to its plan; their portals came with the recording (F-27a13).
 
 ### The four by the shafts are cut from the kept worlds, with no mobs
 
@@ -78,13 +78,13 @@ One run of all 498 on this branch (`22138cf8` with these scenes), beside two run
 ## Their first use, set down before it is played (the lead, 2026-12-23)
 
 **Two sides, played at once, for #812 (F-25c6w1, magma cubes):** the last main without it and the first main with it. The same ten, ten games each, alone, on the same machine, the sides taking
-turns to go first. Magma cubes had a hand in 29 of the 64 deaths above, played without that mend, so the pair shows whether #812 does what it was built for. **Both sides with F-27a14's mend** (the lead).
+turns to go first. A magma cube is named in 20 of the 60 deaths above, so the pair shows whether #812 does what it was built for. **Both sides with F-27a14's mend** (the lead).
 
 - **The headline:** all ten pooled, deaths of 100 with #812 against deaths of 100 without, with Fisher's exact p, one-sided for fewer.
 - **Beside it:** the deaths a cube had a hand in, by the replays' own causes. Each scene's two counts and its own p. **No claim from one scene unless its p is 0.01 or less.**
-- **The counts above (64 of 100 on `22138cf8`) are not a side of it.** They show what the scenes do on an older main.
+- **The counts above are not a side of it,** though they have the mend: they were not played in turns with the other side.
 - **268172 should stay at 10 on both** unless F-25c6n12, which stops it, or F-25c6n15 is on one of them. If it does not, what moved it is found out.
 - It is a first look, on ten places chosen for their deaths. It is not a rate of anything in a whole game.
 
-**An earlier plan had one side,** the first main with train 65 against the 64 above. Train 65 (#923) was closed before it merged, over #812's own case. 19 of 100 games had been played on its
+**An earlier plan had one side,** the first main with train 65 against the first hundred. Train 65 (#923) was closed before it merged, over #812's own case. 19 of 100 games had been played on its
 head, `8ce48308`. **They do not count, and nobody has read them.**

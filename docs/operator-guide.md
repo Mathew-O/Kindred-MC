@@ -934,7 +934,8 @@ In a faction world:
   anything; explosions and fire break nothing there, and no mob changes a block there of its own accord (an enderman
   takes or sets down nothing, a ravager tramples no leaves, a silverfish hides in no stone, a wither tears through
   nothing, a zombie breaks no door; M-06d1); water, lava, pistons, hoppers, dispensers and droppers reach nothing over
-  its border; an outsider's arrow sets nothing off.
+  its border; an outsider's arrow sets nothing off. Animals are not protected: anyone, human or AI player, may hunt
+  them on another faction's land.
 - Spawn and the border (M-06f): `/faction admin hub` makes spawn's chunks within `safeRadius` (64) blocks a safe zone,
   sets the border (`border`, 8,000, across round 0 0 with a 20-block warning; the Nether an eighth, the End the same)
   and builds a lighthouse and a twelve-stall market hall at spawn; `/faction admin hub zone` does it without building.
