@@ -52,6 +52,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -2053,7 +2054,7 @@ final class PortalRunCampaign {
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
-            if (away.isPresent() && defenceBefore(body, planned)) return planned;
+            if (away.isPresent() && defenceBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = false;
@@ -2140,14 +2141,14 @@ final class PortalRunCampaign {
      * leg's own fight for a drop, whose want of headway may be why the move began: told by the headway's label, as in
      * {@link #legHeadway}.
      */
-    private boolean defenceBefore(NativePlayerBody body, Optional<Task> planned) {
+    private boolean defenceBefore(NativePlayerBody body, Task away, Optional<Task> planned) {
         if (planned.isEmpty() || !answersAMob(planned.get())) return false;
         var own = stronghold.headway();
         if (own != null && planned.get().label().equals(own.label())) return false;
         if (lastTick - defenceBeforeAt > DEFENCE_SPELL_GAP) {
-            KindredMod.LOGGER.info("F-25c6k30: {} at {} its leg's move elsewhere waits: {} (health {})", body.entity().getName().getString(),
+            KindredMod.LOGGER.info("F-25c6k30: {} at {} its leg's move elsewhere waits: {} (health {}; the move stopped otherwise: {})", body.entity().getName().getString(),
                     body.entity().getBlockPos().toShortString(), planned.get().label(),
-                    String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()));
+                    String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()), Objects.requireNonNullElse(stopFor(body.entity(), away), "no"));
         }
         defenceBeforeAt = lastTick;
         lastActive = false;
@@ -5868,8 +5869,8 @@ final class PortalRunCampaign {
 
     /** The label of the step that digs the block round its feet (F-25c4ew). */
     static final String DIG_FEET_OUT = "Dig its feet out";
-    /** The mob in its blow's reach that {@link #defend} gave no fight for, its feet held: the dig is not stopped for that one. */
-    private java.util.UUID feetDigOver;
+    /** The mobs in its blow's reach when {@link #defend} gave no fight, its feet held: the dig is not stopped for those. */
+    private Set<java.util.UUID> feetDigOver = Set.of();
     /** When it last fought, and last dug on, with its feet held and a mob on it (F-25c6k31): each line once a spell. */
     private long feetFoughtAt = Long.MIN_VALUE / 2, feetDugOnAt = Long.MIN_VALUE / 2;
 
@@ -5881,45 +5882,45 @@ final class PortalRunCampaign {
      */
     private Optional<Task> fightFeetHeld(NativePlayerBody body) {
         var player = body.entity();
-        MobEntity near = inBlowFeetHeld(player);
-        feetDigOver = null;
-        if (near == null) return Optional.empty();
+        List<MobEntity> near = inBlowFeetHeld(player);
+        feetDigOver = Set.of();
+        if (near.isEmpty()) return Optional.empty();
         Optional<Task> fight = defend(body).filter(step -> "native_fight".equals(step.skill()))
                 .filter(step -> player.getServerWorld().getEntity(java.util.UUID.fromString(step.args().get("target"))) instanceof MobEntity mob
                         && NativeFightAction.reaches(player, mob) && player.canSee(mob));
         // A fight broken off as soon as it is given (too hurt, with a way off by defend's reckoning that its feet do not have) is none.
         if (fight.isPresent() && stopFor(player, fight.get()) != null) fight = Optional.empty();
         if (fight.isEmpty()) {
-            feetDigOver = near.getUuid();
+            feetDigOver = near.stream().map(MobEntity::getUuid).collect(java.util.stream.Collectors.toUnmodifiableSet());
             return fight;
         }
         if (lastTick - feetFoughtAt > DEFENCE_SPELL_GAP) {
             KindredMod.LOGGER.info("F-25c6k31: {} at {} its feet stuck, fights from where it stands: {}, {} off (health {})", player.getName().getString(),
-                    player.getBlockPos().toShortString(), fight.get().label(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)),
+                    player.getBlockPos().toShortString(), fight.get().label(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near.getFirst())),
                     String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
         }
         feetFoughtAt = lastTick;
         return fight;
     }
 
-    /** The nearest mob after the player that it sees and its blow reaches from where it stands, or null (F-25c6k31). */
-    private MobEntity inBlowFeetHeld(ServerPlayerEntity player) {
+    /** The mobs after the player that it sees and its blow reaches from where it stands, the nearest first (F-25c6k31). */
+    private List<MobEntity> inBlowFeetHeld(ServerPlayerEntity player) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(5), mob -> mob.isAlive() && mob.getTarget() == player
                         && NativeFightAction.reaches(player, mob) && player.canSee(mob) && !leftAlone(player, mob)).stream()
-                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+                .sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList();
     }
 
     /**
      * Whether the dig of its feet goes on where any other work would stop for a mob (F-25c6k31): with none in its blow's reach,
-     * or only the one the plan has just given no fight for, getting free is the defence.
+     * or only those the plan has just given no fight for, getting free is the defence.
      */
     private boolean feetDigGoesOn(ServerPlayerEntity player, Task running) {
         if (!running.label().startsWith(DIG_FEET_OUT)) return false;
-        MobEntity near = inBlowFeetHeld(player);
-        if (near != null && !near.getUuid().equals(feetDigOver)) return false;
+        List<MobEntity> near = inBlowFeetHeld(player);
+        if (!near.stream().allMatch(mob -> feetDigOver.contains(mob.getUuid()))) return false;
         if (lastTick - feetDugOnAt > DEFENCE_SPELL_GAP) {
             KindredMod.LOGGER.info("F-25c6k31: {} at {} digs its feet out with a mob after it, {} (health {})", player.getName().getString(),
-                    player.getBlockPos().toShortString(), near == null ? "none in its blow's reach" : "no fight to be had from there",
+                    player.getBlockPos().toShortString(), near.isEmpty() ? "none in its blow's reach" : "no fight to be had from there",
                     String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
         }
         feetDugOnAt = lastTick;
