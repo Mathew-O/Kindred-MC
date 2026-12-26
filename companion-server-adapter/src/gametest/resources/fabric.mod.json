@@ -441,6 +441,7 @@
       "dev.kindred.fabric.NativeLavaSideWalkGameTests",
       "dev.kindred.fabric.NativeGapJumpGameTests",
       "dev.kindred.fabric.NativeSoulShoreWalkGameTests",
+      "dev.kindred.fabric.NativeDeepGapWalkGameTests",
       "dev.kindred.fabric.NativeSoulStandGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
       "dev.kindred.fabric.NativeNearFoeGameTests",
