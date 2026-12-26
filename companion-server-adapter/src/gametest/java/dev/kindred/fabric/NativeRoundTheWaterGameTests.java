@@ -107,6 +107,27 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
     private static final int SET_DOWN = 60, AWAY_WATCH = 18_000;
     private static final int HALL_TOWARD = 44, HALL_HIGH = 20, POOL = 6;
 
+    /**
+     * In plain terms: at the bottom of a dig that broke into water, with its crafting table standing on the stairs it came down by, a player
+     * gets out of its hole and goes round the water all the same.
+     *
+     * Technical: F-25c6k24d. The table is its own, as if it had set it down. On 707's kept world (CI SPEED's longR1) Sol made its spare pickaxe there and set its table on the step above it, was
+     * refused the walk up twice within a tick, gave its stairs up, spent its two other starts from the bottom of that hole in some 110 ticks and
+     * stood over its portal for the rest of the run. STAGED: {@link #aFloodedCaveOverItsPortalIsDugDownPastFromFurtherOff}, and a crafting
+     * table put on the step above it as its first dig meets the water. Not left to its own making: whether it makes its spare down there or is
+     * off up its stairs first hangs on whether its last step down is over as the dig is refused (the first staging, 1 of 4 at the foot).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterTable", tickLimit = WATCH + 200)
+    public void withItsTableOnItsStairsItStillGetsOutOfItsDigAndRound(TestContext context) {
+        run(context, "Tabler", LAKE, 0, 0, CAVE_BEHIND);
+    }
+
+    /** The same, the table not its own, so none for it to take: it climbs out beside its stairs. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterNotItsTable", tickLimit = WATCH + 200)
+    public void withATableNotItsOwnOnItsStairsItClimbsOutOfItsDigAndRound(TestContext context) {
+        run(context, "Blocked", LAKE, 0, 0, CAVE_BEHIND);
+    }
+
     private static void run(TestContext context, String name, int lake, int hall, int pool, int behind) {
         run(context, name, lake, hall, pool, behind, Away.NONE);
     }
@@ -120,6 +141,9 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
         int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0}, taken = {0};
         BlockPos[] foot = new BlockPos[1];
         boolean[] held = new boolean[2];
+        boolean tabled = name.equals("Tabler") || name.equals("Blocked");
+        // The cells its feet stood in on its way down, and where its table was put, from the scene's origin.
+        BlockPos[] step = new BlockPos[2], table = new BlockPos[1];
         String[] last = {""};
         StringBuilder trace = new StringBuilder();
         BlockPos begin = new BlockPos(INLAND, 0, 0);
@@ -205,6 +229,18 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                         foot[0] = at.toImmutable();
                         KindredMod.LOGGER.info("ROUND {} digs down again at {}, {} ticks after", name, at.toShortString(), ticks[0] - taken[0]);
                     }
+                    if (tabled && table[0] == null && !through && at.getY() < 0) {
+                        if (step[1] == null || at.getY() < step[1].getY()) {
+                            step[0] = step[1];
+                            step[1] = at.toImmutable();
+                        }
+                        if (step[0] != null && f.runtime.campaignForTest(f.id).waterMarks().size() > 0) {
+                            table[0] = step[0];
+                            context.getWorld().setBlockState(origin[0].add(table[0]), Blocks.CRAFTING_TABLE.getDefaultState());
+                            if (name.equals("Tabler")) f.runtime.campaignForTest(f.id).placedWorkstation(origin[0].add(table[0]));
+                            KindredMod.LOGGER.info("ROUND {} at {} as its dig meets the water, a table put on the step above it at {}", name, at.toShortString(), table[0].toShortString());
+                        }
+                    }
                     if (!through && over[0] < 0 && across <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
                     if (!through && over[0] >= 0) furthest[0] = Math.max(furthest[0], (int) across);
                     // Farther starts set out for: STAGING, that the pool was met at all, and the guard's one.
@@ -214,13 +250,14 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     context.assertTrue(ticks[0] <= (away == Away.NONE ? WATCH : AWAY_WATCH) && (away == Away.NONE || taken[0] > 0) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
-                            + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + "; " + trace);
+                            + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + (tabled ? ", its table at " + table[0] : "") + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("ROUND {} by its portal in {} ticks, over it at {}, then as far off as {}; walks to a farther start {}, marks {}", name, ticks[0], over[0],
                             furthest[0], starts[0], f.runtime.campaignForTest(f.id).waterMarks().size());
                     int marks = f.runtime.campaignForTest(f.id).waterMarks().size();
                     context.assertTrue(away == Away.NONE || taken[0] > 0, "STAGING: never taken from its way across");
+                    context.assertTrue(!tabled || table[0] != null && table[0].getY() < -1, "STAGING: no table on its stairs below the ground: " + table[0]);
                     context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
                     context.assertTrue(pool == 0 || away != Away.NONE || marks == 1, "One farther start for a small pool, its water met once: " + marks);
                     context.assertTrue(away == Away.NONE || held[0] && !held[1], "Spares and errands held on its way across " + held[0] + ", and up on the ground " + held[1]);

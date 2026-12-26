@@ -276,4 +276,98 @@ public final class NativeFallGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
+
+    /** Blocks of the fall with the bucket in the bag (F-25c4fs): 404 Echo's in e40c14. It takes eight health. */
+    private static final int BAG_FALL = 11;
+    /** Ticks its goal has, standing, before the fall. */
+    private static final int BAG_READY = 100;
+
+    /**
+     * In plain terms: a player with its water bucket in its bag and a hotbar slot free, doing its goal, is dropped eleven blocks at
+     * six health; it has the bucket to hand by then, breaks the fall with water and lives.
+     *
+     * Technical: F-25c4fs. STAGED: the shaft; a hundred ticks standing at its foot with its goal running, then the drop, its health set to six.
+     * A fall is broken from the hotbar only ({@code PlayerRuntime.clutchSlot}).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fallBagFree", tickLimit = 900)
+    public void withItsBucketInTheBagAndASlotFreeAFallIsBroken(TestContext context) {
+        bagFall(context, false);
+    }
+
+    /** As above, with every hotbar slot holding something, none of it needed: the bucket takes one, never the sword's or the only food's. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fallBagFull", tickLimit = 900)
+    public void withItsBucketInTheBagAndTheHotbarFullAFallIsBroken(TestContext context) {
+        bagFall(context, true);
+    }
+
+    private static void bagFall(TestContext context, boolean full) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        String name = full ? "Fullbar" : "Freebar";
+        int[] ticks = {0};
+        String[] end = {null}, bar = {""};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
+                .createAndAdd(() -> {
+                    shaft(context);
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(2, new ItemStack(Items.BREAD, 4));
+                    inventory.setStack(3, new ItemStack(Items.TORCH, 8));
+                    if (full) {
+                        inventory.setStack(4, new ItemStack(Items.STONE_AXE));
+                        inventory.setStack(5, new ItemStack(Items.STONE_SHOVEL));
+                        inventory.setStack(6, new ItemStack(Items.COBBLESTONE, 32));
+                        inventory.setStack(7, new ItemStack(Items.SHEARS));
+                        inventory.setStack(8, new ItemStack(Items.STONE_HOE));
+                    }
+                    inventory.setStack(20, new ItemStack(Items.WATER_BUCKET));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
+                    player.refreshPositionAndAngles(o.getX() + 3.5, o.getY() + 2, o.getZ() + 3.5, 0, 0);
+                    player.fallDistance = 0;
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1,
+                        "Goal accepted"))
+                .createAndAdd(() -> context.assertTrue(++ticks[0] >= BAG_READY, "Its goal under way"))
+                .createAndAdd(() -> {
+                    // The shaft whole again, whatever its goal dug in the meantime.
+                    shaft(context);
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    for (int s = 0; s < 9; s++) bar[0] += (s > 0 ? ", " : "") + net.minecraft.registry.Registries.ITEM.getId(inventory.getStack(s).getItem()).getPath();
+                    player.setHealth(6);
+                    BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
+                    player.refreshPositionAndAngles(o.getX() + 3.5, o.getY() + 2 + BAG_FALL, o.getZ() + 3.5, 0, 0);
+                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                    player.fallDistance = 0;
+                    ticks[0] = 0;
+                })
+                .createAndAdd(() -> {
+                    ticks[0]++;
+                    var player = f.player();
+                    BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
+                    if (end[0] == null && (player == null || player.isDead())) end[0] = "died";
+                    if (end[0] == null && ticks[0] > 5 && (player.isOnGround() || player.isTouchingWater()) && player.getY() < o.getY() + 3) {
+                        end[0] = "lived, health " + player.getHealth();
+                    }
+                    context.assertTrue(end[0] != null, "Down the shaft");
+                    KindredMod.LOGGER.info("Bag fall {}: {}, hotbar {}; {}", name, end[0], bar[0], f.runtime.nativeLastResult(f.id));
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(end[0].startsWith("lived"), "The fall killed it, its hotbar " + bar[0]);
+                    context.assertTrue(bar[0].contains("stone_sword") && bar[0].contains("bread"), "Its sword and its only food still to hand: " + bar[0]);
+                })
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
 }
