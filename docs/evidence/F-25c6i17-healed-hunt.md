@@ -166,7 +166,7 @@ STAGED, easy, five plays a case on one machine, the shield waited out; not the c
 
 - **No exception for a nearly dead enderman, and all nine cells,** by the lead's word: with the exception 2 of 21 players died and 4 were left at 1.4 health; with five cells at most 40 of 41 died in the cave room (both with the kind start).
 - **Mended on the way:** knocked up by a blow the player wasn't "on the ground" when asked, so its other plans broke its own roof. It now strikes back from where it is.
-- **Once, from 13 health,** the enderman stood 7.6 blocks off for 400 ticks and never came. Not explained.
+- **Once, from 13 health,** the enderman stood 7.6 blocks off for 400 ticks and never came. Explained since, below: the player's own longer roof.
 
 **The bars, written before the count and before main has played any of these with the fair start:**
 
@@ -205,6 +205,11 @@ Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments a
 - **It says little of this rule:** its lines were said for one player in each of two runs, none in the third. And many scenes of a cave have no rock over them (F-27a23), where no block can go overhead.
 - **The one death listed to read,** f29e-on-4h-8675309-kindred-20101, run 2, by an enderman: not its doing. At 6.5 health it said "finds no low roof ... nothing to set a block against" and fought in the open as before; no block was placed.
 - **Beside it,** 41 classes three times over on the same head: 124 of 124 each time.
+
+### Found after the count (2026-12-26)
+
+- **#1027's first CI run was red by these cases' own doing.** They set the server to easy and didn't put it back; a test after them, `NativeBlastGameTests.aCrystalsBlastInTheOpenIsWhatItReckoned`, reckoned 9.17 and took 5.58, the same blast on easy. Reproduced 2 of 2 beside them, 3 of 3 green with the difficulty put back. The counts ran these classes alone and each case sets easy itself, so they stand; the 41 classes were partly played on easy and are played again.
+- **Its own roof can keep the enderman out of reach.** One play from 9 health: knocked two blocks along, the player roofed itself again, and under the longer roof the enderman stood 3.9 blocks off, out of reach both ways, till the 400 ticks were up. The player lived, at 1.4 health; the enderman was not killed, so the case failed. None in the count's 160 plays in the passage and on soul sand, one in some thirty since. A mend is with the lead.
 
 ### For the first ten games with it: a count, no mark
 
