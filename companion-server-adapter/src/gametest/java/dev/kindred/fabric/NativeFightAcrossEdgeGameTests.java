@@ -125,6 +125,9 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
+                    // A portal under the Nether's roof leaves the hall no room: it is built further down (F-25c6i20).
+                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - 9 - 1;
+                    if (player.getBlockY() > room) player.refreshPositionAndAngles(player.getX(), room, player.getZ(), player.getYaw(), 0);
                     feet[0] = NetherHall.build(context, player, FLOOR, 9, 2, Blocks.NETHER_BRICKS.getDefaultState(), kind == Case.OPEN || kind == Case.FLAMES ? null
                             : (x, y, z) -> y == -1 && x >= NEAR && x < NEAR + WIDE && Math.abs(x) <= FLOOR && z >= -FLOOR && z <= (noWay(kind) ? FLOOR : ROUND)
                                     ? Blocks.LAVA.getDefaultState() : null, false);

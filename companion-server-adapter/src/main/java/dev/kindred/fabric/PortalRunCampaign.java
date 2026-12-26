@@ -332,6 +332,8 @@ final class PortalRunCampaign {
     private final Set<Long> coverHeld = new HashSet<>();
     /** Cover cells refused "no effect or obstructed", by the tick: passed over {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
     private final Map<Long, Long> coverRefused = new HashMap<>();
+    /** Those of them its own body was in: free again as soon as it is out of them (F-25c6i18 B). */
+    private final Set<Long> coverInOwnBody = new HashSet<>();
     static final int COVER_REFUSED_FOR = 40;
     /** Cover is kept for at most two minutes, against a hostile mob within six blocks of it (F-25c4cy). */
     private static final int COVER_KEPT = 2400, COVER_MOB_NEAR = 6;
@@ -1320,6 +1322,7 @@ final class PortalRunCampaign {
             BlockPos refusedAt = position(task.args());
             if (coverRefused.size() > 32) coverRefused.clear();
             coverRefused.put(refusedAt.asLong(), tick);
+            if (why.contains("its own body")) coverInOwnBody.add(refusedAt.asLong());
             KindredMod.LOGGER.info("F-25c4eb: {} cover refused at {} ({}); passed over {} ticks", who, refusedAt.toShortString(), why, COVER_REFUSED_FOR);
         }
         // Its own cover from a mob: kept from its digs while a mob is about (F-25c4cy).
@@ -12996,6 +12999,56 @@ final class PortalRunCampaign {
     }
     private static final String WALKS_ON = "on all the same", NO_TIME = "no time left for a wall, on";
 
+    private static final String ACROSS = "no time left for a wall, across its line of fire";
+    /** Where it goes across the line of its fire, till it is there. */
+    private BlockPos shelterAcross;
+    /** Steps across its line: fewer do not carry it through three shots, and more take longer than the longest burn. It ends with the burn. */
+    private static final int ACROSS_LEAST = 4, ACROSS_MOST = 12;
+
+    private static Task across(BlockPos to) { return new Task("native_goto", coords(to, Map.of("range", "0")), SHELTER + ": across its line of fire"); }
+
+    /**
+     * The furthest cell straight to one side of {@code shooter}'s line, over level ground it sees with no hazard and no rim within a step, or null (F-25c6i18 B). A shot flies to where the player was as
+     * it was fired: walked straight away from the blaze, the way its work often led, it caught the player up; to the side it goes by.
+     */
+    private BlockPos acrossItsLine(ServerPlayerEntity player, net.minecraft.entity.LivingEntity shooter) {
+        var world = player.getServerWorld();
+        BlockPos from = player.getBlockPos();
+        double dx = shooter.getX() - player.getX(), dz = shooter.getZ() - player.getZ();
+        BlockPos best = null;
+        int most = ACROSS_LEAST - 1;
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            if (Math.abs(side.getOffsetX() * dx + side.getOffsetZ() * dz) > 0.71 * Math.hypot(dx, dz)) continue;
+            // A shot that hits throws it away from the blaze, and a walk may run on a little: no drop within a step on either of those sides. Toward the blaze there may be
+            // one, the edge between them that it leaves the blaze alone for.
+            Direction away = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Direction.WEST : Direction.EAST : dz > 0 ? Direction.NORTH : Direction.SOUTH;
+            int n = 0;
+            for (BlockPos next = from.offset(side); n < ACROSS_MOST && standable(world, next) && !blocked(next) && !dangerous(next) && seenOpenFrom(player, next)
+                    && noDrop(world, next.offset(away)) && noDrop(world, next.offset(side)); next = next.offset(side)) n++;
+            if (n > most) {
+                most = n;
+                best = from.offset(side, n);
+            }
+        }
+        return best;
+    }
+
+    /** Ground to stand on at {@code cell}, or something that stops it there. */
+    private static boolean noDrop(ServerWorld world, BlockPos cell) {
+        return standable(world, cell) || !world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
+    }
+
+    /** Whether, stopped now, it would come to rest with nothing under it: a walk stopped a step before a rim slid over it, into the lava below. */
+    private static boolean slidesOff(ServerPlayerEntity player) {
+        // Along the ground a tick keeps 0.546 of its pace: 2.2 times this tick's in all.
+        Vec3d slide = player.getVelocity().multiply(2.2, 0, 2.2);
+        if (slide.horizontalLengthSquared() < 1.0E-4) return false;
+        return player.getServerWorld().isSpaceEmpty(player, player.getBoundingBox().offset(slide.x, -1.1, slide.z));
+    }
+
+    /** Where it last found nothing to hide behind: its walk is not stopped there again and again for a wall it can't have. */
+    private BlockPos shelterNothingAt;
+
     /** Whether the first shot lands before two blocks can be up, and it on the middle of its own for them. */
     private static boolean noTime(ServerPlayerEntity player, KnockBrace.Due due) {
         Vec3d middle = Vec3d.ofBottomCenter(player.getBlockPos());
@@ -13015,7 +13068,7 @@ final class PortalRunCampaign {
         var blaze = (MobEntity) player.getServerWorld().getEntity(due.blaze());
         boolean seen = player.canSee(blaze);
         if (freshBurn(due)) {
-            if (!seen) return Optional.empty(); // Hidden from it as it is.
+            if (!seen || slidesOff(player)) return Optional.empty(); // Hidden from it as it is; or on its way over a rim, where a stop would leave it to slide down.
             shelterFrom = due.blaze();
             shelterSince = due.since();
             shelterChose = null;
@@ -13027,7 +13080,12 @@ final class PortalRunCampaign {
                 shelters(player, due, WALKS_ON);
             }
         }
-        if (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose)) return Optional.empty();
+        if (ACROSS.equals(shelterChose) && shelterAcross != null) {
+            if (!player.getBlockPos().equals(shelterAcross)) return Optional.of(across(shelterAcross));
+            shelterAcross = seen ? acrossItsLine(player, blaze) : null; // There, and its shots not over: back across, never still in its line.
+            if (shelterAcross != null) return Optional.of(across(shelterAcross));
+        }
+        if (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) || ACROSS.equals(shelterChose)) return Optional.empty();
         if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), SHELTER));
         if (shieldServes(player)) {
             shelters(player, due, "its shield up");
@@ -13037,8 +13095,9 @@ final class PortalRunCampaign {
             boolean spare = wayBlocks(player) - 2 >= SHELTER_KEEPS;
             // Half a wall as the shots land is worse than none: it stands still for them. On the move most of them miss.
             if (shelterChose == null && noTime(player, due)) {
-                shelters(player, due, NO_TIME);
-                return Optional.empty();
+                shelterAcross = acrossItsLine(player, blaze);
+                shelters(player, due, shelterAcross == null ? NO_TIME : ACROSS);
+                return shelterAcross == null ? Optional.empty() : Optional.of(across(shelterAcross));
             }
             Optional<Task> block = spare ? cover(body, blaze) : Optional.empty();
             if (block.isPresent()) {
@@ -13051,8 +13110,10 @@ final class PortalRunCampaign {
                 shelters(player, due, "back to where a block can go up");
                 return back;
             }
-            shelters(player, due, spare ? "nothing to be had here, on till there is" : "too few blocks to spare, on all the same");
-            return Optional.empty();
+            shelterAcross = acrossItsLine(player, blaze);
+            shelterNothingAt = player.getBlockPos().toImmutable();
+            shelters(player, due, shelterAcross != null ? ACROSS : spare ? "nothing to be had here, on till there is" : "too few blocks to spare, on all the same");
+            return shelterAcross == null ? Optional.empty() : Optional.of(across(shelterAcross));
         }
         // Its eyes are out of the blaze's sight, and a shot takes any part of it that is not: what still shows of its body is covered too.
         Optional<Task> more = wayBlocks(player) - 1 >= SHELTER_KEEPS ? coverTheRest(body, blaze) : Optional.empty();
@@ -13095,8 +13156,11 @@ final class PortalRunCampaign {
     private boolean shelterStops(ServerPlayerEntity player, Task running) {
         if (running == null || defenceStep(running) || !SHELTER_ENDS.contains(running.skill())) return false;
         var due = shelterDue(player);
-        if (due == null || !(player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob) || !player.canSee(mob) || !freshBurn(due) && (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose))) return false;
+        if (due == null || !(player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob) || !player.canSee(mob) || !freshBurn(due) && (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) || ACROSS.equals(shelterChose))
+                || slidesOff(player)) return false;
         // Only where there is something to stop for.
+        if (!shieldServes(player) && !freshBurn(due) && shelterNothingAt != null && shelterNothingAt.isWithinDistance(player.getBlockPos(), 1.5)) return false;
+        if (!shieldServes(player) && freshBurn(due) && noTime(player, due) && acrossItsLine(player, mob) != null) return true;
         return shieldServes(player) || (!freshBurn(due) || !noTime(player, due)) && wayBlocks(player) - 2 >= SHELTER_KEEPS && takesCover(player.getServerWorld(), player.getBlockPos(), mob);
     }
     private static final java.util.Set<String> SHELTER_ENDS = java.util.Set.of("native_goto", "native_wait");
@@ -14405,8 +14469,9 @@ final class PortalRunCampaign {
     private final Map<java.util.UUID, Long> roundTaken = new HashMap<>();
     static final String GO_ROUND = "Go round to the ";
     private static final int ROUND_TICKS = 600, ROUND_REACH = 24, ROUND_CELLS = 800;
-    /** How far over a stand the blaze may be for the way to be worth it: it rises and sinks as it hovers, and was 4 to 5 up for a moment in 2 of 6 plays. */
-    private static final double ROUND_UP = 6;
+    /** How far over a stand the blaze may be for the way to be worth it: it rises and sinks as it hovers, up to some seven over its foe's eyes, and was 4 to 6 up for
+     * a moment as the fight ended in 3 of 26 plays. */
+    private static final double ROUND_UP = 8;
     /** How many cells the last look for a way round went over, for its line. */
     private int roundCells;
 
@@ -15102,6 +15167,7 @@ final class PortalRunCampaign {
                     return middle;
                 }
             }
+            for (BlockPos at : new BlockPos[] {cell, cell.down()}) if (!ownBodyIn(player, at) && coverInOwnBody.remove(at.asLong())) coverRefused.remove(at.asLong());
             if (refusedForCover(cell) || refusedForCover(cell.down())) continue; // The lower of the two is the one set first, and so the one refused (F-25c6i18 B).
             String body0 = bodyIn(world, cell, player);
             if (body0 != null) {
@@ -17011,8 +17077,13 @@ final class PortalRunCampaign {
         }
         if (stop == null && running != null && running.label().equals(SHELTER) && "native_wait".equals(running.skill())) {
             var due = shelterDue(body.entity());
-            return due == null || freshBurn(due) || WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) ? SHELTER_OVER : null;
+            if (due == null || freshBurn(due) || WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) || ACROSS.equals(shelterChose)) return SHELTER_OVER;
+            // The blaze drifts as it burns, and a part of the player shows past its wall: that covered while there is time.
+            return due.first() - lastTick > BLOCKS_TICKS / 2 && wayBlocks(body.entity()) - 1 >= SHELTER_KEEPS && body.entity().getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob
+                    && coverTheRest(body, mob).isPresent() ? COVER_FIRST : null;
         }
+        // Across its line, and its shots over: on from there.
+        if (stop == null && running != null && running.label().equals(SHELTER + ": across its line of fire") && shelterDue(body.entity()) == null) return SHELTER_OVER;
         if (stop == null && shelterStops(body.entity(), running)) return SHELTER_STOP;
         // At rest "behind cover" with the blaze in its sight and a cover asked for since: that first. Asked for as it rested, the step to the middle of its block was
         // dropped by the time the rest was over, 49 of 71 times (F-25c6i18 B).
