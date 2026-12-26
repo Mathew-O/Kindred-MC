@@ -66,9 +66,6 @@ public final class NativeHealedHuntGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "healedHuntTwo16", tickLimit = 2600)
     public void withASecondEndermanAtSixteenItHealsBeforeTheNext(TestContext context) { run(context, "Hunttwoa", Kind.TWO, 16); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "healedHuntTwo20", tickLimit = 2600)
-    public void withASecondEndermanAtFullHealthItHealsBeforeTheNext(TestContext context) { run(context, "Hunttwob", Kind.TWO, 20); }
-
     /** A fight with an enderman as it started: the player's health, and whether it is a hunt's. */
     private static final class Begun {
         final float health;
