@@ -2187,9 +2187,13 @@ final class PlayerRuntime {
                 BlockPos chest = new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z")));
                 boolean out = "all".equals(arguments.get("take"));
                 var items = out || arguments.containsKey("look") ? Set.<String>of() : Set.of(arguments.getOrDefault("items", "").split(","));
+                // At a chest it placed itself, under the ledger on the chest's mark, asked as it opens (F-25c6i10a); at its
+                // others, as before.
+                NativeStoreAction.Ledger ledger = placedLedger(entry, chest);
                 task = new NativeStoreAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims, nativeActionWriter(),
                         this::handBack, chest, items, out,
-                        () -> entry.nativeBody != null && entry.nativeBody.connected() && ownStore(entry, entry.nativeBody.entity(), chest) != null);
+                        () -> entry.nativeBody != null && entry.nativeBody.connected() && ownStoreNow(entry, entry.nativeBody.entity(), chest) != null,
+                        ledger);
             } else if (skill.equals("native_trade")) {
                 task = new NativeTradeAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), claims, nativeActionWriter(), this::handBack,
                         UUID.fromString(arguments.get("target")), arguments.containsKey("look"),
@@ -9701,6 +9705,7 @@ final class PlayerRuntime {
                 }
             } else if (state == SkillRunner.State.COMPLETED) {
                 entry.placeRefusals.remove(cell);
+                chestPlaced(entry, place.placedCell());
             }
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.netheriteTaskId)) {
@@ -15614,7 +15619,62 @@ final class PlayerRuntime {
     // ------------------------------------------------------------------ extended inventory (E-43)
 
     /** A store of its own: where, and whose, its own or its team's. */
-    private record OwnStore(BlockPos pos, dev.kindred.core.team.Storage.Whose whose) { }
+    private record OwnStore(BlockPos pos, dev.kindred.core.team.Storage.Whose whose, boolean placed) {
+        OwnStore(BlockPos pos, dev.kindred.core.team.Storage.Whose whose) { this(pos, whose, false); }
+    }
+
+    /**
+     * A chest it placed itself (F-25c6i10a): its world and place, and the placement's own id, which the mark on the chest
+     * bears. Kept with the player, so a restart keeps it. What it put in is not kept here but in the mark, on the chest.
+     */
+    record PlacedChest(String world, BlockPos pos, UUID placement) {
+        PlacedChest {
+            pos = pos.toImmutable();
+        }
+    }
+
+    /**
+     * The ledger at {@code pos}, read from and written to the mark on the chest (F-25c6i10a). Whether the chest is one it
+     * placed itself is asked as it opens, by the same reading of its stores as whether it is its own at all: so the two can
+     * never differ. A store of its own by another rule has none.
+     */
+    private NativeStoreAction.Ledger placedLedger(Entry entry, BlockPos pos) {
+        return new NativeStoreAction.Ledger() {
+            private ServerPlayerEntity player;
+            private PlacedChest placed;
+
+            @Override public Map<String, Integer> allowed() {
+                player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
+                var store = player == null ? null : ownStoreNow(entry, player, pos);
+                placed = store != null && store.placed() ? placedChest(entry, player, pos) : null;
+                // Not its own this moment, or no body: nothing, never everything. Its own by another rule: everything, as
+                // before. A chest it placed itself: its ledger (nothing with no record of it).
+                return dev.kindred.core.team.OwnChestLedger.allowance(store != null, store != null && store.placed(),
+                        () -> placed == null ? null : PlacedChests.ledger(player.getServerWorld(), pos, player.getUuid(), placed.placement()));
+            }
+
+            @Override public void moved(Map<String, Integer> byItem, boolean takenOut) {
+                if (placed != null) PlacedChests.stored(player.getServerWorld(), pos, player.getUuid(), placed.placement(), byItem, takenOut);
+            }
+
+            @Override public void uncertain(Map<String, Integer> picked, boolean takenOut) {
+                if (placed != null) PlacedChests.uncertain(player.getServerWorld(), pos, player.getUuid(), placed.placement(), picked, takenOut);
+            }
+        };
+    }
+
+    /**
+     * A chest it placed itself and no longer has, or a place a new one of its own is set (F-25c6i10a): what it knew there
+     * forgotten, so that it is not counted as its stock and a new chest there starts afresh; who it saw there, and its
+     * mistrust of the place, with it.
+     */
+    private void forgetStore(Entry entry, String world, BlockPos pos) {
+        boolean knew = entry.storage.forget(new dev.kindred.core.team.Storage.Place(world, pos.getX(), pos.getY(), pos.getZ()));
+        if (entry.seenAtStores.remove(pos.asLong()) != null) entry.seenAtStoresDirty = true;
+        entry.untrustedStores.remove(pos.asLong());
+        if (entry.emptying != null && entry.emptying.equals(pos)) entry.emptying = null;
+        if (knew) KindredMod.LOGGER.info("F-25c6i10a: {} forgets what it counted in the chest at {}", entry.data.displayName(), pos.toShortString());
+    }
 
     /** Someone it saw open a store of its own: who, whether on its side, and when. */
     private record SeenAtStore(String name, boolean teammate, long tick, UUID who) { }
@@ -15643,6 +15703,17 @@ final class PlayerRuntime {
                     var back = new SeenAtStore(each.name(), each.teammate(), now - each.age(), UUID.fromString(each.who()));
                     if (entry.seenAtStores.putIfAbsent(BlockPos.asLong(each.x(), each.y(), each.z()), back) == null) seen++;
                 }
+                int placedBack = 0;
+                for (var each : read.placed) {
+                    var pos = new BlockPos(each.x(), each.y(), each.z());
+                    if (entry.placedChests.stream().anyMatch(p -> p.world().equals(each.world()) && p.pos().equals(pos))) continue;
+                    entry.placedChests.add(new PlacedChest(each.world(), pos, UUID.fromString(each.placement())));
+                    placedBack++;
+                }
+                if (placedBack > 0) {
+                    entry.ownStores = null;
+                    KindredMod.LOGGER.info("F-25c6i10a: {} remembers {} chest(s) it placed itself, from before the restart", entry.data.displayName(), placedBack);
+                }
                 for (var each : read.stores) {
                     var place = new dev.kindred.core.team.Storage.Place(each.world(), each.x(), each.y(), each.z());
                     if (entry.storage.restore(new dev.kindred.core.team.Storage.Store(place, dev.kindred.core.team.Storage.Whose.valueOf(each.whose()),
@@ -15657,14 +15728,15 @@ final class PlayerRuntime {
             return;
         }
         long since = server.getTicks() - entry.storesSavedAt;
-        boolean changed = entry.seenAtStoresDirty || entry.storage.revision() != entry.storesSavedRevision;
-        boolean known = !entry.seenAtStores.isEmpty() || !entry.storage.stores().isEmpty();
+        boolean changed = entry.seenAtStoresDirty || entry.placedDirty || entry.storage.revision() != entry.storesSavedRevision;
+        boolean known = !entry.seenAtStores.isEmpty() || !entry.storage.stores().isEmpty() || !entry.placedChests.isEmpty();
         if (changed && since >= 200 || known && since >= 1200) saveStores(entry);
     }
 
     /** What it knows of its stores, written as it is now with its ages; before its file has been read back, merged with it. */
     private void saveStores(Entry entry) {
         entry.seenAtStoresDirty = false;
+        entry.placedDirty = false;
         long now = server.getTicks();
         entry.storesSavedAt = now;
         entry.storesSavedRevision = entry.storage.revision();
@@ -15680,6 +15752,10 @@ final class PlayerRuntime {
             var place = store.place();
             out.stores.add(new PlayerMemoryStore.StoreCount(place.world(), place.x(), place.y(), place.z(), store.whose().name(),
                     new java.util.TreeMap<>(store.counts()), Math.max(0, now - store.seenAt())));
+        }
+        for (var placed : entry.placedChests) {
+            out.placed.add(new PlayerMemoryStore.PlacedChestMemory(placed.world(), placed.pos().getX(), placed.pos().getY(), placed.pos().getZ(),
+                    placed.placement().toString()));
         }
         // Before the file is read back, written merged with it, after that read on the store's thread: nothing lost either way.
         if (entry.storesRead) memories.saveStores(entry.data.id(), out);
@@ -15746,6 +15822,26 @@ final class PlayerRuntime {
                 }
             }
         }
+        // The chests it placed itself (F-25c6i10a; the owner's ruling of 2026-12-23): each while it is a single chest bearing
+        // its mark, asked of the chest as it is now. Joined to another, it is not its own while joined, and is again once single.
+        // Broken, or another chest set in its place (no mark, or another's), it is forgotten. It only adds: a chest already a
+        // store of its own by another rule (assigned, a base's) stays under that rule alone.
+        var world = player.getServerWorld();
+        for (var it = entry.placedChests.iterator(); it.hasNext(); ) {
+            var placed = it.next();
+            if (!dimension.equals(placed.world()) || !world.isChunkLoaded(placed.pos())) continue;
+            if (out.stream().anyMatch(store -> store.pos().equals(placed.pos()))) continue;
+            var mark = PlacedChests.markAt(world, placed.pos());
+            if (mark != null && mark.sameAs(player.getUuid(), placed.placement())) {
+                if (PlacedChests.single(world, placed.pos())) out.add(new OwnStore(placed.pos(), dev.kindred.core.team.Storage.Whose.OWN, true));
+                continue;
+            }
+            it.remove();
+            entry.placedDirty = true;
+            forgetStore(entry, placed.world(), placed.pos());
+            KindredMod.LOGGER.info("F-25c6i10a: {}'s chest at {} is no longer its own: {}", entry.data.displayName(), placed.pos().toShortString(),
+                    world.getBlockState(placed.pos()).getBlock() instanceof net.minecraft.block.ChestBlock ? "another chest stands there" : "it is gone");
+        }
         entry.ownStores = List.copyOf(out);
         entry.ownStoresAt = now + 200;
         return entry.ownStores;
@@ -15754,6 +15850,56 @@ final class PlayerRuntime {
     private OwnStore ownStore(Entry entry, ServerPlayerEntity player, BlockPos pos) {
         for (var store : ownStores(entry, player)) if (store.pos().equals(pos)) return store;
         return null;
+    }
+
+    /**
+     * A store of its own at {@code pos} as it is this moment: as {@link #ownStore}, and for a chest it placed itself its mark
+     * and its being single read again now, not from the stores reckoned a while ago (F-25c6i10a: as it opens and as each
+     * item moves).
+     */
+    private OwnStore ownStoreNow(Entry entry, ServerPlayerEntity player, BlockPos pos) {
+        var store = ownStore(entry, player, pos);
+        if (store == null || !store.placed()) return store;
+        var placed = placedChest(entry, player, pos);
+        if (placed != null && PlacedChests.stillItsOwn(player.getServerWorld(), pos, player.getUuid(), placed.placement())) return store;
+        entry.ownStores = null; // Reckoned again: it goes from its stores, said so, as it is read.
+        return null;
+    }
+
+    private static PlacedChest placedChest(Entry entry, ServerPlayerEntity player, BlockPos pos) {
+        String dimension = player.getServerWorld().getRegistryKey().getValue().toString();
+        for (var placed : entry.placedChests) if (placed.world().equals(dimension) && placed.pos().equals(pos)) return placed;
+        return null;
+    }
+
+    /**
+     * Its own finished, verified placement of a chest (F-25c6i10a): marked and kept as a chest of its own, if it stands
+     * single and clear of any other chest. Beside another, it would join it, or could be joined: never its own.
+     */
+    private void chestPlaced(Entry entry, BlockPos pos) {
+        var player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
+        if (player == null) return;
+        var world = player.getServerWorld();
+        if (!world.getBlockState(pos).isOf(net.minecraft.block.Blocks.CHEST)) return;
+        if (!PlacedChests.single(world, pos) || !PlacedChests.clear(world, pos)) {
+            KindredMod.LOGGER.info("F-25c6i10a: {} placed a chest at {} beside another chest: not a store of its own", entry.data.displayName(), pos.toShortString());
+            return;
+        }
+        if (ownStore(entry, player, pos) != null) return; // Already a store of its own by another rule: that rule alone.
+        // Set by a build it is building (a base, a hall, an ordered house, a build battle's): the build's, never marked. A
+        // base's chests become its stores by the base rule, once the base is built.
+        if (entry.build != null && entry.activeBuildTask != null) {
+            KindredMod.LOGGER.info("F-25c6i10a: {} set a chest at {} for its build: not marked as one it placed itself", entry.data.displayName(), pos.toShortString());
+            return;
+        }
+        var placed = new PlacedChest(world.getRegistryKey().getValue().toString(), pos, UUID.randomUUID());
+        if (!PlacedChests.mark(world, pos, new PlacedChests.Mark(player.getUuid(), placed.placement(), Map.of()))) return;
+        forgetStore(entry, placed.world(), pos);
+        entry.placedChests.removeIf(each -> each.world().equals(placed.world()) && each.pos().equals(pos));
+        entry.placedChests.add(placed);
+        entry.placedDirty = true;
+        entry.ownStores = null;
+        KindredMod.LOGGER.info("F-25c6i10a: {} placed a chest of its own at {}", entry.data.displayName(), pos.toShortString());
     }
 
     /** Whether {@code other} is on its side: a player that controls it, or another AI player out of any match, as co-op is. */
@@ -21770,7 +21916,9 @@ final class PlayerRuntime {
          * read back from its file this start, the read under way, and a write due for those it saw; when it last wrote,
          * and its storage's revision then.
          */
-        private boolean storesRead, storesReading, seenAtStoresDirty;
+        private boolean storesRead, storesReading, seenAtStoresDirty, placedDirty;
+        /** The chests it placed itself (F-25c6i10a). */
+        private final List<PlacedChest> placedChests = new ArrayList<>();
         private long storesSavedAt, storesSavedRevision;
         private StorageAsk storageAsk;
         private final Set<Long> untrustedStores = new HashSet<>();
