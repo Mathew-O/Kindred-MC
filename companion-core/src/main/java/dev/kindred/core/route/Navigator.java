@@ -58,6 +58,7 @@ public final class Navigator {
      * What one search has worked out, so each test is made once: a search asks the same few hundred cells about many
      * times over. A navigator lives for one search or one tick, so nothing here goes stale.
      */
+    private int shores;
     private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo();
     private final int maxDrop;
     private List<Danger> dangers = List.of();
@@ -96,6 +97,25 @@ public final class Navigator {
     private Set<Cell> entering = Set.of();
     /** How many stands of one portal are taken for its own: the widest a portal's inside may be. */
     static final int PORTAL_WIDTH = 21;
+
+    /** Whether a floor that burns whoever stands on it upright (magma) may be crossed, for {@link #overHotFloor}. */
+    private boolean overHotFloor;
+
+    /**
+     * A walk off hot ground (F-25c6n15): a floor of magma is one it may cross, crouched, on the way to one that does not burn. Never where it ends: {@link
+     * #coolStand}. Fire is not crossed, nor lava.
+     */
+    public Navigator overHotFloor() {
+        overHotFloor = true;
+        standables.clear();
+        costs.clear();
+        return this;
+    }
+
+    /** A stand whose floor does not burn: where a walk off hot ground ends (F-25c6n15). */
+    public boolean coolStand(Cell feet) {
+        return standable(feet) && !terrain.scorches(feet.x(), feet.y() - 1, feet.z());
+    }
 
     /**
      * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that stand and those beside it in the
@@ -547,7 +567,8 @@ public final class Navigator {
     /**
      * A body can stand at {@code feet}: solid support below and room for the body, and no lava beside the body or
      * just above it, which would flow in. A hole left by a bucket filled at the edge of a lava pool fills again
-     * from the sources around it within a couple of seconds.
+     * from the sources around it within a couple of seconds. On soul sand the body stands lower than lava's surface, so
+     * lava beside the floor counts as well: e40c12r's 20261030 Kindred walked its side into it along such a shore (F-25c6n11).
      */
     public boolean standable(Cell feet) {
         long key = feet.asLong();
@@ -564,10 +585,17 @@ public final class Navigator {
         Cell below = feet.down();
         if (!loaded(below)) return false;
         int x = below.x(), y = below.y(), z = below.z();
-        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return false;
+        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return overHotFloor && terrain.scorches(x, y, z) && terrain.supports(x, y, z);
         if (terrain.fluid(x, y, z) == Terrain.Fluid.LAVA) return false;
-        return terrain.supports(x, y, z);
+        if (!terrain.supports(x, y, z)) return false;
+        if (terrain.belowLava(x, y, z)) {
+            for (Side side : Side.HORIZONTAL) if (lavaAt(below.offset(side))) { shores++; return false; }
+        }
+        return true;
     }
+
+    /** How many cells it has refused as a stand for lava level with a low floor (F-25c6n11), for the walk's line. */
+    public int shoresRefused() { return shores; }
 
     /**
      * A stand to end a walk on that someone else asked for (E-49): one it can stand on with nothing that harms beside it,

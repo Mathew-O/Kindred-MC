@@ -32,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * left: the loose pickup passes it over (not a kept item, and not worth its detour: the diagnostic read keep false and
  * worth false at 1.7 to 2.7 blocks, while two or three beef were worth it), so the hunt's own pickup is the one asked.
  * Asserted, over {@value #WATCH} ticks: it asks "Pick up food" (not
- * vacuous), a set-aside line is said for the beef, and it goes through to the Nether. On main it asks for the beef until
+ * vacuous), a set-aside line is said for the beef, and, given bread then (STAGED), it goes through to the Nether. On main it asks for the beef until
  * the watch ends.
  */
 public final class NativeHuntDropGameTests implements FabricGameTest {
@@ -58,7 +58,7 @@ public final class NativeHuntDropGameTests implements FabricGameTest {
         logContext.updateLoggers();
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
         int[] ticks = {0}, crossed = {-1};
-        boolean[] hunted = {false};
+        boolean[] hunted = {false}, fed = {false};
         StringBuilder trail = new StringBuilder();
         String[] last = {""}, summary = {""};
         context.createTimedTaskRunner()
@@ -102,6 +102,11 @@ public final class NativeHuntDropGameTests implements FabricGameTest {
                     if (!progress.equals(last[0]) && trail.length() < 900) {
                         last[0] = progress;
                         trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
+                    }
+                    // STAGED: the meat set aside, it is given bread: with nothing to eat its crossing is held (F-25c4ea1), and the case is about the meat.
+                    if (!fed[0] && !asides.isEmpty()) {
+                        fed[0] = true;
+                        player.getInventory().insertStack(new ItemStack(net.minecraft.item.Items.BREAD, 8));
                     }
                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) crossed[0] = ticks[0];
                     context.assertTrue(crossed[0] >= 0 || ticks[0] >= WATCH, "Watching: " + ticks[0]);

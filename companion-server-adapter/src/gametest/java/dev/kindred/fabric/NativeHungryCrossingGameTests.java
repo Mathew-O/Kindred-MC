@@ -64,6 +64,25 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     /**
+     * E-40u, log only: the line said as it goes through ends with its health, its armour, its pickaxes with the uses each has left, and where its shield is.
+     * STAGED as the case above, wearing an iron chestplate and boots, one of its two pickaxes iron and the other worn to 31 uses, a shield in its off hand.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingKitSaid", tickLimit = 3000)
+    public void itsCrossingLineSaysItsArmourAndPickaxes(TestContext context) {
+        run(context, "Outfitted", 20, 5f, 0, OPEN, WATCH, player -> {
+            player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            player.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            player.getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
+            player.getInventory().getStack(2).setDamage(100);
+            player.equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        }, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
+            context.assertTrue(done.contains("(F-25c6j), health 20.0, armour 2 piece(s) 8 point(s), pickaxes iron 250, stone 31, shield in hand (E-40u)"),
+                    "Its line says its kit: " + done);
+        });
+    }
+
+    /**
      * Hungry, nothing to eat and none to be had (its chamber sealed in obsidian its stone pickaxes cannot dig): the hold
      * gives up and it goes through, rather than wait at the portal.
      */
@@ -103,7 +122,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateDay", tickLimit = 3000)
     public void byDayWithNothingToEatItIsNotLetThrough(TestContext context) {
-        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
+        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 1000, -1, player -> { }, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed < 0 || releasedByItsRule(crossed, holds), "Not through to the Nether in " + WATCH + " ticks, or only once its hold gave up by its rule: " + done + "; " + holds.getLast());
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
@@ -112,7 +131,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** Fullgate (F-25c4ea1): the same with its food bar full: some minutes in, the bar would send it home. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFull", tickLimit = 3000)
     public void withAFullBarAndNothingToEatItIsNotLetThrough(TestContext context) {
-        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
+        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 1000, -1, player -> { }, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed < 0 || releasedByItsRule(crossed, holds), "Not through to the Nether in " + WATCH + " ticks, or only once its hold gave up by its rule: " + done + "; " + holds.getLast());
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
@@ -141,7 +160,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** Gatelimit (F-25c4ea1): by day, its light held STAGED to 200 short of the whole day: let through within 1,200 ticks, and not back within the {@value #STAYS} after. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateLimit", tickLimit = 4000)
     public void afterAWholeDayHeldItIsLetThroughAndStays(TestContext context) {
-        run(context, "Gatelimit", 12, 0f, 0, OPEN, WATCH, 1000, 200, (crossed, food, held, holds, lowest, done) -> {
+        run(context, "Gatelimit", 12, 0f, 0, OPEN, WATCH, 1000, 200, player -> { }, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed >= 0 && crossed <= 1200, "Let through within 1200 ticks: " + done);
             context.assertTrue(holds.stream().anyMatch(line -> line.contains("ended: let through")), "By its hold's end: " + holds + "; " + done);
             context.assertTrue(!done.contains("back at"), "Not back within " + STAYS + " ticks: " + done);
@@ -151,7 +170,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held; what Sated guarded: a player let through goes at once. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFed", tickLimit = 3000)
     public void withBreadItIsLetThroughAtOnce(TestContext context) {
-        run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
+        run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, player -> { }, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether within 600 ticks: " + done);
             context.assertTrue(holds.isEmpty(), "No crossing held with food in hand: " + holds);
         });
@@ -197,11 +216,18 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
-        run(context, name, food, saturation, bread, ground, watch, 1000, -1, check);
+        run(context, name, food, saturation, bread, ground, watch, 1000, -1, player -> { }, check);
+    }
+
+    /** As above, {@code kit} given over the trip's own before its goal starts. */
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, DepthCheck check) {
+        run(context, name, food, saturation, bread, ground, watch, 1000, -1, kit, check);
     }
 
     /** As above at {@code time} of day; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
-    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft, DepthCheck check) {
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -270,6 +296,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     // The trip's food as the case has it: none, or a few bread.
                     player.getInventory().setStack(3, bread > 0 ? new ItemStack(Items.BREAD, bread) : ItemStack.EMPTY);
+                    kit.accept(player);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(food);
                     player.getHungerManager().setSaturationLevel(saturation);

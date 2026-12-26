@@ -70,6 +70,11 @@ final class NativeFightAction extends NativeRecordedAction {
     /** How long a mob is in reach with no swing made before the fight says so (log only, E-07e5). */
     private static final int IDLE_TICKS = 40;
     private boolean idleTold;
+    /** How far round it a mob in a blow's reach is looked for: vanilla's three from the eyes, and some over (F-25c4fc). */
+    private static final double REACH_ROUND = 4;
+    /** Blows at others in reach on the way to its foe, and when that was last said (F-25c4fc). */
+    private int nearHits;
+    private long nearToldAt = Long.MIN_VALUE / 2;
     private int idle, idleReady, idleSeen, idleHits;
     private final Map<String, Integer> idleDecisions = new java.util.TreeMap<>();
     private int ticks, unseen, hits, crits, unsafe, guardTicks;
@@ -241,8 +246,12 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
-        } else if (distance > STRIKE_RANGE || !visible) {
-            moved = closeIn(player, target, navigator, yaw, dx, dz, visible);
+        } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
+            // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
+            // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
+            if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
+            var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
+            moved = near != null ? strikeNear(player, target, near, distance, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
@@ -488,6 +497,62 @@ final class NativeFightAction extends NativeRecordedAction {
         return moved;
     }
 
+    /**
+     * The nearest other mob after the player that a blow from where it stands gets to, while its foe is out of reach (F-25c4fc);
+     * null when there is none, off the ground, or with the shield wanted against the foe's shot. Not a creeper: a blow in passing
+     * does not kill it, and it is hit and run from. Reach is asked from the eyes, as {@link NativePlayerBody#attack} asks it.
+     */
+    private net.minecraft.entity.mob.MobEntity nearInReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity foe, boolean visible) {
+        if (!player.isOnGround()) return null;
+        boolean shot = guardTicks > 0 || foe instanceof RangedAttackMob && visible && foe.isUsingItem();
+        if (shot && player.getOffHandStack().isOf(Items.SHIELD)) return null;
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(REACH_ROUND),
+                mob -> mob != foe && !(mob instanceof CreeperEntity) && mob.isAlive() && mob.getTarget() == player
+                        && reaches(player, mob) && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /**
+     * One blow at {@code near} from where it stands, its foe out of reach (F-25c4fc): from the ground, with no jump, and no step in
+     * that tick, as the blow turns it to face the mob. It is no blow at the foe: not in this fight's hits, nor in whether the two
+     * ever touched. In e40c14 seven fights went two seconds and more like this, the swing full, and four ended in the player's death.
+     */
+    private boolean strikeNear(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity foe, net.minecraft.entity.mob.MobEntity near,
+                               double distance, float yaw) {
+        guard(false);
+        boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
+        decision = "strike the one in reach";
+        if (!moved || !body.attack(issuedLease, near.getUuid(), slot)) return moved;
+        nearHits++;
+        events.add("hit-near target=" + shortId(near));
+        long now = player.getServerWorld().getTime();
+        if (now - nearToldAt >= 20) {
+            nearToldAt = now;
+            KindredMod.LOGGER.info("{} strikes the {} in reach, {} off, its foe the {} {} off (F-25c4fc)", player.getName().getString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(near.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(foe.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance));
+        }
+        return moved;
+    }
+
+    /** Whether a blow from where it stands gets to {@code target}, as {@link NativePlayerBody#attack} asks: from its eyes to the body. */
+    static boolean reaches(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target) {
+        return player.canInteractWithEntity(target, 0);
+    }
+
+    /** Whether it has said, this fight, that its foe is near and out of reach (F-25c4fb). */
+    private boolean outOfReachTold;
+    /** Whether it has said, this fight, why a strike was refused. */
+    private boolean refusalTold;
+
+    private void tellOutOfReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance) {
+        if (outOfReachTold) return;
+        outOfReachTold = true;
+        KindredMod.LOGGER.info("F-25c4fb: {} goes closer to the {}: {} off by the feet, but {} from its eyes, out of a blow's reach", player.getName().getString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))));
+    }
+
     /** In reach of {@code target}: a jump as the swing recovers and the strike on the way down, off any edge first. */
     private boolean strikeInReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator,
                                   float yaw, boolean ready) {
@@ -548,6 +613,14 @@ final class NativeFightAction extends NativeRecordedAction {
                 boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
                 touched |= landed;
                 events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
+                // Its own blow killed it (F-25c4fi): the fight's ending says the same of a foe that is only gone.
+                if (landed && !target.isAlive()) events.add("killed target=" + shortId(target));
+            } else if (!refusalTold) {
+                refusalTold = true; // Once a fight: a strike refused without a word took a red test to find (F-25c4fb).
+                KindredMod.LOGGER.info("F-25c4fb: {}'s strike at the {} refused: {}", player.getName().getString(),
+                        net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), !reaches(player, target)
+                                ? "out of reach, " + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))) + " from its eyes"
+                                : !player.canSee(target) ? "hidden" : "not allowed now");
             }
         }
         return moved;
@@ -717,8 +790,8 @@ final class NativeFightAction extends NativeRecordedAction {
         if (idleTold) return;
         var near = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(STRIKE_RANGE),
                 mob -> mob.isAlive() && mob.getTarget() == player && player.distanceTo(mob) <= STRIKE_RANGE);
-        if (hits != idleHits || near.isEmpty()) {
-            idleHits = hits;
+        if (hits + nearHits != idleHits || near.isEmpty()) {
+            idleHits = hits + nearHits;
             idle = idleReady = idleSeen = 0;
             idleDecisions.clear();
             return;
@@ -751,10 +824,11 @@ final class NativeFightAction extends NativeRecordedAction {
         var seen = new dev.kindred.core.tactics.EncounterRecorder.Seen(shortId(target),
                 net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), distance, visible,
                 NativePlayerBody.believedHealth(player, target), belief.confidence(),
-                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player);
+                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player,
+                target.getX() - player.getX(), target.getY() - player.getY(), target.getZ() - player.getZ());
         var self = new dev.kindred.core.tactics.EncounterRecorder.Self(player.getX(), player.getY(), player.getZ(), player.getHealth(),
                 player.getAttackCooldownProgress(0.5f), player.isOnGround(), player.isBlocking(),
-                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString());
+                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString(), Math.max(0, player.getFireTicks()));
         recorder.record(new dev.kindred.core.tactics.EncounterRecorder.Frame(player.getServerWorld().getTime(), self, java.util.List.of(seen), decision, events));
         events.clear();
     }

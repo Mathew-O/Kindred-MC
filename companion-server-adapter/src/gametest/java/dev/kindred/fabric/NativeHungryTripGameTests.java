@@ -27,6 +27,7 @@ import java.util.List;
  * <ul>
  * <li>Hungryhome, its portal about {@value #NEAR} off: in the Overworld. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
  * <li>Hungryfar, about {@value #FAR} off: the same, a comparison with no bar.</li>
+ * <li>Hungryonce, {@value #NEAR} off on five health, and Wellonce, on twenty: home, and in {@value #WATCH} ticks more not in the Nether again, or only once its hold has ended by its own line. The change 40 of 40.</li>
  * <li>Fedtrip, {@value #NEAR} off with bread: alive and still in the Nether at the end. The code without it at least 9 of 10; the change at least 19 of 20.</li>
  * </ul>
  */
@@ -49,11 +50,23 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
         run(context, "Fedtrip", NEAR, 8);
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripOnce", tickLimit = 2 * WATCH + 2400)
+    public void homeHungryItDoesNotGoStraightBackIn(TestContext context) {
+        run(context, "Hungryonce", NEAR, 0);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripWellOnce", tickLimit = 2 * WATCH + 2400)
+    public void homeHungryAndWellItDoesNotGoStraightBackIn(TestContext context) {
+        run(context, "Wellonce", NEAR, 0);
+    }
+
     private static void run(TestContext context, String name, int far, int bread) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 2000);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2 * WATCH + 2000);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " crossing held ");
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
-        long[] set = {-1}, arrived = {-1};
+        // Hungryonce, hurt too, on the hurt spell's own way home (F-25c6n20), and Wellonce: then watched as long again at home.
+        boolean once = name.endsWith("once");
+        long[] set = {-1}, arrived = {-1}, homeAt = {-1};
         double[] nearest = {Double.MAX_VALUE};
         String[] verdict = {null};
         context.createTimedTaskRunner()
@@ -95,7 +108,7 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
-                    player.setHealth(20);
+                    player.setHealth(name.equals("Hungryonce") ? 5 : 20);
                     player.getHungerManager().setFoodLevel(FOOD);
                     player.getHungerManager().setSaturationLevel(0);
                     var inventory = player.getInventory();
@@ -114,6 +127,13 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                         String failure = null;
                         if (!home && !dead) nearest[0] = Math.min(nearest[0], off);
                         if (dead) failure = "Died";
+                        else if (once && (homeAt[0] >= 0 || home)) {
+                            // Home hungry: not in again before it has eaten or its hold has given up, by the hold's own line.
+                            if (homeAt[0] < 0) homeAt[0] = t;
+                            boolean let = lines.stream().anyMatch(l -> l.startsWith(name + " crossing held ") && l.contains("; ended: "));
+                            if (!home) failure = let ? "" : "In again " + (t - homeAt[0]) + " ticks after it came home, nothing eaten and not let through";
+                            else if (t - homeAt[0] >= WATCH) failure = "";
+                        }
                         else if (home) failure = bread > 0 ? "Home with bread in hand" : "";
                         else if (t >= WATCH) failure = bread > 0 ? "" : "Not home in " + WATCH + " ticks";
                         if (failure == null) throw new GameTestException("Watching: " + t);

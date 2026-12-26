@@ -36,12 +36,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * was under way when the spell began and finished first.
  *
  * STAGED, copied from main-3/run-5 where it can be: Blazewall's hall, wall and portal ({@link NativeBlazeWorldCoverGameTests},
- * its crossing on its own End goal, a moment in its portal, then set in the hall's middle, food {@value #FOOD} with nothing
- * to eat, a shield in the off hand). Not hurt yet, and no blaze, so the goal's own walk for blazes begins (its target the
+ * its crossing on its own End goal, a moment in its portal, then set in the hall's middle, a shield in the off hand). Not hurt yet, and no blaze, so the goal's own walk for blazes begins (its target the
  * goal's own, not staged; run-5's log does not record it). Once a goal walk east ("Explore … east …" or "Make a way …
  * east …", as run-5's was) is under way with at least {@value #ROOM_AHEAD} cells of the hall still ahead of it, or its walk
  * along the fortress to a brick at least that far east (since F-25c6n8 it walks the hall brick by brick, and no walk of
- * run-5's kind came in 400 ticks), and has moved it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
+ * run-5's kind came in 400 ticks), and has moved it a cell: health {@value #HURT}, food {@value #FOOD} with nothing to eat, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
  * player (the offset recorded at run-5's spell: the hall's middle to the blaze's start), persistent, its AI on, set on the
  * player with {@code setTarget}. The cover is the hall's wall, as in Blazewall.
  *
@@ -119,10 +118,6 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
-                    player.getHungerManager().setFoodLevel(FOOD);
-                    player.getHungerManager().setSaturationLevel(0);
-                    var inventory = player.getInventory();
-                    for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
                     started.clear();
                     last[0] = null;
                     set[0] = context.getTick();
@@ -152,6 +147,11 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                     }
                     var nether = player.getServerWorld();
                     player.setHealth(HURT);
+                    // Its food gone only now (F-25c4ea1): well, hungry and with nothing to eat, it would be on its way home and not on this walk.
+                    player.getHungerManager().setFoodLevel(FOOD);
+                    player.getHungerManager().setSaturationLevel(0);
+                    var inventory = player.getInventory();
+                    for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
                     var start = player.getPos().add(BLAZE_EAST, BLAZE_UP, 0);
                     mob.refreshPositionAndAngles(start.x, start.y, start.z, 90, 0);
