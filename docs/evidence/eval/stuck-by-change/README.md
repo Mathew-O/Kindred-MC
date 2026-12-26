@@ -25,6 +25,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 - **The last column is a wish, not a reading.** It frees every other stay with deep water in it, and nobody has played those.
 - "Stuck now" holds the to-and-fro at the portal that the official figure leaves out ([`circles.py`](../after-train/circles.py)); all of it is counted as freed, by F-35c2 and F-35c3.
 
+**main-t73**, run again on the train after: 60.1 minutes a game now, 41.3 with every condition met. [Its unread stays](main-t73-unread.md), [every stay](main-t73.csv).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |
