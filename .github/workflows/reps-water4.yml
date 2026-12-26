@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD): F-25c4fm's cases and scenes on F-35c3 c723d4d901754e75aa7a1ee374d80662012a1828 and main 9cb141398d57f534df75fe2f38324265a68c03cd, both with F-25c4fz. Never merged.
-name: the circle, theirs and main
+# Throwaway (STRONGHOLD): F-25c4dh12's mend 965c5e85993f50e889b1bd50ed1f5e198fe611a0, before 7ba5deedc81119a0222a192c1c9f89e60633d098; 202 Sol with its wood on F-35c3 2247bb5f18b3a7235b799c46df9ecfe06d5def5e. Never merged.
+name: the hold that runs on, count
 on:
   push:
-    branches: [claude/fm-compare-1226]
+    branches: [claude/dh12-count-1226]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: theirs10, part: 1, n: 5, ref: c723d4d901754e75aa7a1ee374d80662012a1828, cls: "NativeWalkOrClimbGameTests"}
-          - {kind: theirs10, part: 2, n: 5, ref: c723d4d901754e75aa7a1ee374d80662012a1828, cls: "NativeWalkOrClimbGameTests"}
+          - {kind: before10, part: 1, n: 10, ref: 7ba5deedc81119a0222a192c1c9f89e60633d098, cls: "NativeCorneredHurtGameTests"}
+          - {kind: new40, part: 1, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
+          - {kind: new40, part: 2, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
+          - {kind: new40, part: 3, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
+          - {kind: new40, part: 4, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
+          - {kind: guards20, part: 1, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
+          - {kind: guards20, part: 2, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
+          - {kind: guards20, part: 3, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
+          - {kind: guards20, part: 4, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,12 +57,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [theirs, main]
-        scene: [202-sol-128560, 20261030-echo-208800]
+        side: [theirswood]
+        scene: [202-sol-128560]
         part: [1, 2]
         include:
-          - {side: theirs, ref: c723d4d901754e75aa7a1ee374d80662012a1828}
-          - {side: main, ref: 9cb141398d57f534df75fe2f38324265a68c03cd}
+          - {side: theirswood, ref: 2247bb5f18b3a7235b799c46df9ecfe06d5def5e}
     steps:
       - uses: actions/checkout@v4
         with:
