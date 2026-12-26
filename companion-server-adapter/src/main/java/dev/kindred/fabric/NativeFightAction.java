@@ -158,6 +158,126 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /**
+     * Whether it only holds its shield up against a blaze (F-25c6i3k), and what it has seen of the blazes about; where each last stood,
+     * the ticks since a shot or a blow came, and the shield's wear then.
+     */
+    private boolean hold;
+    private BlazeGuard blazes;
+    private final Map<UUID, net.minecraft.util.math.Vec3d> stood = new HashMap<>();
+    private int quiet;
+    private float heldHealth;
+    /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
+    static final int HOLD_TICKS = 400;
+    /** How near to right over it, across the ground, a blaze is gone out from under. */
+    static final double OVERHEAD = 2;
+    static final float STRIKES_AT = 7;
+    static final String HELD_OUT = "The blaze is dark; the shield down";
+
+    /**
+     * This fight, only to hold the shield up against a blaze that is about to shoot or strike, by what the player has seen of it,
+     * {@code seen}; or a fight as any other, with null. The player's own, not one begun with each hold: a hold begun as the blaze went
+     * dark had never seen it lit, was over at once, and the shield was down for the last fireball.
+     */
+    NativeFightAction holding(BlazeGuard seen) {
+        this.hold = seen != null;
+        this.blazes = seen;
+        return this;
+    }
+
+    /**
+     * Facing the blaze whose shot or blow is due, the shield up; down for a swing at one in reach just after its blow, with health for another. Over once none
+     * is due ({@link BlazeGuard}), so the ticks it is dark go to a block, a hidden cell or a meal; or once the shield is gone, or nothing
+     * has come in {@link #HOLD_TICKS}.
+     */
+    private Step holdUp(net.minecraft.server.network.ServerPlayerEntity player) {
+        long now = player.getServerWorld().getServer().getTicks();
+        var world = player.getServerWorld();
+        var shield = player.getOffHandStack();
+        boolean hurt = player.hurtTime > 0 && player.hurtTime == player.maxHurtTime;
+        boolean came = blazes.felt(now, shield.getDamage(), hurt);
+        net.minecraft.entity.mob.BlazeEntity facing = null, strikes = null;
+        double nearest = Double.MAX_VALUE;
+        for (var blaze : world.getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), b -> b.isAlive() && player.canSee(b))) {
+            double off = player.distanceTo(blaze);
+            blazes.saw(blaze.getUuid(), now, blaze.isOnFire(), off);
+            stood.put(blaze.getUuid(), blaze.getPos());
+            if (!blazes.holds(blaze.getUuid(), now, off)) continue;
+            if (off < nearest) {
+                nearest = off;
+                facing = blaze;
+            }
+        }
+        if (facing != null && nearest <= STRIKE_RANGE && player.getHealth() >= STRIKES_AT && blazes.mayStrike(now)) strikes = facing;
+        net.minecraft.util.math.Vec3d toward = facing != null ? facing.getPos() : null;
+        // Out of its sight for a moment and aflame when last seen: still faced, where it was.
+        if (toward == null) for (var at : stood.entrySet()) if (blazes.lurks(at.getKey(), now)) toward = at.getValue();
+        if (!shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)) {
+            settle("No shield to hold up", false);
+            return waiting();
+        }
+        quiet = came ? 0 : quiet + 1;
+        if (toward == null || quiet > HOLD_TICKS) {
+            settle(toward == null ? HELD_OUT : "Nothing came in " + HOLD_TICKS + " ticks; the shield down", true);
+            return waiting();
+        }
+        double dx = toward.x - player.getX(), dz = toward.z - player.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        boolean moved;
+        if (hurt && player.getHealth() < heldHealth) {
+            // Struck all the same: where what struck it was, for the table of what a shield does not stop.
+            var from = player.getRecentDamageSource() == null ? null : player.getRecentDamageSource().getPosition();
+            KindredMod.LOGGER.info("F-25c6i3k: {} struck behind its shield, blocking {}, by {}: the source {} from it, the blaze {}, its turn {} off the blaze, {} health",
+                    player.getName().getString(), player.isBlocking(), player.getRecentDamageSource() == null ? "?" : player.getRecentDamageSource().getName(),
+                    from == null ? "nowhere" : offset(from.subtract(player.getPos())), offset(toward.subtract(player.getPos())),
+                    Math.round(Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(player.getHeadYaw() - yaw))), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        // Close over it, a fireball starts at a block to one side of its middle and lands past it, on the side the shield does not guard.
+        // Out from under it backward, the shield still up: at a run with it down was tried, and shot and struck more.
+        boolean over = facing != null && toward.y > player.getY() + 1.5 && Math.hypot(dx, dz) < OVERHEAD;
+        if (over && new NativeNavigator(world).safeHeading(player, yaw + 180)) {
+            guard(true);
+            moved = body.move(issuedLease, -1, 0, false, false, yaw);
+            decision = "out from under the blaze behind the shield";
+        } else if (offTheFire(player) instanceof net.minecraft.util.math.Vec3d off) {
+            // A fireball stopped or missed lights the cell beside it, and its edge burns as it stands there: off it, still facing the blaze.
+            double angle = Math.atan2(-off.x, off.z) - Math.toRadians(yaw);
+            guard(true);
+            moved = body.move(issuedLease, (float) Math.cos(angle), (float) -Math.sin(angle), false, false, yaw);
+            decision = "off the fire beside it behind the shield";
+        } else {
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            if (moved && strikes != null && player.getAttackCooldownProgress(0.5f) >= 1.0f) {
+                guard(false);
+                if (body.attack(issuedLease, strikes.getUuid(), slot, false)) hits++;
+                decision = "strike from behind the shield";
+            } else {
+                guard(true);
+                decision = "the shield up against the blaze";
+            }
+        }
+        heldHealth = player.getHealth();
+        if (facing != null) record(player, facing, true, nearest);
+        if (!moved) settle("Movement authority denied", false);
+        return Step.running(Map.of("hits", String.valueOf(hits), "decision", decision), true);
+    }
+
+    /** Which way is off the fire its body touches, or null with none, or none safe. */
+    private static net.minecraft.util.math.Vec3d offTheFire(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var away = net.minecraft.util.math.Vec3d.ZERO;
+        for (var at : net.minecraft.util.math.BlockPos.stream(player.getBoundingBox()).map(net.minecraft.util.math.BlockPos::toImmutable).toList()) {
+            if (world.getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.FIRE)) away = away.add(player.getX() - at.getX() - 0.5, 0, player.getZ() - at.getZ() - 0.5);
+        }
+        if (away.horizontalLengthSquared() < 1.0E-4) return null;
+        away = away.normalize();
+        return new NativeNavigator(world).safeHeading(player, (float) Math.toDegrees(Math.atan2(-away.x, away.z))) ? away : null;
+    }
+
+    private static String offset(net.minecraft.util.math.Vec3d v) {
+        return String.format(java.util.Locale.ROOT, "(%.2f, %.2f, %.2f)", v.x, v.y, v.z);
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -205,6 +325,7 @@ final class NativeFightAction extends NativeRecordedAction {
             if (strikeWith >= 0 && strikeWith < 9) body.selectHotbar(issuedLease, strikeWith);
         }
         if (admission.phase() != ActionAdmission.Phase.ISSUED || !fighting) return waiting();
+        if (hold) return holdUp(player);
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
         // A player is fought only while the match both joined runs (M-00a, D7).
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }

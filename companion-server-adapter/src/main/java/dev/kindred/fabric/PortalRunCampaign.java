@@ -3562,6 +3562,12 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + weapon.get().label();
             return weapon;
         }
+        // Hurt, a blaze about to shoot or strike: its shield up against it, before anything else it could be doing (F-25c6i3k).
+        Optional<Task> shield = shieldFromBlaze(body);
+        if (shield.isPresent()) {
+            progress = stageLabel(stage) + ": " + shield.get().label();
+            return shield;
+        }
         // A fight or a retreat, once chosen, is held for a few seconds, as a player commits to one: a zombie knocked a
         // step back by a hit is no reason to turn and wall off, nor a skeleton stepping out of view one to walk back
         // into its fire (live run 58's three deaths came as the goal switched between them every second). Only a
@@ -3599,11 +3605,18 @@ final class PortalRunCampaign {
         // With only a blaze in reach, a cell out of its sight whose way keeps clear of it is walked to all the same (F-25c6i3f4):
         // the back-off took it out from behind its wall into the blaze's fire, in all three deaths of 200 runs after a first cover.
         Optional<Task> outOfFire = onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : hideFromBlazeInReach(body, snapshot);
+        // A blaze upon it and no way off, only a wait or a block that has its body in the way: the shield, dark as it may be (F-25c6i3k). In
+        // both of NETHER LAVA's Blazestarve deaths it stood so behind its cover and was struck.
+        var upon = blazeUponIt(player);
+        if (upon != null && outOfFire.map(Task::skill).filter("native_wait"::equals).isPresent()) outOfFire = Optional.of(shieldUp(player, upon));
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
         }
         Optional<Task> defense = defend(body);
+        if (upon != null && player.getHealth() < NativeFightAction.STRIKES_AT && !defense.map(Task::skill).filter("native_goto"::equals).isPresent()) {
+            defense = Optional.of(shieldUp(player, upon));
+        }
         if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -11380,6 +11393,8 @@ final class PortalRunCampaign {
             noneFoundAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
+            blazeGuard.forget();
+            shieldTold = blockTold = mealTold = false;
             hurtBlazeEye = null;
             hurtBlazeWorld = null;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
@@ -11431,6 +11446,14 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
             if (wall.isPresent()) return wall;
+            // No block to be had, and the blaze sees it: to a cell out of its sight by a way clear of it, not a rest in its fire (F-25c6i3k).
+            var way = hiddenByAClearWay(player, blaze, null);
+            if (way != null) {
+                if (lastTick - noBlockToldAt >= 20) KindredMod.LOGGER.info("F-25c6i3k: {} has no block to put up against a blaze {} off; hides at {}", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), way.cell().toShortString());
+                noBlockToldAt = lastTick;
+                return Optional.of(goWary(way.next(), 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+            }
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
@@ -11464,7 +11487,7 @@ final class PortalRunCampaign {
         return Optional.of(goWary(way.next(), 0.5, true, BlazeWalkStop.WITHDRAW, ""));
     }
 
-    private long hidInReachToldAt = Long.MIN_VALUE / 2, coverWaitEndedAt = Long.MIN_VALUE / 2;
+    private long noBlockToldAt = Long.MIN_VALUE / 2, hidInReachToldAt = Long.MIN_VALUE / 2, coverWaitEndedAt = Long.MIN_VALUE / 2;
 
     /** A search that found no clear way (F-25c6i3f4): when, from which feet, with the blaze in which cell, and to which cell only, or null for any. */
     private record NoClearWay(long at, BlockPos feet, BlockPos blaze, BlockPos only) { }
@@ -11594,6 +11617,12 @@ final class PortalRunCampaign {
             if (on.isPresent()) return on;
         }
         if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
+        // Not out in front of a blaze last seen aflame: it stays so out of sight, its count runs on, and it shoots the moment it sees the
+        // player. One whole round of its at most ({@link BlazeGuard}, F-25c6i3k).
+        if (wayHome && blazeGuard.anyLurks(player.getServerWorld().getServer().getTicks())) {
+            tellWithdraw(name, "waits out a blaze last seen aflame before its way home (F-25c6i3k)");
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: till it has burned out"));
+        }
         // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
         // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
         // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
@@ -14259,6 +14288,18 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
+        // Hurt, a blaze about to shoot or strike: what it is doing gives way to its shield (F-25c6i3k), but for a block going down, which
+        // is as quick. And the shield gives way to anything else that comes upon it.
+        if (hurtSpell && running != null) {
+            var player = body.entity();
+            var due = blazeDue(player);
+            if (SHIELD_UP.equals(running.label())) {
+                if (otherUponIt(player)) return FIGHT_BACK_FIRST;
+                if (blazeGuard.about(player.getServerWorld().getServer().getTicks()) > 1) return SECOND_BLAZE;
+            } else if ((due != null || "native_wait".equals(running.skill()) && blazeUponIt(player) != null) && !"native_place".equals(running.skill()) && !"native_break".equals(running.skill()) && !urgentTask(running)) {
+                return SHIELD_FIRST;
+            }
+        }
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
         if (stop == null && running != null && BlazeWalkStop.stops(hurtSpell, blazeInSight(body.entity()), lastGiven == null ? null : lastGiven.label(),
@@ -14523,6 +14564,111 @@ final class PortalRunCampaign {
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
+    /** What it has seen of the blazes about: which are aflame, and since when (F-25c6i3k). */
+    final BlazeGuard blazeGuard = new BlazeGuard();
+    /** Each of its lines said this spell: the shield, a block before it, a meal held back. */
+    private boolean shieldTold, blockTold, mealTold;
+    /** Its shield held up against a blaze: a fight's step, begun as cover from it is, so that what lets that go on lets this. */
+    static final String SHIELD_UP = "Take cover from blaze behind its shield";
+
+    /**
+     * In a hurt spell, with a shield in its off hand and a blaze it sees about to shoot or strike by {@link BlazeGuard}: the shield up
+     * against it ({@link NativeFightAction#holding}). Till then today's steps go on, a hidden cell or a block, and they come back once it
+     * is dark. Ten of the sixteen players blazes killed in e40c10 to e40c14 and the third fortress batch had a shield. Empty with any
+     * other mob on foot in reach, a creeper after it, or struck by anything but a blaze: {@link #defend} as before.
+     */
+    private Optional<Task> shieldFromBlaze(NativePlayerBody body) {
+        var player = body.entity();
+        if (!hurtSpell(player)) return Optional.empty();
+        var blaze = blazeDue(player);
+        if (blaze == null) return Optional.empty();
+        // A block that goes straight up is up in about ten ticks, and the blaze shoots at nothing: before the shield, but with the blaze
+        // within a blow. Two at most in one round of its; refused, shot past, or only after a step, the shield after all.
+        if (player.distanceTo(blaze) > BlazeGuard.BLOW) {
+            long now = player.getServerWorld().getServer().getTicks();
+            if (now - blockFirstAt > BlazeGuard.UNKNOWN_AFTER) blocksFirst.clear();
+            // One block is asked for at each decision till it is up: counted by its cell.
+            Optional<Task> block = cover(body, blaze).filter(step -> !"native_goto".equals(step.skill()))
+                    .filter(step -> blocksFirst.contains(step.args()) || blocksFirst.size() < BLOCKS_FIRST);
+            if (block.isPresent()) {
+                if (!blockTold) KindredMod.LOGGER.info("F-25c6i3k: {} puts a block up before its shield, a blaze {} off ({} health)", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+                blockTold = true;
+                blockFirstAt = now;
+                blocksFirst.add(block.get().args());
+                return block;
+            }
+        }
+        return Optional.of(shieldUp(player, blaze));
+    }
+
+    /** The shield held up, and its line, once a spell. */
+    private Task shieldUp(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze) {
+        if (!shieldTold) {
+            shieldTold = true;
+            KindredMod.LOGGER.info("F-25c6i3k: {} puts its shield up against a blaze {}, {} off ({} health)", player.getName().getString(), blaze.isOnFire() ? "aflame" : "dark",
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        var args = new LinkedHashMap<>(strike(player, blaze, SHIELD_UP).args());
+        args.put("hold", "true");
+        return new Task("native_fight", Map.copyOf(args), SHIELD_UP);
+    }
+
+    /** The one blaze it sees within a blow, dark or lit, with a shield to put up against it; or null. */
+    private net.minecraft.entity.mob.BlazeEntity blazeUponIt(ServerPlayerEntity player) {
+        if (!hurtSpell || !shieldServes(player)) return null;
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(BlazeGuard.BLOW + 1),
+                        mob -> mob.isAlive() && player.distanceTo(mob) <= BlazeGuard.BLOW && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** Whether a shield is any use to it now: one that takes more than two shots, one blaze about, nothing else upon it, not stood in fire. */
+    private boolean shieldServes(ServerPlayerEntity player) {
+        var shield = player.getOffHandStack();
+        return shield.isOf(Items.SHIELD) && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD) && shield.getMaxDamage() - shield.getDamage() > 2 * SHOT_WEARS
+                && blazeGuard.about(player.getServerWorld().getServer().getTicks()) <= 1 && !player.getBlockStateAtPos().isIn(net.minecraft.registry.tag.BlockTags.FIRE)
+                && !otherUponIt(player);
+    }
+
+    /** How many blocks it tries first in one round of a blaze's ({@link #shieldFromBlaze}). */
+    private static final int BLOCKS_FIRST = 2;
+    /** What a stopped fireball takes off a shield: one and its damage. */
+    private static final int SHOT_WEARS = 6;
+    private final Set<Map<String, String>> blocksFirst = new HashSet<>();
+    private long blockFirstAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The blaze it sees whose shot is due, with a shield to put up against it and nothing else upon it; or null, and today's steps go on.
+     * Null with a second blaze seen lately, since a shield keeps off one side only, with a shield two shots break, and stood in fire, out of
+     * which it steps first. Asked each tick.
+     */
+    private net.minecraft.entity.mob.BlazeEntity blazeDue(ServerPlayerEntity player) {
+        long now = player.getServerWorld().getServer().getTicks();
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        net.minecraft.entity.mob.BlazeEntity due = null;
+        for (var blaze : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(range, range / 2, range),
+                mob -> mob.isAlive() && player.canSee(mob))) {
+            blazeGuard.saw(blaze.getUuid(), now, blaze.isOnFire(), player.distanceTo(blaze));
+            if (blazeGuard.due(blaze.getUuid(), now) && (due == null || player.distanceTo(blaze) < player.distanceTo(due))) due = blaze;
+        }
+        return due != null && shieldServes(player) ? due : null;
+    }
+
+    /** Something that is not a blaze upon it: on foot in reach, a creeper after it, or its blow in the last second. */
+    private boolean otherUponIt(ServerPlayerEntity player) {
+        return onFootInReach(player, mob -> !(mob instanceof net.minecraft.entity.mob.BlazeEntity)) != null || creeperAfter(player) != null || struckByOther(player) != null;
+    }
+
+    /** Whether a meal waits for cover (F-25c6i3k): hurt, a blaze in its sight, and a block to put up between them. */
+    boolean mealWaitsForCover(ServerPlayerEntity player) {
+        boolean waits = hurtSpell && blazeInSight(player) && wayBlockSlot(player.getInventory()) >= 0;
+        if (waits && !mealTold) {
+            mealTold = true;
+            KindredMod.LOGGER.info("F-25c6i3k: {} begins no meal in a blaze's sight, a block to put up first ({} health)", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        return waits;
+    }
+
     /** A blaze it sees within sight range (F-25c6i3f3), as {@link #coverFromBlaze} looks for one. */
     private static boolean blazeInSight(ServerPlayerEntity player) {
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
@@ -14539,6 +14685,8 @@ final class PortalRunCampaign {
 
     /** Why a task is stopped for a mob that attacks. */
     static final String HOGLIN_AFTER_IT = "A hoglin is after it; out of its reach first";
+    static final String SECOND_BLAZE = "A second blaze in sight, and a shield keeps off one side; a block first";
+    static final String SHIELD_FIRST = "A blaze about to shoot or strike; the shield up first";
     static final String FIGHT_BACK_FIRST = "A hostile mob is attacking; fight back first";
 
     /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */

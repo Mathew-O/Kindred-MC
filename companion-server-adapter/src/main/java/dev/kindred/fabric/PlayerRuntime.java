@@ -2278,7 +2278,7 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl"))).holding("true".equals(arguments.get("hold")) && entry.campaign != null ? entry.campaign.blazeGuard : null);
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -4347,7 +4347,9 @@ final class PlayerRuntime {
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
-        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat) {
+        // Nor hurt with a blaze in its sight and a block to put up: behind that first (F-25c6i3k). A blaze is no mob on foot.
+        boolean coverFirst = entry.campaign != null && entry.campaign.mealWaitsForCover(player);
+        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat && !coverFirst) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
             for (int slot = 0; slot < 9; slot++) {
@@ -8546,6 +8548,18 @@ final class PlayerRuntime {
             body.stopInputs();
             observeRunner(entry);
             // Closing the action can stop the entry on the spot (an outcome that needs reconciling): nothing more this tick.
+            if (entry.runner == null) return;
+            busy = runnerBusy(entry);
+        }
+
+        // Hurt, its meal under way and a blaze come to see it: the meal ends for a block between them (F-25c6i3k). It ate on for 31 of the
+        // 34 ticks a staged blaze took to kill it.
+        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealWaitsForCover(body.entity())) {
+            KindredMod.LOGGER.info("F-25c6i3k: {} breaks off its meal, {} ticks of it left: a blaze sees it", entry.data.displayName(), body.entity().getItemUseTimeLeft());
+            entry.runner.lease().ifPresent(entry.arbiter::cancel);
+            entry.runner.abort("A blaze in sight; a block first, then the meal");
+            body.stopInputs();
+            observeRunner(entry);
             if (entry.runner == null) return;
             busy = runnerBusy(entry);
         }
