@@ -136,6 +136,190 @@ No rule yet; a measuring branch, `claude/f25c6i17a-measure-1226`, never to be me
 
 **The bars for the rule, set by the lead before any count:** the staged cases, 40 each at 5, 9 and 13 health: killed in at least 36, dead in none. The scene is a guard only, 40 a side against F-25c6i17: stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less. Magma cubes and slimes don't keep it from its roof; how often one strikes it under there is counted. F-25c6i17b goes into the same rule.
 
+### The rule, F-25c6i17a and b in one (in work, uncounted)
+
+**In one sentence: losing to an enderman, or too hurt to hunt the one whose pearl it wants, a player puts a low roof over itself and kills the enderman from under it: in the last five plays of each case 15 of 15 in a passage from 5, 9 and 13 health, 15 of 15 in a cave room, on soul sand and for a pearl, and nobody dead.**
+
+- **When:** an enderman after it and under 10 health, however little the enderman has left; or, in the Pearls stage, one in sight under the 16 health a hunt is begun at (F-25c6i17b). A fight it is winning goes on.
+- **What:** a block over its head and over each of the eight cells beside it that an enderman fits in; a kind an enderman can't carry off first. Then it stands and strikes what it sees of the enderman. One that isn't after it yet it looks in the eye, and it comes.
+- **Only a whole roof:** with blocks enough for every cell and something to set each against. Read from the ground at each decision, so what can't be had in the open is had in the tunnel two steps on. Under open sky there is nothing for the block overhead, and it is as before.
+- **As before too:** with another mob on foot in reach, cubes and slimes excepted, or one that shoots after it and in sight. Hurt under its roof by anything but an enderman or a cube, it leaves it and puts up none within two blocks of there. In water, or stuck in a wall, none.
+- **Given up** for two minutes after 400 ticks with no blow landed, or 100 of looking at one that doesn't come.
+- **It says so:** "F-25c6i17a: ... goes under a low roof, losing to an enderman | for its pearl", how it ended, the ticks and the blows taken there, and each blow of a cube or slime under it.
+
+**The figures before 11:15 on 2026-12-26 started too kindly, here and in the measured table above.** The game lets nothing hurt a player for 60 ticks after it joins, and the cases began about 20 after: the roof went up while no blow counted, and main's players had the same. The cases now wait it out. What was said from them and doesn't stand on its own any more: 107 of 108 killed; main 1 of 30 and 18 dead; the 60 of 60 and the 35 of 60 of the measure.
+
+STAGED, easy, five plays a case on one machine, the shield waited out; not the count, and main not yet played so:
+
+| Case | Killed, dead of 5 | |
+| --- | --- | --- |
+| In a passage, 5 / 9 / 13 health | 5, 0 each | its blow lands in the first tick, before the player's first decision (5 becomes 1.2), and no other in any of the 15 |
+| A cave room 17 by 17, nine cells, 9 health | 5, 0 | one more blow in 2 |
+| On soul sand, 9 health | 5, 0 | |
+| Pearls stage, 13 health, two endermen not after it | 5, 0 | no blow |
+| A nearly dead enderman, 9 health | 5, 0 | a guard: main killed it in 8 of 10 with the kind start |
+| Hurt under its roof by something else (one point of magic) | 0, 0 | leaves it there in all 5 |
+| Three blocks for the cave room | 0, 5 | no roof |
+| A zombified piglin beside it | 0, 5 | no roof with it in reach |
+| A skeleton shooting at it | 0, 4 | no roof with it in sight |
+| A fight begun whole, iron sword and armour | 3, 0 | no roof above 10 health |
+
+- **No exception for a nearly dead enderman, and all nine cells,** by the lead's word: with the exception 2 of 21 players died and 4 were left at 1.4 health; with five cells at most 40 of 41 died in the cave room (both with the kind start).
+- **Mended on the way:** knocked up by a blow the player wasn't "on the ground" when asked, so its other plans broke its own roof. It now strikes back from where it is.
+- **Once, from 13 health,** the enderman stood 7.6 blocks off for 400 ticks and never came. Explained since, below: the player's own longer roof.
+
+**The bars, written before the count and before main has played any of these with the fair start:**
+
+- **The rule, 40 plays a case:** killed in at least 36, dead in none: passage from 5, 9 and 13, cave room, soul sand, pearl. The nearly dead enderman at the same bar, as a guard.
+- **Its guards, 40 of 40:** piglin beside it, skeleton in sight, three blocks, hurt under its roof by something else, a fight it wins.
+- **Main, 10 plays a case:** it fails (not killed, or the player dead) in at least 7 in the six cases of the rule. Does it better in one, that case shows nothing for the rule and counts as a guard; it isn't restaged.
+- **The scene 606-kindred-176897, a guard:** 40 plays a side against F-25c6i17; stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less.
+- **Counted beside them:** the ticks spent under roofs, all plays together, and each blow of a cube or slime under one. An enderman that stands off for 400 ticks is read.
+- A case joins CI only at 40 of 40.
+
+### The count (2026-12-26, Actions run 51941010093): every bar met
+
+Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments and docs changed.
+
+| Case, STAGED | The rule, 40 plays: killed, dead | Main, 10 plays: killed, dead, failed |
+| --- | --- | --- |
+| Passage, 5 health | **40, 0** | 1, 9, 9 |
+| Passage, 9 health | **40, 0** | 2, 2, 8 |
+| Passage, 13 health | **40, 0** | 0, 3, 10 |
+| Cave room, 9 health | **40, 0** | 0, 10, 10 |
+| Soul sand, 9 health | **40, 0** | 0, 2, 10 |
+| Pearls stage, 13 health, two endermen | **40, 0** | 3, 3, 7 |
+| A nearly dead enderman, 9 health (guard) | **40, 0** | 3, 1, 7 |
+
+- **The five other guards: 40 of 40 each** (piglin, skeleton, three blocks, hurt by something else, a fight it wins). All twelve cases are at 40 of 40, so all join CI.
+- **The scene 606-kindred-176897, 40 plays a side:** dead of any kind 27 against 31 (more with the rule: p .89); **by an enderman none against 6.** Not stopped. It says nothing for fewer deaths of any kind.
+- **Time under roofs:** 28,547 ticks in 278 stands of the staged cases, some 100 a stand; in the scene 2,363 in 29.
+- **Cubes under the roof:** four blows of two health in 40 plays; the enderman landed two there.
+- **One stand of 400 ticks with no blow,** in the scene: the enderman blinked 34 blocks off, came back to 9 and no nearer, three magma cubes between. The player stood there 510 ticks at 5.3 health, and then went on. In the staged cases none.
+
+**What kills in the scene has shifted, and was read:** nine died on hot magma with the rule, one without; in lava 7 against 9. As many fell into the pit of magma blocks beside the start on either side, 19 and 19, and four of the nine never had a roof. Down there the fight with a cube is given and called off for the hot floor every tick until the player is dead. That is F-25c6n15's (#995). **Five of the nine are probably players that lived longer:** they had just finished their stand (ticks 501 to 576) and fell in on the next step, dead by 611; the six the enderman killed on the other side all stood in the starting cell, one cell from the drop, at ticks 534 to 620. The other four had no roof and mostly fell earlier (381 to 429). Whether the six would have walked it, the logs can't tell; of the 34 others there 19 fell in too.
+
+### Its gate (run 51958910644, 2026-12-26): passed
+
+- **2c625e779 against main 241d95675,** three runs a side, 498 scenes: 126.3 failing a run against 125.7, p 0.472. No kind of death and no scene over its limit.
+- **It says little of this rule:** its lines were said for one player in each of two runs, none in the third. And many scenes of a cave have no rock over them (F-27a23), where no block can go overhead.
+- **The one death listed to read,** f29e-on-4h-8675309-kindred-20101, run 2, by an enderman: not its doing. At 6.5 health it said "finds no low roof ... nothing to set a block against" and fought in the open as before; no block was placed.
+- **Beside it,** 41 classes three times over on the same head: 124 of 124 each time.
+
+### Found after the count (2026-12-26)
+
+- **#1027's first CI run was red by these cases' own doing.** They set the server to easy and didn't put it back; a test after them, `NativeBlastGameTests.aCrystalsBlastInTheOpenIsWhatItReckoned`, reckoned 9.17 and took 5.58, the same blast on easy. Reproduced 2 of 2 beside them, 3 of 3 green with the difficulty put back. The counts ran these classes alone and each case sets easy itself, so they stand; the 41 classes were partly played on easy and are played again.
+- **Its own roof can keep the enderman out of reach.** One play from 9 health: knocked two blocks along, the player roofed itself again, and under the longer roof the enderman stood 3.9 blocks off, out of reach both ways, till the 400 ticks were up. The player lived, at 1.4 health; the enderman was not killed, so the case failed. None in the count's 160 plays in the passage and on soul sand, one in some thirty since. Mended by F-25c6i17d, below.
+
+### For the first ten games with it: a count, no mark
+
+Set on 2026-12-26, before any such game. From its lines ("goes under a low roof", "done under its low roof", "finds no low roof"): how often a player losing to an enderman stands under a roof, how those stands end, and how often none was to be had. Next to it the players killed by an enderman:
+
+| Batch | Killed by an enderman | Deaths in all |
+| --- | --- | --- |
+| main-t72c (run 51928218500), ten games | 3 (404 Echo 129465, 606 Echo 130017, 606 Kindred 224248) | 98 |
+| main-t73 (run 51958795321), ten games | 2 (606 Sol 188760, 606 Kindred 220433) | 105 |
+
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
+
+## F-25c6i17d: along under its own roof (in work, uncounted)
+
+**A roof longer than the player's arm keeps the enderman out of reach, and neither can strike (one play in some 190, above). Now the player goes along under it to where it reaches.**
+
+- **When:** under a whole roof with an enderman after it, 60 ticks with no blow landed, and no part of the enderman to be struck from where it stands.
+- **Where to:** the next cell on the level, nearer to the enderman, whose own roof is as whole: over that cell and over every cell beside it that an enderman fits in. No such cell, and it stays, as before. Never a cell within two blocks of where something else last hurt it (added after the first count, below).
+- **It says so:** "F-25c6i17d: ... goes along under its roof".
+
+**The bars, written before the count** (`NativeLowRoofAlongGameTests`, STAGED: the passage shut on one side, the roof up already over the player and three cells toward the enderman):
+
+| Case | With it | Main with #1027 |
+| --- | --- | --- |
+| **Alonger:** the longer roof whole | the enderman killed, the player alive in 40 of 40 | fails at least 7 of 10 |
+| **Holed,** the guard: a hole one cell on, so the next cell is less covered | never goes along, alive, 40 of 40 | - |
+
+On its way along no cell it stands in may be less covered, read from the ground by the test itself: 40 of 40 as well. No gate of its own if six runs of the corpus show the step isn't reached.
+
+**Beside them, 40 plays each: the twelve cases of F-25c6i17a,** as the mend runs in them too, at the bars they were counted by.
+
+**Known, and left (the lead's reading):** a walk of one cell that is refused, by fire beside it say, is given again until the 400 ticks are over, the fight stopped for it each time. Nothing is in reach then, so it costs nothing. If a play of the count shows it, that cell is set aside after its first refusal and the count starts again from zero.
+
+**The first count missed one bar, and is void.** Actions run 51977963844, 40 plays with it and 10 of main with #1027:
+
+| Case | With it | Main with #1027 |
+| --- | --- | --- |
+| Alonger | 40 of 40, less covered in no tick | killed in 0 of 10 |
+| Holed | 40 of 40, never moved | 10 of 10 |
+| Eleven of the twelve cases of F-25c6i17a | 40 of 40 each | not played here |
+| **Harmed:** hurt under its roof by something else, it leaves it there | **5 of 40; the bar is 40** | not played here |
+
+- **Why:** the mend itself. Hurt by something else, the player leaves and roofs itself again three blocks on, and there the place that hurt it was forgotten. Sixty ticks later the new step took it back along to there: 108 to 196 ticks under a roof where it was hurt.
+- **Mended:** it remembers the last such place until its death or a new goal, and goes along to no cell within two blocks of it. The case and its bar are as they were.
+- **After it, one machine:** the three classes, 14 cases, pass in 5 of 5; Harmed 0 ticks under a roof there each time. It then stays out of reach of that enderman until the 400 ticks are over, as it does without the step.
+- **Its second count was stopped unread:** #1027 had a fault of its own (F-25c6i17e, below). Both mends are counted together there.
+
+No walk was refused in the first count.
+
+**Before the first count, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
+
+## F-25c6i17e: a block of its roof refused for an enderman in its cell (counted: its own bars met, two of the others missed)
+
+**#1027's CI went red once more, by a fault of F-25c6i17a's own** (run 51976329061, passage from 13 health: both alive at the end). Read by the lead:
+
+1. The first blow took the player to 9.2 and its stand began. The block over its head was refused: an enderman was in the cell.
+2. A refused cell is set aside for minutes. So the two side blocks went up, and then the stand was given up: "no block goes over its head".
+3. It fought in the open and began a second stand two cells on. What was left of the first roof kept the enderman 3.8 blocks off, and no blow landed for 400 ticks. F-25c6i17d doesn't help there: the next cell was less covered.
+
+**The mend:** a block of its roof refused because an enderman was in the way doesn't set its cell aside. It is tried again at the next decision with nothing standing there; until then the enderman is struck out of it, as before. The stand's own 400 ticks without a blow bound it. Any other refusal sets the cell aside as now. It says so: "F-25c6i17e: ... refused, an enderman in it: tried again, not set aside".
+
+**How often in the first count (480 plays with the rule):**
+
+| Refused for an enderman in it | Plays | How they ended |
+| --- | --- | --- |
+| The block over its head | 2, both of "a fight it wins", none in the cases of the rule | the enderman killed, the player alive |
+| A block beside it | 42 | the enderman killed, the player alive in all |
+
+In the two, the enderman's blow had knocked the player into the next cell at that moment, so its block went over that cell instead. In the red play it stayed where it was. A missing side block doesn't end the stand; the one over its head does.
+
+**A case for it, STAGED** (`withTheEndermanInItsHeadsCellItRoofsThatCellAgain`, "Barged"): the passage from 13 health; as the first block over the player's head is about to go up, the enderman is put in that cell for 8 ticks and then at the passage's end. One machine: with the mend 4 of 4; without it (f0ce516a8) it failed 3 of 4, each time as in the red play: the stand given up, then a second one with no blow for 400 ticks.
+
+**The bars, written before the count,** F-25c6i17a, d and e together, from zero:
+
+- **40 of 40 each, the enderman killed and the player alive:** passage from 5, 9 and 13 health, Barged, Alonger, cave room, soul sand, pearl, nearly dead enderman.
+- **40 of 40 each:** Holed never goes along; less covered in no tick; the five guards of F-25c6i17a (piglin, skeleton, three blocks, hurt by something else, a fight it wins).
+- **Without the two mends (f0ce516a8), 10 plays:** Barged and Alonger fail in at least 7 each.
+- Then one short gate on the final head: the code is no longer what the gate above covered.
+
+### The count of a, d and e together (Actions run 51987288506): two cases missed
+
+Code 978556b4f, 40 plays; without d and e (f0ce516a8) 10.
+
+| Case | With them | Without |
+| --- | --- | --- |
+| 5, 9 and 13 health, soul sand, nearly dead enderman | 40 of 40 each | 5, 9, 13: 10 of 10 |
+| Barged | 40 of 40 | fails 8 of 10 |
+| Alonger | 40 of 40 | fails 10 of 10 |
+| Holed, and the five guards | 40 of 40 each | Holed 10 of 10 |
+| **Cave room** | **39 of 40, one player dead** | not played |
+| **Pearl** | **38 of 40, the player alive** | not played |
+
+None of the three has a line of d's or e's in it. Both misses are mended below, and all is counted from zero.
+
+## F-25c6i17f and g: an enderman too near to be looked in the eye, and the side it is on first (in work, being counted)
+
+**f, the pearl.** What the two plays' logs show: after 100 ticks' look "it doesn't come"; then, in one, ten seconds' wait for an enderman standing in a cell the roof still wanted, ended by "a gap in its low roof" as it stepped out. How far off it stood during the look isn't in them. STAGED with the two endermen two and a half blocks off, the rest shows:
+
+- **From under a whole roof an enderman nearer than some 3.7 blocks has its eyes behind the roof.** No look can draw it. Nor is it "in sight" any more as one whose pearl is wanted, and the player stood and waited with it 0.4 blocks off.
+- **The rule now:** in want of a pearl, the block over its head up, no enderman after it yet, and one so near that a part of it can be struck: one blow, which draws it and knocks it out of the roof's cell. Only with more health than two of its blows as the player is armoured; else the wait as before.
+- **It says so:** "F-25c6i17f: ... knocks an enderman not after it, ... off, its eyes in sight or hidden". And a look given up says how far off it was, and whether its eyes were in sight.
+
+**g, the order.** The player that died in the cave room was struck three times while it covered nine cells, in a fixed order; the last still open was on the enderman's side. Two blows there came in 31 of the 120 plays of the three counts. Now its head first, then the cells nearest the enderman.
+
+| One machine | Before | With f and g |
+| --- | --- | --- |
+| Pearl, the two seven blocks off | 38 of 40 | 7 of 7 at ticks 148 to 201 |
+| Nearpearl (new): two and a half off | 7 of 8, at ticks 138 to 486 | 7 of 7, 141 to 159 |
+| Cave room: a second blow | 3 of 8 | 0 of 7 |
+
+**The bars, from zero,** sixteen cases, 40 plays: those of the section before, and Nearpearl killed and alive in 40 of 40. The blows taken in the pearl cases are given. Without d to g (f0ce516a8), 10 plays: Barged and Alonger fail in at least 7. Then one gate on the final head.
