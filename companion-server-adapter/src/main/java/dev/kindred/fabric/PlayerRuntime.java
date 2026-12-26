@@ -1460,10 +1460,12 @@ final class PlayerRuntime {
             entry.runner = new SkillRunner(entry.arbiter, PlayerRuntime::nanos);
             body.onTick(() -> beforeNativeTick(entry, body));
             if (turnCatchArmed()) body.onTurnFault(fault -> turnFault(entry, body, fault));
-            body.onDeath(() -> onNativeDeath(entry, body));
-            body.onHitByPlayer((by, taken) -> hitByPlayer(entry, body.entity(), by, taken));
-            body.onHarm((cause, taken) -> harmed(entry, cause, taken));
-            body.onGift((from, stack) -> gifted(entry, from, stack));
+            // The body's own hooks are this player's too (F-31m): where armed, a fault in one is its turn's fault, and vanilla's
+            // event goes on (the drops fall, the damage lands).
+            body.onDeath(() -> deathOf(entry, body));
+            body.onHitByPlayer((by, taken) -> ownHook(entry, body, () -> hitByPlayer(entry, body.entity(), by, taken)));
+            body.onHarm((cause, taken) -> ownHook(entry, body, () -> harmed(entry, cause, taken)));
+            body.onGift((from, stack) -> ownHook(entry, body, () -> gifted(entry, from, stack)));
             body.connect(state, !fresh);
             entry.data = entry.arbiter.snapshot();
             // A hold left from a build battle it was away for at the end, or one a crash cut short (M-06k3).
@@ -1524,13 +1526,13 @@ final class PlayerRuntime {
     private long sharedThrownAt = -1;
     private boolean sharedThrownTwice;
 
+    /** Whether this runtime catches: as {@link #turnCatchArmed}, or armed by a fixture for its own runtime (F-31m). */
+    boolean catchArmed() { return armedForFixtures || turnCatchArmed(); }
+
     /**
      * Whether a fault in a player's turn is caught (F-31m): on a real server, yes; in a game test or an evaluation game, no,
      * so the test or the game goes red as before.
      */
-    /** Whether this runtime catches: as {@link #turnCatchArmed}, or armed by a fixture for its own runtime (F-31m). */
-    boolean catchArmed() { return armedForFixtures || turnCatchArmed(); }
-
     static boolean turnCatchArmed() {
         return (System.getProperty("fabric-api.gametest") == null && !KindredMod.evaluating());
     }
@@ -1950,6 +1952,21 @@ final class PlayerRuntime {
         Entry entry = entries.get(id);
         if (entry == null || entry.nativeBody == null) return false;
         entry.faultsEachTurn = turns;
+        return true;
+    }
+
+    /** For fixtures (F-31m): a fault thrown in its next death's bookkeeping, or in its next harm, hit or gift hook. */
+    boolean faultInDeathForFixtures(UUID id) {
+        Entry entry = entries.get(id);
+        if (entry == null) return false;
+        entry.faultInDeath = true;
+        return true;
+    }
+
+    boolean faultInHookForFixtures(UUID id) {
+        Entry entry = entries.get(id);
+        if (entry == null) return false;
+        entry.faultInHarm = true;
         return true;
     }
 
@@ -8725,9 +8742,48 @@ final class PlayerRuntime {
      * Runs as the body dies, before vanilla drops its inventory: in-flight work stops through the shared barrier and
      * its durable record settles against the contents it actually changed. The drops stay where vanilla put them.
      */
+    /** One of the body's own hooks (F-31m): where armed, a fault in it is the player's turn fault and the event goes on. */
+    private void ownHook(Entry entry, NativePlayerBody body, Runnable hook) {
+        if (!catchArmed()) {
+            hook.run();
+            return;
+        }
+        try {
+            if (entry.faultInHarm && entry.nativeBody == body) {
+                entry.faultInHarm = false;
+                throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s hook");
+            }
+            hook.run();
+        } catch (RuntimeException fault) {
+            turnFault(entry, body, fault);
+        }
+    }
+
+    /**
+     * Its death's bookkeeping (F-31m). Where armed, a fault in it does not keep the player from its respawn: it is marked
+     * as waiting to respawn, its work is stopped as a fault stops it, and the fault is its turn's. Otherwise it would throw
+     * again every tick and never respawn.
+     */
+    private void deathOf(Entry entry, NativePlayerBody body) {
+        if (!catchArmed()) {
+            onNativeDeath(entry, body);
+            return;
+        }
+        try {
+            onNativeDeath(entry, body);
+        } catch (RuntimeException fault) {
+            if (entry.nativeBody == body) entry.awaitingRespawn = true;
+            turnFault(entry, body, fault);
+        }
+    }
+
     private void onNativeDeath(Entry entry, NativePlayerBody body) {
         if (entry.nativeBody != body || entry.awaitingRespawn) return;
         var player = body.entity();
+        if (entry.faultInDeath) {
+            entry.faultInDeath = false;
+            throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s death's bookkeeping");
+        }
         recordDeath(player, body.deathSource() != null ? body.deathSource() : player.getRecentDamageSource());
         matches.fallen(player.getUuid()).ifPresent(this::announce);
         entry.awaitingRespawn = true;
@@ -8941,7 +8997,7 @@ final class PlayerRuntime {
         }
         if (!body.connected()) { detachNative(entry, "Native connection closed; explicit reconnect is required."); return; }
         if (body.entity() != null && !body.entity().isAlive()) {
-            onNativeDeath(entry, body);
+            deathOf(entry, body);
             body.stopInputs();
             if (entry.awaitingRespawn && body.entity().deathTime >= 19) respawnNative(entry, body);
             return;
@@ -22489,6 +22545,8 @@ final class PlayerRuntime {
         private boolean faultStopping;
         private int faultsEachTurn;
         private int shareFaults;
+        private boolean faultInDeath;
+        private boolean faultInHarm;
         /** Faults counted and the last, when it began to be taken out; and whether that waits for it to respawn (F-31m). */
         private int faultStopCount;
         private RuntimeException faultStopLast;

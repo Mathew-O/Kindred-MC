@@ -1183,6 +1183,9 @@ game), a fault thrown in a player's turn stops only that player's action, and ev
   then the same kind again on one line, at most once a minute: `TURN FAULT: Bram's turn failed again: java.lang.IllegalStateException:
   ... (2 of this kind, 2 in the last minute)`. A fault is counted at most once a second. `TURN FAULT: the shared tick
   failed ...` is work all the players share, not one player's.
+- **Where:** its turn, its own part of the work all players share, and what happens to its body (its death, its
+  harm, a hit, a gift). A fault in what is noted of its death does not stop it respawning; one in its harm does not stop
+  the damage.
 - **What it means:** the action it was doing was stopped as `aiplayer native stop` stops it. The game settled it at once:
   done, not done, or left for you to settle; it is never done again by itself, and no item is made or lost. The player
   carries on with its next decision.
