@@ -50,6 +50,33 @@ final class NativeStoreAction extends NativeRecordedAction {
     private final boolean takeOut;
     /** Whether the chest is still a store of its own. */
     private final BooleanSupplier own;
+    /**
+     * For a chest it placed itself (F-25c6i10a), the ledger on the chest's mark: what it may take out, read as the chest
+     * opens, and kept in the same tick as items move. None for its other stores, from which it takes everything as before.
+     */
+    private final Ledger ledger;
+
+    /**
+     * The ledger of a chest it placed itself (F-25c6i10a), asked as the chest opens, in the same tick as whether it is still
+     * its own: never chosen earlier, when the task was made.
+     */
+    interface Ledger {
+        /**
+         * By item, how many it may take out, fallen to what is in the chest now; or null if the chest is not, this moment,
+         * one it placed itself (a store of its own by another rule: everything, as before).
+         */
+        Map<String, Integer> allowed();
+
+        /** What moved, by item, verified: put in, or taken out. */
+        void moved(Map<String, Integer> byItem, boolean takenOut);
+
+        /** An uncertain end: on a take, what it picked comes off; on a put-in, nothing is added. */
+        void uncertain(Map<String, Integer> picked, boolean takenOut);
+    }
+
+    /** The ledger as the chest opened, or null for a chest that was not one it placed itself; and what it picked to take. */
+    private Map<String, Integer> ledgerAtOpen;
+    private final Map<String, Integer> picked = new LinkedHashMap<>();
 
     private Map<String, Integer> seen = Map.of(), moved = Map.of();
     private ActionAdmission admission;
@@ -63,6 +90,13 @@ final class NativeStoreAction extends NativeRecordedAction {
     NativeStoreAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<EditPolicy.ServerPolicy> policy,
                       ClaimRegistry claims, ActionAdmission.Writer writer, Consumer<Runnable> dispatch, BlockPos chestPos,
                       Set<String> items, boolean takeOut, BooleanSupplier own) {
+        this(body, lease, worldId, policy, claims, writer, dispatch, chestPos, items, takeOut, own, null);
+    }
+
+    /** As above, at a chest it placed itself, under its {@code ledger} (F-25c6i10a). */
+    NativeStoreAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<EditPolicy.ServerPolicy> policy,
+                      ClaimRegistry claims, ActionAdmission.Writer writer, Consumer<Runnable> dispatch, BlockPos chestPos,
+                      Set<String> items, boolean takeOut, BooleanSupplier own, Ledger ledger) {
         if (takeOut && !items.isEmpty()) throw new IllegalArgumentException("Put items away, or take everything out, not both");
         this.body = body;
         this.lease = lease;
@@ -75,6 +109,7 @@ final class NativeStoreAction extends NativeRecordedAction {
         this.items = Set.copyOf(items);
         this.takeOut = takeOut;
         this.own = own;
+        this.ledger = ledger;
     }
 
     private boolean inReach() {
@@ -134,6 +169,7 @@ final class NativeStoreAction extends NativeRecordedAction {
         } catch (RuntimeException failure) {
             unknown = true;
             result = Step.blocked("Store interrupted with an unknown outcome; reconcile", true);
+            uncertainLedger();
             if (admission.phase() == ActionAdmission.Phase.ISSUED) admission.uncertain(result.reason());
             return waiting();
         }
@@ -144,6 +180,7 @@ final class NativeStoreAction extends NativeRecordedAction {
             } else {
                 unknown = true;
                 result = Step.blocked("Store conservation could not be verified; reconcile", true);
+                uncertainLedger();
                 admission.uncertain(result.reason());
             }
             return waiting();
@@ -157,13 +194,16 @@ final class NativeStoreAction extends NativeRecordedAction {
         if (!chestChange.equals(opposite) || chestChange.values().stream().anyMatch(n -> takeOut ? n > 0 : n < 0)) {
             unknown = true;
             result = Step.blocked("Store conservation could not be verified; reconcile", true);
+            uncertainLedger();
             admission.uncertain(result.reason());
             return waiting();
         }
-        seen = counts(used.opened());
+        // At a chest it placed itself, what it saw there is its own things only: its ledger as it opened (F-25c6i10a).
+        seen = ledgerAtOpen != null ? ledgerAtOpen : counts(used.opened());
         var byItem = new LinkedHashMap<String, Integer>();
         chestChange.forEach((key, count) -> byItem.merge(key.substring(0, key.indexOf('|')), Math.abs(count), Integer::sum));
         moved = Map.copyOf(byItem);
+        if (ledger != null && ledgerAtOpen != null) ledger.moved(moved, takeOut);
         String words = words(byItem);
         KindredMod.LOGGER.info("{} {} its chest at {}: {}", player.getName().getString(), takeOut ? "emptied" : items.isEmpty() ? "looked in" : "put away in",
                 chestPos.toShortString(), byItem.isEmpty() ? "nothing" : words);
@@ -173,12 +213,35 @@ final class NativeStoreAction extends NativeRecordedAction {
         return waiting();
     }
 
-    /** Taking everything out: every slot of the chest. */
+    /**
+     * Taking everything out: every slot of the chest. From a chest it placed itself, only whole stacks of what it put in,
+     * no more of a thing than it put in (F-25c6i10a): what someone else left there stays.
+     */
     private List<Integer> out(List<ItemStack> contents) {
+        // Every opening reads the ledger, so that it falls to what is there, a look and a put-away as well as a take.
+        var allowed = ledger == null ? null : ledger.allowed();
+        ledgerAtOpen = allowed == null ? null : Map.copyOf(allowed);
         if (!takeOut) return List.of();
         var slots = new ArrayList<Integer>();
-        for (int i = 0; i < contents.size(); i++) if (!contents.get(i).isEmpty()) slots.add(i);
+        var left = new java.util.HashMap<String, Integer>();
+        for (int i = 0; i < contents.size(); i++) {
+            var stack = contents.get(i);
+            if (stack.isEmpty()) continue;
+            if (allowed != null) {
+                String id = Valuables.id(stack);
+                int may = left.computeIfAbsent(id, item -> allowed.getOrDefault(item, 0));
+                if (stack.getCount() > may) continue;
+                left.put(id, may - stack.getCount());
+            }
+            slots.add(i);
+            picked.merge(Valuables.id(stack), stack.getCount(), Integer::sum);
+        }
         return slots;
+    }
+
+    /** An uncertain end at a chest it placed itself: the ledger only falls (F-25c6i10a). */
+    private void uncertainLedger() {
+        if (ledger != null && ledgerAtOpen != null) ledger.uncertain(Map.copyOf(picked), takeOut);
     }
 
     /** Putting away: every slot of the inventory holding an item it puts away. */

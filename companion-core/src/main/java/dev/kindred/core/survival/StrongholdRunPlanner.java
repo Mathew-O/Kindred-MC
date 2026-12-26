@@ -182,6 +182,9 @@ public final class StrongholdRunPlanner {
         Objects.requireNonNull(provisions);
         if (s.portalRoomSeen()) return Stage.DONE;
         if (s.dimension() == StrongholdRunSnapshot.Dimension.NETHER) {
+            // Badly hurt, or low with nothing to eat, with a rod in its bag (F-25c6i8): home with what it has. The first rods won
+            // in twenty worlds were lost with players who stayed by the spawner (e40c13's 303, Echo with one and Sol with three).
+            if (s.goesHomeWithRods()) return Stage.RETURN;
             if (rodsShort(s)) return s.fortressSeen() ? Stage.BLAZE_RODS : Stage.FORTRESS;
             if (!netherDone(s)) return Stage.PEARLS;
             return Stage.RETURN;
@@ -235,21 +238,28 @@ public final class StrongholdRunPlanner {
                 return steps;
             }
         }
+        // On its way home with its rods it picks no fight, enderman or blaze (F-25c6i8); what comes at it is still fought.
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
         // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && armed(s) && !s.hurt()) {
+        // Nor begun, or begun again, under sixteen health (F-25c6i17, PearlHunt): the stage's own next step has the turn.
+        if (wantsEnderman(s) && !s.hurt() && s.huntsPearls()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
-        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt()) {
+        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt() && !s.goesHomeWithRods()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
         // stage's steps; F-25c6i3 kept it behind a block for the rest of a spell that could not end (590 ticks, to the end).
         if (nether && starving) {
             steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal for food"));
+            return steps;
+        }
+        // Home with its rods (F-25c6i8): no detour on the way.
+        if (s.goesHomeWithRods()) {
+            steps.add(Step.of(Action.ENTER_PORTAL, stage, RODS_HOME));
             return steps;
         }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
@@ -290,6 +300,8 @@ public final class StrongholdRunPlanner {
         return steps;
     }
 
+    /** The way home hurt with a rod in its bag (F-25c6i8). */
+    public static final String RODS_HOME = "Back through the portal with its rods";
     /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
     public static final int STARVING_BELOW = 18;
     /** The food floor's steps before the trip's work below or its crossing (F-25c4ea); the adapter knows them by these words. */
@@ -297,6 +309,11 @@ public final class StrongholdRunPlanner {
     public static final String HURT_SEEK_FOOD = "Out of food and hurt; look for animals";
     public static final String FLOOR_THROUGH_HUNT = "Food before going through: hunt an animal in sight";
     public static final String FLOOR_THROUGH = "Food before going through: look for animals";
+
+    /** An enderman in sight whose pearl it is short of, a weapon for it, and not on its way home with rods: what a hunt asks besides its health (F-25c6i17). */
+    public static boolean wantsEnderman(StrongholdRunSnapshot s) {
+        return s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && armed(s) && !s.goesHomeWithRods();
+    }
 
     /** Short of powder for the eyes wanted, counting rods (two powder each), powder and eyes already made. */
     static boolean rodsShort(StrongholdRunSnapshot s) {

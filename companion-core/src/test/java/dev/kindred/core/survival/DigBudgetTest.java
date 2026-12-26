@@ -4,24 +4,27 @@ import dev.kindred.core.survival.DigBudget.Verdict;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Whether its pickaxes reach the portal (F-25c6k6). */
 class DigBudgetTest {
     private static final int WOODEN = 59, STONE = 131, IRON = 250;
 
     @Test
-    void anIronPickaxeAloneBeginsAHundredBelow() {
-        assertEquals(230, DigBudget.needed(100));
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(100, DigBudget.has(IRON, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(127, DigBudget.has(IRON, 0, 0, 0, false)), "101 Sol's depth");
+    void anIronPickaxeAloneBeginsEightyBelow() {
+        assertEquals(300, DigBudget.needed(100));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(80, DigBudget.has(IRON, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(100, DigBudget.has(IRON, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(127, DigBudget.has(IRON, 0, 0, 0, false)), "101 Sol's depth");
     }
 
     @Test
     void aWoodenOneAloneDoesNotBeginSixtyBelow() {
         assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(60, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(25, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(34, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(35, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(19, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(26, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(27, DigBudget.has(WOODEN, 0, 0, 0, false)));
     }
 
     @Test
@@ -43,7 +46,17 @@ class DigBudgetTest {
 
     @Test
     void wornPickaxesCountByWhatIsLeft() {
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(60, DigBudget.has(STONE + 7, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(60, DigBudget.has(STONE - 20, 0, 0, 0, false)));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(60, DigBudget.has(STONE + 49, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(60, DigBudget.has(STONE + 7, 0, 0, 0, false)));
+    }
+
+    @Test
+    void aStonePickaxeInPiecesInItsPack() {
+        assertTrue(DigBudget.makesOne(105, 17, 1, 2, false), "e40c14's 202 Sol");
+        assertTrue(DigBudget.makesOne(3, 9, 0, 1, false), "one log, its sticks held: the log is the table");
+        assertFalse(DigBudget.makesOne(64, 2, 3, 0, false), "a plank short of its table");
+        assertTrue(DigBudget.makesOne(64, 2, 3, 0, true), "the same by a table");
+        assertFalse(DigBudget.makesOne(2, 17, 1, 2, false), "a cobblestone short");
+        assertFalse(DigBudget.makesOne(64, 1, 0, 1, false), "its one log is the table, and a stick short");
     }
 }
