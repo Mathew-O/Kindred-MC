@@ -953,6 +953,12 @@
    21,
    20
   ],
+  "nativelowroofgametests.withtheendermaninitsheadscellitroofsthatcellagain": [
+   20,
+   21,
+   21,
+   20
+  ],
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": [
    20,
    21,
@@ -2674,6 +2680,7 @@
   "nativelowroofgametests.losingatfiveitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofgametests.losingatnineitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofgametests.fromthirteenitkillstheendermanandlives": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofgametests.withtheendermaninitsheadscellitroofsthatcellagain": "F-25c6i17e: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",

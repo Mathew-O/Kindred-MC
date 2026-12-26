@@ -257,8 +257,36 @@ On its way along no cell it stands in may be less covered, read from the ground 
 - **Why:** the mend itself. Hurt by something else, the player leaves and roofs itself again three blocks on, and there the place that hurt it was forgotten. Sixty ticks later the new step took it back along to there: 108 to 196 ticks under a roof where it was hurt.
 - **Mended:** it remembers the last such place until its death or a new goal, and goes along to no cell within two blocks of it. The case and its bar are as they were.
 - **After it, one machine:** the three classes, 14 cases, pass in 5 of 5; Harmed 0 ticks under a roof there each time. It then stays out of reach of that enderman until the 400 ticks are over, as it does without the step.
-- **Counted again from zero,** all fourteen cases, at the same bars.
+- **Its second count was stopped unread:** #1027 had a fault of its own (F-25c6i17e, below). Both mends are counted together there.
 
 No walk was refused in the first count.
 
 **Before the first count, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
+
+## F-25c6i17e: a block of its roof refused for an enderman in its cell (in work, being counted)
+
+**#1027's CI went red once more, by a fault of F-25c6i17a's own** (run 51976329061, passage from 13 health: both alive at the end). Read by the lead:
+
+1. The first blow took the player to 9.2 and its stand began. The block over its head was refused: an enderman was in the cell.
+2. A refused cell is set aside for minutes. So the two side blocks went up, and then the stand was given up: "no block goes over its head".
+3. It fought in the open and began a second stand two cells on. What was left of the first roof kept the enderman 3.8 blocks off, and no blow landed for 400 ticks. F-25c6i17d doesn't help there: the next cell was less covered.
+
+**The mend:** a block of its roof refused because an enderman was in the way doesn't set its cell aside. It is tried again at the next decision with nothing standing there; until then the enderman is struck out of it, as before. The stand's own 400 ticks without a blow bound it. Any other refusal sets the cell aside as now. It says so: "F-25c6i17e: ... refused, an enderman in it: tried again, not set aside".
+
+**How often in the first count (480 plays with the rule):**
+
+| Refused for an enderman in it | Plays | How they ended |
+| --- | --- | --- |
+| The block over its head | 2, both of "a fight it wins", none in the cases of the rule | the enderman killed, the player alive |
+| A block beside it | 42 | the enderman killed, the player alive in all |
+
+In the two, the enderman's blow had knocked the player into the next cell at that moment, so its block went over that cell instead. In the red play it stayed where it was. A missing side block doesn't end the stand; the one over its head does.
+
+**A case for it, STAGED** (`withTheEndermanInItsHeadsCellItRoofsThatCellAgain`, "Barged"): the passage from 13 health; as the first block over the player's head is about to go up, the enderman is put in that cell for 8 ticks and then at the passage's end. One machine: with the mend 4 of 4; without it (f0ce516a8) it failed 3 of 4, each time as in the red play: the stand given up, then a second one with no blow for 400 ticks.
+
+**The bars, written before the count,** F-25c6i17a, d and e together, from zero:
+
+- **40 of 40 each, the enderman killed and the player alive:** passage from 5, 9 and 13 health, Barged, Alonger, cave room, soul sand, pearl, nearly dead enderman.
+- **40 of 40 each:** Holed never goes along; less covered in no tick; the five guards of F-25c6i17a (piglin, skeleton, three blocks, hurt by something else, a fight it wins).
+- **Without the two mends (f0ce516a8), 10 plays:** Barged and Alonger fail in at least 7 each.
+- Then one short gate on the final head: the code is no longer what the gate above covered.
