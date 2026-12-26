@@ -37,7 +37,7 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
     /** The pool's cell, and where the player stands, relative to the test. */
     static final BlockPos L = new BlockPos(10, 1, 6), P = new BlockPos(6, 2, 6), SECOND = new BlockPos(10, 1, 12);
     /** HELD: the drop's own wait for pick-up, past the 70 ticks a mine collects for; and the time it has from the cancel. */
-    static final int HELD_FOR = 90, HELD_WITHIN = 1_200;
+    static final int HELD_FOR = 90, HELD_WITHIN = 600;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "obsidianSiteNear", tickLimit = 400)
     public void aSiteInPlainViewIsChosenAsBefore(TestContext context) {
