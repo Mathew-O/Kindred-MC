@@ -23,20 +23,14 @@ import net.minecraft.util.math.Vec3d;
  * the pit's floor and no higher anywhere. Main walks it back; here the stair. DIP, a guard: its way back goes three down and then ten up to
  * the open sky. LONG, a guard: {@value #LEVEL} along the level, farther than one leg goes, and then {@value #RISE} up. Both walked, as on
  * main. HEMMED, a guard: a level tunnel, lava behind the walls at its end so that no stair can be begun there, and none {@value #HEMMED} back;
- * hurt with nothing to eat, so that it asks for a way up at once; the goal playing itself, it gets out under the sky. YARD: the ground of {@link NativeRodsHomeGameTests}' hungry case with no cow, the goal playing itself: walks back the way it
- * came, counted for {@value #WATCH} ticks.
+ * hurt with nothing to eat, so that it asks for a way up at once; the goal playing itself, it gets out under the sky.
  *
- * <p>Its second part: KEPT, a stair begun a cell before the walk back would come first; REFUSED, a guard, the same with that stair refused. Its third:
- * SIGHT, YARD's ground with a cow put in sight while the player climbs, the goal playing itself.
+ * <p>Its second part: KEPT, a stair begun a cell before the walk back would come first; REFUSED, a guard, the same with that stair refused.
  */
 public final class NativeWalkBackGainsGameTests implements FabricGameTest {
-    static final int PIT = 6, LEVEL = 22, RISE = 16, WATCH = 300, HEMMED = 10, OUT_BY = 2400;
-    /** Walks back in {@value #WATCH} ticks that are still no turning. */
-    static final int FEW = 2;
+    static final int PIT = 6, LEVEL = 22, RISE = 16, HEMMED = 10, OUT_BY = 2400;
     /** KEPT and REFUSED: how far down its way in comes, and how far along then. */
     static final int DROP = 5, FAR = 40;
-    /** SIGHT: when the cow comes, how many climbing steps after that are one too many, and by when it is struck. */
-    static final int COW_AT = 60, CLIMBS_ON = 2, STRUCK_BY = 200;
     private static final String BACK = ": back the way it came";
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkBackFloor", tickLimit = 400)
@@ -242,107 +236,14 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
         return campaign.wayUpByForTest(f.runtime.nativeBodyForTest(f.id)).map(PortalRunCampaign.Task::label).orElse("none");
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "huntKept", tickLimit = 1200)
-    public void withACowInSightItHuntsAndDoesNotClimbOn(TestContext context) {
-        String name = "Sighted";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 900);
-        AtomicInteger climbs = goals(context, name, "Climb "), strikes = goals(context, name, "Hunt cow");
-        long[] set = {-1}, came = {-1};
-        String[] verdict = {null};
-        int[] before = {0};
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, name))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> set[0] = yard(context, f))
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(1000);
-                    long t = context.getTick() - set[0];
-                    if (came[0] < 0) {
-                        context.assertTrue(t >= COW_AT, "Climbing, no cow yet");
-                        before[0] = climbs.get();
-                        context.assertTrue(before[0] > 0, "The ground as wanted, a climb begun");
-                        // STAGED: a cow that stands still, in the middle of the floor and in sight from all of it.
-                        var cow = net.minecraft.entity.EntityType.COW.create(context.getWorld());
-                        BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 5));
-                        cow.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
-                        cow.setAiDisabled(true);
-                        cow.setPersistent();
-                        context.getWorld().spawnEntity(cow);
-                        came[0] = context.getTick();
-                    }
-                    long since = context.getTick() - came[0];
-                    int on = climbs.get() - before[0];
-                    context.assertTrue(strikes.get() > 0 || on > CLIMBS_ON || since > STRUCK_BY, "Watching, " + since + " ticks since the cow came");
-                    KindredMod.LOGGER.info("Walk back fixture (SIGHT): {} ticks after the cow came, {} climbing steps since, {} strikes; {}", since, on, strikes.get(),
-                            f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    f.runtime.stop();
-                    verdict[0] = strikes.get() > 0 && on <= CLIMBS_ON ? "" : "A cow in sight, and " + on + " climbing steps and " + strikes.get() + " strikes in " + since + " ticks";
-                })
-                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), verdict[0]))
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .completeIfSuccessful();
-    }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "walkBackYard", tickLimit = 1200)
-    public void inAYardWithNothingToClimbItDoesNotGoToAndFro(TestContext context) {
-        String name = "Pacer";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 900);
-        AtomicInteger walks = count(context, name);
-        long[] set = {-1};
-        int[] seen = {-1};
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, name))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> set[0] = yard(context, f))
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(1000);
-                    if (seen[0] < 0) {
-                        context.assertTrue(context.getTick() - set[0] >= WATCH, "Watching");
-                        seen[0] = walks.get();
-                        KindredMod.LOGGER.info("Walk back fixture (YARD): {} walks back in {} ticks; {}", seen[0], WATCH, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    }
-                    context.assertTrue(seen[0] <= FEW, seen[0] + " walks back the way it came in " + WATCH + " ticks, on one floor");
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .completeIfSuccessful();
-    }
-
-    /** The hungry case's own ground, its player hurt with a rod and nothing to eat, its goal begun. When. */
-    private static long yard(TestContext context, NativePaidSkillsGameTests.Fixture f) {
-        NativeStrongholdGameTests.litPortal(context);
-        for (BlockPos cell : BlockPos.iterate(context.getAbsolutePos(new BlockPos(0, 2, 0)), context.getAbsolutePos(new BlockPos(7, 6, 2))))
-            context.getWorld().setBlockState(cell, Blocks.STONE.getDefaultState());
-        context.getWorld().setTimeOfDay(1000);
-        var player = f.player();
-        BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
-        player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
-        NativeStrongholdGameTests.stockedForTheNether(player);
-        player.getInventory().setStack(3, new ItemStack(Items.BLAZE_ROD));
-        player.setHealth(10);
-        player.getHungerManager().setFoodLevel(16);
-        player.getHungerManager().setSaturationLevel(0);
-        context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
-        f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
-                "STAGED: the trip's gathering given up");
-        return context.getTick();
-    }
-
     /** The goal steps {@code name} is given that walk it back the way it came, from now till the test's end. */
-    private static AtomicInteger count(TestContext context, String name) { return goals(context, name, BACK); }
-
-    /** The goal steps {@code name} is given that hold {@code words}, from now till the test's end. */
-    private static AtomicInteger goals(TestContext context, String name, String words) {
+    private static AtomicInteger count(TestContext context, String name) {
         AtomicInteger walks = new AtomicInteger();
-        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("walkBack-" + name + words.strip(), null, null, true,
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("walkBack-" + name, null, null, true,
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " goal at ") && line.contains(words)) walks.incrementAndGet();
+                if (line.startsWith(name + " goal at ") && line.contains(BACK)) walks.incrementAndGet();
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);

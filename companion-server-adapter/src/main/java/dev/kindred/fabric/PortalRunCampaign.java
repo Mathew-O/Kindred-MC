@@ -4040,15 +4040,7 @@ final class PortalRunCampaign {
             }
             if (band && hungryUpAt != null && rim && !hungryOnTop) {
                 boolean look = food.isPresent() && LookWalk.is(food.get().skill(), food.get().label());
-                // A climb held takes the place of a look, never of an animal in sight nor of food lying there (F-22c207): on a floor beside
-                // a wall the climb took it up a step, the step had no wall beside it and gave the hunt, and the hunt led down to the wall.
-                boolean atHand = food.isPresent() && LookWalk.foodAtHand(food.get().label());
-                if (atHand && climbHeld(player)) {
-                    if (lastTick - huntKeptSaidAt > KEPT_SPELL) KindredMod.LOGGER.info("{} keeps to its hunt at {}, a climb still held: {} (F-22c207)",
-                            player.getName().getString(), feet.toShortString(), food.get().label());
-                    huntKeptSaidAt = lastTick;
-                }
-                if (!atHand && climbHeld(player) || look && lookGoesDown(player, food.get(), hungryUpAt)) {
+                if (climbHeld(player) || look && lookGoesDown(player, food.get(), hungryUpAt)) {
                     // A climbing step only: a walk back the way it came is no climb. Held, its way up chosen afresh each
                     // step, the walk back and the stair took turns, and with them the look, which walked it down again,
                     // until it fell (the corpus's kindred-48005 under the gate). Its stair instead; with no step of that
@@ -9248,9 +9240,6 @@ final class PortalRunCampaign {
     /** Ticks without its way up asked for after which its stair is no longer the same climb. */
     private static final int STAIR_GAP = 200;
     private static final String CLIMB_FOR_WATER = "Climb toward the surface for water";
-    /** When a hunt was last kept under a climb still held, and how long after that the next is a new spell's (F-22c207, log only). */
-    private long huntKeptSaidAt = Long.MIN_VALUE / 2;
-    private static final int KEPT_SPELL = 200;
 
     /**
      * A step of its stair, for the first time or after a walk back: kept to from here (F-22c207). Not on a climb for water: that has its search's tunnel to go
