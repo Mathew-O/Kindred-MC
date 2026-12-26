@@ -40,4 +40,24 @@ public final class DiveBreath {
     public static boolean back(int air, int blocks) {
         return blocks * ALONG_TICKS + KEPT <= air;
     }
+
+    /** Ticks a point of health lasts once the breath is gone: 2 go every 20 ticks. */
+    public static final int HEALTH_TICKS = 10;
+
+    /**
+     * Ticks a block takes on a swim for air of five blocks or more, its head under: the median of 19 such swims in the fixtures and on 505 Sol,
+     * 9.95, rounded up; along a passage 19 blocks took 189 (F-25c4fw). A figure on the safe side, as {@link #ALONG_TICKS} is for a dive, is not
+     * safe here: it calls air out of reach that it would live to. Shorter swims took some 12, the setting off in them.
+     */
+    public static final int TO_AIR_TICKS = 10;
+
+    /** Whether it goes on to air it remembers {@code ahead} blocks on, not back to its last {@code behind}: its breath alone gets there, or that is no farther (F-25c4fw). */
+    public static boolean on(int air, int ahead, int behind) {
+        return (long) ahead * TO_AIR_TICKS <= Math.max(0, air) || ahead <= behind;
+    }
+
+    /** Whether it is alive when it has swum {@code blocks} with its head under, on its breath and then on its health (F-25c4fw). */
+    public static boolean alive(int air, float health, int blocks) {
+        return (long) blocks * TO_AIR_TICKS <= Math.max(0, air) + (long) (HEALTH_TICKS * health);
+    }
 }
