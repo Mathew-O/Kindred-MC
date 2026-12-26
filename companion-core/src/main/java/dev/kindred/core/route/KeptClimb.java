@@ -36,6 +36,8 @@ public final class KeptClimb {
     private boolean began;
     private End ended;
     private Cell bottom;
+    /** The pit it is climbing out of: where the first of the climbs that followed one on another began. A ledge it climbs on from isn't its bottom. */
+    private Cell pit;
     private int far, highest;
     private long since, last, endedAt;
     /** Whether the last one ended with it up out of there, and not for want of a step. */
@@ -51,6 +53,7 @@ public final class KeptClimb {
             far = UP;
             spent = false;
         }
+        if (!outOf(feet, now)) pit = feet;
         bottom = feet;
         begin(feet, now);
     }
@@ -131,15 +134,15 @@ public final class KeptClimb {
     public boolean from(Cell cell, long now) { return atBottom(cell) && (held || now - endedAt < NO_JUMP); }
 
     /** Whether at {@code feet} it is up out of the bottom it climbed from less than {@link #NO_JUMP} ticks ago: no way down into it is taken yet. */
-    public boolean outOf(Cell feet, long now) { return bottom != null && !held && gotOut && now - endedAt < NO_JUMP && feet.y() > bottom.y() + 1; }
+    public boolean outOf(Cell feet, long now) { return pit != null && !held && gotOut && now - endedAt < NO_JUMP && feet.y() > pit.y() + 1; }
 
     /** Whether {@code cell} is down in there: within {@link #SAME} across of its bottom and no higher than one over it. */
     public boolean into(Cell cell) {
-        return bottom != null && cell.y() <= bottom.y() + 1 && Math.abs(cell.x() - bottom.x()) <= SAME && Math.abs(cell.z() - bottom.z()) <= SAME;
+        return pit != null && cell.y() <= pit.y() + 1 && Math.abs(cell.x() - pit.x()) <= SAME && Math.abs(cell.z() - pit.z()) <= SAME;
     }
 
-    /** Where the one kept, or the last, began; or null. */
-    public Cell bottom() { return bottom; }
+    /** The bottom of the pit it climbed out of, or null. */
+    public Cell pit() { return pit; }
 
     /** Whether a way refused for that is still to be told: once a climb. */
     public boolean tellWay() {
@@ -173,7 +176,7 @@ public final class KeptClimb {
     public void reset() {
         if (held) end(End.FORGOTTEN);
         held = up = spent = gotOut = false;
-        bottom = null;
+        bottom = pit = null;
         far = 0;
     }
 }

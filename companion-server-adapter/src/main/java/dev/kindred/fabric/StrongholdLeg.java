@@ -1486,6 +1486,11 @@ final class StrongholdLeg {
         tellClimb(feet);
     }
 
+    /** When a way back down into its pit was last refused it with walls still round it: no climb is kept then, and the campaign is to give it one (F-35c3). */
+    private long climbsOnAt = Long.MIN_VALUE / 2;
+
+    boolean climbsOn(long now) { return climbsOnAt == now; }
+
     /** Whether a climb out is kept to (F-35c3). */
     boolean climbing() { return keptClimb.held(); }
 
@@ -2605,9 +2610,13 @@ final class StrongholdLeg {
         // Up out of there, no way that leads back down into it for a while, walked or made (F-35c3): on up while walls stand round it, and in the
         // open to a start for its dig farther off. Every way toward a portal under the pit ends in the pit, which is the nearest to it.
         if (keptClimb.outOf(NativeNavigator.cell(feet), campaign.lastTick()) && leadsBack(body, toward)) {
-            if (keptClimb.tellWay()) KindredMod.LOGGER.info("F-35c3: {} takes no way from {} back down to {}, the bottom it climbed out of", climber, feet.toShortString(), NativeNavigator.pos(keptClimb.bottom()).toShortString());
+            if (keptClimb.tellWay()) KindredMod.LOGGER.info("F-35c3: {} takes no way from {} back down to {}, the bottom it climbed out of", climber, feet.toShortString(), NativeNavigator.pos(keptClimb.pit()).toShortString());
+            // Its dig down from here, before it climbs on (the lead): in the pit it was refused, and from three up it was 27 over the portal in 6,000
+            // ticks where a climb right out had not begun one. Where it is given up, or water was met by, on up.
+            Optional<PortalRunCampaign.Task> down = digsFromHere(body, policy, portal, feet, below, across);
+            if (down.isPresent()) return down;
             if (!PortalRunCampaign.outInTheOpen(player)) {
-                noWayAt = campaign.lastTick();
+                noWayAt = climbsOnAt = campaign.lastTick();
                 return Optional.empty();
             }
             Optional<PortalRunCampaign.Task> far = awayFromItsPit(body, policy, portal, feet, below);
@@ -2692,6 +2701,15 @@ final class StrongholdLeg {
 
     private boolean wayLedBack;
 
+    /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
+    private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
+        var player = body.entity();
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || descentGivenUp || waitsForDanger(portal)
+                || campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) return Optional.empty();
+        Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
+        return wood.isPresent() ? wood : beginDescent(body, portal, feet, below, across);
+    }
+
     /**
      * Out in the open over its pit (F-35c3): to a start for its dig down {@value dev.kindred.core.route.WaterMarks#APART} blocks from there or
      * more, as from water a dig met (F-25c6k24), but with no mark set, for none was met. A dig given up was given up at that pit: from
@@ -2701,7 +2719,7 @@ final class StrongholdLeg {
         if (!overworld(body.entity()) || below < PORTAL_FAR_BELOW) return Optional.empty();
         farStartsFor(portal);
         if (farFailed >= dev.kindred.core.route.WaterMarks.STARTS) return Optional.empty();
-        farPit = keptClimb.bottom();
+        farPit = keptClimb.pit();
         farTried.add(farPit);
         farDue = true;
         descentGivenUp = false;

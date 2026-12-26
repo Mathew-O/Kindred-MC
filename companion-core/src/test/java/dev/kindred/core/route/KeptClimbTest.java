@@ -129,6 +129,24 @@ class KeptClimbTest {
         assertFalse(climb.into(at(50)));
     }
 
+    @Test void climbingOnFromALedgeItsPitIsStillThePit() {
+        var climb = new KeptClimb();
+        climb.step(at(50), 0);
+        climb.holds(at(53), true, 20);
+        climb.step(at(53), 30);
+        climb.holds(at(54), true, 50);
+        assertTrue(climb.open(), "out a block on");
+        assertEquals(at(50), climb.pit());
+        assertTrue(climb.outOf(at(54), 51));
+        assertTrue(climb.into(at(50)));
+        assertFalse(climb.into(at(53)), "the ledge is not the pit");
+        climb.step(new Cell(30, 40, 0), 60);
+        assertEquals(new Cell(30, 40, 0), climb.pit(), "another pit, lower");
+        climb.holds(new Cell(30, 43, 0), true, 80);
+        climb.step(new Cell(30, 43, 0), 80 + KeptClimb.NO_JUMP);
+        assertEquals(new Cell(30, 43, 0), climb.pit(), "long after, a climb of its own");
+    }
+
     @Test void refusedForWantOfAStepEveryWayIsStillOpenToIt() {
         var climb = new KeptClimb();
         climb.step(at(50), 0);

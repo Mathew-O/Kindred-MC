@@ -77,6 +77,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
         int[] edge = {Integer.MAX_VALUE}; // How near it came to the outer edge of its ground, up to the end of its watch.
         BlockPos[] laid = new BlockPos[2]; // Its ground's first and last block, from where it begins.
+        int[] idleEdge = {0}; // How near that edge it was at its longest with nothing under way.
         int[] back = {0, 0}; // Whether it is at the bottom of its pit, and how often it came back there after it was first out.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
@@ -128,7 +129,8 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     n[1] = Math.max(n[1], at.getY());
-                    edge[0] = Math.min(edge[0], Math.min(Math.min(at.getX() - laid[0].getX(), laid[1].getX() - at.getX()), Math.min(at.getZ() - laid[0].getZ(), laid[1].getZ() - at.getZ())));
+                    int here = Math.min(Math.min(at.getX() - laid[0].getX(), laid[1].getX() - at.getX()), Math.min(at.getZ() - laid[0].getZ(), laid[1].getZ() - at.getZ()));
+                    edge[0] = Math.min(edge[0], here);
                     boolean bottom = at.getY() <= 0 && Math.abs(at.getX()) <= SAME && Math.abs(at.getZ()) <= SAME;
                     if (n[4] > 0 && bottom && back[0] == 0) back[1]++;
                     back[0] = bottom ? 1 : 0;
@@ -143,6 +145,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     }
                     if (!goal.equals(was[0]) && trace.length() < 3000) trace.append(n[0]).append(": ").append(at.toShortString()).append(' ').append(goal.replaceFirst("End: Nether: ", "")).append("; ");
                     idle[0] = f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE") ? idle[0] + 1 : 0;
+                    if (idle[0] > idle[1]) idleEdge[0] = here;
                     idle[1] = Math.max(idle[1], idle[0]);
                     if (open > 0 && at.getY() >= open && goal.contains("no way on from here") && goal.contains("ump") && !goal.equals(was[0])) idle[2]++;
                     was[0] = goal;
@@ -155,7 +158,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
-                    KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, {} jumps down asked for from up there", name, idle[1], idle[2]);
+                    KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, then {} from the edge, {} jumps down asked for from up there", name, idle[1], idleEdge[0], idle[2]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest; back at the bottom {} times once out", name, edge[0], back[1]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();

@@ -4295,7 +4295,8 @@ final class PortalRunCampaign {
             rimClimbWorld = null;
         }
         // Kept to its climb out (F-35c3), part-way up a hole open to the sky, it is neither, for the ledge it has dug: on while walls stand round it.
-        if (underground(player) || rim || stronghold.climbing() && walledIn(player)) {
+        // Nor is it when that climb has just ended and its way back down was refused it in this pass: on up from there too, or nothing was given it.
+        if (underground(player) || rim || stronghold.climbing() && walledIn(player) || stronghold.climbsOn(tick)) {
             Optional<Task> ownWay = rim ? Optional.empty() : wayBack(body, "Climb to find another way");
             if (ownWay.isPresent()) {
                 paced(tick);
