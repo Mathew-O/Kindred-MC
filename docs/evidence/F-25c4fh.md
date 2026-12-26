@@ -212,6 +212,17 @@ No block was refused in any of the six. Struck to 3.8 behind its cover, each bac
 - One new case, STAGED, `NativeRodsHomeGameTests.onlyWornWithARodItHealsAndStays`: ten health, food 16, bread and cobblestone in the bag, a rod, a blaze held still 12 off in its sight, the way home open 10 off. Passes when a healing spell was begun, it ended well, and the player is in the Nether 800 ticks on, never having set out for home. **40 of 40; with the mend taken out at least 7 of 10 red.**
 - If the code changes, the gate is void, and a new one is no second try.
 
+**Counted (26 December; only the case and pages differ from 4ce12315e):**
+
+| What | Result |
+| --- | --- |
+| The new case, with the mend | **40 of 40** |
+| The new case, the mend taken out | **red 10 of 10**, each time setting out for home within four ticks, at ten health |
+| `NativeRodsHomeGameTests`, its other five cases | 40 of 40 |
+| `NativeBlazeHealFirstGameTests`, its six cases | 10 of 10 |
+
+A first play on each side was thrown away: the case's ground was not recorded in `fixture-reach.json`, and both failed for that.
+
 **The blaze, cover and fight-for-a-drop classes, three times on 3ff0de7be:** 37 of 37, 37 of 37, 36 of 37. The red is `NativeBlazePointBlankGameTests.withdrawingBadlyHurtAZombieBesideItStillStopsTheWalk`: "protected steps stopped 0", the walk done and the player hidden and unhurt. None of this row's lines is in that player's log; it was not alight and had no food, and this row's changes to when such a walk is stopped or a meal held act only on one or the other. The class alone, ten a side: 10 of 10 on F-25c6i3f4's code without this row, 10 of 10 with it. So 1 of 13 with it, the cause not found; the walk was two blocks long, but walks of one block in the ten a side were stopped.
 
 **The same classes three times on main merged in (4dfc9503, head 3a8943c05):** 35, 37 and 37 of 37. The two red are on the known list: `NativeBlazeHurtGameTests`' Blazestarve (F-25c6i3g) and the blaze wall of `NativeBlazeWorldCoverGameTests` (F-22c160). The zombie case above passed all three.
