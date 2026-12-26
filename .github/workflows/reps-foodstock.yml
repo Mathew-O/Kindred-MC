@@ -2,7 +2,7 @@
 name: MODES F-25c6i20 count
 on:
   push:
-    branches: [claude/movement-1226-fire-count2]
+    branches: [claude/movement-1226-fire-count3]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: ec96f1f112b5aaf78d67f35a282c408078b5f9a2}
-          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: ec96f1f112b5aaf78d67f35a282c408078b5f9a2}
+          - {side: main, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 254a0b97ab2465128ccf27df018fddf7217c3307}
+          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
+          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
+          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeEndLegWatchdogGameTests NativeUnreachedFoeGameTests NativeNearFoeGameTests NativeLowFoeGameTests NativeFightLogGameTests NativeWaterFightGameTests NativeEndermanFightGameTests NativeHeldToFightGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
+          - {side: branch, part: k2, n: 3, classes: "NativeBackOffFlipGameTests NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeRoundWallGameTests NativeBlazeSeekSeenGameTests NativeBlazeShadowGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCombatGameTests NativeCoverBlazeCloseGameTests NativeRodsHomeGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
+          - {side: branch, part: k3, n: 3, classes: "NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeEdgeFightAirborneGameTests NativeFactionBackOffGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeStruckBackOffGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
     steps:
       - uses: actions/checkout@v4
         with:
