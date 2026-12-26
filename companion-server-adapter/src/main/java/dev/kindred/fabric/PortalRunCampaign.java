@@ -1054,6 +1054,7 @@ final class PortalRunCampaign {
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         if (task != null && "native_bridge".equals(task.skill())) bridgeRun = task;
+        if (task != null && !braceStep(task)) bridgeStopped = null; // Something else since: its way on is asked afresh.
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
         walkedDown.setOut(task != null && "native_goto".equals(task.skill()) && !task.label().endsWith(OWN_WAY_BACK) ? cell(player.getBlockPos()) : null);
@@ -11628,7 +11629,7 @@ final class PortalRunCampaign {
 
     /** The shots over, its own wall across the bridge it is on: down again, the head's block first. Left up, it hid the deck, and it went looking elsewhere. */
     private Optional<Task> unwall(ServerPlayerEntity player) {
-        if (bracedCells.isEmpty() || brace.shotsDue() || !player.isOnGround() || melee(player)) return Optional.empty(); // A mob after it first, the wall after.
+        if (bracedCells.isEmpty() && bridgeStopped == null || brace.shotsDue() || !player.isOnGround() || melee(player)) return Optional.empty(); // A mob after it first, the wall after.
         BlockPos feet = heldUpAt(player), from = bridgeRun == null ? null : position(bridgeRun.args());
         Direction dir = bridgeRun == null ? null : Direction.byName(bridgeRun.args().get("dir"));
         if (from != null && dir != null && from.getY() == feet.getY()) {
@@ -11641,7 +11642,35 @@ final class PortalRunCampaign {
             }
         }
         bracedCells.clear();
-        return Optional.empty();
+        return bridgeOn(player, feet);
+    }
+
+    /** The bridge stopped for a blaze's shots, by {@link #stopFor}, until it is gone on with or something else is begun (F-25c6n19). */
+    private Task bridgeStopped;
+
+    /**
+     * What is left of the bridge it was stopped on, from where it stands: gone on with first. Asked for its next step afresh, about one player
+     * in ten looked along the fortress instead, went up on its own block to do it and bridged on a block too high; one missed a jump off that.
+     */
+    private Optional<Task> bridgeOn(ServerPlayerEntity player, BlockPos feet) {
+        Task was = bridgeStopped;
+        bridgeStopped = null;
+        BlockPos from = was == null ? null : position(was.args());
+        Direction dir = was == null ? null : Direction.byName(was.args().get("dir"));
+        if (from == null || dir == null || from.getY() != feet.getY()) return Optional.empty();
+        int along = (feet.getX() - from.getX()) * dir.getOffsetX() + (feet.getZ() - from.getZ()) * dir.getOffsetZ();
+        int slot = wayBlockSlot(player.getInventory());
+        if (along < 0 || !feet.equals(from.offset(dir, along)) || slot < 0 || slot >= 9) return Optional.empty();
+        var world = player.getServerWorld();
+        int left = Math.min(Integer.parseInt(was.args().getOrDefault("n", "1")) - along, player.getInventory().getStack(slot).getCount()), run = 0;
+        while (run < left) {
+            BlockPos next = feet.offset(dir, run + 1);
+            if (!opening(world, next.down()) || lavaIn(world, next.down()) || !passable(world, next) || !passable(world, next.up())) break;
+            run++;
+        }
+        if (run == 0) return Optional.empty();
+        KindredMod.LOGGER.info("F-25c6n19: {} goes on with its bridge {} from {}, {} to go", player.getName().getString(), dir.asString(), feet.toShortString(), run);
+        return Optional.of(new Task("native_bridge", coords(feet, Map.of("dir", dir.asString(), "n", String.valueOf(run), "slot", String.valueOf(slot))), was.label().replaceFirst("bridge \\d+$", "bridge " + run)));
     }
 
     private static boolean braceStep(Task task) { return task != null && task.label().startsWith(BRACE); }
@@ -14600,7 +14629,10 @@ final class PortalRunCampaign {
             return brace.shotsDue() ? null : BRACE_OVER;
         }
         String stop = stopFor(body.entity(), running);
-        if (stop == null && braceStops(body.entity(), running)) return BRACE_STOP;
+        if (stop == null && braceStops(body.entity(), running)) {
+            if ("native_bridge".equals(running.skill())) bridgeStopped = running;
+            return BRACE_STOP;
+        }
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
