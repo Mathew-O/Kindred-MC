@@ -15,4 +15,9 @@ final class LookWalk {
     static boolean is(String skill, String label) {
         return "native_goto".equals(skill) && (label.startsWith("Explore ") || label.startsWith(TO_HERD));
     }
+
+    /** Whether a hunt's step is for an animal in its sight or for food lying there (F-22c207), and not back to where it last saw some. */
+    static boolean foodAtHand(String label) {
+        return label.startsWith("Hunt ") || label.startsWith("Approach ") || label.startsWith("Pick up food");
+    }
 }
