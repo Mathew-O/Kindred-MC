@@ -83,6 +83,8 @@ operator guide.
   least 90% of it, under a tenth of it counted. It prints official, missed and the two together for each seed. The official figure is
   not changed. **From e40c14 on every exit table has both, and the stuck bar is judged on the two together.** The rule was made after
   e40c13 was seen, so it decides nothing for that batch or an earlier one.
+- **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
+  change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
