@@ -1180,12 +1180,15 @@ game), a fault thrown in a player's turn stops only that player's action, and ev
 
 - **What you see in the server log:** each kind of fault once, with its stack:
   `TURN FAULT: Bram's turn failed (1 of this kind, 1 in the last minute); its action is stopped and play goes on`,
-  then the same kind again on one line: `TURN FAULT: Bram's turn failed again: java.lang.IllegalStateException: ... (2 of this
-  kind, 2 in the last minute)`. `TURN FAULT: the shared tick failed ...` is work all the players share, not one player's.
+  then the same kind again on one line, at most once a minute: `TURN FAULT: Bram's turn failed again: java.lang.IllegalStateException:
+  ... (2 of this kind, 2 in the last minute)`. A fault is counted at most once a second. `TURN FAULT: the shared tick
+  failed ...` is work all the players share, not one player's.
 - **What it means:** the action it was doing was stopped as `aiplayer native stop` stops it. The game settled it at once:
   done, not done, or left for you to settle; it is never done again by itself, and no item is made or lost. The player
   carries on with its next decision.
-- **Five in a minute:** the player is taken out of the game as `aiplayer native disconnect` takes it out. Its items are in
+- **Five in a minute** (five separate seconds of failing): the player is taken out of the game as `aiplayer native
+  disconnect` takes it out; one that was dead respawns first. If the shared tick fails five times in a minute, every AI
+  player is taken out the same way, and its status says "The shared tick failed"; people play on. Its items are in
   its save. The log says `TURN FAULT: Bram taken out of the game; connect it to play on (...)`, and `aiplayer native status
   <name>` and `aiplayer native list` show the same reason. It does not come back by itself, after a wait or at the next
   start.
