@@ -163,3 +163,6 @@ Every bar met but one, the classes'.
 
 **The two reds** are both `NativePortalCampaignGameTests.goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow`, in runs 2 and 3: "Well down the staircase when it broke". By their logs it is F-22c188's fault: the errand "Gather a log for spare sticks" for the logs of
 `NativeGatherGameTests` 18 blocks off, a block cut for it at the top of the stair, and the pickaxe broken there. The player is never in water and none of this change's lines is said. F-22c188's change to that test is on its own branch and was not in this count.
+
+**Missed as written: 1,087 of 1,089.** At the lead's word its gate was sent on `cac35c4d` all the same (51902644058, the other side #929's head), F-22c188's change being to a test only; that change is merged into this branch after it, and the classes are run three times again. A red
+there that is not F-22c188's stops it.
