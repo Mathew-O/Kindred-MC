@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-22c198 counted. Never merged.
-name: MODES step pace (F-22c198)
+# Throwaway (MODES): F-25c4ej climb counted. Never merged.
+name: MODES climb stall (F-25c4ej)
 on:
   push:
-    branches: [claude/movement-1226-step-pace-count]
+    branches: [claude/movement-1226-climb-stall-count]
 permissions:
   contents: read
 jobs:
@@ -13,11 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: idle1, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
-          - {side: branch, part: idle2, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
-          - {side: branch, part: load1, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
-          - {side: branch, part: load2, n: 10, classes: "NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
-          - {side: branch, part: voice, n: 3, classes: "NativeVoiceGameTests NativeBlazeInReachGameTests", sha: 4216be682ab240f247329afc8336ee08323bf56b}
+          - {side: branch, part: p1, n: 10, classes: "NativeHungryCrossingGameTests NativeRodsHomeGameTests NativeLifeLookGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p2, n: 10, classes: "NativeHungryCrossingGameTests NativeRodsHomeGameTests NativeLifeLookGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p3, n: 10, classes: "NativeHungryCrossingGameTests NativeRodsHomeGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p4, n: 10, classes: "NativeHungryCrossingGameTests NativeRodsHomeGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
     steps:
       - uses: actions/checkout@v4
         with:
