@@ -232,6 +232,21 @@ def main():
     row('Pearl hunts (F-25c6i17)', '%d of %d enderman fights; meetings a hunt opened, by health: %s; deaths by an enderman %d' % (hunts, all_f, {k: '%d meetings, %d met it, %d pearls, %d dead by it' % tuple(v) for k, v in bands.items()},
         sum('Enderman' in d['how'] for _, d in deaths)), r'F-25c6i11:|F-25c6i17', ['%s: %s, last %s, pearls %d%s, near %s' % (m['who'], m['path'], m['last'], m['pearls'], ', DEAD' if m['dead'] else '', m['mobs']) for m in meets])
 
+    held = Counter()
+    never = []
+    for s in seeds:
+        for _, x in s.said(r'^F-25c6i17: '):
+            m = re.search(r'F-25c6i17: (\w+) pearl hunt (held off|begun after all|never begun, the meeting over): health ([\d.]+), food (\d+), meals (\d+), endermen in sight (\d+), at (\w+)', x)
+            if not m:
+                held['a line not read'] += 1
+                continue
+            if m[2] == 'held off':
+                held['held off'] += 1
+            else:
+                held[m[2]] += 1
+                if m[2].startswith('never'):
+                    never.append('%s %s: health %s, food %s, meals %s, endermen %s, at %s' % (s.name, *m.groups()[:1], *m.groups()[2:]))
+    row('F-25c6i17: hunts held off', '%s; with no second line %d' % (dict(held) or 'none', held['held off'] - held['begun after all'] - held['never begun, the meeting over']), r'F-25c6i17:', never)
     alight = [(s, d) for s, d in deaths if re.search(r'burned to|went up in flames|walked into fire', d['how'])]
     row('F-25c6n5d: deaths alight', '%d by the death\'s words; at a fire\'s edge is read by hand' % len(alight), r'\(F-25c6n5d\)', [tell(s, d) for s, d in alight])
     night = [(s, d) for s, d in deaths if 'night' in d['rest'][:12] and re.search(r'for the night|daylight|shelter|night', last_errand(s.players[d['who']], d['tick']), re.I)]
