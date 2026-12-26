@@ -31,7 +31,34 @@ final class NetherHall {
         BlockState at(int x, int y, int z);
     }
 
+    /** Where a player that came out too near the bedrock roof or floor for its hall is set: the Nether's middle height. */
+    static final int ROOM_Y = 64;
+
     private NetherHall() { }
+
+    private static boolean fits(ServerWorld nether, int y, int roof, int depth) {
+        return y - depth > nether.getBottomY() + BEDROCK && y + roof < nether.getLogicalHeight() - BEDROCK;
+    }
+
+    /**
+     * A lit portal of the case's own to come out by, at its plot's place in the Nether, in cleared air on a brick floor (F-22c196). Left to
+     * the game, one is made wherever the ground has room: 26 blocks north once, past the span the hall there is recorded with; and another test's can stand too near the roof
+     * for the hall (F-22c203). One such case per batch ({@link NativeFortressWalkGameTests#portal}).
+     */
+    static void ownWayOut(TestContext context, BlockPos lit) {
+        var nether = context.getWorld().getServer().getWorld(net.minecraft.world.World.NETHER);
+        BlockPos p = NativeFortressWalkGameTests.standFor(lit);
+        FixtureGround.keep(context, nether, p.add(-4, -2, -4), p.add(4, 5, 5));
+        for (int cx = (p.getX() - 4) >> 4; cx <= (p.getX() + 4) >> 4; cx++) for (int cz = (p.getZ() - 4) >> 4; cz <= (p.getZ() + 5) >> 4; cz++) {
+            int x = cx, z = cz;
+            nether.setChunkForced(x, z, true);
+            FixtureGround.whenDone(context, () -> nether.setChunkForced(x, z, false));
+        }
+        for (BlockPos at : BlockPos.iterate(p.add(-4, -2, -4), p.add(4, 5, 5))) {
+            nether.setBlockState(at, (at.getY() < p.getY() ? Blocks.NETHER_BRICKS : Blocks.AIR).getDefaultState());
+        }
+        NativeFortressWalkGameTests.portal(context, nether, p);
+    }
 
     /**
      * A closed hall round {@code player}'s feet where it stands in the Nether, and the player set in its middle. Its
@@ -39,12 +66,21 @@ final class NetherHall {
      * shell, of {@code shell}, is the floor's {@code depth} layers under the feet, the roof {@code roof} up, and the walls
      * one past {@code reach}. {@code fill}, if not null, gives the block at a cell (x, y, z from the feet) in place of
      * the hall's own, or null to leave it (a lava floor, an inner wall). A nether portal and obsidian in it are left only
-     * with {@code keepPortal}. The fixture's mobs already in it are taken away.
-     * Fails the test if the hall would not fit between the bedrock floor and roof. Returns the feet.
+     * with {@code keepPortal}. The fixture's mobs already in it are taken away. Returns the feet.
+     *
+     * Where it came out too near the bedrock for the hall, by a portal another test left high (y 115 and 119 in CI), the player is
+     * set at {@value #ROOM_Y} first and the hall built there (F-22c203): the height was checked every tick to the test's limit
+     * instead. Not with {@code keepPortal}, which would part it from its portal: that fails the test, and such a case has
+     * its {@link #ownWayOut}.
      */
     static BlockPos build(TestContext context, ServerPlayerEntity player, int reach, int roof, int depth, BlockState shell, Fill fill,
                           boolean keepPortal) {
         ServerWorld nether = player.getServerWorld();
+        BlockPos out = player.getBlockPos();
+        if (!keepPortal && !fits(nether, out.getY(), roof, depth)) {
+            KindredMod.LOGGER.info("{} came out at y {}, too near the bedrock for the hall; set at y {} (STAGED)", player.getName().getString(), out.getY(), ROOM_Y);
+            player.refreshPositionAndAngles(out.getX() + 0.5, ROOM_Y, out.getZ() + 0.5, player.getYaw(), 0);
+        }
         BlockPos feet = build(context, nether, player.getBlockPos(), reach, roof, depth, shell, fill, keepPortal);
         player.extinguish();
         player.setVelocity(0, 0, 0);
@@ -60,7 +96,7 @@ final class NetherHall {
      */
     static BlockPos build(TestContext context, ServerWorld nether, BlockPos feet, int reach, int roof, int depth, BlockState shell, Fill fill,
                           boolean keepPortal) {
-        context.assertTrue(feet.getY() - depth > nether.getBottomY() + BEDROCK && feet.getY() + roof < nether.getLogicalHeight() - BEDROCK,
+        context.assertTrue(fits(nether, feet.getY(), roof, depth),
                 "The hall fits between the bedrock floor and roof: its floor at " + (feet.getY() - depth) + ", its roof at " + (feet.getY() + roof));
         BlockPos min = feet.add(-reach - 1, -depth, -reach - 1), max = feet.add(reach + 1, roof, reach + 1);
         FixtureGround.keep(context, nether, min, max);
