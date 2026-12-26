@@ -1,0 +1,79 @@
+# The Overworld deaths nobody had an answer to: the decision, not the killer
+
+Claude (COMMS), 2026-12-26, at the lead's word. Read from the consoles of main-t72c (run 51928218500, ten games) and e40c14 (ten games), beside STRONGHOLD's `deaths-by-change` (branch `claude/deaths-by-change-1226`), whose lists it starts from. Every death with its facts and one line: [deaths.csv](deaths.csv). No code was changed and no row filed.
+
+## In short
+
+- **The largest group is the fight against several at once: 17 of 53.** All 17 were below ground and began at 15 health or more. In 12 of them the player began another fight at 11 health or less.
+- **Next, 13 were badly hurt with nothing to eat, and were out all the same,** ten of them for more than 1,500 ticks, on work of their own for much of it.
+- **Then 12 were out at night. Here main has a rule that should have acted and didn't:** one or two steps down counts as sheltered, though nothing is shut.
+
+## Which deaths
+
+Overworld deaths that met none of the conditions in STRONGHOLD's lists: 26 in main-t72c, 22 in e40c14. Added are kills by a mob where only `plan` or `water` was met, as those name a kind of death: 5 and 10. That makes 31 and 32. **The lead's count for main-t72c was 29; I could not rebuild it from the list.**
+
+Ten of the 63 have an owner already and are not read further: nine where one step was stopped for a mob again and again and never answered (F-25c6k30), and one drowned (#929). **53 remain:** 41 with no armour, 27 killed by zombies.
+
+## The groups, by the last moment a careful player would have done something else
+
+| Group | main-t72c | e40c14 | Both |
+| --- | --- | --- | --- |
+| Several at once: another fight begun, or stayed in the open cave | 7 | 10 | **17** |
+| Badly hurt, nothing to eat, out all the same | 8 | 5 | **13** |
+| Out at night, or in a shelter not shut | 8 | 4 | **12** |
+| Fell, in a fight or just before one | 0 | 4 | 4 |
+| Back to work with the mob still there | 3 | 0 | 3 |
+| Other, one each | 2 | 2 | 4 |
+
+The groups are my judgement, one a death. Several fit two: three of the night's twelve were also badly hurt for long.
+
+### 1. Several at once (17)
+
+- **Before:** below ground, at its mining or on its way, 15 to 20 health, a sword in hand, 12 of 17 with no armour. It dug or walked out into an open cave.
+- **Then:** it wins the first fight and stays where it is. The next mob is on it before it has healed.
+- **The careful player** goes back into its own one-wide dig after the first fight and shuts it, or fights from there.
+- **What should have caught it:**
+  - F-25c4dh7 breaks a fight off when badly hurt, unless the mob is so close that turning would cost more. Its line "held to fight" is in 8 of the 17. It acted as written, at 5.5 health or less in all eight, by when it was too late.
+  - F-22c104a (open) starts at five health with two on it: too late for the same reason.
+  - "Hold the passage" is on main, and is the careful answer. I did not find why it wasn't chosen in these.
+- **So nothing in hand asks "another one, at this health, with this many about?" before a fight begins.**
+
+### 2. Badly hurt, nothing to eat (13)
+
+- **Before:** at 11 health or less for 588 to 23,777 ticks in eleven of the thirteen, no food in the bag, food too low to heal. The time is reckoned from the health its lines give, so a short recovery between two lines would be missed.
+- **Then:** the food errand has part of the time only. 303 Echo went from Y 69 down to Y 24 for iron with half a health point. 8675309 Kindred spent about a third of its last 12,000 ticks on its way to the portal, at 8.5 health.
+- **The careful player** does nothing but food, and is behind a wall before dark or when a mob is near.
+- **What should have caught it:** #914 takes it back to where it saw animals, but here none was seen within 256 blocks. "Hurt and out of food" is on main and was given in most of these, but other work took turns with it. 404 Kindred 157045 did look for food all along, for 13,581 ticks, and died of being out at nightfall.
+
+### 3. Out at night (12): should have acted, and didn't
+
+Seven of the twelve had no sword in hand at the end. **Three faults, all on main:**
+
+1. **A step or two down counts as sheltered.** The plan digs in only while `sheltered` is false, and that turns true once it is under cover two below the ground's top. Closing the hole is asked for only when the plan's next step is logs, or when nothing else is left to do. So:
+   - With another errand it goes straight back out, and digs in again: 404 Echo 283485 swapped the dig for stone and flint 108 times in its last night.
+   - With logs next it waits in the open hole: 8675309 Echo 20149 for 4,800 ticks, 707 Kindred 21627 for about 7,200.
+2. **The walk under way is not stopped for the dig.** The plan says "Dig in for the night" and the body goes on to where it was going: 20261030 Echo 113664 walked about 100 blocks so, in three goes, at 8 to 11 health.
+3. **Woken with nothing, it stands and waits on the surface:** 505 Sol 14577, and 8675309 Echo for 1,870 ticks. The dig gave no step there, and the log does not say why. The replays kept at the wake could show it.
+
+**How common, over all 60 player games:** of 258 nights with a dig-in begun, 66 had six or more swaps and 51 had a walk of over 8 blocks under the dig's plan; 104 had one or the other.
+
+**It is not shown to kill:** 14 of those 104 nights ended in a death, against 15 of the other 154. Of 63 wakes at night, none of the 31 first said to be three or more down died that night, against 4 of the other 32. Either could be chance.
+
+F-25c6k13 and F-22c197 work on the player once it is in its shelter. None of the three faults is theirs, nor F-25c6k26's (snow over the ground).
+
+### 4. The small ones
+
+- **Back to work (3):** 202 Kindred 171783 went back to the same opened wall after each zombie, four times, until there were five. 303 Sol 136346 was hit through the rock by a warden and dug on.
+- **Fell (4):** in two the fight had just ended as "the way to the target is unsafe", and the player went on at that same edge.
+
+## Was the mob seen in time?
+
+Mostly yes. In 23 of the 37 whose log gives a first fight, no mob was within eight blocks when that fight began.
+
+## What this can't tell
+
+- Ticks between two known ones are reckoned by lines, so short times are rough.
+- e40c14 does not log what a player sees, so "how many about" there is only those within eight.
+- A careful player's choice is not shown to have saved anyone. Nothing was replayed.
+
+The scripts are in [scripts](scripts/), as they were used. They want a folder with STRONGHOLD's two lists and the consoles as `t/SEED.txt` and `e/SEED.txt`.

@@ -1,0 +1,64 @@
+batch,seed,player,tick,group,at,last_stretch_ticks,health_first_known,health_before,first_foe,within_8_then,most_within_8,food,armour,holding,shield,death,last_moment
+main-t72c,101,Sol,143377,never answered,"day, under cover",376,10.0,,,,3,14,0,stone_sword,,was slain by Zombie,its step stopped for the mob again and again and never answered
+main-t72c,202,Sol,79985,back to work,"day, under cover",541,12.6,,skeleton,none,2,9,6,tuff,yes,was slain by Zombie,3.2 health: back to dropping surplus with a zombie near
+main-t72c,202,Sol,93314,"badly hurt, no food","night, under cover",166,,4.3,,,,16,0,cobblestone,yes,was shot by Skeleton,"9 health and nothing to eat for 4,500 ticks: back down for iron"
+main-t72c,202,Kindred,171783,back to work,"day, under cover",481,20.0,,zombie,none,5,17,0,stone_sword,,was slain by Zombie,"full health, stone sword: went back to its dig after each zombie and opened the wall again; the fourth time there were five"
+main-t72c,202,Sol,186508,other,"day, under cover",444,20.0,16.7,spider,none,1,17,0,stone_sword,,was slain by Spider,"one spider from full health, no armour: lost it, two hits in 300 ticks"
+main-t72c,202,Kindred,255707,"badly hurt, no food","night, under cover",222,,,,,,12,1,granite,yes,was slain by Zombie,"5.6 health for 6,000 ticks: climbing about, and dropping surplus with a zombie after it"
+main-t72c,20261030,Echo,113664,out at night,"night, under the sky",278,8.4,8.4,zombie,none,1,11,0,stone_sword,,was slain by Zombie,"8.4 health: walked on toward iron under a ""dig in"" plan, about 100 blocks in three goes"
+main-t72c,303,Echo,75297,"badly hurt, no food","night, under cover",20,,0.5,,,,13,0,gravel,yes,was slain by Spider,half a health point: went back down for iron from Y 69 to Y 24
+main-t72c,303,Kindred,117183,several at once,"day, under cover",1452,20.0,8.9,zombie,none,4,15,6,iron_sword,yes,was slain by Zombie,"full health, iron sword: stayed in the open cave from fight to fight, a new one begun at 13.7 with four about"
+main-t72c,303,Sol,136346,back to work,"day, under cover",378,14.0,,,,,19,6,stone_pickaxe,yes,was slain by Warden,"hit by a warden through the rock: dug on toward it, three more times"
+main-t72c,404,Kindred,157045,"badly hurt, no food","night, under the sky",412,3.3,3.3,,,,4,0,cobblestone,,was slain by Zombie,3.3 health and 5 food: looked for animals to nightfall in the open instead of being in before dark
+main-t72c,404,Kindred,157911,out at night,"night, under cover",475,20.0,0.0,zombie,none,2,17,0,bamboo,,was slain by Zombie,"woken with nothing, dug in at once; a zombie cut the dig off after 370 ticks and it fought with a bamboo"
+main-t72c,404,Kindred,218512,"badly hurt, no food","day, under the sky",218,,4.5,,,,13,0,cobblestone,,was blown up by Creeper,4.5 health: walked on in the open by day with a creeper after it
+main-t72c,404,Echo,283485,out at night,"night, under cover",1266,20.0,,zombie,"spider=1, zombie=1",3,19,0,wooden_pickaxe,,was slain by Zombie,"swapped the shelter dig for stone and flint 108 times that night, never closed in"
+main-t72c,505,Sol,14577,out at night,"night, under the sky",902,15.0,0.3,,,1,16,0,nothing,,was slain by Zombie,woken with nothing: stood waiting for daylight in the open instead of digging three down
+main-t72c,505,Sol,92963,out at night,"night, under the sky",1146,9.3,9.3,witch,none,,0,0,cobblestone,,was killed by Witch using magic,"9 health, no food, waited for day under the open sky, in and out of a hole one or two deep"
+main-t72c,505,Echo,104481,"badly hurt, no food","day, under cover",448,13.2,10.8,zombie,none,4,16,0,stone_sword,,was slain by Zombie,8 to 13 health: out of its wall for iron with a zombie still after it
+main-t72c,505,Echo,114429,several at once,"night, under cover",273,19.1,10.0,zombie,none,4,16,0,stone_sword,,was shot by Skeleton,walked on into a cave with 13 in sight; at 14 health began a skeleton instead of going back up its stair
+main-t72c,606,Echo,201872,several at once,"day, under cover",446,20.0,,zombie,none,2,16,0,stone_sword,yes,was doomed to fall by Skeleton,took the skeleton at 10.5 health instead of leaving; backed off over lava
+main-t72c,707,Kindred,34713,several at once,"day, under cover",377,20.0,20.0,zombie,zombie=1,13,1,6,stone_sword,yes,was slain by Zombie,"went down among nine zombies with 2 food, and stayed in the water with them"
+main-t72c,707,Sol,66875,"badly hurt, no food","night, under cover",434,3.2,5.6,skeleton,"cave_spider=1, skeleton=1",2,10,6,diorite,yes,was shot by Skeleton,"5.6 health for 9,700 ticks: out of its wall for the lava"
+main-t72c,707,Kindred,258411,out at night,"night, under the sky",1376,15.2,15.2,zombie,none,1,12,0,stone_sword,,was shot by Stray,15 health: out over the hill for iron after dark; its later digs each cut off by a zombie
+main-t72c,707,Echo,267552,other,"day, under cover",611,14.8,0.0,,,,16,0,nothing,,was blown up by Creeper,"unarmed, a creeper: out of its wall with it still there"
+main-t72c,707,Echo,280194,out at night,"night, under the sky",1234,17.5,,,,2,13,0,dirt,,was slain by Zombie,"no weapon: walked for logs through the night, one dig step in 1,200 ticks"
+main-t72c,8675309,Echo,8654,several at once,"day, under cover",462,20.0,,creeper,creeper=1,4,16,0,stone_sword,,was slain by Zombie,"dug out into a cave with creeper, skeleton and zombies and kept going deeper; another fight at 5.0"
+main-t72c,8675309,Echo,12644,several at once,"night, under cover",740,20.0,0.0,zombie,zombie=1,3,15,0,stone_sword,,was slain by Zombie,"back for its kit into the cave that killed it, the same mobs there; fights begun at 10.1 and 7.6"
+main-t72c,8675309,Echo,20149,out at night,"night, under the sky",746,17.0,,,,2,15,0,dirt,,hit the ground too hard,"woken with nothing: waited 1,870 ticks on the surface, dug one step, counted that as in and waited 4,800 more with nothing shut"
+main-t72c,8675309,Echo,41180,several at once,"night, under cover",1259,16.5,,drowned,none,3,7,6,stone_sword,yes,was shot by Skeleton,16.5 health and 8 food: one fight after another with no rest between
+main-t72c,8675309,Kindred,222162,never answered,"day, under cover",350,13.6,16.0,,,1,16,6,rotten_flesh,yes,was slain by Spider,its step stopped for the mob again and again and never answered
+main-t72c,8675309,Sol,238506,water,"day, under cover",641,20.0,20.0,drowned,drowned=1,2,17,6,nothing,yes,was slain by Drowned,two drowned in deep water: #929's
+main-t72c,8675309,Kindred,248996,"badly hurt, no food","night, under cover",782,8.5,8.5,zombie,none,3,13,0,stone_sword,yes,was slain by Spider,"8.5, then 1.0 health: on with its climb to the portal"
+e40c14,101,Echo,5409,several at once,"day, under cover",359,20.0,,skeleton,creeper=1,3,17,0,stone_sword,,was slain by Zombie,a third and fourth fight begun at 11.0 and 4.5 instead of closing its own dig behind it
+e40c14,101,Echo,12445,several at once,"day, under cover",689,20.0,,skeleton,enderman=1,2,16,0,stone_sword,,was slain by Spider,took a creeper at 12.5 with an enderman and a spider about
+e40c14,101,Kindred,15272,several at once,"night, under cover",1234,18.0,19.0,zombie,none,2,15,6,stone_sword,yes,was shot by Skeleton,explored on after four fights; the last begun at 2.4
+e40c14,202,Kindred,24710,fell,"day, under cover",650,20.0,16.7,zombie,zombie=1,2,20,6,stone_sword,yes,was doomed to fall by Zombie,"fought at the edge of a shaft after ""the way to the target is unsafe"" twice"
+e40c14,202,Echo,224090,never answered,"day, under cover",24,,5.5,,,,10,0,dirt,,was shot by Skeleton,its step stopped for the mob again and again and never answered
+e40c14,202,Kindred,230876,out at night,"night, under cover",918,15.0,,zombie,zombie=1,2,17,0,mutton,,was slain by Zombie,no weapon: hunting a pig after dark
+e40c14,202,Echo,266175,never answered,"day, under cover",612,,,,,,6,0,dirt,,was slain by Spider,its step stopped for the mob again and again and never answered
+e40c14,20261030,Sol,162701,other,"day, under cover",603,,6.0,,,,5,6,cobbled_deepslate,yes,burned to death,alight in its own portal at 3.4 health; no mob
+e40c14,303,Echo,144685,out at night,"night, under the sky",180,4.5,10.5,,,,20,0,cobblestone,,was shot by Skeleton,"full health, dug in and left it for the portal; swapped dig and walk eight times"
+e40c14,31102026,Kindred,277344,never answered,"night, under cover",1232,5.5,20.0,,,,16,6,nothing,yes,was shot by Skeleton,its step stopped for the mob again and again and never answered
+e40c14,404,Echo,24051,fell,"day, under cover",5,18.0,,skeleton,none,,15,0,stone_sword,yes,fell from a high place,already falling when the fight began: no decision at a mob
+e40c14,404,Sol,123711,never answered,"day, under the sky",270,,,,,,9,0,stone_pickaxe,,was slain by Zombie,its step stopped for the mob again and again and never answered
+e40c14,505,Kindred,13326,fell,"night, under cover",29,,,,,,20,0,stone_sword,yes,was shot by Skeleton,"off its own bridge, then landed among mobs"
+e40c14,505,Sol,14926,several at once,"night, under cover",160,17.6,,zombie,none,4,17,0,stone_sword,,was slain by Zombie,dropped into the cave mid-fight; began the next at 8.3 with four about
+e40c14,505,Kindred,41384,several at once,"day, under cover",795,20.0,,spider,spider=1,3,17,0,stone_sword,yes,was slain by Zombie,"seven fights in 40 seconds on the spot; the last three at 7.5, 5.0 and 2.5"
+e40c14,505,Kindred,188998,fell,"day, under cover",142,20.0,0.0,skeleton,none,3,20,0,stone_pickaxe,,was doomed to fall by Skeleton,dug down in the open side of a drop just after a fight broke off as unsafe
+e40c14,505,Kindred,250663,"badly hurt, no food","night, under cover",69,9.0,,creeper,none,,10,0,stone_sword,,fell from a high place,"9 health for 15,000 ticks: on at the portal's way across deep water"
+e40c14,606,Echo,113644,several at once,"night, under cover",815,20.0,,cave_spider,cave_spider=2,5,14,0,stone_sword,,was slain by Cave Spider,"went back to its branch mine beside the cave spiders after each fight, three times"
+e40c14,606,Echo,156838,never answered,"night, under cover",543,,,,,,9,0,nothing,,was slain by Zombie,its step stopped for the mob again and again and never answered
+e40c14,606,Echo,258983,out at night,"night, under the sky",278,7.5,7.5,zombie,none,1,6,0,stone_sword,,was slain by Zombie,7.5 health: left its hole for the portal at night
+e40c14,707,Kindred,11705,several at once,"day, under cover",295,20.0,,zombie,creeper=1,4,17,0,stone_sword,yes,was slain by Zombie,dug through into the cave; the next begun at 10.5 with four about
+e40c14,707,Kindred,21627,out at night,"night, under the sky",906,,,,,,16,0,stick,,was slain by Zombie,"no weapon: one step dug, then waited 7,200 ticks with nothing shut; its pits given up when a zombie came"
+e40c14,707,Kindred,32232,other,"day, under cover",885,7.9,11.3,skeleton,none,1,17,0,dirt,,suffocated in a wall,"gravel over its head, dug again for flint after being buried by it"
+e40c14,707,Sol,41065,"badly hurt, no food","night, under cover",86,,7.0,,,,2,6,stone_sword,yes,was slain by Zombie,7 health and 3 food: opened a coal tunnel at night
+e40c14,707,Echo,141297,never answered,"night, under cover",360,,19.0,,,,14,6,water_bucket,yes,was slain by Spider,its step stopped for the mob again and again and never answered
+e40c14,707,Sol,229341,"badly hurt, no food","night, under cover",54,,7.3,,,,15,0,wooden_pickaxe,,was slain by Zombie Villager,7.3 health: left its sealed hole for gravel
+e40c14,707,Sol,244532,never answered,"day, under cover",249,,9.5,,,,8,0,dirt,,was slain by Zombie,its step stopped for the mob again and again and never answered
+e40c14,8675309,Echo,81802,several at once,"day, under cover",645,20.0,,zombie,none,4,17,6,stone_sword,yes,was shot by Skeleton,"took zombies at 16.5 with four about, a shield in its pack"
+e40c14,8675309,Sol,147675,several at once,"day, under cover",334,15.7,15.7,zombie,none,4,11,0,stone_sword,,was slain by Zombie,15.7 health and 12 food at the start; next ones at 10.7 and 7.7
+e40c14,8675309,Sol,149934,"badly hurt, no food","day, under cover",287,3.5,3.5,zombie,zombie=1,2,16,0,cobblestone,,was slain by Zombie,"3.5 health, woken two minutes before: back for its kit among the same zombies"
+e40c14,8675309,Kindred,156157,"badly hurt, no food","day, under cover",326,11.0,13.5,skeleton,none,,1,0,stone_sword,,was shot by Skeleton,11 health and 1 food: out of its wall at a skeleton
+e40c14,8675309,Kindred,244193,several at once,"day, under cover",171,20.0,17.5,zombie,zombie=3,3,14,0,nothing,,was slain by Zombie,back for its kit with bare hands; fought three zombies instead of running
