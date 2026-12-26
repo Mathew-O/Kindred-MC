@@ -505,7 +505,7 @@ final class NativeGoToSkill implements SkillBody {
         // want of breath, however short, and drowned where it was.
         // Only just under, a bob from its air and its breath whole, it is as with its head out: refused as ever, that place set aside. Asked, it was
         // sent the one block back and given the same walk again, over a fall sixteen deep (the flooded cave).
-        boolean dipped = body.swumUnder() <= 1 && player.getAir() >= WHOLE_BREATH;
+        boolean dipped = body.swumUnder() <= 2 && player.getAir() >= WHOLE_BREATH;
         if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !dipped && !breathFor(player)) {
             if (!body.asksForAir()) {
                 body.askForAir();

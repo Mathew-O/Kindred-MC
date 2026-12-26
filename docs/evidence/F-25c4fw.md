@@ -108,7 +108,7 @@ It hovers at the edge between the two, and a waypoint a block down never counts 
 **Two mends:**
 
 1. **On a level leg under water it sinks to the way** (`NativeGoToSkill.steer`, `sinksTo`): its head under, the way ahead under too, 0.3 of a block over it or more, and its breath for it.
-2. **Only just under, a block at most from its air and its breath 280 or more, it is as with its head out:** refused as ever, that place set aside.
+2. **Only just under, two blocks at most from its air and its breath 280 or more, it is as with its head out:** refused as ever, that place set aside.
 
 SEEN ONCE locally, three plays: out after 126 ticks with 187 ticks of breath left; before, 492 to 851 ticks and 43. It no longer turns back there at all. So it shows the way swum now, and the memory of seen air rests on TOO FAR, NEARER AHEAD and the two glimpse cases.
 
