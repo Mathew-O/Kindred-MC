@@ -24,12 +24,15 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeNightDigCarriedThroughGameTests implements FabricGameTest {
     static final int SHUT = 1_200, MOVING = 400, WALK_ENDS = 40, DIG_BROKEN = 200, WALK_WATCH = 1_500;
     private static final long FROM = 18_000, DAWN = 23_460, DUSK_WALK = 11_000, NIGHTFALL = 14_000;
-    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, IRON_OFF = 54;
+    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54;
 
-    private enum Scene { STONE, DOWN, CRAFT, BELOW, WALK }
+    private enum Scene { STONE, TURNS, DOWN, CRAFT, BELOW, WALK }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone", tickLimit = 6_600)
     public void withStoneNextItShutsItsHoleBeforeItGoesOn(TestContext context) { night(context, "Stonenext", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigTurns", tickLimit = 6_600)
+    public void underATrunkWithStoneNextItMakesNoTurnsBetweenDigAndErrand(TestContext context) { night(context, "Turnsnext", Scene.TURNS); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigDown", tickLimit = 6_600)
     public void shutInItMinesTheIronBelowThatNight(TestContext context) { night(context, "Ironbelow", Scene.DOWN); }
@@ -64,14 +67,21 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
 
     private static void lay(TestContext context, BlockPos o, Scene scene) {
         var world = context.getWorld();
-        BlockPos low = scene == Scene.WALK ? o.add(-6, -DEEP, -10) : o.add(-16, -DEEP, -16), high = scene == Scene.WALK ? o.add(IRON_OFF + 6, HIGH, 10) : o.add(16, HIGH, 16);
+        BlockPos low = scene == Scene.WALK ? o.add(-6, -DEEP, -10) : o.add(-16, -DEEP, -16), high = scene == Scene.WALK ? o.add(TREE_OFF + 6, HIGH, 10) : o.add(16, HIGH, 16);
         FixtureGround.keep(context, low, high);
         for (BlockPos cell : BlockPos.iterate(low, high)) {
             int down = o.getY() - cell.getY();
             world.setBlockState(cell, (down <= 0 ? Blocks.AIR : down <= 3 ? Blocks.DIRT : Blocks.STONE).getDefaultState());
         }
         if (scene == Scene.DOWN) for (BlockPos ore : iron(o, scene)) world.setBlockState(ore, Blocks.IRON_ORE.getDefaultState());
-        if (scene == Scene.WALK) for (BlockPos ore : iron(o, scene)) world.setBlockState(ore, Blocks.IRON_ORE.getDefaultState());
+        if (scene == Scene.WALK) for (BlockPos log : tree(o)) world.setBlockState(log, Blocks.OAK_LOG.getDefaultState());
+        if (scene == Scene.TURNS) {
+            // A trunk over it, its two lowest logs cut, as e40c14's 707 Kindred stood; the dirt deeper, so the stone is well below.
+            for (BlockPos cell : BlockPos.iterate(o.add(-16, -6, -16), o.add(16, -1, 16))) world.setBlockState(cell, Blocks.DIRT.getDefaultState());
+            var leaves = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+            for (BlockPos cell : BlockPos.iterate(o.add(-2, 4, -2), o.add(2, 7, 2))) world.setBlockState(cell, leaves);
+            for (int y = 2; y <= 6; y++) world.setBlockState(o.up(y), Blocks.OAK_LOG.getDefaultState());
+        }
         if (scene == Scene.BELOW) {
             BlockPos feet = o.down(8);
             for (int x = 0; x <= 5; x++) for (int y = 0; y <= 1; y++) world.setBlockState(feet.add(x, y, 0), Blocks.AIR.getDefaultState());
@@ -82,9 +92,14 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
     private static java.util.List<BlockPos> iron(BlockPos o, Scene scene) {
         var ore = new java.util.ArrayList<BlockPos>();
         if (scene == Scene.DOWN) for (int x = 1; x <= 3; x++) ore.add(o.add(x, -IRON_DOWN, 2));
-        if (scene == Scene.WALK) for (int y = 0; y <= 1; y++) ore.add(o.add(IRON_OFF, y, 0));
         if (scene == Scene.BELOW) for (int x = 3; x <= 5; x++) ore.add(o.add(x, -8, 1));
         return ore;
+    }
+
+    private static java.util.List<BlockPos> tree(BlockPos o) {
+        var logs = new java.util.ArrayList<BlockPos>();
+        for (int y = 0; y <= 3; y++) logs.add(o.add(TREE_OFF, y, 0));
+        return logs;
     }
 
     private static void night(TestContext context, String name, Scene scene) {
@@ -108,12 +123,12 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     var held = player.getInventory();
                     held.clear();
                     for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-                    ItemStack[] kit = scene == Scene.STONE ? new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16)}
+                    ItemStack[] kit = walk ? new ItemStack[0] : scene == Scene.STONE || scene == Scene.TURNS ? new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16)}
                             : new ItemStack[] {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16),
                                     new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.FURNACE), new ItemStack(Items.COAL, 16),
                                     new ItemStack(Items.BREAD, 16), scene == Scene.CRAFT ? new ItemStack(Items.RAW_IRON, 3) : ItemStack.EMPTY};
                     for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
-                    if (scene != Scene.STONE) held.setStack(40, new ItemStack(Items.SHIELD));
+                    if (scene != Scene.STONE && scene != Scene.TURNS && !walk) held.setStack(40, new ItemStack(Items.SHIELD));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     world.setWeather(12_000, 0, false, false);
@@ -125,11 +140,12 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(walk ? DUSK_WALK : FROM);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                    // STAGED: the iron it knows from before, its world named first.
+                    // STAGED: the iron, or the tree, it knows from before, its world named first.
                     if (scene == Scene.DOWN || walk) {
                         var knowledge = f.runtime.campaignForTest(f.id).knowledge();
                         knowledge.in(context.getWorld().getRegistryKey().getValue().toString());
                         for (BlockPos at : iron(o, scene)) knowledge.remember(WorldKnowledge.Kind.IRON_ORE, at);
+                        if (walk) for (BlockPos at : tree(o)) knowledge.remember(WorldKnowledge.Kind.LOG, at);
                     }
                     f.runtime.observeRun(new RunObserver() {
                         @Override
@@ -164,7 +180,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     if (ore[0] < 0 && player.getInventory().count(Items.RAW_IRON) > (scene == Scene.CRAFT ? 3 : 0)) ore[0] = t;
                     if (made[0] < 0 && player.getInventory().count(Items.IRON_PICKAXE) > 0) made[0] = shut ? t : 100_000 + t;
                     String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + (shut ? ", shut" : ", open") + ")";
-                    boolean holds = scene == Scene.STONE || scene == Scene.DOWN || scene == Scene.CRAFT;
+                    boolean holds = scene == Scene.STONE || scene == Scene.TURNS || scene == Scene.DOWN || scene == Scene.CRAFT;
                     if (failed[0] == null) {
                         if (!player.isAlive()) failed[0] = "Dead" + at;
                         else if (holds && shutAt[0] < 0 && t > SHUT) failed[0] = "Not shut in within " + SHUT + ", " + turns[0] + " turns" + at;
