@@ -15406,7 +15406,7 @@ final class PortalRunCampaign {
     }
 
     /** A hostile, on foot or a shooter, after the player within {@code range} blocks. */
-    private static boolean hostileAfterWithin(ServerPlayerEntity player, double range) {
+    static boolean hostileAfterWithin(ServerPlayerEntity player, double range) {
         return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "after it").isEmpty();
     }

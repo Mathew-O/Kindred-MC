@@ -2266,6 +2266,9 @@ final class StrongholdLeg {
             atHeight = false;
             woodFor = null;
         }
+        // No pickaxe, and one in its pack in pieces: made before any walk, made way or climb (F-25c4fz).
+        Optional<PortalRunCampaign.Task> pickaxe = pickaxeFirst(body, policy);
+        if (pickaxe.isPresent()) return pickaxe;
         // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
         // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
         // across inside rock for its last 46 minutes, every walk in refused and every made way a partial plan that only
@@ -2895,6 +2898,61 @@ final class StrongholdLeg {
         } catch (NumberFormatException none) {
             return true; // A step that names no place.
         }
+    }
+
+    /** How near a mob after it keeps it from making its pickaxe (F-25c4fz), and how long it goes on asking for its table back. */
+    private static final double PICKAXE_MOB_NEAR = 16;
+    private static final int PICKAXE_TABLE_BACK = 200;
+    /** When it last had a step toward that pickaxe, or -1 once its table is back in hand (F-25c4fz). */
+    private long pickaxeFirstAt = -1;
+    /** Its line that a table out of reach keeps it from making one, said since it last held a pickaxe (F-25c4fz). */
+    private boolean pickaxeTableSaid;
+
+    /**
+     * On its way to its portal in the Overworld with no pickaxe held and a stone one's makings in its pack (F-25c4fz): the next
+     * step of making it, and its table back in hand after. Only what it carries and a table at hand; never a walk, a gather or
+     * a block broken for it. Not in the air or in water, nor with a mob after it. On e40c14 202 Sol went to and fro between the climb and its
+     * portal for some 44,000 ticks with two logs, seventeen sticks and a hundred cobblestone in its pack, digging by hand:
+     * only the dig down to the portal asked for a pickaxe, and it was not over it.
+     */
+    private Optional<PortalRunCampaign.Task> pickaxeFirst(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        long now = campaign.lastTick();
+        if (!overworld(player) || !player.isOnGround() || player.isTouchingWater()) return Optional.empty();
+        if (pickaxeUses(player) > 0) {
+            pickaxeTableSaid = false;
+            if (pickaxeFirstAt < 0) return Optional.empty();
+            Optional<PortalRunCampaign.Task> back = now - pickaxeFirstAt > PICKAXE_TABLE_BACK ? Optional.empty() : campaign.tableBack(body);
+            if (back.isEmpty()) pickaxeFirstAt = -1;
+            return back;
+        }
+        int cobble = 0, sticks = 0, planks = 0, logs = 0;
+        boolean tableNear = campaign.tableNear(body), table = tableNear;
+        for (int s = 0; s < 36; s++) {
+            var stack = player.getInventory().getStack(s);
+            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE)) cobble += stack.getCount();
+            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
+        }
+        if (!dev.kindred.core.survival.DigBudget.makesOne(cobble, sticks, planks, logs, table)
+                || PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR)) return Optional.empty();
+        Optional<PortalRunCampaign.Task> next = campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
+        Optional<PortalRunCampaign.Task> make = next.filter(task -> !"native_goto".equals(task.skill()) && !"native_break".equals(task.skill()));
+        // Log only: a table it knows, counted as at hand, is further than its reach, and it makes none of its own. Not while its making is under
+        // way: its own table, just set down, is for a pass seen and not yet known.
+        if (make.isEmpty() && tableNear && !pickaxeTableSaid && pickaxeFirstAt < 0) {
+            pickaxeTableSaid = true;
+            KindredMod.LOGGER.info("{} makes no pickaxe, the makings in its pack: a table it knows is out of its reach; next would be {}, at {} (F-25c4fz)",
+                    player.getName().getString(), next.map(PortalRunCampaign.Task::label).orElse("nothing"), player.getBlockPos().toShortString());
+        }
+        if (make.isPresent()) {
+            if (pickaxeFirstAt < 0) KindredMod.LOGGER.info("{} makes a pickaxe before going on to its portal: none held, {} cobblestone, {} sticks, {} planks, {} logs{} in its pack, at {} (F-25c4fz)",
+                    player.getName().getString(), cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString());
+            pickaxeFirstAt = now;
+        }
+        return make;
     }
 
     /**
