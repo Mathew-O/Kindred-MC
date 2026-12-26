@@ -157,7 +157,7 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
         }
     }
 
-    private static BlockState state(String name) {
+    static BlockState state(String name) {
         try {
             return BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), "minecraft:" + name, true).blockState();
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException failed) {

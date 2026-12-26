@@ -72,6 +72,9 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
+        // Over 707's portal with every farther start used up. F-35c3 by itself has it climb out; with F-25c6k25 it may dig down from where it stands instead, once it has said
+        // so: "no farther start left; tries it from where it stands". Then being three down on that dig ends the case as being out does. The other checks are as they were.
+        List<String> digsHere = name.equals("Circler") ? lastPlaces(context, name) : List.of();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -131,6 +134,10 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     was[0] = goal;
                     n[0]++;
                     boolean out = at.getY() >= (open > 0 ? open : OUT) && player.isOnGround();
+                    if (!digsHere.isEmpty() && at.getY() <= -3 && !out) {
+                        out = true;
+                        KindredMod.LOGGER.info("KEPT CLIMB {}: on its way down after {} ticks, {}", name, n[0], digsHere.getFirst());
+                    }
                     if (out && n[4] == 0) n[4] = n[0];
                     if (open > 0) out = false; // Watched to the end, for what it does up there.
                     context.assertTrue(out || n[0] >= WATCH, "In the hole still");
@@ -146,5 +153,23 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(n[4] > 0, name + ": not out of its hole in " + WATCH + " ticks, " + n[1] + " up at most, " + n[3] + " of " + n[2] + " climb steps undone"))
                 .createAndAdd(() -> context.assertTrue(idle[1] <= 40 && idle[2] == 0, name + ": it stood " + idle[1] + " ticks on end with nothing under way, and was asked to jump down " + idle[2] + " times"))
                 .completeIfSuccessful();
+    }
+
+    /** What {@code name} says of a dig from where it stands, no farther start left (F-25c6k25). */
+    private static List<String> lastPlaces(TestContext context, String name) {
+        var lines = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("keptClimb", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " ") && line.contains("no farther start left; tries it from where it stands")) lines.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        return lines;
     }
 }

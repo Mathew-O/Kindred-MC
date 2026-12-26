@@ -2577,12 +2577,19 @@ final class StrongholdLeg {
                 return on;
             }
         }
-        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp && !waitsForDanger(portal)) {
+        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && (!descentGivenUp || lastPlace(portal, player, feet)) && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
             if (wood.isPresent()) return wood;
             // By water a dig of its own broke into, for this portal or another: not here again (F-25c6k24).
-            if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
+            boolean last = lastPlace(portal, player, feet);
+            if (last) {
+                // But with no farther start left, from here after all, once a place (F-25c6k25).
+                KindredMod.LOGGER.info("{} dig down to the portal: no farther start left; tries it from where it stands, {}, {} from its nearest water mark, time {}{} (F-25c6k25)",
+                        player.getName().getString(), feet.toShortString(), campaign.waterMarks().nearest(world.getRegistryKey(), NativeNavigator.cell(feet))
+                                .map(at -> String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(at.squaredDistance(NativeNavigator.cell(feet))))).orElse("none"), lastTried.size() + 1,
+                        lastTried.size() + 1 == dev.kindred.core.route.WaterMarks.LAST_TRIES ? ", the last for this portal" : "");
+            } else if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
                 farStartsFor(portal);
                 if (farFailed < dev.kindred.core.route.WaterMarks.STARTS) {
                     farDue = true;
@@ -2596,6 +2603,7 @@ final class StrongholdLeg {
                 Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
                 if (fromDry.isPresent()) return fromDry;
             }
+            lastFrom = last ? feet : null;
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             if (down.isPresent()) return down;
         }
@@ -3198,6 +3206,7 @@ final class StrongholdLeg {
                 farTop = start;
                 farTopShaft = farShaft;
             }
+            lastFrom = null;
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             endDryStart(feet, down.isPresent() ? "reached, its dig down begun" : "refused");
             descentFromDry = down.isPresent();
@@ -3286,6 +3295,7 @@ final class StrongholdLeg {
     /** The farther starts for {@code portal} begun afresh, if the last were for another (F-25c6k24). The marks stay: they are the ground's. */
     private void farStartsFor(BlockPos portal) {
         if (portal.equals(farPortal)) return;
+        lastTried.clear();
         farPortal = portal;
         farFailed = 0;
         farUnstood = 0;
@@ -3293,6 +3303,19 @@ final class StrongholdLeg {
         farDue = false;
         farTried.clear();
         awayWalks.reset();
+    }
+
+    /** Where a dig down to this portal was tried in vain with no farther start left (F-25c6k25): once a place; and where the one under way began, or null. */
+    private final List<dev.kindred.core.route.Cell> lastTried = new ArrayList<>();
+    private BlockPos lastFrom;
+
+    /**
+     * No farther start left for {@code portal}, and {@code feet} a place to try the dig from all the same (F-25c6k25). Dry, by {@link #chooseDryStart}'s own
+     * test: in the water that one takes over, and its start is asked neither the marks nor the earlier tries.
+     */
+    private boolean lastPlace(BlockPos portal, ServerPlayerEntity player, BlockPos feet) {
+        return !inWaterHere(player, feet) && portal.equals(farPortal) && farFailed >= dev.kindred.core.route.WaterMarks.STARTS
+                && campaign.waterMarks().lastPlace(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet), lastTried);
     }
 
     /** A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24): marked, and the next start due, unless they are all spent. */
@@ -3495,6 +3518,10 @@ final class StrongholdLeg {
 
     /** As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is farther off (F-25c6k24). */
     private void descentRefused(ServerPlayerEntity player, BlockPos portal, BlockPos feet, String why, boolean far) {
+        // Only here is a place tried in vain, by where its dig began (F-25c6k25; the lead's review): not for a danger that lapses, a night, an errand, or want
+        // of a pickaxe.
+        if (lastFrom != null && pickaxeUses(player) > 0) lastTried.add(NativeNavigator.cell(lastFrom));
+        lastFrom = null;
         if (overworld(player) && dev.kindred.core.route.WaterMarks.forWater(why)) {
             waterMet(player, portal, feet, far);
             return;
@@ -3555,6 +3582,17 @@ final class StrongholdLeg {
     /** How often this dig went aside from a danger (fixtures only). */
     int dangerAsidesForTest() { return dangerAsides; }
 
+    /** For the fixture: digs down to {@code portal} have met water at {@code marks}, and every farther start is used up (F-35c3, F-25c6k25). */
+    void farStartsSpentForTest(net.minecraft.registry.RegistryKey<World> dimension, BlockPos portal, List<BlockPos> marks) {
+        approachPortal = portal;
+        marks.forEach(mark -> campaign.waterMarks().note(dimension, NativeNavigator.cell(mark)));
+        farStartsFor(portal);
+        farFailed = dev.kindred.core.route.WaterMarks.STARTS;
+    }
+
+    /** The places used up with no farther start left (F-25c6k25; fixtures only). */
+    List<BlockPos> lastTriedForTest() { return lastTried.stream().map(NativeNavigator::pos).toList(); }
+
     /** Whether its dig down to this portal is given up (fixtures only). */
     boolean descentGivenUpForTest() { return descentGivenUp; }
 
@@ -3565,14 +3603,6 @@ final class StrongholdLeg {
     void descentGivenUpForTest(BlockPos portal) {
         approachPortal = portal;
         descentGivenUp = true;
-    }
-
-    /** For the fixture: digs down to {@code portal} have met water at {@code marks}, and every farther start is used up (F-35c3). */
-    void farStartsSpentForTest(net.minecraft.registry.RegistryKey<World> dimension, BlockPos portal, List<BlockPos> marks) {
-        approachPortal = portal;
-        marks.forEach(mark -> campaign.waterMarks().note(dimension, NativeNavigator.cell(mark)));
-        farStartsFor(portal);
-        farFailed = dev.kindred.core.route.WaterMarks.STARTS;
     }
 
     private int dryStartAsked;
