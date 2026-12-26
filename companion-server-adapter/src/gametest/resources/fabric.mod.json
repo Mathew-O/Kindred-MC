@@ -144,6 +144,7 @@
       "dev.kindred.fabric.NativeNightClimbGameTests",
       "dev.kindred.fabric.NativeWayBackGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
+      "dev.kindred.fabric.NativeWalkBackGainsGameTests",
       "dev.kindred.fabric.NativeObsidianSiteSeenGameTests",
       "dev.kindred.fabric.NativeNightShelterDepthGameTests",
       "dev.kindred.fabric.NativeUndergroundGameTests",

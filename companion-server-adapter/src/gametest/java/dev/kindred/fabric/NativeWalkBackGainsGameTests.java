@@ -1,0 +1,169 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * In plain terms: an AI player that wants up walks back the way it came only when that way leads up somewhere, however it dips
+ * first. It does not walk to and fro on one floor.
+ *
+ * Technical, STAGED (F-22c207). FLOOR, DIP and LONG: stone round it, its way in cut and set through the campaign's fixture setter, a
+ * pickaxe held, and its way up asked once as the climb asks it. FLOOR: a pit {@value #PIT} deep under the open sky, its way in along
+ * the pit's floor and no higher anywhere. Main walks it back; here the stair. DIP, a guard: its way back goes three down and then ten up to
+ * the open sky. LONG, a guard: {@value #LEVEL} along the level, farther than one leg goes, and then {@value #RISE} up. Both walked, as on
+ * main. YARD: the ground of {@link NativeRodsHomeGameTests}' hungry case with no cow, the goal playing itself: walks back the way it
+ * came, counted for {@value #WATCH} ticks.
+ */
+public final class NativeWalkBackGainsGameTests implements FabricGameTest {
+    static final int PIT = 6, LEVEL = 22, RISE = 16, WATCH = 300;
+    /** Walks back in {@value #WATCH} ticks that are still no turning. */
+    static final int FEW = 2;
+    private static final String BACK = ": back the way it came";
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkBackFloor", tickLimit = 400)
+    public void onOneFloorUnderTheSkyItDigsAndWalksNoWayBack(TestContext context) {
+        List<BlockPos> way = new ArrayList<>();
+        for (int x = 0; x <= 5; x++) way.add(new BlockPos(x, 0, 0));
+        ask(context, way, PIT, true, false);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkBackDip", tickLimit = 400)
+    public void aWayBackThatDipsBeforeItRisesIsWalked(TestContext context) {
+        List<BlockPos> way = new ArrayList<>();
+        way.add(new BlockPos(0, 7, 0));
+        for (int x = 1; x <= 10; x++) way.add(new BlockPos(x, 7 - x, 0));
+        for (int x = 11; x <= 13; x++) way.add(new BlockPos(x, x - 13, 0));
+        ask(context, way, 7, false, true);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkBackLong", tickLimit = 400)
+    public void aWayBackLevelForLongerThanALegBeforeItRisesIsWalked(TestContext context) {
+        List<BlockPos> way = new ArrayList<>();
+        way.add(new BlockPos(0, RISE, 0));
+        for (int x = 1; x <= RISE; x++) way.add(new BlockPos(x, RISE - x, 0));
+        for (int x = RISE + 1; x <= RISE + LEVEL; x++) way.add(new BlockPos(x, 0, 0));
+        ask(context, way, RISE, false, true);
+    }
+
+    /** {@code way}, oldest first, from its last cell's height; the ground's top {@code top} over that; {@code open}: no roof over any of it. */
+    private static void ask(TestContext context, List<BlockPos> way, int top, boolean open, boolean back) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
+        BlockPos zero = context.getAbsolutePos(new BlockPos(8, 12, 40));
+        List<BlockPos> cells = way.stream().map(zero::add).toList();
+        long[] built = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Strider"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    int far = way.getLast().getX() + 5;
+                    BlockPos low = zero.add(-5, -7, -4), high = zero.add(far, top - 1, 4);
+                    FixtureGround.keep(context, low, high.up(4));
+                    for (BlockPos cell : BlockPos.iterate(low, high.up(4))) world.setBlockState(cell, (cell.getY() <= high.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                    for (BlockPos cell : cells) {
+                        // Three high on a stair, room for the step up.
+                        int tall = open ? top + 1 : 3;
+                        for (int y = 0; y < tall; y++) world.setBlockState(cell.up(y), Blocks.AIR.getDefaultState());
+                    }
+                    world.setTimeOfDay(1_000);
+                    built[0] = context.getTick();
+                })
+                .createAndAdd(() -> context.assertTrue(context.getTick() - built[0] >= NativeWayUpDepthGameTests.SETTLE, "The light settling"))
+                .createAndAdd(() -> {
+                    BlockPos feet = cells.getLast();
+                    var player = f.player();
+                    player.getInventory().setStack(0, new ItemStack(Items.IRON_PICKAXE));
+                    player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, -90, 10);
+                    player.setVelocity(Vec3d.ZERO);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    campaign.policy(dev.kindred.core.EditPolicy.ServerPolicy.deferredD4().withEdits(true));
+                    campaign.wayInForTest(feet, cells);
+                    var up = campaign.wayUpByForTest(f.runtime.nativeBodyForTest(f.id));
+                    String label = up.map(PortalRunCampaign.Task::label).orElse("none");
+                    KindredMod.LOGGER.info("Walk back fixture ({} steps, its top {} over its feet): {}; its depth {}; the staircase's refusal, if any: {}",
+                            way.size() - 1, way.getFirst().getY() - way.getLast().getY(), label, campaign.lastWayUpDepthForTest(), campaign.digRefusal());
+                    context.assertTrue(up.isPresent(), "A way up");
+                    context.assertTrue(label.endsWith(BACK) == back, (back ? "The walk back" : "Its stair, not a walk along the same floor") + ": " + label);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "walkBackYard", tickLimit = 1200)
+    public void inAYardWithNothingToClimbItDoesNotGoToAndFro(TestContext context) {
+        String name = "Pacer";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 900);
+        AtomicInteger walks = count(context, name);
+        long[] set = {-1};
+        int[] seen = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    NativeStrongholdGameTests.litPortal(context);
+                    for (BlockPos cell : BlockPos.iterate(context.getAbsolutePos(new BlockPos(0, 2, 0)), context.getAbsolutePos(new BlockPos(7, 6, 2))))
+                        context.getWorld().setBlockState(cell, Blocks.STONE.getDefaultState());
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(3, new ItemStack(Items.BLAZE_ROD));
+                    player.setHealth(10);
+                    player.getHungerManager().setFoodLevel(16);
+                    player.getHungerManager().setSaturationLevel(0);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
+                            "STAGED: the trip's gathering given up");
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    if (seen[0] < 0) {
+                        context.assertTrue(context.getTick() - set[0] >= WATCH, "Watching");
+                        seen[0] = walks.get();
+                        KindredMod.LOGGER.info("Walk back fixture (YARD): {} walks back in {} ticks; {}", seen[0], WATCH, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    }
+                    context.assertTrue(seen[0] <= FEW, seen[0] + " walks back the way it came in " + WATCH + " ticks, on one floor");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** The goal steps {@code name} is given that walk it back the way it came, from now till the test's end. */
+    private static AtomicInteger count(TestContext context, String name) {
+        AtomicInteger walks = new AtomicInteger();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("walkBack-" + name, null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " goal at ") && line.contains(BACK)) walks.incrementAndGet();
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        return walks;
+    }
+}

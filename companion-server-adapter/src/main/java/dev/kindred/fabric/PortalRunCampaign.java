@@ -8689,7 +8689,34 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} way up: depth {} from {} at {}; {} first (F-22c135)", player.getName().getString(), depth, source,
                     feet.toShortString(), walkBack ? "the walk back" : "the staircase");
         }
-        return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
+        // Only a way back that gains something is walked (F-22c207): on a floor under the open sky it led to another cell of the same
+        // floor, ended there, gave the stair one step, and was walked again from that, until something else came up.
+        if (wayBackGains(world)) return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
+        Optional<Task> up = climb(body, label);
+        if ((walkBack || up.isEmpty()) && lastTick - noGainSaidAt > NO_GAIN_SPELL) KindredMod.LOGGER.info("{} walks no way back from {}: nothing on it is higher, nor under more sky; its stair: {} (F-22c207)",
+                player.getName().getString(), lastFeet.toShortString(), up.map(Task::label).orElse("none to be had"));
+        if (walkBack || up.isEmpty()) noGainSaidAt = lastTick;
+        return up;
+    }
+
+    /** When a way back that gains nothing was last let be, and how long after that the next is a new spell's (F-22c207, log only). */
+    private long noGainSaidAt = Long.MIN_VALUE / 2;
+    private static final int NO_GAIN_SPELL = 200;
+
+    /**
+     * Whether its way in, walked back, takes it anywhere better (F-22c207): some cell of it, from where it stands back to its start,
+     * is higher than its feet, or is under the open sky with none over it here. Judged on the way as a whole, not on its next leg: a
+     * cave dips before it rises. One so long that its start is forgotten is taken to lead up.
+     */
+    private boolean wayBackGains(ServerWorld world) {
+        if (trail.size() >= TRAIL_LENGTH) return true;
+        boolean sky = world.isSkyVisible(lastFeet.up());
+        int left = nearestOnTrail();
+        for (BlockPos cell : trail) {
+            if (left-- <= 0) return false;
+            if (cell.getY() > lastFeet.getY() || !sky && world.isSkyVisible(cell.up())) return true;
+        }
+        return false;
     }
 
     /**
