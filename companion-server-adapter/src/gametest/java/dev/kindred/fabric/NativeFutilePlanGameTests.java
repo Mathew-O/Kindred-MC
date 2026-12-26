@@ -161,7 +161,7 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
      * Round {@code o}, the player's feet (STAGED): bedrock at y -1 out to 25 each way (the island), lava from 26 to 37 (the
      * moat, bedrock under it at y -2), bedrock again from 38 to 45; open air from y 0 to 3.
      */
-    private static void island(TestContext context, BlockPos o) {
+    static void island(TestContext context, BlockPos o) {
         var world = context.getWorld();
         FixtureGround.keep(context, o.add(-45, -2, -45), o.add(45, 3, 45));
         for (BlockPos at : BlockPos.iterate(o.add(-45, -2, -45), o.add(45, 3, 45))) {
