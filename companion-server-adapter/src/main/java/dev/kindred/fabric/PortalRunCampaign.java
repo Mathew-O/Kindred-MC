@@ -1320,6 +1320,12 @@ final class PortalRunCampaign {
             if (ownCover.size() > 32) ownCover.clear();
             ownCover.put(position(task.args()).asLong(), tick);
             if (task.label().endsWith(SEAL_LABEL)) sealNear.put(position(task.args()).asLong(), tick);
+            // Log only: placed, not only asked for, as the cover is also asked for to see whether there is one (F-22c197).
+            if (position(task.args()).equals(coverTwoBelow)) {
+                coverTwoBelow = null;
+                KindredMod.LOGGER.info("F-22c197: {} at {} builds its cover up from two below, at {} (tick {})", who, lastFeet.toShortString(),
+                        position(task.args()).toShortString(), tick);
+            }
         }
         if (task != null && !completed && task.label().startsWith(LEAD_LABEL)) leadFailedUntil = tick + 1200;
         // A pillar beside the water refused where it stood (F-25c4bf).
@@ -4127,6 +4133,7 @@ final class PortalRunCampaign {
         if (!night) {
             nightShelterAt = null;
             closeInOver();
+            coveredLines.clear();
         }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
@@ -10749,21 +10756,30 @@ final class PortalRunCampaign {
 
     // ------------------------------------------------------------------ water, obsidian, flint
 
+    /**
+     * The water {@link #fillWater} leaves for daylight as {@code player} stands now: below ground at night, water under the open
+     * sky (see daylightBelow); by day, or on the surface, none. Asked by the needs' "at hand" too, so the two agree (F-25c4fe).
+     */
+    Predicate<BlockPos> waterLeftForDaylight(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        boolean below = underground(player) && night(world);
+        return water -> below && world.isSkyVisible(water.up());
+    }
+
     private Optional<Task> fillWater(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        // At night below ground, only water down there too: water under the sky waits for daylight (see daylightBelow).
-        boolean below = underground(player) && night(world);
+        var later = waterLeftForDaylight(player);
         // Water in reach is filled from where it stands, whatever became of a walk to it: a walk refused before its tunnel's
         // floor was dug had set a cave's pool aside, and its tunnel went on past the pool beside it (F-35o).
         var inReach = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !generatorCell(p) && mayWork(player, p)
-                && eyeDistance(player, p) <= 4.0 && !(below && world.isSkyVisible(p.up())));
+                && eyeDistance(player, p) <= 4.0 && !later.test(p));
         if (inReach.isPresent()) {
             return Optional.of(new Task("native_bucket", coords(inReach.get(), Map.of("mode", "fill")), "Fill a bucket at " + inReach.get().toShortString()));
         }
         var source = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !unreachable(p) && !generatorCell(p) && mayWork(player, p)
-                && p.getSquaredDistance(feet) < 64 * 64 && !(below && world.isSkyVisible(p.up())));
+                && p.getSquaredDistance(feet) < 64 * 64 && !later.test(p));
         if (source.isEmpty()) return Optional.empty();
         BlockPos water = source.get();
         if (eyeDistance(player, water) <= 4.0) {
@@ -11003,11 +11019,64 @@ final class PortalRunCampaign {
         }
         float health = player.getHealth();
         if (closeInBlowHealth >= 0 && health < closeInBlowHealth) {
+            closeInBlowAt = lastTick;
             KindredMod.LOGGER.info("F-25c6k13 blow: {} at {}, {} -> {}, steps in {} (tick {})", player.getName().getString(),
                     player.getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", closeInBlowHealth),
                     String.format(java.util.Locale.ROOT, "%.1f", health), closeInSteps, player.getServerWorld().getServer().getTicks());
         }
         closeInBlowHealth = health;
+    }
+
+    /** When it was last struck while it closes itself in (F-22c197). */
+    private long closeInBlowAt = Long.MIN_VALUE / 2;
+    /** The lines of fire its dig was stopped for tonight, each by the first open cell on it. */
+    private final java.util.Set<Long> coveredLines = new java.util.HashSet<>();
+    /** How long a blow counts, how many stops of the dig a night, and the blocks a cover built up from two below takes. */
+    private static final int BLOW_COUNTS = 80, COVER_STOPS = 3, COVER_BLOCKS = 3;
+    /** The cell two below the line its cover was last to be built up from; null once built, or once offered another way (log only, F-22c197). */
+    private BlockPos coverTwoBelow;
+    static final String COVER_STOP = "Shot at while it digs in; a block in the line first";
+
+    /** Whether it holds enough to build a cover up from two below and still shut the cell it is digging to (F-22c197). */
+    private boolean blocksToSpare(ServerPlayerEntity player) {
+        if (closeInWay == null) return false;
+        BlockPos from = closeInFrom != null ? closeInFrom : player.getBlockPos(), to = closeInWay.to(from);
+        // The two cells it comes in by, and what it knows open round the rest.
+        int ways = 2 + (knownOpen(player, to.up(2)) ? 1 : 0);
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            if (side == closeInWay.way().getOpposite()) continue;
+            if (knownOpen(player, to.offset(side))) ways++;
+            if (knownOpen(player, to.up().offset(side))) ways++;
+        }
+        int held = 0;
+        for (int slot = 0; slot < 36; slot++) if (SEALING.contains(player.getInventory().getStack(slot).getItem())) held += player.getInventory().getStack(slot).getCount();
+        return held >= COVER_BLOCKS + ways;
+    }
+
+    /** Whether the dig of its night's shelter stops now for a block in a shooter's line: once a line, {@value #COVER_STOPS} times a night (F-22c197). */
+    private boolean stopsForCover(NativePlayerBody body, Task running) {
+        if (!"native_break".equals(running.skill()) || !running.label().startsWith("Dig in for the night: closer in") || lastTick - closeInBlowAt > BLOW_COUNTS
+                || coveredLines.size() >= COVER_STOPS) return false;
+        var player = body.entity();
+        var shooter = shooter(player);
+        if (shooter == null || !blocksToSpare(player) || cover(body, shooter).isEmpty()) return false;
+        BlockPos line = firstOnLine(player, shooter);
+        if (line == null || !coveredLines.add(line.asLong())) return false;
+        KindredMod.LOGGER.info("F-22c197: {} is shot at by a {} while it digs in at {}: a block in the line first, from {} down, stop {} of {} tonight (health {}, tick {})", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(shooter.getType()).getPath(), player.getBlockPos().toShortString(), line.toShortString(), coveredLines.size(), COVER_STOPS,
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        return true;
+    }
+
+    /** The first cell not its own on the line from its eyes to {@code shooter}'s, as {@link #cover} takes it; null within its reach none. */
+    private static BlockPos firstOnLine(ServerPlayerEntity player, net.minecraft.entity.LivingEntity shooter) {
+        BlockPos feet = player.getBlockPos();
+        Vec3d eye = player.getEyePos(), toward = shooter.getEyePos().subtract(eye).normalize();
+        for (double d = 0.5; d <= 1.75; d += 0.25) {
+            BlockPos cell = BlockPos.ofFloored(eye.add(toward.multiply(d)));
+            if (!cell.equals(feet) && !cell.equals(feet.up())) return cell;
+        }
+        return null;
     }
 
     /** A step farther in given, now. */
@@ -13200,7 +13269,11 @@ final class PortalRunCampaign {
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
                 player.getHungerManager().getFoodLevel()));
         if (player.getBlockPos().getSquaredDistance(portal) <= StrongholdLeg.PORTAL_LEG * StrongholdLeg.PORTAL_LEG) {
-            return Optional.of(goWary(portal, 0.5, true, HOME_FOR_FOOD, ""));
+            // Meant to go in, so its own cell is free of the portal cost: one step from it, that cost had the search give up (F-25c6n20).
+            var walk = goWary(portal, 0.5, true, HOME_FOR_FOOD, "");
+            var into = new HashMap<>(walk.args());
+            into.put("enter", "true");
+            return Optional.of(new Task(walk.skill(), Map.copyOf(into), walk.label()));
         }
         // A step of it is kept to its end. This is asked every tick, and asked again part-way along a leg the trip's walk takes it
         // for a stall and plans a way made, 100 to 222 ms each time in the fixture.
@@ -14600,6 +14673,16 @@ final class PortalRunCampaign {
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
             if (place.isEmpty() && !cell.down().equals(feet) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
+            // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
+            if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
+                place = placeBlock(body, cell.down(2), label);
+                if (place.isPresent()) {
+                    coverTwoBelow = cell.down(2);
+                    who = player.getName().getString(); // For the line once it is placed.
+                }
+            } else if (place.isPresent() && coverTwoBelow != null && coverTwoBelow.equals(position(place.get().args()))) {
+                coverTwoBelow = null;
+            }
             return place;
         }
         return Optional.empty();
@@ -16510,6 +16593,7 @@ final class PortalRunCampaign {
                 return BlazeWalkStop.REASON;
             }
         }
+        if (stop == null && running != null && stopsForCover(body, running)) return COVER_STOP;
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // On by a way longer than its breath, and the goal's latest step is to air it has come to see (F-25c4fw): the walk ends for that.
         if (body.goesOnUnder() && body.entity().isSubmergedInWater() && lastGiven != null && UP_FOR_AIR.equals(lastGiven.label()) && !UP_FOR_AIR.equals(running.label())) {

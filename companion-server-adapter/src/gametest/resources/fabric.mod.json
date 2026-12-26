@@ -207,6 +207,7 @@
       "dev.kindred.fabric.NativeFallGameTests",
       "dev.kindred.fabric.NativeClutchPoolGameTests",
       "dev.kindred.fabric.NativeBuildGameTests",
+      "dev.kindred.fabric.NativeBuildAskedMidWalkGameTests",
       "dev.kindred.fabric.NativeGoldGameTests",
       "dev.kindred.fabric.NativeStairCornerGameTests",
       "dev.kindred.fabric.NativeStairGameTests",
@@ -428,6 +429,7 @@
       "dev.kindred.fabric.NativeArmFirstGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeHomeFarGameTests",
+      "dev.kindred.fabric.NativeHomeStepGameTests",
       "dev.kindred.fabric.NativeRodsHomeGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
@@ -462,6 +464,7 @@
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
+      "dev.kindred.fabric.NativeHotFloorGameTests",
       "dev.kindred.fabric.NativeAskedTwiceGameTests",
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
@@ -473,7 +476,8 @@
       "dev.kindred.fabric.NativeDistractionGameTests",
       "dev.kindred.fabric.NativeDragonSightGameTests",
       "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
-      "dev.kindred.fabric.NativeReplayGroundGameTests"
+      "dev.kindred.fabric.NativeReplayGroundGameTests",
+      "dev.kindred.fabric.NativeWaterAtHandGameTests"
     ]
   },
   "depends": {
