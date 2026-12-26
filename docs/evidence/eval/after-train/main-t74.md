@@ -7,7 +7,7 @@
 ## What stands out
 
 - **Stuck: 93.2 minutes a game,** against 65.3 and 103.8, on all four columns. The median game is 89.5, against 51.0. One game is under the bar of 24, as before.
-- **Two pictures make up 259 of the 755 minutes** that are official or missed: seed 606's three players looking round where there is nothing left to see, and seed 404's three waiting through a whole day for daylight (both below).
+- **Two pictures make up 259 of the 755 minutes** that are official or missed: seed 606's three players shut in at their own portal by lava, and seed 404's three waiting through a whole day for daylight (both below).
 - **Deaths: 98, against 105 and 98.** In the Nether 32, against 42 and 36, by 56 crossings against 55 and 46. In the Overworld 66 against 63 and 62, **33 of them by zombies, against 20 and 22.**
 - First iron pickaxe 21.3 minutes; every game lit its portal and reached the Nether.
 
@@ -45,11 +45,11 @@ A row that spoke before a death is not shown to have caused it. **F-25c6n15, F-2
 
 ## Read by hand
 
-- **606, 165 minutes, all three players** ("fortress, others", 66, 54 and 45). They have a pickaxe and are in the Nether looking for a fortress. Echo stands at 43, 78, -13, looks north, east, south and west in turn, and each time reads "no way on ... unseen north 0 east 0 south 0 west 0, none
-  anywhere, 0 left out" (F-25c6v). It then waits to "look round for a way on" and begins again. **That line comes 10,263 times in this batch, 9,767 of them on 606,** against 1,706 in main-t73 and 114 in main-t72c. When every side has been seen and no fortress is found, nothing sends the player
-  farther. What made it so much more common is not shown; two of ten seeds have nearly all of it in either batch.
-- **404, 94 minutes, all three players at once,** ticks 156,507 to about 191,400: dug in for the night, they go on with "Wait for daylight" through the whole next day and the night after, 29 to 32 stuck minutes each. A thunderstorm over that day would explain it, as the game then does not count it as
-  day; no recording was made in that time, so this is a guess. Waiting out one night is meant; a day and two nights is 29 minutes with nothing done, and one of them came out at 5.4 health with 4 food.
+- **606, 165 minutes, all three players** ("fortress, others", 66, 54 and 45): **shut in at their own portal.** They stand in it, at 42 and 43, 78, -13, and lava one block deep lies on the floor on both sides (recording `606/replays/world/Sol-105780`; its source, read by the lead, at 48, 78, -13). No walk,
+  dig or bridge of theirs leaves the portal's cells. F-25c6n26 (STRONGHOLD) is for it.
+  **Corrected 2026-12-26:** this page first said that they had seen every side and that nothing sent them farther. Their line "no way on ... unseen north 0 east 0 south 0 west 0, none anywhere" (F-25c6v), 10,263 times in this batch and 9,767 of them on 606, counts only what they can see from where they stand.
+- **404, 94 minutes, all three players at once,** ticks 156,507 to about 191,400: dug in for the night, they go on with "Wait for daylight" through the whole next day and the night after, 29 to 32 stuck minutes each. **By the code it was a thunderstorm; it was not seen.** The step asks how dark the world is, and in a full
+  thunderstorm noon counts as night, while rain alone does not; by day nothing else gives that (the lead's reading). No recording was made in that time. F-25c6k39 (COMMS) is for it. One of the three came out at 5.4 health with 4 food.
 - **202 Echo, 99 minutes** in the Nether with no pickaxe, 9 to 28 from its portal and 13 to 40 above it: the same picture as main-t73's two longest stays. F-25c6n24 (CENSUS 2) is for it.
 
 ## Which changes in hand would have spoken
