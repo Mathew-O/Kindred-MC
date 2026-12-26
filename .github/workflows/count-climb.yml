@@ -1,0 +1,56 @@
+# Throwaway (LOOPS): F-35c3 counted beside main. Never merged. Bars: docs/evidence/F-35c3.md.
+name: LOOPS kept climb (F-35c3)
+on:
+  push:
+    branches: [claude/f35c3-count-1226]
+permissions:
+  contents: read
+env:
+  MAIN: "89152b550b9428bea648d57aa4933b198d2e1153"
+  BRANCH: "d23257f1b8a9d6581b8f8bb6e6ce048c3bd30de0"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1}
+          - {side: branch, part: 2}
+          - {side: branch, part: 3}
+          - {side: branch, part: 4}
+          - {side: main, part: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'; git status --short
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeKeptClimbGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i $(grep -c 'KEPT CLIMB .*out at' out/run-$i.log)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kc-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
