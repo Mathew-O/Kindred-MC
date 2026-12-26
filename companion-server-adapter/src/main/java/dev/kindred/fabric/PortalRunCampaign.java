@@ -1806,6 +1806,13 @@ final class PortalRunCampaign {
      * shelter, waiting for daylight and resting do not count as time stuck.
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        if (LOSING.containsKey(body.entity().getName().getString())) {
+            lastTick = tick;
+            Optional<Task> measured = measured(body);
+            lastGiven = measured.orElse(null);
+            progress = "Measured: " + measured.map(Task::label).orElse("nothing");
+            return measured;
+        }
         Optional<Task> given = nextTask(body, policy, tick);
         toldAfterHoglinStop(body.entity(), given);
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
@@ -1818,6 +1825,47 @@ final class PortalRunCampaign {
         }
         lastGiven = given.orElse(null);
         return given;
+    }
+
+    /** MEASURE ONLY (F-25c6i17a), never to be merged: a player's name to what it does with an enderman after it - fight, wall or roof. */
+    static final Map<String, String> LOSING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The cells its arm still wants a block in: the ways in (wall), or the ceiling over it and over the cells beside it (roof). */
+    static List<BlockPos> wantedForTest(ServerWorld world, BlockPos feet, String arm) {
+        if (arm.equals("wall")) return openings(world, feet).stream().filter(cell -> !cell.equals(feet.up(2))).toList(); // Its sides: no enderman comes in by the top.
+        var cells = new java.util.ArrayList<BlockPos>();
+        if (opening(world, feet.up(2))) cells.add(feet.up(2));
+        if (arm.equals("roof3")) for (Direction d : Direction.Type.HORIZONTAL) {
+            BlockPos beside = feet.offset(d);
+            if (passable(world, beside) && passable(world, beside.up()) && opening(world, beside.up(2))) cells.add(beside.up(2));
+        }
+        return cells;
+    }
+
+    private Optional<Task> measured(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        String arm = LOSING.get(player.getName().getString());
+        var enderman = world.getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player)
+                .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (arm.equals("fight")) {
+            if (enderman == null) return Optional.empty();
+            Task strike = strike(player, enderman, "Fight enderman");
+            var args = new java.util.HashMap<>(strike.args());
+            args.put("pearl", "true"); // As the hunt it began as (F-25c6i11): its look kept low, so the enderman stays.
+            return Optional.of(new Task("native_fight", Map.copyOf(args), strike.label()));
+        }
+        var wanted = wantedForTest(world, player.getBlockPos(), arm);
+        for (BlockPos cell : wanted) {
+            if (occupied(world, cell)) continue;
+            Optional<Task> place = placeBlock(body, cell, "Hole up: seal " + cell.toShortString());
+            if (place.isPresent()) return place;
+        }
+        // In the way of a block, or in reach from under the roof: a blow from where it stands.
+        boolean strikes = arm.equals("roof") || !wanted.isEmpty();
+        if (strikes && enderman != null && player.canSee(enderman) && player.getAttackCooldownProgress(0.5f) >= 1
+                && enderman.getBoundingBox().squaredMagnitude(player.getEyePos()) < 3 * 3) return Optional.of(strike(player, enderman, "Strike enderman"));
+        return Optional.empty();
     }
 
     /**
@@ -14494,6 +14542,7 @@ final class PortalRunCampaign {
     }
 
     String stopFor(ServerPlayerEntity player, Task running) {
+        if (LOSING.containsKey(player.getName().getString())) return null;
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // A step on toward the fortress or its blazes, under way when a piglin comes into its sight and no gold is worn
         // (F-25c6p1): stopped, as F-25c6p holds the next. That very task only, by the step it was given for: never a retreat,
