@@ -13954,6 +13954,9 @@ final class PortalRunCampaign {
     /** Where it last dug in tonight; cleared by day. */
     private BlockPos nightShelterAt;
 
+    /** For fixtures only: where it began to dig in tonight (F-25c6k34). Package-private; called from no main source. */
+    void nightShelterAtForTest(BlockPos at) { nightShelterAt = at.toImmutable(); }
+
     /**
      * Dug in for the night, not down in a mine or a cave: within a night shelter's depth of the ground's top over it,
      * or by where it dug in tonight (under a hillside the ground's top is the hill's).
