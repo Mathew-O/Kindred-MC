@@ -75,9 +75,10 @@ on:
         required: false
         default: ''
       spark:
-        description: 'M-06k''s read: the pack''s spark (pinned, hash checked) beside Kindred, logging ticks over 200 ms and profiling them to tick 72,000, saved to a file, never uploaded'
-        type: boolean
-        default: false
+        description: 'M-06k''s read: the pack''s spark (pinned, hash checked) beside Kindred, logging ticks over 200 ms and profiling to tick 72,000 the ticks over 200 ms, or every tick; saved to a file, never uploaded'
+        type: choice
+        options: ['off', 'over-200', 'every-tick']
+        default: 'off'
 permissions:
   contents: read
   actions: read
@@ -259,14 +260,14 @@ jobs:
           [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
           for rule in ${POLICY//,/ }; do which+=(--policy "$rule"); done
           if [ -n "$MEMORY" ]; then read -r xmx xms <<< "$MEMORY"; which+=(--memory "$xmx"); [ -z "${xms:-}" ] || which+=(--memory-start "$xms"); fi
-          if [ "$SPARK" = true ]; then
+          if [ "$SPARK" != off ]; then
             # The pack's own spark, at the version and hash its index pins (packs/factions/modrinth.index.json).
             read -r url sha < <(python3 -I -c 'import json,sys; f=[f for f in json.load(open(sys.argv[1]))["files"] if "spark" in f["path"]][0]; print(f["downloads"][0], f["hashes"]["sha512"])' packs/factions/modrinth.index.json)
             curl -fsSL -o spark.jar "$url"
             echo "$sha  spark.jar" | sha512sum -c -
             which+=(--extra-mod spark.jar
                     --console-on 'Done \(=>spark tickmonitor --threshold-tick 200'
-                    --console-on 'Done \(=>spark profiler start --only-ticks-over 200 --timeout 21600'
+                    --console-on "Done \\(=>spark profiler start $([ "$SPARK" = over-200 ] && echo '--only-ticks-over 200 ')--timeout 21600"
                     --console-on 'Evaluation run: thinking at tick 72000:=>spark profiler stop --save-to-file')
           fi
           python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
