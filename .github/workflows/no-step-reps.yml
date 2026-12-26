@@ -1,4 +1,4 @@
-# Throwaway (F-27a21): the three staged cases of the replay judge, 40 times each, at 89db485f4. Never merged.
+# Throwaway (F-27a21): the eight staged cases of the replay judge (F-27a21, F-27a22), 40 times each, at ec45a72ff. Never merged.
 name: F-27a21 no-step reps
 on:
   push:
@@ -12,11 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 89db485f452fbaabf8b6d11bf9a54a9359b66a9d
+          ref: ec45a72ff8617a0e97bcd678cc6d6ba1dbc229bf
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,11 +35,11 @@ jobs:
           json.dump(d, open(p, 'w'), indent=2)
           PY
           mkdir -p out
-          for i in $(seq 1 20); do
+          for i in $(seq 1 10); do
             rm -f companion-server-adapter/build/gametest-results.xml
             bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
             echo "RUN $i" | tee -a out/results.txt
-            grep -a -oE "Replay out fixture [A-Z_]+: out [0-9]+ ticks, [0-9]+ with no step; before: [a-z]+, now: [a-z]+" out/run-$i.log | tee -a out/results.txt || true
+            grep -a -oE "Replay (out fixture [A-Z_]+: out [0-9]+ ticks, [0-9]+ with no step; before: [a-z]+, now: [a-z]+|verdict fixture [A-Za-z]+: [A-Z]+ at tick [0-9]+|death fixture: closed .*)" out/run-$i.log | tee -a out/results.txt || true
             python3 - <<'PY' | tee -a out/results.txt
           import xml.etree.ElementTree as ET
           try: cases = list(ET.parse('companion-server-adapter/build/gametest-results.xml').getroot().iter('testcase'))
@@ -70,11 +70,12 @@ jobs:
           import collections, re
           from pathlib import Path
           text = '\n'.join(f.read_text() for f in sorted(Path('got').glob('*/results.txt')))
-          want = ('standingwithnostepsixteenblocksoffisnotout', 'workingsixteenblocksoffisout', 'waitingfordaylightsixteenblocksoffisout')
+          want = ('standingwithnostepsixteenblocksoffisnotout', 'workingsixteenblocksoffisout', 'waitingfordaylightsixteenblocksoffisout',
+                  'outfromtick2200isfailedattheendofitsbudget', 'outfromtick1700isoutattheendofitsbudget', 'againattick3590passes', 'againattick3650istoolate', 'areplaywhoseplayerdiesendswithitsdeath')
           n = collections.Counter(re.findall(r'^CASE (\S+) pass$', text, flags=re.M))
           print('Runs: %d\n\n| Case | Passed of 40 |\n| --- | --- |' % len(re.findall(r'^RUN ', text, flags=re.M)))
           for w in want: print('| %s | %d |' % (w, n[w]))
-          print('\nVerdicts: ' + str(dict(collections.Counter(re.findall(r'fixture ([A-Z_]+: .*?)before', re.sub(r'out \d+ ticks, \d+ with no step; ', '', text)) and re.findall(r'fixture ([A-Z_]+): .*?(before: \w+, now: \w+)', text)))))
+          print('\n' + '\n'.join('- %d: %s' % (k, v) for v, k in sorted(collections.Counter(re.sub(r'R[0-9a-f]+_1', 'R', l) for l in re.findall(r'^Replay (?:out|verdict|death) .*$', text, flags=re.M)).items())))
           for line in re.findall(r'^(?:CASE \S+ failed.*|NO RESULT.*)$', text, flags=re.M): print('- ' + line)
           bad = [w for w in want if n[w] != 40]
           print('\nBelow its bar: ' + ('; '.join(bad) or 'none'))
