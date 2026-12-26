@@ -300,6 +300,10 @@ def finish(folder, process, started, keep_world=False, factions=None):
             if ids is None or save.stem in ids:
                 (folder / "world-kept" / "playerdata").mkdir(parents=True, exist_ok=True)
                 shutil.copy2(save, folder / "world-kept" / "playerdata" / save.name)
+    # spark's saved profiles (M-06k's read, --extra-mod): kept beside the run before the server's config goes.
+    for profile in sorted((folder / "config" / "spark").glob("*.sparkprofile")) if (folder / "config" / "spark").is_dir() else []:
+        (folder / "spark").mkdir(exist_ok=True)
+        shutil.copy2(profile, folder / "spark" / profile.name)
     for name in ("world", "libraries", ".fabric", "mods", "logs", "versions", "config", "kindred"):
         path = folder / name
         if path.is_dir():
@@ -405,6 +409,27 @@ STAGE_LABEL = "stage batch, non-qualifying"
 RESTART_LOSES = ("held only in memory and lost by the restart: each player's goal (set again by the eval at its start) and its "
                  "campaign's working state (the plan, its steps set aside and given up, its clocks and counts); saved and kept: "
                  "the world with its mobs and items, the players' inventories, health and places, their records and memory files")
+
+
+class ConsoleSend:
+    """A command sent once to a server's console when a line of it first matches (--console-on REGEX=>COMMAND)."""
+
+    def __init__(self, path, rule):
+        pattern, sep, self.command = rule.partition("=>")
+        if not sep or not self.command.strip():
+            raise SystemExit("--console-on takes REGEX=>COMMAND, not %r" % rule)
+        self.watch, self.sent = LineWatch(path, pattern), False
+
+    def look(self, process):
+        if self.sent or self.watch.look() is None:
+            return
+        self.sent = True
+        try:
+            process.stdin.write((self.command.strip() + "\n").encode("utf-8"))
+            process.stdin.flush()
+            print("console: sent %r" % self.command.strip(), flush=True)
+        except (OSError, ValueError) as failed:
+            print("console: %r not sent: %s" % (self.command.strip(), failed), flush=True)
 
 
 class LineWatch:
@@ -556,6 +581,12 @@ def main():
     parser.add_argument("--scenario", default="goal=nether; ticks=144000", help="the KINDRED_EVAL scenario")
     parser.add_argument("--parallel", type=int, choices=(1, 2, 3), default=1, help="servers at once (each needs about 3 GB and a core)")
     parser.add_argument("--memory", default="3G", help="each server's heap")
+    parser.add_argument("--memory-start", help="each server's starting heap (-Xms), as the pack sets it beside -Xmx")
+    parser.add_argument("--extra-mod", action="append", default=[], metavar="JAR", help="another mod's jar put in each server's mods (a "
+                        "profiler, M-06k's read); never a gameplay mod")
+    parser.add_argument("--console-on", action="append", default=[], metavar="REGEX=>COMMAND",
+                        help="send COMMAND to the server's console once, when a console line first matches REGEX (a profiler's "
+                             "start and stop); repeatable, each sent once")
     parser.add_argument("--timeout", type=int, default=6 * 3600, help="seconds a server may run before it is stopped")
     parser.add_argument("--out", default=str(ROOT / "run/eval"), help="where the runs go")
     parser.add_argument("--recipes", help="F-29d: a rescue-recipes.json each world starts with, or a run folder whose seeds' kept files "
@@ -636,7 +667,7 @@ def main():
 
 def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
     """Starts the seeds' servers, parallel at a time, and finishes each as it ends; `running` holds those not ended."""
-    stalls, watches, reached, told, asked = {}, {}, {}, set(), {}
+    stalls, watches, reached, told, asked, sends = {}, {}, {}, set(), {}, {}
     while pending or running:
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
@@ -646,8 +677,14 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if stage:
                 start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
-            process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
-                                       stdin=subprocess.PIPE if args.stop_on else subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
+            for extra in args.extra_mod:
+                shutil.copy2(extra, folder / "mods" / Path(extra).name)
+            heap = ["-Xmx" + args.memory] + (["-Xms" + args.memory_start] if args.memory_start else [])
+            process = subprocess.Popen(["java", *heap, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
+                                       stdin=subprocess.PIPE if args.stop_on or args.console_on else subprocess.DEVNULL, stdout=console,
+                                       stderr=subprocess.STDOUT)
+            if args.console_on:
+                sends[seed] = [ConsoleSend(folder / "console.txt", rule) for rule in args.console_on]
             running.append((seed, folder, process, console, time.time()))
             stalls[seed] = [None, False, None]
             if args.stop_on:
@@ -658,6 +695,8 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             seed, folder, process, console, started = item
             if process.poll() is None:
                 console.flush()
+                for send in sends.get(seed, []):
+                    send.look(process)
                 line = watches[seed].look() if seed in watches and seed not in reached else None
                 if line is not None:
                     reached[seed] = (line, time.time() - started)
