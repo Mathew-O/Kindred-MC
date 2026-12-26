@@ -952,7 +952,9 @@ final class PortalRunCampaign {
      * then had no way back to it till day.
      */
     boolean ironBeforeCoal(ServerPlayerEntity player) {
-        return night(player.getServerWorld()) && !facts(player).knows(WorldFacts.Source.COAL_ORE) && facts(player).knows(WorldFacts.Source.IRON_ORE);
+        if (!night(player.getServerWorld())) return false;
+        var known = facts(player);
+        return !known.knows(WorldFacts.Source.COAL_ORE) && known.knows(WorldFacts.Source.IRON_ORE);
     }
 
     /** Whether it is night to its own plan where it is (F-25c4gg). */

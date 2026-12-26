@@ -1385,6 +1385,8 @@ final class StrongholdLeg {
             plateRefused(player, plate.isEmpty() ? "no step" : "set aside: " + plate.get().getValue().label());
             return Optional.empty();
         }
+        // The same lack: nothing is passed over, and the step is the first item's own, as before (its iron in the bag, both want the coal).
+        if (plate.get().getKey().action() == lacks) return Optional.empty();
         if (campaign.waitsForDay(player, plate.get().getKey(), plate.get().getValue())) {
             // Not asked again beside the first item's own walk each pass: the night's hold keeps one walk's answer.
             plateAgainAt = now + PortalRunCampaign.WAY_ASKED_FOR;
