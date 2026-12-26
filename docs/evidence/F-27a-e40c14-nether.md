@@ -86,5 +86,15 @@ turns to go first. A magma cube is named in 20 of the 60 deaths above, so the pa
 - **268172 should stay at 10 on both** unless F-25c6n12, which stops it, or F-25c6n15 is on one of them. If it does not, what moved it is found out.
 - It is a first look, on ten places chosen for their deaths. It is not a rate of anything in a whole game.
 
+### The sides changed, 2026-12-26, before the first play (the lead)
+
+**Main `241d95675cef468193b2d6c8c9ee63ec495e20e9` (train 73c) as it is, against the same main with #812's merge alone taken out:** `ce302881852248947ddc25eb17766d5c6cbe90e8` on `claude/f25c6w1-out-pair-1226`, which is never merged. This takes the place of
+"the last main without it and the first main with it" above.
+
+- **Why:** those two now differ by all of train 73c, #925 and #997 (F-25c6n12) among them, so a difference between them would not be #812's.
+- **The taking out:** the revert of #812's merge, with no conflict. In the player's code it is the 23 lines #812 added to `PortalRunCampaign` (25 with the blank ones) and nothing else; the rest is its test class and pages. It compiles.
+- **268172 should come out the same on both sides.** #997, which stops it, is on both, so the line above about ten deaths on both no longer holds.
+- **Unchanged:** the same ten scenes, ten games a side, alone, on one machine, the sides in turns; the headline and its p; no claim from one scene unless its p is 0.01 or less.
+
 **An earlier plan had one side,** the first main with train 65 against the first hundred. Train 65 (#923) was closed before it merged, over #812's own case. 19 of 100 games had been played on its
 head, `8ce48308`. **They do not count, and nobody has read them.**
