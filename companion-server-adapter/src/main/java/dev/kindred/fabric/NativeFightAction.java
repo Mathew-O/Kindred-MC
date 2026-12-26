@@ -35,6 +35,7 @@ final class NativeFightAction extends NativeRecordedAction {
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
     static final String LOST_SIGHT = "Lost sight of the target";
+    static final String UNSAFE_WAY = "The way to the target is unsafe";
     static final double STRIKE_RANGE = 2.8;
     /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
     private static final double LOOK_DOWN_WITHIN = 8;
@@ -42,7 +43,6 @@ final class NativeFightAction extends NativeRecordedAction {
     private static final double CREEPER_FLEE = 7.5;
     /** Whether a hit landed either way in this fight (F-25c4er). */
     private boolean touched;
-    private static final int UNSAFE_TICKS = 40;
     /** How long the shield stays up after a shooter stops drawing: long enough for the arrow to arrive. */
     private static final int SHOT_GUARD_TICKS = 12;
     /** Ticks a raised shield takes before it guards (vanilla's five). */
@@ -77,7 +77,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private long nearToldAt = Long.MIN_VALUE / 2;
     private int idle, idleReady, idleSeen, idleHits;
     private final Map<String, Integer> idleDecisions = new java.util.TreeMap<>();
-    private int ticks, unseen, hits, crits, unsafe, guardTicks;
+    private int ticks, unseen, hits, crits, guardTicks;
+    private final EdgeStand edge = new EdgeStand();
     private Step result;
     private CompletableFuture<ActionRecord> flush;
     /** The fight's record (E-41a): what was seen, chosen and confirmed each tick. */
@@ -252,7 +253,7 @@ final class NativeFightAction extends NativeRecordedAction {
             if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
             moved = near != null ? strikeNear(player, target, near, distance, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
-            if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
+            if (decision.equals("unsafe")) { brokeOff(target, UNSAFE_WAY); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
@@ -479,8 +480,10 @@ final class NativeFightAction extends NativeRecordedAction {
                             float yaw, double dx, double dz, boolean visible) {
         boolean moved;
         decision = visible ? "close in" : "close in out of sight";
+        // A mob on foot that has moved on is on its way round to the player (F-25c6i18).
+        boolean onFoot = target.isOnGround() && !Threats.ranged(target) && !(target instanceof net.minecraft.entity.mob.BlazeEntity);
+        edge.look(player.distanceTo(target), onFoot, target.getX(), target.getZ());
         if (navigator.safeHeading(player, yaw)) {
-            unsafe = 0;
             // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
             // do: arrows stop at the shield, and the rest of the way is covered at full pace.
             if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
@@ -492,7 +495,13 @@ final class NativeFightAction extends NativeRecordedAction {
             // arrow could knock the player over, until giving up on this fight.
             moved = flee(navigator, target);
             decision = "back from the edge";
-            if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
+            // Every tick at the edge counts, though a step back makes the way ahead safe again: begun afresh with each such step, the count ended
+            // none of 192 blaze fights, and players stepped to and fro in the blaze's fire till the fight's own 15 seconds ran out (F-25c6i18).
+            if (edge.stands(player.distanceTo(target), target.getX(), target.getZ())) {
+                KindredMod.LOGGER.info("F-25c6i18: {} gives up its fight with the {} {} off: {} ticks at an edge, and no nearer", player.getName().getString(),
+                        net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)), EdgeStand.MOST);
+                decision = "unsafe";
+            }
         }
         return moved;
     }

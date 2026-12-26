@@ -1826,7 +1826,9 @@ final class StrongholdLeg {
             }
         }
         return player.getServerWorld().getEntitiesByClass(type, player.getBoundingBox().expand(range, range / 2, range),
-                        mob -> mob.isAlive() && !mobsSetAside.containsKey(mob.getUuid()) && player.canSee(mob)).stream()
+                        mob -> mob.isAlive() && !mobsSetAside.containsKey(mob.getUuid()) && player.canSee(mob)
+                                // Given up for the edge between them, it is not the hunt's either till it can be got at (F-25c6i18).
+                                && !(mob instanceof net.minecraft.entity.mob.MobEntity foe && campaign.leftForAnEdge(player, foe))).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 

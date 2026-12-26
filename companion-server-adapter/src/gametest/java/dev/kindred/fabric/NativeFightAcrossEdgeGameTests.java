@@ -1,0 +1,155 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.mob.BlazeEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.GameTestException;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * In plain terms: a blaze shoots at an AI player from the far side of a gap the player cannot cross. The player does not stand at the edge in its fire; it
+ * gives that fight up, or goes round to the blaze where it knows a way.
+ *
+ * Technical: F-25c6i18, from the tick recordings of 72 fortress games: half of all health lost in 192 blaze fights was lost at an edge, the player stepping to and
+ * fro there till the fight's 300 ticks ran out. STAGED: a closed hall of nether bricks where the player comes through on its End goal, {@value #FLOOR} out each
+ * way, the player healthy and fed, stocked as {@link NativeStrongholdGameTests} has it. A trench of lava {@value #WIDE} wide lies across it, {@value #NEAR} east of
+ * the player; the foe is set {@value #OFF} east, its AI on and set on the player.
+ * <ul>
+ *   <li><b>NO WAY ROUND</b>: the trench from wall to wall, a blaze three up. Fails if one fight is on for more than {@value #AT_EDGE} ticks at the edge, or it begins again within {@value #AGAIN} ticks
+ *   of its end, within {@value #SPOT} blocks of that spot and the blaze no nearer, or the player dies. Tells the health lost in the first {@value #LOST_IN} ticks.</li>
+ *   <li><b>A WAY ROUND</b>: the trench ends {@value #ROUND} south of the player. Passes when a blow of the player's has hurt the blaze within {@value #REACHED} ticks.</li>
+ *   <li><b>OPEN FLOOR</b>, a guard: no trench. As A WAY ROUND.</li>
+ *   <li><b>COMES ROUND</b>, a guard: as A WAY ROUND, the foe a zombie. Passes when the player's first fight with it is still on as it comes within {@value #ARRIVED} blocks.</li>
+ * </ul>
+ * NOT TESTED, which fails, when no fight began.
+ */
+public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
+    static final int FLOOR = 24, NEAR = 4, WIDE = 5, OFF = 14, ROUND = 7, AT_EDGE = 100, AGAIN = 600, SPOT = 4, LOST_IN = 300, WATCH = 900, REACHED = 900;
+    static final double ARRIVED = 4;
+
+    enum Case { NO_WAY, WAY_ROUND, OPEN, COMES }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeNoWay", tickLimit = 3000)
+    public void aBlazeAcrossAGapItCannotCrossIsNotFoughtFromTheEdge(TestContext context) { run(context, "Gapless", Case.NO_WAY); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeRound", tickLimit = 3000)
+    public void aBlazeAcrossAGapWithAWayRoundIsGoneRoundTo(TestContext context) { run(context, "Rounder", Case.WAY_ROUND); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeOpen", tickLimit = 3000)
+    public void onOpenFloorABlazeIsFoughtAsBefore(TestContext context) { run(context, "Plainer", Case.OPEN); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeComes", tickLimit = 3000)
+    public void aZombieOnItsWayRoundAGapIsWaitedForInTheFight(TestContext context) { run(context, "Waiter", Case.COMES); }
+
+    private static void run(TestContext context, String name, Case kind) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
+        MobEntity[] foe = {null};
+        BlockPos[] feet = {null};
+        long[] set = {-1}, ended = {-1};
+        int[] atEdge = {0}, most = {0}, edgeAll = {0}, starts = {0}, blows = {0};
+        float[] was = {20}, lost = {0}, lostSoon = {0};
+        double[] endX = {0}, endZ = {0}, endOff = {0}, nearest = {99};
+        boolean[] on = {false};
+        String[] verdict = {null}, again = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    NativeStrongholdGameTests.litPortal(context);
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ServerWorld nether = player.getServerWorld();
+                    feet[0] = NetherHall.build(context, player, FLOOR, 9, 2, Blocks.NETHER_BRICKS.getDefaultState(), kind == Case.OPEN ? null
+                            : (x, y, z) -> y == -1 && x >= NEAR && x < NEAR + WIDE && Math.abs(x) <= FLOOR && z >= -FLOOR && z <= (kind == Case.NO_WAY ? FLOOR : ROUND)
+                                    ? Blocks.LAVA.getDefaultState() : null, false);
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    var mob = kind == Case.COMES ? new ZombieEntity(EntityType.ZOMBIE, nether) : new BlazeEntity(EntityType.BLAZE, nether);
+                    mob.refreshPositionAndAngles(feet[0].getX() + 0.5 + OFF, feet[0].getY() + (kind == Case.COMES ? 0 : 3), feet[0].getZ() + 0.5, 90, 0);
+                    mob.setPersistent();
+                    context.assertTrue(nether.spawnEntity(mob), "The foe set");
+                    mob.setTarget(player);
+                    foe[0] = mob;
+                    lines.clear();
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    if (verdict[0] == null) {
+                        var player = f.player();
+                        var mob = foe[0];
+                        long t = context.getTick() - set[0];
+                        boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                        float health = died ? 0 : player.getHealth();
+                        if (health < was[0]) {
+                            lost[0] += was[0] - health;
+                            if (t <= LOST_IN) lostSoon[0] += was[0] - health;
+                        }
+                        was[0] = health;
+                        double off = died || !mob.isAlive() ? 99 : player.distanceTo(mob);
+                        nearest[0] = Math.min(nearest[0], off);
+                        blows[0] = mob.getHealth() < mob.getMaxHealth() ? 1 : 0;
+                        long begun = lines.stream().filter(l -> l.startsWith(name + " fight starts with ")).count(), over = lines.stream().filter(l -> l.startsWith(name + " fight ends ")).count();
+                        boolean now = begun > over;
+                        boolean edge = now && !died && player.getX() >= feet[0].getX() + NEAR - 2 && player.getX() < feet[0].getX() + NEAR + 0.4;
+                        if (begun > starts[0]) {
+                            starts[0] = (int) begun;
+                            atEdge[0] = 0;
+                            if (ended[0] >= 0 && t - ended[0] <= AGAIN && Math.hypot(player.getX() - endX[0], player.getZ() - endZ[0]) <= SPOT && off > endOff[0] - 1 && again[0] == null)
+                                again[0] = String.format(Locale.ROOT, "begun again %d ticks after its end, the foe %.1f off, %.1f as it ended", t - ended[0], off, endOff[0]);
+                        }
+                        if (edge) {
+                            most[0] = Math.max(most[0], ++atEdge[0]);
+                            edgeAll[0]++;
+                        }
+                        if (on[0] && !now && !died) {
+                            ended[0] = t;
+                            endX[0] = player.getX();
+                            endZ[0] = player.getZ();
+                            endOff[0] = off;
+                        }
+                        on[0] = now;
+                        String end = switch (kind) {
+                            case NO_WAY -> died ? "Died" : most[0] > AT_EDGE ? "One fight on for more than " + AT_EDGE + " ticks at the edge" : again[0] != null ? "The same fight " + again[0] : t >= WATCH ? starts[0] == 0 ? "NOT TESTED: no fight" : "" : null;
+                            case WAY_ROUND, OPEN -> died ? "Died" : blows[0] > 0 ? "" : t >= REACHED ? "No blow at the blaze" : null;
+                            case COMES -> died ? "Died" : off <= ARRIVED ? starts[0] == 1 && now ? "" : starts[0] == 0 ? "NOT TESTED: no fight" : "Its first fight over before it came" : t >= REACHED ? "It never came" : null;
+                        };
+                        // NO WAY goes on to its 300 ticks when it has failed, so that the health lost is told for both sides alike.
+                        if (end == null || kind == Case.NO_WAY && !died && t < LOST_IN) throw new GameTestException("Watching: " + t);
+                        String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d; nearest %.1f; the foe %s, %.1f of %.0f health; steps: %s",
+                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, nearest[0], mob.isAlive() ? "alive" : "dead", mob.getHealth(), mob.getMaxHealth(),
+                                String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().limit(8).toList()));
+                        KindredMod.LOGGER.info("Across-edge fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, GameTestMessages.cap(told));
+                        verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
+                    }
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    if (foe[0].isAlive()) foe[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+}

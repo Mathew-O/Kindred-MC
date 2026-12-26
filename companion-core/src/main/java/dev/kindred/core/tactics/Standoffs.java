@@ -19,6 +19,10 @@ import java.util.UUID;
  */
 public final class Standoffs {
     public static final long FIRST = 600, LONGEST = 6_000;
+    /** One given up for the edge between them (F-25c6i18): an edge does not go away as a foe behind a corner does. */
+    public static final long EDGE_FIRST = 1_200;
+    /** And how much nearer it must have come: a blaze hovers a block to and fro where it is. */
+    public static final double EDGE_NEARER = 3.0;
     /** How far the foe must have come, and how much nearer it must be, to be fought again before its time. */
     public static final double NEARER = 1.0;
     /** How far from where it was given up the foe must have gone to count as free to come, doubled with each fight to no effect. */
@@ -37,11 +41,16 @@ public final class Standoffs {
 
     /** A fight with {@code foe} ended by itself with no hit either way, the foe at x, y, z and {@code distance} off. */
     public Aside toNoEffect(UUID foe, double distance, double x, double y, double z, long tick) {
+        return toNoEffect(foe, distance, x, y, z, FIRST, tick);
+    }
+
+    /** As the last, left alone for {@code first} ticks the first time: across an edge, {@link #EDGE_FIRST}. */
+    public Aside toNoEffect(UUID foe, double distance, double x, double y, double z, long first, long tick) {
         kept.values().removeIf(a -> tick - a.until() > FORGOTTEN);
         if (kept.size() >= KEPT && !kept.containsKey(foe)) return new Aside(tick, tick, 0, distance, distance, x, y, z);
         Aside before = kept.get(foe);
         int count = before == null ? 1 : before.count() + 1;
-        long time = Math.min(LONGEST, FIRST << Math.min(count - 1, 10));
+        long time = Math.min(LONGEST, first << Math.min(count - 1, 10));
         var aside = new Aside(tick, tick + time, count, distance, before == null ? distance : Math.min(before.nearest(), distance), x, y, z);
         kept.put(foe, aside);
         return aside;
@@ -68,6 +77,14 @@ public final class Standoffs {
      * is left alone still, or was not. {@code inReach}: seen, and near enough for a blow to land, so an ordinary fight.
      */
     public Optional<Again> look(UUID foe, double distance, double x, double y, double z, boolean hurtByIt, boolean inReach, long tick) {
+        return look(foe, distance, x, y, z, hurtByIt, inReach, false, tick);
+    }
+
+    /**
+     * As the last; {@code acrossAnEdge}: given up for the edge between them (F-25c6i18). How far it has gone from its spot then says nothing: a blaze
+     * flies where it likes, and the edge is still there. Only its coming nearer does.
+     */
+    public Optional<Again> look(UUID foe, double distance, double x, double y, double z, boolean hurtByIt, boolean inReach, boolean acrossAnEdge, long tick) {
         Aside a = kept.get(foe);
         if (a == null || a.since() == a.until()) return Optional.empty();
         if (hurtByIt) {
@@ -76,7 +93,7 @@ public final class Standoffs {
         }
         double dx = x - a.x(), dy = y - a.y(), dz = z - a.z();
         double moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        boolean nearer = moved >= NEARER && distance <= a.nearest() - NEARER || moved >= LOOSE * Math.pow(2, a.count() - 1);
+        boolean nearer = moved >= NEARER && distance <= a.nearest() - (acrossAnEdge ? EDGE_NEARER : NEARER) || !acrossAnEdge && moved >= LOOSE * Math.pow(2, a.count() - 1);
         if (tick < a.until() && !nearer && !inReach) return Optional.empty();
         Again why = tick >= a.until() ? Again.TIME_UP : inReach ? Again.IN_REACH : Again.CAME_NEARER;
         // Its count is kept: the next fight to no effect leaves it alone for longer.

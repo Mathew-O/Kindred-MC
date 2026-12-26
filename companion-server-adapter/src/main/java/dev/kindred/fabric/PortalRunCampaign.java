@@ -1232,6 +1232,7 @@ final class PortalRunCampaign {
             cutAdvances = 0;
         }
         if (task != null && task.label().endsWith(OWN_WAY_BACK) && !"native_wait".equals(task.skill())) wayBackLegEnded("native_break".equals(task.skill()));
+        if (task != null && !completed && task.label().startsWith(GO_ROUND)) wayRound = null; // No way after all: its foe is left alone (F-25c6i18).
         if (task != null && completed && "native_goto".equals(task.skill()) && task.label().endsWith(": back the way it came")) {
             retraceDone = true;
             retraceFrom = lastFeet; // Where it stood when the walk was chosen.
@@ -11786,7 +11787,7 @@ final class PortalRunCampaign {
         if (nearest == null) nearest = rememberedFoe(player);
         // Below six health threats() is empty by design; held from backing off, the one close behind it is still the fight.
         if (nearest == null && gainless) nearest = nearestHunterOnFoot(player, 4);
-        if (nearest == null) return Optional.empty();
+        if (nearest == null) return roundToIt(player);
         // A skeleton that steps behind cover is still out there: keep after it for a few seconds.
         foe = nearest.getUuid();
         foeUntil = lastTick + 100;
@@ -12965,6 +12966,11 @@ final class PortalRunCampaign {
         var end = body.takeFightEnd().orElse(null);
         if (end == null) return;
         var player = body.entity();
+        if (NativeFightAction.UNSAFE_WAY.equals(end.why()) && player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob
+                && !(mob instanceof net.minecraft.entity.mob.HoglinEntity) && !(mob instanceof net.minecraft.entity.mob.ZoglinEntity)) {
+            leftAtAnEdge(player, mob, end);
+            return;
+        }
         // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
         // back-off), and a player is fought by the match's.
         if (!(player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob) || mob instanceof net.minecraft.entity.mob.HoglinEntity
@@ -12984,6 +12990,96 @@ final class PortalRunCampaign {
                 String.format(java.util.Locale.ROOT, "%.1f", end.distance()), aside.count(), end.why(), lastTick);
     }
 
+    /** The foes given up for the edge between them (F-25c6i18), each till it can be fought again. */
+    private final Set<java.util.UUID> acrossAnEdge = new HashSet<>();
+    /** The way round it takes to one of them: to whom, where to, and until when; or null. When it last took one, by foe. */
+    private record WayRound(java.util.UUID foe, BlockPos stand, long until) { }
+    private WayRound wayRound;
+    private final Map<java.util.UUID, Long> roundTaken = new HashMap<>();
+    static final String GO_ROUND = "Go round to the ";
+    private static final int ROUND_TICKS = 600, ROUND_REACH = 24, ROUND_CELLS = 800;
+    /** How many cells the last look for a way round went over, for its line. */
+    private int roundCells;
+
+    /**
+     * A fight ended for the edge between them (F-25c6i18), hits or none: its foe is left alone (F-25c4er), a blaze too, whose fire hits from there and is
+     * no reason to stand there. Round to it first by a way it knows, if it has not tried that lately.
+     */
+    private void leftAtAnEdge(ServerPlayerEntity player, MobEntity mob, NativePlayerBody.FightEnd end) {
+        acrossAnEdge.add(end.foe());
+        var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, dev.kindred.core.tactics.Standoffs.EDGE_FIRST, lastTick);
+        BlockPos stand = lastTick - roundTaken.getOrDefault(end.foe(), Long.MIN_VALUE / 2) < dev.kindred.core.tactics.Standoffs.LONGEST ? null : knownWayRound(player, mob);
+        if (roundTaken.size() > 64) roundTaken.clear();
+        if (stand != null) {
+            roundTaken.put(end.foe(), lastTick);
+            wayRound = new WayRound(end.foe(), stand, lastTick + ROUND_TICKS);
+        }
+        String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
+        KindredMod.LOGGER.info("F-25c6i18: {} {} (tick {})", player.getName().getString(), stand != null ? "goes round to the " + name + " by a way it knows, to " + stand.toShortString()
+                : "leaves the " + name + " alone for " + (aside.until() - aside.since()) + " ticks, no way to it known in " + roundCells + " cells looked at, it " + String.format(java.util.Locale.ROOT, "%.1f", mob.getY() - player.getY()) + " up", lastTick);
+    }
+
+    /** A stand from which a blow gets to {@code mob}, by cells it sees open and can stand on from here or has stood in; or null. */
+    private BlockPos knownWayRound(ServerPlayerEntity player, MobEntity mob) {
+        var world = player.getServerWorld();
+        BlockPos from = player.getBlockPos().toImmutable();
+        var stoodIn = new HashSet<>(trail);
+        var known = new HashMap<BlockPos, Boolean>();
+        java.util.function.Predicate<BlockPos> open = cell -> known.computeIfAbsent(cell, at -> at.isWithinDistance(from, ROUND_REACH) && standable(world, at) && !blocked(at)
+                && !dangerous(at) && (stoodIn.contains(at) || seenOpenFrom(player, at) && seenOpenFrom(player, at.up())));
+        // Nearest to the foe by the steps so far and the ground still between them first, so that a wide floor is not looked over cell by cell.
+        var steps = new HashMap<BlockPos, Integer>(Map.of(from, 0));
+        java.util.function.ToDoubleFunction<BlockPos> rest = at -> steps.get(at) + Math.abs(mob.getX() - at.getX() - 0.5) + Math.abs(mob.getZ() - at.getZ() - 0.5);
+        record Reached(BlockPos at, double cost) { }
+        var queue = new java.util.PriorityQueue<Reached>(java.util.Comparator.comparingDouble(Reached::cost));
+        queue.add(new Reached(from, rest.applyAsDouble(from)));
+        while (!queue.isEmpty() && steps.size() < ROUND_CELLS) {
+            BlockPos at = queue.poll().at();
+            double up = mob.getY() - at.getY();
+            roundCells = steps.size();
+            if (!at.equals(from) && Math.hypot(mob.getX() - at.getX() - 0.5, mob.getZ() - at.getZ() - 0.5) <= 2 && up >= -2 && up <= 3.5) return at;
+            for (Direction side : Direction.Type.HORIZONTAL) for (int dy : new int[] {0, 1, -1}) {
+                BlockPos next = at.offset(side).up(dy);
+                // A step up wants room over its own head, one down over the other's.
+                if (steps.containsKey(next) || !open.test(next) || !passable(world, dy > 0 ? at.up(2) : next.up(dy < 0 ? 2 : 1))) continue;
+                steps.put(next, steps.get(at) + 1);
+                queue.add(new Reached(next, rest.applyAsDouble(next)));
+                break;
+            }
+        }
+        return null;
+    }
+
+    /** Its walk round to a foe across an edge, while it is on and nothing else is after it; there, the foe is fought as any. */
+    private Optional<Task> roundToIt(ServerPlayerEntity player) {
+        var way = wayRound;
+        if (way == null) return Optional.empty();
+        if (!(player.getServerWorld().getEntity(way.foe()) instanceof MobEntity mob) || !mob.isAlive() || lastTick >= way.until() || player.getHealth() < ROUND_HEALTH
+                || Math.hypot(mob.getX() - way.stand().getX() - 0.5, mob.getZ() - way.stand().getZ() - 0.5) > 6) {
+            wayRound = null;
+            KindredMod.LOGGER.info("F-25c6i18: {} gives up its way round to {} (tick {})", player.getName().getString(), way.stand().toShortString(), lastTick);
+            return Optional.empty();
+        }
+        String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
+        if (player.getBlockPos().isWithinDistance(way.stand(), 1.5)) {
+            wayRound = null;
+            acrossAnEdge.remove(way.foe());
+            standoffs.touched(way.foe());
+            KindredMod.LOGGER.info("F-25c6i18: {} is round to the {}, {} off, and fights it (tick {})", player.getName().getString(), name,
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)), lastTick);
+            Task strike = strike(player, mob, "Fight " + name);
+            return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+        }
+        return Optional.of(go(way.stand(), 0.8, false, GO_ROUND + name));
+    }
+    /** As healthy as a fight wants it; under this the blaze's own rules have it. */
+    private static final float ROUND_HEALTH = 10;
+
+    /** Whether {@code mob} was given up for the edge between them and is left alone still (F-25c6i18). */
+    boolean leftForAnEdge(ServerPlayerEntity player, MobEntity mob) {
+        return acrossAnEdge.contains(mob.getUuid()) && leftAlone(player, mob);
+    }
+
     /**
      * Whether {@code mob} is left alone still (F-25c4er): not once it hurts the player, comes nearer by itself, or its time is
      * up; nor, but for a creeper, once it is seen in reach of a blow, as one lost behind a corner close by comes back.
@@ -12991,10 +13087,13 @@ final class PortalRunCampaign {
     private boolean leftAlone(ServerPlayerEntity player, MobEntity mob) {
         var aside = standoffs.of(mob.getUuid()).orElse(null);
         if (aside == null) return false;
-        boolean hurt = player.getAttacker() == mob && player.age - player.getLastAttackedTime() < lastTick - aside.since();
+        boolean edge = acrossAnEdge.contains(mob.getUuid());
+        // Across an edge a shot from there is no reason to go and stand at it again (F-25c6i18); a blow is.
+        boolean hurt = player.getAttacker() == mob && player.age - player.getLastAttackedTime() < lastTick - aside.since() && (!edge || player.distanceTo(mob) <= BLOW_FROM);
         boolean inReach = !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= NativeFightAction.STRIKE_RANGE
                 && NativeFightAction.reaches(player, mob) && player.canSee(mob); // By its eyes, as a blow is (F-25c4fb).
-        standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, inReach, lastTick).ifPresent(why ->
+        standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, inReach, edge, lastTick).ifPresent(why -> {
+                acrossAnEdge.remove(mob.getUuid());
                 KindredMod.LOGGER.info("F-25c4er: {} no longer leaves the {} alone, {} off, {} when it did: {} (tick {})", player.getName().getString(),
                         Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
                         String.format(java.util.Locale.ROOT, "%.1f", aside.distance()), switch (why) {
@@ -13002,9 +13101,13 @@ final class PortalRunCampaign {
                             case CAME_NEARER -> "it left its spot or came nearer";
                             case IN_REACH -> "it is in reach";
                             case HURT_BY_IT -> "it hurt the player";
-                        }, lastTick));
+                        }, lastTick);
+        });
         return standoffs.aside(mob.getUuid(), lastTick);
     }
+
+    /** How near a foe that hurt it struck it, and did not shoot. */
+    private static final double BLOW_FROM = 4;
 
     /** The label of the steps that get a player out of a hoglin's reach (E-07e). */
     static final String OUT_OF_REACH = "Out of the hoglin's reach";

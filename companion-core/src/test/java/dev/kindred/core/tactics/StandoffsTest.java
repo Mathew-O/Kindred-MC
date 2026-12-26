@@ -110,4 +110,14 @@ class StandoffsTest {
         long until = standoffs.of(foe).orElseThrow().until();
         assertEquals(1, standoffs.toNoEffect(foe, 5, 0, 0, 5, until + Standoffs.FORGOTTEN + 1).count());
     }
+
+    @Test void acrossAnEdgeOnlyComingNearerOrTheLongerWhileEndsIt() {
+        var aside = standoffs.toNoEffect(foe, 12, 12, 3, 0, Standoffs.EDGE_FIRST, 0);
+        assertEquals(1_200, aside.until());
+        // A blaze goes where it likes, and hovers a block or two to and fro: the edge is still there.
+        assertEquals(Optional.empty(), standoffs.look(foe, 14, 12, 3, 9, false, false, true, 10));
+        assertEquals(Optional.empty(), standoffs.look(foe, 10, 10, 3, 0, false, false, true, 11));
+        assertEquals(Optional.of(Standoffs.Again.CAME_NEARER), standoffs.look(foe, 9, 9, 3, 0, false, false, true, 12));
+        assertEquals(2_400, standoffs.toNoEffect(foe, 9, 9, 3, 0, Standoffs.EDGE_FIRST, 100).until() - 100, "and longer each time");
+    }
 }
