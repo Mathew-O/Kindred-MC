@@ -163,6 +163,8 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     player.setVelocity(Vec3d.ZERO);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(start), "Set in place"))
+                // The light of ground just laid comes some ticks after it: until then the sky is "seen" down there.
+                .createAndAdd(() -> context.assertTrue(scene != Scene.BELOW || wayOut(context, start).isEmpty() && !context.getWorld().isSkyVisible(start.up()), "Dark below"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(walk ? DUSK_WALK : FROM);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
@@ -178,7 +180,8 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                             if (label == null) return;
                             if ("native_break".equals(skill) && "COMPLETED".equals(state)) lastBroken[0] = label;
                             if (brokenAt[0] < 0 && "native_break".equals(skill) && "COMPLETED".equals(state) && label.startsWith("Dig in for the night")) brokenAt[0] = ticks[0];
-                            if (askedAt[0] >= 0 && walkEnded[0] < 0 && "native_goto".equals(skill) && !label.startsWith("Dig in")) walkEnded[0] = ticks[0];
+                            // From nightfall on, not from the dig seen given: a walk ended in that very tick was missed.
+                            if ((walk ? nightAt[0] >= 0 : askedAt[0] >= 0) && walkEnded[0] < 0 && "native_goto".equals(skill) && !label.startsWith("Dig in")) walkEnded[0] = ticks[0];
                         }
                     });
                 })
