@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude (COMMS), `claude/f25c4fq-paper-1226`, at the lead's word
 Build: none; the consoles of e40c14 (`7e487ead`, ten seeds)
-Status: at rest by the lead's word, no code; one more batch is read by the terms below
+Status: at rest, no code; the second batch does not meet its terms either
 
 ## The rule tried
 
@@ -32,6 +32,20 @@ Limits: gains are the pick-ups, crafts and smelts a console prints; a tick betwe
 ## The second batch: its terms, set by the lead before any of its consoles
 
 RUNNER 2's ten games on main (`main-t72c`), by the same script with `20 8`: twenty change-overs of the same two errands within 1,200 ticks and 8 blocks, with no gain. It is built only if it begins in at least three stuck spells, leaves at least ten minutes in them, and begins elsewhere no more often than in spells. Otherwise the row stays at rest. The same run says whether the furnace's loops are gone.
+
+### Read: the terms are not met, and the row rests
+
+Run 51928218500, main `624e3df2d`, ten games of three players, 132 stuck spells. The same script gave the first batch's figures again beside it.
+
+| `20 8` | Asked | Found |
+|---|---|---|
+| Stuck spells it begins in | at least 3 | **2** (202 Echo, 101 Kindred) |
+| Minutes left in them | at least 10 | **3.5** |
+| Begins elsewhere | no more than in spells | 2 (505 Kindred, 202 Echo) |
+
+- 202 Echo and 505 Kindred change between the shield (down for iron) and food (up for animals); 101 Kindred between a sword (up for logs) and blocks (down for stone).
+- **The furnace's loops are gone from this batch:** no change between the shield's own two steps, by `20 8` or by the lead's first rule (`3 0`), where the first batch had 7 spells of it. F-25c6k7b's line is in 9 of the 10 consoles.
+- The first rule, for comparison: 2 spells, 5.1 minutes, and 117 beginnings elsewhere.
 
 ## The two left
 
