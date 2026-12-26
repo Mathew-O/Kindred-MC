@@ -53,7 +53,7 @@ public final class KeptClimb {
             far = UP;
             spent = false;
         }
-        if (!outOf(feet, now)) pit = feet;
+        if (!outOf(feet, now) || Math.abs(feet.x() - pit.x()) > MOST || Math.abs(feet.z() - pit.z()) > MOST) pit = feet; // Farther off it is another pit, however high it lies.
         bottom = feet;
         begin(feet, now);
     }

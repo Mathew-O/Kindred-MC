@@ -147,6 +147,21 @@ class KeptClimbTest {
         assertEquals(new Cell(30, 43, 0), climb.pit(), "long after, a climb of its own");
     }
 
+    @Test void intoAnotherPitFartherOffThatOneIsItsPitThoughItLiesHigher() {
+        var climb = new KeptClimb();
+        climb.step(at(40), 0);
+        climb.holds(at(43), true, 20);
+        climb.step(new Cell(KeptClimb.MOST, 43, 0), 30);
+        assertEquals(at(40), climb.pit(), "a chain of climbs goes no farther across than up");
+        climb.holds(new Cell(KeptClimb.MOST, 46, 0), true, 50);
+        var other = new Cell(KeptClimb.MOST + 1, 50, 0);
+        climb.step(other, 60);
+        assertEquals(other, climb.pit());
+        climb.holds(new Cell(KeptClimb.MOST + 1, 53, 0), true, 80);
+        assertTrue(climb.into(other), "so no way back down into this one");
+        assertTrue(climb.outOf(new Cell(KeptClimb.MOST + 1, 53, 0), 81));
+    }
+
     @Test void refusedForWantOfAStepEveryWayIsStillOpenToIt() {
         var climb = new KeptClimb();
         climb.step(at(50), 0);
