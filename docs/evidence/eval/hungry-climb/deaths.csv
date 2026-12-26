@@ -1,0 +1,80 @@
+batch,seed,player,tick,x,y,z,cause,group,step_before_threat,threat_ticks,errand_ticks,health_in_replay,pickaxes_uses_left,blocks,depth_seen,way_first
+c72,202,Echo,175805,-140,32,115,shot by Skeleton,other work,"End: Prepare: The Nether trip's kit: shield - Tunnel past liquid toward iron: clear -132, 35, 101",651,96,3.5,stone:24 wooden:53,234,1,the walk back
+c72,20261030,Kindred,222233,240,17,113,shot by Skeleton,own cut,Iron: hurt and out of food - Climb toward the surface for food: step up,174,6777,3.8,stone:85,336,46,the staircase
+c72,31102026,Sol,95788,249,57,233,shot by Skeleton,walk back,Stone: hurt and out of food - Climb toward the surface for food: its own way back (tried elsewhere 1 time),70,327,4.0,wooden:1,511,,
+c72,404,Kindred,121717,-20,62,-25,fell from a high place,on top,End: Nether: hurt and out of food - Explore south for animals,86,1023,2.0,stone:89 wooden:54,82,,
+c72,404,Kindred,192564,55,64,-5,shot by Skeleton,on top,End: Prepare: hurt and out of food - Explore north for animals,293,1097,5.2,,11,,
+c72,404,Kindred,218512,0,62,11,blown up by Creeper,on top,End: Prepare: hurt and out of food - Cut through north for animals: advance,218,1968,4.5,stone:117 wooden:50,187,,
+c72,404,Kindred,287916,47,63,-32,shot by Skeleton,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came,202,440,2.0,stone:105 wooden:54,3,13,the walk back
+c72,404,Sol,79432,10,67,-101,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore west for animals,138,3751,3.3,wooden:22,77,1,the staircase
+c72,404,Sol,143995,67,64,-113,slain by Spider,on top,End: Nether: hurt and out of food - Explore north for animals (tried elsewhere 1 time),124,559,4.5,stone:21 wooden:53,177,3,the walk back
+c72,404,Sol,192458,10,63,-32,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore north for animals,327,1006,7.1,,283,,
+c72,404,Sol,266042,91,70,-201,shot by Skeleton,on top,End: Nether: hurt and out of food - Cut through north for animals: advance,844,2061,0.9,,188,,
+c72,404,Sol,276169,45,63,-26,shot by Skeleton,on top,End: Prepare: hurt and out of food - Explore north for animals,29,5912,0.7,stone:131 wooden:54,22,,
+c72,404,Echo,194661,92,62,-13,blown up by Creeper,on top,End: Nether: hurt and out of food - Explore south for animals,117,1267,1.8,wooden:53 stone:32,204,1,the walk back
+c72,404,Echo,226696,-48,65,-172,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore east for animals,438,11236,1.5,wooden:53 stone:76,230,1,the walk back
+c72,404,Echo,265808,82,69,-192,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore north for animals,280,1821,0.9,stone:7 wooden:53,178,4,the staircase
+c72,606,Kindred,171188,159,68,35,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore north for animals,551,1295,3.8,stone:131,352,1,the staircase
+c72,606,Sol,172367,75,-15,28,slain by Zombie,own cut,"End: Nether: hurt and out of food - Climb toward the surface for food: clear 73, -9, 27 by hand",101,647,9.0,,469,,
+c72,707,Kindred,201683,-18,75,88,slain by Zombie,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: its own way back,214,9793,0.1,,111,,
+c72,707,Kindred,249980,-20,88,-19,hit the ground too hard,on top,End: Prepare: hurt and out of food - Explore south for animals,6,582,1.3,,0,,
+c72,707,Sol,144505,-84,74,92,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore north for animals,127,508,7.1,iron:249 stone:102 stone:131 wooden:54,558,3,the walk back
+c72,707,Sol,219664,-19,71,34,shot by Skeleton,other work,"End: Prepare: Food before going through: hunt an animal in sight - To where it last saw game at 13, 70, 10: wa",1174,354,6.0,,0,,
+c72,707,Echo,104559,-106,80,83,hit the ground too hard,on top,End: Prepare: hurt and out of food - Explore east for animals,0,8576,0.3,,544,,
+c72,707,Echo,193980,44,75,189,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore west for animals,1042,2078,0.5,,681,,
+c72,707,Echo,265929,-93,74,70,slain by Zombie,on top,End: Nether: hurt and out of food - Explore north for animals,619,2491,6.0,stone:18 wooden:54,368,3,the staircase
+c72,8675309,Sol,107738,18,-45,64,killed by Witch using magic,other work,Obsidian: inventory full - Drop surplus gravel,2011,45,0.5,diamond:1354,335,1,the staircase
+c73,101,Kindred,230886,-292,-2,-299,blown up by Creeper,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came,332,796,1.0,,52,,
+c73,101,Sol,254347,-363,50,-194,blown up by Creeper,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: its own way back (tried elsewhere 1 tim,110,257,4.0,,0,,
+c73,202,Kindred,194256,-256,6,32,slain by Zombie,walk back,Wood: hurt and out of food - Climb toward the surface for food: back the way it came (tried elsewhere 7 times),1382,8626,5.4,,666,,
+c73,20261030,Kindred,146064,3,90,-153,shot by Skeleton,own cut,"End: Prepare: hurt and out of food - Climb toward the surface for food: clear 4, 92, -154",29,2609,1.0,stone:78 wooden:53 stone:131,113,1,the staircase
+c73,20261030,Kindred,245944,-119,54,-90,slain by Spider,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: its own way back,244,6461,5.6,,512,,
+c73,20261030,Sol,177502,60,80,17,slain by Zombie Villager,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came,395,625,9.0,,573,,
+c73,20261030,Echo,248058,202,47,64,shot by Skeleton,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came,148,5471,8.3,,351,13,the staircase
+c73,303,Kindred,270693,-89,81,113,slain by Zombie,on top,"End: Blaze rods: hurt and out of food - Back to where it saw animals at -84, 78, 197 (tried elsewhere 1 time)",205,4456,2.8,,466,,
+c73,31102026,Sol,145690,-211,-37,132,shot by Skeleton,own cut,"Obsidian: hurt and out of food - Climb toward the surface for food: clear -217, -30, 122",326,2223,4.6,stone:93 diamond:1552 iron:250,385,104,the staircase
+c73,31102026,Sol,244440,201,61,518,suffocated in a wall,on top,"End: Nether: hurt and out of food - To where it last saw game at 188, 65, 518: dig 201, 61, 515",320,1870,4.8,,0,,
+c73,404,Kindred,194802,-9,70,-165,shot by Skeleton,on top,End: Prepare: hurt and out of food - Explore north for animals,268,2122,4.4,stone:69 wooden:51,78,1,the walk back
+c73,404,Kindred,264845,101,63,1,blown up by Creeper,on top,End: Nether: hurt and out of food - Explore south for animals,91,847,5.8,,351,,
+c73,404,Sol,168354,73,65,-129,shot by Skeleton,on top,End: Prepare: hurt and out of food - Approach sheep,489,902,2.1,,0,,
+c73,404,Sol,264114,-26,64,-102,blown up by Creeper,on top,End: Prepare: hurt and out of food - Back to where it saw animals: land first,44,118,3.0,,1,,
+c73,404,Echo,101634,-22,68,-168,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore north for animals,79,5638,5.0,stone:125 wooden:49 stone:131,85,1,the staircase
+c73,404,Echo,288064,195,67,-137,shot by Skeleton,on top,End: Nether: hurt and out of food - Cut through south for animals: advance (tried elsewhere 3 times),100,611,4.5,,381,,
+c73,505,Kindred,55771,-38,28,-2,shot by Skeleton,other work,"Iron: Take the coal in view - Walk to coal ore at -49, 29, 7",1040,312,6.3,stone:24 wooden:54,114,37,the staircase
+c73,606,Sol,192880,160,64,-19,slain by Zombie,on top,End: Prepare: hurt and out of food - Back to where it saw animals: a look round,509,1100,2.1,,6,,
+c73,707,Sol,60078,-61,107,81,shot by Skeleton,on top,"Iron: hurt and out of food - Back to where it saw animals at 52, 66, -95",192,4305,3.2,iron:91,686,1,the walk back
+c73,707,Echo,132321,-129,78,85,hit the ground too hard,walk back,Wood: hurt and out of food - Climb toward the surface for food: its own way back,1476,,1.1,,1077,,
+c73,8675309,Kindred,197344,33,30,167,shot by Skeleton,other work,"Iron: Mine iron ore (0/15) - Walk to iron ore at 2, 43, 137",1958,997,2.0,stone:59 wooden:55,87,28,the staircase
+c73,8675309,Kindred,199313,19,40,90,shot by Skeleton,walk back,Wood: hurt and out of food - Climb toward the surface for food: back the way it came,635,,1.0,,0,,
+c73,8675309,Sol,248247,-53,68,110,fell from a high place,on top,"End: Nether: hurt and out of food - Back to where it saw animals at -71, 117, 177",0,8270,5.2,,458,7,the staircase
+c74,101,Sol,64955,-403,28,-143,shot by Skeleton,walk back,Iron: Gather logs for sticks - Climb toward the surface for logs: its own way back,1285,873,2.7,stone:1,783,4,the staircase
+c74,101,Echo,76634,-252,-18,-207,slain by Zombie,own cut,Wood: Gather logs for a crafting table - Climb toward the surface for logs: step up,251,189,13.6,,491,,
+c74,202,Kindred,159203,128,32,-225,slain by Zombie,own cut,"Iron: hurt and out of food - Climb toward the surface for food: clear 111, 38, -214",522,1746,11.5,stone:3 wooden:52 stone:131,142,26,the staircase
+c74,202,Kindred,196009,234,26,-125,shot by Skeleton,walk back,Iron: hurt and out of food - Climb toward the surface for food: back the way it came,148,964,3.1,wooden:46 stone:40 iron:249,332,30,the staircase
+c74,202,Sol,110703,-175,-34,-170,slain by Zombie,walk back,Portal: Food for the run: look for animals - Climb out to look for animals: its own way back,1849,589,10.1,iron:101,333,144,the staircase
+c74,20261030,Kindred,102987,36,88,-142,slain by Zombie,on top,End: Nether: hurt and out of food - Explore south for animals (tried elsewhere 1 time),373,7515,6.7,,461,,
+c74,20261030,Kindred,199754,24,82,-5,hit the ground too hard,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: its own way back,22,10945,1.4,,379,,
+c74,20261030,Echo,131341,64,107,25,slain by Zombie,own cut,"End: Prepare: hurt and out of food - Climb toward the surface for food: clear 65, 112, 23 by hand",58,11882,4.2,,0,,
+c74,20261030,Echo,241710,23,83,-3,hit the ground too hard,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came (tried elsewhere ,51,,1.6,,532,,
+c74,20261030,Echo,266679,-70,88,-55,slain by Spider,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: its own way back,196,7853,0.0,,40,,
+c74,303,Sol,268220,-180,24,10,shot by Skeleton,other work,"End: Nether: no progress here for a while - climb away from here: clear -184, 20, -1 by hand",3038,263,1.5,,202,,
+c74,303,Echo,162759,128,-1,123,slain by Zombie,walk back,End: Nether: hurt and out of food - Climb toward the surface for food: its own way back,314,2832,3.9,,811,51,the staircase
+c74,31102026,Sol,174882,139,-5,317,slain by Zombie,walk back,End: Fortress: hurt and out of food - Climb toward the surface for food: its own way back,29,6066,1.4,,267,,
+c74,31102026,Echo,225173,139,34,297,shot by Skeleton,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: its own way back,1128,9716,4.7,,66,,
+c74,404,Kindred,193994,36,62,-130,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore north for animals,82,2538,5.4,wooden:52,304,2,the staircase
+c74,404,Sol,219432,-54,64,-204,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore east for animals (tried elsewhere 2 times),441,4022,1.2,,99,,
+c74,404,Echo,194349,60,65,-109,shot by Skeleton,on top,End: Nether: hurt and out of food - Explore east for animals,390,432,2.9,stone:21 wooden:53,397,9,the walk back
+c74,505,Sol,62558,-2,27,-20,slain by Zombie,other work,End: Prepare: The Nether trip's kit: shield - Dig down toward iron: step down,980,442,4.5,stone:2 wooden:53,181,31,the staircase
+c74,606,Kindred,80033,199,18,-4,slain by Zombie,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: its own way back,187,982,0.3,stone:53 wooden:28,261,37,the staircase
+c74,606,Kindred,215385,304,9,-61,slain by Zombie,own cut,End: Prepare: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 5 times),160,1489,3.7,stone:25,874,68,the staircase
+c74,606,Sol,56320,282,27,-39,shot by Skeleton,walk back,Wood: hurt and out of food - Climb toward the surface for food: back the way it came,204,8844,7.3,,902,1,the staircase
+c74,606,Echo,176656,318,62,-67,slain by Zombie,walk back,End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came,72,3523,5.3,,809,27,the staircase
+c74,707,Kindred,126460,-3,80,45,slain by Zombie,walk back,End: Prepare: A sword - Climb toward the surface for logs: back the way it came (tried elsewhere 1 time),681,120,3.8,,40,,
+c74,707,Kindred,197460,54,78,156,slain by Zombie,on top,End: Prepare: hurt and out of food - Explore west for animals,378,5991,3.3,wooden:27,115,1,the walk back
+c74,707,Kindred,246960,-12,92,82,hit the ground too hard,on top,End: Nether: hurt and out of food - Cut through west for animals: advance,984,7505,2.0,,478,,
+c74,707,Kindred,274944,-35,78,80,slain by Zombie,on top,End: Nether: hurt and out of food - Explore north for animals,128,2017,0.4,stone:122,475,2,the staircase
+c74,707,Sol,29323,94,56,4,slain by Zombie,own cut,Iron: hurt and out of food - Climb toward the surface for food: step up,280,1078,7.4,stone:30 wooden:54,104,12,the staircase
+c74,707,Sol,203997,54,76,108,blown up by Creeper,on top,End: Prepare: hurt and out of food - Explore west for animals,67,6198,1.7,stone:66 wooden:54,92,4,the staircase
+c74,707,Sol,226232,-20,69,3,slain by Zombie,own cut,"End: Prepare: hurt and out of food - Climb toward the surface for food: clear -20, 73, -1 by hand",138,723,0.8,,0,,
+c74,8675309,Sol,196182,13,92,175,slain by Zombie,own cut,End: Nether: hurt and out of food - Climb toward the surface for food: step up,143,4764,5.5,wooden:49,437,1,the staircase
+c74,8675309,Echo,75580,5,-40,-47,shot by Skeleton,other work,Iron: Cast the portal frame from lava and water - Explore the cave toward lava,783,93,10.5,stone:89 stone:131 stone:131,904,103,the staircase
