@@ -364,6 +364,7 @@
       "dev.kindred.fabric.NativeNetheriteGameTests",
       "dev.kindred.fabric.NativeBlastGameTests",
       "dev.kindred.fabric.NativeFishGameTests",
+      "dev.kindred.fabric.NativeRodSlotGameTests",
       "dev.kindred.fabric.NativeLightGameTests",
       "dev.kindred.fabric.NativeTreeFarmGameTests",
       "dev.kindred.fabric.NativePatchMineGameTests",
