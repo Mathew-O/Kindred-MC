@@ -185,17 +185,37 @@ final class NativeBreakAction extends NativeRecordedAction {
         // eyes under, it ran short of breath before the log came away (F-25c4as).
         boolean tread = player.isTouchingWater() && !player.isOnGround() && target.getY() + 0.5 > player.getEyeY()
                 || PlayerRuntime.inDeepWater(player);
+        // Not where treading gets its head nowhere: rock over the water it is under, and the bottom at its feet. It stands and
+        // digs, five times as fast as afloat (F-25c4et).
+        if (tread && roofedOnTheBottom(player)) tread = false;
         if (!drifted && !holding && !tread) return;
         holding = drifted || tread;
         float yaw = drifted ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : player.getYaw();
         body.move(issuedLease, drifted ? 0.5f : 0f, 0, tread, false, yaw);
     }
 
+    /** Its head under, no air over the water straight above it, and ground to stand on within two blocks under its feet. */
+    static boolean roofedOnTheBottom(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (!player.isSubmergedInWater()) return false;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos(), roof = feet.up();
+        while (roof.getY() < feet.getY() + 4 && !world.getFluidState(roof).isEmpty()) roof = roof.up();
+        if (world.getBlockState(roof).getCollisionShape(world, roof).isEmpty()) return false;
+        for (int down = 1; down <= 2; down++) {
+            BlockPos under = feet.down(down);
+            if (world.getBlockState(under).isSideSolidFullSquare(world, under, net.minecraft.util.math.Direction.UP)) return true;
+            if (world.getFluidState(under).isEmpty()) return false;
+        }
+        return false;
+    }
+
     private static int swapDestination(NativePlayerBody body) {
         var inventory = body.entity().getInventory();
         for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) return slot;
-        // Otherwise displace whatever is in the last hotbar slot into the tool's old place.
-        return 8;
+        // Otherwise displace whatever is in the last hotbar slot into the tool's old place; not the only water bucket, nor
+        // a sword or the only food in its stead (F-25c4fs).
+        return dev.kindred.core.survival.ReadySlot.forTool(9, slot -> PortalRunCampaign.onlyWaterAt(body.entity(), slot),
+                slot -> inventory.getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.SWORDS), slot -> PortalRunCampaign.onlyFoodAt(body.entity(), slot));
     }
 
     private boolean intact() { return body.entity().getWorld().isChunkLoaded(target) && body.entity().getWorld().getBlockState(target) == state; }

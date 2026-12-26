@@ -414,6 +414,10 @@ final class FollowUps {
         boolean ashore = ashore(player);
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Nothing that digs, or leads below ground or into water, before it has a pickaxe (F-25c6k15a): on e40c12's 303
+        // Kindred went for gravel for flint in its first minute, dug it from under itself and never got out of the pit.
+        boolean pickaxe = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES));
+        heldBack.clear();
         for (var chunk : chunks) {
             switch (chunk.need().name()) {
                 case "FEATHERS" -> {
@@ -431,12 +435,22 @@ final class FollowUps {
                             player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
                     boolean web = swordTier >= 1 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.COBWEB, feet,
                             b -> b.getSquaredDistance(feet) <= 16 * 16 && world.getBlockState(b).isOf(Blocks.COBWEB)).isPresent();
-                    if (ashore && (spider || web)) at.add(Need.STRING);
+                    if (ashore && (spider || web && pickaxe)) at.add(Need.STRING);
+                    else if (ashore && web) heldBack.add(Need.STRING);
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
                             b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
-                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
+                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) {
+                        if (pickaxe) at.add(Need.FLINT);
+                        else {
+                            heldBack.add(Need.FLINT);
+                            if (campaign.lastTick() - flintHeldSaidAt >= 1200) {
+                                flintHeldSaidAt = campaign.lastTick();
+                                KindredMod.LOGGER.info("{} leaves the gravel at hand for later: no pickaxe yet (F-25c6k15a)", player.getName().getString());
+                            }
+                        }
+                    }
                 }
                 case "STICKS" -> {
                     // Not from the wood a boat still wants: the water on the way comes first.
@@ -465,8 +479,15 @@ final class FollowUps {
                     else goldNotOffered(player, world, feet, near);
                 }
                 case "WATER_BUCKET" -> {
-                    if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
-                            b -> b.getSquaredDistance(feet) <= 16 * 16).isPresent()) at.add(Need.WATER_BUCKET);
+                    // Not water its fetch leaves for daylight (F-25c4fe): a lake over its tunnel at night came ahead of a pickaxe
+                    // it had all it needed for, and could not be filled from.
+                    if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0) {
+                        var later = campaign.waterLeftForDaylight(player);
+                        if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
+                                b -> b.getSquaredDistance(feet) <= 16 * 16 && !later.test(b)).isPresent()) at.add(Need.WATER_BUCKET);
+                        else campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet, b -> b.getSquaredDistance(feet) <= 16 * 16)
+                                .ifPresent(left -> waterLeft(player, left));
+                    }
                 }
                 default -> { }
             }
@@ -624,6 +645,20 @@ final class FollowUps {
         goldWaitSince = -1;
     }
 
+    /** When its bucket was last kept from being put at hand by water left for daylight (F-25c4fe); a gap this long ends the spell. */
+    private long waterLeftAt = Long.MIN_VALUE / 2;
+    private static final int WATER_LEFT_GAP = 600;
+
+    /** One line a spell: all the water it knows close by waits for daylight, so its bucket is not at hand (F-25c4fe). Log only. */
+    private void waterLeft(ServerPlayerEntity player, BlockPos nearest) {
+        long now = campaign.lastTick();
+        if (now - waterLeftAt > WATER_LEFT_GAP) {
+            KindredMod.LOGGER.info("F-25c4fe: {} at {} leaves its bucket for daylight: the water it knows close by, nearest {}, is under the open sky and it is below ground at night (tick {})",
+                    player.getName().getString(), player.getBlockPos().toShortString(), nearest.toShortString(), now);
+        }
+        waterLeftAt = now;
+    }
+
     /**
      * Whether it may go for gold ore now: no piglin about it, as before; or, a piglin seen and no gold worn (F-25c6p), to
      * ore clear of every piglin, which the gold step's own search keeps to ({@code clearOfPiglins}). The break itself is
@@ -644,6 +679,9 @@ final class FollowUps {
         }
         return MemoryReads.rememberedOrSeen(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL));
     }
+
+    /** When it last said it leaves gravel for want of a pickaxe, in its campaign's ticks (F-25c6k15a, log only). */
+    private long flintHeldSaidAt = Long.MIN_VALUE / 2;
 
     /** When F-22c135j2's line was last said, in server ticks: at most once a second. */
     private long gravelRememberedSaid = Long.MIN_VALUE / 2;
@@ -773,6 +811,25 @@ final class FollowUps {
         for (var chunk : provisions.chunks()) {
             if (!provisions.now(chunk)) continue;
             Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), false, "", p, body, policy, p.swordTier());
+            if (task.isPresent()) return task;
+        }
+        return Optional.empty();
+    }
+
+    /** What the last look at hand left for want of a pickaxe (F-25c6k15a): flint, the cobweb's string. */
+    private final Set<Need> heldBack = new HashSet<>();
+
+    /**
+     * An errand left for want of a pickaxe, for a pass that found nothing else to do (F-25c6k15a, the lead's rule): the
+     * tools come first only where there is a step toward them. With its climb out refused and the gravel left, a player
+     * stood "waiting for a feasible step" until a skeleton came (the corpus's 303-kindred-234510).
+     */
+    Optional<PortalRunCampaign.Task> ratherThanWait(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy) {
+        if (heldBack.isEmpty()) return Optional.empty();
+        for (var chunk : provisions.chunks()) {
+            if (!heldBack.contains(chunk.need())) continue;
+            boolean due = provisions.gated().values().stream().flatMap(List::stream).anyMatch(c -> c.need() == chunk.need());
+            Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), due, "", p, body, policy, p.swordTier());
             if (task.isPresent()) return task;
         }
         return Optional.empty();

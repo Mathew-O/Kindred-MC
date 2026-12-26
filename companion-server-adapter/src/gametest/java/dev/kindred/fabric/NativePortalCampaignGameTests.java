@@ -1369,17 +1369,25 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** How near a mob keeps a player with no shield out of a cave, as {@code PortalRunCampaign.quietAround} asks it. */
+    static final int EARSHOT = 16;
+
     /**
      * A dark L-shaped cave passage with iron ore out of sight around the corner, and no mob within earshot. At the
      * iron stage, with no shield yet, the goal lights the dark with a torch crafted from its own coal and a spare
      * stick, walks to the part of the cave it can see,
-     * spots the ore from the corner, and mines it, rather than digging a tunnel from where it stood.
+     * spots the ore from the corner, and mines it, rather than digging a tunnel from where it stood. In a batch of its own
+     * (F-22c191): with no shield it does not cave while a mob is within {@value #EARSHOT}, and a creeper of the case beside it
+     * stood 11 to 15 off in two reds. A failure names the nearest mob that came within that of it, how far and when.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1200)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "quietCave", tickLimit = 1200)
     public void goalExploresACaveAndMinesIronItCouldNotSeeAtFirst(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] ore = new BlockPos[1];
         int[] settle = new int[1];
+        double[] nearest = {Double.MAX_VALUE};
+        long[] goalAt = {-1};
+        String[] heard = {"none within " + EARSHOT};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Caver"))
@@ -1423,9 +1431,21 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(5, new ItemStack(Items.COAL, 4));
                     inventory.setStack(6, new ItemStack(Items.CRAFTING_TABLE));
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    goalAt[0] = context.getTick();
+                    context.runAtEveryTick(() -> {
+                        var player = f.player();
+                        if (player == null) return;
+                        for (var mob : Threats.in(player.getServerWorld(), new net.minecraft.util.math.Box(player.getBlockPos()).expand(EARSHOT), mob -> mob.isAlive())) {
+                            double off = mob.distanceTo(player);
+                            if (off >= nearest[0]) continue;
+                            nearest[0] = off;
+                            heard[0] = String.format(java.util.Locale.ROOT, "%s, %.1f off, %d ticks into the goal", net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath(),
+                                    off, context.getTick() - goalAt[0]);
+                        }
+                    });
                 })
                 .createAndAdd(() -> context.assertTrue(ItemMoves.count(f.player().getInventory(), Items.RAW_IRON) >= 1,
-                        "Found and mined the iron around the corner"))
+                        "Found and mined the iron around the corner; the nearest mob heard: " + heard[0]))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     context.assertFalse(world.getBlockState(ore[0]).isOf(Blocks.IRON_ORE), "The ore is gone");
@@ -1634,8 +1654,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
     }
 
     /**
-     * Stocked as usual for the work below (six bread) at the iron stage, a cow in sight: the route alone goes on to
-     * iron, but advised food first (F-19c) the player hunts the cow before anything else.
+     * Stocked as usual for the work below (six bread) at the iron stage, three cows in sight: the route alone goes on to
+     * iron, but advised food first (F-19c) the player hunts a cow before anything else.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
     public void goalHuntsFirstWhenAdvisedFoodFirst(TestContext context) {
@@ -1650,11 +1670,14 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
                     world.setTimeOfDay(1000);
-                    var cow = net.minecraft.entity.EntityType.COW.create(world);
-                    cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + 0.5, 0, 0);
-                    cow.setPersistent();
-                    cow.setAiDisabled(true);
-                    world.spawnEntity(cow);
+                    // Three, so that a cow is there to take with the last two of a kind left (F-25c4en); one before.
+                    for (double side : new double[] {0.5, -0.7, 1.7}) {
+                        var cow = net.minecraft.entity.EntityType.COW.create(world);
+                        cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + side, 0, 0);
+                        cow.setPersistent();
+                        cow.setAiDisabled(true);
+                        world.spawnEntity(cow);
+                    }
                     var inventory = f.player().getInventory();
                     inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
@@ -2030,13 +2053,15 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
     /**
      * Live run 57's dead end, reached the ordinary way: the player walks down an open staircase into rock after iron,
      * and its pickaxe, one block from worn out, breaks on the first thing it digs down there. With no pickaxe and no
-     * wood, it walks back up the way it came for logs, breaking nothing on the way.
+     * wood, it walks back up the way it came for logs, breaking nothing on the way. In a batch of its own (F-22c188): in the
+     * common one another class's logs stood 19 blocks off, in its sight, and it went for those first and broke its pickaxe up at the top.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1600)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairPickaxe", tickLimit = 1600)
     public void goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
         long[] stone = new long[1];
+        BlockPos[] brokeAt = new BlockPos[1]; // Where it stood as its pickaxe broke: kept, as a later tick asks again from elsewhere.
         java.util.function.Supplier<Long> stoneLeft = () -> {
             BlockPos b = base[0];
             return BlockPos.stream(b.add(-2, 0, -2), b.add(10, 7, 2)).filter(pos -> context.getWorld().getBlockState(pos).isOf(Blocks.STONE)).count();
@@ -2087,6 +2112,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var inventory = f.player().getInventory();
                     context.assertTrue(ItemMoves.count(inventory, Items.IRON_PICKAXE) == 0,
                             "The pickaxe broke on the work below: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    if (brokeAt[0] == null) brokeAt[0] = f.player().getBlockPos().toImmutable();
+                    context.assertTrue(brokeAt[0].getY() <= base[0].getY() + 4, "Its pickaxe broke below the middle of the staircase, not at " + brokeAt[0].toShortString() + " (its foot " + base[0].toShortString() + ")");
                     context.assertTrue(f.player().getBlockY() <= base[0].getY() + 4, "Well down the staircase when it broke: " + f.player().getBlockPos().toShortString());
                     stone[0] = stoneLeft.get();
                 })
@@ -3883,6 +3910,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
         BlockPos[] feet = new BlockPos[1];
         boolean[] out = new boolean[1];
         int[] ownTurn = new int[1];
+        boolean[] moved = new boolean[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Pocketed"))
@@ -3908,11 +3936,15 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> context.assertFalse(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().isEmpty(), "Planned"))
+                // Its campaign has had a turn (F-22c183): a move begun before its first has its clock from tick 0, and ended at once where
+                // the test ran later than the watchdog's spell into the server's time, so that its own plan alone climbed out.
+                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id).lastTickForTest() > 0, "Its campaign's first turn"))
                 .createAndAdd(() -> f.runtime.campaignForTest(f.id).relocateForTest(feet[0].add(24, 0, 0)))
                 .createAndAdd(() -> {
                     var player = f.player();
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     BlockPos at = player.getBlockPos();
+                    moved[0] |= progress.contains("no progress here for a while");
                     out[0] |= at.getY() >= feet[0].getY() + 4;
                     // Out, its own plan's steps again for five seconds, no move elsewhere begun again at once.
                     ownTurn[0] = out[0] && !progress.contains("no progress here for a while") ? ownTurn[0] + 1 : 0;
@@ -3922,6 +3954,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     // Alive, a jump down off the top in its own plan's turn aside (five blocks costs two points).
+                    context.assertTrue(moved[0], "Its move elsewhere had a turn on the way out");
                     context.assertTrue(player.isAlive() && player.getHealth() >= 14, "Unhurt: " + player.getHealth());
                     f.runtime.stop();
                 })
@@ -4932,7 +4965,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(2, new ItemStack(Items.IRON_CHESTPLATE));
                     inventory.setStack(3, new ItemStack(Items.BREAD, 8));
                     inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
-                    inventory.setStack(5, new ItemStack(Items.STICK, 4));
+                    // Sticks to spare: with four it wants a log for more wherever a tree stands within 24, behind a wall or not, and another
+                    // test's trees beside this plot, left standing, had it climb after them instead of casting (F-22c204).
+                    inventory.setStack(5, new ItemStack(Items.STICK, 64));
                     inventory.setStack(6, new ItemStack(Items.FLINT_AND_STEEL));
                     inventory.setStack(7, new ItemStack(Items.WATER_BUCKET));
                     inventory.setStack(8, new ItemStack(Items.BUCKET));

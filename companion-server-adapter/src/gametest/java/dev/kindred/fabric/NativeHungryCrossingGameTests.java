@@ -60,6 +60,25 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     /**
+     * E-40u, log only: the line said as it goes through ends with its health, its armour, its pickaxes with the uses each has left, and where its shield is.
+     * STAGED as the case above, wearing an iron chestplate and boots, one of its two pickaxes iron and the other worn to 31 uses, a shield in its off hand.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingKitSaid", tickLimit = 3000)
+    public void itsCrossingLineSaysItsArmourAndPickaxes(TestContext context) {
+        run(context, "Outfitted", 20, 5f, 0, OPEN, WATCH, player -> {
+            player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            player.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            player.getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
+            player.getInventory().getStack(2).setDamage(100);
+            player.equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        }, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
+            context.assertTrue(done.contains("(F-25c6j), health 20.0, armour 2 piece(s) 8 point(s), pickaxes iron 250, stone 31, shield in hand (E-40u)"),
+                    "Its line says its kit: " + done);
+        });
+    }
+
+    /**
      * Hungry, nothing to eat and none to be had (its chamber sealed in obsidian its stone pickaxes cannot dig): the hold
      * gives up and it goes through, rather than wait at the portal.
      */
@@ -76,7 +95,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /**
      * Forager (F-25c6j1). Hungry (food 6, saturation 0), nothing to eat, below ground by its portal in a chamber with its own
      * stair up to the surface; one cow loose on the open grass up top, no barrier between the stair's top and it, within 16
-     * of the stair's top and out of sight from the chamber; the surface fenced round its edge only, so the cow stays on it.
+     * of the stair's top and out of sight from the chamber; the surface fenced round its edge only, on a rim of whole blocks (F-22c170), so the cow stays on it.
      * Criterion, fixed before any run (its commit is named in F-25c6j1's evidence): through to the Nether within
      * {@value #WATCH_LONG} ticks with food over 6, and its crossing held for food (a hold line). On main it goes through at
      * food 6, its own out-of-food hunt taking only an animal in sight.
@@ -88,6 +107,29 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
             context.assertTrue(food > 6, "Ate before going through: food " + food + "; " + done);
             context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
         });
+    }
+
+    /** How far round its plot a portal is looked for: past what a player sees from its start. */
+    private static final int STRAY_WITHIN = 48;
+
+    /**
+     * Any portal standing round the plot before the case lights its own, taken away until it ends (F-22c171). Provisioned
+     * once saw one at the edge of the plot of the case before it, ahead of its own, and spent its watch on the way to it.
+     * Where each stood and on what is logged, since how it came there is not known. Its own is lit after this, and one
+     * test runs at a time here, so no live test's portal is touched.
+     */
+    private static void strayPortalsTakenAway(TestContext context, String name) {
+        var world = context.getWorld();
+        BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 3));
+        world.getPointOfInterestStorage().getInSquare(t -> t.matchesKey(net.minecraft.world.poi.PointOfInterestTypes.NETHER_PORTAL), at, STRAY_WITHIN,
+                net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY).forEach(poi -> {
+            BlockPos cell = poi.getPos();
+            KindredMod.LOGGER.info("STRAY {} portal at {} before its own is lit: {} there, {} under it, {} from its plot's middle, world tick {} (F-22c171)", name,
+                    cell.toShortString(), world.getBlockState(cell).getBlock(), world.getBlockState(cell.down()).getBlock(),
+                    cell.subtract(at).toShortString(), world.getTime());
+        });
+        int taken = FixtureGround.otherPortalsCleared(context, world, at, STRAY_WITHIN);
+        KindredMod.LOGGER.info("STRAY {} {} taken away (F-22c171)", name, taken);
     }
 
     interface Check {
@@ -104,6 +146,12 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
+        run(context, name, food, saturation, bread, ground, watch, player -> { }, check);
+    }
+
+    /** As above, {@code kit} given over the trip's own before its goal starts. */
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -141,6 +189,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                             for (int y = 13; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                         }
                     }
+                    strayPortalsTakenAway(context, name);
                     NativeStrongholdGameTests.litPortal(context);
                     // The chamber's roof: litPortal opens Y 2 to 7 over the floor; the rock above it closes it in.
                     world.setTimeOfDay(1000);
@@ -152,10 +201,13 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                         }
                         if (ground == FORAGE) {
                             // The surface's edge fenced round (x -2 to 20, z -2 to 13), only so the cow stays on it; the cow
-                            // loose on the grass at (8, 13, 2): about 12 from the stair's top, nothing between.
+                            // loose on the grass at (8, 13, 2): about 12 from the stair's top, nothing between. The fence on
+                            // a rim of whole blocks (F-22c170): the beef of a cow killed against a fence on the grass lay in
+                            // the fence's own cell, where no walk goes, and the player went through hungry.
                             for (int x = -2; x <= 20; x++) for (int z = -2; z <= 13; z++) {
                                 if (x == -2 || x == 20 || z == -2 || z == 13) {
-                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.OAK_FENCE.getDefaultState());
+                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.STONE.getDefaultState());
+                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 14, z)), Blocks.OAK_FENCE.getDefaultState());
                                 }
                             }
                             context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2)).setPersistent();
@@ -168,6 +220,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     // The trip's food as the case has it: none, or a few bread.
                     player.getInventory().setStack(3, bread > 0 ? new ItemStack(Items.BREAD, bread) : ItemStack.EMPTY);
+                    kit.accept(player);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(food);
                     player.getHungerManager().setSaturationLevel(saturation);

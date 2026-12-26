@@ -44,6 +44,12 @@ import java.util.function.Supplier;
  * exactly one block item is spent on it. The next step's records are prepared while the player is in the air, so it
  * lands ready to go on. A flight that cannot go on ends with the steps it has climbed; one refused before its first
  * step places nothing.
+ * <p>
+ * F-25c6n17: with part of its body under a block beside or behind its column the jump would be stopped at a fifth of a
+ * block, so it moves to the middle of its step first. A jump that will not reach the step turns back to the block it left:
+ * it went on, over a step never set, and fell. One that ends no higher than it began is refused, not completed, unless it has
+ * set the block of the step it was at: that is worth a step, and the way goes on from there. A jump that has once been high enough
+ * is not short, though it comes down beside its step: off soul sand, slow to run up, the first jump sets the block and the next gets on it.
  */
 final class NativeStairAction extends NativeRecordedAction {
     /** The most steps one flight takes; the route is planned again after it. */
@@ -54,6 +60,8 @@ final class NativeStairAction extends NativeRecordedAction {
     private static final int GROUND_WAIT = 12;
     /** How far above the step's top the feet must be before its block goes in under them. */
     private static final double CLEARANCE = 0.05;
+    /** Longest it takes to get its head clear, toward the middle of its step, before it jumps (F-25c6n17). */
+    private static final int MIDDLE_TICKS = 20;
 
     private final NativePlayerBody body;
     private final Supplier<ActionLease> lease;
@@ -92,6 +100,11 @@ final class NativeStairAction extends NativeRecordedAction {
     /** This step's placements (a filler first, when there is one) and the next step's, prepared in the air. */
     private List<Placement> placing, ahead;
     private int airTicks = -1, groundWait;
+    /** Ticks spent getting its head clear on this step; the jump under way turned back; each said once a flight (F-25c6n17). */
+    private int middleTicks;
+    private boolean turnedBack, saidMiddle, saidBack;
+    /** The jump under way has been high enough for its step; the block of the step it is at was set by this flight (F-25c6n17). */
+    private boolean highEnough, stepSet;
     private final List<Placement> all = new ArrayList<>();
     private int placed;
     private Step result;
@@ -202,6 +215,18 @@ final class NativeStairAction extends NativeRecordedAction {
         }
         if (!player.isOnGround()) return hold();
         if (!valid() || !standingFor(feet)) return finish("The staircase's ground, claim or policy changed");
+        if (!headClear()) {
+            if (middleTicks++ >= MIDDLE_TICKS) return finish("No room over its head to jump");
+            if (!saidMiddle) {
+                saidMiddle = true;
+                KindredMod.LOGGER.info("{} moves to the middle of its step at {} before it jumps, {} off it: a block over its side (F-25c6n17)",
+                        player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.2f, %.2f",
+                                player.getX() - (feet.getX() + 0.5), player.getZ() - (feet.getZ() + 0.5)));
+            }
+            if (!toMiddle()) return finish("Movement authority denied");
+            return waiting();
+        }
+        middleTicks = 0;
         // The filler goes in from the ground; the step's own block is set in the air, under the feet.
         for (Placement p : placing) {
             if (p.filler && !p.settled) {
@@ -210,6 +235,8 @@ final class NativeStairAction extends NativeRecordedAction {
             }
         }
         airTicks = 0;
+        turnedBack = false;
+        highEnough = false;
         flight.setLength(0);
         traced = false;
         var hand = player.getInventory();
@@ -235,6 +262,21 @@ final class NativeStairAction extends NativeRecordedAction {
         var player = body.entity();
         sample(String.valueOf(airTicks));
         Placement block = placing.isEmpty() ? null : placing.getLast();
+        highEnough |= player.getY() >= target.getY() + (block != null && !block.settled ? CLEARANCE : 0) - 1e-3;
+        // (Its jump is not under way yet while it still stands on the first tick after it.)
+        if (!turnedBack && !highEnough && !(airTicks == 0 && player.isOnGround()) && fallsShort(block != null && !block.settled)) {
+            turnedBack = true;
+            if (!saidBack) {
+                saidBack = true;
+                KindredMod.LOGGER.info("{} turns back to its step at {}: its jump will not reach {} (F-25c6n17)", player.getName().getString(),
+                        feet.toShortString(), target.toShortString());
+            }
+        }
+        if (turnedBack) {
+            boolean back = player.isOnGround() && Math.abs(player.getX() - (feet.getX() + 0.5)) < 0.3 && Math.abs(player.getZ() - (feet.getZ() + 0.5)) < 0.3;
+            if (back || ++airTicks > AIR_TICKS) return finish("The jump did not land on the step");
+            return toMiddle() ? waiting() : finish("Movement authority denied");
+        }
         // A step onto ground already there places nothing: the next is readied as soon as it is off the ground.
         if (block == null && ahead == null && airTicks == 1 && step + 1 < directions.size()) ahead = plan(target, directions.get(step + 1));
         if (block != null && !block.settled) {
@@ -249,6 +291,7 @@ final class NativeStairAction extends NativeRecordedAction {
         } else if (player.isOnGround() && player.getBlockY() == target.getY()
                 && Math.abs(player.getX() - (target.getX() + 0.5)) < 0.8 && Math.abs(player.getZ() - (target.getZ() + 0.5)) < 0.8) {
             airTicks = -1;
+            stepSet = false;
             feet = target;
             placing = null;
             if (++step == directions.size()) return finish(null);
@@ -271,6 +314,36 @@ final class NativeStairAction extends NativeRecordedAction {
         return body.move(lease.get(), forward, 0, jump, false, yaw);
     }
 
+    /** Toward the middle of the step it stands on, or left, at a walk's part: a step's width is all there is. */
+    private boolean toMiddle() {
+        var player = body.entity();
+        double dx = feet.getX() + 0.5 - player.getX(), dz = feet.getZ() + 0.5 - player.getZ();
+        double off = Math.hypot(dx, dz);
+        float yaw = off > 0.05 ? (float) (MathHelper.atan2(dz, dx) * (180 / Math.PI)) - 90f : player.getYaw();
+        return body.move(lease.get(), off > 0.3 ? 1f : off > 0.05 ? 0.4f : 0f, 0, false, false, yaw);
+    }
+
+    /** Nothing over any part of its body, here and over to the next step, up to where its head goes as it clears that. */
+    private boolean headClear() {
+        var player = body.entity();
+        Direction along = directions.get(step);
+        var stands = player.getBoundingBox();
+        var over = stands.stretch(along.getOffsetX(), 0, along.getOffsetZ());
+        return player.getServerWorld().isSpaceEmpty(player, new net.minecraft.util.math.Box(over.minX, stands.maxY, over.minZ,
+                over.maxX, stands.maxY + 1 + CLEARANCE, over.maxZ).contract(1e-6));
+    }
+
+    /** Whether the jump under way, by its speed now, tops out under the step, or under where its block can be set. */
+    private boolean fallsShort(boolean blockToSet) {
+        var player = body.entity();
+        double y = player.getY(), v = player.getVelocity().y;
+        for (int i = 0; i < AIR_TICKS && v > 0; i++) {
+            y += v;
+            v = (v - 0.08) * 0.98;
+        }
+        return y < target.getY() + (blockToSet ? CLEARANCE : 0) - 1e-3;
+    }
+
     /** Checks the hotbar block and the policy before anything is recorded; a refusal, else null. */
     private Step begin() {
         var player = body.entity();
@@ -278,7 +351,7 @@ final class NativeStairAction extends NativeRecordedAction {
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return Step.blocked("Owned hotbar slot does not hold a placeable block", true);
         blockItem = item;
         resource = Registries.BLOCK.getId(item.getBlock()).toString();
-        if (!player.getBlockPos().equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
+        if (!SupportLevel.standsIn(player).equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
         dimensionKey = player.getServerWorld().getRegistryKey().getValue().toString();
         setupRevision = setup.get() != null ? setup.get().revision() : 0;
         return null;
@@ -360,6 +433,7 @@ final class NativeStairAction extends NativeRecordedAction {
         p.settled = true;
         if (done && conserved(before, after, 1)) {
             placed++;
+            stepSet |= !p.filler;
             p.admission.verify(after.description() + "; block=" + resource + "; pos=" + p.cell.toShortString(), "Native staircase block verified");
             return null;
         }
@@ -372,12 +446,13 @@ final class NativeStairAction extends NativeRecordedAction {
         return end(Step.blocked("Staircase block effect cannot be verified; reconcile", true));
     }
 
-    /** Ends the flight with the steps climbed: completed if it climbed any, else refused with {@code reason}. */
+    /** Ends the flight: completed if it stands higher than it began or has set its step's block, in words how far; else refused with {@code reason} (F-25c6n17). */
     private Step finish(String reason) {
         if (airTicks >= 0 && reason != null) traceFlight(reason);
-        if (step == 0 && placed == 0) return end(Step.blocked(reason != null ? reason : "The staircase produced no effect", true));
+        String climbed = "climbed " + step + " of " + directions.size() + (reason != null && stepSet ? ", the next one's block set" : "") + (reason == null ? "" : ": " + reason);
+        if (!stepSet && (step == 0 || body.entity().getY() < start.getY() + 0.9)) return end(Step.blocked(climbed, true));
         return end(Step.completed(Map.of("steps", String.valueOf(step), "blocks", String.valueOf(placed),
-                "pos", body.entity().getBlockPos().toShortString(), "stopped", reason == null ? "flight done" : reason)));
+                "pos", body.entity().getBlockPos().toShortString(), "stopped", climbed)));
     }
 
     private Step end(Step outcome) {
@@ -452,7 +527,7 @@ final class NativeStairAction extends NativeRecordedAction {
     /** Standing on the step it starts from: in its cell, or on the block of it a little short of the middle. */
     private boolean standingFor(BlockPos cell) {
         var player = body.entity();
-        return player.getBlockY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
+        return SupportLevel.standsIn(player).getY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
                 && Math.abs(player.getZ() - (cell.getZ() + 0.5)) < 0.8;
     }
 

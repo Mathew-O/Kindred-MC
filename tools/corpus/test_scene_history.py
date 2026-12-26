@@ -26,6 +26,14 @@ class SceneHistory(unittest.TestCase):
     def test_the_table_says_it_clears_nothing(self):
         self.assertIn('It clears nothing by itself', scene_history.table({}))
 
+    def test_the_section_written_by_hand_is_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'table.md')
+            self.assertEqual('', scene_history.kept(path))
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('# old table\n' + scene_history.BY_HAND + '\nmine\n')
+            self.assertEqual(scene_history.BY_HAND + '\nmine\n', scene_history.kept(path))
+
 
 if __name__ == '__main__':
     unittest.main()

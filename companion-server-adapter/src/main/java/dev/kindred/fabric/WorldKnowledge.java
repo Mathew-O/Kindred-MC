@@ -194,6 +194,12 @@ final class WorldKnowledge {
     void remember(Kind kind, BlockPos pos) { sight.remember(sight(kind), cell(pos)); }
 
     /**
+     * F-27a14: the world (a dimension's id) what is about to be remembered is of, told before any sweep, as {@link #recall} takes it:
+     * the first sweep's change of world would otherwise forget it at once. Nothing once a sweep has been made.
+     */
+    void in(String world) { if (dimension.isEmpty()) dimension = world; }
+
+    /**
      * F-30d: a block of a kind it saw before this start in {@code world} (a dimension's id), as its atlas kept it,
      * remembered again without telling the atlas (it has it already). Checked against the world before any use, as
      * everything remembered is; nothing for a world other than the one it is in.

@@ -41,7 +41,7 @@ import java.util.UUID;
  *   <li><b>Far</b> (B): the iron's kit, no food, the field a strip {@value #STRIP} wide, four cows {@value #FAR} blocks down it.
  *   Judged at the first step of its iron's work: fails if it holds under {@value #LOW} points, or dies.</li>
  *   <li><b>None</b> (B): as Far with no cows. Fails if its iron's work has not begun in {@value #NONE_CAP} ticks (the look's
- *   two minutes and a tenth over), or it dies.</li>
+ *   three minutes and a tenth over; two until slice E gave each life three of its own, the lead's), or it dies.</li>
  *   <li><b>Flesh</b> (C): a full pack, {@value #FLESH} rotten flesh its only surplus, nothing else to eat, not hungry. Its
  *   fewest over {@value #FLESH_WATCH} ticks is judged: fails unless it is {@value #FLESH_LEFT}, so it must drop some and keep some.</li>
  *   <li><b>Fleshfed</b> (C, a guard): the same with 16 raw beef. Fails unless its fewest is none: with food enough it makes room
@@ -51,7 +51,7 @@ import java.util.UUID;
  */
 public final class NativeFoodStockGameTests implements FabricGameTest {
     static final int STOCK = 24, LOW = 12, HERD = 8, FAR = 100, STRIP = 21;
-    static final int HERD_CAP = 1800, NONE_CAP = 2640, WATCH = 6000;
+    static final int HERD_CAP = 1800, NONE_CAP = 3960, WATCH = 6000;
     static final int FLESH = 10, FLESH_LEFT = 4, FLESH_WATCH = 300;
     /** The middle of the herd's field, and how far it runs each way. */
     private static final int MID = 60, FIELD = 30;
@@ -286,7 +286,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         return n;
     }
 
-    private static void set(ServerPlayerEntity player, BlockPos at) {
+    static void set(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
@@ -297,7 +297,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
     }
 
     /** Grass on solid stone from {@code a} to {@code b}, open to the sky, walled four high; stone for eight under it. */
-    private static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
+    static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
         world.setTimeOfDay(1000);
         FixtureGround.keep(context, a.add(-1, -9, -1), b.add(1, 5, 1));
         FixtureGround.simulated(context, a, b);
@@ -309,7 +309,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         }
     }
 
-    private static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
+    static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
         CowEntity cow = EntityType.COW.create(world);
         cow.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         cow.setAiDisabled(true);

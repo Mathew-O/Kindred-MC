@@ -88,6 +88,7 @@ public final class NativeCastFloorAlongGameTests implements FabricGameTest {
         int[] watched = new int[1];
         String[] verdict = {null};
         StringBuilder seen = new StringBuilder();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -165,7 +166,7 @@ public final class NativeCastFloorAlongGameTests implements FabricGameTest {
                         verdict[0] = within("It gave the frame site up at " + at + " after " + watched[0] + " ticks: " + seen + " now " + progress);
                     }
                     context.assertTrue(verdict[0] == null, String.valueOf(verdict[0]));
-                    context.assertTrue(watched[0] <= BUDGET || world.getBlockState(next).isOf(Blocks.OBSIDIAN),
+                    limit.holds(context, watched[0] <= BUDGET || world.getBlockState(next).isOf(Blocks.OBSIDIAN),
                             within("The next cell not cast after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
                     context.assertTrue(world.getBlockState(next).isOf(Blocks.OBSIDIAN), "Not cast yet");
                 })

@@ -46,6 +46,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -118,6 +119,10 @@ final class NativePlayerBody implements BodyAdapter {
      * {@link #crouchWalk} holds it; every halt lets it go.
      */
     private boolean sneak;
+    /** Swimming down (F-25c4eo): the push down a sneaking player's client gives it in water, each tick while held. */
+    private boolean diving;
+    /** Vanilla's own push, {@code LivingEntity.knockDownwards}. */
+    private static final double DIVE_PUSH = 0.04;
     /** F-25c6n5c: the last steer was a crouch walk, which only {@code native_bridge} steers with. */
     private boolean crouchSteered;
     /**
@@ -283,6 +288,23 @@ final class NativePlayerBody implements BodyAdapter {
     long ticksRun() { return ticksRun; }
 
     dev.kindred.core.tactics.HealthBeliefs beliefs() { return beliefs; }
+
+    /**
+     * A fight that ended by itself, its foe still alive (F-25c4er): whether a hit landed either way, and where the foe was.
+     * One stopped for something else (a hazard, a stop, the match's end) is not recorded.
+     */
+    record FightEnd(UUID foe, boolean touched, double distance, net.minecraft.util.math.Vec3d at, String why) { }
+
+    private FightEnd fightEnd;
+
+    void fightEnded(FightEnd end) { fightEnd = end; }
+
+    /** The last fight's end, once. */
+    java.util.Optional<FightEnd> takeFightEnd() {
+        var end = java.util.Optional.ofNullable(fightEnd);
+        fightEnd = null;
+        return end;
+    }
 
     void pvp(java.util.function.BiPredicate<UUID, UUID> rule) { pvp = java.util.Objects.requireNonNull(rule); }
 
@@ -552,11 +574,26 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
         });
     }
+
+    /**
+     * Held over the middle of {@code cell} against a current (F-25c4eo), its look left as it is: the walk keys as far as it is
+     * off it. Water pushes a body some seven tenths as hard as it swims, so it comes to rest about a tenth of a block off.
+     */
+    boolean holdOver(ActionLease lease, BlockPos cell, boolean jump) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
+        double pace = off < 1e-3 ? 0 : Math.min(1, off / HOLD_FULL) / off, turn = Math.toRadians(player.getYaw());
+        double ahead = -dx * Math.sin(turn) + dz * Math.cos(turn), aside = dx * Math.cos(turn) + dz * Math.sin(turn);
+        return move(lease, (float) Math.clamp(ahead * pace, -1, 1), (float) Math.clamp(aside * pace, -1, 1), jump, false, player.getYaw());
+    }
+
+    /** How far off the middle of its cell it swims back with its whole strength. */
+    private static final double HOLD_FULL = 0.15;
 
     /**
      * Walking with the sneak as an input of its own (E-71a), as a player bridging holds or lets go of the sneak key while
@@ -575,6 +612,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.jump = false;
             this.sprint = false;
             this.sneak = sneak;
+            diving = false;
             crouchSteered = true;
             player.setSneaking(sneak);
             player.setYaw(yaw);
@@ -599,6 +637,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             float turn = net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw());
             float step = Math.min(Math.abs(turn), Math.min(45f, Math.max(6f, Math.abs(turn) * 0.5f)));
@@ -608,6 +647,82 @@ final class NativePlayerBody implements BodyAdapter {
             player.setHeadYaw(player.getYaw());
         });
     }
+
+    /**
+     * As {@link #walk}, swimming down (F-25c4eo): the sneak key held in water. Vanilla's client pushes a sneaking player
+     * down a little each tick it is in water ({@code knockDownwards}); this body has no client, so {@link #beforeTick}
+     * gives that push. Out of the water it is a crouched walk and no more.
+     */
+    boolean dive(ActionLease lease, float forward, float yaw, float pitch) {
+        if (!walk(lease, forward, 0, false, false, yaw, pitch)) return false;
+        sneak = true;
+        diving = true;
+        return true;
+    }
+
+    /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
+    private int swumUnder;
+    int swumUnder() { return swumUnder; }
+    void swumUnder(int blocks) {
+        swumUnder = blocks;
+        if (blocks == 0) turning = false;
+        toldAt = player.age;
+        if (!player.isSubmergedInWater()) {
+            under = Under.NOT_ASKED;
+            goesOnSaid = false;
+        }
+    }
+
+    /** Its head under and its breath too short for its way (F-25c4fw): not asked yet, asked for the air it knows, or told that it knows none. */
+    private enum Under { NOT_ASKED, ASKED, NONE_KNOWN }
+    private Under under = Under.NOT_ASKED;
+    private int toldAt = Integer.MIN_VALUE / 2;
+
+    /** Whether something keeps what it knows of air, a goal or a build, and answers when asked. */
+    boolean airKept() { return player.age - toldAt <= 2; }
+    void askForAir() { if (under == Under.NOT_ASKED) under = Under.ASKED; }
+    boolean asksForAir() { return under == Under.ASKED; }
+    /** It knows of none: its own way then, however long, until its head is out. */
+    void noAirKnown() { under = Under.NONE_KNOWN; }
+    boolean goesOnUnder() { return under == Under.NONE_KNOWN; }
+    /** Once a time under, whichever walk says it. */
+    private boolean goesOnSaid;
+    boolean goesOnSaid() { return goesOnSaid; }
+    void sayGoesOn() { goesOnSaid = true; }
+
+    /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
+    private BlockPos tooLongTo, turnedAt;
+    void turnedBack(BlockPos air, BlockPos at) {
+        tooLongTo = air;
+        turnedAt = at;
+        turning = true;
+        sawEnd = null;
+    }
+
+    /** On its way back to its last air, turned round under water, until its head is out. */
+    private boolean turning;
+    boolean turning() { return turning; }
+
+    /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
+    boolean tooLongUnder(BlockPos air) {
+        if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
+        return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
+    }
+    private static final int ELSEWHERE = 16;
+
+    /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
+    BlockPos tooLongTo() { return tooLongTo; }
+    void seesItsEnd() {
+        sawEnd = tooLongTo;
+        tooLongTo = null;
+    }
+
+    /**
+     * That air, once seen, stays seen: turned round, 505 Sol saw it as it rose, dived by the same way again, and turned round at the same
+     * place for want of having seen it, over and over (staged on its own ground).
+     */
+    private BlockPos sawEnd;
+    boolean sawItsEnd(BlockPos air) { return air.equals(sawEnd); }
 
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {
@@ -705,7 +820,34 @@ final class NativePlayerBody implements BodyAdapter {
         });
     }
 
+    /**
+     * The pitch it looks at an enderman with (F-25c6i11): at its body, or lower still where that is near the line to its
+     * eyes, as over it in a jump. An enderman after a player that looks it in the eye from within four blocks blinks away at
+     * random, up to 32 each way (vanilla's {@code EndermanEntity.TeleportTowardsPlayerGoal}): a blow aimed at its eyes lost it.
+     */
+    static float belowItsEyes(Vec3d from, net.minecraft.entity.mob.EndermanEntity mob) {
+        double across = Math.hypot(mob.getX() - from.x, mob.getZ() - from.z);
+        double body = -Math.toDegrees(Math.atan2(mob.getY() + mob.getHeight() * 0.4 - from.y, across));
+        double eyes = -Math.toDegrees(Math.atan2(mob.getEyeY() - from.y, across));
+        return (float) Math.min(90, Math.max(body, eyes + EYES_CLEAR));
+    }
+
+    /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
+    static final double EYES_CLEAR = 25;
+
+    /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
+    boolean tilt(ActionLease lease, float pitch) {
+        requireThread();
+        if (!Float.isFinite(pitch) || Math.abs(pitch) > 90) throw new IllegalArgumentException("Invalid look");
+        return execute(lease, Intent.MOVE, null, () -> player.setPitch(pitch));
+    }
+
     boolean attack(ActionLease lease, UUID targetId, int slot) {
+        return attack(lease, targetId, slot, false);
+    }
+
+    /** As {@link #attack(ActionLease, UUID, int)}; {@code belowEyes}, an enderman struck with the look kept off its eyes (F-25c6i11). */
+    boolean attack(ActionLease lease, UUID targetId, int slot, boolean belowEyes) {
         requireThread();
         if (targetId == null) return false;
         var entity = player.getServerWorld().getEntity(targetId);
@@ -723,7 +865,8 @@ final class NativePlayerBody implements BodyAdapter {
             Vec3d diff = target.getEyePos().subtract(player.getEyePos());
             double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
             float yaw = (float) Math.toDegrees(Math.atan2(-diff.x, diff.z));
-            float pitch = (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
+            float pitch = belowEyes && target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)
+                    : (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
             player.setYaw(yaw);
             player.setPitch(pitch);
             float charge = player.getAttackCooldownProgress(0.5f);
@@ -1157,6 +1300,54 @@ final class NativePlayerBody implements BodyAdapter {
         player.closeHandledScreen();
     }
 
+    /** When it last said its searches were cut short (F-22c162): at most once a minute a player. */
+    private long cutShortSaid = Long.MIN_VALUE / 2;
+    /** The tick its last such search was in. */
+    private long cutShortAt = Long.MIN_VALUE / 2;
+    /** Searches cut short with nothing found since the last line, by who asked. */
+    private final java.util.TreeMap<String, Integer> cutShort = new java.util.TreeMap<>();
+    static final int CUT_SHORT_EVERY = 1_200;
+    private static final StackWalker WALKER = StackWalker.getInstance();
+
+    /**
+     * A search that stopped because the tick's scan budget ran out, with nothing found (F-22c162, a count, no change in what
+     * it answers): its callers read the empty answer as nothing being there.
+     */
+    private void searchCutShort(double maxReach) {
+        cutShort.merge(searchedBy(), 1, Integer::sum);
+        long now = player.getServerWorld().getServer().getTicks();
+        cutShortAt = now;
+        if (now - cutShortSaid < CUT_SHORT_EVERY) return;
+        KindredMod.LOGGER.info("{} F-22c162: block searches about it cut short by the tick's scan budget, nothing found, since last said: {}",
+                player.getName().getString(), cutShortBy(cutShort));
+        cutShortSaid = now;
+        cutShort.clear();
+    }
+
+    /** The most first: "budgetedResourceScan 41, planSmelt < evaluate 3". */
+    static String cutShortBy(Map<String, Integer> counts) {
+        return counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** Who asked for the search under way: the method outside this class, and the plan of this class it came by, if any. */
+    private static String searchedBy() {
+        return WALKER.walk(frames -> {
+            String by = "";
+            for (var frame : (Iterable<StackWalker.StackFrame>) frames::iterator) {
+                String method = frame.getMethodName();
+                if (!frame.getClassName().equals(NativePlayerBody.class.getName())) return by + method;
+                if (method.startsWith("plan") || method.startsWith("check")) by = method + " < ";
+            }
+            return by + "?";
+        });
+    }
+
+    /** Whether a search of its ran out of the tick's budget this tick with nothing found: "nothing there" is not known (F-22c125). */
+    boolean searchCutShortNow() {
+        return cutShortAt == player.getServerWorld().getServer().getTicks();
+    }
+
     Optional<BlockPos> findNearbyBlockMatching(double maxReach, Predicate<BlockState> matcher) {
         requireThread();
         if (!connected()) {
@@ -1197,6 +1388,7 @@ final class NativePlayerBody implements BodyAdapter {
             }
 
             if (!blockScanBudget.tryConsumeScan()) {
+                if (best == null) searchCutShort(maxReach);
                 return Optional.ofNullable(best);
             }
             BlockPos pos = new BlockPos(x, y, z);
@@ -2858,6 +3050,8 @@ final class NativePlayerBody implements BodyAdapter {
         tickHook.run();
         // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
         // remembered where it last saw it.
+        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
+        PiglinFightLog.tick(player);
         if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
         if (!current(controls)
                 || ((forward != 0 || sideways != 0 || jump || sprint || rowForward || rowLeft || rowRight) && !gate.permits(controls, Intent.MOVE, null))
@@ -2884,11 +3078,41 @@ final class NativePlayerBody implements BodyAdapter {
         // As a client does: an item in use (a raised shield, food being eaten) slows walking to a fifth, and no sprint; a
         // held sneak slows it to three tenths (E-71a), and is set again each tick it is held.
         if (sneak) player.setSneaking(true);
+        crouchOnHotFloor();
+        boolean sneak = this.sneak || hotCrouch;
         float pace = player.isUsingItem() ? 0.2f : sneak ? 0.3f : 1.0f;
         player.applyInput(forward * pace, sideways * pace);
+        if (diving && sneak && player.isTouchingWater()) player.setVelocity(player.getVelocity().add(0, -DIVE_PUSH, 0));
         player.setJumping(jump);
         player.setSprinting(sprint && !sneak && !player.isUsingItem() && player.getHungerManager().getFoodLevel() > 6);
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(rowLeft, rowRight, rowForward, false);
+    }
+
+    /** Crouching because its floor is magma with no cell beside it to step to (F-25c6n15). */
+    private boolean hotCrouch;
+    static final float HOT_RUN_HEALTH = 10;
+
+    /**
+     * On a hot floor with no cell beside it to step to it crouches, where magma does it no harm (F-25c6n15), until it is off it. It stands up to jump, and to walk off
+     * an edge it is steered over: crouched, a player does not step down, and would stand at that edge for good.
+     *
+     * Not under fire: crouched it walks at three tenths, so the 16 blocks its way may be take about 12 seconds in the shooter's sight. Upright they take under four and cost it
+     * some seven health. So with a shooter it sees, and more than {@value #HOT_RUN_HEALTH} health, it walks upright; with less the floor itself would kill it, and it crouches.
+     */
+    private void crouchOnHotFloor() {
+        boolean crouch = !jump && player.isAlive() && player.isOnGround() && PlayerRuntime.hotFloorHeld(player) && !steeredOffAnEdge()
+                && !((forward != 0 || sideways != 0) && player.getHealth() > HOT_RUN_HEALTH && PlayerRuntime.shooterSeen(player));
+        if (crouch) player.setSneaking(true);
+        else if (hotCrouch && !sneak && !edgeHold) player.setSneaking(false);
+        hotCrouch = crouch;
+    }
+
+    /** Whether the way it is steered now goes over an edge that a crouch would keep it from, as vanilla's edge rule tries a step. */
+    private boolean steeredOffAnEdge() {
+        if (forward == 0 && sideways == 0) return false;
+        double yaw = Math.toRadians(player.getYaw());
+        double dx = -Math.sin(yaw) * forward + Math.cos(yaw) * sideways, dz = Math.cos(yaw) * forward + Math.sin(yaw) * sideways, length = Math.hypot(dx, dz);
+        return length > 1e-6 && player.getWorld().isSpaceEmpty(player, player.getBoundingBox().offset(dx / length * EdgeCrouchHold.REACH, -player.getStepHeight(), dz / length * EdgeCrouchHold.REACH));
     }
 
     /** F-25c6n5c: lets go of a crouch kept at an edge. */
@@ -2950,7 +3174,7 @@ final class NativePlayerBody implements BodyAdapter {
             if (sneak || edgeHold) player.setSneaking(false);
             edgeHold = false;
         }
-        sneak = false;
+        sneak = diving = false;
         rowForward = rowLeft = rowRight = false;
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(false, false, false, false);
         player.applyInput(0, 0);

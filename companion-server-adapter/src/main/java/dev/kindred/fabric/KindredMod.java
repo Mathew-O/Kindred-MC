@@ -65,6 +65,7 @@ public final class KindredMod implements ModInitializer {
     /** Sets everything up once, as the mod is loaded. */
     @Override
     public void onInitialize() {
+        PlacedChests.init(); // The mark a chest it placed itself bears (F-25c6i10a), registered before any world is read.
         PolymerEntityUtils.registerType(COMPANION);
         FabricDefaultAttributeRegistry.register(COMPANION, MobEntity.createMobAttributes()
                 .add(EntityAttributes.GENERIC_MAX_HEALTH, 20)
@@ -122,6 +123,8 @@ public final class KindredMod implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(TickPauseLog::tickEnded);
         // F-38: core asks the server's own tags what things are, once they are bound and after each reload.
         ServerLifecycleEvents.SERVER_STARTED.register(KindredCapabilities::refresh);
+        // Compiled before a player needs it, off the server's thread (F-25c6k16).
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> java.util.concurrent.CompletableFuture.runAsync(dev.kindred.core.route.WayBack::warm));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) KindredCapabilities.refresh(server);
         });
@@ -257,6 +260,7 @@ public final class KindredMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             if (eval != null) eval.stopping(server);
             if (runtime != null) runtime.stop();
+            PortalRunCampaign.sayHeldPlanChecks();
         });
         ServerLifecycleEvents.SERVER_STARTING.register(server -> StaleUnloads.started());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

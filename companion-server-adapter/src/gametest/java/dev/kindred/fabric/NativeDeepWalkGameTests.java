@@ -20,10 +20,10 @@ import net.minecraft.world.World;
 /** The walk to a portal far below and off to the side (F-25c6k5): out of a flooded cave, and down an open hillside. */
 public final class NativeDeepWalkGameTests implements FabricGameTest {
     /** The recorded box: its least corner in the run's own coordinates, and its size. */
-    private static final int X0 = -170, Y0 = -60, Z0 = -137, NX = 116, NY = 186, NZ = 150;
+    static final int X0 = -170, Y0 = -60, Z0 = -137, NX = 116, NY = 186, NZ = 150;
     private static final String BOX = "/fixtures/e40c12-20261030-deep-walk";
     /** The run's portal (its foot, the western of two), and the flooded cave's cell its players were held at. */
-    private static final BlockPos PORTAL = new BlockPos(-154, -50, -121), CAVE = new BlockPos(-72, 40, -7);
+    static final BlockPos PORTAL = new BlockPos(-154, -50, -121), CAVE = new BlockPos(-72, 40, -7);
     /** The hillside's portal: this far across and below. */
     private static final int HILL_ACROSS = 60, HILL_BELOW = 22;
 
@@ -116,7 +116,7 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos at, PortalRunCampaign.PortalSite site) {
+    static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos at, PortalRunCampaign.PortalSite site) {
         NativeSealedPortalGameTests.stage(context, f, at, site);
         var inventory = f.player().getInventory();
         inventory.setStack(1, new ItemStack(Items.IRON_PICKAXE));
@@ -128,24 +128,28 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
     }
 
     /** The recorded ground, its portal with it. */
-    private static void layCave(TestContext context, BlockPos shift) {
+    static void layCave(TestContext context, BlockPos shift) { layCave(context, shift, BOX, 0); }
+
+    /** The same ground from {@code box}, recorded {@code wider} on each side: the inside is this one cell for cell. */
+    static void layCave(TestContext context, BlockPos shift, String box, int wider) {
         var world = context.getWorld();
-        BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
+        int x0 = X0 - wider, z0 = Z0 - wider, nx = NX + 2 * wider, nz = NZ + 2 * wider;
+        BlockPos min = new BlockPos(x0, Y0, z0).add(shift), max = new BlockPos(x0 + nx - 1, Y0 + NY - 1, z0 + nz - 1).add(shift);
         for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
         FixtureGround.whenDone(context, () -> {
             var air = Blocks.AIR.getDefaultState();
             for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
             for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
         });
-        try (var names = NativeDeepWalkGameTests.class.getResourceAsStream(BOX + ".txt");
-             var cells = new java.util.zip.InflaterInputStream(NativeDeepWalkGameTests.class.getResourceAsStream(BOX + ".bin"))) {
+        try (var names = NativeDeepWalkGameTests.class.getResourceAsStream(box + ".txt");
+             var cells = new java.util.zip.InflaterInputStream(NativeDeepWalkGameTests.class.getResourceAsStream(box + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeDeepWalkGameTests::state).toArray(BlockState[]::new);
             byte[] b = cells.readAllBytes();
             var at = new BlockPos.Mutable();
             int i = 0;
-            for (int y = 0; y < NY; y++) for (int z = 0; z < NZ; z++) for (int x = 0; x < NX; x++, i += 2) {
+            for (int y = 0; y < NY; y++) for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++, i += 2) {
                 var state = states[(b[i] & 255) << 8 | b[i + 1] & 255];
-                at.set(X0 + x + shift.getX(), Y0 + y, Z0 + z + shift.getZ());
+                at.set(x0 + x + shift.getX(), Y0 + y, z0 + z + shift.getZ());
                 if (world.getBlockState(at) != state) world.setBlockState(at, state, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
             }
         } catch (java.io.IOException failed) {

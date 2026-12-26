@@ -22,8 +22,9 @@ import java.util.TreeSet;
  * Technical: staged, not a live run: a safe zone recorded over the fixture's own chunks (the hub's stand-in) with a
  * trunk inside it and one outside, the player standing inside. {@link PortalRunCampaign#treeInViewForTest} is the tree
  * its look walks toward; {@link PortalRunCampaign#exploreForTest} its explore step for logs with a given home. A home
- * 250 blocks off in a recorded zone chunk: explored from where it stands; the control, the same distance off on wild
- * land, keeps the radius from home and finds no heading, as before. With no zone recorded (the first check) the near
+ * 250 blocks off in a recorded zone chunk: explored from where it stands, so with a way away from home given too; the
+ * control, the same distance off on wild land, keeps the radius from home, and past it finds the way back toward home and no
+ * other (F-25c4ej, slice E: before, none at all, and it stood there). Each asked from all four headings it may start at. With no zone recorded (the first check) the near
  * tree is the one it walks toward: the territory guard's rule alone changes anything, and it allows everything outside
  * a faction world.
  */
@@ -82,17 +83,29 @@ public final class NativeFactionHubWalkOutGameTests implements FabricGameTest {
                     var seen = campaign.treeInViewForTest(body(f));
                     context.assertTrue(seen.isPresent() && column(seen.get(), outside),
                             "The zone's trunk not walked toward, the one outside is: " + seen);
-                    Optional<PortalRunCampaign.Task> fromZone = campaign.exploreForTest(f.player(), farInZone);
-                    context.assertTrue(fromZone.isPresent() && fromZone.get().label().startsWith("Explore "),
-                            "A home 250 blocks off in a safe zone: explored from where it stands: " + fromZone.map(PortalRunCampaign.Task::label));
-                    Optional<PortalRunCampaign.Task> fromWild = campaign.exploreForTest(f.player(), farWild);
-                    context.assertTrue(fromWild.isEmpty(), "The control, a home 250 blocks off on wild land: its radius kept, no heading: "
-                            + fromWild.map(PortalRunCampaign.Task::label));
+                    var fromZone = headings(campaign, f.player(), farInZone);
+                    context.assertTrue(campaign.exploreAnchorForTest(f.player()).equals(f.player().getBlockPos()), "A home in a safe zone: reckoned from where it stands, not from home: "
+                            + campaign.exploreAnchorForTest(f.player()).toShortString());
+                    context.assertTrue(fromZone.contains("Explore east for logs"), "A home 250 blocks off west in a safe zone: a way away from it is given: " + fromZone);
+                    var fromWild = headings(campaign, f.player(), farWild);
+                    context.assertTrue(campaign.exploreAnchorForTest(f.player()).equals(farWild), "The control, a home on wild land: reckoned from home: "
+                            + campaign.exploreAnchorForTest(f.player()).toShortString());
+                    context.assertTrue(fromWild.equals(java.util.Set.of("Explore north for logs")), "The control, a home 250 blocks off north on wild land: its radius kept, the way back toward home and no other: " + fromWild);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /** The explore steps for logs given with {@code home} as its home, from each of the four headings it may start at; "none" for none. */
+    private static java.util.Set<String> headings(PortalRunCampaign campaign, net.minecraft.server.network.ServerPlayerEntity player, BlockPos home) {
+        var given = new TreeSet<String>();
+        for (int failures = 0; failures < 4; failures++) {
+            NativeLifeLookGameTests.write(campaign, "exploreFailures", failures);
+            given.add(campaign.exploreForTest(player, home).map(PortalRunCampaign.Task::label).orElse("none"));
+        }
+        return given;
     }
 
     /**

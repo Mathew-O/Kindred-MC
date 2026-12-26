@@ -25,14 +25,14 @@ import net.minecraft.util.math.Vec3d;
  * blocks up a hill of stone 29 high that runs on 60 blocks past it toward its claim: 24 blocks of stone over it. It
  * has seen the sky on the hill's top first, as a player has before it goes down its mine. Its staged
  * inventory: 16 bread. No goal of its own. Asserted: its faction's choice is a claim outside the exclusion; in 1,200
- * ticks in the tunnel no faction walk is refused, and its faction decisions go on there; then, set at the surface above, a faction walk is asked within 600.
+ * ticks in the tunnel from its first faction decision there no faction walk is refused, and its faction decisions go on there; then, set at the surface above, a faction walk is asked within ten ticks of its first decision there.
  */
 public final class NativeFactionUndergroundGameTests implements FabricGameTest {
     private static final FactionSettings PACK = FactionSettings.parse(Map.of("border", "60000000", "spawnExclusion", "250"));
     /** In the tunnel this long, as a founder in its branch mine is between its goal's steps. */
     private static final int BELOW = 1200;
-    /** At the surface, a faction walk asked within this. */
-    private static final int ASKED = 600;
+    /** At the surface, a faction walk asked within this of its first faction decision there. */
+    private static final int ASKED = 10;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionUnderground", tickLimit = 3000)
     public void downATunnelItAsksNoFactionWalkIntoTheRockAndAtTheSurfaceItDoes(TestContext context) {
@@ -45,6 +45,7 @@ public final class NativeFactionUndergroundGameTests implements FabricGameTest {
         BlockPos stand = new BlockPos(200, floor, 8);
         long[] start = {-1};
         int[] walks = {-1};
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Mason"))
@@ -93,17 +94,24 @@ public final class NativeFactionUndergroundGameTests implements FabricGameTest {
                     start[0] = server.getTicks();
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(server.getTicks() - start[0] >= BELOW, BELOW + " ticks in the tunnel");
+                    // Its first decision below comes at the decision interval; the watch is from there. From when it was set there, the second
+                    // came at 1,201 ticks of 1,200, and the step tried again passed it (F-22c182).
+                    var first = f.runtime.factionDecisionsForTest(f.id).stream().filter(t -> t > start[0]).findFirst();
+                    limit.holds(context, first.isPresent() || server.getTicks() - start[0] <= BELOW, "A faction decision below within " + BELOW + " ticks");
+                    context.assertTrue(first.isPresent() && server.getTicks() - first.get() >= BELOW, BELOW + " ticks in the tunnel from its first decision there");
                     int[] blocked = f.runtime.factionBlockedForTest(f.id);
                     if (walks[0] == -1) KindredMod.LOGGER.info("Underground fixture: {} faction walks refused, {} ended, in {} ticks below; move {}, at {}",
                             blocked[0], f.runtime.factionOverWaterForTest(f.id)[1], BELOW, f.runtime.factionMoveForTest(f.id), f.player().getBlockPos().toShortString());
-                    walks[0] = -2;
                     context.assertTrue(blocked[0] == 0, "No faction walk refused into the rock: " + blocked[0] + " refused, at "
                             + f.player().getBlockPos().toShortString());
                     // Its faction play goes on below, decision after decision, though it asks no walk there: a sale or a claim
                     // where it stands is not held up while it mines (on seed 20261030, held so, its founders sold nothing).
-                    long below = f.runtime.factionDecisionsForTest(f.id).stream().filter(t -> t > start[0]).count();
-                    context.assertTrue(below >= 2, "Its faction decisions go on below, after its first: " + below + " in " + BELOW + " ticks, every "
+                    var decisions = f.runtime.factionDecisionsForTest(f.id).stream().filter(t -> t >= first.get() && t <= first.get() + BELOW).toList();
+                    int below = decisions.size();
+                    if (walks[0] == -1) KindredMod.LOGGER.info("Underground fixture: its decisions below, ticks after it was set there: {}",
+                            decisions.stream().map(t -> t - start[0]).toList());
+                    walks[0] = -2;
+                    limit.holds(context, below >= 2, "Its faction decisions go on below, after its first: " + below + " in " + BELOW + " ticks, every "
                             + FactionsPlayer.DECIDE_TICKS + " due");
                     int cobblestone = f.player().getInventory().count(Items.COBBLESTONE);
                     context.assertTrue(cobblestone == 64, "It sold its spare where it stands, below, and kept 64: " + cobblestone + " held");
@@ -116,12 +124,19 @@ public final class NativeFactionUndergroundGameTests implements FabricGameTest {
                     start[0] = server.getTicks();
                 })
                 .createAndAdd(() -> {
-                    // Asked: under way now, or ended (done or refused) since it was set at the surface.
+                    // Asked: under way now, or ended (done or refused) since it was set at the surface. Within a moment of its first faction
+                    // decision there, which comes at the decision interval: counted from when it was set there, an interval's 600 ticks, the
+                    // walk came at 602 in every play, and the step tried again passed it (F-22c181).
                     int[] blocked = f.runtime.factionBlockedForTest(f.id);
                     boolean asked = f.runtime.factionWalkingForTest(f.id) || f.runtime.factionOverWaterForTest(f.id)[1] > walks[0];
-                    context.assertTrue(server.getTicks() - start[0] <= ASKED || asked, "At the surface, a faction walk asked within " + ASKED
-                            + " ticks: none; move " + f.runtime.factionMoveForTest(f.id) + ", " + blocked[0] + " refused, at " + f.player().getBlockPos().toShortString());
+                    long now = server.getTicks();
+                    var decided = f.runtime.factionDecisionsForTest(f.id).stream().filter(t -> t > start[0]).findFirst();
+                    limit.holds(context, asked || decided.isEmpty() || now - decided.get() <= ASKED, "At the surface, a faction walk asked within " + ASKED
+                            + " ticks of its first decision there, " + decided.map(t -> t - start[0]).orElse(-1L) + " ticks after it was up: none; move "
+                            + f.runtime.factionMoveForTest(f.id) + ", " + blocked[0] + " refused, at " + f.player().getBlockPos().toShortString());
                     context.assertTrue(asked, "A faction walk asked at the surface");
+                    KindredMod.LOGGER.info("Underground fixture: at the surface, its first decision {} ticks after it was up, its walk asked {} after it was up",
+                            decided.map(t -> t - start[0]).orElse(-1L), now - start[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

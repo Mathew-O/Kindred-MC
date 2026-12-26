@@ -136,6 +136,12 @@ final class NativeNavigator {
         return this;
     }
 
+    /** The same navigator, now not planning these jumps over a gap, from and to (F-25c6n9). */
+    NativeNavigator refusingJumps(java.util.Set<java.util.List<BlockPos>> refused) {
+        core.refusingJumps((from, to) -> refused.contains(java.util.List.of(pos(from), pos(to))));
+        return this;
+    }
+
     /** The same navigator, now counting closed wooden doors as a way through. */
     /** A walk that means to enter the portal standing at {@code feet} (F-25c6q1): see {@link Navigator#entering}. */
     /** The stands of the portal at {@code feet} (F-25c6j7): see {@link Navigator#portalStands}. */
@@ -147,6 +153,30 @@ final class NativeNavigator {
 
     NativeNavigator entering(BlockPos feet) {
         core.entering(cell(feet));
+        return this;
+    }
+
+    /** As {@link Navigator#overHotFloor} (F-25c6n15). */
+    NativeNavigator overHotFloor() {
+        core.overHotFloor();
+        return this;
+    }
+
+    boolean coolStand(BlockPos feet) { return core.coolStand(cell(feet)); }
+
+    /** Whether a cell with water over it is no way to take: a route its head stays out of the water on (F-25c4eo). */
+    private boolean headOut;
+    /** Where it starts from under water: straight up from there it may go. */
+    private int upX, upZ;
+
+    /**
+     * The same navigator, its routes never under water but for the way straight up from {@code from}: for a body whose breath does
+     * not cover the way there (F-25c4eo).
+     */
+    NativeNavigator headOut(BlockPos from) {
+        headOut = true;
+        upX = from.getX();
+        upZ = from.getZ();
         return this;
     }
 
@@ -304,7 +334,17 @@ final class NativeNavigator {
         return state.isOf(Blocks.LAVA) || state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)
                 || state.isOf(Blocks.CAMPFIRE) || state.isOf(Blocks.SOUL_CAMPFIRE) || state.isOf(Blocks.CACTUS)
                 || state.isOf(Blocks.SWEET_BERRY_BUSH) || state.isOf(Blocks.COBWEB) || state.isOf(Blocks.POWDER_SNOW)
-                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE);
+                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE)
+                || dragsDown(state);
+    }
+
+    /**
+     * A column of bubbles that pulls down, over magma (F-25c4eu): no way for a body to take. In it, a route's first step is out
+     * of it to a side, and no route goes through one. In e40c13 three walks out of a lake swam up such a column against its
+     * pull, refused block by block for twenty blocks, and died on the magma at its foot, still water on every side of it.
+     */
+    static boolean dragsDown(BlockState state) {
+        return state.isOf(Blocks.BUBBLE_COLUMN) && state.get(net.minecraft.block.BubbleColumnBlock.DRAG);
     }
 
     /**
@@ -361,6 +401,9 @@ final class NativeNavigator {
         return new Path(nodes, path.complete(), path.expanded());
     }
 
+    /** How high a lava source stands in its cell: eight ninths. */
+    private static final double LAVA_SURFACE = 8 / 9.0;
+
     /** The live world's blocks, each fact read from the block's state as the navigator used to read it itself. */
     private final class WorldTerrain implements Terrain {
         @Override
@@ -378,7 +421,8 @@ final class NativeNavigator {
 
         @Override
         public boolean harms(int x, int y, int z) {
-            return hazard(state(new BlockPos(x, y, z)));
+            BlockPos pos = new BlockPos(x, y, z);
+            return hazard(state(pos)) || headOut && (x != upX || z != upZ) && fluid(x, y, z) == Fluid.WATER && fluid(x, y + 1, z) == Fluid.WATER;
         }
 
         @Override
@@ -407,6 +451,13 @@ final class NativeNavigator {
             if (box.maxZ <= 0.2) return Side.NORTH;
             if (box.minZ >= 0.8) return Side.SOUTH;
             return null;
+        }
+
+        @Override
+        public boolean belowLava(int x, int y, int z) {
+            BlockPos pos = new BlockPos(x, y, z);
+            var shape = state(pos).getCollisionShape(world, pos);
+            return !shape.isEmpty() && shape.getMax(Direction.Axis.Y) < LAVA_SURFACE;
         }
 
         @Override
