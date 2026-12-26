@@ -30,7 +30,7 @@ import java.util.Locale;
  *   <li><b>NO WAY ROUND</b>: the trench from wall to wall, a blaze three up. Fails if one fight is on for more than {@value #AT_EDGE} ticks at the edge, or it begins again within {@value #AGAIN} ticks
  *   of its end, within {@value #SPOT} blocks of that spot and the blaze no nearer, or the player dies. Tells the health lost in the first {@value #LOST_IN} ticks.</li>
  *   <li><b>A WAY ROUND</b>: the trench ends {@value #ROUND} south of the player. Passes when a blow of the player's has hurt the blaze within {@value #REACHED} ticks.</li>
- *   <li><b>OPEN FLOOR</b>, a guard: no trench. As A WAY ROUND.</li>
+ *   <li><b>OPEN FLOOR</b>, a guard: no trench. Fails with no blow landed; played on until one is dead, to tell the kills.</li>
  *   <li><b>COMES ROUND</b>, a guard: as A WAY ROUND, the foe a zombie. Passes when the player's first fight with it is still on as it comes within {@value #ARRIVED} blocks.</li>
  * </ul>
  * NOT TESTED, which fails, when no fight began.
@@ -136,13 +136,15 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                         on[0] = now;
                         String end = switch (kind) {
                             case NO_WAY -> died ? "Died" : most[0] > AT_EDGE ? "One fight on for more than " + AT_EDGE + " ticks at the edge" : again[0] != null ? "The same fight " + again[0] : t >= WATCH ? starts[0] == 0 ? "NOT TESTED: no fight" : "" : null;
-                            case WAY_ROUND, OPEN -> died ? "Died" : blows[0] > 0 ? "" : t >= REACHED ? "No blow at the blaze" : null;
+                            case WAY_ROUND -> died ? "Died" : blows[0] > 0 ? "" : t >= REACHED ? "No blow at the blaze" : null;
+                            // Played on past the first blow, for the kills to be told on both sides: a death after it is the fight's own, and told.
+                            case OPEN -> blows[0] == 0 ? died ? "Died" : t >= REACHED ? "No blow at the blaze" : null : died || !mob.isAlive() || t >= REACHED ? "" : null;
                             case COMES -> died ? "Died" : off <= ARRIVED ? starts[0] == 1 && now ? "" : starts[0] == 0 ? "NOT TESTED: no fight" : "Its first fight over before it came" : t >= REACHED ? "It never came" : null;
                         };
                         // NO WAY goes on to its 300 ticks when it has failed, so that the health lost is told for both sides alike.
                         if (end == null || kind == Case.NO_WAY && !died && t < LOST_IN) throw new GameTestException("Watching: " + t);
                         String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d (%.1f in the fight, %.1f after it was let be); nearest %.1f; the foe %s, %.1f of %.0f health; steps: %s",
-                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, lostSoon[0] - soonLetBe[0], soonLetBe[0], nearest[0], mob.isAlive() ? "alive" : "dead", mob.getHealth(), mob.getMaxHealth(),
+                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, lostSoon[0] - soonLetBe[0], soonLetBe[0], nearest[0], (mob.isAlive() ? "alive" : "dead") + (died ? ", the player dead" : ""), mob.getHealth(), mob.getMaxHealth(),
                                 String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().limit(8).toList()));
                         KindredMod.LOGGER.info("Across-edge fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, GameTestMessages.cap(told));
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
