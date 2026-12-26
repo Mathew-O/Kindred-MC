@@ -96,4 +96,14 @@ class DryStartTest {
         assertTrue(DryStart.goesOn(12, 3, RING), "within the ring, as every descent");
         assertFalse(DryStart.goesOn(12.1, 3, RING));
     }
+
+    /** A cell it jumped through on the shore is no start: the ground under it is (F-25c6k24). */
+    @Test
+    void theGroundIsChosenAndNotTheJumpOverIt() {
+        Cell portal = new Cell(0, -15, 0), afloat = new Cell(12, 45, 0), jump = new Cell(44, 47, 0), ground = new Cell(44, 46, 0);
+        for (var stood : java.util.List.of(java.util.List.of(jump, ground, afloat), java.util.List.of(ground, jump, afloat))) {
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(ground),
+                    DryStart.choose(stood, c -> c.x() < 40, afloat, portal, 12, java.util.Set.of()));
+        }
+    }
 }
