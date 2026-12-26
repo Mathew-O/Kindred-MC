@@ -291,7 +291,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (!(target instanceof net.minecraft.entity.mob.BlazeEntity)) return false;
         long now = player.getServerWorld().getTime();
         if (visible) rhythm.saw(now, target.isOnFire(), distance);
-        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(REACH), player::canSee).isEmpty()) rhythm.shot(now);
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(SHOT_NEAR), player::canSee).isEmpty()) rhythm.shot(now);
         var shield = player.getOffHandStack();
         if (!rhythm.due(now) || !shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
                 || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
@@ -305,6 +305,8 @@ final class NativeFightAction extends NativeRecordedAction {
         shotsTold = true;
         return true;
     }
+    /** How far off a fireball in the air brings the shield up: it takes seven ticks and more over that, a shield five to guard. */
+    private static final int SHOT_NEAR = 10;
     /** Points a shield has at least: three fireballs of five wear it by six each. */
     private static final int SHIELD_LEFT = 18;
 

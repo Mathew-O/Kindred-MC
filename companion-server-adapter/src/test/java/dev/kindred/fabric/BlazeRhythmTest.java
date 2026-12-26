@@ -15,8 +15,16 @@ class BlazeRhythmTest {
 
     @Test
     void seenToLightUpItsShotsAreDueLate() {
-        assertFalse(seen(10, 1000, 10 + BlazeRhythm.LATE - 1, 5).due(10 + BlazeRhythm.LATE - 1), "time for a blow yet");
-        assertTrue(seen(10, 1000, 10 + BlazeRhythm.LATE, 5).due(10 + BlazeRhythm.LATE));
+        assertFalse(seen(10, 1000, 10 + BlazeRhythm.LATE - 1, 3).due(10 + BlazeRhythm.LATE - 1), "time for a blow yet");
+        assertTrue(seen(10, 1000, 10 + BlazeRhythm.LATE, 3).due(10 + BlazeRhythm.LATE));
+    }
+
+    @Test
+    void fromFurtherOffTheyAreDueLaterByTheirWay() {
+        int more = BlazeRhythm.flight(13) - BlazeRhythm.flight(3), at = 10 + BlazeRhythm.LATE + more;
+        assertTrue(more >= 8, "time for two or three steps nearer");
+        assertFalse(seen(10, 1000, at - 1, 13).due(at - 1));
+        assertTrue(seen(10, 1000, at, 13).due(at));
     }
 
     @Test
@@ -39,13 +47,13 @@ class BlazeRhythmTest {
 
     @Test
     void goneBehindSomethingAlightNothingIsDueButAShotOnItsWay() {
-        var rhythm = seen(10, 1000, 65, 10);
+        var rhythm = seen(10, 1000, 65, 3);
         assertTrue(rhythm.due(65));
         assertFalse(rhythm.due(68), "it shoots at nothing it can't see");
         rhythm.shot(66);
         assertTrue(rhythm.due(68), "one in the air still lands");
         assertFalse(rhythm.due(66 + BlazeRhythm.BETWEEN + 1));
-        rhythm.saw(120, true, 10);
+        rhythm.saw(120, true, 3);
         assertTrue(rhythm.due(120), "in sight again, it may shoot at once");
     }
 

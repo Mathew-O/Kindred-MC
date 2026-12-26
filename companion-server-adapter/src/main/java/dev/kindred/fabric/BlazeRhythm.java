@@ -20,7 +20,9 @@ final class BlazeRhythm {
     private long shotAt = Long.MIN_VALUE / 2;
     private long seenAt = Long.MIN_VALUE / 2, litAt = Long.MIN_VALUE / 2, darkAt = Long.MIN_VALUE / 2;
     private boolean aflame, dawn;
-    private double darkOff;
+    private double darkOff, seenOff;
+    /** The way a shot takes as long over as the shield's {@link #LATE} is reckoned for: from further off it comes later, and there is time to close in. */
+    private static final int NEAR = 3;
 
     /** The blaze seen at {@code now}, aflame or dark, {@code off} blocks away. */
     void saw(long now, boolean lit, double off) {
@@ -33,10 +35,11 @@ final class BlazeRhythm {
             darkOff = off;
         }
         aflame = lit;
+        seenOff = off;
         seenAt = now;
     }
 
-    /** A small fireball seen in the air at {@code now}. */
+    /** A small fireball seen in the air and near at {@code now}. */
     void shot(long now) { shotAt = now; }
 
     /**
@@ -45,18 +48,23 @@ final class BlazeRhythm {
      * pillar had the player stand there till the fight was lost. A shot takes eight ticks over three blocks, a shield five to guard; waited out from the start, a fight was 75 ticks longer.
      */
     boolean due(long now) {
-        if (aflame) return now - litAt <= GIVEN_UP && (now - shotAt <= BETWEEN || dawn && now - litAt >= LATE && now - seenAt <= 1);
+        if (aflame) return now - litAt <= GIVEN_UP && (now - shotAt <= BETWEEN || dawn && now - litAt >= LATE + Math.max(0, flight(seenOff) - flight(NEAR)) && now - seenAt <= 1);
         return now - darkAt <= inTheAir(darkOff);
     }
 
     /** How long after it goes dark, {@code off} blocks away, its last fireball may still land: one starts at 0.1 a tick, gains 0.1 and keeps 0.95 of it. */
     static int inTheAir(double off) {
+        return Math.max(0, flight(off) - SHOT_BEFORE_DARK) + LANDED;
+    }
+
+    /** Ticks a fireball takes over {@code off} blocks. */
+    static int flight(double off) {
         double at = 0, speed = 0.1;
         int ticks = 0;
         for (; at < off && ticks < 60; ticks++) {
             at += speed;
             speed = (speed + 0.1) * 0.95;
         }
-        return Math.max(0, ticks - SHOT_BEFORE_DARK) + LANDED;
+        return ticks;
     }
 }
