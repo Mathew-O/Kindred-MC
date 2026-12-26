@@ -38,7 +38,7 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInT72c", tickLimit = 3_000)
     public void atOneHealthWithLavaAlongItsPortalItSetsABlockInItAndGoesHome(TestContext context) {
-        play(context, "Kepttout", "t72c", 0, false, 64, 1.03f, 12, 1);
+        play(context, "Keptout", "t72c", 0, false, 64, 1.03f, 12, 1);
     }
 
     /**
