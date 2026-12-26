@@ -10227,7 +10227,8 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6k36: {} shut in for the night at {}, {} way(s) in left (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
                     waysIn(player.getServerWorld(), List.of(player.getBlockPos()), java.util.Set.of()).size(), tick);
         }
-        if (passive(task) || !NIGHT_MOVES.contains(task.skill())) return planned;
+        // Not passive()'s "by hand" steps either: a climb opened its own seal by hand, which F-25c4dl's hold lets by, 74 times in the two batches' nights.
+        if (!NIGHT_MOVES.contains(task.skill())) return planned;
         return leadsOut(player, task, tick) ? heldForTheNight(player, task, daylightBelow(body).orElseThrow(), tick) : planned;
     }
 
@@ -10252,7 +10253,7 @@ final class PortalRunCampaign {
         return Optional.of(instead);
     }
 
-    /** Whether a step would lead out of where it is shut in for the night: up over its level there, under the sky, or into a cell beside one it knows open under it. */
+    /** Whether a step would lead out of where it is shut in for the night: up over its level there, under the sky, by a seal of its own, or into a cell beside one it knows open under it. */
     private boolean leadsOut(ServerPlayerEntity player, Task task, long tick) {
         var world = player.getServerWorld();
         BlockPos cell = position(task.args());
@@ -10260,6 +10261,8 @@ final class PortalRunCampaign {
         if (cell == null || !world.isChunkLoaded(cell)) return false;
         if ("native_goto".equals(task.skill())) return cell.getY() > nightShutY || outUnderTheSky(player, task, tick);
         if (cell.getY() > nightShutY + 1 || world.isSkyVisible(cell)) return true;
+        Long sealed = "native_break".equals(task.skill()) ? ownSeals.get(cell.asLong()) : null;
+        if (sealed != null && tick - sealed <= SEAL_TONIGHT) return true;
         for (Direction side : Direction.values()) if (knownOpen(player, cell.offset(side)) && world.isSkyVisible(cell.offset(side))) return true;
         return false;
     }
