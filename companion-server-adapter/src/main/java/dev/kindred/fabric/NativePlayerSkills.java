@@ -340,12 +340,16 @@ final class NativePlayerSkills {
                 || (task instanceof NativeWaitSkill && intent == NativePlayerBody.Intent.LOOK);
     }
 
-    /** A wait afloat (F-25c4eo): it treads water, its head out, and goes nowhere. */
+    /**
+     * A wait afloat (F-25c4eo): it treads water, its head out, over the middle of the cell it began in. Left to the current it went
+     * wherever that ran: at the top of a fall one block wide, out of the water and 47 down. Carried off all the same, it ends blocked.
+     */
     static final class Tread implements SkillBody {
         private final NativePlayerBody body;
         private final Supplier<ActionLease> lease;
         private final int seconds;
         private int ticks;
+        private net.minecraft.util.math.BlockPos cell;
 
         Tread(NativePlayerBody body, Supplier<ActionLease> lease, int seconds) {
             this.body = body;
@@ -355,13 +359,21 @@ final class NativePlayerSkills {
 
         @Override public Step tick(Map<String, String> arguments, Optional<Checkpoint> resumeFrom, boolean freshStart) {
             var player = body.entity();
+            if (cell == null) cell = player.getBlockPos().toImmutable();
+            if (Math.max(Math.abs(player.getX() - cell.getX() - 0.5), Math.abs(player.getZ() - cell.getZ() - 0.5)) > CARRIED) {
+                body.stopInputs();
+                return Step.blocked("The current carries it off " + cell.toShortString(), true);
+            }
             if (++ticks >= seconds * 20) {
                 body.stopInputs();
                 return Step.completed(Map.of("trod", String.valueOf(ticks)));
             }
-            body.move(lease.get(), 0, 0, player.isTouchingWater() && !player.isOnGround(), false, player.getYaw());
+            body.holdOver(lease.get(), cell, player.isTouchingWater() && !player.isOnGround());
             return Step.running(Map.of("trod", String.valueOf(ticks)), true);
         }
+
+        /** Off the middle of its cell by this, it is in the next one. */
+        private static final double CARRIED = 0.7;
 
         @Override public void halt() { body.stopInputs(); }
 
