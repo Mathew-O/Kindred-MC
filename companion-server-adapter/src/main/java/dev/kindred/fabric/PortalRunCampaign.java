@@ -1430,7 +1430,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
