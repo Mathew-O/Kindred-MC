@@ -19,7 +19,8 @@ import java.util.function.Predicate;
  * before it is over the column.
  *
  * <p>Nor is one offered right over another it stood in (F-25c6k24): e40c14's 505 Sol was sent back to a cell it had jumped through,
- * stood under it, and lost one of its two tries to "not got back to".
+ * stood under it, and lost one of its two tries to "not got back to". Nor one it was never on the ground in (F-25c6k4c): over a
+ * cell it passed between two of its plans, the hop alone is in its trail.
  *
  * <p>A cell with no seen water within {@value #BACK} of it goes before any nearer one (F-25c6k4b): at the waterline every step
  * down has the sea under it or by its landing, and no dig was begun from any of e40c13's 13 starts. With none such, the
@@ -34,10 +35,11 @@ public final class DryStart {
     /**
      * The dry cell to begin from: the nearest to {@code portal}'s column of those {@code stood} in, those back from the water
      * before those by it, ties by the nearest to {@code feet}; or empty. {@code ring}: how far across the dig is begun without it. {@code spent}: the starts already tried
-     * for this portal, never offered again.
+     * for this portal, never offered again. {@code stoodOn}: whether it was on the ground in a cell; only such a one is offered,
+     * while the others still count as dry ground in the ring.
      */
     public static Optional<Cell> choose(Collection<Cell> stood, Predicate<Cell> seenWater, Cell feet, Cell portal, int ring,
-            Collection<Cell> spent) {
+            Collection<Cell> spent, Predicate<Cell> stoodOn) {
         Objects.requireNonNull(stood, "stood");
         if (!seenWater.test(feet)) return Optional.empty();
         Cell best = null;
@@ -49,7 +51,7 @@ public final class DryStart {
             long across = across(cell, portal);
             if (across <= (long) ring * ring) return Optional.empty();
             // Over another it stood in, it only jumped through it, or has dug the ground from under it since: no start (F-25c6k24).
-            if (!reaches(cell, portal) || spent.contains(cell) || cells.contains(cell.down())) continue;
+            if (!reaches(cell, portal) || spent.contains(cell) || cells.contains(cell.down()) || !stoodOn.test(cell)) continue;
             boolean nearer = best == null || across < bestAcross || across == bestAcross && cell.squaredDistance(feet) < best.squaredDistance(feet);
             if (!nearer && bestBack) continue;
             boolean back = backFromWater(cell, seenWater);
