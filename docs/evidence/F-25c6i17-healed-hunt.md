@@ -2,8 +2,8 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), claude/f25c6i17-healed-hunt-1223, at the lead's word; the find, the scene and the first figures are Claude's (RUNNER 2), in `F-25c6i17.md` on #972.
-Build: on main `4dfc95039`.
-Status: **in progress.** Code written, cases played a few times and uncounted. Before any counted play: the lead reads the code.
+Build: on main `69a580f09` (train 71).
+Status: **in progress.** The lead read the code on 2026-12-26 and approved the count; it runs on Actions, on `claude/f25c6i17-count-1226`.
 
 ## In short
 
@@ -40,7 +40,7 @@ In the 120 plays with two endermen, by the health at which the plan began the ne
 
 ## What it does
 
-- `PearlHunt.may(health, underWay)`: 16 or more, or a hunt's own fight running. The planner's one new condition beside the hurt spell's.
+- `PearlHunt.may(health, underWay)`: 16 or more, or a hunt's own fight running. Going home with rods (F-25c6i8) comes first: no hunt then, and none counted as held off. The planner's one new condition beside the hurt spell's.
 - **Held off, the stage's own next step has the turn,** as in a hurt spell now. It heals on the way if fed; under ten the campaign's rest is as before. **No new rest:** the outline had one for the Pearls stage, up to 40 seconds with an enderman in sight. None of the 76 hunts of e40c13 and e40c14 was begun in that stage, and there is no way to rest there today but standing in the open or digging in. In the Pearls stage it therefore goes on looking, and may walk away from the enderman it left.
 - **Three lines** (`F-25c6i17: <name> pearl hunt …`), each with health, food, meals and endermen in sight: "held off", once a meeting, with what it does instead; "begun after all"; "never begun, the meeting over", 1,200 ticks after the last one in sight.
 
@@ -70,6 +70,7 @@ A player with no food at 13 health waits for its hunt until it finds some. Right
 
 - On the branch: each case met in every play (3 or more), with the hurt-pearl, enderman-fight and stronghold classes beside it three times over, 16 of 16 each time.
 - On main, one play: Huntheals, Huntunfed, Hunttwoa and Hunttwob failed, each by a hunt begun under 16; the three guards passed.
+- With train 71 merged in, twice more with F-25c6i8's class beside them: every case met. One case of that class, `badlyHurtWithARodThenHealedItStillGoesHome`, once found no room for its hall between bedrock floor and roof; it stages itself before any of this is asked.
 - **With the exception for a hunt under way taken out,** the fight still ran to its end: the runtime doesn't drop a running fight for the plan's new answer. But the plan then turned to another step for 73 ticks of it, which Huntgoing holds.
 
 ## Remaining limitations and handoff
