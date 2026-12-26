@@ -2666,10 +2666,7 @@ final class StrongholdLeg {
             boolean last = lastPlace(portal, player, feet);
             if (last) {
                 // But with no farther start left, from here after all, once a place (F-25c6k25).
-                KindredMod.LOGGER.info("{} dig down to the portal: no farther start left; tries it from where it stands, {}, {} from its nearest water mark, time {}{} (F-25c6k25)",
-                        player.getName().getString(), feet.toShortString(), campaign.waterMarks().nearest(world.getRegistryKey(), NativeNavigator.cell(feet))
-                                .map(at -> String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(at.squaredDistance(NativeNavigator.cell(feet))))).orElse("none"), lastTried.size() + 1,
-                        lastTried.size() + 1 == dev.kindred.core.route.WaterMarks.LAST_TRIES ? ", the last for this portal" : "");
+                tellLast(player, feet);
             } else if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
                 farStartsFor(portal);
                 if (farFailed < dev.kindred.core.route.WaterMarks.STARTS) {
@@ -2712,10 +2709,22 @@ final class StrongholdLeg {
     /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
     private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
-        if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || descentGivenUp || waitsForDanger(portal)
-                || campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) return Optional.empty();
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
+        // With no farther start left, here too, once a place (F-25c6k25): kept from it for the marks, it climbed on to the top.
+        boolean last = lastPlace(portal, player, feet);
+        if (!last && (descentGivenUp || campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0))) return Optional.empty();
         Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
-        return wood.isPresent() ? wood : beginDescent(body, portal, feet, below, across);
+        if (wood.isPresent()) return wood;
+        if (last) tellLast(player, feet);
+        lastFrom = last ? feet : null;
+        return beginDescent(body, portal, feet, below, across);
+    }
+
+    private void tellLast(ServerPlayerEntity player, BlockPos feet) {
+        KindredMod.LOGGER.info("{} dig down to the portal: no farther start left; tries it from where it stands, {}, {} from its nearest water mark, time {}{} (F-25c6k25)",
+                player.getName().getString(), feet.toShortString(), campaign.waterMarks().nearest(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet))
+                        .map(at -> String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(at.squaredDistance(NativeNavigator.cell(feet))))).orElse("none"), lastTried.size() + 1,
+                lastTried.size() + 1 == dev.kindred.core.route.WaterMarks.LAST_TRIES ? ", the last for this portal" : "");
     }
 
     /**
