@@ -32,8 +32,8 @@ ALL_P = 0.03          # all scenes together
 KIND_P = 0.02         # the worst death kind, its p times the number of kinds that killed on either side
 # Not stopped, but sent for a read (F-27a12): never a refusal.
 READ_P = 0.35         # a death kind this unlikely
-ZOMBIES_READ = 41.0   # or this many zombie deaths a run, on the mean: main's own is 38.3 over six runs on F-27a10's replay.
-#                       Refresh it from main's own runs in later gates (baseline.json is not read here). With READ_P, 18% of harmless gates have deaths to read.
+ZOMBIES_READ = 39.1   # or this many zombie deaths a run, on the mean: 2.7 over main's own 36.4, over 63 runs on 498 scenes (F-27a20).
+#                       Refresh it with own_limits.py (baseline.json is not read here). Alone it sends 6% of main against itself.
 READ_SCENES = 8       # how many scenes a death kind's read names
 ALONE_READ = 4        # a scene run alone that fails this many more times than main's
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear

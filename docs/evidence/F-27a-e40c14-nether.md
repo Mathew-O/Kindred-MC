@@ -86,5 +86,40 @@ turns to go first. A magma cube is named in 20 of the 60 deaths above, so the pa
 - **268172 should stay at 10 on both** unless F-25c6n12, which stops it, or F-25c6n15 is on one of them. If it does not, what moved it is found out.
 - It is a first look, on ten places chosen for their deaths. It is not a rate of anything in a whole game.
 
+### The sides changed, 2026-12-26, before the first play (the lead)
+
+**Main `241d95675cef468193b2d6c8c9ee63ec495e20e9` (train 73c) as it is, against the same main with #812's merge alone taken out:** `ce302881852248947ddc25eb17766d5c6cbe90e8` on `claude/f25c6w1-out-pair-1226`, which is never merged. This takes the place of
+"the last main without it and the first main with it" above.
+
+- **Why:** those two now differ by all of train 73c, #925 and #997 (F-25c6n12) among them, so a difference between them would not be #812's.
+- **The taking out:** the revert of #812's merge, with no conflict. In the player's code it is the 23 lines #812 added to `PortalRunCampaign` (25 with the blank ones) and nothing else; the rest is its test class and pages. It compiles.
+- **268172 should come out the same on both sides.** #997, which stops it, is on both, so the line above about ten deaths on both no longer holds.
+- **Unchanged:** the same ten scenes, ten games a side, alone, on one machine, the sides in turns; the headline and its p; no claim from one scene unless its p is 0.01 or less.
+
+### Played, 2026-12-26: no difference to be seen
+
+200 plays, a hundred a side, alone, on one machine, the sides in turns, from 16:26 to 18:16 UTC. All were made; none was left out.
+
+**The headline: 32 of 100 die with #812, 33 of 100 without. p 0.50.**
+
+| Scene | With #812 | Without | p, two-sided | Plays in which its rule spoke |
+| --- | --- | --- | --- | --- |
+| 101-kindred-268172 | 0 | 0 | | 0 |
+| 101-kindred-218482 | 0 | 0 | | 0 |
+| 8675309-kindred-118624 | 0 | 0 | | 0 |
+| 606-echo-52626 | 0 | 0 | | 0 |
+| 404-echo-133904 | 4 | 3 | 1.00 | 0 |
+| 707-echo-257523 | 8 | 8 | 1.00 | 0 |
+| 606-echo-101032 | 4 | 3 | 1.00 | 10 |
+| 606-kindred-176897 | 4 | 7 | 0.37 | 8 |
+| 606-kindred-84922 | 7 | 5 | 0.65 | 10 |
+| 606-sol-154437 | 5 | 7 | 0.65 | 10 |
+
+- **A cube is named in 15 deaths with it and 16 without** (p 0.50). One more with it, 84922's "discovered the floor was lava", came four seconds after a fight with a cube.
+- **The rule does act:** in the four scenes among cubes it spoke in 38 of 40 plays, 587 times, and fights begun with a cube fell from 251 to 183. The players there die about as often all the same, 20 of 40 against 22: the cubes come to them.
+- **268172 came out the same on both sides,** nobody dead, as was set down.
+- **What it cannot say:** that #812 does nothing. A hundred a side would show 33 falling to about 21, not less. And only four of the ten scenes can show this rule at all.
+- **Both sides die about half as often as the 60 above.** Those were played on train 70 with F-27a14, so trains 71 to 73c lie between; the pair does not say which of them did it. The three by the shafts that died before (19 of 30) have nobody dead on either side.
+
 **An earlier plan had one side,** the first main with train 65 against the first hundred. Train 65 (#923) was closed before it merged, over #812's own case. 19 of 100 games had been played on its
 head, `8ce48308`. **They do not count, and nobody has read them.**
