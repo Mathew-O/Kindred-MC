@@ -56,6 +56,8 @@ public final class NativeTunnelPocketGameTests implements FabricGameTest {
         BlockPos[] last = {null};
         String[] seen = {""};
         boolean[] moving = {false};
+        long[] moved = {-1, -1};
+        var never = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -70,6 +72,11 @@ public final class NativeTunnelPocketGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     if (!move) return;
                     context.assertFalse(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().isEmpty(), "Planned");
+                    // Its campaign has had a turn (F-22c183): a move begun before its first has its clock from tick 0, and ended at once where
+                    // the test ran later than the watchdog's spell into the server's time, with no step of it taken.
+                    context.assertTrue(f.runtime.campaignForTest(f.id).lastTickForTest() > 0, "Its campaign's first turn");
+                    moved[0] = context.getTick();
+                    moved[1] = f.runtime.campaignForTest(f.id).lastTickForTest();
                     f.runtime.campaignForTest(f.id).relocateForTest(o.add(9, 0, 0));
                     moving[0] = true;
                 })
@@ -93,8 +100,12 @@ public final class NativeTunnelPocketGameTests implements FabricGameTest {
                     // The move ended (reached, timed out or given up) with it still in the pocket and every wall standing: stuck.
                     if (move && moving[0] && !f.runtime.campaignForTest(f.id).relocatingForTest()) {
                         moving[0] = false;
-                        context.assertFalse(walls && pocket.contains(feet), "Its move ended in the pocket, every wall standing;" + seen[0]);
+                        KindredMod.LOGGER.info("Tunnel pocket: its move ended {} ticks after it began, its campaign's clock at {} then, in the pocket {}, every wall standing {}",
+                                context.getTick() - moved[0], moved[1], pocket.contains(feet), walls);
+                        // Kept: asserted plainly it failed the one try it was asked at, and the next passed (F-22c182).
+                        never.holds(context, !(walls && pocket.contains(feet)), "Its move ended in the pocket, every wall standing;" + seen[0]);
                     }
+                    never.still(context);
                     context.assertTrue(context.getTick() - start[0] >= 1500, "Watching: " + steps[0] + " steps round the pocket; " + progress);
                 })
                 .createAndAdd(() -> {
