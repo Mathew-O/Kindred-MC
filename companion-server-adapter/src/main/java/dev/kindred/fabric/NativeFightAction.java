@@ -32,6 +32,8 @@ import java.util.function.Supplier;
  */
 final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
+    /** The fight behind the shield goes on past MAX_TICKS while a blow landed within this many ticks, to this many at most (F-25c6p11). */
+    static final int SHIELD_WORKING = 100, SHIELD_MAX_TICKS = 600;
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
     static final String LOST_SIGHT = "Lost sight of the target";
@@ -77,7 +79,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private long nearToldAt = Long.MIN_VALUE / 2;
     private int idle, idleReady, idleSeen, idleHits;
     private final Map<String, Integer> idleDecisions = new java.util.TreeMap<>();
-    private int ticks, unseen, hits, crits, unsafe, guardTicks;
+    private int ticks, unseen, hits, crits, unsafe, guardTicks, hitsSeen, lastHitAt = -1;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
     /** The fight's record (E-41a): what was seen, chosen and confirmed each tick. */
@@ -223,7 +225,14 @@ final class NativeFightAction extends NativeRecordedAction {
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
         // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
         if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
+        if (hits > hitsSeen) { hitsSeen = hits; lastHitAt = ticks; }
+        // The fight behind the shield is not ended at MAX_TICKS while it works (F-25c6p11): a blow landed in the last
+        // SHIELD_WORKING ticks, SHIELD_MAX_TICKS at most. Ended with the piglin on 1 to 6 health and begun afresh, it lost the
+        // count's two plays that were not good, and the guards' three.
+        boolean working = behindShield && ticks + 1 <= SHIELD_MAX_TICKS && ticks + 1 - lastHitAt <= SHIELD_WORKING && lastHitAt >= 0;
+        if (++ticks > MAX_TICKS && !working || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
+        if (ticks == MAX_TICKS + 1 && working) KindredMod.LOGGER.info("{} F-25c6p11: its fight behind the shield goes on past {} ticks: {} blows, the last {} ticks ago",
+                player.getName().getString(), MAX_TICKS, hits, ticks - lastHitAt);
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
         if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
