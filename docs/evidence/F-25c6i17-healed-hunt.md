@@ -367,3 +367,19 @@ So the fault is read from the code, not seen in play. With a real wooden sword t
 - **The other fifteen cases: 40 of 40 each,** as before: killed and alive in the rule's own (5, 9 and 13 health, Barged, Alonger, soul sand, both pearl cases, nearly dead enderman); Holed never goes along; less covered in no tick; the five guards.
 - **Without d to f (f0ce516a8), 10 plays:** Barged and Alonger fail in at least 7 each.
 - **The gate after it:** its own, once F-25c6k35 is on main and merged in, so that the two sides differ in this alone.
+
+### The count (Actions run 52017048284, code 0104b6907): fifteen cases met their bar, the cave room missed its
+
+| Case | With it | Without d to f (f0ce516a8) |
+| --- | --- | --- |
+| 5, 9 and 13 health, soul sand, both pearl cases, nearly dead enderman | 40 of 40 each | 5, 9, 13: 10 of 10 |
+| Barged | 40 of 40 | fails 7 of 10 |
+| Alonger | 40 of 40 | fails 10 of 10 |
+| Holed; less covered in no tick; the five guards | 40 of 40 each | Holed 10 of 10 |
+| **Cave room** | **77 of 80: three players dead, the bar was one** | not played; 10 of 10 dead on main in the first count |
+
+- **The three deaths are one course of events.** The first blow at once, the second some 36 ticks in, with three or four blocks up. That one knocks the player into the next cell, and the roof has to go up round that cell: five or six blocks more. The third blow comes 24 ticks later, at tick 60, with the last one or two still open.
+- **27 of the 80 players took a second blow;** 24 of them had their roof whole in time.
+- **Nothing of d, e or f did it,** and F-25c6k35's step back into its dig came in no play.
+- **With the fixed order in all:** 4 of 200 dead in the counts, 1 of 180 on one machine; together 5 of 380, some 13 in 1,000. The one in 180 was the lucky side of that.
+- **What would mend it, not tried:** a block goes up every six ticks or so, where the game lets a player place one every four.
