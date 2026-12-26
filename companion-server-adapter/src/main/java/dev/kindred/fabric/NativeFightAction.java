@@ -259,6 +259,10 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
+        } else if (dig != null && stepsIntoItsDig(player)) {
+            // Backward, its face to them: a step or two (F-25c6k35).
+            moved = body.move(issuedLease, -1, 0, false, false, (float) Math.toDegrees(Math.atan2(-(player.getX() - dig.getX() - 0.5), player.getZ() - dig.getZ() - 0.5)));
+            decision = "back into its dig before several";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
@@ -537,6 +541,34 @@ final class NativeFightAction extends NativeRecordedAction {
                     String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), drop ? ", a drop before it" : "");
         }
         body.keptToDigSaidAt = now;
+        return true;
+    }
+
+    /** Ticks its step back into the dig has taken, or 0; given up after a dozen, with something in the way. */
+    private int steppingIn;
+
+    /** Whether it is stepping back into its dig's own cell now, two or more mobs on foot in reach of it (F-25c6k35). Said once a spell. */
+    private boolean stepsIntoItsDig(net.minecraft.server.network.ServerPlayerEntity player) {
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5, off = Math.hypot(player.getX() - cx, player.getZ() - cz);
+        if (steppingIn > 0) {
+            if (off > 0.3 && ++steppingIn <= 12) return true;
+            steppingIn = 0;
+            return false;
+        }
+        if (!player.isOnGround() || player.getBlockY() != dig.getY()) return false;
+        var world = player.getServerWorld();
+        var by = Threats.in(world, player.getBoundingBox().expand(STRIKE_RANGE + 1), mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && !Threats.airborne(mob)
+                && !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= STRIKE_RANGE, player, "several by its dig");
+        boolean nearer = by.stream().anyMatch(mob -> mob.getY() > dig.getY() - 1 && Math.hypot(mob.getX() - cx, mob.getZ() - cz) <= off);
+        if (!dev.kindred.core.survival.FightsFromDig.stepsIn(by.size(), off, nearer, body.steppedIntoDigAge > player.age || player.getLastAttackTime() > body.steppedIntoDigAge)) return false;
+        body.steppedIntoDigAge = player.age;
+        steppingIn = 1;
+        long now = world.getServer().getTicks();
+        if (now - body.steppedIntoDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} steps back into its dig at {} before {} in reach, health {} (tick {})", player.getName().getString(), dig.toShortString(), by.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), now);
+        }
+        body.steppedIntoDigSaidAt = now;
         return true;
     }
 

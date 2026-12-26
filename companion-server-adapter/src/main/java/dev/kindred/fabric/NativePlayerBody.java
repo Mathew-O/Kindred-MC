@@ -301,6 +301,9 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** When it was last said that it keeps to its dig in a fight (F-25c6k35): once a spell, not once a fight. */
     long keptToDigSaidAt = Long.MIN_VALUE / 2;
+    /** Its age when it last stepped back into its dig before several mobs (F-25c6k35): not again before a blow of its own; and when that was last said. */
+    int steppedIntoDigAge = Integer.MIN_VALUE;
+    long steppedIntoDigSaidAt = Long.MIN_VALUE / 2;
 
     /** The last fight's end, once. */
     java.util.Optional<FightEnd> takeFightEnd() {

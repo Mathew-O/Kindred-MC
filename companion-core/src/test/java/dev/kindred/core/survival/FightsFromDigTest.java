@@ -18,6 +18,16 @@ class FightsFromDigTest {
     }
 
     @Test
+    void twoInReachItStepsBackIntoItsOwnCellOnceABlow() {
+        assertTrue(FightsFromDig.stepsIn(2, 1, false, true));
+        assertFalse(FightsFromDig.stepsIn(1, 1, false, true), "one is fought at the mouth");
+        assertFalse(FightsFromDig.stepsIn(4, 0.3, false, true), "in it already");
+        assertFalse(FightsFromDig.stepsIn(4, 2.4, false, true), "farther out it goes back by its own way first");
+        assertFalse(FightsFromDig.stepsIn(4, 1, true, true), "one of them in it, or behind it");
+        assertFalse(FightsFromDig.stepsIn(4, 1, false, false), "not twice without a blow between");
+    }
+
+    @Test
     void looksAboutOnceASecondOnWhateverTickItIsAsked() {
         int looks = 0;
         long last = Long.MIN_VALUE / 2;
