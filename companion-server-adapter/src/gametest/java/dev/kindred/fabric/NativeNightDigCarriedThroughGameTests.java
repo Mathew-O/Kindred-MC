@@ -26,10 +26,13 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
     private static final long FROM = 18_000, DAWN = 23_460, DUSK_WALK = 11_000, NIGHTFALL = 14_000;
     private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54, WIDE = 34, VEIN = 8, LOAD = 24;
 
-    private enum Scene { STONE, TURNS, DOWN, CRAFT, BELOW, WALK }
+    private enum Scene { STONE, REOPENED, TURNS, DOWN, CRAFT, BELOW, WALK }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone", tickLimit = 6_600)
     public void withStoneNextItShutsItsHoleBeforeItGoesOn(TestContext context) { night(context, "Stonenext", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigReopened", tickLimit = 6_600)
+    public void aWallTakenOutFromOutsideItShutsAgain(TestContext context) { night(context, "Reopened", Scene.REOPENED); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigTurns", tickLimit = 6_600)
     public void underATrunkWithStoneNextItMakesNoTurnsBetweenDigAndErrand(TestContext context) { night(context, "Turnsnext", Scene.TURNS); }
@@ -71,6 +74,18 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
             for (Direction side : Direction.values()) if (from.putIfAbsent(cell.offset(side), cell) == null) next.add(cell.offset(side));
         }
         return java.util.List.of();
+    }
+
+    /** A wall or roof block of the cell it stands in with the open sky just beyond it; null with none. */
+    private static BlockPos outerWall(TestContext context, BlockPos feet) {
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (Direction side : Direction.Type.HORIZONTAL) { cells.add(feet.offset(side)); cells.add(feet.up().offset(side)); }
+        cells.add(feet.up(2));
+        for (BlockPos cell : cells) {
+            if (open(context, cell)) continue;
+            for (Direction side : Direction.values()) if (open(context, cell.offset(side)) && context.getWorld().isSkyVisible(cell.offset(side))) return cell;
+        }
+        return null;
     }
 
     private static void lay(TestContext context, BlockPos o, Scene scene) {
@@ -117,7 +132,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
         boolean walk = scene == Scene.WALK;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, walk ? 3_400 : (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(walk ? 12 : 40, 16, 40)), start = scene == Scene.BELOW ? o.down(8) : o;
-        int[] ticks = {0}, open = {0}, shutAt = {-1}, shutFor = {0}, turns = {0}, turnsOpen = {0}, askedAt = {-1}, brokenAt = {-1}, walkEnded = {-1}, nightAt = {-1}, ore = {-1}, made = {-1};
+        int[] ticks = {0}, open = {0}, shutAt = {-1}, shutFor = {0}, turns = {0}, turnsOpen = {0}, askedAt = {-1}, brokenAt = {-1}, walkEnded = {-1}, nightAt = {-1}, ore = {-1}, made = {-1}, takenAt = {-1}, againAt = {-1}, waited = {0};
         boolean[] digging = {false}, wasShut = {false};
         String[] failed = {null}, last = {""}, lastBroken = {"-"};
         double[] from = {0};
@@ -134,12 +149,12 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     var held = player.getInventory();
                     held.clear();
                     for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-                    ItemStack[] kit = walk ? new ItemStack[0] : scene == Scene.STONE || scene == Scene.TURNS ? new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16)}
+                    ItemStack[] kit = walk ? new ItemStack[0] : scene == Scene.STONE || scene == Scene.REOPENED || scene == Scene.TURNS ? new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16)}
                             : new ItemStack[] {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16),
                                     new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.FURNACE), new ItemStack(Items.COAL, 16),
                                     new ItemStack(Items.BREAD, 16), scene == Scene.CRAFT ? new ItemStack(Items.RAW_IRON, LOAD) : ItemStack.EMPTY};
                     for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
-                    if (scene != Scene.STONE && scene != Scene.TURNS && !walk) held.setStack(40, new ItemStack(Items.SHIELD));
+                    if (scene != Scene.STONE && scene != Scene.REOPENED && scene != Scene.TURNS && !walk) held.setStack(40, new ItemStack(Items.SHIELD));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     world.setWeather(12_000, 0, false, false);
@@ -185,6 +200,15 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     if (shut) shutFor[0]++;
                     open[0] = shut ? 0 : open[0] + 1;
                     if (shut && askedAt[0] >= 0 && shutAt[0] < 0) shutAt[0] = t;
+                    // STAGED: a wall of its shelter taken out from outside, twenty ticks or more after it was shut in.
+                    if (scene == Scene.REOPENED && takenAt[0] < 0 && shutAt[0] >= 0 && t >= shutAt[0] + 20 && shut && player.isOnGround()) {
+                        BlockPos wall = outerWall(context, feet);
+                        if (wall != null) {
+                            context.getWorld().setBlockState(wall, Blocks.AIR.getDefaultState());
+                            takenAt[0] = t;
+                            lastBroken[0] = "the fixture, at " + wall.subtract(o).toShortString();
+                        }
+                    } else if (takenAt[0] >= 0 && againAt[0] < 0 && shut) againAt[0] = t;
                     var bots = f.runtime.panelBots(Actor.console());
                     String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
@@ -195,15 +219,17 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                         digging[0] = dig;
                         if (trail.length() < 2500) trail.append(' ').append(t).append(" @").append(feet.subtract(o).toShortString()).append(shut ? " shut " : " ").append(progress).append(';');
                     }
+                    if (last[0].endsWith("Wait for daylight")) waited[0]++;
                     if (ore[0] < 0 && player.getInventory().count(Items.RAW_IRON) > (scene == Scene.CRAFT ? LOAD : 0)) ore[0] = t;
                     if (made[0] < 0 && player.getInventory().count(Items.IRON_PICKAXE) > 0) made[0] = shut ? t : 100_000 + t;
                     String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + (shut ? ", shut" : ", open") + ")";
-                    boolean holds = scene == Scene.STONE || scene == Scene.TURNS || scene == Scene.DOWN || scene == Scene.CRAFT;
+                    boolean holds = scene == Scene.STONE || scene == Scene.REOPENED || scene == Scene.TURNS || scene == Scene.DOWN || scene == Scene.CRAFT;
                     if (failed[0] == null) {
                         if (!player.isAlive()) failed[0] = "Dead" + at;
                         else if (holds && shutAt[0] < 0 && t > SHUT) failed[0] = "Not shut in within " + SHUT + ", " + turns[0] + " turns" + at;
                         else if (holds && turnsOpen[0] > 0) failed[0] = "Back to an errand before it was shut in" + at;
                         else if (holds && shutAt[0] >= 0 && open[0] > MOVING) failed[0] = "Open again for more than " + MOVING + at;
+                        else if (takenAt[0] >= 0 && againAt[0] < 0 && t > takenAt[0] + MOVING) failed[0] = "Not shut again " + MOVING + " ticks after a wall was taken out" + at;
                         else if (scene == Scene.BELOW && askedAt[0] >= 0) failed[0] = "A dig for the night from below" + at;
                         else if (walk && askedAt[0] >= 0 && walkEnded[0] < 0 && t > askedAt[0] + WALK_ENDS) failed[0] = "Its walk not ended " + WALK_ENDS + " ticks after the dig was given" + at;
                         else if (walk && askedAt[0] >= 0 && brokenAt[0] < 0 && t > askedAt[0] + DIG_BROKEN) failed[0] = "No block of the dig broken " + DIG_BROKEN + " ticks after it was given" + at;
@@ -214,11 +240,12 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                             || scene == Scene.BELOW && (failed[0] != null || ore[0] >= 0 || t >= SHUT);
                     context.assertTrue(over, "Watching: " + t);
                     if (failed[0] == null && scene == Scene.BELOW && ore[0] < 0) failed[0] = "No iron mined within " + SHUT + at;
+                    if (failed[0] == null && scene == Scene.REOPENED && takenAt[0] < 0) failed[0] = "Never by an outer wall to take out" + at;
                     if (failed[0] == null && scene == Scene.DOWN && (ore[0] < 0 || !shut)) failed[0] = (shut ? "No iron mined that night" : "Not shut at dawn") + at;
                     if (failed[0] == null && scene == Scene.CRAFT && (made[0] < 0 || made[0] >= 100_000)) failed[0] = "No iron pickaxe made shut in that night" + at;
-                    KindredMod.LOGGER.info("Night dig carried through ({}): {}; the dig given at {}, shut in at {}, {} of {} ticks shut, turns {} ({} before it was shut), iron mined at {} ({} held), a pickaxe at {}, the walk ended at {}, a block of the dig at {}, {} blocks on from where it was given; came open:{}; its steps:{}",
+                    KindredMod.LOGGER.info("Night dig carried through ({}): {}; the dig given at {}, shut in at {}, {} of {} ticks shut, turns {} ({} before it was shut), iron mined at {} ({} held), a pickaxe at {}, the walk ended at {}, a block of the dig at {}, {} blocks on from where it was given; waited for daylight {} ticks; a wall taken out at {}, shut again at {}; came open:{}; its steps:{}",
                             name, failed[0] == null ? "passed" : "failed: " + failed[0], askedAt[0], shutAt[0], shutFor[0], t, turns[0], turnsOpen[0], ore[0], player.getInventory().count(Items.RAW_IRON), made[0],
-                            walkEnded[0], brokenAt[0], askedAt[0] < 0 ? 0 : Math.round(player.getX() - from[0]), opened.isEmpty() ? " never" : opened, trail);
+                            walkEnded[0], brokenAt[0], askedAt[0] < 0 ? 0 : Math.round(player.getX() - from[0]), waited[0], takenAt[0], againAt[0], opened.isEmpty() ? " never" : opened, trail);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
