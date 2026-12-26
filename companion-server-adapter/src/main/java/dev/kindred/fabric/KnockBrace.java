@@ -37,6 +37,8 @@ final class KnockBrace {
     static final int ROUND = 178, BURSTS = 3, GO_ON = 600;
     /** How far below its feet a thrown player's fall is looked at. */
     static final int DOWN = 24;
+    /** Ground further below its feet than this holds it only if it sees it from where it stands. */
+    static final int NEAR = 3;
     /** Health one shot costs, its burning with it. */
     static final int SHOT = 9;
 
@@ -124,7 +126,7 @@ final class KnockBrace {
         List<VoxelShape> more = blocks.stream().map(b -> VoxelShapes.cuboid(new Box(b))).toList();
         Vec3d at = from;
         for (int shot = 1; shot <= 3; shot++) {
-            Vec3d rest = restsAt(player, at, away, more);
+            Vec3d rest = restsAt(player, at, from.y, away, more);
             if (rest == null || from.y - rest.y > 3 && from.y - rest.y - 3 >= player.getHealth() - SHOT) return true;
             if (rest.squaredDistanceTo(at) < 0.01) return false; // Held: the next does no more.
             at = rest;
@@ -132,8 +134,11 @@ final class KnockBrace {
         return false;
     }
 
-    /** Where one shot leaves it, slid to a stand; null in lava, or further down than {@link #DOWN}. */
-    private static Vec3d restsAt(ServerPlayerEntity player, Vec3d from, Vec3d away, List<VoxelShape> more) {
+    /**
+     * Where one shot leaves it, slid to a stand; null in lava, further down than {@link #DOWN}, or on ground or in water more than {@link #NEAR} below
+     * {@code level}, its feet's height as it stands, that it does not see: what it has not seen does not catch it.
+     */
+    private static Vec3d restsAt(ServerPlayerEntity player, Vec3d from, double level, Vec3d away, List<VoxelShape> more) {
         var world = player.getServerWorld();
         double half = player.getWidth() / 2;
         Box box = new Box(from.x - half, from.y, from.z - half, from.x + half, from.y + player.getHeight(), from.z + half);
@@ -149,10 +154,11 @@ final class KnockBrace {
             box = box.offset(to);
             Vec3d at = new Vec3d((box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2);
             BlockPos feet = BlockPos.ofFloored(at);
-            if (!world.isChunkLoaded(feet) || world.getFluidState(feet).isIn(FluidTags.LAVA) || from.y - at.y > DOWN) return null;
-            if (world.getFluidState(feet).isIn(FluidTags.WATER)) return at;
+            if (!world.isChunkLoaded(feet) || world.getFluidState(feet).isIn(FluidTags.LAVA) || level - at.y > DOWN) return null;
+            if (world.getFluidState(feet).isIn(FluidTags.WATER)) return level - at.y <= NEAR || sees(player, at, feet) ? at : null;
             double drag = ground ? 0.546 : 0.91; // Along the ground it stands on, or through the air.
             ground = vy < 0 && to.y > vy + 1.0E-6;
+            if (ground && level - at.y > NEAR && !sees(player, at, BlockPos.ofFloored(at.x, at.y - 0.01, at.z))) return null;
             if (to.y < vy - 1.0E-6) vy = 0; // Its head met a block.
             vx = (Math.abs(to.x - vx) < 1.0E-6 ? vx : 0) * drag;
             vz = (Math.abs(to.z - vz) < 1.0E-6 ? vz : 0) * drag;
@@ -160,6 +166,13 @@ final class KnockBrace {
             vy = ((ground ? 0 : vy) - 0.08) * 0.98;
         }
         return null;
+    }
+
+    /** Whether its eyes meet {@code cell}, the ground or the water at {@code at}, before anything else. */
+    private static boolean sees(ServerPlayerEntity player, Vec3d at, BlockPos cell) {
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), at.add(0, -0.05, 0),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(cell);
     }
 
     /** Whether any shot due would throw it over an edge from where it stands. */

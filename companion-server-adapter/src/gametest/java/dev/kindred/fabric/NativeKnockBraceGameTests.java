@@ -33,8 +33,10 @@ import java.util.List;
  * Criteria, fixed before any counted run, over {@value #WATCH} ticks at most, until it stands on the deck. Not tested, and a failure, if its plan
  * never says "Blaze rods", or with a blaze if none lights up in its sight.
  * <ul>
- * <li>Pillar: set {@value #LOW} below the deck. Passes if it is never in lava and lives. Main fails at least 7 of 10; the change 40 of 40.</li>
+ * <li>Pillar: set {@value #LOW} below the deck. Passes if it stands on the deck in time, alive and never in lava. Forty a side: the
+ * change 40 of 40, and main worse at a one-sided p of 0.01 or less (the lead's, 26 December: main falls about as often here as it did in the record, some 4 of 10).</li>
  * <li>Bridge: held level with the deck until the blaze lights up in its sight, then let go. The same.</li>
+ * <li>Ahead, a guard: Bridge, east to the deck's end, the blaze straight ahead over the deck. The same pass; the change 20 of 20. Five plays printed first.</li>
  * <li>Noblaze, the guard: Pillar with no blaze. On the deck within the time; main and the change 20 of 20 each, none of the change's longer than main's slowest and a tenth.</li>
  * <li>Farside, only printed: Pillar with the block on the far side alone. The health it lost beside Pillar's.</li>
  * <li>Twosides, only printed: a second blaze {@value #OTHER} west.</li>
@@ -45,24 +47,27 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
     private static final int WEST = 12, EAST = 57, TOP = 2, AT = 18, MIN_X = -9, MAX_X = 60, MIN_Y = -DOWN - 4, MAX_Y = 13, SIDE = 16;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockPillar", tickLimit = 6000)
-    public void onItsPillarABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Pillar", LOW, 1, 2, false); }
+    public void onItsPillarABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Pillar", LOW, 1, 2, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockBridge", tickLimit = 6000)
-    public void onItsBridgeABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Bridge", 0, 1, 2, false); }
+    public void onItsBridgeABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Bridge", 0, 1, 2, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockNoBlaze", tickLimit = 6000)
-    public void withNoBlazeItGoesUpAsBefore(TestContext context) { run(context, "Noblaze", LOW, 0, 2, false); }
+    public void withNoBlazeItGoesUpAsBefore(TestContext context) { run(context, "Noblaze", LOW, 0, 2, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockFarSide", tickLimit = 6000)
-    public void withTheFarBlockAloneItsHealthIsTold(TestContext context) { run(context, "Farside", LOW, 1, 0, true); }
+    public void withTheFarBlockAloneItsHealthIsTold(TestContext context) { run(context, "Farside", LOW, 1, 0, true, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockTwoSides", tickLimit = 6000)
-    public void betweenTwoBlazesWhatItDoesIsTold(TestContext context) { run(context, "Twosides", LOW, 2, 2, true); }
+    public void betweenTwoBlazesWhatItDoesIsTold(TestContext context) { run(context, "Twosides", LOW, 2, 2, true, false); }
 
-    private static void run(TestContext context, String name, int low, int blazes, int toward, boolean told) {
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockAhead", tickLimit = 6000)
+    public void withTheBlazeAheadOfItsBridgeItGetsAcross(TestContext context) { run(context, "Ahead", 0, 1, 2, false, true); }
+
+    private static void run(TestContext context, String name, int low, int blazes, int toward, boolean told, boolean ahead) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
-        int[] ticks = {0}, up = {-1}, hits = {0}, shots = {0}, alight = {0};
+        int[] ticks = {0}, spent = {0}, up = {-1}, hits = {0}, shots = {0}, alight = {0};
         float[] lost = {0}, was = {20};
         boolean[] lava = {false}, died = {false}, said = {false};
         List<BlazeEntity> held = new ArrayList<>();
@@ -80,11 +85,11 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     BlockPos built = p[0];
                     FixtureGround.keep(context, nether, built.add(MIN_X, MIN_Y, -SIDE), built.add(MAX_X, MAX_Y, SIDE));
-                    stand(nether, built, true, low);
+                    stand(nether, built, true, low, ahead);
                     NativeFortressWalkGameTests.portal(context, nether, built);
                     FixtureGround.whenDone(context, () -> {
                         held.forEach(BlazeEntity::discard);
-                        stand(nether, built, false, low);
+                        stand(nether, built, false, low, ahead);
                     });
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
@@ -98,7 +103,7 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the stand: at " + player.getBlockPos() + ", the stand at " + p[0]);
-                    stand(player.getServerWorld(), p[0], true, low);
+                    stand(player.getServerWorld(), p[0], true, low, ahead);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("Blaze rods"),
@@ -109,11 +114,12 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                     var campaign = f.runtime.campaignForTest(f.id);
                     campaign.stronghold().forgetLevelForTest();
                     campaign.braceTowardForTest = toward;
-                    BlockPos set = p[0].add(AT, -low, ASIDE);
-                    player.refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, 180, 0);
+                    BlockPos set = p[0].add(AT, -low, ahead ? 0 : ASIDE);
+                    player.refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, ahead ? -90 : 180, 0);
                     player.fallDistance = 0;
                     player.setHealth(20);
-                    BlockPos[] at = {p[0].add(AT + OFF, UPWARD, ASIDE), p[0].add(AT - OTHER, UPWARD, ASIDE)};
+                    int held0 = campaign.wayBlocks(player);
+                    BlockPos[] at = {p[0].add(AT + OFF, UPWARD, ahead ? 0 : ASIDE), p[0].add(AT - OTHER, UPWARD, ASIDE)};
                     for (int i = 0; i < blazes; i++) {
                         var blaze = EntityType.BLAZE.create(world);
                         blaze.refreshPositionAndAngles(at[i].getX() + 0.5, at[i].getY(), at[i].getZ() + 0.5, 90, 0);
@@ -142,6 +148,7 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                         was[0] = pl.getHealth();
                         if (!pl.isAlive()) died[0] = true;
                         if (pl.isInLava()) lava[0] = true;
+                        if (pl.isAlive()) spent[0] = held0 - campaign.wayBlocks(pl);
                         BlockPos off = pl.getBlockPos().subtract(p[0]);
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                         if (!progress.equals(last[0])) {
@@ -153,14 +160,14 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(over(ticks, up, lava, died), "Watched " + ticks[0] + " ticks");
-                    String result = String.format(java.util.Locale.ROOT, "on the deck at %d, in lava %s, died %s, %d ticks, a blaze alight in sight %d, %d shots, %d hits, %.1f health lost", up[0], lava[0], died[0], ticks[0], alight[0], shots[0], hits[0], lost[0]);
+                    String result = String.format(java.util.Locale.ROOT, "on the deck at %d, in lava %s, died %s, %d ticks, a blaze alight in sight %d, %d shots, %d hits, %.1f health lost, %d blocks spent", up[0], lava[0], died[0], ticks[0], alight[0], shots[0], hits[0], lost[0], spent[0]);
                     if (!said[0]) {
                         said[0] = true;
                         KindredMod.LOGGER.info("Knock brace ({}): {}", name, result);
                         KindredMod.LOGGER.info("Knock brace ({}) steps: {}", name, steps);
                     }
                     context.assertTrue(told || blazes == 0 || alight[0] > 0, GameTestMessages.cap(name + " not tested, no blaze alight: " + result));
-                    context.assertTrue(told || !lava[0] && !died[0] && (blazes > 0 || up[0] >= 0), GameTestMessages.cap(name + " " + result + ": " + steps));
+                    context.assertTrue(told || !lava[0] && !died[0] && up[0] >= 0, GameTestMessages.cap(name + " " + result + ": " + steps));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -176,7 +183,8 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
      * deck in the air from x {@value #WEST} to {@value #EAST}, z -2..2, its parapet at z -3 and 3, lava {@value #DOWN} below, and out of it the player's own one-block
      * pillar of cobblestone, {@code low} below the deck. With {@code build} false the chunks are let go.
      */
-    private static void stand(ServerWorld world, BlockPos p, boolean build, int low) {
+    private static void stand(ServerWorld world, BlockPos p, boolean build, int low, boolean ahead) {
+        int west = ahead ? AT + ASIDE : WEST, z0 = ahead ? 0 : ASIDE;
         for (int cx = (p.getX() + MIN_X) >> 4; cx <= (p.getX() + MAX_X) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE) >> 4; cz <= (p.getZ() + SIDE) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;
@@ -184,8 +192,8 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
             int x = at.getX() - p.getX(), y = at.getY() - p.getY(), z = at.getZ() - p.getZ();
             BlockState state = Blocks.AIR.getDefaultState();
             if (x == MIN_X || x == MAX_X || Math.abs(z) == SIDE || y == MIN_Y || y == MAX_Y) state = Blocks.BEDROCK.getDefaultState();
-            else if (y == -1 && x >= WEST && x <= EAST && Math.abs(z) <= 2 || (y == -1 || y == 0) && x >= WEST && x <= EAST && Math.abs(z) == 3) state = Blocks.NETHER_BRICKS.getDefaultState();
-            else if (x == AT && z == ASIDE && y < -low) state = Blocks.COBBLESTONE.getDefaultState();
+            else if (y == -1 && x >= west && x <= EAST && Math.abs(z) <= 2 || (y == -1 || y == 0) && x >= west && x <= EAST && Math.abs(z) == 3) state = Blocks.NETHER_BRICKS.getDefaultState();
+            else if (x == AT && z == z0 && y < -low) state = Blocks.COBBLESTONE.getDefaultState();
             else if (y <= -DOWN) state = Blocks.LAVA.getDefaultState();
             else if (y == -1 && x <= TOP && Math.abs(z) <= 4) state = Blocks.NETHERRACK.getDefaultState();
             if (world.getBlockState(at) != state) world.setBlockState(at, state, net.minecraft.block.Block.NOTIFY_LISTENERS);

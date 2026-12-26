@@ -5893,6 +5893,12 @@ final class PlayerRuntime {
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
+        } else if (task != null && state != SkillRunner.State.COMPLETED && entry.hazardInterrupted && entry.nativeBody != null
+                && alightOnly(entry.nativeBody.entity()) && entry.campaign.burnsFromABlaze()) {
+            // Cut short only for its burning from a blaze's shot: no verdict on the step. Three such cuts in the 100 ticks one burns had its way up
+            // set aside for 1,200 ticks, on its own pillar with the blaze shooting (F-25c6n19).
+            if ("native_bridge".equals(task.skill())) entry.campaign.bridgeEnded(entry.runner.lastProgress());
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null) {
             boolean completed = state == SkillRunner.State.COMPLETED;
             if (completed && "native_throw_eye".equals(task.skill())) entry.campaign.stronghold().eyeFlown(entry.runner.lastProgress());

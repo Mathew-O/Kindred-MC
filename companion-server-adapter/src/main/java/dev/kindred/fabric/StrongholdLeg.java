@@ -3680,12 +3680,12 @@ final class StrongholdLeg {
         return step;
     }
 
-    /** Blocks its way back up to the deck, or up onto the fortress, still takes from here at the most: never spent on bracing (F-25c6n19). */
+    /** Blocks its way back up to the deck, or up onto the fortress, still takes from here at the most; -1 on no such way (F-25c6n19). */
     int blocksOnward(ServerPlayerEntity player) {
-        if (!nether(player)) return 0;
+        if (!nether(player)) return -1;
         BlockPos feet = player.getBlockPos();
         BlockPos brick = backStage != DeckReturn.Stage.NONE ? acrossTo != null ? acrossTo : deckBy(feet) : upSince >= 0 ? upTo : null;
-        if (brick == null) return 0;
+        if (brick == null) return -1;
         return Math.max(0, brick.getY() + 1 - feet.getY()) + (int) Math.ceil(Math.abs(brick.getX() - feet.getX()) + Math.abs(brick.getZ() - feet.getZ()));
     }
 
