@@ -577,6 +577,16 @@ public final class ReplayGameTests implements FabricGameTest {
             ItemStack.CODEC.parse(ops, item.get("stack")).result().ifPresent(stack -> inventory.setStack(item.get("slot").getAsInt(), stack));
         }
         inventory.selectedSlot = state.get("selected").getAsInt();
+        // TRIAL ONLY, STAGED, never merged: iron on every armour slot it had empty, to size what armour is worth.
+        int put = 0;
+        for (var piece : java.util.List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS)) {
+            var worn = new ItemStack(piece);
+            var slot = body.getPreferredEquipmentSlot(worn);
+            if (!body.getEquippedStack(slot).isEmpty()) continue;
+            body.equipStack(slot, worn);
+            put++;
+        }
+        KindredMod.LOGGER.info("TRIAL armour: {} iron piece(s) put on {}", put, body.getName().getString());
         body.clearStatusEffects();
         for (var element : state.getAsJsonArray("effects")) {
             var effect = element.getAsJsonObject();
