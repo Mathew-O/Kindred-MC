@@ -199,6 +199,13 @@ Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments a
 
 **What kills in the scene has shifted, and was read:** nine died on hot magma with the rule, one without; in lava 7 against 9. As many fell into the pit of magma blocks beside the start on either side, 19 and 19, and four of the nine never had a roof. Down there the fight with a cube is given and called off for the hot floor every tick until the player is dead. That is F-25c6n15's (#995). **Five of the nine are probably players that lived longer:** they had just finished their stand (ticks 501 to 576) and fell in on the next step, dead by 611; the six the enderman killed on the other side all stood in the starting cell, one cell from the drop, at ticks 534 to 620. The other four had no roof and mostly fell earlier (381 to 429). Whether the six would have walked it, the logs can't tell; of the 34 others there 19 fell in too.
 
+### Its gate (run 51958910644, 2026-12-26): passed
+
+- **2c625e779 against main 241d95675,** three runs a side, 498 scenes: 126.3 failing a run against 125.7, p 0.472. No kind of death and no scene over its limit.
+- **It says little of this rule:** its lines were said for one player in each of two runs, none in the third. And many scenes of a cave have no rock over them (F-27a23), where no block can go overhead.
+- **The one death listed to read,** f29e-on-4h-8675309-kindred-20101, run 2, by an enderman: not its doing. At 6.5 health it said "finds no low roof ... nothing to set a block against" and fought in the open as before; no block was placed.
+- **Beside it,** 41 classes three times over on the same head: 124 of 124 each time.
+
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
