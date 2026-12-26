@@ -1,0 +1,38 @@
+# Throwaway (LOOPS): F-25c4fn's lines counted in one recorded scene, ten plays. Never merged.
+name: LOOPS scene 112700 (F-25c4fn)
+on:
+  push:
+    branches: [claude/f25c4fn-scene-1226]
+permissions:
+  contents: read
+jobs:
+  scene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c354f5dd8c71dd201e5271ec30e901206a59ce75
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/corpus-results.xml
+            KINDRED_CORPUS_ONLY=e40a20-79a9aad-8675309-kindred-112700 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i ended $(grep -c 'GAME TESTS COMPLETE' out/run-$i.log) failed $(grep -c '<failure' out/run-$i.xml) lines $(grep -c 'F-25c4fn' out/run-$i.log) $(grep -m1 -o 'died at.*' out/run-$i.log | cut -c1-140)" | tee -a "$GITHUB_STEP_SUMMARY" out/rows.txt
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-112700
+          path: out/
+          retention-days: 14
