@@ -12253,9 +12253,11 @@ final class PortalRunCampaign {
 
     /** The burn due, of a blaze it leaves alone for the edge between them (F-25c6i18), and that blaze; or null. */
     private KnockBrace.Due shelterDue(ServerPlayerEntity player) {
-        if (acrossAnEdge.isEmpty() || !player.isAlive() || !player.isOnGround() || player.getServerWorld().getRegistryKey() != net.minecraft.world.World.NETHER || hurtSpell || melee(player)) return null;
+        if (acrossAnEdge.isEmpty() || !player.isAlive() || player.getServerWorld().getRegistryKey() != net.minecraft.world.World.NETHER || hurtSpell || melee(player)) return null;
         var due = brace.due(acrossAnEdge, player.getServerWorld().getServer().getTicks());
-        return due != null && player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob && leftForAnEdge(player, mob) ? due : null;
+        // A hit throws it off its feet: the burn it had chosen for is still that one, with two shots more to come.
+        if (due == null || !player.isOnGround() && freshBurn(due)) return null;
+        return player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob && leftForAnEdge(player, mob) ? due : null;
     }
 
     /** A burn it has not chosen for yet: said once, with what it chose. */
@@ -12264,10 +12266,18 @@ final class PortalRunCampaign {
     private void shelters(ServerPlayerEntity player, KnockBrace.Due due, String how) {
         if (how.equals(shelterChose)) return;
         shelterChose = how;
-        KindredMod.LOGGER.info("F-25c6i18: {} sees the blaze it leaves alone alight, {} off: {} ({} health, {} blocks, at {})", player.getName().getString(), Math.round(brace.nearest()), how,
+        KindredMod.LOGGER.info("F-25c6i18: {} sees the blaze it leaves alone alight, {} off, its first shot {} ticks away: {} ({} health, {} blocks, at {})", player.getName().getString(), Math.round(brace.nearest()),
+                Math.max(0, due.first() - player.getServerWorld().getServer().getTicks()), how,
                 String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), wayBlocks(player), player.getBlockPos().toShortString());
     }
-    private static final String WALKS_ON = "on all the same";
+    private static final String WALKS_ON = "on all the same", NO_TIME = "no time left for a wall, on";
+
+    /** Whether the first shot lands before two blocks can be up, and it on the middle of its own for them. */
+    private static boolean noTime(ServerPlayerEntity player, KnockBrace.Due due) {
+        Vec3d middle = Vec3d.ofBottomCenter(player.getBlockPos());
+        boolean off = Math.hypot(player.getX() - middle.x, player.getZ() - middle.z) > MIDDLE;
+        return due.first() - player.getServerWorld().getServer().getTicks() < BLOCKS_TICKS + (off ? STEP_TICKS : 0);
+    }
 
     /**
      * Out of the shots of a blaze it leaves alone, from when it is seen alight till the last has landed, then on in the hundred ticks it is dark (F-25c6i18 B): its shield if
@@ -12293,13 +12303,19 @@ final class PortalRunCampaign {
                 shelters(player, due, WALKS_ON);
             }
         }
-        if (WALKS_ON.equals(shelterChose)) return Optional.empty();
+        if (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose)) return Optional.empty();
+        if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), SHELTER));
         if (shieldServes(player)) {
             shelters(player, due, "its shield up");
             return Optional.of(new Task("native_fight", Map.of("target", due.blaze().toString(), "shots", "true"), SHELTER + ": behind its shield"));
         }
         if (seen) {
             boolean spare = wayBlocks(player) - 2 >= SHELTER_KEEPS;
+            // Half a wall as the shots land is worse than none: it stands still for them. On the move most of them miss.
+            if (shelterChose == null && noTime(player, due)) {
+                shelters(player, due, NO_TIME);
+                return Optional.empty();
+            }
             Optional<Task> block = spare ? cover(body, blaze) : Optional.empty();
             if (block.isPresent()) {
                 shelters(player, due, "a block between them");
@@ -12355,9 +12371,9 @@ final class PortalRunCampaign {
     private boolean shelterStops(ServerPlayerEntity player, Task running) {
         if (running == null || defenceStep(running) || !SHELTER_ENDS.contains(running.skill())) return false;
         var due = shelterDue(player);
-        if (due == null || !(player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob) || !player.canSee(mob) || !freshBurn(due) && WALKS_ON.equals(shelterChose)) return false;
+        if (due == null || !(player.getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob) || !player.canSee(mob) || !freshBurn(due) && (WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose))) return false;
         // Only where there is something to stop for.
-        return shieldServes(player) || wayBlocks(player) - 2 >= SHELTER_KEEPS && takesCover(player.getServerWorld(), player.getBlockPos(), mob);
+        return shieldServes(player) || (!freshBurn(due) || !noTime(player, due)) && wayBlocks(player) - 2 >= SHELTER_KEEPS && takesCover(player.getServerWorld(), player.getBlockPos(), mob);
     }
     private static final java.util.Set<String> SHELTER_ENDS = java.util.Set.of("native_goto", "native_wait");
 
@@ -16257,7 +16273,7 @@ final class PortalRunCampaign {
         }
         if (stop == null && running != null && running.label().equals(SHELTER) && "native_wait".equals(running.skill())) {
             var due = shelterDue(body.entity());
-            return due == null || freshBurn(due) || WALKS_ON.equals(shelterChose) ? SHELTER_OVER : null;
+            return due == null || freshBurn(due) || WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) ? SHELTER_OVER : null;
         }
         if (stop == null && shelterStops(body.entity(), running)) return SHELTER_STOP;
         // At rest "behind cover" with the blaze in its sight and a cover asked for since: that first. Asked for as it rested, the step to the middle of its block was
