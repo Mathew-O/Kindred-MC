@@ -408,9 +408,11 @@ public final class NativeAtlasGameTests implements FabricGameTest {
                     chunks(world, o.add(-8, -14, -8), o.add(AWAY + 10, 0, 8), true);
                     for (int x = -6; x <= AWAY + 8; x++) for (int z = -5; z <= 5; z++) {
                         boolean channel = x >= 20 && x <= 28;
+                        // Its two ends, x 19 and 29, stone as deep as its water: three deep only, the water ran out under them.
+                        boolean bank = x == 19 || x == 29;
                         for (int y = -13; y <= -1; y++) {
                             var state = channel && z > -5 && z < 5 && y >= -12 ? Blocks.WATER.getDefaultState()
-                                    : y >= -3 || channel ? Blocks.STONE.getDefaultState() : null;
+                                    : y >= -3 || channel || bank ? Blocks.STONE.getDefaultState() : null;
                             if (state != null) world.setBlockState(o.add(x, y, z), state);
                         }
                         boolean edge = x == -6 || x == AWAY + 8 || z == -5 || z == 5;
