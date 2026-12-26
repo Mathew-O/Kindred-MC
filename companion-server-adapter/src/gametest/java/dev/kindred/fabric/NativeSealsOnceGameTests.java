@@ -37,6 +37,8 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
     private static final int AFTER = 2400, WATCH = 7000;
     /** Ticks behind its seal before a guard's fixture opens it. */
     private static final int HELD = 100;
+    /** Ticks behind a seal in all, one seal's two minutes and some: without the rule some 5,900 of 7,000 in half the plays. */
+    private static final int BEHIND = 2600;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealsOnce", tickLimit = 9000)
     public void theSameTwoZombiesAreSealedOffOnceThenFought(TestContext context) { run(context, "Resealer", EntityType.ZOMBIE, 2, 20, 20); }
@@ -49,16 +51,19 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealsOncePiglins", tickLimit = 9000)
     public void twoPiglinsAreSealedOffAgain(TestContext context) { run(context, "Pigsealer", EntityType.PIGLIN, 2, 20, 20); }
 
-    /** Three: beside its own dig too many to fight (F-25c6k35). */
+    /**
+     * The guard: three are too many to fight beside its own dig (F-25c6k35), so it goes another way, and doesn't stay behind one seal after another:
+     * no more than {@link #BEHIND} ticks in all.
+     */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealsOnceThree", tickLimit = 9000)
-    public void threeZombies(TestContext context) { run(context, "Threesealer", EntityType.ZOMBIE, 3, 20, 20); }
+    public void beforeThreeItDoesNotStayBehindItsSeals(TestContext context) { run(context, "Threesealer", EntityType.ZOMBIE, 3, 20, 20); }
 
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> kind, int count, float health, int food) {
         boolean again = name.equals("Hurtsealer") || name.equals("Pigsealer");
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
-        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0};
+        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0}, behind = {0};
         boolean[] shut = {false}, told = {false}, back = {false};
         float[] lowest = {20};
         context.createTimedTaskRunner()
@@ -137,6 +142,7 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                             shutAt[0] = ticks[0];
                             seals[0]++;
                         }
+                        if (progress.contains("wait behind the seal")) behind[0]++; // Wherever it stands: a seal in its new tunnel counts too.
                         if (progress.contains("Hole up")) shutIn[0]++;
                         blocks[0] = now;
                         if (count == 2 && !again && !back[0] && opened[0] > 0 && world.getBlockState(origin[0].up()).isAir()) {
@@ -153,12 +159,12 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                         killed[0] = (int) mobs.stream().filter(mob -> !mob.isAlive()).count();
                     });
                 })
-                .createAndAdd(() -> context.assertTrue(died[0] >= 0 || killed[0] == count || iron[0] > 0 || again && seals[0] >= 2 || opened[0] >= 0 && ticks[0] > opened[0] + AFTER || ticks[0] > WATCH, "Watched: " + ticks[0]))
+                .createAndAdd(() -> context.assertTrue(died[0] >= 0 || killed[0] == count || iron[0] > 0 || again && seals[0] >= 2 || count == 2 && opened[0] >= 0 && ticks[0] > opened[0] + AFTER || ticks[0] > WATCH, "Watched: " + ticks[0]))
                 .createAndAdd(() -> {
                     if (!told[0]) {
                         told[0] = true;
-                        KindredMod.LOGGER.info("SEALSONCE {}: {} seal(s), first opened at {}, {} of {} killed, iron at {}, died at {}, lowest {}, holed up {} ticks, {} ticks | {}", name, seals[0], opened[0], killed[0], count, iron[0], died[0],
-                                lowest[0], shutIn[0], ticks[0], progress(f));
+                        KindredMod.LOGGER.info("SEALSONCE {}: {} seal(s), first opened at {}, {} of {} killed, iron at {}, died at {}, lowest {}, holed up {} ticks, {} ticks behind a seal, {} ticks | {}", name, seals[0], opened[0], killed[0], count, iron[0], died[0],
+                                lowest[0], shutIn[0], behind[0], ticks[0], progress(f));
                     }
                     mobs.forEach(MobEntity::discard);
                     f.runtime.stop();
@@ -166,6 +172,10 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
                     String saw = name + ": " + seals[0] + " seal(s), first opened at " + opened[0] + ", " + killed[0] + " of " + count + " killed, iron at " + iron[0] + ", died at " + died[0];
+                    if (count == 3) {
+                        context.assertTrue(died[0] < 0 && behind[0] <= BEHIND, saw + ", " + behind[0] + " ticks behind a seal");
+                        return;
+                    }
                     context.assertTrue(seals[0] > 0 && opened[0] > 0, "STAGING: no seal of its own opened; " + saw);
                     context.assertTrue(died[0] < 0, saw);
                     if (again) context.assertTrue(seals[0] >= 2, saw);
