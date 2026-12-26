@@ -1,0 +1,78 @@
+# Throwaway (REFACTOR, F-25c6k20): trials of the danger cases and of the way in's class. Never merged.
+name: f22c157 count
+on:
+  push:
+    branches: [claude/f22c157-bars-1226]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: it-a, ref: 99e1017f7eda72f533d76f9b265aafa4ab9d965c, runs: 20, kind: BR}
+          - {name: it-b, ref: 99e1017f7eda72f533d76f9b265aafa4ab9d965c, runs: 20, kind: BR}
+          - {name: it-off, ref: 88f2d2f4a4db975fb987d48486ffd3991948c628, runs: 10, kind: BR}
+          - {name: cls-1, ref: a71370b060eda005d8c9a34abfde4dc2187ecc43, runs: 1, kind: BR}
+          - {name: cls-2, ref: a71370b060eda005d8c9a34abfde4dc2187ecc43, runs: 1, kind: BR}
+          - {name: cls-3, ref: a71370b060eda005d8c9a34abfde4dc2187ecc43, runs: 1, kind: BR}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS=NativeRoundTheWaterGameTests
+          if [ "${{ matrix.kind }}" = "BR" ]; then CLS=NativeBringGameTests; fi
+          if [ "${{ matrix.kind }}" = "NS" ]; then CLS="NativeNightShelterGameTests NativeClosedShelterGameTests NativeNightShelterDepthGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeNightMeanwhileGameTests NativeKitBeforeNightGameTests NativeNightsGameTests NativePortalNightfallGameTests NativeNightPortalGameTests NativeNightWalkGameTests NativeBedLeftGameTests NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests"; fi
+          if [ "${{ matrix.kind }}" = "MO" ]; then CLS=NativeMovesOnAgainGameTests; fi
+          if [ "${{ matrix.kind }}" = "MC" ]; then CLS="NativeSealedPortalGameTests NativeEndLegWatchdogGameTests NativeStrongholdTravelGameTests NativeStrongholdGameTests NativeStrongholdRoomSeenGameTests NativeFightForDropGameTests NativeRoundTheWaterGameTests"; fi
+          if [ "${{ matrix.kind }}" = "TR" ]; then CLS=NativeStrongholdTravelGameTests; fi
+          if [ "${{ matrix.kind }}" = "US" ]; then CLS=NativeUnderSnowGameTests; fi
+          if [ "${{ matrix.kind }}" = "SD" ]; then CLS="NativeStairsBackUpGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "TAB" ]; then CLS="NativeRoundTheWaterGameTests NativeTableLoopGameTests"; fi
+          if [ "${{ matrix.kind }}" = "WAY" ]; then CLS=NativeWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "DRY" ]; then CLS="NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "SEA" ]; then CLS=NativeDryStartOpenSeaGameTests; fi
+          if [ "${{ matrix.kind }}" = "SLA" ]; then CLS="NativeStairsBackUpGameTests NativeRoundTheWaterGameTests"; fi
+          if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests NativeWayInGameTests NativeDryStartOpenSeaGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k20-${{ matrix.name }}
+          path: out/
+          retention-days: 7
