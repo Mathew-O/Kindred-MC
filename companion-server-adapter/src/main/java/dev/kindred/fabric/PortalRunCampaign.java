@@ -3712,13 +3712,13 @@ final class PortalRunCampaign {
     }
 
     /**
-     * Whether a block of the seal asked for now is left out: too few of {@code hunters} are others than zombies it has waited behind a seal
-     * from once, and the player is fit to fight those (F-25c6k40, {@link dev.kindred.core.survival.SealsOnce}). Asked only where the block would go in.
+     * Whether a block of the seal asked for now is left out: {@code hunters} are zombies all, fewer than two of them new since it waited behind
+     * a seal from the others, and the player is fit to fight them (F-25c6k40, {@link dev.kindred.core.survival.SealsOnce}). Asked only where the block would go in.
      */
     private boolean noSecondSeal(ServerPlayerEntity player, List<? extends MobEntity> hunters) {
         var same = hunters.stream().filter(mob -> foughtAfterOneSeal(mob) && sealedOffFrom.containsKey(mob.getUuid())).toList();
-        int known = same.size();
-        if (known == 0 || dev.kindred.core.survival.SealsOnce.seals(hunters.size(), known, player.getHealth(), armed(player), player.getOffHandStack().isOf(Items.SHIELD))) return false;
+        int known = same.size(), others = (int) hunters.stream().filter(mob -> !foughtAfterOneSeal(mob)).count();
+        if (!dev.kindred.core.survival.SealsOnce.leavesOut(hunters.size(), known, others, player.getHealth(), armed(player), player.getOffHandStack().isOf(Items.SHIELD))) return false;
         if (lastTick - noSecondSealSaidAt > SEAL_RELEASE) {
             KindredMod.LOGGER.info("F-25c6k40: {} doesn't seal again on the same {} at {}: {} after it, {} of them sealed off once, health {} (tick {})", player.getName().getString(),
                     Registries.ENTITY_TYPE.getId(same.getFirst().getType()).getPath(), player.getBlockPos().toShortString(), hunters.size(), known,
