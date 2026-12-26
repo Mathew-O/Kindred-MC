@@ -206,6 +206,15 @@ Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments a
 - **The one death listed to read,** f29e-on-4h-8675309-kindred-20101, run 2, by an enderman: not its doing. At 6.5 health it said "finds no low roof ... nothing to set a block against" and fought in the open as before; no block was placed.
 - **Beside it,** 41 classes three times over on the same head: 124 of 124 each time.
 
+### For the first ten games with it: a count, no mark
+
+Set on 2026-12-26, before any such game. From its lines ("goes under a low roof", "done under its low roof", "finds no low roof"): how often a player losing to an enderman stands under a roof, how those stands end, and how often none was to be had. Next to it the players killed by an enderman:
+
+| Batch | Killed by an enderman | Deaths in all |
+| --- | --- | --- |
+| main-t72c (run 51928218500), ten games | 3 (404 Echo 129465, 606 Echo 130017, 606 Kindred 224248) | 98 |
+| main-t73 (run 51958795321), eight of ten games in | 0 | 88 |
+
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
