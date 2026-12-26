@@ -38,18 +38,30 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInT72c", tickLimit = 3_000)
     public void atOneHealthWithLavaAlongItsPortalItSetsABlockInItAndGoesHome(TestContext context) {
-        play(context, "Keptout", "t72c", 0, false, 64, 1.03f, 12, 1);
+        play(context, "Keptout", "t72c", 0, BEFORE, 64, 1.03f, 12, 1);
     }
 
     /**
-     * In plain terms: penned in its portal by lava on both sides, hurt and unfed, the player goes out over one block to be able
-     * to cross back, sets one more and goes home.
+     * In plain terms: penned in its portal by lava on both sides, the player goes out over one block to search on. Out there it is
+     * hurt with nothing to eat, so it sets one more block, walks back in and goes home.
      *
-     * Technical: F-25c6n26 and F-25c6n22 in one play, on F-25c6n26's ground.
+     * Technical: F-25c6n26 and F-25c6n22 in one play, on F-25c6n26's ground. Its health and hunger are STAGED once it stands out
+     * of the portal.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInOutAndBack", tickLimit = 3_000)
     public void outOverOneBlockAndBackHomeOverOneMore(TestContext context) {
-        play(context, "Outandback", "606", 0, true, 64, 5, 10, 2);
+        play(context, "Outandback", "606", 0, OUT_FIRST, 64, 5, 10, 2);
+    }
+
+    /**
+     * In plain terms: a guard. Hurt and unfed while it is still penned in, the player goes home from where it stands, as before,
+     * and does not go out over the lava first.
+     *
+     * Technical: F-25c6n26's way out comes after the crossing back's own last walk.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInPenned", tickLimit = 3_000)
+    public void hurtWhilePennedInItGoesHomeFromWhereItStands(TestContext context) {
+        play(context, "Straighthome", "606", 0, INSIDE, 64, 5, 10, 0);
     }
 
     /**
@@ -59,7 +71,7 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInNoBlock", tickLimit = 3_000)
     public void withNoBlockToSetAndWellItStepsInSlowlyBesideTheLava(TestContext context) {
-        play(context, "Slowstep", "t72c", 0, false, 0, 20, 20, 0);
+        play(context, "Slowstep", "t72c", 0, BEFORE, 0, 20, 20, 0);
     }
 
     /**
@@ -69,7 +81,7 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInHurt", tickLimit = 3_000)
     public void withNoBlockToSetAndHurtItDoesNotStepInBesideTheLava(TestContext context) {
-        play(context, "Stayout", "t72c", 0, false, 0, 5, 6, -1);
+        play(context, "Stayout", "t72c", 0, BEFORE, 0, 5, 6, -1);
     }
 
     /**
@@ -79,15 +91,19 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalWalkInDry", tickLimit = 3_000)
     public void withTheFarSideDryItWalksInAndSetsNothing(TestContext context) {
-        play(context, "Drywalk", "t72c", -1, false, 64, 1.03f, 12, 0);
+        play(context, "Drywalk", "t72c", -1, BEFORE, 64, 1.03f, 12, 0);
     }
 
+    /** Where it begins: on the stones before the portal, in the portal, or in it unhurt till it has got out. */
+    private static final int BEFORE = 0, INSIDE = 1, OUT_FIRST = 2;
+
     /** {@code set}: how many blocks it is to set on its way home; under 0, it is to stay out of the portal instead. */
-    private static void play(TestContext context, String name, String of, int dry, boolean inside, int cobble, float health, int food, int set) {
+    private static void play(TestContext context, String name, String of, int dry, int from, int cobble, float health, int food, int set) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2_900);
         long[] at = {-1};
         BlockPos[] portal = new BlockPos[1];
         String[] burnt = new String[1], in = new String[1];
+        boolean[] hurt = new boolean[1];
         context.runAtEveryTick(() -> {
             if (at[0] < 0 || f.player() == null) return;
             var player = f.player();
@@ -116,7 +132,7 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
                     var axis = nether.getBlockState(player.getBlockPos()).get(NetherPortalBlock.AXIS);
                     portal[0] = NativePortalLavaGameTests.lay(context, nether, player.getBlockPos(), axis, NativePortalLavaGameTests.ground(of, false, dry));
                     // On the stones in the portal's south side (east, for a portal along z), or in the portal.
-                    BlockPos stand = inside ? portal[0] : portal[0].offset(axis == Direction.Axis.X ? Direction.SOUTH : Direction.EAST).up();
+                    BlockPos stand = from != BEFORE ? portal[0] : portal[0].offset(axis == Direction.Axis.X ? Direction.SOUTH : Direction.EAST).up();
                     player.extinguish();
                     player.setVelocity(0, 0, 0);
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, player.getYaw(), 0);
@@ -129,10 +145,22 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
                         inventory.setStack(7, new ItemStack(Items.ENDER_PEARL, 16));
                         inventory.setStack(8, new ItemStack(Items.BLAZE_ROD, 16));
                     }
-                    player.setHealth(health);
-                    player.getHungerManager().setFoodLevel(food);
+                    player.setHealth(from == OUT_FIRST ? 20 : health);
+                    player.getHungerManager().setFoodLevel(from == OUT_FIRST ? 20 : food);
                     player.getHungerManager().setSaturationLevel(0);
                     at[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    if (from != OUT_FIRST || hurt[0]) return;
+                    var player = f.player();
+                    long since = context.getTick() - at[0];
+                    if (burnt[0] != null) throw new GameTestException("In lava or on fire " + burnt[0]);
+                    context.assertTrue(player.isOnGround() && player.getBlockY() == portal[0].getY() && !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL),
+                            "Out of its portal, after " + since + " ticks at " + player.getBlockPos().subtract(portal[0]).toShortString() + " from its west cell");
+                    KindredMod.LOGGER.info("Portal walk in {}: out {} ticks after, hurt there", name, since);
+                    hurt[0] = true;
+                    player.setHealth(health);
+                    player.getHungerManager().setFoodLevel(food);
                 })
                 .createAndAdd(() -> {
                     var player = f.player();

@@ -429,6 +429,10 @@
    26,
    26
   ],
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands": [
+   26,
+   26
+  ],
   "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": [
    26,
    26
@@ -2736,6 +2740,7 @@
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
@@ -2800,6 +2805,7 @@
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore",
   "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome",
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands",
   "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore",
   "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava",
   "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava",

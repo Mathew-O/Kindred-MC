@@ -2047,12 +2047,17 @@ final class StrongholdLeg {
             }
             return step;
         }
-        Optional<PortalRunCampaign.Task> over = overLava(body, feet, label);
+        // To cross back, after that last walk: refused it, the player waits with no step to take, its cooldown runs out, and it goes
+        // through from where it stands with no block set (F-25c6n26: main home so in about 75 ticks, ten plays of ten).
+        boolean back = STEP_OUT.equals(label);
+        Optional<PortalRunCampaign.Task> over = back ? Optional.empty() : overLava(body, feet, label);
         if (over.isPresent()) return over;
         // Last, any cell on its level main stepped to before F-25c6k3m: one with lava beside it, or one two away whose near
         // cell is blocked, gone round to by the portal's other column. Better than to wait in the portal for good.
         walk = walkOut(player, navigator, feet, now, label, new int[]{0}, true);
         if (walk.isPresent()) return walk;
+        if (back) over = overLava(body, feet, label);
+        if (over.isPresent()) return over;
         // Every way tried and its time out: a mob may have stood in the only one. All over again in a while.
         if (outSpentAt < 0) outSpentAt = now;
         else if (now - outSpentAt >= OUT_AGAIN) {
