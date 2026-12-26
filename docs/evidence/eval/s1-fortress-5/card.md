@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | Worlds | 848677377, 101, 1530142077, 31102026, as in [s1-fortress-4](../s1-fortress-4/card.md): kept by run 51194412216, on the runners until 2027-01-22. Picked because a blaze was met there, so nothing here is a rate for whole crossings |
-| Runs | **36 a side, or 72: the lead's to choose, see below.** 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
+| Runs | **72 a side, 18 a world** (the lead, 2026-12-26). 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
 | **Base** | main with train 73 (#925's stair in it): ? |
 | **A: F-25c6n19** | that main and its own lines, nothing else: ? (NETHER LAVA; not counted yet) |
 | **B: F-25c6i18 A** | that main and its own lines, nothing else: ? (MODES; not counted yet) |
@@ -15,28 +15,43 @@
 | Played on | GitHub's runners. The base first; its blaze deaths are written down before A or B plays |
 | Stop rule | none on results. A run cut by its runner is run again whole |
 
+## Who counts as killed by a blaze: the rule
+
+`blazes.py` here, alike for all three sides, written before any run (the lead's rule). A player's first death in the run counts if one of these holds:
+
+- **Named:** the death line names a blaze.
+- **Fire:** fire with no foe named, and the last "hurt fast" line names a small fireball.
+- **Thrown:** lava, whatever the death line says, **within 100 ticks of the last sign of a small fireball's hit, and no task of its own done in between.** The sign is a "hurt fast" line that names it, or a hazard line with 80 to 100 fire ticks. Or one
+  "hurt fast" line names both the fireball and the lava.
+
+**Tried on s1-fortress-4's 72 consoles:** it finds 13 throws, 6 on the base and 7 on the other side, the numbers NETHER LAVA read by hand, and names none of the other 28 lava deaths. All 13 have a blaze in their death line anyway, so the thrown rule adds none to the 72 runs' counts.
+The last sentence of the rule was added after the first try, which missed one (1530142077-r3, base).
+
+**What it can miss:** a shot stopped by a shield does no harm and is not said in the console. A player thrown so, with no other wound, is not found.
+
 ## What it can show, worked out beforehand
 
-How often the first mark is reached if blaze deaths truly fall by that share (`power.py`, 4,000 draws a cell):
+`power.py` draws runs from the 72 of s1-fortress-4 with their worlds, lays the change on them, and asks how often the first mark is reached:
 
-| Base's blaze deaths in 36 | Fall | 36 a side | 72 a side | 108 a side |
-| --- | --- | --- | --- | --- |
-| 14, as in the last 72 runs | a third | **28%** | **52%** | 70% |
-| 14 | a half | 55% | 86% | 96% |
-| 20, if 31102026 meets its blaze again | a third | **43%** | **73%** | 89% |
-| 20 | a half | 78% | 97% | 100% |
+| If the change... | Side | The player who saw the fortress | Every player's first life |
+| --- | --- | --- | --- |
+| Blaze deaths in the 72 runs (of them thrown) | | 28 (5) | 41 (13) |
+| stops every throw into lava, and nothing else | 36 | 11% | 35% |
+| | **72** | **20%** | **63%** |
+| | 108 | 27% | 80% |
+| takes a third of blaze deaths away | **72** | **50%** | **68%** |
+| takes half away | **72** | **86%** | **95%** |
+| does nothing | 72 | 4% | 4% |
 
-- **At 36 a side a fall of a third is missed more often than it is seen.** A miss would then say little, as it did for F-25c4fh.
-- **A fall of a third is seen four times in five with about 85 to 90 runs a side at the higher rate, and with more than 108 at the lower.**
-- **RUNNER 2 suggests 72 a side:** 18 a world. 36 runs took 31 minutes on the runners at four worlds at once, so 72 take about an hour a side and three hours in all.
-- These figures take the runs of one world as independent, and they are not quite: the true ones are somewhat lower.
-- With no change at all a side reaches the mark in 3% to 4%. There are two sides, so twice that for one of them.
+- **With the mark on the player who saw the fortress, F-25c6n19 would most likely miss it even if it worked perfectly.** Eight of the 13 throws were Kindred's in 1530142077, where Sol saw the fortress.
+- **So RUNNER 2 suggests counting every player's first life,** 0 to 3 a run, for all three sides. **The lead's to decide before any run; the marks below are as they stand until then.**
+- The rates come from runs in which 31102026 was lost to the stair. If its players meet blazes again, all of these are somewhat higher.
 
 ## Judged, for each side by itself
 
-**All three must hold,** as in s1-fortress-4, by its `read.py` and `strat.py`:
+**All three must hold,** as in s1-fortress-4, whose `read.py` reads the guard:
 
-1. **Runs in which the player who saw the fortress is killed by a blaze** (its fire, and lava "to escape Blaze", with it; fire with no blaze named, if the last "hurt fast" line has its small fireball): fewer than the base, **p of 0.05 or less,** exact, one-sided, within worlds.
+1. **Runs in which the player who saw the fortress is killed by a blaze,** by the rule above: fewer than the base, **p of 0.05 or less,** exact, one-sided, the sides shuffled within worlds.
 2. **No more blaze deaths than the base in at least three of the four worlds.**
 3. **The guard:** runs with at least one blaze killed by that player's blow, **not worse than the base at p < 0.10.** For B this is the mark to watch: leaving a blaze alone must not end in fewer killed.
 
@@ -44,8 +59,7 @@ How often the first mark is reached if blaze deaths truly fall by that share (`p
 
 ## Beside it, deciding nothing
 
-- **For A, what it is for:** runs that end with the player set alight on its own pillar, bridge or a deck's edge and then in the lava (13 of the last 72 runs). Counted by hand from the console, all three sides, the same way. A shot that throws a player into the lava is
-  not always named in its death line, so mark 1 may miss some of A's good; this count shows how many.
+- **For A, what it is for:** players thrown into lava by a shot, by the same script, on all three sides.
 - **For B, what it is for:** health lost in blaze fights at an edge, from the records; and fights begun again on the spot.
 - Rods; blazes killed; what killed the rest; ticks to the death.
 - **Lava deaths before any blaze is met,** by world: should be near none now.
