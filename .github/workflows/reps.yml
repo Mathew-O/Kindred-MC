@@ -13,8 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: kj-a, ref: 926774b99b6ee228d7c97e1f09697f99c734ad84, runs: 10, kind: KJ}
-          - {name: kj-b, ref: 926774b99b6ee228d7c97e1f09697f99c734ad84, runs: 10, kind: KJ}
+          - {name: kj-a, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 10, kind: KJ}
+          - {name: kj-b, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 10, kind: KJ}
+          - {name: kj-c, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 10, kind: KJ}
+          - {name: kj-d, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 10, kind: KJ}
+          - {name: wo, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 10, kind: KJ}
+          - {name: sd, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 3, kind: SLA}
+          - {name: dry, ref: b5e3cb56b419d3035efd575093edad658777a9a9, runs: 3, kind: DRY}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +32,7 @@ jobs:
       - name: Runs
         run: |
           git log -1 --format='%H %s'
+          if [ "${{ matrix.name }}" = "wo" ]; then sed -i 's/^        return !inWaterHere(player, feet) \&\& portal.equals(farPortal) \&\& farFailed/        return false \&\& portal.equals(farPortal) \&\& farFailed/' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; git diff --stat; git diff | grep '^[+-] '; fi
           CLS=NativeRoundTheWaterGameTests
           if [ "${{ matrix.kind }}" = "KJ" ]; then CLS="NativeKeptClimbGameTests NativeLastPlaceGameTests"; fi
           if [ "${{ matrix.kind }}" = "NS" ]; then CLS="NativeNightShelterGameTests NativeClosedShelterGameTests NativeNightShelterDepthGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeNightMeanwhileGameTests NativeKitBeforeNightGameTests NativeNightsGameTests NativePortalNightfallGameTests NativeNightPortalGameTests NativeNightWalkGameTests NativeBedLeftGameTests NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests"; fi
@@ -62,7 +68,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
