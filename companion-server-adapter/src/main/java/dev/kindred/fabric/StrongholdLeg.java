@@ -3544,6 +3544,20 @@ final class StrongholdLeg {
     /** How often this dig went aside from a danger (fixtures only). */
     int dangerAsidesForTest() { return dangerAsides; }
 
+    /** For the fixture: its dig down to {@code portal} given up already, as after two refusals (F-35c3). */
+    void descentGivenUpForTest(BlockPos portal) {
+        approachPortal = portal;
+        descentGivenUp = true;
+    }
+
+    /** For the fixture: digs down to {@code portal} have met water at {@code marks}, and every farther start is used up (F-35c3). */
+    void farStartsSpentForTest(net.minecraft.registry.RegistryKey<World> dimension, BlockPos portal, List<BlockPos> marks) {
+        approachPortal = portal;
+        marks.forEach(mark -> campaign.waterMarks().note(dimension, NativeNavigator.cell(mark)));
+        farStartsFor(portal);
+        farFailed = dev.kindred.core.route.WaterMarks.STARTS;
+    }
+
     /** Whether its dig down to this portal is given up (fixtures only). */
     boolean descentGivenUpForTest() { return descentGivenUp; }
 
