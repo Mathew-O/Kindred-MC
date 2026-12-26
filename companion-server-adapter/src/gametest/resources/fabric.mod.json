@@ -186,6 +186,7 @@
       "dev.kindred.fabric.NativeEndLegWatchdogGameTests",
       "dev.kindred.fabric.NativeBlazeReachGameTests",
       "dev.kindred.fabric.NativeFightAcrossEdgeGameTests",
+      "dev.kindred.fabric.NativeBlazeRhythmGameTests",
       "dev.kindred.fabric.NativeBlazeLavaRimGameTests",
       "dev.kindred.fabric.NativeBoatGameTests",
       "dev.kindred.fabric.NativeDynamicPathGameTests",

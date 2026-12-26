@@ -248,6 +248,11 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
+        } else if (shotsDue(player, target, distance, visible)) {
+            // The blaze about to shoot, or shooting: the shield up and still till it is dark again, and then the swing (F-25c6i15).
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            guard(true);
+            decision = "the shield up for the blaze's shots";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
@@ -274,6 +279,36 @@ final class NativeFightAction extends NativeRecordedAction {
         return Step.running(Map.of("hits", String.valueOf(hits), "distance", String.format("%.1f", distance), "decision", decision == null ? "" : decision), true);
     }
 
+
+    /** What it has seen of its one blaze's fire (F-25c6i15). */
+    private final BlazeRhythm rhythm = new BlazeRhythm();
+    private boolean shotsTold;
+
+    /**
+     * Whether its target is a blaze whose shots are due, with a shield that serves and no other blaze in its sight (F-25c6i15): in 167 of 194 kills a
+     * healthy player lost five health or more, hit as it swung at a blaze already in reach. At any distance: with six
+     * blocks for a limit it was hit as the blaze drifted past them, and from 28 off the first shots came on the way.
+     */
+    private boolean shotsDue(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance, boolean visible) {
+        if (!(target instanceof net.minecraft.entity.mob.BlazeEntity)) return false;
+        long now = player.getServerWorld().getTime();
+        if (visible) rhythm.saw(now, target.isOnFire(), distance);
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(REACH), player::canSee).isEmpty()) rhythm.shot(now);
+        var shield = player.getOffHandStack();
+        if (!rhythm.due(now) || !shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
+                || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
+        // A shot a shield stops throws the player as far all the same: not with lava or a drop behind it.
+        float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - player.getX()), target.getZ() - player.getZ()));
+        if (!safeFrom(new NativeNavigator(player.getServerWorld()), player.getX(), player.getY(), player.getZ(), yaw + 180, target)) return false;
+        // A shield keeps off one side only.
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), blaze -> blaze != target && blaze.isAlive() && player.canSee(blaze)).isEmpty()) return false;
+        if (!shotsTold) KindredMod.LOGGER.info("{} fight waits out the blaze's shots behind its shield, {} off ({} health, {} hits) (F-25c6i15)", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", distance), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hits);
+        shotsTold = true;
+        return true;
+    }
+    /** Points a shield has at least: three fireballs of five wear it by six each. */
+    private static final int SHIELD_LEFT = 18;
 
     /**
      * A fight with another player (E-41b): the move {@link dev.kindred.core.tactics.Melee} chooses from what the player
@@ -495,6 +530,10 @@ final class NativeFightAction extends NativeRecordedAction {
             guard(guardTicks-- > 0);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
+        } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
+            guard(false);
+            moved = body.move(issuedLease, 1.0f, 0, false, false, round);
+            decision = "round the fire";
         } else {
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
@@ -511,6 +550,35 @@ final class NativeFightAction extends NativeRecordedAction {
             }
         }
         return moved;
+    }
+
+    /** The side it last went round a fire, 1 or -1, and when: one way round it, not to and fro. */
+    private int fireSide = 1;
+    private long fireSideAt = Long.MIN_VALUE / 2;
+    private boolean fireTold;
+
+    /**
+     * The heading past a fire on the ground between it and its foe (F-25c6i15), the least turn first, or null with none clear of it. A shot a shield stops lights the
+     * floor as a miss does, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
+     */
+    private Float roundTheFire(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float yaw) {
+        long now = player.getServerWorld().getTime();
+        if (now - fireSideAt > 40) fireSide = 1;
+        for (int side : new int[] {fireSide, -fireSide}) for (int turn : new int[] {45, 70, 90, 115}) {
+            float heading = yaw + side * turn;
+            double sx = -Math.sin(Math.toRadians(heading)), sz = Math.cos(Math.toRadians(heading));
+            if (!navigator.safeHeading(player, heading) || !open(player, heading) || inFire(player, player.getBoundingBox().offset(sx * 0.3, 0, sz * 0.3))) continue;
+            fireSide = side;
+            fireSideAt = now;
+            if (!fireTold) KindredMod.LOGGER.info("F-25c6i15: {} goes round a fire between it and its foe", player.getName().getString());
+            fireTold = true;
+            return heading;
+        }
+        return null;
+    }
+
+    private static boolean inFire(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.Box box) {
+        return net.minecraft.util.math.BlockPos.stream(box.contract(0.01)).anyMatch(at -> player.getServerWorld().getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.FIRE));
     }
 
     /**
