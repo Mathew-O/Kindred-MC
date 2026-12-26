@@ -12626,7 +12626,10 @@ final class PortalRunCampaign {
             // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
             if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
                 place = placeBlock(body, cell.down(2), label);
-                if (place.isPresent()) coverTwoBelow = cell.down(2);
+                if (place.isPresent()) {
+                    coverTwoBelow = cell.down(2);
+                    who = player.getName().getString(); // For the line once it is placed.
+                }
             } else if (place.isPresent() && coverTwoBelow != null && coverTwoBelow.equals(position(place.get().args()))) {
                 coverTwoBelow = null;
             }
