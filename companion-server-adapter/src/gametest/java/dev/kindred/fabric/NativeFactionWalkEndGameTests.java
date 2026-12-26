@@ -56,6 +56,7 @@ public final class NativeFactionWalkEndGameTests implements FabricGameTest {
         BlockPos[] isle = new BlockPos[1];
         long[] set = {-1};
         FixtureGround.whenDone(context, () -> { if (ben[0] != null && server.getPlayerManager().getPlayer(ben[0].getUuid()) != null) server.getPlayerManager().remove(ben[0]); });
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Ada"))
@@ -114,8 +115,9 @@ public final class NativeFactionWalkEndGameTests implements FabricGameTest {
                     var east = Territory.Chunk.at(W, isle[0].getX(), isle[0].getZ()).offset(1, 0);
                     boolean there = Territory.Chunk.at(W, player.getBlockX(), player.getBlockZ()).equals(east);
                     long since = server.getTicks() - set[0];
+                    limit.still(context);
                     if (!there) {
-                        context.assertTrue(since <= WALK_TICKS, "Into Blue's land east within " + WALK_TICKS + " ticks: at "
+                        limit.holds(context, since <= WALK_TICKS, "Into Blue's land east within " + WALK_TICKS + " ticks: at "
                                 + player.getBlockPos().subtract(isle[0]).toShortString() + " from the island's middle; walks ended " + f.runtime.factionWalksEndedForTest(f.id));
                         throw new net.minecraft.test.GameTestException("Not there yet");
                     }

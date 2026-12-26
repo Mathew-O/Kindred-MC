@@ -435,6 +435,8 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
         java.util.List<String> spells = new java.util.concurrent.CopyOnWriteArrayList<>();
         watchSpells(context, name, spells);
         BlockPos[] at = new BlockPos[2];
+        // The lit portals it knew of in the Overworld, as it went through.
+        java.util.List<BlockPos> portals = new java.util.ArrayList<>();
         int[] spellsBefore = {-1};
         int[] ticks = {-1};
         int[] firstSpell = {-1};
@@ -455,8 +457,21 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
-                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    boolean through = f.player().getServerWorld().getRegistryKey() == World.NETHER;
+                    if (!through) {
+                        portals.clear();
+                        portals.addAll(f.runtime.campaignForTest(f.id).knowledge().all(WorldKnowledge.Kind.PORTAL));
+                    }
+                    context.assertTrue(through, "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                })
+                // F-22c167: its first look round in the Nether forgets all it knew of the Overworld. The brick below, written before that
+                // look, was forgotten with it, and it never went for the fortress. So its look first, told by its Overworld portal forgotten.
+                .createAndAdd(() -> {
+                    context.assertTrue(!portals.isEmpty(), "Knew its lit portal in the Overworld as it went through");
+                    var known = f.runtime.campaignForTest(f.id).knowledge().all(WorldKnowledge.Kind.PORTAL);
+                    context.assertTrue(portals.stream().noneMatch(known::contains), "Has looked round once in the Nether; still knows of " + known);
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     var nether = player.getServerWorld();
@@ -481,6 +496,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     nether.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, new net.minecraft.util.math.Box(feet).expand(r + 8), e -> true)
                             .forEach(net.minecraft.entity.mob.MobEntity::discard);
                     f.runtime.campaignForTest(f.id).knowledge().remember(WorldKnowledge.Kind.NETHER_BRICK, brick);
+                    KindredMod.LOGGER.info("Sealed portal: the brick written after its first look round (F-22c167)");
                     player.extinguish();
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
