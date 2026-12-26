@@ -116,6 +116,7 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
         long[] started = {-1};
         BlockPos[] origin = new BlockPos[1];
         boolean[] logged = {false};
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -153,7 +154,7 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Portal above ({}): through {} at {} ticks; at {} from the block's origin; {}", name, through, since,
                                 through ? "-" : player.getBlockPos().subtract(origin[0]).toShortString(), f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     }
-                    context.assertTrue(through, "Through its own portal within " + WATCH + " ticks: at " + player.getBlockPos().subtract(origin[0]).toShortString()
+                    limit.holds(context, through, "Through its own portal within " + WATCH + " ticks: at " + player.getBlockPos().subtract(origin[0]).toShortString()
                             + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     f.runtime.stop();
                 })
