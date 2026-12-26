@@ -97,7 +97,8 @@ Run 51354706277, `f6628403` against #929's head `e5cb76f1`: all scenes p 0.95 (1
 
 One scene was marked to be read: `e40a15-dbf4e5c-8675309-kindred-69308`, 7 of 10 failed alone against 3, each slain by a zombie. The change did not act there: none of its lines in any of the ten plays.
 
-**#929 changed after this gate began** (its head now `ddd7a8ea`: a player held to a low way swims up to breathe). That is on neither side here. Whether this gate stands on that head too is the lead's to say.
+**#929 changed after this gate began:** a player held to a low way swims up to breathe, and on a level way under water it sinks to it. That is on neither side here. **The gate stands** (the lead): this change is in `LedgeStep` and `PortalRunCampaign`, #929's two mends in `NativeGoToSkill` alone, and neither reads what the other changed. On
+the head with both, and main `69a580f0`: the four cases here and the whole pool class, HELD DOWN, STILL ROOF and LEVEL LEG among them, 12 of 12, ten times.
 
 ## Criteria for part 1, the measuring: written, not started (the lead: it waits until something shows it is needed)
 
