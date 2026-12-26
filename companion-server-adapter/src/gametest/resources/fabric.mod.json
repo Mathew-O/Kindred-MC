@@ -247,6 +247,7 @@
       "dev.kindred.fabric.NativeGhastRestGameTests",
       "dev.kindred.fabric.NativeEndermanFightGameTests",
       "dev.kindred.fabric.NativeHurtPearlGameTests",
+      "dev.kindred.fabric.NativeHealedHuntGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",
       "dev.kindred.fabric.NativeMarketHistoryGameTests",

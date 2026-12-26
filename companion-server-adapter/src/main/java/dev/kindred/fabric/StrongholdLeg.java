@@ -4,6 +4,7 @@ import dev.kindred.core.EditPolicy;
 import dev.kindred.core.guide.Need;
 import dev.kindred.core.guide.Objective;
 import dev.kindred.core.survival.EyeFlights;
+import dev.kindred.core.survival.PearlHunt;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
 import dev.kindred.core.survival.StrongholdRunPlanner;
@@ -894,7 +895,7 @@ final class StrongholdLeg {
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
                 Math.max(weapon, p.swordTier()), p.foodPoints(),
-                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0));
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning));
     }
 
     /**
@@ -1039,6 +1040,7 @@ final class StrongholdLeg {
             KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
                     String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
         }
+        huntSaid(player, s, steps);
         boolean spareTried = false, spareGot = false, swordTried = false;
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
@@ -1157,11 +1159,13 @@ final class StrongholdLeg {
             breaking = "native_break".equals(task.skill());
             lastLegTask = task.label();
         }
+        huntRunning = task != null && "native_fight".equals(task.skill()) && "true".equals(task.args().get("pearl"));
     }
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
     void taskEnded(PortalRunCampaign.Task task) {
         if (task != null && task == runningOnward) runningOnward = null;
+        huntRunning = false;
     }
 
     /** For the unit test: what is kept, {given, running} (F-25c6p1). */
@@ -1951,6 +1955,29 @@ final class StrongholdLeg {
                     player.getName().getString(), head.toShortString(), portal.toShortString());
         }
         return clear;
+    }
+
+    /** A hunt's own fight is running, by the task dispatched (F-25c6i17): its health is asked only as one begins. */
+    private boolean huntRunning;
+    /** The meetings with an enderman it wants, for their lines (F-25c6i17). */
+    private final PearlHunt pearlHunt = new PearlHunt();
+
+    /**
+     * The hunt held off for its health, once a meeting, and whether it was begun after all or never (F-25c6i17). Each line
+     * carries health, food and the endermen in sight, for a script to say of the meetings held off how many came to nothing.
+     */
+    private void huntSaid(ServerPlayerEntity player, StrongholdRunSnapshot s, List<StrongholdRunPlanner.Step> steps) {
+        var told = pearlHunt.pass(campaign.lastTick(), StrongholdRunPlanner.wantsEnderman(s), s.huntsPearls() && !s.hurt(), huntRunning);
+        if (told == PearlHunt.Told.NOTHING) return;
+        long inSight = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(24),
+                mob -> mob.isAlive() && player.canSee(mob)).size();
+        KindredMod.LOGGER.info("F-25c6i17: {} {}: health {}, food {}, meals {}, endermen in sight {}, at {}{} (tick {})", player.getName().getString(),
+                switch (told) {
+                    case HELD -> "pearl hunt held off";
+                    case BEGUN_AFTER_ALL -> "pearl hunt begun after all";
+                    default -> "pearl hunt never begun, the meeting over";
+                }, String.format(Locale.ROOT, "%.1f", player.getHealth()), s.foodLevel(), s.edibleFood(), inSight, stage,
+                told == PearlHunt.Told.HELD ? "; instead: " + (steps.isEmpty() ? "nothing" : steps.getFirst().why()) : "", campaign.lastTick());
     }
 
     /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */
