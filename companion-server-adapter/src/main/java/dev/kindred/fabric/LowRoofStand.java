@@ -17,6 +17,7 @@ import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * In plain terms: losing to an enderman, a player puts a low roof over itself, two blocks high, and strikes the enderman's legs
@@ -30,11 +31,13 @@ import net.minecraft.util.math.BlockPos;
  * way; it is struck. One player's state, asked on the server's thread.
  */
 final class LowRoofStand {
-    static final String ROOF = "Low roof: a block over ", FIGHT = "Fight enderman from under a low roof", WAIT = "Low roof: wait for the enderman";
+    static final String ROOF = "Low roof: a block over ", FIGHT = "Fight enderman from under a low roof", WAIT = "Low roof: wait for the enderman", ALONG = "Low roof: along under it toward the enderman";
     /** Ticks for the roof to be up and the enderman struck once, and with no blow landed after that, before it is given up. */
     static final int NO_HEADWAY = 400;
     /** Ticks it looks one in the eye from under its roof before it leaves it: one that can come is after it within a second or two. */
     static final int NOT_DRAWN = 100;
+    /** Ticks with no blow landed and none to be had from where it stands, before it goes along under its roof to where there is (F-25c6i17d). */
+    static final int OUT_OF_REACH = 60;
     /** Ticks an enderman given up on so is met as before. */
     static final int ASIDE = 2400;
     /** Ticks it stays under its roof with the enderman out of the way: one that blinked off is back in a moment, and forgets nothing. */
@@ -264,6 +267,13 @@ final class LowRoofStand {
             return Optional.empty();
         }
         if (player.squaredDistanceTo(mob) > (mob.getTarget() == player ? 16 * 16 : DRAWN * DRAWN)) return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), WAIT));
+        var along = along(player, mob, cells, ground);
+        if (along.isPresent()) {
+            if (tick - alongSaidAt > NO_HEADWAY) KindredMod.LOGGER.info("F-25c6i17d: {} goes along under its roof from {} to {}, the enderman {} off and out of reach: health {} (tick {})",
+                    player.getName().getString(), feet.toShortString(), along.get().toShortString(), one(player.distanceTo(mob)), one(player.getHealth()), tick);
+            alongSaidAt = tick;
+            return Optional.of(PortalRunCampaign.go(along.get(), 0.3, false, ALONG));
+        }
         if (mob.getTarget() == player) drawnFrom = 0;
         else if (drawnFrom == 0) drawnFrom = tick;
         else if (tick - drawnFrom > NOT_DRAWN) {
@@ -274,6 +284,28 @@ final class LowRoofStand {
         }
         // In a cell still open: every blow it landed, STAGED, came as it stepped back into one.
         return Optional.of(strike(player, mob, !cells.isEmpty()));
+    }
+
+    private long alongSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The next cell along under its own roof toward an enderman that roof keeps out of reach (F-25c6i17d), or none. Knocked along and
+     * roofed again, the player stood under a roof longer than its arm, the enderman at the end of it, and neither could strike. Only from
+     * under a whole roof onto a cell with as whole a one, on the level, and nearer to the enderman.
+     */
+    private Optional<BlockPos> along(ServerPlayerEntity player, EndermanEntity mob, List<BlockPos> cells, Ground ground) {
+        var world = player.getServerWorld();
+        if (!cells.isEmpty() || !player.isOnGround() || mob.getTarget() != player || world.getServer().getTicks() - headwayAt < OUT_OF_REACH || NativePlayerBody.seenPart(player, mob) != null) return Optional.empty();
+        BlockPos feet = SupportLevel.standsIn(player), best = null;
+        double off = Vec3d.ofBottomCenter(feet).squaredDistanceTo(mob.getPos());
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos cell = feet.offset(side);
+            double there = Vec3d.ofBottomCenter(cell).squaredDistanceTo(mob.getPos());
+            if (there >= off || !ground.passable(cell) || !ground.passable(cell.up()) || ground.passable(cell.down()) || ground.occupied(cell) || !wanted(cell, ground, world).isEmpty()) continue;
+            off = there;
+            best = cell;
+        }
+        return Optional.ofNullable(best);
     }
 
     /** After the player and near enough to be struck. */
@@ -325,6 +357,8 @@ final class LowRoofStand {
         watch(player); // Hurt by something else in this tick, it ends in this tick.
         if (why(player, wanted, ground) == LowRoof.Why.NOT) return "No longer under its low roof for an enderman";
         if (gap(player, ground)) return "A gap in its low roof; shut it first";
+        var mob = after(player);
+        if (mob != null && why != LowRoof.Why.NOT && along(player, mob, wanted(SupportLevel.standsIn(player), ground, player.getServerWorld()), ground).isPresent()) return "Out of reach of the enderman; along under its roof first";
         return null;
     }
 

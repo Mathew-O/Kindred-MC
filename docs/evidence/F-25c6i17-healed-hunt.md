@@ -209,7 +209,7 @@ Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments a
 ### Found after the count (2026-12-26)
 
 - **#1027's first CI run was red by these cases' own doing.** They set the server to easy and didn't put it back; a test after them, `NativeBlastGameTests.aCrystalsBlastInTheOpenIsWhatItReckoned`, reckoned 9.17 and took 5.58, the same blast on easy. Reproduced 2 of 2 beside them, 3 of 3 green with the difficulty put back. The counts ran these classes alone and each case sets easy itself, so they stand; the 41 classes were partly played on easy and are played again.
-- **Its own roof can keep the enderman out of reach.** One play from 9 health: knocked two blocks along, the player roofed itself again, and under the longer roof the enderman stood 3.9 blocks off, out of reach both ways, till the 400 ticks were up. The player lived, at 1.4 health; the enderman was not killed, so the case failed. None in the count's 160 plays in the passage and on soul sand, one in some thirty since. A mend is with the lead.
+- **Its own roof can keep the enderman out of reach.** One play from 9 health: knocked two blocks along, the player roofed itself again, and under the longer roof the enderman stood 3.9 blocks off, out of reach both ways, till the 400 ticks were up. The player lived, at 1.4 health; the enderman was not killed, so the case failed. None in the count's 160 plays in the passage and on soul sand, one in some thirty since. Mended by F-25c6i17d, below.
 
 ### For the first ten games with it: a count, no mark
 
@@ -223,3 +223,22 @@ Set on 2026-12-26, before any such game. From its lines ("goes under a low roof"
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
+
+## F-25c6i17d: along under its own roof (in work, uncounted)
+
+**A roof longer than the player's arm keeps the enderman out of reach, and neither can strike (one play in some 190, above). Now the player goes along under it to where it reaches.**
+
+- **When:** under a whole roof with an enderman after it, 60 ticks with no blow landed, and no part of the enderman to be struck from where it stands.
+- **Where to:** the next cell on the level, nearer to the enderman, whose own roof is as whole: over that cell and over every cell beside it that an enderman fits in. No such cell, and it stays, as before.
+- **It says so:** "F-25c6i17d: ... goes along under its roof".
+
+**The bars, written before the count** (`NativeLowRoofAlongGameTests`, STAGED: the passage shut on one side, the roof up already over the player and three cells toward the enderman):
+
+| Case | With it | Main with #1027 |
+| --- | --- | --- |
+| **Alonger:** the longer roof whole | the enderman killed, the player alive in 40 of 40 | fails at least 7 of 10 |
+| **Holed,** the guard: a hole one cell on, so the next cell is less covered | never goes along, alive, 40 of 40 | - |
+
+On its way along no cell it stands in may be less covered, read from the ground by the test itself: 40 of 40 as well. No gate of its own if six runs of the corpus show the step isn't reached.
+
+**So far, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
