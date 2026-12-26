@@ -74,12 +74,13 @@ class Said(unittest.TestCase):
         self.assertIn("| gives up its pit at | 1 |", own_lines.page(OWN, [self.run_of(1)]))
 
     def test_over_its_line_it_is_sent_with_all_a_reader_needs(self):
-        said = own_lines.page(OWN, [self.run_of(4)])
-        for needed in ("To read: " + SCENE, "run 1, tick 1050", "slain by Spider", "50 ticks after its line", "gives up its pit at 1, 2, 3", "4 spider in run 1, over 3"):
+        line = own_lines.OVER["spider"]
+        said = own_lines.page(OWN, [self.run_of(line + 1)])
+        for needed in ("To read: " + SCENE, "run 1, tick 1050", "slain by Spider", "50 ticks after its line", "gives up its pit at 1, 2, 3", f"{line + 1} spider in run 1, over {line}"):
             self.assertIn(needed, said)
 
     def test_not_over_its_line_it_is_shown_and_not_sent(self):
-        said = own_lines.page(OWN, [self.run_of(3)])
+        said = own_lines.page(OWN, [self.run_of(own_lines.OVER["spider"])])
         self.assertNotIn("To read", said)
         self.assertIn("Shown, not sent: 1 other", said)
 
