@@ -15482,18 +15482,16 @@ final class PlayerRuntime {
     /**
      * Whether the broken cart's item is let be (F-22c157): two walks to it blocked, as for the boat and the cart (F-22c103), and the rest taken back. In the pit
      * the boat was in it had no such end: a third blocked walk ended the whole take-back, a rail still in the hall's doorway.
-     * So is one its walks end short of, at the pit's edge over it, after the forty looks it always had; that went on without a word.
      */
     private boolean cartItemLetBe(Entry entry, Bring b, net.minecraft.entity.ItemEntity item) {
-        if (b.cartItemBlocked < 2 && b.cartPickWalks < 40) {
+        if (b.cartItemBlocked < 2) {
             if (b.cartPickWalks == 0) KindredMod.LOGGER.info("{} bringing: walks to its cart's item at {} (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString());
             return false;
         }
         b.cartLetBe = true;
         b.failed = 0;
         b.letBe += " I left the cart lying where I couldn't get to it.";
-        KindredMod.LOGGER.info("{} bringing: its cart's item at {} let be, {} (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString(),
-                b.cartItemBlocked >= 2 ? "two walks to it blocked" : "walked to again and again and not picked up");
+        KindredMod.LOGGER.info("{} bringing: its cart's item at {} let be, two walks to it blocked (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString());
         return true;
     }
 
