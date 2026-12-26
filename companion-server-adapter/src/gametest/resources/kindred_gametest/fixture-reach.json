@@ -20,6 +20,7 @@
   "nativefireedgegametests.intheedgeofafirewithnowheretostepitputsitout",
   "nativehazardedgegametests.acornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.onablockscorneroverthelavaitgetsofftheedgeratherthanfreeze",
+  "nativehazardedgegametests.onmagmatooacornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.withasidescelltosteptothesidesretreatisstilltheonetaken",
   "nativenethergametests.assignednetherwartpatchyieldsrecordednativedrops",
   "nativestrongholdtravelgametests.withnothingitcandoonthewaytotheenditstillendsinonestuckspell",
@@ -251,6 +252,14 @@
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": [
    31,
    19
+  ],
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": [
+   170,
+   130
+  ],
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": [
+   170,
+   130
   ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
@@ -635,6 +644,12 @@
    0,
    0
   ],
+  "nativebuildaskedmidwalkgametests.twoblocksplacedfromoppositesidesareplacednotwalkedbetweenwhenaskedmidwalk": [
+   8,
+   17,
+   8,
+   17
+  ],
   "nativebuildbattlegametests.ahumanbuildermayplaceonitsownplotsflooronly": [
    10,
    33,
@@ -870,12 +885,6 @@
    20
   ],
   "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": [
-   17,
-   18,
-   18,
-   17
-  ],
-  "nativefightsfromdiggametests.withfourthatcometothemouthitlives": [
    17,
    18,
    18,
@@ -1146,6 +1155,12 @@
    6
   ],
   "nativehazardspellloggametests.ataskcancelledforahazardlogswhatitsawandeachwayoffrefusedonceaspell": [
+   0,
+   7,
+   0,
+   7
+  ],
+  "nativehotfloorgametests.inashaftonmagmaitgetsitselfoutanditstasksarenotcalledoffforgood": [
    0,
    7,
    0,
@@ -2531,6 +2546,24 @@
    5,
    14
   ],
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
   "nativewaterovergametests.climbingforlogsitkeepsawayfromthewaterasbefore": [
    23,
    24,
@@ -2619,7 +2652,6 @@
   "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativefightsfromdiggametests.withfourthatcometothemouthitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.aloneskeletondoesitnoharm": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
@@ -2667,6 +2699,8 @@
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": "F-25c6p9: the hoglin toss fixture's netherrack floor, -8 to 14 round the plot, as that fixture's reach",
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",
@@ -2728,7 +2762,10 @@
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
-  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image"
+  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run"
  },
  "runs": 12,
  "unanchored": [

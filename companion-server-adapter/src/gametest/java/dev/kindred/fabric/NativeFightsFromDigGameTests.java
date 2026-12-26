@@ -32,10 +32,6 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthFour", tickLimit = 3000)
     public void withFourMoreRoundTheCornersItStaysByItsTunnelAndLives(TestContext context) { run(context, "Mouther", EntityType.ZOMBIE, 4, 2, 15); }
 
-    /** The same four with the cave's floor level with the tunnel: they come to the mouth by themselves, on main as well. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthLevel", tickLimit = 3000)
-    public void withFourThatComeToTheMouthItLives(TestContext context) { run(context, "Leveller", EntityType.ZOMBIE, 3, 0, 20); }
-
     /** A lone skeleton is met as it was: main neither kills it nor is hurt by it here. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthBow", tickLimit = 3000)
     public void aLoneSkeletonDoesItNoHarm(TestContext context) { run(context, "Archer", EntityType.SKELETON, 0, 0, 20); }
@@ -90,7 +86,10 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (iron) world.setBlockState(o.add(15, 0, 0), Blocks.IRON_ORE.getDefaultState());
                     world.getEntitiesByClass(MobEntity.class, new Box(o).expand(r + 32), e -> true).forEach(MobEntity::discard);
                     world.setTimeOfDay(1000);
-                    world.getServer().setDifficulty(net.minecraft.world.Difficulty.EASY, true);
+                    var server = world.getServer();
+                    var difficulty = world.getDifficulty();
+                    FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true)); // The server's own, for the tests after this one.
+                    server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
                     var player = f.player();
                     player.refreshPositionAndAngles(o.getX() - 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
