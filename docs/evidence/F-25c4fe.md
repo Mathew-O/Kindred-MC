@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude (COMMS), `claude/f25c4fe-water-at-hand-1226`, at the lead's word; found under F-25c4fq
 Build: on main `624e3df2d` (train 72)
-Status: in progress; its count is met, its gate remains
+Status: in progress; its count is met and its gate passes; a merge remains
 
 ## The fault
 
@@ -61,3 +61,10 @@ Forty plays on the committed head `406c8ac50`, from zero.
 | DAY | 10 of 10 | 40 of 40, gone for the lake at ticks 3 to 6 |
 
 The change's line is in every play once, for LAKE's player; none for the other two. The water known was the scene's own in every play.
+
+## The gate: passes, the change never seen to act in it
+
+Run 51947365317, `406c8ac50` against `624e3df2d`, three runs a side, 498 scenes: 124.7 scenes failing a run against 124.3 (p = 0.500), no death kind and no scene over its threshold.
+
+- **The change's line was never printed**, in the six runs or in the scenes played alone. It is printed whenever the change takes a bucket off what is at hand (once a spell), so no choice in these plays was altered by it. The gate shows no broad harm and nothing of the good; that rests on the count above.
+- **The one scene to read**, diag-factions303-079bdc2-303-echo-36120, failed 7 of 10 alone against 3 of 10. It has no pickaxe yet and is after its first logs; no log of its 20 plays names a bucket. Not from this change.
