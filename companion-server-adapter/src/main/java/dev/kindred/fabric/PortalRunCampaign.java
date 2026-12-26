@@ -15176,12 +15176,7 @@ final class PortalRunCampaign {
         // cell, the other was an opening its own body filled, each block put there refused as obstructed, and the cell it
         // stood in changed as it moved: in E-40's iteration 9 (`e40a9-dd9b037`) on 404 Sol sealed the two cells of its
         // pocket by turns for 14 stuck spells (F-25c4bt). Their openings are sealed instead, neither of the cells themselves.
-        var box = player.getBoundingBox();
-        var occupied = new java.util.ArrayList<BlockPos>();
-        for (BlockPos cell : BlockPos.iterate(BlockPos.ofFloored(box.minX, feet.getY(), box.minZ),
-                BlockPos.ofFloored(box.maxX - 1.0E-6, feet.getY(), box.maxZ - 1.0E-6))) {
-            if (cell.equals(feet) || passable(world, cell) && passable(world, cell.up())) occupied.add(cell.toImmutable());
-        }
+        var occupied = bodyCells(player);
         var open = waysIn(world, occupied, keep);
         if (open.isEmpty() || open.size() > 2 + 2 * occupied.size()) return Optional.empty();
         for (BlockPos cell : open) {
@@ -15189,6 +15184,19 @@ final class PortalRunCampaign {
             if (place.isPresent()) return place;
         }
         return Optional.empty();
+    }
+
+    /** The cells its body stands in, at its feet's height: its feet's, and across the line between two, both (F-25c4bt). */
+    private static List<BlockPos> bodyCells(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        var box = player.getBoundingBox();
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (BlockPos cell : BlockPos.iterate(BlockPos.ofFloored(box.minX, feet.getY(), box.minZ),
+                BlockPos.ofFloored(box.maxX - 1.0E-6, feet.getY(), box.maxZ - 1.0E-6))) {
+            if (cell.equals(feet) || passable(world, cell) && passable(world, cell.up())) cells.add(cell.toImmutable());
+        }
+        return cells;
     }
 
     /** The openings round the cells its body stands in, other than those cells and {@code keep}: the ways in left. */
@@ -15287,6 +15295,12 @@ final class PortalRunCampaign {
     private static final int BED_WAIT_SAID = 400;
     /** Log only (F-25c4ge1): why its bed stays in its pack tonight, each reason said once a night. */
     private final Set<String> bedKeptSaid = new HashSet<>();
+    /** Whether it has said tonight that its own body stood over a way into its bed's pocket (F-22c213). */
+    private boolean bedEdgeSaid;
+    /** The way in its body last stood over, and until when it is asked to step to its cell's middle for it. */
+    private BlockPos bedEdgeCell;
+    private long bedEdgeUntil;
+    private static final int BED_EDGE_TICKS = 100;
 
     private void bedKept(ServerPlayerEntity player, String why) {
         if (bedSlot(player) < 0 || !bedKeptSaid.add(why.replaceAll("-?\\d+", "#"))) return;
@@ -15456,6 +15470,8 @@ final class PortalRunCampaign {
             bedDownAgainAt = -1;
             bedClearTries = 0;
             bedKeptSaid.clear();
+            bedEdgeSaid = false;
+            bedEdgeCell = null;
             bedGoingAt = null;
             bedRoomFor = null;
             if (carriedBedAt == null || player.isSleeping()) return Optional.empty();
@@ -15545,6 +15561,23 @@ final class PortalRunCampaign {
         // spawn at that bed. With a way in left, the bed stays in its pack: the night as before, without it.
         var waysIn = waysIntoBedPocket(world, feet, room);
         if (!waysIn.isEmpty()) {
+            // A way in that is a cell its own body stands in, at its cell's edge: the seal took it for the shelter and left it, and
+            // no block goes in where a body is. Its bed stayed in its pack all night for it. It steps to its cell's middle, and
+            // the seal then closes that cell as any other opening (F-22c213).
+            BlockPos own = bodyCells(player).stream().filter(cell -> waysIn.contains(cell) || waysIn.contains(cell.up())).findFirst().orElse(null);
+            if (own != null && !own.equals(bedEdgeCell)) {
+                bedEdgeCell = own;
+                bedEdgeUntil = lastTick + BED_EDGE_TICKS;
+            }
+            // For a while and not a count of asks: it is asked while another step still runs too.
+            if (own != null && lastTick < bedEdgeUntil) {
+                if (!bedEdgeSaid) {
+                    bedEdgeSaid = true;
+                    KindredMod.LOGGER.info("F-22c213: {} at {} stands over {} too, a way into its bed's pocket: to its cell's middle first, then closed (tick {})",
+                            player.getName().getString(), feet.toShortString(), own.toShortString(), lastTick);
+                }
+                return Optional.of(toCellMiddle(feet, "Step out of the way in to close it"));
+            }
             String note = "its bed kept in its pack: its pocket has a way in at " + waysIn.iterator().next().toShortString();
             if (!note.equals(lastBedKept)) {
                 lastBedKept = note;
@@ -15590,12 +15623,17 @@ final class PortalRunCampaign {
         var bedCells = new Box(foot).union(new Box(bedRoomFor.getLast()));
         if (player.getBoundingBox().intersects(bedCells) && bedClearTries < BED_CLEAR_TRIES) {
             bedClearTries++;
-            return Optional.of(new Task("native_goto", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
-                    "z", String.valueOf(feet.getZ()), "range", "0", "centre_within", "0.15"), "Step clear of its bed's room"));
+            return Optional.of(toCellMiddle(feet, "Step clear of its bed's room"));
         }
         bedGoingAt = foot;
         return Optional.of(new Task("native_bed", Map.of("x", String.valueOf(foot.getX()), "y", String.valueOf(foot.getY() - 1),
                 "z", String.valueOf(foot.getZ()), "slot", String.valueOf(slot), "facing", bedRoomWay.asString()), BED_DOWN_LABEL));
+    }
+
+    /** To the middle of the cell its feet are in. */
+    private static Task toCellMiddle(BlockPos feet, String label) {
+        return new Task("native_goto", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
+                "z", String.valueOf(feet.getZ()), "range", "0", "centre_within", "0.15"), label);
     }
 
     /** Cells of the pocket it is in with its bed that it has seen open since it was in it (F-25c6k8). */
