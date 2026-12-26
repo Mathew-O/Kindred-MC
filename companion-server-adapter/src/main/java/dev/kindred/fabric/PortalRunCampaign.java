@@ -1509,6 +1509,7 @@ final class PortalRunCampaign {
         futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
         heldPlans.clear(); // Nor any other (F-25c6k1b).
         coverRefused.clear(); // Cells refused for cover are not carried past a death (F-25c4eb).
+        hoglinUnderFireCleared(); // Nor a seal, an opening, a choice or a climb from a hoglin (F-25c6p9).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
                     facts.food(), facts.how(), true);
@@ -3779,9 +3780,20 @@ final class PortalRunCampaign {
         }
         // In a hurt spell with a blaze about: out of its fire, and kept out of it while it heals, before any back-off
         // (F-25c6i3). Not with a mob on foot in reach, which a block put up does not keep off (defend's own rule).
+        // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
+        // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
+        // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
+        Optional<Task> fromHoglin = hoglinUnderFire(body);
+        if (fromHoglin.isPresent()) {
+            progress = stageLabel(stage) + ": " + fromHoglin.get().label();
+            return fromHoglin;
+        }
+        boolean hoglinHolds = hoglinAfter(player) != null || treedSince >= 0 || heldAfterTreed(player);
         // With only a blaze in reach, a cell out of its sight whose way keeps clear of it is walked to all the same (F-25c6i3f4):
         // the back-off took it out from behind its wall into the blaze's fire, in all three deaths of 200 runs after a first cover.
-        Optional<Task> outOfFire = onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : hideFromBlazeInReach(body, snapshot);
+        // Neither while a hoglin holds it (F-25c6p9).
+        Optional<Task> outOfFire = hoglinHolds ? Optional.empty()
+                : onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : hideFromBlazeInReach(body, snapshot);
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
@@ -13083,6 +13095,13 @@ final class PortalRunCampaign {
     static final long TREED_TICKS = 600;
     /** Up there this long with a hoglin near but not after it, or after it from beyond strike reach (F-25c6f), the player goes on with its work. */
     static final long TREED_GIVE_UP = 1800;
+    /** When its last treed spell ended (F-25c6p9's hold on the cover after it). */
+    private long treedEndedAt = Long.MIN_VALUE / 2;
+    /** After a treed spell, the cover is held back this long at most while a hoglin is seen within {@link #NEAR_AFTER_TREED} (F-25c6p9). */
+    static final long HOLD_AFTER_TREED = 600;
+    static final double NEAR_AFTER_TREED = 8;
+    /** When the last F-25c6p9 hold of the cover after a treed spell was said. */
+    private long heldAfterTreedSaid = Long.MIN_VALUE;
     /** When the player got up out of a hoglin's reach, or -1. */
     private long treedSince = -1;
     /** The treed spell's decisions to wait and to strike from above (a decision, not a two-second wait: it is decided again often), its next "still on" note, and its last hoglin as seen (F-25c6f, log only). */
@@ -13105,6 +13124,7 @@ final class PortalRunCampaign {
 
     /** The treed spell's end, as the decision ended it: no hoglin after the player, nor one near within the give-up time. */
     private void treedOver(ServerPlayerEntity player) {
+        treedEndedAt = lastTick;
         KindredMod.LOGGER.info("{} treed spell over at {} after {} ticks, {} wait decision(s), {} strike(s); last: {}", player.getName().getString(),
                 player.getBlockPos().toShortString(), lastTick - treedSince, treedWaits, treedStrikes, treedLast);
     }
@@ -13121,6 +13141,264 @@ final class PortalRunCampaign {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16),
                         mob -> Threats.tosses(mob) && mob.isAlive() && player.canSee(mob) && !leftBe(player, mob))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** Not seen after it this long, the hoglin a seal was set against is taken for gone: the seal is opened (F-25c6p9). */
+    static final long SEAL_QUIET = 300;
+    /** The label of a seal's steps against a hoglin: a hole-up, which a mob after it does not stop. */
+    static final String HOGLIN_SEAL = "Hole up from the hoglin";
+
+    /** F-25c6p9: where it stands sealed from a hoglin, the cells it set there, and when a hoglin was last seen after it. */
+    private BlockPos hogSealFeet;
+    private final List<BlockPos> hogSealCells = new java.util.ArrayList<>();
+    private long hogSealSeen = Long.MIN_VALUE;
+    /** F-25c6p9: the hoglin whose way was chosen, and the way: "seal" or "defend". */
+    private java.util.UUID hogChoiceFor;
+    private String hogChoice;
+    /** F-25c6p9: its way out of an ended seal: where it stood, its head's and foot's cells still to open, and its look's end. */
+    private BlockPos hogOpenFrom, hogOpenHead, hogOpenFoot;
+    private long hogLookUntil = Long.MIN_VALUE;
+    /** F-25c6p9: the world its state from a hoglin was kept in. */
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hogWorld;
+
+    /** F-25c6p9: its last seal's cells, the side it put back (not opened again), and whether it put one back. */
+    private BlockPos hogSideTaken;
+    private final List<BlockPos> hogLastSealCells = new java.util.ArrayList<>();
+    private boolean hogReclosed;
+
+    /** The same column as {@code at}, a step up or down allowed. */
+    private static boolean sameColumn(BlockPos feet, BlockPos at) {
+        return feet.getX() == at.getX() && feet.getZ() == at.getZ() && Math.abs(feet.getY() - at.getY()) <= 1;
+    }
+
+    /** The ticks the block at {@code pos} takes to break with the fastest tool it owns, as the break itself takes it ({@link HoglinUnderFire#breakTicks}). */
+    private static long breakTicks(ServerPlayerEntity player, BlockPos pos) {
+        var world = player.getServerWorld();
+        var state = world.getBlockState(pos);
+        float hardness = state.getHardness(world, pos);
+        // The bare hand, then any owned stack that harvests it, the fastest.
+        float best = 1;
+        boolean harvest = !state.isToolRequired();
+        var inventory = player.getInventory();
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty() || state.isToolRequired() && !stack.isSuitableFor(state)) continue;
+            float speed = stack.getMiningSpeedMultiplier(state);
+            if (!harvest || speed > best) best = speed;
+            harvest = true;
+        }
+        return HoglinUnderFire.breakTicks(hardness, best, harvest);
+    }
+
+    private void clearOpening() {
+        hogOpenFrom = hogOpenHead = hogOpenFoot = null;
+        hogLookUntil = Long.MIN_VALUE;
+    }
+
+    /** F-25c6p9: nothing kept from a hoglin past a death or into another world: no seal, opening, choice or climb. */
+    private void hoglinUnderFireCleared() {
+        hogSealFeet = null;
+        hogSealCells.clear();
+        hogSealSeen = Long.MIN_VALUE;
+        hogLastSealCells.clear();
+        hogReclosed = false;
+        hogSideTaken = null;
+        clearOpening();
+        hogChoiceFor = null;
+        hogChoice = null;
+    }
+
+    /**
+     * After a treed spell (F-25c6p9): the cover is held back while a hoglin is seen within
+     * {@link #NEAR_AFTER_TREED}, for at most {@link #HOLD_AFTER_TREED} ticks after the spell; after that, as before. In a
+     * try the spell ended with the hoglin 4.6 off, the cover took it down, and the hoglin killed it.
+     */
+    private boolean heldAfterTreed(ServerPlayerEntity player) {
+        if (treedSince >= 0 || lastTick - treedEndedAt > HOLD_AFTER_TREED) return false;
+        var near = hoglinNear(player);
+        if (near == null || player.distanceTo(near) > NEAR_AFTER_TREED) return false;
+        if (lastTick - heldAfterTreedSaid >= 200) {
+            heldAfterTreedSaid = lastTick;
+            KindredMod.LOGGER.info("{} F-25c6p9: cover held back, a hoglin {} off, {} ticks after its treed spell", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick - treedEndedAt);
+        }
+        return true;
+    }
+
+    /** Whether its hurt this moment is that hoglin's blow, not a burn or another mob's. */
+    private static boolean hitBy(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
+        var source = player.getRecentDamageSource();
+        return player.hurtTime > 0 && source != null && source.getAttacker() == hoglin;
+    }
+    /** How long it looks out from its opened seal before it goes on (F-25c6p9). */
+    static final long SEAL_LOOK = 40;
+
+    /**
+     * A hoglin after it in a hurt spell with a blaze seen (F-25c6p9). One way a hoglin, chosen once and said once:
+     * <ol>
+     * <li>its own blocks round its feet and head, if it has the blocks and they can all be set before the hoglin is on it
+     * ({@link HoglinUnderFire#choose}); then it waits there, out of the
+     * hoglin's reach and the blaze's fire, until the hoglin is gone or not seen after it for {@link #SEAL_QUIET}, opens its
+     * own head's block on the side away from where it last saw the blaze, looks out through it for {@link #SEAL_LOOK} ticks,
+     * opens its foot's, and the cover's own rules take over again;</li>
+     * <li>else nothing here: {@link #defend} does what it does for a hoglin, as main does. (A climb two up was taken out
+     * after count 4 and rests as a row of its own.)</li>
+     * </ol>
+     */
+    private Optional<Task> hoglinUnderFire(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        String name = player.getName().getString();
+        BlockPos feet = player.getBlockPos();
+        var hoglin = hoglinAfter(player);
+        // Another world than the one its seal, opening, choice or climb was in: none of them goes with it.
+        if (hogWorld != null && hogWorld != world.getRegistryKey()) hoglinUnderFireCleared();
+        hogWorld = world.getRegistryKey();
+        // Its way out of a seal that has ended, on the side away from where it last saw the blaze: its head's block first,
+        // a look out through it, then its foot's. A hoglin cannot come in by the head's cell alone, and seen then, that one
+        // cell closes again from three and a half off.
+        // In its column, a step up or down allowed: breaking its head's block, its own drop falls at its head and its
+        // collection jumps for it (count 1's run 31, the drop at y 85.6), and that is no leaving its cell. Its blocks are
+        // broken without that collection (clearAt): in count 2 it walked the player into its opened head's gap, onto the
+        // foot's block still shut, another column, and left it boxed in, 10 of 40.
+        if (hogOpenFrom != null && !sameColumn(feet, hogOpenFrom)) clearOpening();
+        if (hogOpenFrom != null && hogOpenHead != null) {
+            if (!passable(world, hogOpenHead)) return Optional.of(clearAt(hogOpenHead, HOGLIN_SEAL + ": open " + hogOpenHead.toShortString()));
+            hogOpenHead = null;
+            hogLookUntil = lastTick + SEAL_LOOK;
+        }
+        if (hogOpenFrom != null) {
+            if (hoglin != null) {
+                clearOpening(); // Chosen for again below, from inside its blocks.
+            } else if (lastTick < hogLookUntil && blazeInSight(player)) {
+                // The blaze sees in through its opened head's cell: the look ends, not the opening. Its foot's block at once
+                // if it breaks quickly (a blaze's first shot comes some 60 ticks after it sees a player); else its head's
+                // block back, and the other side after the next quiet spell; put back once before, out whatever it sees.
+                long footTicks = hogOpenFoot == null ? 0 : breakTicks(player, hogOpenFoot);
+                var seen = HoglinUnderFire.onBlazeSeen(footTicks, hogReclosed);
+                KindredMod.LOGGER.info("{} F-25c6p9: the blaze sees in through its opened head's cell; its foot's block breaks in about {} ticks: {}", name,
+                        footTicks == Long.MAX_VALUE ? "never" : footTicks, seen == HoglinUnderFire.Seen.OPEN_FOOT ? "opens it now" : "puts its head's block back");
+                if (seen == HoglinUnderFire.Seen.OPEN_FOOT) {
+                    hogLookUntil = Long.MIN_VALUE;
+                } else {
+                    hogReclosed = true;
+                    hogSealFeet = hogOpenFrom;
+                    hogSealCells.clear();
+                    hogSealCells.addAll(hogLastSealCells);
+                    hogSealSeen = lastTick;
+                    hogSideTaken = hogOpenFoot;
+                    clearOpening();
+                    return hoglinUnderFire(body);
+                }
+            }
+            if (hogOpenFrom != null && hoglin == null) {
+                if (lastTick < hogLookUntil) {
+                    return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": a look out"));
+                } else if (hogOpenFoot != null && !passable(world, hogOpenFoot)) {
+                    return Optional.of(clearAt(hogOpenFoot, HOGLIN_SEAL + ": open " + hogOpenFoot.toShortString()));
+                } else {
+                    clearOpening();
+                }
+            }
+        }
+        if (hogSealFeet != null) {
+            if (hoglin != null) hogSealSeen = lastTick;
+            boolean done = sealCells(world, hogSealFeet).isEmpty();
+            String end = !sameColumn(feet, hogSealFeet) ? "it is no longer where it sealed itself in"
+                    : !done && hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE ? "the hoglin on it before the seal was done"
+                    : lastTick - hogSealSeen >= SEAL_QUIET ? "no hoglin seen after it for " + SEAL_QUIET + " ticks" : null;
+            if (end != null) {
+                boolean out = end.startsWith("no hoglin");
+                Vec3d eye = hurtBlazeEye;
+                // Its own sides, farthest from where it last saw the blaze first; another than the one it put back, else that one
+                // again: with every other side a natural wall, leaving it out left the player boxed in.
+                List<BlockPos> sides = !out ? List.of() : hogSealCells.stream().filter(cell -> cell.getY() == hogSealFeet.getY()
+                                && (hogSealCells.contains(cell.up()) || passable(world, cell.up())))
+                        .sorted(java.util.Comparator.comparingDouble((BlockPos cell) -> eye == null ? 0 : eye.squaredDistanceTo(Vec3d.ofCenter(cell))).reversed()).toList();
+                BlockPos side = HoglinUnderFire.sideToOpen(sides, hogSideTaken);
+                KindredMod.LOGGER.info("{} F-25c6p9: seal from the hoglin ends at {}: {}; {}", name, hogSealFeet.toShortString(), end,
+                        side == null ? "nothing of its own to open" : "opens its side at " + side.toShortString());
+                if (side != null) {
+                    hogOpenFrom = hogSealFeet;
+                    hogOpenHead = side.up();
+                    hogOpenFoot = side;
+                }
+                hogLastSealCells.clear();
+                hogLastSealCells.addAll(hogSealCells);
+                hogSealFeet = null;
+                hogSealCells.clear();
+                hogChoiceFor = null;
+                return hogOpenFrom == null ? Optional.empty() : hoglinUnderFire(body);
+            }
+            boolean inItsOwnWay = false;
+            for (BlockPos cell : sealOrder(world, hogSealFeet)) {
+                if (occupied(world, cell)) {
+                    // Its own body over the cell's edge (it stands off its cell's middle): the block will not go in there.
+                    inItsOwnWay |= player.getBoundingBox().intersects(new Box(cell)) && world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,
+                            new Box(cell), mob -> mob.isAlive() && mob != player).isEmpty();
+                    continue;
+                }
+                Optional<Task> place = placeBlock(body, cell, HOGLIN_SEAL + ": set " + cell.toShortString());
+                if (place.isPresent()) {
+                    if (!hogSealCells.contains(cell)) hogSealCells.add(cell.toImmutable());
+                    return place;
+                }
+            }
+            if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
+        }
+        if (hoglin == null || outOfReach(player, hoglin)) {
+            if (hoglin == null && treedSince < 0) hogChoiceFor = null;
+            return Optional.empty();
+        }
+        if (!hurtSpell || hurtBlazeSeenAt == Long.MIN_VALUE || hurtBlazeEye == null || hurtBlazeWorld != world.getRegistryKey()) return Optional.empty();
+        if (!hoglin.getUuid().equals(hogChoiceFor)) {
+            hogChoiceFor = hoglin.getUuid();
+            double off = Math.hypot(hoglin.getX() - player.getX(), hoglin.getZ() - player.getZ());
+            var choice = HoglinUnderFire.choose(sealCells(world, feet).size(), sealingBlocks(player), off);
+            hogChoice = choice.way().name().toLowerCase(java.util.Locale.ROOT);
+            KindredMod.LOGGER.info("{} F-25c6p9: a hoglin {} off after it behind cover from a blaze, at {} health: {} ({})", name,
+                    String.format(java.util.Locale.ROOT, "%.1f", off), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    choice.way() == HoglinUnderFire.Way.SEAL ? "seals itself in" : "what it does for a hoglin",
+                    choice.why());
+            if ("seal".equals(hogChoice)) {
+                hogReclosed = false;
+                hogSideTaken = null;
+                hogSealFeet = feet.toImmutable();
+                hogSealCells.clear();
+                hogSealSeen = lastTick;
+                return hoglinUnderFire(body);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The cells a seal sets, in order: those beside its feet and head nearest where it last saw the blaze first, then the
+     * rest. No lid over its head: no death came inside a closed seal, and its open top is a named limit. Each only if it will take a block from where it stands ({@link #placeBlock}).
+     */
+    private List<BlockPos> sealOrder(ServerWorld world, BlockPos feet) {
+        var cells = new java.util.ArrayList<>(sealCells(world, feet));
+        Vec3d eye = hurtBlazeEye;
+        if (eye != null) cells.sort(java.util.Comparator.comparingDouble(cell -> eye.squaredDistanceTo(Vec3d.ofCenter(cell))));
+        return cells;
+    }
+
+    /** The open cells beside its feet and head that a seal from a hoglin closes. */
+    private static List<BlockPos> sealCells(ServerWorld world, BlockPos feet) {
+        var open = new java.util.ArrayList<BlockPos>();
+        for (Direction direction : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
+            for (BlockPos cell : List.of(feet.offset(direction), feet.up().offset(direction))) if (opening(world, cell)) open.add(cell);
+        }
+        return open;
+    }
+
+    /** The blocks it carries that a seal or a pillar takes. */
+    private static int sealingBlocks(ServerPlayerEntity player) {
+        int n = 0;
+        var inventory = player.getInventory();
+        for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) n += inventory.getStack(s).getCount();
+        return n;
     }
 
     /** A hoglin a treed spell gave up on (F-25c6f), left be for a while unless it has closed in. */
