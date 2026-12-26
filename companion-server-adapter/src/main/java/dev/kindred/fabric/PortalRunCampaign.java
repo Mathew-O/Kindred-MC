@@ -1385,6 +1385,7 @@ final class PortalRunCampaign {
             cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
         }
         if (task != null && completed) repeatFailures.remove(task);
+        if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) minesLetGo.remove(position(task.args()).asLong());
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
             staleRetry.completed(position(task.args()).asLong());
         }
@@ -1448,7 +1449,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied && !mineLetGo(task, pos, why)) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -1484,6 +1485,35 @@ final class PortalRunCampaign {
         // Another spot may see the faces, or the lava, that this one could not.
         if ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill")) castFailedFrom = lastFeet;
         if ("native_cast".equals(task.skill())) castFailedStands.add(lastFeet.asLong());
+    }
+
+    /** How often in a row its mine of a block it wants was let go by the body, by the block's cell (F-22c180). */
+    private final Map<Long, Integer> minesLetGo = new HashMap<>();
+    /** So many in a row, and the block is set aside as for any failure, and for each after: water, say, carries it off each time. */
+    static final int MINES_LET_GO = 3;
+
+    /**
+     * Whether a mine that did not go leaves its block where it was in the plan, not set aside (F-22c180): the body let the mine go
+     * ("authority lost"), its block out of reach or sight from where it then stood ({@link NativePlayerBody}'s look before each
+     * tick), which says where it stood and nothing of the block. On CI the poured water moved it so off its obsidian; the cell was
+     * set aside for two minutes, and the obsidian it mined there next, not picked up with the break, was left lying. Only a block
+     * it wants, not a dig's, which turns another way for it as before; and not the third time in a row, which a mine there that
+     * works, or fails in any other way, ends. Said at a row's first and at its giving up.
+     */
+    private boolean mineLetGo(Task task, BlockPos pos, String why) {
+        if (!"native_break".equals(task.skill())) return false;
+        if (why == null || !why.startsWith("authority lost")) {
+            minesLetGo.remove(pos.asLong());
+            return false;
+        }
+        if (!task.label().startsWith("Mine ") && !task.label().startsWith("Obsidian: mine ")) return false;
+        if (minesLetGo.size() >= 64) minesLetGo.clear();
+        int times = minesLetGo.merge(pos.asLong(), 1, Integer::sum);
+        if (times == 1 || times == MINES_LET_GO) {
+            KindredMod.LOGGER.info("F-22c180: {} let go of its mine from {}, {} in a row: {} [{}]", forgetsAs == null ? "It" : forgetsAs,
+                    lastFeet == null ? "-" : lastFeet.toShortString(), times, times < MINES_LET_GO ? "not set aside" : "set aside", task.label());
+        }
+        return times < MINES_LET_GO;
     }
 
     /** What it sees of mobs on the errand hurt and out of food: log only (F-25c4ey1). */
