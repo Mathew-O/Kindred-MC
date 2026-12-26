@@ -15167,7 +15167,7 @@ final class PortalRunCampaign {
         if (bedRoomFor != null && bedRoomFor.contains(feet)) {
             BlockPos pocket = bedRoomFor.getFirst().offset(bedRoomWay.getOpposite());
             boolean asked = lastTick - bedStepAt < BED_STEP_SPELL;
-            if ((asked || bedBacks < BED_CLEAR_TRIES) && passable(world, pocket) && passable(world, pocket.up()) && !passable(world, pocket.down())) {
+            if ((asked || bedBacks < BED_CLEAR_TRIES) && standable(world, pocket)) {
                 if (!asked) {
                     bedBacks++;
                     bedStepAt = lastTick;
