@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   MAIN: "f0ce516a8a669c7b196c97b200621d14ce39dc4f"
-  BRANCH: "394c47a4643377378affa574a29c05bc56b3af18"
+  BRANCH: "0104b6907425ed9e6d8625fe2426d2c40651f5aa"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -20,6 +20,10 @@ jobs:
           - {side: branch, part: 2}
           - {side: branch, part: 3}
           - {side: branch, part: 4}
+          - {side: room, part: 1}
+          - {side: room, part: 2}
+          - {side: room, part: 3}
+          - {side: room, part: 4}
           - {side: main, part: 1}
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +46,15 @@ jobs:
           SIDE=${{ matrix.side }} python3 - <<'PY'
           import json,os
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          c=['NativeLowRoofAlongGameTests','NativeLowRoofGameTests']+([] if os.environ['SIDE']=='main' else ['NativeLowRoofElseGameTests'])
+          s=os.environ['SIDE']
+          c={'main':['NativeLowRoofAlongGameTests','NativeLowRoofGameTests'],'room':['NativeLowRoofElseGameTests']}.get(s,['NativeLowRoofAlongGameTests','NativeLowRoofGameTests','NativeLowRoofElseGameTests'])
+          if s=='room':  # The cave room's second 40 plays: that case alone.
+              import re
+              q='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLowRoofElseGameTests.java'
+              x=open(q,encoding='utf-8',newline='').read()
+              x,n=re.subn(r'@GameTest\([^)]*\)(\s+public void (?!inACaveRoom))',r'\1',x)
+              assert n>=8 and len(re.findall(r'@GameTest\(',x))==1,n
+              open(q,'w',encoding='utf-8',newline='').write(x)
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+x for x in c]; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
