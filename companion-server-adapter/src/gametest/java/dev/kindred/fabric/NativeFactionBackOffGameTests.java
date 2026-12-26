@@ -1,5 +1,10 @@
 package dev.kindred.fabric;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.apache.logging.log4j.core.config.Property;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.LogManager;
 import dev.kindred.core.Personality;
 import dev.kindred.core.factions.FactionSettings;
 import dev.kindred.core.factions.PowerRules;
@@ -115,6 +120,78 @@ public final class NativeFactionBackOffGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * STAGED: the island's middle in the last column of its chunk, so that Blue's land begins on its east half, as the plot fell once in CI
+     * (F-22c192). There a capture chosen on Blue's half was asked once Ada's digging had her back on her own (F-35i3).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, skyAccess = true, batchId = "factionBackOffAcross", tickLimit = 4000)
+    public void withItsIslandOverItsBorderItTakesOnlyTheLandItStandsOnAndItsWaitComes(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3900);
+        var server = context.getWorld().getServer();
+        ServerPlayerEntity[] ben = new ServerPlayerEntity[1];
+        List<String> lines = watch(context, "Ada");
+        FixtureGround.whenDone(context, () -> { if (ben[0] != null && server.getPlayerManager().getPlayer(ben[0].getUuid()) != null) server.getPlayerManager().remove(ben[0]); });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Ada"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> staged(context, f, ben, true))
+                .createAndAdd(() -> {
+                    long own = lines.stream().filter(l -> l.startsWith("Ada faction: Already yours")).count();
+                    context.assertTrue(own == 0, "Never asked for land that is its own: " + own + " times");
+                    context.assertTrue(f.runtime.factionPausedForTest(f.id), "Its faction walks waiting after a run of refusals: "
+                            + f.runtime.factionBlockedForTest(f.id)[0] + " refused");
+                })
+                .completeIfSuccessful();
+    }
+
+    /**
+     * STAGED, with no chance in it: a capture of Blue's chunk chosen, and asked with Ada back on her own land, as her other work had walked
+     * her there. It is not asked of her own land (F-35i3).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, skyAccess = true, batchId = "factionBackOffWalkedOff", tickLimit = 1200)
+    public void aCaptureChosenOnLandItHasWalkedOffSinceIsNotAskedWhereItStands(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
+        var server = context.getWorld().getServer();
+        ServerPlayerEntity[] ben = new ServerPlayerEntity[1];
+        String[] told = {""};
+        FixtureGround.whenDone(context, () -> { if (ben[0] != null && server.getPlayerManager().getPlayer(ben[0].getUuid()) != null) server.getPlayerManager().remove(ben[0]); });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Ada"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos o = staged(context, f, ben, true);
+                    var blue = Territory.Chunk.at(W, o.getX() + 1, o.getZ());
+                    var reply = f.runtime.factionActForTest(f.id, dev.kindred.core.factions.FactionPlay.Kind.CAPTURE, blue.key());
+                    told[0] = !reply.accepted() && reply.line().startsWith("Walked off it since") ? "" : "Asked of the land it stands on: " + reply.line();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(told[0].isEmpty(), told[0]);
+                })
+                .completeIfSuccessful();
+    }
+
+    /** What Ada is told of each faction act she asks for, as logged. */
+    private static List<String> watch(TestContext context, String name) {
+        List<String> lines = new CopyOnWriteArrayList<>();
+        var appender = new AbstractAppender("blazeHurt-" + name, null, null, true, Property.EMPTY_ARRAY) {
+            @Override public void append(LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " faction: ")) lines.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        return lines;
+    }
+
     /** An island in the sky, nine across, with two trees on it: a drop of thirty all round. */
     private static void island(TestContext context, BlockPos o) {
         var world = context.getWorld();
@@ -135,11 +212,16 @@ public final class NativeFactionBackOffGameTests implements FabricGameTest {
     }
 
     /** The island, the player on it with its goal's work there, and the two factions: its island's origin. */
-    private static BlockPos staged(TestContext context, NativePaidSkillsGameTests.Fixture f, ServerPlayerEntity[] ben) {
+    private static BlockPos staged(TestContext context, NativePaidSkillsGameTests.Fixture f, ServerPlayerEntity[] ben) { return staged(context, f, ben, false); }
+
+    /** As above; {@code across}, moved east or west to have its middle in the last column of a chunk. */
+    private static BlockPos staged(TestContext context, NativePaidSkillsGameTests.Fixture f, ServerPlayerEntity[] ben, boolean across) {
         var server = context.getWorld().getServer();
         var world = context.getWorld();
         var player = f.player();
-        BlockPos o = player.getBlockPos().up(30).toImmutable();
+        BlockPos over = player.getBlockPos().up(30);
+        int by = across ? Math.floorMod(15 - over.getX(), 16) : 0;
+        BlockPos o = over.east(by > 8 ? by - 16 : by).toImmutable();
         island(context, o);
         world.setTimeOfDay(1000);
         player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
