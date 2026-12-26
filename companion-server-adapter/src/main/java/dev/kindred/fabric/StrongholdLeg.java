@@ -69,6 +69,8 @@ final class StrongholdLeg {
         observe(player);
         return netherPortal;
     }
+    /** The Nether portal it remembers as it is, nothing looked at or noted for the asking (F-25c6i17c, for the log). */
+    BlockPos netherPortalAsNoted() { return netherPortal; }
     private final List<EyeFlights.Flight> flights = new ArrayList<>();
     private double[] estimate;
     private BlockPos asideFor;
