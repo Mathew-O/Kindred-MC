@@ -1,6 +1,6 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
-Claude (COMMS), 2026-12-26, at the lead's word. An outline; no code, and nothing played for it. The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; not counted yet, and no gate. The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
 
@@ -120,3 +120,34 @@ The games are from before F-25c6k7c, which starts that clock only once the shiel
 - Its line once a night: the item passed over, and why.
 
 Cases: the first and third above, red on main by "no chestplate by dawn with the iron for it known or held"; by day, with the shield made, and at 8 health as on main.
+
+## Built, by the lead's two terms
+
+Code `634f08555` on main `567aef3e7`. Nothing below is a count.
+
+- **When:** by night, at 10 health or more, the next step of the kit's shield, or of the iron sword Prepare asks for before it, waits for day; the chestplate is still wanted; and its own next step does not wait. A step waits for day if it is logs near the surface, or if the night's own hold would turn it into a wait: a walk out under the sky, or a break of tonight's seal.
+- **The shield's one iron stays by:** the chestplate is made only with nine in all, or the ninth is mined for. By day the shield comes first, as before.
+- **The iron sword's two are not kept.** With them the nine in the third case would never make a chestplate, and the player has a stone sword.
+- **It stays passed over that night while it lacks the same thing.** This is wider than "keeps its turn if it has any step it can do now". Without it, a search for coal waited near the way out and went on again farther in: the player walked between its iron and the way out, and had 6 of 9 iron by dawn.
+- **The shield's 36,000 tick clock stands** while it is passed over (F-25c6k7c); a unit test holds that. Helmet, boots, spare pickaxe and stone sword are as before.
+- **Its line** once a night: what is passed over, what that lacked, and the chestplate's step.
+
+**Changed in the fixture before any count:** the vein in the cave is two deep, eighteen ore for nine. With nine ore for nine iron, one play ended at eight with one left in the wall. The first case now also asks that the shield's iron is left, in the pack or the furnace.
+
+First plays, one each, base with the fixture only:
+
+| Case | Main | With it |
+| --- | --- | --- |
+| Everything in the pack: a chestplate within 5,000 ticks, an iron left | red: two iron out, 4,256 ticks waited | made at 2,173 |
+| The cave 14 off: nine iron by dawn | red: one iron, 8,326 ticks waited | nine at 1,983 |
+| By day | shield first | the same |
+| At 8 health | stays in | stays in |
+| With a bed | asleep at 392 | asleep at 389 |
+| Eight iron in all | no chestplate; two of the eight made into ingots | no chestplate, all eight kept |
+
+- **"Its way in shut" is not asked for in the cave case.** The walk from its shelter to the cave goes over the ground on main too: 388 ticks under the sky there, 432 with it. The cave's mouth stays open on both sides.
+- **What it may cost:** short of iron it digs for more through the night. In one early play that wore out both stone pickaxes.
+- **Neighbours, once each: 63 of 63,** in twenty classes (trip kit, furnaces, weapon, shelters, beds, night walks, Prepare's makings).
+- Merged by git with train 76's head (`088d5b164`, F-25c6p8's gold in it) without a conflict; not yet played on it.
+
+**Bars for the count,** from zero on a head with train 76 in it: main red in at least 7 of 10 in the first two cases; 40 of 40 with it in all six; neighbours 20 of 20; one paired gate, with "too dear" as above.
