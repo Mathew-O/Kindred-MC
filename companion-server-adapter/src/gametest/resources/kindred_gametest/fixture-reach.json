@@ -2435,6 +2435,24 @@
    5,
    14
   ],
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
   "nativewaterovergametests.climbingforlogsitkeepsawayfromthewaterasbefore": [
    23,
    24,
@@ -2619,7 +2637,10 @@
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
-  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image"
+  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run"
  },
  "runs": 12,
  "unanchored": [

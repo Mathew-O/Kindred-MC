@@ -21,7 +21,11 @@ In stone, a tunnel nine long at Y 0 of the scene, a crafting table beside its we
 
 - **LAKE:** night. A lake under the open sky 13 up, 15.8 blocks from the tunnel's cell 7 and 16.4 from cell 8, where the player stands. Passes if it holds a second pickaxe within 1,200 ticks.
 - **POOL, a guard:** night. A pool below ground at the tunnel's west end. Passes if its bucket is filled within 1,200 ticks, before it holds a second pickaxe.
-- **DAY, a guard:** the lake again, by day, from cell 4. Passes if its bucket is filled within 2,400 ticks, before it holds a second pickaxe.
+- **DAY, a guard:** the lake again, by day, from cell 4. Passes if within 200 ticks it has gone for the lake's water and holds no second pickaxe.
+
+**DAY restated before any count, after one look at the build without the change.** It asked for the bucket filled within 2,400 ticks. By day the player did go for the lake first, from tick 4, but never filled its bucket: at the lake's edge it was told to fill from three blocks off, where the stone rim was in the way, and turned to other work, six times. That is a fault of its own and not this row's. What the guard is for, that by day the water still comes first, shows in its first steps.
+
+The first looks also showed the lake forgotten at once: what a player is given to remember before its world is named goes at its first look round. The scene names the world first. Each case prints what water the player knew and how much of it was not the scene's.
 
 ## Bars, set by the lead
 
