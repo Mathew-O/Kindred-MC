@@ -516,14 +516,11 @@ final class NativeFightAction extends NativeRecordedAction {
         decision = visible ? "close in" : "close in out of sight";
         if (navigator.safeHeading(player, yaw)) {
             unsafe = 0;
-            // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
-            // do: arrows stop at the shield, and the rest of the way is covered at full pace.
-            if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
-            guard(guardTicks-- > 0);
+            guardClosingIn(target, visible);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
         } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
-            guard(false);
+            guardClosingIn(target, visible);
             moved = body.move(issuedLease, 1.0f, 0, false, false, round);
             decision = "round the fire";
         } else {
@@ -535,6 +532,15 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /**
+     * Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players do: arrows stop at the shield, and the rest of the way is covered at
+     * full pace.
+     */
+    private void guardClosingIn(LivingEntity target, boolean visible) {
+        if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
+        guard(guardTicks-- > 0);
     }
 
     /** The side it last went round a fire, 1 or -1, and when: one way round it, not to and fro. */

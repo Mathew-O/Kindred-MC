@@ -3080,6 +3080,18 @@ final class PlayerRuntime {
      * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
      * it died, twice.
      */
+    /**
+     * A fire in the cell at its feet and none of the other hazards {@link #isHazardousSituation(ServerPlayerEntity, boolean)} knows: no lava, no hot floor, not short of
+     * air (F-25c6i20).
+     */
+    static boolean flameAtFeetOnly(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var support = world.getBlockState(supportOf(player));
+        return world.getBlockState(player.getBlockPos()).isIn(BlockTags.FIRE) && !player.isInLava()
+                && !(player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2)
+                && !support.isOf(Blocks.MAGMA_BLOCK) && !support.isOf(Blocks.CACTUS) && !support.isOf(Blocks.LAVA);
+    }
+
     private static boolean inFire(ServerPlayerEntity player) {
         return fireTouching(player) != null;
     }
@@ -5981,7 +5993,7 @@ final class PlayerRuntime {
             if ("native_bridge".equals(task.skill())) entry.campaign.bridgeEnded(completed ? Map.of() : entry.runner.lastProgress());
             // Cut short for its safety, a hazard's retreat or a fall to break: the campaign told so in so many words, not by the
             // reason's text (F-25c4dm2).
-            if (!completed && entry.hazardInterrupted) entry.campaign.cutForSafety(task);
+            if (!completed && entry.hazardInterrupted) entry.campaign.cutForSafety(task, entry.cutByFlame);
             entry.campaign.taskFinished(task, completed, server.getTicks(), completed ? "" : entry.runner.reason().orElse(""));
         }
         entry.routineRefreshPending = true;
@@ -8811,6 +8823,7 @@ final class PlayerRuntime {
             }
             entry.hazardSpellCancels++;
             entry.hazardInterrupted = true;
+            entry.cutByFlame = !(creeperThreat && !handlingCreeper) && !breakFall && flameAtFeetOnly(body.entity());
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort(breakFall && !isHazardousSituation(body.entity()) ? "Falling: the fall to be broken with water"
                     : "Hazard/threat detected: urgent retreat required");
@@ -22116,6 +22129,8 @@ final class PlayerRuntime {
         private boolean metadataFault;
         private boolean reconciliationBlocked;
         private boolean hazardInterrupted;
+        /** Whether what last cut its task short was a flame at its feet and nothing else (F-25c6i20). */
+        private boolean cutByFlame;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
         private long lastBusyTick = -1;
