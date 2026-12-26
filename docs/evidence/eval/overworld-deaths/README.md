@@ -12,7 +12,7 @@ Claude (COMMS), 2026-12-26, at the lead's word. Read from the consoles of main-t
 
 Overworld deaths that met none of the conditions in STRONGHOLD's lists: 26 in main-t72c, 22 in e40c14. Added are kills by a mob where only `plan` or `water` was met, as those name a kind of death: 5 and 10. That makes 31 and 32. **The lead's count for main-t72c was 29; I could not rebuild it from the list.**
 
-Ten of the 63 have an owner already and are not read further: nine where one step was stopped for a mob again and again and never answered (F-25c6k30), and one drowned (#929). **53 remain:** 41 with no armour, 27 killed by zombies.
+Ten of the 63 have an owner already and are not read further: nine where one step was stopped for a mob again and again and never answered (F-25c6k30), and one drowned (#929). **53 remain, both batches together:** 41 with no armour, 27 killed by zombies.
 
 ## The groups, by the last moment a careful player would have done something else
 
@@ -35,7 +35,7 @@ The groups are my judgement, one a death. Several fit two: three of the night's 
 - **What should have caught it:**
   - F-25c4dh7 breaks a fight off when badly hurt, unless the mob is so close that turning would cost more. Its line "held to fight" is in 8 of the 17. It acted as written, at 5.5 health or less in all eight, by when it was too late.
   - F-22c104a (open) starts at five health with two on it: too late for the same reason.
-  - "Hold the passage" is on main, and is the careful answer. I did not find why it wasn't chosen in these.
+  - "Hold the passage" is on main, and is the careful answer. The lead found why it is seldom chosen: it acts only while the player stands on the very cell it last found snug (`player.getBlockPos().equals(snug)`), and nothing walks it back there before a fight. That cell is also set only while it holes up, so an ordinary dig is none. LOOPS has this group.
 - **So nothing in hand asks "another one, at this health, with this many about?" before a fight begins.**
 
 ### 2. Badly hurt, nothing to eat (13)
@@ -56,6 +56,8 @@ Seven of the twelve had no sword in hand at the end. **Three faults, all on main
 3. **Woken with nothing, it stands and waits on the surface:** 505 Sol 14577, and 8675309 Echo for 1,870 ticks. The dig gave no step there, and the log does not say why. The replays kept at the wake could show it.
 
 **How common, over all 60 player games:** of 258 nights with a dig-in begun, 66 had six or more swaps and 51 had a walk of over 8 blocks under the dig's plan; 104 had one or the other.
+
+The first two are row F-25c6k34's.
 
 **It is not shown to kill:** 14 of those 104 nights ended in a death, against 15 of the other 154. Of 63 wakes at night, none of the 31 first said to be three or more down died that night, against 4 of the other 32. Either could be chance.
 
