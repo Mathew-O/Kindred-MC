@@ -1111,7 +1111,6 @@ final class PortalRunCampaign {
         // A fight cut short for a flame at its feet and nothing worse (F-25c6i20): no verdict on the fight, twenty times a spell. Thrown into a flame, it had its fight cut
         // three times in as many ticks, which set the fight aside for a minute with the blaze still shooting. Short of air or on a hot floor it is set aside as ever.
         boolean fightCut = task != null && !completed && "native_fight".equals(task.skill()) && task.equals(cutForSafety) && cutByFlame && flameCuts.letOff(tick);
-        if (fightCut && flameCuts.cuts() == 1) KindredMod.LOGGER.info("F-25c6i20: {} has a fight cut short for a flame at its feet, and takes it up again", who);
         if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
