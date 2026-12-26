@@ -1450,6 +1450,9 @@ final class StrongholdLeg {
     /** ...and at most this far off across, so the portal is under the player rather than off beyond the hills (F-25c6k). */
     static final int PORTAL_BELOW_ACROSS = 12;
     static final String DIG_TO_PORTAL = "Dig down to the portal";
+    /** The dig down to a portal below it in the Nether, and how far above it that begins (F-25c6n24). */
+    static final String DOWN_IN_THE_NETHER = "Dig down to its portal in the Nether";
+    static final int NETHER_ABOVE = 2;
     /** Refusals of the dig down to one portal before it is given up for that portal (F-25c6k). */
     static final int MAX_DESCENT_REFUSALS = 2;
     /** Ways made into the portal after a descent that gain nothing, before that way is given up for the descent (F-25c6k). */
@@ -1530,6 +1533,9 @@ final class StrongholdLeg {
     private long dangerUntil;
     /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
     private BlockPos farAcross, farFoot;
+    /** The portal in the Nether it is digging down to, and how far across from it that began (F-25c6n24). */
+    private BlockPos netherDown;
+    private double netherDownFrom;
     private double farAcrossFrom;
     private int farRested;
     /** Where the dig that last failed began: up its own stairs to there before it sets out for the next start; and the walks there that failed. */
@@ -2369,6 +2375,11 @@ final class StrongholdLeg {
                 descentRefused(player, portal, feet, why, far);
             }
         }
+        // Digging down to it in the Nether: step on step, near or far (F-25c6n24).
+        if (netherDown != null) {
+            Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
+            if (down.isPresent()) return down;
+        }
         // Dug in for the night in its sealed shelter (the campaign's own knowing, from where it dug in tonight), the walk
         // to its portal is the one walk into it, as before the legs: refused from the shelter, it stays in till daylight
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
@@ -2425,6 +2436,8 @@ final class StrongholdLeg {
                         dugToPortalWalkFrom = -1;
                         campaign.takeUpAgain(walkIn);
                     }
+                    Optional<PortalRunCampaign.Task> down = beginNetherDown(body, portal, feet, below, across);
+                    if (down.isPresent()) return down;
                 } else {
                     // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
                     boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
@@ -2563,6 +2576,11 @@ final class StrongholdLeg {
                 if (fromDry.isPresent()) return fromDry;
             }
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
+            if (down.isPresent()) return down;
+        }
+        // In the Nether above its portal, and no made way any nearer (F-25c6n24).
+        if (wayFutile && toward.equals(portal)) {
+            Optional<PortalRunCampaign.Task> down = beginNetherDown(body, portal, feet, below, across);
             if (down.isPresent()) return down;
         }
         BlockPos leg = toward;
@@ -3100,6 +3118,32 @@ final class StrongholdLeg {
         KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}) and no way aside; asked again in {} ticks (F-25c6k20)", who, feet.toShortString(), said,
                 dangerUntil - campaign.lastTick());
         return Optional.empty();
+    }
+
+    /**
+     * In the Nether above its portal, with a pickaxe, and neither the walk nor a made way any nearer (F-25c6n24): a made way digs only on the
+     * level and climbs, so down to the portal's level by the digger's staircase, which turns from lava, a drop or a set-aside cell on each step.
+     */
+    private Optional<PortalRunCampaign.Task> beginNetherDown(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
+        if (netherDown != null || !nether(body.entity()) || below < NETHER_ABOVE) return Optional.empty();
+        netherDown = portal;
+        netherDownFrom = across;
+        Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
+        if (down.isPresent()) KindredMod.LOGGER.info("{} digs down to its portal in the Nether: at {}, the portal at {}, {} above it and {} across (F-25c6n24)",
+                body.entity().getName().getString(), feet.toShortString(), portal.toShortString(), below, String.format(java.util.Locale.ROOT, "%.0f", across));
+        return down;
+    }
+
+    /**
+     * The next step of that dig, till it is at the portal's level, has no pickaxe or is refused; or is gone from where it began, by a fight, a
+     * death or another portal. Asked before the walk: between two steps the walk took it back up its own stairs (F-25c6n24).
+     */
+    private Optional<PortalRunCampaign.Task> netherDownOn(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
+        var player = body.entity();
+        Optional<PortalRunCampaign.Task> down = nether(player) && portal.equals(netherDown) && below > 0 && across <= netherDownFrom + ASIDE_CELLS && pickaxeUses(player) > 0
+                ? campaign.digToward(body, portal.down(), DOWN_IN_THE_NETHER) : Optional.empty();
+        if (down.isEmpty()) netherDown = null;
+        return down;
     }
 
     /** Its dig down to {@code portal} begun where it stands (F-25c6k), or refused there, which counts. */
