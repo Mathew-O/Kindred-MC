@@ -30,6 +30,19 @@ public final class FightsFromDig {
         return steps > 0 && steps <= BACK && off > KEPT && foe > ON_IT && !mobNearer;
     }
 
+    /** So many mobs on foot in reach at once are more than it trades blows with at the mouth: in its dig's own cell one gets at it at a time. */
+    public static final int CROWD = 2;
+    /** Out of the dig's own cell, from this far off its middle. */
+    public static final double OUT = 0.6;
+
+    /**
+     * Whether it steps back into its dig's own cell before it strikes on: {@code reach} mobs on foot in reach of it, {@code off} blocks from
+     * that cell, none of them nearer to it than the player is, and a blow landed since it last did: it isn't to turn in and out.
+     */
+    public static boolean stepsIn(int reach, double off, boolean mobNearer, boolean struckSince) {
+        return reach >= CROWD && off > OUT && off <= KEPT && !mobNearer && struckSince;
+    }
+
     /** Whether it looks about for another mob again, a second after its last look or later, on whatever tick it is asked. */
     public static boolean looksAgain(long lastLook, long now) { return now - lastLook >= 20; }
 
