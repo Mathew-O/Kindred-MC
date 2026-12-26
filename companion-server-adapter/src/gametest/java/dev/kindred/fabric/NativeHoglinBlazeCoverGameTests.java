@@ -103,6 +103,9 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
         BlazeEntity[] blaze = new BlazeEntity[1];
         HoglinEntity[] hoglin = new HoglinEntity[1];
         long[] arrived = {-1}, set = {-1}, came = {-1}, gone = {-1}, outAt = {-1};
+        // Read only, never the verdict (F-22c206): the seal's end by its own line, the first tick open after it, and the first
+        // tick after that it is closed in again with a cover step under way.
+        long[] sealEndAt = {-1}, openAfterEnd = {-1}, closedAgainAt = {-1};
         boolean[] died = {false}, said = {false}, diedClosedIn = {false};
         int[] cancelsAtJudge = {-1};
         double[] firstSeen = {Double.NaN};
@@ -174,6 +177,12 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                         diedClosedIn[0] = closedIn(nether, player.getBlockPos()); // Inside a closed seal when it died: every side shut at its feet or head.
                     }
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!died[0] && !said[0]) {
+                        if (sealEndAt[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: seal from the hoglin ends"))) sealEndAt[0] = t;
+                        boolean shut = closedIn(nether, player.getBlockPos());
+                        if (sealEndAt[0] >= 0 && openAfterEnd[0] < 0 && !shut && !progress.contains("Hole up")) openAfterEnd[0] = t;
+                        else if (openAfterEnd[0] >= 0 && closedAgainAt[0] < 0 && shut && progress.contains("cover")) closedAgainAt[0] = t;
+                    }
                     if (!progress.equals(last[0]) && steps.length() < 1500) {
                         last[0] = progress;
                         steps.append(" @").append(t).append(' ').append(progress).append(';');
@@ -246,7 +255,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     if (!said[0]) verdict[0] = met || unseen;
                     boolean pass = verdict[0];
                     String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s%s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
-                            came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
+                            came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + String.format(java.util.Locale.ROOT, "; read only (F-22c206): the seal ends @%d, open @%d, closed again by its cover @%d", sealEndAt[0], openAfterEnd[0], closedAgainAt[0]) + "; its steps:" + steps;
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, unseen ? "UNSEEN (first in clear sight and after it " + (Double.isNaN(firstOff) ? "never" : String.format(java.util.Locale.ROOT, "%.1f off", firstOff)) + ")" : pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
