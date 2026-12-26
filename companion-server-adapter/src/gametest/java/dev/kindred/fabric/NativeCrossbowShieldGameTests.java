@@ -35,7 +35,8 @@ import net.minecraft.world.World;
  * <ul>
  * <li>The bar (the lead's): alive at {@value #WATCH} ticks after the shooter was set, and by then the shooter dead, or the
  * shooter not seeing the player for the last {@value #HIDDEN} of them. Standing behind its shield for ever, at this health,
- * does not meet it.</li>
+ * does not meet it. A shooter that follows it through the portal is the same shooter, followed into that world (in the first
+ * base count, a piglin gone through the portal read as killed); one in another world from the player does not see it.</li>
  * <li>PIGLIN: the case. SKELETON: logged, ten plays a side as a figure.</li>
  * </ul>
  */
@@ -74,6 +75,7 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         MobEntity[] shooter = new MobEntity[1];
         long[] arrived = {-1}, set = {-1}, lastSeen = {-1}, killedAt = {-1};
+        int[] crossed = {0};
         boolean[] died = {false};
         String[] last = {""};
         StringBuilder steps = new StringBuilder();
@@ -149,9 +151,19 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
                     var player = f.player();
                     long t = context.getTick() - set[0];
                     if (!died[0] && (player.isDead() || player.getHealth() <= 0)) died[0] = true;
+                    // Through the portal after the player, a mob is a new entity in the other world under the same id: followed there.
+                    if (shooter[0].isRemoved() && shooter[0].getRemovalReason() == net.minecraft.entity.Entity.RemovalReason.CHANGED_DIMENSION) {
+                        for (ServerWorld world : player.getServer().getWorlds()) {
+                            if (world.getEntity(shooter[0].getUuid()) instanceof MobEntity moved) {
+                                shooter[0] = moved;
+                                crossed[0]++;
+                                break;
+                            }
+                        }
+                    }
                     var mob = shooter[0];
-                    if (killedAt[0] < 0 && !mob.isAlive()) killedAt[0] = t;
-                    if (mob.isAlive() && !died[0] && mob.canSee(player)) lastSeen[0] = t;
+                    if (killedAt[0] < 0 && mob.isDead()) killedAt[0] = t;
+                    if (mob.isAlive() && !died[0] && mob.getWorld() == player.getWorld() && mob.canSee(player)) lastSeen[0] = t;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && steps.length() < 1500) {
                         last[0] = progress;
@@ -164,9 +176,10 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
                     boolean pass = alive && (killed || hidden);
                     int[] hits = HITS.getOrDefault(player.getUuid(), new int[4]);
                     String done = String.format(java.util.Locale.ROOT,
-                            "%s @%d, health %.1f; the %s %s; last seen by it @%d; shots blocked %d, in the warm-up %d, open %d, other hits %d",
-                            alive ? "alive" : "died", t, player.getHealth(), kase == Case.PIGLIN ? "piglin" : "skeleton",
-                            killed ? "killed @" + killedAt[0] : "alive", lastSeen[0], hits[0], hits[1], hits[2], hits[3]) + "; its steps:" + steps;
+                            "%s @%d, health %.1f, in %s; the %s %s, through a portal %d time(s); last seen by it @%d; shots blocked %d, in the warm-up %d, open %d, other hits %d",
+                            alive ? "alive" : "died", t, player.getHealth(), player.getWorld().getRegistryKey().getValue().getPath(),
+                            kase == Case.PIGLIN ? "piglin" : "skeleton", killed ? "killed @" + killedAt[0] : "alive", crossed[0], lastSeen[0],
+                            hits[0], hits[1], hits[2], hits[3]) + "; its steps:" + steps;
                     KindredMod.LOGGER.info("{} F-25c6p11 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     if (mob.isAlive()) mob.discard();
                     f.runtime.stop();
