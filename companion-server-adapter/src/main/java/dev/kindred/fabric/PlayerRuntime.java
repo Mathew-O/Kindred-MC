@@ -3071,6 +3071,27 @@ final class PlayerRuntime {
         return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false) && !inFire(player);
     }
 
+    /** Whether its step goes on though alight from a blaze's shot, anywhere in the Nether (F-25c6n19): said once a burn. */
+    private static boolean goesOnBurnt(Entry entry, ServerPlayerEntity player) {
+        if (!player.isOnFire()) entry.burntStepTold = false;
+        if (entry.activeCampaignTask == null || entry.campaign == null || !entry.campaign.burnsFromABlaze() || !goesOnAlight(player)) return false;
+        if (!entry.burntStepTold) {
+            entry.burntStepTold = true;
+            KindredMod.LOGGER.info("F-25c6n19: {} goes on with \"{}\" at {}, alight from a blaze's shot ({} health, {} fire ticks)", entry.data.displayName(),
+                    entry.activeCampaignTask.label(), player.getBlockPos().toShortString(), String.format("%.1f", player.getHealth()), player.getFireTicks());
+        }
+        return true;
+    }
+
+    /** Alight and nothing more, and no meal to stop for: its health outlasts the fire, or it has nothing in its hotbar to eat (F-25c6n19, by F-25c6n5's rule). */
+    private static boolean goesOnAlight(ServerPlayerEntity player) {
+        if (!alightOnly(player)) return false;
+        if (player.getHealth() > (player.getFireTicks() + 19) / 20 + ALIGHT_MARGIN) return true;
+        boolean canEat = player.canConsume(false);
+        for (int slot = 0; slot < 9; slot++) if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) return false;
+        return true;
+    }
+
     /**
      * Whether its body is in a fire's cell, its feet's own or one its side reaches into, as vanilla asks before it burns one
      * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
@@ -5918,6 +5939,13 @@ final class PlayerRuntime {
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
+        } else if (task != null && state != SkillRunner.State.COMPLETED && entry.hazardInterrupted && entry.nativeBody != null
+                && alightOnly(entry.nativeBody.entity()) && entry.campaign.burnsFromABlaze()) {
+            // Cut short only for its burning from a blaze's shot: no verdict on the step. Three such cuts in the 100 ticks one burns had its way up
+            // set aside for 1,200 ticks, on its own pillar with the blaze shooting (F-25c6n19).
+            if ("native_bridge".equals(task.skill())) entry.campaign.bridgeEnded(entry.runner.lastProgress());
+            entry.campaign.cutBurning(task);
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null) {
             boolean completed = state == SkillRunner.State.COMPLETED;
             if (completed && "native_throw_eye".equals(task.skill())) entry.campaign.stronghold().eyeFlown(entry.runner.lastProgress());
@@ -8733,7 +8761,11 @@ final class PlayerRuntime {
         // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+                && shooterSeen(body.entity())
+                // Nor its block against being thrown off by the next shot (F-25c6n19).
+                || entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith(PortalRunCampaign.BRACE) && alightOnly(body.entity())
+                // Nor any step of its way, alight from a blaze's shot: cut every third tick of the 100 one burns, it stood in the blaze's sight (F-25c6n19).
+                || goesOnBurnt(entry, body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
@@ -21777,6 +21809,8 @@ final class PlayerRuntime {
         private long fireEdgeToldAt = Long.MIN_VALUE / 2;
         /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
         private int alightSpellLine;
+        /** Whether this burn's "goes on with" line is said (F-25c6n19). */
+        private boolean burntStepTold;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
         private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */
