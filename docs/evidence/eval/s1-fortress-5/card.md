@@ -10,7 +10,7 @@ blaze left alone) on top of it? **Step 1 is judged against main, step 2 against 
 | Worlds | 848677377, 101, 1530142077, 31102026, as in [s1-fortress-4](../s1-fortress-4/card.md): kept by run 51194412216, on the runners until 2027-01-22. Picked because a blaze was met there, so nothing here is a rate for whole crossings |
 | Runs | **72 a side, 18 a world** (the lead, 2026-12-26). 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
 | **Main, played first** | `241d95675cef468193b2d6c8c9ee63ec495e20e9` (train 73c, #1017: #925's stair in it) |
-| **Step 1: F-25c6n19** | that main and its own lines, nothing else: ? (NETHER LAVA; the lead gives the head) |
+| **Step 1: F-25c6n19** | `28c16fa8f0e64a4969e77859db82d41541b34f64`: that main and its own lines, nothing else, checked by diff (10 files, its tests and pages with them). Its gate, run 51964152164, passed (the lead) |
 | **Step 2: F-25c6i18** | step 1 and its own lines, nothing else: ? (MODES; later, its second half has to be built first) |
 | Checked first | by diff, that each step is the one before and its own row's lines. **And the replays of 31102026 and 848677377 on the new main:** if players still fall off the stair there, this batch waits |
 | Played on | GitHub's runners. Main first; its blaze deaths are written down before step 1 plays, and step 1's before step 2 |
