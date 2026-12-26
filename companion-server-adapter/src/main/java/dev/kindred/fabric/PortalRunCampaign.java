@@ -1527,7 +1527,6 @@ final class PortalRunCampaign {
                     facts.food(), facts.how(), true);
         }
         deathCount++;
-        nightDigEnds(); // A new life has begun no dig tonight (F-25c6k36).
         floorLookTrouble("a death", tick);
         // A new life's looks and stops have their own time, round where it then is (F-25c4ej, slice E).
         floorLookAfresh();
@@ -2037,8 +2036,6 @@ final class PortalRunCampaign {
             planned = daylightBelow(body);
             progress = stageLabel(stage) + ": nothing to do before daylight - " + planned.get().label();
         }
-        // A dig for the night, once begun, is carried through (F-25c6k36): closed before any errand, then nothing that leads out before day.
-        planned = carriedThrough(body, planned, tick);
         // Its own shelter's seal from tonight is not its work's to break before daylight (F-25c4dl): it holds in it, its
         // way in closed, as above. The night in the bed it carries seals its pocket first and hands the night back when
         // the bed may not go down now (waiting to try again, given up tonight, or a way in left); below ground the iron's
@@ -3609,7 +3606,6 @@ final class PortalRunCampaign {
 
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
-        nightErrand = false;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
@@ -4016,7 +4012,6 @@ final class PortalRunCampaign {
         // night's other work, so it is asleep rather than mining on.
         // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
         boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
-        nightCrossing = goingThrough;
         Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
@@ -4028,7 +4023,6 @@ final class PortalRunCampaign {
         boolean night = night(here);
         if (!night) {
             nightShelterAt = null;
-            nightDigEnds();
             closeInOver();
         }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
@@ -4043,7 +4037,6 @@ final class PortalRunCampaign {
             Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night");
             if (dig.isPresent()) {
                 nightShelterAt = player.getBlockPos();
-                nightDug = true;
                 progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + dig.get().label();
                 return dig;
             }
@@ -4079,8 +4072,6 @@ final class PortalRunCampaign {
                 return loose;
             }
         }
-        // What the plan gives from here on is an errand, which a dig begun tonight comes before (F-25c6k36). Not going through its lit portal beside it (F-25c6j7a).
-        nightErrand = night && !goingThrough;
         // Below ground the night changes nothing: the route's iron is mined meanwhile, and only the climb out to the trees
         // waits for morning (in B7's first paired run up to a tenth of a player's time was spent waiting below). Not from
         // the shelter it dug tonight: it is there for the night, sealed and waited in, and the iron's walk is no reason
@@ -10189,133 +10180,6 @@ final class PortalRunCampaign {
         return closeIn(body).or(() -> Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight")));
     }
 
-    /** Whether it has begun a dig for the night tonight (F-25c6k36); shut in since, and the level its feet were at then. */
-    private boolean nightDug, nightShut, nightShutSaid;
-    private int nightShutY;
-    /** When it was last said shut in; the way last said open again since, and when. */
-    private long nightShutAt, nightOpenSaidAt = Long.MIN_VALUE / 2;
-    private BlockPos nightOpenSaid;
-    /** Whether the plan's step is an errand, given after the night's own part of the plan (F-25c6k36). */
-    private boolean nightErrand;
-    /** Going through its lit portal beside it tonight (F-25c6j7a): that walk does not end for a dig. */
-    private boolean nightCrossing;
-    /** The errand last held for the night, and when: said once a spell of it. */
-    private String nightHeldSaid = "";
-    private long nightHeldAt = Long.MIN_VALUE / 2, nightDigStopAt = Long.MIN_VALUE / 2;
-    private static final int NIGHT_HELD_SPELL = 600;
-    static final String NIGHT_DIG_STOP = "Night; its dig in first";
-
-    private void nightDigEnds() {
-        nightDug = false;
-        nightShut = false;
-        nightShutSaid = false;
-        nightOpenSaid = null;
-    }
-
-    /**
-     * The errand's step, or for a dig begun tonight what comes before it (F-25c6k36). Not closed yet: its shelter's own step, a seal or a step farther in,
-     * whatever the errand. Sent on from its half-dug hole, for it was under cover, it came up a block and dug again: 66 of 258 nights had six such turns or
-     * more. A craft or a torch waits for it too: a torch set in the gap of its stair passed for a block there, which a mob walks through. Closed: work that
-     * goes down or stays in the rock goes on, and what would lead out waits for day; a craft or a smelt goes as before. All the plan gives before its
-     * errands goes as before throughout: a fight, breath, its kit, its bed.
-     */
-    private Optional<Task> carriedThrough(NativePlayerBody body, Optional<Task> planned, long tick) {
-        var player = body.entity();
-        if (planned.isEmpty() || !nightErrand || !nightDug || !night(player.getServerWorld())) return planned;
-        Task task = planned.get();
-        if (surfacing(task) || closesForTheNight(task)) return planned;
-        // Shut once is not shut for good: a wall gone since, whatever took it, and closing comes first again.
-        BlockPos gone = nightShut && player.isOnGround() && dugInForTheNight(player) ? openUnderTheSky(player) : null;
-        if (gone != null) {
-            nightShut = false;
-            if (!gone.equals(nightOpenSaid) || tick - nightOpenSaidAt > NIGHT_HELD_SPELL) {
-                KindredMod.LOGGER.info("F-25c6k36: {} open again at {}: {} is {}, open under the sky, {} ticks after it was shut in; closing first (tick {})", player.getName().getString(),
-                        player.getBlockPos().toShortString(), gone.toShortString(), Registries.BLOCK.getId(player.getServerWorld().getBlockState(gone).getBlock()).getPath(), tick - nightShutAt, tick);
-                nightShutSaid = false;
-            }
-            nightOpenSaid = gone;
-            nightOpenSaidAt = tick;
-        }
-        if (!nightShut) {
-            if (!dugInForTheNight(player)) return planned; // Knocked or gone from where it dug: the dig is asked again when it is not under cover.
-            // In the air a moment nothing is decided, as closeIn has it: no errand meanwhile.
-            if (!player.isOnGround()) return heldForTheNight(player, task, new Task("native_wait", Map.of("seconds", "1"), "Wait for daylight"), tick);
-            Task shut = daylightBelow(body).orElseThrow();
-            if (!"native_wait".equals(shut.skill())) return heldForTheNight(player, task, shut, tick);
-            nightShut = true;
-            nightShutY = player.getBlockY();
-            // Said once a shutting: with nothing left to shut a side with, it is asked again each time and shuts no more.
-            if (!nightShutSaid) {
-                nightShutSaid = true;
-                nightShutAt = tick;
-                KindredMod.LOGGER.info("F-25c6k36: {} shut in for the night at {}, {} way(s) in left (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
-                        waysIn(player.getServerWorld(), List.of(player.getBlockPos()), java.util.Set.of()).size(), tick);
-            }
-        }
-        // Not passive()'s "by hand" steps either: a climb opened its own seal by hand, which F-25c4dl's hold lets by, 74 times in the two batches' nights.
-        if (!NIGHT_MOVES.contains(task.skill())) return planned;
-        return leadsOut(player, task, tick) ? heldForTheNight(player, task, daylightBelow(body).orElseThrow(), tick) : planned;
-    }
-
-    /** The shelter's own steps, as the plan gives them with logs next or nothing left to do. */
-    private static boolean closesForTheNight(Task task) {
-        return task.label().startsWith("Seal the shelter") || task.label().startsWith("Dig in for the night") || task.label().equals("Wait for daylight");
-    }
-
-    /** The skills that take a player from where it stands, or open or fill a cell round it. */
-    private static final Set<String> NIGHT_MOVES = Set.of("native_goto", "native_break", "native_place", "native_pillar", "native_bridge", "native_stair", "native_bucket", "native_cast",
-            "native_loot", "native_fish", "native_boat");
-
-    private Optional<Task> heldForTheNight(ServerPlayerEntity player, Task errand, Task instead, long tick) {
-        String what = errand.label().replaceAll("-?\\d+", "#");
-        if (!what.equals(nightHeldSaid) || tick - nightHeldAt > NIGHT_HELD_SPELL) {
-            KindredMod.LOGGER.info("F-25c6k36: {} at {} holds \"{}\" {}: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), errand.label(),
-                    nightShut ? "till day, it would lead out" : "till it is shut in", instead.label(), tick);
-        }
-        nightHeldSaid = what;
-        nightHeldAt = tick;
-        progress = stageLabel(stage) + ("native_wait".equals(instead.skill()) ? ": nothing to do before daylight - " : SHELTER_FOR_THE_NIGHT) + instead.label();
-        return Optional.of(instead);
-    }
-
-    /** A way in to where it stands that it knows open, under the sky or beside a cell it knows open under it; null with none. */
-    private BlockPos openUnderTheSky(ServerPlayerEntity player) {
-        for (BlockPos way : openings(player.getServerWorld(), player.getBlockPos())) if (knownOpen(player, way) && besideTheSky(player, way)) return way.toImmutable();
-        return null;
-    }
-
-    /** Whether {@code cell} is under the sky, or beside a cell it knows open under it. */
-    private boolean besideTheSky(ServerPlayerEntity player, BlockPos cell) {
-        var world = player.getServerWorld();
-        if (world.isSkyVisible(cell)) return true;
-        for (Direction side : Direction.values()) if (knownOpen(player, cell.offset(side)) && world.isSkyVisible(cell.offset(side))) return true;
-        return false;
-    }
-
-    /** Whether a step would lead out of where it is shut in for the night: up over its level there, under the sky, by a seal of its own, or into a cell beside one it knows open under it. */
-    private boolean leadsOut(ServerPlayerEntity player, Task task, long tick) {
-        var world = player.getServerWorld();
-        BlockPos cell = position(task.args());
-        if ("native_pillar".equals(task.skill()) || "native_stair".equals(task.skill())) return player.getBlockY() >= nightShutY;
-        if (cell == null || !world.isChunkLoaded(cell)) return false;
-        if ("native_goto".equals(task.skill())) return cell.getY() > nightShutY || outUnderTheSky(player, task, tick);
-        if (cell.getY() > nightShutY + 1) return true;
-        Long sealed = "native_break".equals(task.skill()) ? ownSeals.get(cell.asLong()) : null;
-        if (sealed != null && tick - sealed <= SEAL_TONIGHT) return true;
-        return besideTheSky(player, cell);
-    }
-
-    /** Whether a walk under way ends for the night's dig, the goal's latest step (F-25c6k36): it went on to its end, 20261030 Echo's about 100 blocks. */
-    private boolean endsForTheNightsDig(ServerPlayerEntity player, Task running) {
-        if (lastGiven == null || !lastGiven.label().startsWith("Dig in for the night") || nightCrossing || running.label().startsWith("Dig in") || passive(running) || defenceStep(running)
-                || !night(player.getServerWorld()) || sheltered(player) || !player.isOnGround()) return false;
-        if (lastTick - nightDigStopAt > NIGHT_HELD_SPELL) {
-            KindredMod.LOGGER.info("F-25c6k36: {} at {} ends its walk for the night's dig: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), running.label(), lastTick);
-        }
-        nightDigStopAt = lastTick;
-        return true;
-    }
-
     /** The steps farther in a night's shelter is dug, at most, to close it (F-25c6k13). */
     private static final int CLOSE_IN_STEPS = 5;
     /** Tonight's steps farther in, the cell the last was dug from and its way; its health when it last looked, and a hit since. */
@@ -14364,10 +14228,7 @@ final class PortalRunCampaign {
         // In a sealed pocket first: dug in, and the way in closed.
         if (!sheltered(player)) {
             Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night, its bed with it");
-            if (dig.isPresent()) {
-                nightShelterAt = player.getBlockPos();
-                nightDug = true;
-            }
+            if (dig.isPresent()) nightShelterAt = player.getBlockPos();
             return dig;
         }
         if (!player.isOnGround()) return Optional.empty();
@@ -15867,7 +15728,6 @@ final class PortalRunCampaign {
             }
         }
         if (weaponFirstStops(running)) return WEAPON_FIRST;
-        if (endsForTheNightsDig(body.entity(), running)) return NIGHT_DIG_STOP;
         if (running.label().startsWith("Explore ") && running.label().endsWith(" for logs")) {
             var player = body.entity();
             if (knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
