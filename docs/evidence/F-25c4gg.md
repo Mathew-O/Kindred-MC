@@ -87,6 +87,36 @@ The lead's mark, set before the count: at least 180 of the 584 minutes with heal
 - "Within reach" as 64 blocks is my reading. By 32 blocks and nothing refused it is 176, just under the mark.
 - Raw iron is what was picked up since the last death and not loaded into a furnace since.
 
-## Not known
+## The look on main: the outline's reason was wrong
 
-- What main does in these cases has not been looked at.
+On main `567aef3e7`, one play each, 6,000 ticks, by [this fixture](F-25c4gg-scripts/NativeNightBelowGameTests.java.txt). STAGED: back from a death, its lit portal nine off, two stone pickaxes, twelve beef, stone and torches, no wood; night from 13,800 on. The iron is in the end wall of a cave with its mouth 14 or 4 blocks off, and known.
+
+| Case | Iron | Then | Waited for day |
+| --- | --- | --- | --- |
+| Night, the cave 14 off | raw iron at 557 | nothing more | 4,958 ticks |
+| Night, the cave 4 off | raw iron at 546 | nothing more | 2,047 |
+| Night, nine raw iron, coal, a table and a furnace in the pack | an ingot at 609, two in all | nothing more | 5,258 |
+| Day, the cave 14 off | raw iron at 255 | nothing more; toward coal | 0 |
+
+**Main does go for the iron by night,** from the shelter it dug: "Why it waits today" above is wrong in saying Prepare has nothing of the kind. **What stops it is the order of the kit.** The shield comes first. It takes one iron, and then planks, so logs, so day. The chestplate, eight iron and no wood at all, comes after it and is not begun while the shield waits.
+
+A first staging had the ore buried whole, which no player could have seen; by day it was not reached either. It is not counted.
+
+**How much of the 584 minutes that is** ([plate.py](F-25c4gg-scripts/plate.py), [order2.py](F-25c4gg-scripts/order2.py)): in 547 the chestplate was not made.
+
+| | Minutes | with health 10 or more, and raw iron or ore within 64 |
+| --- | --- | --- |
+| Chestplate still wanted | 195 | 111 |
+| given up by its own clock | 352 | 134 |
+
+The games are from before F-25c6k7c, which starts that clock only once the shield is there. It is on main now, so more of the second line should move to the first. How much is not known.
+
+## The outline, made smaller
+
+**By night, when the kit's first item needs something above ground, the kit's next item has the turn,** if its own next step lies below or where the player stands. By day the order is as now.
+
+- One rule where Prepare's makings are chosen (`StrongholdLeg.prepareMakings`). No new digging, no new shelter rule: the walk to the iron, the closing and the coming back are main's.
+- Points 3 to 6 of the first outline stand as they are met already: the table and furnace go down where it stands; nothing under way is stopped; hurt, hungry and with a bed it does as now.
+- Its line once a night: the item passed over, and why.
+
+Cases: the first and third above, red on main by "no chestplate by dawn with the iron for it known or held"; by day, with the shield made, and at 8 health as on main.
