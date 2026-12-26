@@ -119,6 +119,10 @@ final class NativePlayerBody implements BodyAdapter {
      * {@link #crouchWalk} holds it; every halt lets it go.
      */
     private boolean sneak;
+    /** Swimming down (F-25c4eo): the push down a sneaking player's client gives it in water, each tick while held. */
+    private boolean diving;
+    /** Vanilla's own push, {@code LivingEntity.knockDownwards}. */
+    private static final double DIVE_PUSH = 0.04;
     /** F-25c6n5c: the last steer was a crouch walk, which only {@code native_bridge} steers with. */
     private boolean crouchSteered;
     /**
@@ -570,11 +574,26 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
         });
     }
+
+    /**
+     * Held over the middle of {@code cell} against a current (F-25c4eo), its look left as it is: the walk keys as far as it is
+     * off it. Water pushes a body some seven tenths as hard as it swims, so it comes to rest about a tenth of a block off.
+     */
+    boolean holdOver(ActionLease lease, BlockPos cell, boolean jump) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
+        double pace = off < 1e-3 ? 0 : Math.min(1, off / HOLD_FULL) / off, turn = Math.toRadians(player.getYaw());
+        double ahead = -dx * Math.sin(turn) + dz * Math.cos(turn), aside = dx * Math.cos(turn) + dz * Math.sin(turn);
+        return move(lease, (float) Math.clamp(ahead * pace, -1, 1), (float) Math.clamp(aside * pace, -1, 1), jump, false, player.getYaw());
+    }
+
+    /** How far off the middle of its cell it swims back with its whole strength. */
+    private static final double HOLD_FULL = 0.15;
 
     /**
      * Walking with the sneak as an input of its own (E-71a), as a player bridging holds or lets go of the sneak key while
@@ -593,6 +612,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.jump = false;
             this.sprint = false;
             this.sneak = sneak;
+            diving = false;
             crouchSteered = true;
             player.setSneaking(sneak);
             player.setYaw(yaw);
@@ -617,6 +637,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             float turn = net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw());
             float step = Math.min(Math.abs(turn), Math.min(45f, Math.max(6f, Math.abs(turn) * 0.5f)));
@@ -626,6 +647,82 @@ final class NativePlayerBody implements BodyAdapter {
             player.setHeadYaw(player.getYaw());
         });
     }
+
+    /**
+     * As {@link #walk}, swimming down (F-25c4eo): the sneak key held in water. Vanilla's client pushes a sneaking player
+     * down a little each tick it is in water ({@code knockDownwards}); this body has no client, so {@link #beforeTick}
+     * gives that push. Out of the water it is a crouched walk and no more.
+     */
+    boolean dive(ActionLease lease, float forward, float yaw, float pitch) {
+        if (!walk(lease, forward, 0, false, false, yaw, pitch)) return false;
+        sneak = true;
+        diving = true;
+        return true;
+    }
+
+    /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
+    private int swumUnder;
+    int swumUnder() { return swumUnder; }
+    void swumUnder(int blocks) {
+        swumUnder = blocks;
+        if (blocks == 0) turning = false;
+        toldAt = player.age;
+        if (!player.isSubmergedInWater()) {
+            under = Under.NOT_ASKED;
+            goesOnSaid = false;
+        }
+    }
+
+    /** Its head under and its breath too short for its way (F-25c4fw): not asked yet, asked for the air it knows, or told that it knows none. */
+    private enum Under { NOT_ASKED, ASKED, NONE_KNOWN }
+    private Under under = Under.NOT_ASKED;
+    private int toldAt = Integer.MIN_VALUE / 2;
+
+    /** Whether something keeps what it knows of air, a goal or a build, and answers when asked. */
+    boolean airKept() { return player.age - toldAt <= 2; }
+    void askForAir() { if (under == Under.NOT_ASKED) under = Under.ASKED; }
+    boolean asksForAir() { return under == Under.ASKED; }
+    /** It knows of none: its own way then, however long, until its head is out. */
+    void noAirKnown() { under = Under.NONE_KNOWN; }
+    boolean goesOnUnder() { return under == Under.NONE_KNOWN; }
+    /** Once a time under, whichever walk says it. */
+    private boolean goesOnSaid;
+    boolean goesOnSaid() { return goesOnSaid; }
+    void sayGoesOn() { goesOnSaid = true; }
+
+    /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
+    private BlockPos tooLongTo, turnedAt;
+    void turnedBack(BlockPos air, BlockPos at) {
+        tooLongTo = air;
+        turnedAt = at;
+        turning = true;
+        sawEnd = null;
+    }
+
+    /** On its way back to its last air, turned round under water, until its head is out. */
+    private boolean turning;
+    boolean turning() { return turning; }
+
+    /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
+    boolean tooLongUnder(BlockPos air) {
+        if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
+        return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
+    }
+    private static final int ELSEWHERE = 16;
+
+    /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
+    BlockPos tooLongTo() { return tooLongTo; }
+    void seesItsEnd() {
+        sawEnd = tooLongTo;
+        tooLongTo = null;
+    }
+
+    /**
+     * That air, once seen, stays seen: turned round, 505 Sol saw it as it rose, dived by the same way again, and turned round at the same
+     * place for want of having seen it, over and over (staged on its own ground).
+     */
+    private BlockPos sawEnd;
+    boolean sawItsEnd(BlockPos air) { return air.equals(sawEnd); }
 
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {
@@ -3021,11 +3118,41 @@ final class NativePlayerBody implements BodyAdapter {
         // As a client does: an item in use (a raised shield, food being eaten) slows walking to a fifth, and no sprint; a
         // held sneak slows it to three tenths (E-71a), and is set again each tick it is held.
         if (sneak) player.setSneaking(true);
+        crouchOnHotFloor();
+        boolean sneak = this.sneak || hotCrouch;
         float pace = player.isUsingItem() ? 0.2f : sneak ? 0.3f : 1.0f;
         player.applyInput(forward * pace, sideways * pace);
+        if (diving && sneak && player.isTouchingWater()) player.setVelocity(player.getVelocity().add(0, -DIVE_PUSH, 0));
         player.setJumping(jump);
         player.setSprinting(sprint && !sneak && !player.isUsingItem() && player.getHungerManager().getFoodLevel() > 6);
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(rowLeft, rowRight, rowForward, false);
+    }
+
+    /** Crouching because its floor is magma with no cell beside it to step to (F-25c6n15). */
+    private boolean hotCrouch;
+    static final float HOT_RUN_HEALTH = 10;
+
+    /**
+     * On a hot floor with no cell beside it to step to it crouches, where magma does it no harm (F-25c6n15), until it is off it. It stands up to jump, and to walk off
+     * an edge it is steered over: crouched, a player does not step down, and would stand at that edge for good.
+     *
+     * Not under fire: crouched it walks at three tenths, so the 16 blocks its way may be take about 12 seconds in the shooter's sight. Upright they take under four and cost it
+     * some seven health. So with a shooter it sees, and more than {@value #HOT_RUN_HEALTH} health, it walks upright; with less the floor itself would kill it, and it crouches.
+     */
+    private void crouchOnHotFloor() {
+        boolean crouch = !jump && player.isAlive() && player.isOnGround() && PlayerRuntime.hotFloorHeld(player) && !steeredOffAnEdge()
+                && !((forward != 0 || sideways != 0) && player.getHealth() > HOT_RUN_HEALTH && PlayerRuntime.shooterSeen(player));
+        if (crouch) player.setSneaking(true);
+        else if (hotCrouch && !sneak && !edgeHold) player.setSneaking(false);
+        hotCrouch = crouch;
+    }
+
+    /** Whether the way it is steered now goes over an edge that a crouch would keep it from, as vanilla's edge rule tries a step. */
+    private boolean steeredOffAnEdge() {
+        if (forward == 0 && sideways == 0) return false;
+        double yaw = Math.toRadians(player.getYaw());
+        double dx = -Math.sin(yaw) * forward + Math.cos(yaw) * sideways, dz = Math.cos(yaw) * forward + Math.sin(yaw) * sideways, length = Math.hypot(dx, dz);
+        return length > 1e-6 && player.getWorld().isSpaceEmpty(player, player.getBoundingBox().offset(dx / length * EdgeCrouchHold.REACH, -player.getStepHeight(), dz / length * EdgeCrouchHold.REACH));
     }
 
     /** F-25c6n5c: lets go of a crouch kept at an edge. */
@@ -3087,7 +3214,7 @@ final class NativePlayerBody implements BodyAdapter {
             if (sneak || edgeHold) player.setSneaking(false);
             edgeHold = false;
         }
-        sneak = false;
+        sneak = diving = false;
         rowForward = rowLeft = rowRight = false;
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(false, false, false, false);
         player.applyInput(0, 0);
