@@ -946,6 +946,15 @@ final class PortalRunCampaign {
         return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
     }
 
+    /**
+     * By night, coal to be searched for and iron it knows of (F-25c4gg): the iron first. The chestplate wants the same coal after it, so
+     * the search is put off, not lost. Let go first, it led a player up out of its cave into a pocket of its own over the iron, which
+     * then had no way back to it till day.
+     */
+    boolean ironBeforeCoal(ServerPlayerEntity player) {
+        return night(player.getServerWorld()) && !facts(player).knows(WorldFacts.Source.COAL_ORE) && facts(player).knows(WorldFacts.Source.IRON_ORE);
+    }
+
     /** Whether it is night to its own plan where it is (F-25c4gg). */
     boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
 

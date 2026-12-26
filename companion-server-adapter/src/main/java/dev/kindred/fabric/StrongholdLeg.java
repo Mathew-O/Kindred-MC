@@ -1334,8 +1334,10 @@ final class StrongholdLeg {
         var makings = campaign.makingsFor(body, policy, step.item(), spare,
                 () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
         if (makings.isEmpty()) return Optional.empty();
-        if (mayPass && !passed && campaign.waitsForDay(player, makings.get().getKey(), makings.get().getValue())) {
-            var plate = chestplateMeanwhile(step, makings.get().getKey().action(), body, policy);
+        var lacks = makings.get().getKey().action();
+        if (mayPass && !passed && (lacks == PortalRunPlanner.Action.MINE_COAL && campaign.ironBeforeCoal(player)
+                || campaign.waitsForDay(player, makings.get().getKey(), makings.get().getValue()))) {
+            var plate = chestplateMeanwhile(step, lacks, body, policy);
             if (plate.isPresent()) return plate;
         }
         var toward = makings.get().getKey();
@@ -1358,6 +1360,8 @@ final class StrongholdLeg {
     private PortalRunPlanner.Action plateFor;
     /** Its chestplate's step waited for day too: not asked again before this tick (F-25c4gg). */
     private long plateAgainAt;
+    private final Set<String> plateRefusedSaid = new HashSet<>();
+    private long plateRefusedDay = -1;
 
     /**
      * In plain terms: by night, with its shield or its iron sword waiting for wood or fuel that only day brings, the player goes on with
@@ -1377,10 +1381,14 @@ final class StrongholdLeg {
         // Its iron out of the furnace first, as for any other craft of Prepare's (F-25c6k7b).
         var plate = campaign.ironFinishedNear(player) ? campaign.smeltedFor(body, policy, KitHold.CHESTPLATE) : Optional.<Map.Entry<PortalRunPlanner.Step, PortalRunCampaign.Task>>empty();
         if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) plate = campaign.chestplateMakings(body, policy, shield ? 1 : 0);
-        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) return Optional.empty();
+        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) {
+            plateRefused(player, plate.isEmpty() ? "no step" : "set aside: " + plate.get().getValue().label());
+            return Optional.empty();
+        }
         if (campaign.waitsForDay(player, plate.get().getKey(), plate.get().getValue())) {
             // Not asked again beside the first item's own walk each pass: the night's hold keeps one walk's answer.
             plateAgainAt = now + PortalRunCampaign.WAY_ASKED_FOR;
+            plateRefused(player, "waits for day too: " + plate.get().getValue().label());
             return Optional.empty();
         }
         if (shield) campaign.followUps().shieldPassedOver();
@@ -1392,6 +1400,16 @@ final class StrongholdLeg {
                     player.getBlockPos().toShortString(), step.item(), lacks, plate.get().getValue().label(), now);
         }
         return Optional.of(plate.get().getValue());
+    }
+
+    /** Said once a night for each reason (F-25c4gg): its chestplate has nothing to do either. */
+    private void plateRefused(ServerPlayerEntity player, String why) {
+        long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        if (day != plateRefusedDay) plateRefusedSaid.clear();
+        plateRefusedDay = day;
+        String said = why.replaceAll("-?\\d+", "#");
+        if (!plateRefusedSaid.add(said)) return;
+        KindredMod.LOGGER.info("F-25c4gg: {} at {} has nothing for its iron chestplate by night: {}", player.getName().getString(), player.getBlockPos().toShortString(), why);
     }
 
     /** Whether its chestplate may have {@code step}'s turn by night (F-25c4gg): the shield's or the iron sword's, its health 10 or more, and still wanted. */
