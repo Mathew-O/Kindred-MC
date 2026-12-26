@@ -136,6 +136,8 @@ A step of its own plan was done 1,088 to 1,106 ticks in. No case made a second e
 **A replay of a stuck spell passes** when its goal gains something, or when the player is more than 8 blocks from its start for the last 1,800 ticks (`ReplayGameTests`, F-27a). Standing still at the wall is 16 off, so it passes; working on, past where it began, does not. **So the change does there what the row is for, and is failed for it.** A live
 game has no such wall.
 
-**The excess is this change's all the same:** it acted in every one of the 19 failed plays, so the alarm is not cleared by the rule as it stands. What is to change, the change or the judge, is the lead's to say; nothing has been changed.
+**The excess is this change's all the same:** it acted in every one of the 19 failed plays. So the verdict stands as **stopped**.
+
+**The lead's ruling (2026-12-26):** the judge changes, not the player: F-27a21, CI SPEED's, as it was this change the judge stopped. This code stays as it is. With F-27a21 on main: main in, and one new gate, with no new count if its own Java is the same by patch-id. If that gate stops it, for any scene, it is stopped.
 
 Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 failed against 6 (p = 0.15), of the same shape in part; `e40a14-80b7150-101-echo-75842`, acted in 5, none of them failed, 5 against 8.
