@@ -343,7 +343,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
         resource = Registries.BLOCK.getId(item.getBlock()).toString();
         dimensionKey = player.getServerWorld().getRegistryKey().getValue().toString();
         setupRevision = setup.get() != null ? setup.get().revision() : 0;
-        if (!player.getBlockPos().equals(start)) return end(stopped("policy", "The player is no longer where the bridge was planned", true));
+        if (!SupportLevel.standsIn(player).equals(start)) return end(stopped("policy", "The player is no longer where the bridge was planned", true));
         if (!NativeStairAction.solid(player.getServerWorld(), start.down())) return end(stopped("policy", "No block underfoot to bridge from", true));
         return null;
     }
