@@ -10,8 +10,7 @@ Status: counted, every bar met. Its gate waits until what it stands on is on mai
 
 Gravel comes down round a player's feet in flowing water. Two of main-t72c's five drownings, each with air two or three blocks off:
 
-- **404 Sol, tick 100,759:** 479 ticks "in deep water with no way out it can reach".
-- **8675309 Echo, tick 57,070:** 494 ticks of the same.
+- **404 Sol, tick 100,759,** and **8675309 Echo, tick 57,070:** each drowned while the plan said "in deep water with no way out it can reach".
 
 **The cause:** the plan asks for "Dig its feet out" (F-25c4ew) before it asks for a way out of the water. The deep-water stop ends that dig on its first tick, so it is thrown away, and the way out is never asked for. Logged on the kept
 moments: thrown away in all seven traced plays that drowned, in none of the three that lived.
@@ -63,8 +62,8 @@ Over the 40 runs the dig of its feet got through 120 times and was dropped none.
 
 ## Not mended
 
-**Echo with some ten ticks of breath,** the whole kept moment: 5 of 10 live with the change. In the one death traced, the swim took the body out of the gravel in 12 ticks, into the next cell north (local z 0.04 to 0.96, its feet in water). There it stayed at Y 29 for the rest of
-its health, some 380 ticks, "Get out of the water: up for air" given and "Route … is blocked". What holds it there is not known. By the lead's word it rests.
+**Echo with some ten ticks of breath,** the whole kept moment: 5 of 10 live with the change. In the one death traced, on the build before the last two fixes, the swim took the body out of the gravel in some 12 ticks and to one breath (116 of 300). Then it went back under in a cell of water beside, and stayed on one spot (local 0.83, 0.60, a block under the top of the low way) for some 340 ticks until it drowned,
+"Get out of the water: up for air" given all the while. **To find it again:** "F-25c4eo: … keeps to the low way at …, not swum up over it", then "Route to … is blocked [Get out of the water: up for air]", the goal eight blocks straight up. What holds it there is not known. By the lead's word it rests.
 
 ## Remaining
 
