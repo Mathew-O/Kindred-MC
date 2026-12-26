@@ -6406,7 +6406,8 @@ final class PortalRunCampaign {
         // Nor a block below its feet whose breaking would leave no ground within a safe drop under it, the dig-down's own
         // landing rule (landingWithin): on a floor one block thick over a drop, mined from round where it stood, it
         // stepped into the hole and fell thirty blocks (#224's CI, the back-off fixture's sky island; F-35l).
-        return p -> !blocked(p) && !unreachable(p) && !dangerous(p) && !p.equals(support) && p.getSquaredDistance(feet) <= radius * radius
+        // Nor one whose way led out of its night's shelter (F-25c6k36): the nearest, it was chosen again each time, and the rest of the night waited out.
+        return p -> !blocked(p) && !unreachable(p) && !dangerous(p) && !nightLedOut.contains(p.asLong()) && !p.equals(support) && p.getSquaredDistance(feet) <= radius * radius
                 && (p.getY() >= feet.getY() || Digger.landingWithin(dig, cell(p), cell(feet)))
                 && also.test(p)
                 && (kind != WorldKnowledge.Kind.OBSIDIAN || madeFromLava(world, p))
@@ -10210,6 +10211,7 @@ final class PortalRunCampaign {
         nightShut = false;
         nightShutSaid = false;
         nightOpenSaid = null;
+        nightLedOut.clear();
     }
 
     /**
@@ -10254,7 +10256,26 @@ final class PortalRunCampaign {
         }
         // Not passive()'s "by hand" steps either: a climb opened its own seal by hand, which F-25c4dl's hold lets by, 74 times in the two batches' nights.
         if (!NIGHT_MOVES.contains(task.skill())) return planned;
-        return leadsOut(player, task, tick) ? heldForTheNight(player, task, daylightBelow(body).orElseThrow(), tick) : planned;
+        if (!leadsOut(player, task, tick)) return planned;
+        // Its target is not gone for again before day, so the next is chosen: held alone, one stone in its wall kept it waiting most of the night. A cell so
+        // left is not set aside: it may be a wall it has to shut again.
+        boolean another = false;
+        BlockPos cell = position(task.args()), target = targetSaid(task.label());
+        if (cell != null) another = nightLedOut.add(cell.asLong());
+        if (target != null) another |= nightLedOut.add(target.asLong());
+        Task instead = daylightBelow(body).orElseThrow();
+        if (another && "native_wait".equals(instead.skill())) instead = new Task("native_wait", Map.of("seconds", "1"), "Wait for daylight");
+        return heldForTheNight(player, task, instead, tick);
+    }
+
+    /** The errands' targets whose way led out of where it is shut in tonight, not gathered before day (F-25c6k36). */
+    private final Set<Long> nightLedOut = new HashSet<>();
+    private static final java.util.regex.Pattern AT_THE_END = java.util.regex.Pattern.compile("(?:at|toward) (-?\\d+), (-?\\d+), (-?\\d+)$");
+
+    /** The cell a step's label ends with, what it is for where that is not the cell it breaks ("Clear the way to stone at ..."); null with none. */
+    private static BlockPos targetSaid(String label) {
+        var at = AT_THE_END.matcher(label);
+        return at.find() ? new BlockPos(Integer.parseInt(at.group(1)), Integer.parseInt(at.group(2)), Integer.parseInt(at.group(3))) : null;
     }
 
     /** The shelter's own steps, as the plan gives them with logs next or nothing left to do. */
