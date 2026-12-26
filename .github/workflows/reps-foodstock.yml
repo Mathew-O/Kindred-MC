@@ -2,7 +2,7 @@
 name: MODES F-25c6i20 count
 on:
   push:
-    branches: [claude/movement-1226-fire-count]
+    branches: [claude/movement-1226-fire-count2]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 1a29ab38f28edab995fef7f2481bc9a5374f066a}
-          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 53f51c9314dc160480ff3bae09507ba0a3fa02e4}
-          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: 53f51c9314dc160480ff3bae09507ba0a3fa02e4}
-          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeEndLegWatchdogGameTests NativeUnreachedFoeGameTests NativeNearFoeGameTests NativeLowFoeGameTests NativeFightLogGameTests NativeWaterFightGameTests NativeEndermanFightGameTests NativeHeldToFightGameTests", sha: 53f51c9314dc160480ff3bae09507ba0a3fa02e4}
-          - {side: branch, part: k2, n: 3, classes: "NativeBackOffFlipGameTests NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeRoundWallGameTests NativeBlazeSeekSeenGameTests NativeBlazeShadowGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCombatGameTests NativeCoverBlazeCloseGameTests NativeRodsHomeGameTests", sha: 53f51c9314dc160480ff3bae09507ba0a3fa02e4}
-          - {side: branch, part: k3, n: 3, classes: "NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeEdgeFightAirborneGameTests NativeFactionBackOffGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeStruckBackOffGameTests", sha: 53f51c9314dc160480ff3bae09507ba0a3fa02e4}
+          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: c38ffffbd324b26ad14d36a0c7e3b94a913ce3a4}
+          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: c38ffffbd324b26ad14d36a0c7e3b94a913ce3a4}
     steps:
       - uses: actions/checkout@v4
         with:
