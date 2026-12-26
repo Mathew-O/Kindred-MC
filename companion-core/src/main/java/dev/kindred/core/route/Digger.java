@@ -157,6 +157,9 @@ public final class Digger {
         Long at = deadWalls.get(wall);
         return at != null && now - at < 1200;
     }
+    /** How the label of a climb's walk to its nearest wall ends. */
+    public static final String TO_THE_WALL = ": to the wall";
+
     /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
     private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
@@ -1091,7 +1094,7 @@ public final class Digger {
         wallTo = wall;
         wallTick = now;
         sayAgain(body, wall, "to the wall again at ", now);
-        return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
+        return Optional.of(body.go(wall, 0.4, false, label + TO_THE_WALL));
     }
 
     /**
