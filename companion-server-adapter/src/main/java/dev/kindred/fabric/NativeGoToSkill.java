@@ -389,14 +389,22 @@ final class NativeGoToSkill implements SkillBody {
         // With corners rounded, the nearest of the next few waypoints on this level is where the route has got to.
         int nearest = index;
         double nearestDistance = flat(pos, path.get(index));
+        // Not past a jump over a gap until it is made (F-25c4fn): the block after the landing may be nearer than the landing.
+        int landing = jumpAhead(), most = landing < 0 || landed(pos, landing) ? Integer.MAX_VALUE : Math.max(index, landing - 1);
         for (int k = index + 1; k <= Math.min(path.size() - 1, index + LOOK_AHEAD); k++) {
             if (path.get(k).getY() != path.get(index).getY()) break;
             double d = flat(pos, path.get(k));
-            if (d < nearestDistance - 0.01) { nearest = k; nearestDistance = d; }
+            if (d >= nearestDistance - 0.01) continue;
+            if (k > most) {
+                if (k > landing) sayKept(landing, "not for " + path.get(k).toShortString() + " after it, though nearer");
+                break;
+            }
+            nearest = k;
+            nearestDistance = d;
         }
         if (nearest != index && onLevel(pos, path.get(nearest))) index = nearest;
         // Advance past waypoints already reached, including when momentum carries the body beyond one.
-        while (index < path.size() - 1 && (reached(pos, path.get(index)) || passed(pos, index))) index++;
+        while (index < path.size() - 1 && (reached(pos, path.get(index)) || passed(pos, index) && !heldShort(pos, index))) index++;
         if (index < path.size() - 1 && reached(pos, path.get(index + 1))) index++;
         BlockPos next = path.get(index);
         if (index == path.size() - 1 && reached(pos, next) && (!centre || reached(pos, next, centreWithin) && reached(atRest(player), next, centreWithin))) {
@@ -725,11 +733,85 @@ final class NativeGoToSkill implements SkillBody {
         // hop took it off the edge.
         boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
-        boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
+        // Nor on the level on its way to a jump over a gap: the hop took it past its take-off and down into the gap (F-25c4fn). Held up by
+        // that wall a while, it hops as ever.
+        boolean toJump = grounded && player.horizontalCollision && !brushes && !stepUp && !sprintJump && ticksSinceProgress < HELD_UP && levelToJump(pos);
+        if (toJump) sayKept(jumpAhead(), "no hop off the wall beside it at " + player.getBlockPos().toShortString());
+        boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes && !toJump || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
+    }
+
+    /** No nearer its waypoint for this many ticks, a walk on its way to a jump hops off the wall it touches after all (F-25c4fn). */
+    private static final int HELD_UP = 20;
+    /** Said once a walk (F-25c4fn). */
+    private boolean keptSaid;
+    private boolean shortSaid;
+
+    /** Whether its route jumps a gap from waypoint {@code i} to the next, as {@link #steer} jumps it: on one level, straight, two or three on, no stand between. */
+    private boolean jumpsFrom(int i) {
+        if (i < 0 || i + 1 >= path.size()) return false;
+        BlockPos from = path.get(i), to = path.get(i + 1);
+        int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ(), span = Math.abs(dx) + Math.abs(dz);
+        return from.getY() == to.getY() && span >= 2 && span <= 3 && (dx == 0 || dz == 0)
+                && !new NativeNavigator(body.entity().getServerWorld()).standable(from.add(Integer.signum(dx), 0, Integer.signum(dz)));
+    }
+
+    /** The landing of the jump over a gap it is making or that comes next among the few waypoints looked ahead to; -1 with none. */
+    private int jumpAhead() {
+        for (int i = index - 1; i < index + LOOK_AHEAD; i++) if (jumpsFrom(i)) return i + 1;
+        return -1;
+    }
+
+    /**
+     * On the ground at that landing or at a waypoint past it, where a sprint may have carried it. Before its route has got to the jump, on
+     * the landing's own block only: carried over the gap by a jump on the way there, it must not turn back across it.
+     */
+    private boolean landed(Vec3d pos, int landing) {
+        if (!body.entity().isOnGround()) return false;
+        if (index < landing) {
+            BlockPos at = path.get(landing);
+            return onLevel(pos, at) && (int) Math.floor(pos.x) == at.getX() && (int) Math.floor(pos.z) == at.getZ();
+        }
+        for (int k = landing; k <= Math.min(path.size() - 1, landing + LOOK_AHEAD); k++) {
+            if (Math.max(Math.abs(path.get(k).getX() + 0.5 - pos.x), Math.abs(path.get(k).getZ() + 0.5 - pos.z)) < 0.8 && onLevel(pos, path.get(k))) return true;
+        }
+        return false;
+    }
+
+    /** In the air on its jump to waypoint {@code k}, and not yet over the middle of it: that landing is not passed (F-25c4fn). */
+    private boolean shortOf(Vec3d pos, int k) {
+        if (!jumpsFrom(k - 1)) return false;
+        BlockPos from = path.get(k - 1), to = path.get(k);
+        return (to.getX() + 0.5 - pos.x) * Integer.signum(to.getX() - from.getX()) + (to.getZ() + 0.5 - pos.z) * Integer.signum(to.getZ() - from.getZ()) > 0;
+    }
+
+    /** As {@link #shortOf}, of a waypoint it would have passed: said once a walk, apart from the other two (F-25c4fn, the lead's reading). */
+    private boolean heldShort(Vec3d pos, int k) {
+        if (!shortOf(pos, k)) return false;
+        if (!shortSaid) {
+            shortSaid = true;
+            KindredMod.LOGGER.info("F-25c4fn: {} is in the air on its jump from {}, and doesn't pass its landing at {} before it is over it", body.entity().getName().getString(),
+                    path.get(k - 1).toShortString(), path.get(k).toShortString());
+        }
+        return true;
+    }
+
+    /** Whether the way goes on at the level it stands on, or an eighth over it on soul sand, to where it takes off over a gap. */
+    private boolean levelToJump(Vec3d pos) {
+        if (!onLevel(pos, path.get(index))) return false;
+        int level = path.get(index).getY();
+        for (int i = index; i < Math.min(path.size(), index + LOOK_AHEAD) && path.get(i).getY() == level; i++) if (jumpsFrom(i)) return true;
+        return false;
+    }
+
+    private void sayKept(int landing, String how) {
+        if (keptSaid || landing < 1) return;
+        keptSaid = true;
+        KindredMod.LOGGER.info("F-25c4fn: {} keeps to its jump over the gap from {} to {}: {}", body.entity().getName().getString(),
+                path.get(landing - 1).toShortString(), path.get(landing).toShortString(), how);
     }
 
     /** The height a body stands at in this cell: soul sand or the like under it holds it lower than the cell. */
