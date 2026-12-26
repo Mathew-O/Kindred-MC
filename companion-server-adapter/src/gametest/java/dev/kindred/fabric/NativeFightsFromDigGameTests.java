@@ -44,7 +44,22 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthOne", tickLimit = 3000)
     public void aLoneZombieIsKilled(TestContext context) { run(context, "Loner", EntityType.ZOMBIE, 0, 0, 20); }
 
+    /** The guard against waiting for good: one zombie two lower, and iron in the cave's far wall. Its iron is got all the same. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthIron", tickLimit = 7000)
+    public void aLoneZombieThatCannotComeUpDoesNotKeepItFromItsIron(TestContext context) { run(context, "Ironer", EntityType.ZOMBIE, 0, 2, 20); }
+
+    /** The same three lower, where no blow gets down to it nor any up: waited for once, then fought as ever. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthDeep", tickLimit = 7000)
+    public void norDoesOneThatNoBlowGetsDownTo(TestContext context) { run(context, "Deeper", EntityType.ZOMBIE, 0, 3, 20); }
+
+    /** One zombie two lower and a skeleton behind it, the player with a shield. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthShield", tickLimit = 3000)
+    public void withASkeletonBehindTheZombieItLives(TestContext context) { run(context, "Shielder", EntityType.ZOMBIE, 0, 2, 20); }
+
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> kind, int more, int lower, float health) {
+        boolean iron = name.equals("Ironer") || name.equals("Deeper"), bow = name.equals("Shielder");
+        int watch = iron ? 6000 : WATCH;
+        int[] ironAt = {-1};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
@@ -72,6 +87,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                         boolean tunnel = z == 0 && x >= -6 && x <= 0 && y >= 0 && y <= 1, cave = x >= 1 && x <= 14 && Math.abs(z) <= 9 && y >= -lower && y <= 3;
                         world.setBlockState(cell, tunnel || cave ? Blocks.AIR.getDefaultState() : Blocks.STONE.getDefaultState());
                     }
+                    if (iron) world.setBlockState(o.add(15, 0, 0), Blocks.IRON_ORE.getDefaultState());
                     world.getEntitiesByClass(MobEntity.class, new Box(o).expand(r + 32), e -> true).forEach(MobEntity::discard);
                     world.setTimeOfDay(1000);
                     world.getServer().setDifficulty(net.minecraft.world.Difficulty.EASY, true);
@@ -90,6 +106,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     inventory.setStack(6, new ItemStack(Items.STICK, 16));
                     inventory.setStack(7, new ItemStack(Items.COAL, 16));
                     inventory.selectedSlot = 0;
+                    if (bow) player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     player.setHealth(health);
                     player.getHungerManager().setFoodLevel(17);
                     player.getHungerManager().setSaturationLevel(0);
@@ -105,6 +122,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (ticks[0] >= 0) return;
                     noted[0] = snug == null ? -1 : (int) Math.round(Math.sqrt(snug.getSquaredDistance(origin[0])));
                     mobs.add(spawn(context, kind, origin[0].add(6, -lower, 0), f));
+                    if (bow) mobs.add(spawn(context, EntityType.SKELETON, origin[0].add(10, -lower, 0), f));
                     int[][] corners = {{4, 7}, {4, -7}, {6, 8}, {6, -8}};
                     for (int i = 0; i < more; i++) mobs.add(spawn(context, kind, origin[0].add(corners[i][0], -lower, corners[i][1]), null));
                     ticks[0] = 0;
@@ -117,15 +135,16 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                         lowest[0] = Math.min(lowest[0], player.getHealth());
                         if (mobs.stream().anyMatch(MobEntity::isAlive)) far[0] = Math.max(far[0], player.getX() - origin[0].getX() - 0.5);
                         if (first[0] < 0 && !mobs.getFirst().isAlive()) first[0] = ticks[0];
+                        if (ironAt[0] < 0 && player.getInventory().count(Items.RAW_IRON) + player.getInventory().count(Items.IRON_INGOT) > 0) ironAt[0] = ticks[0];
                         killed[0] = (int) mobs.stream().filter(mob -> !mob.isAlive()).count();
                     });
                 })
-                .createAndAdd(() -> context.assertTrue(died[0] >= 0 || killed[0] == mobs.size() || ticks[0] > WATCH, "Watched: " + ticks[0]))
+                .createAndAdd(() -> context.assertTrue(died[0] >= 0 || (iron ? ironAt[0] > 0 : killed[0] == mobs.size()) || ticks[0] > watch, "Watched: " + ticks[0]))
                 .createAndAdd(() -> {
                     if (!told[0]) {
                         told[0] = true;
-                        KindredMod.LOGGER.info("DIGMOUTH {}: died at {}, the first killed at {}, {} of {} killed, lowest {}, furthest out {}, its narrow place noted {} from the mouth, {} ticks | {}", name, died[0], first[0], killed[0],
-                                mobs.size(), lowest[0], String.format("%.1f", far[0]), noted[0], ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        KindredMod.LOGGER.info("DIGMOUTH {}: died at {}, the first killed at {}, {} of {} killed, lowest {}, furthest out {}, iron at {}, its narrow place noted {} from the mouth, {} ticks | {}", name, died[0], first[0], killed[0],
+                                mobs.size(), lowest[0], String.format("%.1f", far[0]), ironAt[0], noted[0], ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     }
                     mobs.forEach(MobEntity::discard);
                     f.runtime.stop();
@@ -133,6 +152,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
                     context.assertTrue(noted[0] >= 0, name + ": STAGING: it never noted its tunnel");
+                    if (iron) context.assertTrue(ironAt[0] > 0, name + ": no iron in " + ticks[0] + " ticks");
                     context.assertTrue(died[0] < 0 && (lower > 0 || kind == EntityType.SKELETON || first[0] > 0), name + ": died at " + died[0] + ", the first killed at " + first[0] + ", " + killed[0] + " of " + mobs.size());
                 })
                 .completeIfSuccessful();
@@ -143,7 +163,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
         mob.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
         mob.setBaby(false);
         mob.setPersistent();
-        mob.equipStack(EquipmentSlot.MAINHAND, kind == EntityType.SKELETON ? new ItemStack(Items.BOW) : ItemStack.EMPTY);
+        mob.equipStack(EquipmentSlot.MAINHAND, mob instanceof net.minecraft.entity.mob.SkeletonEntity ? new ItemStack(Items.BOW) : ItemStack.EMPTY);
         context.getWorld().spawnEntity(mob);
         if (after != null) mob.setTarget(after.player());
         return mob;

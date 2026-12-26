@@ -163,6 +163,8 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Why a fight from its dig ended with its foe never come. */
+    static final String NOT_COMING = "It doesn't come to the dig; let be";
     /** The cell of its own dig this fight is fought from (F-25c6k35), or null; and the ticks it has waited there for a foe out of reach. */
     private net.minecraft.util.math.BlockPos dig;
     private int waited;
@@ -263,7 +265,7 @@ final class NativeFightAction extends NativeRecordedAction {
             if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
             boolean kept = near == null && dig != null && keepsToItsDig(player, target, yaw, distance);
-            if (kept && ++waited > dev.kindred.core.survival.FightsFromDig.WAITS) { brokeOff(target, "It doesn't come to the dig; let be"); return waiting(); }
+            if (kept && ++waited > dev.kindred.core.survival.FightsFromDig.WAITS) { brokeOff(target, NOT_COMING); return waiting(); }
             moved = near != null ? strikeNear(player, target, near, distance, yaw)
                     : kept ? body.move(issuedLease, 0, 0, false, false, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
@@ -524,6 +526,9 @@ final class NativeFightAction extends NativeRecordedAction {
         boolean drop = !ahead.equals(SupportLevel.standsIn(player)) && open(world, ahead) && open(world, ahead.down()) && open(world, ahead.down(2));
         if (!dev.kindred.core.survival.FightsFromDig.keeps(Math.hypot(player.getX() - cx, player.getZ() - cz), Math.hypot(x - cx, z - cz), drop)) return false;
         decision = "let it come to its dig";
+        // Standing still there, its shield is up against another that shoots at it: a fight that closes in moves on out of the line.
+        guard(!Threats.in(player.getServerWorld(), player.getBoundingBox().expand(20, 10, 20), mob -> mob.isAlive() && mob.getTarget() == player && mob instanceof RangedAttackMob
+                && player.canSee(mob), player, "shot at by its dig").isEmpty());
         long now = world.getServer().getTicks();
         if (now - body.keptToDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
             var seen = Threats.in(world, player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && player.canSee(mob), player, "by its dig");
