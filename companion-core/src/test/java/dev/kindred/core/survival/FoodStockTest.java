@@ -144,6 +144,12 @@ class FoodStockTest {
         assertTrue(stock.mayClimb(100), "a new look");
     }
 
+    /** As its planner asks, every 20 ticks from {@code from} on. True once it is told to give up, by {@code to}. */
+    private static boolean stallsBy(FoodStock stock, long from, long to, long cell, int y) {
+        for (long tick = from; tick <= to; tick += 20) if (stock.climbStalls(tick, cell, y)) return true;
+        return false;
+    }
+
     @Test void aClimbForALookThatGetsNowhereIsGivenUp() {
         FoodStock stock = new FoodStock();
         assertFalse(stock.climbStalls(0, 1, 40), "none is on");
@@ -151,18 +157,39 @@ class FoodStockTest {
         // To and fro between two walls: the first visit to each counts, no later one.
         assertFalse(stock.climbStalls(0, 1, 40));
         assertFalse(stock.climbStalls(20, 2, 40));
-        assertFalse(stock.climbStalls(300, 1, 40));
+        assertFalse(stallsBy(stock, 40, 300, 1, 40));
         assertTrue(stock.climbStalls(20 + FoodStock.CLIMB_STALL, 2, 40), "nowhere new for that long");
         // A new cell, as on a long walk back along its tunnel, and a step higher each begin it again.
-        assertFalse(stock.climbStalls(330, 3, 40), "somewhere new");
-        assertFalse(stock.climbStalls(600, 3, 41), "higher");
-        assertFalse(stock.climbStalls(899, 3, 41));
-        assertTrue(stock.climbStalls(900, 3, 41));
+        assertFalse(stock.climbStalls(340, 3, 40), "somewhere new");
+        assertFalse(stallsBy(stock, 360, 600, 3, 40));
+        assertFalse(stock.climbStalls(620, 3, 41), "higher");
+        assertFalse(stallsBy(stock, 640, 900, 3, 41));
+        assertTrue(stock.climbStalls(920, 3, 41));
         stock.climbOver();
-        assertFalse(stock.climbStalls(2000, 3, 41), "over");
+        assertFalse(stock.climbStalls(940, 3, 41), "over");
         stock.lookAfresh();
         stock.climbs(2000);
-        assertFalse(stock.climbStalls(2000, 3, 20), "a new look's climb starts afresh, lower down too");
-        assertTrue(stock.climbStalls(2300, 3, 20));
+        assertFalse(stallsBy(stock, 2000, 2280, 3, 20), "a new look's climb starts afresh, lower down too");
+        assertTrue(stock.climbStalls(2300, 3, 20), "and one that never leaves its first cell ends too");
+    }
+
+    @Test void onlyTheClimbsOwnTurnsCountTowardGivingItUp() {
+        FoodStock stock = new FoodStock();
+        stock.climbs(0);
+        assertFalse(stallsBy(stock, 0, 200, 1, 40));
+        // A step as long as its longest is still its turn; a fight, a meal or a night in the same cell is not.
+        assertFalse(stock.climbStalls(200 + FoodStock.CLIMB_STEP + 1, 1, 40), "something else had the turn: afresh");
+        assertFalse(stallsBy(stock, 361, 621, 1, 40));
+        assertTrue(stock.climbStalls(641, 1, 40), "300 ticks of its own turns");
+        stock.lookAfresh();
+        stock.climbs(1000);
+        assertFalse(stock.climbStalls(1000, 1, 40));
+        assertFalse(stock.climbStalls(1140, 1, 40));
+        assertFalse(stock.climbStalls(1280, 1, 40));
+        assertTrue(stock.climbStalls(1420, 1, 40), "its longest steps, one after another, are its own turns");
+        stock.lookAfresh();
+        stock.climbs(2000);
+        assertFalse(stock.climbStalls(2000, 1, 40));
+        assertFalse(stock.climbStalls(14_000, 1, 40), "a night slept in the same cell");
     }
 }

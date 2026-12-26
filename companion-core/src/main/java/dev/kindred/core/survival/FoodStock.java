@@ -119,10 +119,13 @@ public final class FoodStock {
     }
 
     /**
-     * How long that climb goes on with no step higher and no cell it had not been in, 15 seconds. A stair's step dug in deepslate with a stone
+     * How long that climb goes on with no step higher and no cell it had not been in, 15 seconds of its own turns. A stair's step dug in deepslate with a stone
      * pickaxe takes seven. Between two walls with no step up it walked to and fro for the whole of {@link #CLIMB_TICKS}.
      */
     public static final int CLIMB_STALL = 300;
+    /** The climb's longest step. Asked again later than this, something else had the turn between (a fight, a meal, a night), and the while begins afresh. */
+    public static final int CLIMB_STEP = 140;
+    private long climbAsked = Long.MIN_VALUE / 2;
     private final java.util.Set<Long> climbCells = new java.util.HashSet<>();
     private int climbTop = Integer.MIN_VALUE;
     private long climbGained;
@@ -132,7 +135,8 @@ public final class FoodStock {
         if (!climbing()) return false;
         boolean anew = climbCells.add(cell), higher = y > climbTop;
         if (higher) climbTop = y;
-        if (anew || higher) climbGained = tick;
+        if (anew || higher || tick - climbAsked > CLIMB_STEP) climbGained = tick;
+        climbAsked = tick;
         return tick - climbGained >= CLIMB_STALL;
     }
 
@@ -149,6 +153,7 @@ public final class FoodStock {
         climbed = false;
         climbCells.clear();
         climbTop = Integer.MIN_VALUE;
+        climbAsked = Long.MIN_VALUE / 2;
     }
 
     /** A stop that ran out of time: none again for {@link #REST_TICKS}. */

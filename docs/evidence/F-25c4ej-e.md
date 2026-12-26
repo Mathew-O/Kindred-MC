@@ -110,13 +110,13 @@ Two assertions, both asked from all four headings a player may start at (the lea
 
 **What changed it,** by going through train 71 merge by merge, and then by taking out the one line: F-25c6k22, in with #908, no longer counts a portal's own cell as a climb's wall. That is right in itself.
 
-**The mend is this slice's own:** its climb had no end but five minutes. It is now given up once it has gone neither higher nor to any cell it had not been in for 300 ticks (`FoodStock.climbStalls`), and says so. A stair's step in deepslate with a stone pickaxe takes about 140.
+**The mend is this slice's own:** its climb had no end but five minutes. It is now given up once it has gone neither higher nor to any cell it had not been in for 300 ticks of its own turns (`FoodStock.climbStalls`), and says so. A fight, a meal, a rest or a night between two of its steps does not count: asked again later than its longest step, the 300 begin afresh (the lead). A stair's step in deepslate with a stone pickaxe takes about 140.
 
 | The well fed case | |
 |---|---|
 | Train 71 in, no mend | fails 3 of 3 here, and on CI |
 | With it | through after 465 to 467 ticks of its 600, 3 of 3 |
 
-**The bar, before any count:** both classes 40 of 40, and `NativeLifeLookGameTests` 20 of 20, since its climb is the one this must not end early.
+**The bar, before any count:** both classes 40 of 40, and `NativeLifeLookGameTests` 20 of 20, since its climb is the one this must not end early. One gate beside it.
 
 **Not mended:** the same to and fro is open to main's other climbs, which end by their own clocks or the stuck watchdog. Nothing here says how often it comes in a real game.
