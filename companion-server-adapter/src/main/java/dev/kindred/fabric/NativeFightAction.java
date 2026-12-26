@@ -474,8 +474,12 @@ final class NativeFightAction extends NativeRecordedAction {
         return body.move(issuedLease, 0, strafe, false, false, yaw);
     }
 
-    /** The crossbow in {@code target}'s hands, or null (F-25c6p11). */
+    /**
+     * The crossbow in a mob's hands, or null (F-25c6p11). A mob's only: a player holding one loaded is no mob whose next bolt
+     * is 45 ticks off, and its loaded crossbow alone would hold an AI behind its shield for good.
+     */
     private static net.minecraft.item.ItemStack crossbow(LivingEntity target) {
+        if (!(target instanceof net.minecraft.entity.CrossbowUser) || target instanceof net.minecraft.entity.player.PlayerEntity) return null;
         if (target.getMainHandStack().isOf(Items.CROSSBOW)) return target.getMainHandStack();
         if (target.getOffHandStack().isOf(Items.CROSSBOW)) return target.getOffHandStack();
         return null;

@@ -1108,6 +1108,12 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (task != null && !completed && task.label().endsWith(BEHIND_SHIELD) && task.args().get("target") != null && why != null
+                && (why.contains("unsafe") || why.equals(NativeFightAction.LOST_SIGHT) || why.contains("broke off"))) {
+            behindShieldRest.put(java.util.UUID.fromString(task.args().get("target")), tick + BEHIND_SHIELD_REST);
+            KindredMod.LOGGER.info("F-25c6p11: {} ended ({}); the fight behind the shield rests from that mob for {} ticks (tick {})",
+                    task.label(), why, BEHIND_SHIELD_REST, tick);
+        }
         if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
@@ -3842,11 +3848,6 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": outmatched - " + hole.get().label();
             return hole;
         }
-        // In a hurt spell with a blaze about: out of its fire, and kept out of it while it heals, before any back-off
-        // (F-25c6i3). Not with a mob on foot in reach, which a block put up does not keep off (defend's own rule).
-        // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
-        // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
-        // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
         // Badly hurt with one shooter after it, a bow or a crossbow, and a shield in its off hand: the fight behind the shield
         // (F-25c6p11), not cover it leaves at once nor a back-off in the shooter's line.
         Optional<Task> behindShield = fightBehindShield(player);
@@ -3854,6 +3855,11 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + behindShield.get().label();
             return behindShield;
         }
+        // In a hurt spell with a blaze about: out of its fire, and kept out of it while it heals, before any back-off
+        // (F-25c6i3). Not with a mob on foot in reach, which a block put up does not keep off (defend's own rule).
+        // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
+        // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
+        // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
         Optional<Task> fromHoglin = hoglinUnderFire(body);
         if (fromHoglin.isPresent()) {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
@@ -14041,6 +14047,13 @@ final class PortalRunCampaign {
     /** When its line was last said, and when the rule last acted: said once a spell, a gap this long ending one. */
     private long behindShieldSaid = Long.MIN_VALUE / 2, behindShieldAt = Long.MIN_VALUE / 2;
     private static final long BEHIND_SHIELD_SPELL = 200;
+    /**
+     * Each mob the fight behind the shield rests from, until when (F-25c6p11): a fight with it broken off as unsafe, out of
+     * sight or too long (lava or an edge between, the shooter behind a wall), so what main does has its turn instead of the
+     * same fight given again for as long as the shooter stands there.
+     */
+    private final Map<java.util.UUID, Long> behindShieldRest = new HashMap<>();
+    static final long BEHIND_SHIELD_REST = 200;
 
     /**
      * A shooter this rule takes on behind a shield (F-25c6p11): a mob with a crossbow in hand (a piglin, a pillager), or one of
@@ -14064,6 +14077,8 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player, player, "behind its shield");
         if (hunters.size() != 1 || !shooterForShield(hunters.getFirst())) return Optional.empty();
         var foe = hunters.getFirst();
+        // Only with a sword or an axe: bare-handed nobody has tried it. Nor while it rests for this mob after a fight that went nowhere.
+        if (!armed(player) || behindShieldRest.getOrDefault(foe.getUuid(), Long.MIN_VALUE) > lastTick) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(foe.getType()).getPath();
         if (lastTick - behindShieldAt > BEHIND_SHIELD_SPELL && lastTick - behindShieldSaid > BEHIND_SHIELD_SPELL) {
             behindShieldSaid = lastTick;

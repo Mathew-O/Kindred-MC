@@ -245,6 +245,18 @@
    31,
    19
   ],
+  "nativecrossbowshieldgametests.thepiglinacrossatrenchoflavaitdoesnotstandinitssightfightingforever": [
+   31,
+   19
+  ],
+  "nativecrossbowshieldgametests.withfoodinthebagthesamescene": [
+   31,
+   19
+  ],
+  "nativecrossbowshieldgametests.wellandshotatbyapiglinthetimetothekill": [
+   31,
+   19
+  ],
   "nativecrossbowshieldgametests.badlyhurtandshotatbyaskeletonthesamefigure": [
    31,
    19
@@ -2661,6 +2673,9 @@
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativecrossbowshieldgametests.badlyhurtandshotatbyapiglinwithacrossbowitisnotshottodeathbackingoff": "F-25c6p11: the blaze-world-cover hall, as F-25c6p9's span (its Nether hall round its plot's image)",
+  "nativecrossbowshieldgametests.thepiglinacrossatrenchoflavaitdoesnotstandinitssightfightingforever": "F-25c6p11: the blaze-world-cover hall, as F-25c6p9's span (its Nether hall round its plot's image)",
+  "nativecrossbowshieldgametests.withfoodinthebagthesamescene": "F-25c6p11: the blaze-world-cover hall, as F-25c6p9's span (its Nether hall round its plot's image)",
+  "nativecrossbowshieldgametests.wellandshotatbyapiglinthetimetothekill": "F-25c6p11: the blaze-world-cover hall, as F-25c6p9's span (its Nether hall round its plot's image)",
   "nativecrossbowshieldgametests.badlyhurtandshotatbyaskeletonthesamefigure": "F-25c6p11: the blaze-world-cover hall, as F-25c6p9's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
@@ -2750,6 +2765,9 @@
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout",
   "nativecrossbowshieldgametests.badlyhurtandshotatbyapiglinwithacrossbowitisnotshottodeathbackingoff",
+  "nativecrossbowshieldgametests.thepiglinacrossatrenchoflavaitdoesnotstandinitssightfightingforever",
+  "nativecrossbowshieldgametests.withfoodinthebagthesamescene",
+  "nativecrossbowshieldgametests.wellandshotatbyapiglinthetimetothekill",
   "nativecrossbowshieldgametests.badlyhurtandshotatbyaskeletonthesamefigure",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure",
