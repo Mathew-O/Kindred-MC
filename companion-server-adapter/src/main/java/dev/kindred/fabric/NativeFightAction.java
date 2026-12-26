@@ -203,9 +203,8 @@ final class NativeFightAction extends NativeRecordedAction {
         double nearest = Double.MAX_VALUE;
         boolean cornered = false;
         // As far as the campaign that begins it looks: a hold that saw less far had nothing to face, and was begun again and again.
-        for (var blaze : PortalRunCampaign.blazesSeen(player)) {
+        for (var blaze : PortalRunCampaign.watchBlazes(player, blazes)) {
             double off = player.distanceTo(blaze);
-            blazes.saw(blaze.getUuid(), now, blaze.isOnFire(), off);
             stood.put(blaze.getUuid(), blaze.getPos());
             // Dark and upon it with no way off, the ticks between its blows are no use to get away in, and too few to put the shield up again.
             boolean stays = off <= BlazeGuard.BLOW && !wayOff(player, blaze);

@@ -72,18 +72,40 @@ class BlazeGuardTest {
     }
 
     @Test
-    void aSecondBlazeKnownOfStaysKnownForTheSpell() {
+    void aSecondBlazeIsKnownForTheSpellTillOneIsSeenToDie() {
         see(one, 0, 200, true);
         assertFalse(guard.second());
-        see(one, 200 + BlazeGuard.ABOUT_FOR + 1, 400, true);
+        see(one, 2000, 2100, true);
         assertFalse(guard.second(), "the same one again");
-        see(two, 401 + BlazeGuard.ABOUT_FOR, 402 + BlazeGuard.ABOUT_FOR, false);
-        assertFalse(guard.second(), "the first long out of sight");
-        see(one, 450 + BlazeGuard.ABOUT_FOR, 2000, true);
-        assertTrue(guard.second(), "both within the while, and long after one was last seen");
+        see(two, 9000, 9000, false);
+        assertTrue(guard.second(), "however long after the first was last seen");
+        see(one, 20_000, 20_001, true);
+        assertTrue(guard.second());
+        guard.fell(two);
+        assertFalse(guard.second());
+        guard.shotFromElsewhere();
+        guard.fell(two);
+        assertTrue(guard.second(), "one death counts once, for as long as it lies there");
+        guard.fell(one);
+        assertFalse(guard.second());
+        see(new UUID(0, 3), 21_000, 21_000, true);
+        assertFalse(guard.second());
+        see(new UUID(0, 4), 21_000, 21_000, true);
+        assertTrue(guard.second());
         guard.forget();
-        see(one, 2001, 2100, true);
         assertFalse(guard.second(), "a new spell");
+    }
+
+    @Test
+    void aFireballIsToldFromElsewhereByTheWayItCame() {
+        var east = new net.minecraft.util.math.Vec3d(6, 1, 0);
+        var ball = new net.minecraft.util.math.Vec3d(2, 1, 0);
+        var west = new net.minecraft.util.math.Vec3d(-0.5, 0, 0);
+        assertTrue(BlazeGuard.from(ball, west, 8, east));
+        assertTrue(BlazeGuard.from(new net.minecraft.util.math.Vec3d(-3, 1, 0), west, 14, east), "past the player already");
+        assertFalse(BlazeGuard.from(ball.multiply(-1, 1, 1), west.multiply(-1), 8, east), "from the other side");
+        assertFalse(BlazeGuard.from(new net.minecraft.util.math.Vec3d(0, 1, 3), new net.minecraft.util.math.Vec3d(0, 0, -0.5), 5, east), "from a side");
+        assertTrue(BlazeGuard.from(ball, west, 8, east.add(0, 2, 2)), "what the blaze has moved since");
     }
 
     @Test

@@ -66,11 +66,6 @@ final class BlazeGuard {
 
     /** What the player sees of a blaze this tick. */
     void saw(UUID blaze, long now, boolean aflame, double off) {
-        note(blaze, now, aflame, off);
-        second |= lately(now) > 1;
-    }
-
-    private void note(UUID blaze, long now, boolean aflame, double off) {
         Seen was = seen.get(blaze);
         boolean known = was != null && now - was.at() <= UNKNOWN_AFTER;
         if (!aflame) {
@@ -84,20 +79,43 @@ final class BlazeGuard {
     }
 
     /**
-     * Whether a second blaze is known of: two seen within {@value #ABOUT_FOR} ticks of each other, once in this hurt spell. For the rest of it, since a
-     * shield keeps off one side: forgotten after those ticks, the shield came back with the second still about, and more of those plays ended in a death.
+     * Whether a second blaze is known of (the lead's rule): two different ones seen alive in this hurt spell, however far apart in time, or a fireball come
+     * from elsewhere than the ones in sight; until it has seen one die. A shield keeps off one side, and its own blocks hiding one is just when a player
+     * remembers it. Forgotten after 100 ticks out of sight, the shield came back with the second still about.
      */
-    boolean second() { return second; }
-    private boolean second;
-    private int lately(long now) { return (int) seen.values().stream().filter(s -> now - s.at() <= ABOUT_FOR).count(); }
-    static final int ABOUT_FOR = 100;
+    boolean second() { return seen.size() > 1 || elsewhere; }
+    private boolean elsewhere;
+    private final java.util.Set<UUID> fallen = new java.util.HashSet<>();
+
+    /** A fireball seen to come, or felt, that no blaze in its sight shot. */
+    void shotFromElsewhere() { elsewhere = true; }
+
+    /** It sees {@code blaze} die: one fewer to know of. */
+    void fell(UUID blaze) {
+        if (!fallen.add(blaze)) return;
+        seen.remove(blaze);
+        elsewhere = false;
+    }
+
+    /**
+     * Whether a fireball at {@code ball}, {@code age} ticks out and going along {@code way}, can have come from a blaze whose middle is at {@code from} now: a small
+     * fireball flies straight, so back along its way, with what the blaze can have moved since.
+     */
+    static boolean from(net.minecraft.util.math.Vec3d ball, net.minecraft.util.math.Vec3d way, int age, net.minecraft.util.math.Vec3d from) {
+        if (way.lengthSquared() < 1.0E-6) return true;
+        var back = way.normalize().multiply(-1);
+        double along = Math.max(0, from.subtract(ball).dotProduct(back));
+        return ball.add(back.multiply(along)).distanceTo(from) <= FROM_NEAR + MOVES * age;
+    }
+    private static final double FROM_NEAR = 2, MOVES = 0.3;
 
     /** Whether a blow has only just come, so that the shield may come down for a swing. */
     boolean mayStrike(long now) { return now - blowAt <= SWING_AFTER; }
 
     void forget() {
         seen.clear();
-        second = false;
+        elsewhere = false;
+        fallen.clear();
         blowAt = Long.MIN_VALUE / 2;
         wear = -1;
     }

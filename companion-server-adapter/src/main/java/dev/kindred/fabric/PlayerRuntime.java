@@ -4130,6 +4130,11 @@ final class PlayerRuntime {
                 Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(), mobs.isEmpty() ? "none" : mobs, world.getLightLevel(feet), feet.getY());
     }
 
+    /** The task of the meal that outlasts the fire it burns in (F-25c6n5). */
+    private static UUID alightMeal(Entry entry) {
+        return UUID.nameUUIDFromBytes(("alight_eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     private List<NativeTaskCandidate> evaluateEssentialSurvivalCandidates(Entry entry, NativePlayerBody body, boolean admitted, boolean mayEdit) {
         var candidates = new java.util.ArrayList<NativeTaskCandidate>();
         var player = body.entity();
@@ -4190,7 +4195,7 @@ final class PlayerRuntime {
                             : "nothing it can eat in its hotbar, so on with what it was doing");
         }
         if (alightMeal >= 0) {
-            UUID taskId = UUID.nameUUIDFromBytes(("alight_eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            UUID taskId = alightMeal(entry);
             var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
             candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
@@ -8553,8 +8558,9 @@ final class PlayerRuntime {
         }
 
         // Hurt, its meal under way and a blaze come to see it: the meal ends for a block between them (F-25c6i3k). It ate on for 31 of the
-        // 34 ticks a staged blaze took to kill it.
-        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealWaitsForCover(body)) {
+        // 34 ticks a staged blaze took to kill it. Not the meal it eats to outlast the fire it burns in (F-25c6n5): broken off and begun again seventeen
+        // times, one burned to death with neither the meal nor the block.
+        if (usable && busy && "native_eat".equals(entry.skillId) && !alightMeal(entry).equals(entry.currentTaskId) && entry.campaign != null && entry.campaign.mealWaitsForCover(body)) {
             KindredMod.LOGGER.info("F-25c6i3k: {} breaks off its meal, {} ticks of it left: a blaze sees it", entry.data.displayName(), body.entity().getItemUseTimeLeft());
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort("A blaze in sight; a block first, then the meal");

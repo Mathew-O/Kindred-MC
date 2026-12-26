@@ -14667,11 +14667,40 @@ final class PortalRunCampaign {
     private net.minecraft.entity.mob.BlazeEntity blazeDue(ServerPlayerEntity player) {
         long now = player.getServerWorld().getServer().getTicks();
         net.minecraft.entity.mob.BlazeEntity due = null;
-        for (var blaze : blazesSeen(player)) {
-            blazeGuard.saw(blaze.getUuid(), now, blaze.isOnFire(), player.distanceTo(blaze));
+        for (var blaze : watchBlazes(player, blazeGuard)) {
             if (blazeGuard.due(blaze.getUuid(), now) && (due == null || player.distanceTo(blaze) < player.distanceTo(due))) due = blaze;
         }
         return due != null && shieldServes(player) ? due : null;
+    }
+
+    /**
+     * What it sees of blazes this tick, told to {@code guard}: those alive, which are returned, one dying, and a small fireball that none of them can have shot,
+     * coming or felt. Says once each time it comes to know of a second, and when that is over.
+     */
+    static List<net.minecraft.entity.mob.BlazeEntity> watchBlazes(ServerPlayerEntity player, BlazeGuard guard) {
+        long now = player.getServerWorld().getServer().getTicks();
+        boolean before = guard.second();
+        var alive = blazesSeen(player);
+        for (var blaze : alive) guard.saw(blaze.getUuid(), now, blaze.isOnFire(), player.distanceTo(blaze));
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        for (var dying : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(range, range / 2, range),
+                mob -> !mob.isAlive() && player.canSee(mob))) guard.fell(dying.getUuid());
+        String by = "seen";
+        // Judged only with a blaze in sight: with none, there is no saying it is not the one it knows of.
+        if (!alive.isEmpty() && !guard.second()) {
+            var balls = new java.util.ArrayList<>(player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class,
+                    player.getBoundingBox().expand(16), player::canSee));
+            if (player.hurtTime > 0 && player.hurtTime == player.maxHurtTime && player.getRecentDamageSource() != null
+                    && player.getRecentDamageSource().getSource() instanceof net.minecraft.entity.projectile.SmallFireballEntity felt) balls.add(felt);
+            for (var ball : balls) {
+                if (alive.stream().anyMatch(blaze -> BlazeGuard.from(ball.getPos(), ball.getVelocity(), ball.age, blaze.getBoundingBox().getCenter()))) continue;
+                guard.shotFromElsewhere();
+                by = "by a fireball none in sight can have shot";
+            }
+        }
+        if (guard.second() != before) KindredMod.LOGGER.info("F-25c6i3k: {} {}", player.getName().getString(),
+                before ? "has seen a blaze die, and knows of no second now" : "knows of a second blaze, " + by + ": no shield against either");
+        return alive;
     }
 
     /** Something that is not a blaze upon it: on foot in reach, a creeper after it, or its blow in the last second. */
