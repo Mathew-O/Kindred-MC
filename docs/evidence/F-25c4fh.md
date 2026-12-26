@@ -237,7 +237,7 @@ right up to it, every cell for cover was passed over with the blaze in it, and i
 - **All scenes:** 128.7 failing a run with the change, 137.7 on main, p = 0.97.
 - **Kinds of death:** none near its bar. A blaze killed the player twice on each side.
 - **Eight scenes alone, ten a side:** none over the bar, none marked to read.
-- **None of this row's own lines was written in any play.** So the gate shows no harm to the rest, and nothing at all about the blaze rule. That stands on the staged counts, and the fourth fortress batch decides it.
+- **None of this row's own lines was written in any play.** So the gate shows no harm to the rest, and it judged nothing of the blaze rule. That stands on the staged counts alone. The fourth fortress batch decides it, and may still take it out again.
 
 ## Not in it
 
