@@ -76,3 +76,47 @@ Cover that failed came up in 3 of the 15. All three were F-25c4eb, a train-72 ro
 ## Verdict
 
 **Mostly the first cause, but not only.** Players live longer in the Nether, and one seed now crosses at all, so more meetings take place. On top of that, each meeting kills more often: 2.5 times as often. That increase is not explained by a quieter hold or by a new row taking over. Crossbow shots (6 of 15, against none before) and bare players (10 of 15 with no armour) are what is new. The next look is at the ranged piglin: why "Take cover" and "Back off" do not answer a crossbow. F-25c4ev's three cases are worth checking against the replays.
+
+## 4. F-25c4ev's three, played again (uncounted)
+
+Each of the three kept death replays is played six times, two runs of `ReplayGameTests` at three plays a run. The replays are 20261030 Echo 116836, 8675309 Echo 190150 and 8675309 Sol 284817. They are compared on two builds:
+- **Main:** main 241d95675 as it is.
+- **The look:** the same build, with one uncommitted change. When the mob named first is a piglin, the way off keeps its height, as it did before F-25c4ev. That build logged that change 4 times.
+
+| Replay | Died on main | Died on the look |
+| --- | --- | --- |
+| 20261030 Echo 116836 (slain) | 1 of 6 | 1 of 6 |
+| 8675309 Echo 190150 (shot) | 2 of 6 | 0 of 6 |
+| 8675309 Sol 284817 (slain) | 1 of 6 | 1 of 6 |
+
+- **The replays do not settle the question.** They died 4 times in 18 on main, too seldom to tell the two builds apart.
+- **F-25c4ev's own line was never printed on main.** Its log line is said once a spell, and a replay begins 200 ticks before the death.
+- **One of the three is a crossbow death:** Echo 190150, which was shot.
+
+## 5. The six shot (for F-25c6p11)
+
+Five of the six have a kept replay; 303 Echo 167198 has none, and its row comes from the console. The scene is as it stood at the death; health is from 200 ticks before.
+
+| Death | Health 200 ticks before | Worn | Off hand | Blocks | The crossbow piglins, in sight | Else near | Its last tasks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20261030 Kindred 125307 | 5.8 | iron boots, iron chestplate | shield | 560 | 1, 6.8 off | a strider, out of sight | walk to the portal; cover refused (its own body) twice; back off |
+| 303 Echo 113508 | 1.5 | none | shield | 240 | 1, 6.2 off | a zombified piglin, 13 off | walk to the portal for food: "No walkable route", over and over |
+| 303 Sol 144493 | 5.9 | none | shield | 406 | 1, 6.0 off (a shield too) | none | cover placed; back off the way it came; walk to the portal for food |
+| 303 Echo 167198 | not known | none | shield | (dirt in hand) | not known | not known | cover refused (its own body); back off |
+| 8675309 Echo 190150 | 17.5 | none | shield | 803 | 2 at 2.0 and 10.8 off, a third piglin 4.8 off | none | a fight with a piglin, broken off badly hurt; cover placed, then refused (its own body); back off |
+| 8675309 Sol 198629 | 3.0 | none | shield | 762 | 1, 3.6 off | a hoglin, 12.7 off, out of sight | held from the fortress (a piglin seen, no gold); a fight broken off; cover; back off; walk to the portal |
+
+- **All six had a shield in the off hand and a block in hand or in the bag.** Every crossbow piglin was within 11 blocks and in sight.
+- **Four of the five with a replay were already under 6 health 200 ticks before.**
+- **In every case the last tasks alternate between cover and back-off.** Cover was refused three times because the player's own body was in the way.
+- **The shield is raised only inside a fight.** `NativeFightAction` raises it while a shooter draws. Back-off, cover and walks never raise it.
+
+## 6. The ten with no armour
+
+All ten had worn armour before, 6 points in nine of them and 8 in one. Each lost it at an earlier death in the Nether. The kept drops stayed there, and the player respawned bare.
+- **The deaths where it was lost:** lava while escaping a blaze, a wither skeleton, lava while escaping a ghast, an enderman, a magma cube, and piglins (twice).
+- **They went back in bare,** once to three times, and never put armour on again.
+- **The armour-losing death was 36,570 to 185,711 ticks before the piglin death.**
+- **No armour was in the bag** in any of the nine with a replay.
+
+The ten deaths come from seven armour losses: 303 Echo, 8675309 Echo and 8675309 Sol each died twice to piglins after one loss. So this is about going in bare after a death, not about piglins.
