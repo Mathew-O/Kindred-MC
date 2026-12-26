@@ -73,3 +73,23 @@ The last sentence of the rule was added after the first try, which missed one (1
 - Step 2 is played only on top of step 1, so what F-25c6i18 does by itself is not shown. Neither is played with F-25c6i3k (the shield).
 - **If step 1 misses, the lead says what step 2 stands on.**
 - 1530142077 is one perch with no way off, and gave 14 of the last 28 blaze deaths.
+
+# Main's reading, 2026-12-26, written before step 1 plays
+
+Run 51965376966, main `241d95675`: 72 runs, all whole. By `blazes.py` and s1-fortress-4's `read.py`.
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All |
+| --- | --- | --- | --- | --- | --- |
+| **Players killed by a blaze, first life (marks 1 and 2)** | 9 | 7 | 24 | 9 | **49** |
+| of them the player who saw the fortress | 9 | 7 | 10 | 9 | 35 |
+| thrown into lava by a shot, named or not | 0 | 0 | 8 | 2 | 10 |
+| **Runs with a blaze killed (the guard)** | 14 | 11 | 2 | 3 | **30 of 72** |
+
+- **No death by the old stair fault** (F-25c6l2, a jump stopped at 0.20), as in the 18 replays.
+- **31102026 meets its blaze now:** 9 of 18 are killed by one, against 1 of 18 before #925.
+- 49 in 72 runs is 0.68 a run, against 0.57 in the runs the power table was drawn from, so the table is a little low.
+- **One rule's edge, told and not changed:** 1530142077-r3's Kindred died "in lava to escape Ghast", 122 ticks after a sign of fire. Past 100 ticks, so not counted.
+- Rods 14, blazes killed 67. Of the players who saw the fortress 20 of 72 lived.
+
+**A new way into the lava, in 3 of 31102026's 18 runs** (r8, r9 and r17, ticks 1474, 2069 and 2069): climbing onto the fortress by its own stair, the player is in the middle of a jump when a blaze comes into sight. The stair is cancelled in the air for the fight, the block it was
+to land on is never set, and it falls into the lava, unhurt until then. That is **F-25c6l2a**, which rests as "not reproduced"; these are not blaze deaths by the rule and count for no mark. They will take some of this world's runs on every step.
