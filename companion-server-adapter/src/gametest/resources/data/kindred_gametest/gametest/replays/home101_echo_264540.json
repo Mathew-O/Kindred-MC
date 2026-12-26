@@ -1,0 +1,605 @@
+{
+  "kind": "spell",
+  "player": "Echo",
+  "tick": 264540,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -60,
+    104,
+    5
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.499944571777732,
+    8.0,
+    16.66450508125019
+  ],
+  "yaw": 132.01878,
+  "pitch": 0.0,
+  "health": 19.22,
+  "food": 11,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 13
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 62
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:gold_ingot",
+        "count": 3
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:leather",
+        "count": 6
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:glowstone_dust",
+        "count": 9
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:gunpowder",
+        "count": 6
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:enchanted_book",
+        "count": 1,
+        "components": {
+          "minecraft:stored_enchantments": {
+            "levels": {
+              "minecraft:riptide": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:raw_iron",
+        "count": 2
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:egg",
+        "count": 1
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 2
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:string",
+        "count": 11
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 6
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:azure_bluet",
+        "count": 1
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:gold_nugget",
+        "count": 6
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 6
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:bow",
+        "count": 1
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 29
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 3
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:oak_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 26
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 57
+        }
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 9904,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: no progress here for a while - try elsewhere, toward -44, 112, 45",
+  "task": "Look round for a way back to the portal",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "no progress for 3600 ticks",
+  "ticks": 3600,
+  "pass": "out within 3600 ticks: its goal gains something, or it leaves the 8 blocks round where it was caught and stays out for the last 1800 ticks",
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        16,
+        8,
+        18
+      ],
+      [
+        16,
+        8,
+        17
+      ],
+      [
+        16,
+        8,
+        16
+      ],
+      [
+        16,
+        9,
+        17
+      ],
+      [
+        16,
+        9,
+        16
+      ],
+      [
+        16,
+        6,
+        20
+      ],
+      [
+        16,
+        6,
+        19
+      ],
+      [
+        16,
+        6,
+        18
+      ],
+      [
+        16,
+        7,
+        19
+      ],
+      [
+        16,
+        7,
+        18
+      ],
+      [
+        16,
+        7,
+        17
+      ],
+      [
+        16,
+        4,
+        22
+      ],
+      [
+        16,
+        4,
+        21
+      ],
+      [
+        16,
+        4,
+        20
+      ],
+      [
+        16,
+        5,
+        21
+      ],
+      [
+        16,
+        5,
+        20
+      ],
+      [
+        16,
+        5,
+        19
+      ],
+      [
+        16,
+        2,
+        24
+      ],
+      [
+        16,
+        2,
+        23
+      ],
+      [
+        16,
+        2,
+        22
+      ],
+      [
+        16,
+        3,
+        23
+      ],
+      [
+        16,
+        3,
+        22
+      ],
+      [
+        16,
+        3,
+        21
+      ],
+      [
+        16,
+        0,
+        24
+      ],
+      [
+        16,
+        1,
+        24
+      ],
+      [
+        16,
+        1,
+        23
+      ],
+      [
+        14,
+        1,
+        26
+      ],
+      [
+        12,
+        2,
+        26
+      ],
+      [
+        12,
+        3,
+        26
+      ],
+      [
+        12,
+        1,
+        26
+      ],
+      [
+        13,
+        2,
+        26
+      ],
+      [
+        13,
+        0,
+        26
+      ],
+      [
+        13,
+        1,
+        26
+      ],
+      [
+        10,
+        4,
+        26
+      ],
+      [
+        10,
+        5,
+        26
+      ],
+      [
+        10,
+        3,
+        26
+      ],
+      [
+        11,
+        4,
+        26
+      ],
+      [
+        11,
+        2,
+        26
+      ],
+      [
+        11,
+        3,
+        26
+      ],
+      [
+        8,
+        6,
+        26
+      ],
+      [
+        8,
+        7,
+        26
+      ],
+      [
+        8,
+        5,
+        26
+      ],
+      [
+        9,
+        6,
+        26
+      ],
+      [
+        9,
+        4,
+        26
+      ],
+      [
+        9,
+        5,
+        26
+      ],
+      [
+        6,
+        8,
+        26
+      ],
+      [
+        6,
+        9,
+        26
+      ],
+      [
+        6,
+        7,
+        26
+      ],
+      [
+        7,
+        8,
+        26
+      ],
+      [
+        7,
+        6,
+        26
+      ],
+      [
+        7,
+        7,
+        26
+      ],
+      [
+        4,
+        9,
+        26
+      ],
+      [
+        5,
+        10,
+        26
+      ],
+      [
+        5,
+        8,
+        26
+      ],
+      [
+        5,
+        9,
+        26
+      ]
+    ],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "CAVE": [
+        [
+          16,
+          0,
+          26
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          4,
+          10,
+          26
+        ],
+        [
+          3,
+          9,
+          26
+        ]
+      ]
+    },
+    "strandedAt": [
+      16,
+      8,
+      16
+    ],
+    "strandedWalks": 3,
+    "strandedAgo": 945,
+    "exploreStalls": 0,
+    "exploreFailures": 15,
+    "stuckSpells": 10,
+    "legLatchedTicks": 31740,
+    "stuckLevel": 10,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -251,
+        -53,
+        -305
+      ],
+      "netherPortal": [
+        28,
+        -34,
+        -44
+      ]
+    },
+    "leftOut": 6618
+  },
+  "log": [
+    "[15:07:17] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:17] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:17] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:18] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:18] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:18] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:19] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:19] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:19] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:19] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:20] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:20] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:20] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:20] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:20] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:21] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:21] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:21] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:21] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]",
+    "[15:07:22] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way back to the portal]"
+  ]
+}

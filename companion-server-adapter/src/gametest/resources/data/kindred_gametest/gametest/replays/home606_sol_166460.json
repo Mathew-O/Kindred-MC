@@ -1,0 +1,414 @@
+{
+  "kind": "spell",
+  "player": "Sol",
+  "tick": 166460,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    46,
+    116,
+    -16
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.30000001192093,
+    8.0,
+    16.506583144466255
+  ],
+  "yaw": 83.1039,
+  "pitch": 18.159481,
+  "health": 5.33,
+  "food": 0,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 2
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 19
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:warped_roots",
+        "count": 1
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 30
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 13
+        }
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 64
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 2
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:warped_wart_block",
+        "count": 4
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:tuff_bricks",
+        "count": 18
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:oak_log",
+        "count": 2
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:dark_oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 20
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:crafting_table",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:birch_boat",
+        "count": 1
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 44
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:tuff",
+        "count": 14
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:chiseled_tuff_bricks",
+        "count": 2
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:waxed_copper_block",
+        "count": 1
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 13
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 9
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:ender_pearl",
+        "count": 1
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 4
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:birch_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 6
+        }
+      }
+    },
+    {
+      "slot": 39,
+      "stack": {
+        "id": "minecraft:iron_helmet",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 4
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 16
+        }
+      }
+    }
+  ],
+  "selected": 3,
+  "timeOfDay": 22459,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: waiting for a feasible step (tried elsewhere 11 times)",
+  "task": "nothing",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "no progress for 3600 ticks",
+  "ticks": 3600,
+  "pass": "out within 3600 ticks: its goal gains something, or it leaves the 8 blocks round where it was caught and stays out for the last 1800 ticks",
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [
+      [
+        25,
+        0,
+        17
+      ],
+      [
+        27,
+        1,
+        16
+      ],
+      [
+        27,
+        2,
+        16
+      ],
+      [
+        26,
+        0,
+        17
+      ],
+      [
+        26,
+        0,
+        16
+      ],
+      [
+        26,
+        1,
+        17
+      ],
+      [
+        26,
+        1,
+        16
+      ],
+      [
+        26,
+        2,
+        16
+      ]
+    ],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {},
+    "strandedAt": [
+      16,
+      8,
+      16
+    ],
+    "strandedWalks": 4,
+    "strandedAgo": 6,
+    "exploreStalls": 0,
+    "exploreFailures": 104,
+    "stuckSpells": 11,
+    "legLatchedTicks": 5,
+    "stuckLevel": 11,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        325,
+        -50,
+        157
+      ],
+      "netherPortal": [
+        11,
+        -26,
+        20
+      ]
+    },
+    "leftOut": 8822
+  },
+  "log": [
+    "[15:42:17] [Server thread/INFO]: Sol native_goto COMPLETED [Back off from magma_cube]",
+    "[15:42:28] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to the portal]",
+    "[15:42:30] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal: walk on]",
+    "[15:42:31] [Server thread/INFO]: Sol native_stair COMPLETED [Make a way to the portal: stairs up 10]",
+    "[15:42:34] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal]",
+    "[15:42:34] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:35] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:35] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:35] [Server thread/INFO]: Sol native_pillar COMPLETED [Make a way to the portal: pillar up]",
+    "[15:42:37] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal]",
+    "[15:42:38] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal]",
+    "[15:42:38] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal]",
+    "[15:42:49] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:49] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:49] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:42:55] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the portal]",
+    "[15:43:04] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:43:04] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:43:04] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 57, 90, 4 [Walk to the portal]",
+    "[15:43:18] [Server thread/INFO]: Sol native_goto BLOCKED: No walkable route toward 38, 124, 0 [try elsewhere, toward 38, 124, 0]"
+  ]
+}
