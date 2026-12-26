@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fc-strike-near-1223, at the lead's word
 Build: on main 8fbcdc30
-Status: in progress; counted, and its classes pass; its gate to come
+Status: in review; counted, its classes pass, its gate read; on main with F-25c4fb
 
 ## What was read
 
@@ -87,6 +87,10 @@ The fifteen deaths the gate named to be read, near the line, are in ten scenes. 
 
 It strikes only a mob already after the player (`mob.getTarget() == player`, which piglins and hoglins answer from their brain's attack target), so it begins no fight with one that is passing. A struck piglin may bring others that were passing, as on main when its foe is a piglin: 25 such lines in six runs; whether more joined was not counted.
 
+## With F-25c4fb (main 69a580f09 merged in, 26 December)
+
+F-25c4fb has a player step closer to a foe near by its feet and out of a blow's reach by its eyes. That is out of reach too, so the one in reach is struck there as well before it steps on. Both rows ask reach by the one check, `reaches`. Both case sets, `NativeNearFoeGameTests` and `NativeLowFoeGameTests`, played once on it: 12 of 12.
+
 ## Remaining
 
-One paired gate (run 51300039003, on 3a3a1435), read by this change's line and by the "none of them" lines a run on each side; F-25c6w1 with it; a live read.
+F-25c6w1 with it; a live read. The gate was not read by E-07e5's "none of them" lines a run, as first planned.
