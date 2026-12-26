@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i20's count and classes. Never merged.
-name: MODES F-25c6i20 count
+# Throwaway (MODES): F-25c6i15's count and classes. Never merged.
+name: MODES F-25c6i15 count
 on:
   push:
-    branches: [claude/movement-1226-fire-count3]
+    branches: [claude/movement-1226-rhythm-count]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 254a0b97ab2465128ccf27df018fddf7217c3307}
-          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
-          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
-          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeEndLegWatchdogGameTests NativeUnreachedFoeGameTests NativeNearFoeGameTests NativeLowFoeGameTests NativeFightLogGameTests NativeWaterFightGameTests NativeEndermanFightGameTests NativeHeldToFightGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
-          - {side: branch, part: k2, n: 3, classes: "NativeBackOffFlipGameTests NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeRoundWallGameTests NativeBlazeSeekSeenGameTests NativeBlazeShadowGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCombatGameTests NativeCoverBlazeCloseGameTests NativeRodsHomeGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
-          - {side: branch, part: k3, n: 3, classes: "NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeEdgeFightAirborneGameTests NativeFactionBackOffGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeStruckBackOffGameTests", sha: 98c16edb785e22ff4e792f2cc807be9c6eadb2b4}
+          - {side: main, part: p1, n: 20, classes: "NativeBlazeRhythmGameTests", sha: db27c7ac7ff43d1efc4670491dc189002df0bbb9}
+          - {side: main, part: p2, n: 20, classes: "NativeBlazeRhythmGameTests", sha: db27c7ac7ff43d1efc4670491dc189002df0bbb9}
+          - {side: branch, part: p1, n: 20, classes: "NativeBlazeRhythmGameTests", sha: 51bed3bdadae426bcf009e63acaeb518b3a9e2cb}
+          - {side: branch, part: p2, n: 20, classes: "NativeBlazeRhythmGameTests", sha: 51bed3bdadae426bcf009e63acaeb518b3a9e2cb}
+          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeEndLegWatchdogGameTests NativeUnreachedFoeGameTests NativeNearFoeGameTests NativeLowFoeGameTests NativeFightLogGameTests NativeWaterFightGameTests NativeEndermanFightGameTests NativeHeldToFightGameTests", sha: 51bed3bdadae426bcf009e63acaeb518b3a9e2cb}
+          - {side: branch, part: k2, n: 3, classes: "NativeBackOffFlipGameTests NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeRoundWallGameTests NativeBlazeSeekSeenGameTests NativeBlazeShadowGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCombatGameTests NativeCoverBlazeCloseGameTests NativeRodsHomeGameTests", sha: 51bed3bdadae426bcf009e63acaeb518b3a9e2cb}
+          - {side: branch, part: k3, n: 3, classes: "NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeEdgeFightAirborneGameTests NativeFactionBackOffGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeStruckBackOffGameTests", sha: 51bed3bdadae426bcf009e63acaeb518b3a9e2cb}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +63,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fire-${{ matrix.side }}-${{ matrix.part }}
+          name: rhythm-${{ matrix.side }}-${{ matrix.part }}
           path: out/
           retention-days: 7
