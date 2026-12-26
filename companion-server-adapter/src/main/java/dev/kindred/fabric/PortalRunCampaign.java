@@ -3940,7 +3940,7 @@ final class PortalRunCampaign {
             return kit;
         }
         if (night && !sheltered(player)) {
-            Optional<Task> dig = digDown(body, player.getBlockY() - 3, "Dig in for the night");
+            Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night");
             if (dig.isPresent()) {
                 nightShelterAt = player.getBlockPos();
                 progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + dig.get().label();
@@ -7622,6 +7622,23 @@ final class PortalRunCampaign {
         digDirection(heading);
     }
 
+    /** A dig for the night under way, for {@link #underCover}: it brushes a cover off itself (F-25c6k26). */
+    private boolean nightDig;
+
+    /**
+     * A step down of its dig for the night: where no side has one for want of a block it could break, the cover that hides it brushed off by hand first, as for
+     * the dig down to a portal (F-25c6k26). On level ground under snow it had no way down at all, and went on with its work in the open through the night.
+     */
+    private Optional<Task> digInForTheNight(NativePlayerBody body, int targetY, String label) {
+        nightDig = true;
+        try {
+            Optional<Task> down = digDown(body, targetY, label);
+            return down.isPresent() ? down : brushedOff(body, label, "digs in for the night", "F-25c6k26");
+        } finally {
+            nightDig = false;
+        }
+    }
+
     /** As {@link #digDown(NativePlayerBody, int, String)}, its staircase turned {@code heading} first (F-25c6k: down beside a portal). */
     Optional<Task> digDownToward(NativePlayerBody body, int targetY, Direction heading, String label) {
         digDirection(heading);
@@ -7629,7 +7646,7 @@ final class PortalRunCampaign {
         passedOver = null;
         try {
             Optional<Task> down = digDown(body, targetY, label);
-            return down.isPresent() ? down : brushedOff(body, label);
+            return down.isPresent() ? down : brushedOff(body, label, "dig down to the portal", "F-25c6k24f");
         } finally {
             portalDig = false;
         }
@@ -7640,24 +7657,26 @@ final class PortalRunCampaign {
      * ({@link #coverOnLine}), and the step dug once it is seen (F-25c6k24f). On ground under snow no other face of it shows: tenR6's Sol stood at two
      * sound starts on 707, was refused all four sides at each, and both were spent.
      */
-    private Optional<Task> brushedOff(NativePlayerBody body, String label) {
+    private Optional<Task> brushedOff(NativePlayerBody body, String label, String dig, String row) {
         for (Cell cell : digger.unbroken()) {
+            // Not over ground it could not dig once it saw it, a roof or a floor that is not its own, or rock its bag has nothing for (F-25c6k26; the lead's).
+            if (!diggableLater(body, pos(cell)) && !handClearableLater(body, pos(cell))) continue;
             BlockPos cover = coverOnLine(body, pos(cell));
             // One that would not go, set aside as a cell of the dig's is: not asked for again, and the start given up as ever (the lead's review).
             if (cover == null || blocked(cover)) continue;
             String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
-            if (lastTick - brushedTick > BRUSH_SPELL) {
-                KindredMod.LOGGER.info("{} dig down to the portal: brushes the {} off at {}, which hides the ground at {} (F-25c6k24f)",
-                        body.entity().getName().getString(), what, cover.toShortString(), pos(cell).toShortString());
+            Long last = brushed.put(row, lastTick);
+            if (last == null || lastTick - last > BRUSH_SPELL) {
+                KindredMod.LOGGER.info("{} {}: brushes the {} off at {}, which hides the ground at {} ({})",
+                        body.entity().getName().getString(), dig, what, cover.toShortString(), pos(cell).toShortString(), row);
             }
-            brushedTick = lastTick;
             return Optional.of(clearAt(cover, label + ": brush off the " + what + " at " + cover.toShortString()));
         }
         return Optional.empty();
     }
 
-    /** When it last brushed a cover off for its dig down to a portal; said once a spell of it (F-25c6k24f). */
-    private long brushedTick = Long.MIN_VALUE / 2;
+    /** When it last brushed a cover off, by the row whose dig it was for; said once a spell of it (F-25c6k24f, F-25c6k26). */
+    private final Map<String, Long> brushed = new HashMap<>();
     private static final int BRUSH_SPELL = 200;
 
     /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */
@@ -7702,11 +7721,11 @@ final class PortalRunCampaign {
 
     /**
      * For the record only, nothing hangs on it (F-25c6k24f; the lead's): a dig down refused on all four sides where a cover hides a block it could else
-     * dig, said once a spell with the dig's own label. The dig down to a portal brushes the cover off instead; how often the others are lost to one no
+     * dig, said once a spell with the dig's own label. The dig down to a portal brushes the cover off instead; how often the others but the night's (F-25c6k26) are lost to one no
      * console could say, as they write no refusal. The look for a cover is made once a spell too. Gives {@code down} back as it came.
      */
     private Optional<Task> underCover(NativePlayerBody body, String label, Optional<Task> down) {
-        if (down.isPresent() || portalDig || digger.unbroken().isEmpty()) return down;
+        if (down.isPresent() || portalDig || nightDig || digger.unbroken().isEmpty()) return down;
         Long last = refusedDown.put(label, lastTick);
         if (last != null && lastTick - last <= BRUSH_SPELL) return down;
         var player = body.entity();
@@ -13543,7 +13562,7 @@ final class PortalRunCampaign {
         }
         // In a sealed pocket first: dug in, and the way in closed.
         if (!sheltered(player)) {
-            Optional<Task> dig = digDown(body, player.getBlockY() - 3, "Dig in for the night, its bed with it");
+            Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night, its bed with it");
             if (dig.isPresent()) nightShelterAt = player.getBlockPos();
             return dig;
         }
