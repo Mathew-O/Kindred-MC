@@ -101,6 +101,7 @@ public final class NativeFactionSpawnClaimGameTests implements FabricGameTest {
                     context.assertTrue(world.getServer().getTicks() - start[0] <= CLAIMED || !held.isEmpty(),
                             "Its first claim landed within " + CLAIMED + " ticks: none; at " + f.player().getBlockPos().toShortString() + ", move " + move);
                     context.assertTrue(!held.isEmpty(), "Its first claim landed");
+                    KeptLimit.took("faction spawn claim, its first claim", world.getServer().getTicks() - start[0], CLAIMED);
                     context.assertTrue(Territory.Chunk.of(held.getFirst()).nearestToSpawn() >= PACK.spawnExclusion(), "Landed outside the exclusion: " + held);
                     context.assertTrue(targets.size() <= 1, "The place it walked to for its first claim held still: " + targets);
                     f.runtime.stop();
