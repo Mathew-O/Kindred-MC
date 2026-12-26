@@ -48,7 +48,7 @@ Fights begun, and deaths, for each player hour of work in the Overworld ([below.
 3. **What the gate of F-25c6k36 taught:**
    - **Room first.** It sets down its table and furnace, and makes what it can, before it shuts itself in.
    - **What is under way and gains goes on.** A cast, a smelt or a mine with its way open is not stopped for the night. This rule only fills a wait: it acts where the player would otherwise stand and wait for day, and nowhere else.
-4. **Who does not:** under 10 health, or with no food in the bag and too hungry to heal: it stays shut in as now. 85 of the 584 minutes are known to be under 10; for 426 the log gives no health within 6,000 ticks.
+4. **Who does not:** under 10 health, or with no food in the bag and too hungry to heal: it stays shut in as now. 85 of the 584 minutes are known to be under 10; for 426 a first count found no health within 6,000 ticks; the mark below has it.
 5. **The way back:** by day it goes on with what it needed above, up its own stair.
 6. **With a bed in the pack or a teammate asleep** the bed comes first, as now: the night ends for all.
 7. **Its line** when it goes down instead of waiting, once a night, and what it had by dawn.
@@ -66,7 +66,27 @@ Fights begun, and deaths, for each player hour of work in the Overworld ([below.
 
 Bars as usual: red on main in 7 of 10, 40 of 40 with it, the neighbours 20 of 20, one paired gate. **And for "too dear":** in the gate, of the scenes where its line is spoken, no more deaths than main's in the same scenes beyond chance (p 0.05, one side).
 
+## The mark: health and known iron
+
+The lead's mark, set before the count: at least 180 of the 584 minutes with health at 10 or more **and** iron known within reach, or raw iron in the bag. **Met: 253** ([known_strict.py](F-25c4gg-scripts/known_strict.py)).
+
+| | Minutes |
+| --- | --- |
+| Health at 10 or more | 407 |
+| under 10, or under 12 and no nearer known | 163 |
+| not known | 14 |
+| Raw iron in the bag | 206 |
+| else iron ore known within 32 blocks | 78 |
+| within 64 | 114 |
+| farther | 186 |
+| **Both: health, and raw iron or ore within 64** | **253** |
+| the same, ore within 32 only | 176 |
+
+- Health is by the last line that gives it, or by the food floor's own word ("hurt" is under 12). The first count found none for 426 minutes; it did not read that word.
+- Ore is known from the log's naming it, until it is forgotten or mined. Ore whose last walk was refused is left out; counted in, the two sums are 269 and 197.
+- "Within reach" as 64 blocks is my reading. By 32 blocks and nothing refused it is 176, just under the mark.
+- Raw iron is what was picked up since the last death and not loaded into a furnace since.
+
 ## Not known
 
-- Whether it knew any iron when it waited. With none known, it would branch-mine, which gains less.
 - What main does in these cases has not been looked at.
