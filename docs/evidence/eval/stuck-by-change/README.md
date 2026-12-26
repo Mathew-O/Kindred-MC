@@ -49,7 +49,7 @@ A stay can meet more than one, so the rows don't add up. None of these changes i
 - **Changes known only by their row:** those whose condition prints no line and shows in no recording.
 - **What a freed player does next,** and what a change costs elsewhere.
 - **Conditions are thresholds I chose** (20 refusals, 50 back-offs, 6 turns). They tell a stay a change speaks to from one it brushes; another number would move the edges.
-- **#918 is counted by its own minutes only,** and only where every step of a look is over 192 from the player's first goal. The ground may still refuse the walk it now allows.
+- **#918 is counted by its own minutes only,** and only where every step of a look is over 192 from the player's first goal. The ground may still refuse the walk it now allows. **5.5 of its 44.5 minutes on main-t72c aren't its own** (STRONGHOLD): 20261030 Sol, tick 166680, was at Y 43 under a lake with no pickaxe and asked for a climb out, never for a look. So 39.0 meet it. The sums stay as they are, since another change's condition covers that stay.
 - Ticks between two known ones are reckoned by lines, so a minute is about a minute.
 
 ## To run it on another build
