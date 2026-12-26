@@ -198,6 +198,8 @@
       "dev.kindred.fabric.NativeStairCornerGameTests",
       "dev.kindred.fabric.NativeStairGameTests",
       "dev.kindred.fabric.NativeStairWidthGameTests",
+      "dev.kindred.fabric.NativeStrandedHighGameTests",
+      "dev.kindred.fabric.NativeWayDownGuardGameTests",
       "dev.kindred.fabric.NativeStrandedPickupGameTests",
       "dev.kindred.fabric.NativeDropInLeavesGameTests",
       "dev.kindred.fabric.NativeBridgeGameTests",

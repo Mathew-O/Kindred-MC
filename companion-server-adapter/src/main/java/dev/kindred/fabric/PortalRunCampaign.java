@@ -4764,6 +4764,176 @@ final class PortalRunCampaign {
                 "drop", String.valueOf(Math.min(deepest, bestDrop)))), clutch && bestDrop > 12 ? "Jump down from the ledge and break the fall with water" : "Jump down from the ledge"));
     }
 
+    /** The column it digs itself down by, the height it goes to at most, and since when (F-25c6k32); null when it goes down none. */
+    private BlockPos downBy;
+    private int downTo;
+    private long downSince;
+    /** Whether it has begun to dig: once it has, off the column ends it; before, the walk onto it has {@value #DOWN_ONTO} ticks (F-25c6k32). */
+    private boolean downDug;
+    private static final int DOWN_ONTO = 200;
+    /** Where a way down gave out or found nothing, and when: not asked for again from about there for a while (F-25c6k32). */
+    private BlockPos downNone;
+    private long downNoneTick;
+    /** The least height it must stand over the ground it sees beside it, and how long one way down may take (F-25c6k32). */
+    static final int DOWN_LEAST = 3;
+    private static final long DOWN_FOR = 2400, DOWN_AGAIN = 600;
+
+    /** A way down begun by {@link #wayDown} is still under way. */
+    boolean goingDown() { return downBy != null; }
+
+    /**
+     * Down from up high under the open sky, as a player gets off a treetop or its own pillar (F-25c6k32): the shortest fall it
+     * can afford off the edge ({@link #jumpDown}, its limits as they are), else the block it stands on dug out, a step at a time.
+     * The caller says why it wants down ({@code label}); whether it is up high is judged here. Only where it sees ground at least
+     * {@value #DOWN_LEAST} lower beside it: from a tree's leaves or logs on any side, from other ground on three sides of four,
+     * so that a player beside a ravine digs no hole into its hill. Never below the ground it saw, never beside lava, only
+     * natural blocks, and only onto one it lands on a step down. On flat ground it gives nothing.
+     */
+    Optional<Task> wayDown(NativePlayerBody body, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos().toImmutable();
+        if (downBy != null) {
+            boolean beside = feet.getX() != downBy.getX() || feet.getZ() != downBy.getZ();
+            String over = beside && (downDug || lastTick - downSince > DOWN_ONTO) ? "off its column"
+                    : !beside && feet.getY() <= downTo ? "as low as the ground it saw" : lastTick - downSince > DOWN_FOR ? "too long" : null;
+            if (over != null) {
+                endWayDown(player, over);
+                return Optional.empty();
+            }
+            if (beside) {
+                if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), label + ": onto its column"));
+                return Optional.of(ontoColumn(label));
+            }
+            // Its last block just dug out and not yet dropped: on the ground still by the tick before.
+            if (!player.isOnGround() || passable(world, feet.down())) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), label + ": down its column"));
+        } else {
+            if (downNone != null && downNone.getSquaredDistance(feet) <= 3 * 3 && lastTick - downNoneTick <= DOWN_AGAIN) return Optional.empty();
+            if (!player.isOnGround() || player.isTouchingWater() || !world.isSkyVisible(feet.up()) || underground(player) || inPit(player)) return Optional.empty();
+            var low = lowerGroundSeen(player);
+            if (low.isEmpty()) {
+                downNone = feet;
+                downNoneTick = lastTick;
+                return Optional.empty();
+            }
+            // On an overhang, a step it laid out over the air, there is no digging down: onto the column beside it first.
+            Optional<BlockPos> column = columnDown(world, feet, low.getAsInt());
+            Optional<Task> jump = jumpDown(player);
+            if (jump.isPresent()) {
+                KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: {} - {}", player.getName().getString(), feet.toShortString(),
+                        low.getAsInt(), label, jump.get().label());
+                return jump;
+            }
+            if (column.isEmpty()) {
+                KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: no fall it can afford and no column to dig", player.getName().getString(),
+                        feet.toShortString(), low.getAsInt());
+                downNone = feet;
+                downNoneTick = lastTick;
+                return Optional.empty();
+            }
+            downBy = column.get();
+            downTo = low.getAsInt();
+            downSince = lastTick;
+            downDug = false;
+            KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: {} - down the column at {}, {} under it", player.getName().getString(),
+                    feet.toShortString(), downTo, label, downBy.toShortString(), Registries.BLOCK.getId(world.getBlockState(downBy.down()).getBlock()).getPath());
+            if (!downBy.equals(feet)) {
+                return Optional.of(ontoColumn(label));
+            }
+        }
+        BlockPos under = feet.down();
+        String denial = RoamingEdits.breakDenial(player, under, policy, false, true);
+        String refused = !naturalUnderfoot(world, under) ? "no natural block" : blocked(under) ? "set aside" : eyeDistance(player, under) > REACH ? "out of reach"
+                : !body.miningEligible(under) ? "not its to mine" : lavaAround(world, under, 2) ? "lava by it" : denial;
+        if (refused != null) {
+            // Low enough now, or at its column's end: the fall, asked for until it has gone over; off the column it ends.
+            Optional<Task> jump = jumpDown(player);
+            if (jump.isPresent()) {
+                downDug = true;
+                return jump;
+            }
+            endWayDown(player, Registries.BLOCK.getId(world.getBlockState(under).getBlock()).getPath() + " under it, " + refused);
+            return jump;
+        }
+        // Over the column's middle first, or the next cell's edge holds it up as the block gives way (F-22c57).
+        if (Math.max(Math.abs(player.getX() - feet.getX() - 0.5), Math.abs(player.getZ() - feet.getZ() - 0.5)) > 0.25) {
+            Task middle = new Task("native_goto", coords(feet, Map.of("range", "0", "centre_within", "0.15")), label + ": over its column's middle");
+            if (!setAside(middle)) return Optional.of(middle);
+        }
+        downDug = true;
+        return Optional.of(new Task("native_break", coords(under, Map.of("collect", "false", "underfoot", "true")), label + ": down a block"));
+    }
+
+    /**
+     * The nearest place to stand within {@value #COLUMN_NEAR} blocks, its own first, on a column of natural blocks unbroken for
+     * {@value #DOWN_LEAST} or more under it, or down to {@code to}: a pillar or a trunk whose side it stands beside.
+     */
+    private Optional<BlockPos> columnDown(ServerWorld world, BlockPos feet, int to) {
+        var navigator = new NativeNavigator(world);
+        for (BlockPos at : BlockPos.iterateOutwards(feet, COLUMN_NEAR, 2, COLUMN_NEAR)) {
+            if (!at.equals(feet) && (!navigator.standable(at) || blocked(at.down()))) continue;
+            int deep = 0;
+            while (deep < DOWN_LEAST && at.getY() - deep > to && naturalUnderfoot(world, at.down(deep + 1))) deep++;
+            // The last of them lands on the next: one block more under it, or the ground it goes to.
+            if (deep > 0 && (at.getY() - deep <= to || deep >= DOWN_LEAST) && !passable(world, at.down(deep + 1))) return Optional.of(at.toImmutable());
+        }
+        return Optional.empty();
+    }
+
+    private static final int COLUMN_NEAR = 3;
+
+    private Task ontoColumn(String label) {
+        return new Task("native_goto", coords(downBy, Map.of("range", "0", "centre_within", "0.15")), label + ": onto the column it can dig");
+    }
+
+    private void endWayDown(ServerPlayerEntity player, String why) {
+        KindredMod.LOGGER.info("{} F-25c6k32: its way down ends at {}, from {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
+                downBy.toShortString(), why);
+        downBy = null;
+        downNone = player.getBlockPos().toImmutable();
+        downNoneTick = lastTick;
+    }
+
+    /** A tree's own leaves, a log, or the ground's natural stone and soil: nothing a player crafts, plants or keeps things in. */
+    private static boolean naturalUnderfoot(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        return RoamingEdits.treeBlock(state) || state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(BlockTags.DIRT) || state.isIn(BlockTags.SAND)
+                || state.isOf(Blocks.GRAVEL) || state.isIn(BlockTags.SNOW) || state.isIn(BlockTags.TERRACOTTA) || state.isOf(Blocks.SANDSTONE);
+    }
+
+    /**
+     * The height of the ground it sees at least {@value #DOWN_LEAST} under its feet beside where it stands, looking down from its own
+     * brink on each side: the lowest it sees from a tree; else the highest of its low sides, and only with three of four low.
+     */
+    private java.util.OptionalInt lowerGroundSeen(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        boolean tree = RoamingEdits.treeBlock(world.getBlockState(feet.down()));
+        int sides = 0, lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            var looks = WorldKnowledge.looksOverTheBrink(player, side.getOffsetX(), side.getOffsetZ(), DOWN_SIGHTS);
+            for (int off = tree ? 2 : 1; off <= (tree ? 12 : 4); off += tree ? 2 : 1) {
+                var top = looks.top(feet.getX() + side.getOffsetX() * off, feet.getZ() + side.getOffsetZ() * off);
+                if (top.isEmpty()) continue;
+                // Lava down there: no way down on any side, a slip at its foot ends in it.
+                if (world.getFluidState(top.get()).isIn(FluidTags.LAVA)) return java.util.OptionalInt.empty();
+                int stand = top.get().getY() + 1;
+                if (feet.getY() - stand < DOWN_LEAST) {
+                    if (tree) continue;
+                    break;
+                }
+                sides++;
+                lowest = Math.min(lowest, stand);
+                highest = Math.max(highest, stand);
+                break;
+            }
+        }
+        if (tree) return sides >= 1 ? java.util.OptionalInt.of(lowest) : java.util.OptionalInt.empty();
+        return sides >= 3 ? java.util.OptionalInt.of(highest) : java.util.OptionalInt.empty();
+    }
+
+    private static final int DOWN_SIGHTS = 6;
+
     /**
      * Lava within six blocks across and three down of {@code feet}, or level with it: where any frame site it could choose
      * would have lava within three blocks of it, which no site may ({@code lavaNear}). Loaded ground only.
@@ -5295,6 +5465,9 @@ final class PortalRunCampaign {
             // Stocked for the run while a teammate builds the portal: it waits, looking about (E-40a, E-33a).
             case AWAIT_TEAM_PORTAL -> Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for the team's portal"));
             case GATHER_LOGS -> gather(body, WorldKnowledge.Kind.LOG, 64, "logs")
+                    // Stranded up high under the open sky, down and not up: on a treetop or a pillar its climb went up a step and
+                    // the walk home led down it again, for minutes at a time (F-25c6k32).
+                    .or(() -> goingDown() || stranded() && !climbHeld(player) ? wayDown(body, "Climb down for logs") : Optional.empty())
                     // In a hole it cannot step out of, open to the sky, climbing too, and on up to the top once begun: out from
                     // under the desert's sand by its own shaft, with sand still coming down beside it, it walked from the foot
                     // of the shaft into a pocket under the sand and stayed there (F-25c4ao).
