@@ -4,7 +4,7 @@ Date: 2026-12-26
 Agent / branch: Claude (STRONGHOLD), `claude/f25c4fv-feet-held-1226`, at the lead's word; from [main-t72c's drownings](F-25c4eo.md)
 Stands on F-25c6k31's head `da5ed7c82` and the three water changes (#929, #989, #1005) with main `241d95675`.
 
-Status: counted, every bar met. Its gate waits until what it stands on is on main.
+Status: counted, every bar met; its gate passes. It lands after F-25c6k31 (#1024). Open until a live read.
 
 ## What happens
 
@@ -65,7 +65,14 @@ Over the 40 runs the dig of its feet got through 120 times and was dropped none.
 **Echo with some ten ticks of breath,** the whole kept moment: 5 of 10 live with the change. In the one death traced, on the build before the last two fixes, the swim took the body out of the gravel in some 12 ticks and to one breath (116 of 300). Then it went back under in a cell of water beside, and stayed on one spot (local 0.83, 0.60, a block under the top of the low way) for some 340 ticks until it drowned,
 "Get out of the water: up for air" given all the while. **To find it again:** "F-25c4eo: … keeps to the low way at …, not swum up over it", then "Route to … is blocked [Get out of the water: up for air]", the goal eight blocks straight up. What holds it there is not known. By the lead's word it rests.
 
+## Its gate: passes (51981218807, 2026-12-26)
+
+On `44eb785d5`, train 74 and F-25c6k31 in it, against `96bead76d`, the same with this change's code taken out: F-25c6k31 was not on main yet, so the other side was named (`confirm_ref`) and the two differ in this change alone. The lead agreed. That side's game code is #1024's at `949c5bb37`, file for file.
+
+112.7 scenes failing a run against 115.0 (p 0.719), 498 scenes, three runs a side. No kind of death over its line; water 3 against 3. Nine scenes alone, none near 0.01.
+
+**It says nothing of what the change is worth:** the change acted once in the three runs. A player had cast obsidian into the cell its own feet were in, under water, 297 of 300 breath left: "its feet held in obsidian", given the way to dry ground, and its scene passed the same moment. No death within 200 ticks of a line.
+
 ## Remaining
 
-- One paired gate, once F-25c6k31 and the water changes are on main.
 - A live read: its line, and whether anyone still drowns with its feet held.
