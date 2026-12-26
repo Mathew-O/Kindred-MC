@@ -111,6 +111,8 @@ final class PortalRunCampaign {
     private final Set<Long> ownWorkstations = new HashSet<>();
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
+    /** How long a cell the fallback climb climbed from is not stepped back down into. */
+    static final long LEFT_BEHIND = 2400;
     /**
      * Who last set each cell aside, and until when (F-22c135i1, log only): the call into the set-aside and the campaign's
      * method and line that made it, the last 512 cells. Said where a drop is left lying in a cell set aside.
@@ -505,6 +507,8 @@ final class PortalRunCampaign {
 
     int deaths() { return deathCount; }
     int stuckSpells() { return stuckSpells; }
+    /** The watchdog's clock: how long with no progress makes a spell. */
+    long stuckTicks() { return stuckTicks; }
 
     /**
      * Game ticks worked at a leg step spent by its one spell a stall with still no headway (F-25c6k3, slice e): no second
@@ -1487,6 +1491,7 @@ final class PortalRunCampaign {
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
         stronghold.farDied();
+        stronghold.searchWalksForgotten();
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {
@@ -4073,7 +4078,7 @@ final class PortalRunCampaign {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
-                cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
+                cellsAside.leftBehind(lastFeet.asLong(), lastTick + LEFT_BEHIND); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
                 if (rim && rimClimbFrom == null) {
                     rimClimbFrom = feetNow;
@@ -5771,6 +5776,28 @@ final class PortalRunCampaign {
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || !((net.minecraft.util.hit.BlockHitResult) hit).getBlockPos().equals(cell)) return Optional.empty();
         if (!breakableNow(body, cell)) return Optional.empty();
         return Optional.of(clearAt(cell, label));
+    }
+
+    /**
+     * A block beside the portal it stands in cleared to step out (F-25c6k3m): by {@link #clearHeadRoom}'s checks (seen, no
+     * liquid released, nothing that falls on it, never obsidian or the portal), or by hand with no pickaxe left.
+     */
+    Optional<Task> clearBeside(NativePlayerBody body, BlockPos cell, String label) {
+        Optional<Task> clear = clearHeadRoom(body, cell, label);
+        if (clear.isPresent()) return clear;
+        var world = body.entity().getServerWorld();
+        var state = world.getBlockState(cell);
+        if (state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.isOf(Blocks.NETHER_PORTAL) || state.getHardness(world, cell) < 0
+                || world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock || !handClearable(body, cell)) return Optional.empty();
+        return Optional.of(clearAt(cell, label + " by hand"));
+    }
+
+    /** One block laid beside the block it stands on and stepped onto, as a bridge of one (F-25c6k3m); none without a block. */
+    Optional<Task> layFloor(NativePlayerBody body, BlockPos feet, Direction side, String label) {
+        int slot = wayBlockSlot(body.entity().getInventory());
+        if (slot < 0) return Optional.empty();
+        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready a block"));
+        return Optional.of(new Task("native_bridge", coords(feet, Map.of("dir", side.asString(), "n", "1", "slot", String.valueOf(slot))), label));
     }
 
     /** A block this player could break right now from where it stands. */
@@ -8458,7 +8485,7 @@ final class PortalRunCampaign {
         }
 
         @Override public DigTerrain world() { return world; }
-        @Override public Cell feet() { return cell(player.getBlockPos()); }
+        @Override public Cell feet() { return cell(SupportLevel.standsIn(player)); }
         @Override public long now() { return lastTick; }
         // The dig's own lines, few and said once a place, to the console too, with its name (F-25c4dp): how often a way aside
         // from under a block it may not dig is begun, read from a run's console.
@@ -8474,6 +8501,11 @@ final class PortalRunCampaign {
         @Override public boolean swimming() { return PlayerRuntime.inDeepWater(player); }
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
         @Override public boolean blocked(Cell cell) { return keep.contains(cell.asLong()) || PortalRunCampaign.this.blocked(pos(cell)); }
+        @Override public boolean refused(Cell cell) { return keep.contains(cell.asLong()) || coverHeld.contains(cell.asLong()) || cellsAside.refused(cell.asLong(), lastTick); }
+        @Override public long leftBehindAgo(Cell cell) {
+            if (refused(cell) || !cellsAside.blocked(cell.asLong(), lastTick)) return -1;
+            return Math.max(0, LEFT_BEHIND - (cellsAside.blockedUntil().get(cell.asLong()) - lastTick));
+        }
         @Override public void setAside(Cell cell, long until) { cellsAside.until(cell.asLong(), until); }
         @Override public boolean breakableNow(Cell cell) { return PortalRunCampaign.this.breakableNow(body, pos(cell)); }
         @Override public boolean handClearable(Cell cell) { return PortalRunCampaign.this.handClearable(body, pos(cell)); }
@@ -8489,6 +8521,11 @@ final class PortalRunCampaign {
         @Override public boolean islandEdge(Cell cell) { return PortalRunCampaign.this.islandEdge(player, pos(cell)); }
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
+        @Override public boolean portal(Cell cell) {
+            var at = player.getServerWorld();
+            return at.getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL) || at.getBlockState(pos(cell.up())).isOf(Blocks.NETHER_PORTAL);
+        }
+        @Override public Optional<Task> outOfPortal(String label) { return stronghold.stepOutToClimb(body, label); }
         @Override public Task go(Cell to, double range, boolean partial, String label) { return PortalRunCampaign.go(pos(to), range, partial, label); }
         @Override public Task clear(Cell cell, String label) { return clearAt(pos(cell), label); }
         @Override public Task openOverLava(Cell cell, String label) {
@@ -8540,7 +8577,7 @@ final class PortalRunCampaign {
         var player = body.entity();
         if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a).
         var inventory = player.getInventory();
         int blocks = 0;
         if (policy != null && policy.autonomousEditsEnabled()) {
@@ -8795,7 +8832,7 @@ final class PortalRunCampaign {
     private Optional<Task> routeEdit(NativePlayerBody body, NativeRoutePlanner.Step step, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player);
         var inventory = player.getInventory();
         return switch (step.kind()) {
             case DIG -> step.cells().stream().filter(cell -> !passable(world, cell)).findFirst()
@@ -8865,6 +8902,12 @@ final class PortalRunCampaign {
             if (!first.equals(lavaFillLogged)) KindredMod.LOGGER.info("F-25c4ds: {} fills the lava at {} from where it stands, not bridging out over it",
                     body.entity().getName().getString(), first.toShortString());
             lavaFillLogged = first.toImmutable();
+            return routeEdit(body, route.steps().getFirst(), label);
+        }
+        // From soul sand or the like the first block goes in from where it stands, too (F-25c6n11a): leaned out over the edge its feet, a
+        // little below the block's full height, are in the very cell the block is for, and the game refuses it.
+        BlockPos under = route.steps().getFirst().from().down();
+        if (SupportLevel.partialStand(world.getBlockState(under).getCollisionShape(world, under).getMax(Direction.Axis.Y))) {
             return routeEdit(body, route.steps().getFirst(), label);
         }
         Direction along = null;
@@ -11562,6 +11605,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3: {} out of its hurt spell ({} health)", player.getName().getString(),
                     String.format("%.1f", player.getHealth()));
         }
+        if (hurtSpell) stronghold.badlyHurt(player); // With a rod in its bag it goes home, healed or not (F-25c6i8).
         return hurtSpell;
     }
 
@@ -11761,7 +11805,8 @@ final class PortalRunCampaign {
         // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
         // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
         // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
-        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal, "out of the blaze's sight");
+        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal,
+                homeClear ? "out of the blaze's sight" : "out of the blaze's sight, its portal over 48 blocks from the blaze (F-25c6i7)");
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
 
@@ -11815,6 +11860,9 @@ final class PortalRunCampaign {
         }
         Optional<Task> leg = stronghold.wayHome(body, policy);
         if (leg.isEmpty()) return handBack(player, "no way on toward its portal, more than a leg off");
+        // Said once a spell of it: with none asked in the last ten seconds, a new one.
+        if (lastTick - homeStepAskedAt > 200) KindredMod.LOGGER.info("{} walks home by legs to its portal at {}, {} off (F-25c6i7)", player.getName().getString(),
+                portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))));
         // The walk of a leg keeps out of mobs' notice, as the short walk home does.
         homeStepAskedAt = lastTick;
         homeStep = StrongholdLeg.TO_PORTAL.equals(leg.get().label()) ? wary(leg.get(), HOME_FOR_FOOD) : leg.get();
@@ -11955,7 +12003,7 @@ final class PortalRunCampaign {
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
      * which a fight is broken off ({@link #stopFor}) and the hoglin not fought ({@link #defend}), one rule for both (F-25c6i).
      */
-    private boolean tooHurtToFight(ServerPlayerEntity player) {
+    boolean tooHurtToFight(ServerPlayerEntity player) {
         return player.getHealth() < 6 && finishable(player, 5.0) == null && !cornered(player);
     }
 
@@ -12252,7 +12300,8 @@ final class PortalRunCampaign {
         var aside = standoffs.of(mob.getUuid()).orElse(null);
         if (aside == null) return false;
         boolean hurt = player.getAttacker() == mob && player.age - player.getLastAttackedTime() < lastTick - aside.since();
-        boolean inReach = !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= NativeFightAction.STRIKE_RANGE && player.canSee(mob);
+        boolean inReach = !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= NativeFightAction.STRIKE_RANGE
+                && NativeFightAction.reaches(player, mob) && player.canSee(mob); // By its eyes, as a blow is (F-25c4fb).
         standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, inReach, lastTick).ifPresent(why ->
                 KindredMod.LOGGER.info("F-25c4er: {} no longer leaves the {} alone, {} off, {} when it did: {} (tick {})", player.getName().getString(),
                         Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
@@ -12616,7 +12665,7 @@ final class PortalRunCampaign {
     private Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player); // The soul sand under it is ground to place against, not its own space (F-25c6n11a).
         // Only where it may change the world: in a faction world another faction's land or a safe zone is no one's to
         // seal, and the territory guard refused each block put there (in RUNNER 2's `factions-e40a16seeds-d5057a4`, on 505,
         // 29 refused seals of a shelter in the hub). Its other openings, outside them, are sealed as before.
@@ -15337,6 +15386,7 @@ final class PortalRunCampaign {
             var one = new com.google.gson.JsonObject();
             one.add("at", array(at));
             one.addProperty("left", entry.getValue() - tick);
+            if (!cellsAside.refused(entry.getKey(), tick)) one.addProperty("leftBehind", true); // F-25c6k23.
             blocked.add(one);
         }
         memory.add("blocked", blocked);
@@ -15515,7 +15565,9 @@ final class PortalRunCampaign {
         each.accept("blocked", one -> {
             BlockPos pos = at.apply(one.get("at"));
             if (pos == null) { dropped.add("blocked: " + one); return; }
-            cellsAside.until(pos.asLong(), tick + one.get("left").getAsLong());
+            long until = tick + one.get("left").getAsLong();
+            if (one.has("leftBehind") && one.get("leftBehind").getAsBoolean()) cellsAside.leftBehind(pos.asLong(), until);
+            else cellsAside.until(pos.asLong(), until);
         });
         each.accept("failures", one -> {
             BlockPos pos = at.apply(one.get("at"));
