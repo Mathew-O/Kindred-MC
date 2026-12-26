@@ -228,6 +228,30 @@
    19,
    19
   ],
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop": [
+   31,
+   19
+  ],
+  "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": [
+   31,
+   19
+  ],
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": [
+   31,
+   19
+  ],
+  "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": [
+   31,
+   19
+  ],
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": [
+   31,
+   19
+  ],
+  "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": [
+   31,
+   19
+  ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
    32
@@ -1095,6 +1119,18 @@
    6,
    5,
    6,
+   7
+  ],
+  "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": [
+   8,
+   7,
+   8,
    7
   ],
   "nativehoglintossgametests.badlyhurtandtossedbythehoglinitfightsitiskeptup": [
@@ -2514,6 +2550,14 @@
   "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.nogoldisminedwhileapiglinisnear": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.withoutgoldapiglingoesfortheplayer": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": "F-25c6p9: the hoglin toss fixture's netherrack floor, -8 to 14 round the plot, as that fixture's reach",
+  "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",
@@ -2588,6 +2632,12 @@
   "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome",
   "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted",
   "nativefightfordropgametests.ablazespawnerwhoseblazesnevercomeendsinonestuckspell",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop",
+  "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout",
+  "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure",
+  "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore",
   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff",
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea",
   "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea",
