@@ -164,6 +164,22 @@ final class NativeNavigator {
 
     boolean coolStand(BlockPos feet) { return core.coolStand(cell(feet)); }
 
+    /** Whether a cell with water over it is no way to take: a route its head stays out of the water on (F-25c4eo). */
+    private boolean headOut;
+    /** Where it starts from under water: straight up from there it may go. */
+    private int upX, upZ;
+
+    /**
+     * The same navigator, its routes never under water but for the way straight up from {@code from}: for a body whose breath does
+     * not cover the way there (F-25c4eo).
+     */
+    NativeNavigator headOut(BlockPos from) {
+        headOut = true;
+        upX = from.getX();
+        upZ = from.getZ();
+        return this;
+    }
+
     NativeNavigator throughDoors() {
         doors = true;
         core.forgetPassage();
@@ -318,7 +334,17 @@ final class NativeNavigator {
         return state.isOf(Blocks.LAVA) || state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)
                 || state.isOf(Blocks.CAMPFIRE) || state.isOf(Blocks.SOUL_CAMPFIRE) || state.isOf(Blocks.CACTUS)
                 || state.isOf(Blocks.SWEET_BERRY_BUSH) || state.isOf(Blocks.COBWEB) || state.isOf(Blocks.POWDER_SNOW)
-                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE);
+                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.MAGMA_BLOCK) || state.isOf(Blocks.POINTED_DRIPSTONE)
+                || dragsDown(state);
+    }
+
+    /**
+     * A column of bubbles that pulls down, over magma (F-25c4eu): no way for a body to take. In it, a route's first step is out
+     * of it to a side, and no route goes through one. In e40c13 three walks out of a lake swam up such a column against its
+     * pull, refused block by block for twenty blocks, and died on the magma at its foot, still water on every side of it.
+     */
+    static boolean dragsDown(BlockState state) {
+        return state.isOf(Blocks.BUBBLE_COLUMN) && state.get(net.minecraft.block.BubbleColumnBlock.DRAG);
     }
 
     /**
@@ -395,7 +421,8 @@ final class NativeNavigator {
 
         @Override
         public boolean harms(int x, int y, int z) {
-            return hazard(state(new BlockPos(x, y, z)));
+            BlockPos pos = new BlockPos(x, y, z);
+            return hazard(state(pos)) || headOut && (x != upX || z != upZ) && fluid(x, y, z) == Fluid.WATER && fluid(x, y + 1, z) == Fluid.WATER;
         }
 
         @Override

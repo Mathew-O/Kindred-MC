@@ -1920,6 +1920,7 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return reject(source, "Native player unavailable.");
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
         entry.campaign.observe(entry.nativeBody.entity());
+        entry.nativeBody.swumUnder(entry.campaign.swumUnder());
         var task = entry.campaign.buildRoute(entry.nativeBody, edits, target, pos -> pos.equals(target), "Route");
         if (task.isEmpty()) return 0;
         return nativeTask(source, id, task.get().skill(), task.get().args());
@@ -1998,6 +1999,15 @@ final class PlayerRuntime {
         Entry entry = entries.get(id);
         if (entry == null || entry.runner == null) return new String[] {"", "IDLE"};
         return new String[] {entry.nativeTask == null ? "" : Integer.toHexString(System.identityHashCode(entry.nativeTask)), entry.runner.state().name()};
+    }
+
+    /** Test-only and read-only: where its climb's walk to a wall that is running now goes, or null (F-25c6k27). */
+    BlockPos wallWalkForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        var task = entry == null ? null : entry.activeCampaignTask;
+        if (task == null || entry.runner == null || entry.runner.state() != SkillRunner.State.RUNNING || !task.label().endsWith(dev.kindred.core.route.Digger.TO_THE_WALL)) return null;
+        return new BlockPos(Integer.parseInt(task.args().get("x")), Integer.parseInt(task.args().get("y")), Integer.parseInt(task.args().get("z")));
     }
 
     /** The world identity a native player's claims are keyed by, for fixtures. */
@@ -2799,7 +2809,7 @@ final class PlayerRuntime {
                     || ("native_ignite_portal".equals(entry.skillId) && (intent == NativePlayerBody.Intent.IGNITE_PORTAL || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_organize_chest".equals(entry.skillId) && intent == NativePlayerBody.Intent.CHEST_ORGANIZE)
                     || (("native_toss".equals(entry.skillId) || "native_discard".equals(entry.skillId)) && intent == NativePlayerBody.Intent.TOSS)
-                    || ("native_wait".equals(entry.skillId) && intent == NativePlayerBody.Intent.LOOK))
+                    || ("native_wait".equals(entry.skillId) && (intent == NativePlayerBody.Intent.LOOK || intent == NativePlayerBody.Intent.MOVE)))
                 && NativePlayerSkills.permits(entry.nativeTask, intent, target)
                 && territoryPermits(entry, intent, target)
                 && entry.activity != null && entry.activity.paid();
@@ -4455,7 +4465,9 @@ final class PlayerRuntime {
                                         && !(item instanceof net.minecraft.item.AxeItem)
                                         && !(item instanceof net.minecraft.item.BowItem)
                                         && !(item instanceof net.minecraft.item.CrossbowItem)
-                                        && !(item instanceof net.minecraft.item.TridentItem)) {
+                                        && !(item instanceof net.minecraft.item.TridentItem)
+                                        // The only water bucket breaks a fall from the hotbar alone (F-25c4fs).
+                                        && !PortalRunCampaign.onlyWaterAt(player, h)) {
                                     targetH = h;
                                     break;
                                 }
@@ -8368,6 +8380,7 @@ final class PlayerRuntime {
         matches.fallen(player.getUuid()).ifPresent(this::announce);
         entry.awaitingRespawn = true;
         if (entry.campaign != null) entry.campaign.forgetDry(); // No swim back to where it stood before it died (M-06m3).
+        if (entry.campaign != null) entry.campaign.diedDoing(entry.activeCampaignTask); // Before its work stops below (F-25c6k27).
         BlockPos deathPos = player.getBlockPos().toImmutable();
         entry.lastDeathAt = deathPos;
         entry.lastDeathWorld = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -8650,6 +8663,7 @@ final class PlayerRuntime {
                 var campaign = entry.campaign;
                 body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
+                body.swumUnder(entry.campaign.swumUnder());
             }
         }
 
