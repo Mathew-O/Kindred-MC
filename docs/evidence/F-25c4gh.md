@@ -2,8 +2,8 @@
 
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/deaths-left-t74-1226), at the lead's word; from [the read of main-t74's 98 deaths](eval/deaths-left/README.md)
-Build: none; read on main `567aef3e` and F-25c6k35's branch `c3636014`, no code
-Status: open (the outline is with the lead)
+Build: read on main `567aef3e` and F-25c6k35's branch `c3636014`; the change is on the latter
+Status: open (built on F-25c6k35's branch, claude/f25c4gh-shut-in-hungry-1226, not counted; the first plays show no gain in the recorded deaths; the lead decides)
 
 ## The cause
 
@@ -78,6 +78,40 @@ By lives, 27 of 55 that got away at least once ate again. After that meal half d
 | FOOD ABOVE | CLIMBER with a cow by the top | told: how many eat within 3,600 ticks, both sides |
 
 Then the classes three times and one gate. On the ladder: the nine's kind in ten games, and how many ate.
+
+## Built, and the first plays (not counted)
+
+As outlined, in `holeUp`, and one thing more: **its own way back does not lead through the wall for 600 ticks.** `wayBack` opened it again by hand at once, and let the zombie in (WALKER, first play). `retrace` and the stair already leave such a wall standing.
+
+**Staged, `NativeShutInHungryGameTests`.** "Main" is F-25c6k35's branch without the change.
+
+| Case | Main | With it |
+|---|---|---|
+| WALKER | dead in 3 of 4 | alive in 4 of 4, one of them before the mend above |
+| CLIMBER, the zombie from below, then restaged with it in a cave before it | **alive in 4 of 4**, 11 blocks up | alive in 4 of 4, 8 to 11 up |
+| NOBODY | climbs out, no hole-up step, 4 of 4 | the same, 4 of 4 |
+| ON IT, restaged with CLIMBER | alive in 3 of 3; dead in 1 of 1 before | alive in 3 of 3; dead in 1 of 1 before |
+
+**CLIMBER's bar, main dead in 7 of 10, can't be met on either ground.** With a pickaxe main backs off down its stair or takes cover, loses the zombie and climbs. The change costs it up to three blocks of height in the minute.
+
+**The nine recorded deaths, ten plays a side in turns:** dead 12 of 90 with it, 15 of 90 without. One-sided p for fewer is 0.30.
+
+| Death | With | Without |
+|---|---|---|
+| 20261030 Echo 266679 | 0 | 2 |
+| 303 Echo 162759 | 4 | 3 |
+| 31102026 Sol 174882 | 7 | 7 |
+| 606 Kindred 80033 | 0 | 2 |
+| 606 Kindred 215385 | 1 | 0 |
+| 8675309 Sol 196182 | 0 | 1 |
+| 606 Echo 176656, 707 Kindred 274944, 707 Sol 29323 | 0 | 0 |
+
+- **Main lives through most of them,** so there is little to gain there: 75 of 90. Three of the nine nobody ever died in.
+- The rule was reached: its line came in 80 of the 90 plays, in 606 Kindred 215385 only once.
+- It often seals one block and backs off, and seals the next, down its own stair (606 Echo).
+- These replays have no way in, no narrow place noted before, and some no rock over them (F-27a23). Some light analysis ran beside the first rounds.
+
+**So far the change is shown to do what it says, and to help only a player with no pickaxe in a narrow way.**
 
 ## What this can't tell
 
