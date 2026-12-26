@@ -3043,7 +3043,7 @@ final class StrongholdLeg {
         java.util.function.Predicate<dev.kindred.core.route.Cell> water = c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c);
         dryStartAsked++;
         var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), water,
-                NativeNavigator.cell(feet), NativeNavigator.cell(portal), PORTAL_BELOW_ACROSS, dryStartsSpent);
+                NativeNavigator.cell(feet), NativeNavigator.cell(portal), PORTAL_BELOW_ACROSS, dryStartsSpent, was::stoodOn);
         if (chosen.isEmpty()) {
             sayNoDryStart(player, portal, feet, water);
             return false;
