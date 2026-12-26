@@ -1,0 +1,68 @@
+# Throwaway (LOOPS): F-25c6i17 counted, beside main. Never merged. Bars: docs/evidence/F-25c6i17-healed-hunt.md.
+name: LOOPS healed hunt (F-25c6i17)
+on:
+  push:
+    branches: [claude/f25c6i17-count-1226]
+permissions:
+  contents: read
+env:
+  MAIN: "69a580f09599d4ec504ffec2e2f7c918e8344740"
+  BRANCH: "f2b552f55240143fb6d1ed37802448a5035fe89f"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [main, branch]
+        what: [cases, scene]
+        part: [1, 2, 3, 4]
+        exclude:
+          - {what: scene, part: 3}
+          - {what: scene, part: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          G=companion-server-adapter/src/gametest
+          # Main is played by the branch's own cases: the fixture, its list and its ground, and no line of the player's code.
+          if [ "${{ matrix.side }}" = main ] && [ "${{ matrix.what }}" = cases ]; then
+            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeHealedHuntGameTests.java $G/resources/fabric.mod.json $G/resources/kindred_gametest/fixture-reach.json
+          fi
+          git log -1 --format='%H %s'; git status --short
+          if [ "${{ matrix.what }}" = cases ]; then
+            python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeHealedHuntGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          fi
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            if [ "${{ matrix.what }}" = cases ]; then
+              bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+              grep -h -o "HEALEDHUNT.*" out/run-$i.log | sed "s/^/${{ matrix.side }} ${{ matrix.part }}-$i /" >> out/rows.txt
+            else
+              KINDRED_CORPUS_ONLY=e40c14-7e487ea-606-kindred-176897 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            fi
+            cp companion-server-adapter/build/$([ "${{ matrix.what }}" = cases ] && echo gametest || echo corpus)-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i $(grep -c HEALEDHUNT out/run-$i.log) $(grep -m1 -o 'died at.*' out/run-$i.log | cut -c1-120)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hh-${{ matrix.what }}-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
