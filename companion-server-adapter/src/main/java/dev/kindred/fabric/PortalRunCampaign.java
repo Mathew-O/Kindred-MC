@@ -1404,6 +1404,7 @@ final class PortalRunCampaign {
         }
         if (task != null && completed && task.label().startsWith("Hole up: seal") && position(task.args()) != null) {
             cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
+            if (tick - shutsHungryAt <= WALL_FRESH) hungryWall.put(position(task.args()).asLong(), tick); // Nor its own way back through it, for a while (F-25c4gh).
         }
         if (task != null && completed) repeatFailures.remove(task);
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
@@ -9046,6 +9047,11 @@ final class PortalRunCampaign {
                     return Optional.of(new Task("native_wait", Map.of("seconds", "1"), label + ": its breath back" + OWN_WAY_BACK));
             }
         }
+        // Not through the wall it has just put up against a mob: up from behind it (F-25c4gh). Opened again at once, it let the zombie in.
+        for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
+            BlockPos cell = pos(ownWayBack.get(i));
+            if (behindFreshWall(world, cell) || behindFreshWall(world, cell.up())) return Optional.empty();
+        }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
         for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
             // The room over its head for the step up from it, too, where it stands on something: a cell it only fell through on
@@ -15933,11 +15939,20 @@ final class PortalRunCampaign {
         // (live run 70 waited behind its wall for sixteen minutes at four health); and no wait lasts for ever.
         boolean dark = world.isNight() && world.getDimension().hasSkyLight();
         boolean starving = player.getHealth() < 10 && snapshot.edibleFood() == 0 && player.getHungerManager().getFoodLevel() < 18;
-        if (starving && !dark || holedUpSince >= 0 && lastTick - holedUpSince > 2400) {
+        var open = openings(world, feet);
+        // But not with a mob on foot after it (F-25c4gh): then it shuts itself in as any player that is no match for one, and has the
+        // climb again once none is. Switched off then too, nine of main-t74's 98 dead backed off or fought, one zombie after them, with
+        // blocks in the bag. Its narrow place is noted all the same: what it goes back to.
+        if (starving && !dark && !comesForIt(player) || holedUpSince >= 0 && lastTick - holedUpSince > 2400) {
+            if (starving && !dark) noteSnug(player, open);
             holedUpSince = -1;
             return Optional.empty();
         }
-        var open = openings(world, feet);
+        if (starving && !dark) {
+            if (lastTick - shutsHungryAt > SHUTS_HUNGRY_SPELL) KindredMod.LOGGER.info("{} hurt and out of food at {}, a mob on foot after it: may shut itself in, {} ways open, health {} (F-25c4gh)",
+                    player.getName().getString(), feet.toShortString(), open.size(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            shutsHungryAt = lastTick;
+        }
         // A mob on foot already within reach is past any wall: fight it where the player stands. So is one it is
         // already fighting that a hit has only knocked a step or two back: it comes straight back.
         boolean pressed = player.hurtTime > 0 || Threats.in(world, player.getBoundingBox().expand(4, 1.5, 4),
@@ -15996,7 +16011,7 @@ final class PortalRunCampaign {
                 }
             }
         }
-        if (player.isOnGround() && open.size() <= 3 && world.getFluidState(feet).isEmpty()) snug = feet.toImmutable();
+        noteSnug(player, open);
         if (holedUpSince >= 0) {
             if (pressed) return Optional.empty(); // Something got in: fight back rather than wait.
             // No wall round it (more than four ways open) with a mob on foot still after it: a rest there is no hole-up, only
@@ -16034,6 +16049,30 @@ final class PortalRunCampaign {
         }
         return Optional.empty();
     }
+
+    /** Where it stands is narrow enough to shut itself in: noted, to go back to. */
+    private void noteSnug(ServerPlayerEntity player, List<BlockPos> open) {
+        BlockPos feet = player.getBlockPos();
+        if (player.isOnGround() && open.size() <= 3 && player.getServerWorld().getFluidState(feet).isEmpty()) snug = feet.toImmutable();
+    }
+
+    /** Whether what it is no match for here is a mob on foot that comes to it: no creeper, enderman or shooter, each with its own rule (F-25c4gh). */
+    private boolean comesForIt(ServerPlayerEntity player) {
+        return outmatchedBy(player) instanceof MobEntity mob && letsCome(mob) && !(mob instanceof CreeperEntity);
+    }
+
+    /** The cells of a wall it put up so, and when; and for how long its own way back does not lead through them (F-25c4gh). */
+    private final Map<Long, Long> hungryWall = new HashMap<>();
+    private static final int WALL_STANDS = 600, WALL_FRESH = 100;
+
+    private boolean behindFreshWall(ServerWorld world, BlockPos cell) {
+        hungryWall.values().removeIf(put -> lastTick - put > WALL_STANDS);
+        return hungryWall.containsKey(cell.asLong()) && !passable(world, cell);
+    }
+
+    /** When it last might shut itself in though hurt and out of food by day, and how long off the next is a new spell (F-25c4gh, log only). */
+    private long shutsHungryAt = Long.MIN_VALUE / 2;
+    private static final int SHUTS_HUNGRY_SPELL = 600;
 
     /**
      * Woken with nothing at night in the open, a mob coming but none in reach (F-25c4di1h): it holes up in its own column,
