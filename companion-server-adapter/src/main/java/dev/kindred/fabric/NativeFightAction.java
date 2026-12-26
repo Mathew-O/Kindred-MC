@@ -172,6 +172,9 @@ final class NativeFightAction extends NativeRecordedAction {
     private float heldHealth;
     /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
     static final int HOLD_TICKS = 400;
+    /** After a fireball is seen, how long another of the same three may still come: twelve ticks from the first to the last. */
+    private static final int VOLLEY = 12;
+    private long ballSeenAt = Long.MIN_VALUE / 2;
     /** How near to right over it, across the ground, a blaze is gone out from under. */
     static final double OVERHEAD = 2;
     static final float STRIKES_AT = 7;
@@ -215,8 +218,12 @@ final class NativeFightAction extends NativeRecordedAction {
                 cornered = stays && !blaze.isOnFire();
             }
         }
+        // What it stopped may have been the first fireball of three, six ticks apart, and not a blow: no swing with one seen in that while, the shield down
+        // for the next (both of STRUCK's last local deaths, 5 health at a time).
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(8), player::canSee).isEmpty()) ballSeenAt = now;
+        boolean noVolley = now - ballSeenAt > VOLLEY;
         // With no way off a dark one, its own swing between the blows is all there is to end it, at any health.
-        if (facing != null && nearest <= STRIKE_RANGE && (player.getHealth() >= STRIKES_AT || cornered) && blazes.mayStrike(now)) strikes = facing;
+        if (facing != null && nearest <= STRIKE_RANGE && (player.getHealth() >= STRIKES_AT || cornered) && blazes.mayStrike(now) && noVolley) strikes = facing;
         if (!holdTold && facing != null) {
             holdTold = true;
             KindredMod.LOGGER.info("F-25c6i3k: {} holds: the blaze {} off, {}{}", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", nearest),
