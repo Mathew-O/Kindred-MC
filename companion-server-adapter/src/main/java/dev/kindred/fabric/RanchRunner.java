@@ -153,6 +153,8 @@ final class RanchRunner {
         ranchWalk = false;
         String before = ranch.phase();
         var step = ranch.next(seen);
+        String round = ranch.takeRoundNote();
+        if (round != null) KindredMod.LOGGER.info("Ranch at {}: F-22c88: {}; standing at {}", origin.toShortString(), round, seen.feet());
         // What it saw as it gave up fetching, as well as at the end: the ranch fixture once left with cows at the gate
         // that the look at its end saw.
         if (step instanceof Ranch.Step.Done || !before.equals(ranch.phase()) && ranch.phase().equals("leaving the pen")) {

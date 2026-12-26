@@ -97,6 +97,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
         String[] verdict = {null};
         boolean[] letGo = {false};
         StringBuilder seen = new StringBuilder();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -180,7 +181,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
                     context.assertTrue(verdict[0] == null, String.valueOf(verdict[0]));
                     String step = progress.contains(" - ") ? progress.substring(progress.lastIndexOf(" - ") + 3) : progress;
                     boolean anew = held != null && held != site && step.startsWith("Cast") && !step.startsWith("Cast: fill") && !step.contains("lava") && !step.contains("water");
-                    context.assertTrue(watched[0] <= BUDGET || anew, within("No other site clear of its own obsidian after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
+                    limit.holds(context, watched[0] <= BUDGET || anew, within("No other site clear of its own obsidian after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
                     context.assertTrue(anew, "Not on another site yet");
                 })
                 .createAndAdd(() -> {
