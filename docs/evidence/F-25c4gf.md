@@ -67,6 +67,8 @@ F-25c4ea1 holds every player with nothing to eat, whatever its bar, so the "noth
 3. **Digging down to the portal from the shelter** is indoor work, and 119 of the 676 minutes had the portal 20 or more below and no more than 48 across, nothing else holding. Only 26 of them are known to have had food. Such a dig, sixty or more down, takes 7.4 minutes in the middle case (52 that got there), and the waits are 5.8 on average. I would look again after F-25c4ea1's ten games, not build it now.
 4. **The larger thing: where it comes back to life.** 560 of the 676 minutes are of players that had died, and came back at the surface a hundred blocks and more from a portal at the bottom of the world. A bed set by the portal and slept in once before the first crossing would bring each of them back beside it, and would not be carried to the Nether to be lost, which is F-25c4ge's third point. That is COMMS's ground: I would put it to them together with that point. Not read yet: how often the team has a bed before its first crossing, and whether a bed that deep is safe to come back to.
 
+**The lead's word (26 December):** no going through at night. The second rests with this row. The fourth is off: COMMS found that 20 of the 30 who lost a bed in the Nether had their portal below Y 0, and would wake there with nothing, some 120 blocks to climb. COMMS keeps the bed in a niche by the portal instead (F-25c4ge2).
+
 ## What this doesn't show
 
 - What a player would have done with the time. A minute not waited is not a minute nearer the dragon.
