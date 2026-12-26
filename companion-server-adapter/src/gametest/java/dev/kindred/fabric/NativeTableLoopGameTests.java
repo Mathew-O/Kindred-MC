@@ -211,4 +211,69 @@ public final class NativeTableLoopGameTests implements FabricGameTest {
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
     }
+
+    /**
+     * In plain terms: a table kept down for a bed is taken along once the bed is made, though what it still holds would make another.
+     *
+     * Technical: F-25c6k24d. STAGED: as above, with the makings of two beds (six white wool, six oak planks) and nothing taken from it. The hold
+     * lasted as long as the makings did, 400 ticks: at the bottom of a dig, its spare pickaxe made and stone and sticks left for a second, its
+     * table stayed where it stood on its way up. Passes if the table is carried again, none standing, within 200 ticks of the first bed.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "tableHoldCraft", tickLimit = 1600)
+    public void stagedItsTableKeptDownForABedIsTakenAlongOnceTheBedIsMadeWithMakingsLeft(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        long[] bedMade = {-1};
+        java.util.Set<BlockPos> before = new java.util.HashSet<>(), own = new java.util.HashSet<>();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Sol"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-16, -24, -16)), context.getAbsolutePos(new BlockPos(32, 12, 32)));
+                    world.setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(8, 2, 8));
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0, 0);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(2, new ItemStack(Items.BREAD, 16));
+                    inventory.setStack(3, new ItemStack(Items.COBBLESTONE, 32));
+                    inventory.setStack(4, new ItemStack(Items.WHITE_WOOL, 6));
+                    inventory.setStack(5, new ItemStack(Items.OAK_PLANKS, 6));
+                    inventory.setStack(6, new ItemStack(Items.CRAFTING_TABLE, 1));
+                    inventory.setStack(7, new ItemStack(Items.BUCKET, 1));
+                    inventory.setStack(8, new ItemStack(Items.STICK, 8));
+                    before.addAll(tablesIn(context));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var inventory = f.player().getInventory();
+                    if (own.isEmpty() && inventory.count(Items.CRAFTING_TABLE) == 0) own.addAll(setDownBy(context, f.player(), before));
+                    context.assertTrue(inventory.count(Items.WHITE_BED) > 0, "No bed made yet; its table seen down " + own.size());
+                    context.assertTrue(!own.isEmpty(), "Its table not seen down");
+                    context.assertTrue(inventory.count(Items.WHITE_WOOL) >= 3 && inventory.count(Items.OAK_PLANKS) >= 3, "STAGING: no makings left for a second bed");
+                    bedMade[0] = context.getWorld().getTime();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    long waited = context.getWorld().getTime() - bedMade[0];
+                    int carried = player.getInventory().count(Items.CRAFTING_TABLE), standing = standing(context, own);
+                    if (waited > 200) {
+                        throw new net.minecraft.test.GameTestException("Its table not taken along " + waited + " ticks after its bed was made: "
+                                + carried + " carried, " + standing + " standing");
+                    }
+                    context.assertTrue(carried == 1 && standing == 0, "Taken along: " + carried + " carried, " + standing + " standing, " + waited + " ticks");
+                    KindredMod.LOGGER.info("Table hold craft: taken along {} ticks after its bed was made", waited);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
 }
