@@ -144,8 +144,11 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
      */
     private static void stage(TestContext context, int gold) {
         var world = context.getWorld();
-        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, 1, 8)), context.getAbsolutePos(new BlockPos(7, 7, 12)));
+        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, -1, 8)), context.getAbsolutePos(new BlockPos(7, 7, 12)));
         for (int x = 0; x <= 7; x++) {
+            // Two courses of stone under the floor and the wall: in a world there is rock there, not the harness's air
+            // under the plot, which a player digging at the wall's foot dropped through (count 2's two failures).
+            for (int z = 8; z <= 11; z++) for (int y = -1; y <= 0; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
             for (int z = 8; z <= 10; z++) {
                 world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
                 for (int y = 2; y <= 7; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
