@@ -70,6 +70,7 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
         BlockPos zero = context.getAbsolutePos(new BlockPos(8, 12, 40));
         List<BlockPos> cells = way.stream().map(zero::add).toList();
         long[] built = {-1};
+        String[] verdict = {null}; // Of the one asking: a step that fails is played again each tick.
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Strider"))
@@ -103,10 +104,10 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
                     String label = up.map(PortalRunCampaign.Task::label).orElse("none");
                     KindredMod.LOGGER.info("Walk back fixture ({} steps, its top {} over its feet): {}; its depth {}; the staircase's refusal, if any: {}",
                             way.size() - 1, way.getFirst().getY() - way.getLast().getY(), label, campaign.lastWayUpDepthForTest(), campaign.digRefusal());
-                    context.assertTrue(up.isPresent(), "A way up");
-                    context.assertTrue(label.endsWith(BACK) == back, (back ? "The walk back" : "Its stair, not a walk along the same floor") + ": " + label);
                     f.runtime.stop();
+                    verdict[0] = up.isPresent() && label.endsWith(BACK) == back ? "" : (back ? "The walk back" : "Its stair, not a walk along the same floor") + " wanted: " + label;
                 })
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), verdict[0]))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
@@ -194,7 +195,7 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
         for (int x = DROP + 1; x <= DROP + FAR; x++) way.add(zero.add(x, 0, 0));
         BlockPos last = way.getLast(), before = way.get(way.size() - 2);
         long[] built = {-1};
-        String[] first = {null};
+        String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -214,16 +215,17 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(0, new ItemStack(Items.IRON_PICKAXE));
                     f.runtime.campaignForTest(f.id).policy(dev.kindred.core.EditPolicy.ServerPolicy.deferredD4().withEdits(true));
-                    first[0] = asked(f, before, way.subList(0, way.size() - 1));
-                    context.assertTrue(!first[0].equals("none") && !first[0].endsWith(BACK), "The ground as wanted, its stair first: " + first[0]);
+                    String first = asked(f, before, way.subList(0, way.size() - 1));
                     if (refused) for (int x = -7; x <= 2; x++) for (int side : x <= 0 ? new int[] {-2, 2} : new int[] {-2, -1, 0, 1, 2}) for (int y = 1; y <= 2; y++)
                         if (x == 2 || Math.abs(side) == 2) context.getWorld().setBlockState(last.add(x, y, side), Blocks.LAVA.getDefaultState());
                     String then = asked(f, last, way);
-                    KindredMod.LOGGER.info("Walk back fixture ({}): first {}; then {}; the staircase's refusal, if any: {}", refused ? "REFUSED" : "KEPT", first[0], then,
+                    KindredMod.LOGGER.info("Walk back fixture ({}): first {}; then {}; the staircase's refusal, if any: {}", refused ? "REFUSED" : "KEPT", first, then,
                             f.runtime.campaignForTest(f.id).digRefusal());
-                    context.assertTrue(!then.equals("none") && then.endsWith(BACK) == refused, (refused ? "The walk back, its stair refused" : "Its stair kept") + ": " + then);
                     f.runtime.stop();
+                    verdict[0] = first.equals("none") || first.endsWith(BACK) ? "The ground isn't as wanted, its stair first: " + first
+                            : !then.equals("none") && then.endsWith(BACK) == refused ? "" : (refused ? "The walk back wanted, its stair refused" : "Its stair kept wanted") + ": " + then;
                 })
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), verdict[0]))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
@@ -246,6 +248,7 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 900);
         AtomicInteger climbs = goals(context, name, "Climb "), strikes = goals(context, name, "Hunt cow");
         long[] set = {-1}, came = {-1};
+        String[] verdict = {null};
         int[] before = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -275,9 +278,9 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("Walk back fixture (SIGHT): {} ticks after the cow came, {} climbing steps since, {} strikes; {}", since, on, strikes.get(),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     f.runtime.stop();
-                    if (strikes.get() == 0 || on > CLIMBS_ON) throw new net.minecraft.test.GameTestException("STRUCK LATE: a cow in sight, " + on + " climbing steps and " + strikes.get()
-                            + " strikes in " + since + " ticks");
+                    verdict[0] = strikes.get() > 0 && on <= CLIMBS_ON ? "" : "A cow in sight, and " + on + " climbing steps and " + strikes.get() + " strikes in " + since + " ticks";
                 })
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), verdict[0]))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }

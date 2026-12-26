@@ -7728,7 +7728,7 @@ final class PortalRunCampaign {
         digger.wantsWaterOver(guards);
         Optional<Task> up;
         try {
-            up = wayUp(body, "Climb toward the surface for water");
+            up = wayUp(body, CLIMB_FOR_WATER);
         } finally {
             digger.wantsWaterOver(false);
         }
@@ -7747,7 +7747,7 @@ final class PortalRunCampaign {
             }
             // Not begun from here (a mob in sight, not on its feet, its bucket with no room): the climb as before.
             try {
-                up = wayUp(body, "Climb toward the surface for water");
+                up = wayUp(body, CLIMB_FOR_WATER);
             } finally {
                 retraceBarred = false;
             }
@@ -9206,7 +9206,7 @@ final class PortalRunCampaign {
         stairAskedAt = lastTick;
         stairIn = world.getRegistryKey();
         boolean gains = wayBackGains(world);
-        if (stairKept.holds(cell(feet), player.isOnGround(), lastTick)) {
+        if (!label.equals(CLIMB_FOR_WATER) && stairKept.holds(cell(feet), player.isOnGround(), lastTick)) {
             Optional<Task> on = climb(body, label);
             if (on.isPresent()) {
                 // Said only where main would have walked, once a stair (the ladder counts this line).
@@ -9247,14 +9247,19 @@ final class PortalRunCampaign {
     private boolean stairKeptSaid;
     /** Ticks without its way up asked for after which its stair is no longer the same climb. */
     private static final int STAIR_GAP = 200;
+    private static final String CLIMB_FOR_WATER = "Climb toward the surface for water";
     /** When a hunt was last kept under a climb still held, and how long after that the next is a new spell's (F-22c207, log only). */
     private long huntKeptSaidAt = Long.MIN_VALUE / 2;
     private static final int KEPT_SPELL = 200;
 
-    /** A step of its stair, for the first time or after a walk back: kept to from here (F-22c207). */
+    /**
+     * A step of its stair, for the first time or after a walk back: kept to from here (F-22c207). Not on a climb for water: that has its search's tunnel to go
+     * by besides the top, and F-35o's own holds between the two. Kept there, a player in a pit dug its way right out of it, where a step back led to
+     * its tunnel and the water (the ground of the water cut's fixture).
+     */
     private Optional<Task> stair(NativePlayerBody body, String label) {
         Optional<Task> step = climb(body, label);
-        if (step.isPresent()) {
+        if (step.isPresent() && !label.equals(CLIMB_FOR_WATER)) {
             stairKept.step(cell(body.entity().getBlockPos()), lastTick);
             if (stairKept.tellBegun()) stairKeptSaid = false;
         }
