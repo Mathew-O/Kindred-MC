@@ -1,0 +1,99 @@
+seed,player,tick,world,x,y,z,death,ticks_of_trouble,health_as_it_began,food_then,armour,most_within_8,doing,reached_by,status,group_if_none,hours_to_the_same_stage,not_got_back
+101,Kindred,137530,Nether,-23,77,-89,slain by Magma Cube,145,20.0,,6,3,Fortress: Find a Nether fortress for blazes - Make a way south for a fortress: walk on,,none,a magma cube that came to it,0.0,
+101,Kindred,226465,Overworld,-353,31,-147,slain by Zombie,283,17.0,16,0,6,Nether: Through the portal to the Nether - Walk to the portal (tried elsewhere 2 times),F-25c6k35,being built,,0.61,yes
+101,Kindred,270675,Overworld,-352,38,-138,slain by Zombie,502,19.6,,0,4,Nether: Through the portal to the Nether - Make a way to the portal: walk on,F-25c6k35,being built,,0.24,yes
+101,Sol,45975,Overworld,-365,35,-73,blown up by Creeper,453,10.1,6,6,1,Mine iron ore (3/7) - Tunnel past liquid toward iron: step down (tried elsewhere 1 time),,none,a creeper,0.01,
+101,Sol,47725,Overworld,-365,34,-74,slain by Enderman,421,20.0,20,6,9,"Mine iron ore (3/7) - Walk to iron ore at -374, 30, -111",F-25c6i17a,being built,,0.02,
+101,Sol,64955,Overworld,-403,28,-143,shot by Skeleton,1285,20.0,,6,1,Gather logs for sticks - Climb toward the surface for logs: its own way back,,none,"a skeleton or witch, below ground",0.08,
+101,Sol,97670,Overworld,-395,30,-190,slain by Zombie,817,15.9,18,6,4,Find fuel to smelt iron - Climb toward coal: step up,F-25c6k35,being built,,0.21,
+101,Sol,196353,Nether,72,49,-55,discovered the floor was lava,985,4.6,17,6,0,Blaze rods: Back through the portal for food - Make a way to the portal: walk on (tried elsewhere 1 time),F-25c4ea1 F-25c6n27,being built,,1.27,yes
+101,Echo,76634,Overworld,-252,-18,-207,slain by Zombie,251,,,6,2,Gather logs for a crafting table - Climb toward the surface for logs: step up,F-25c6k35,being built,,0.21,yes
+101,Echo,91816,Overworld,-370,26,-196,slain by Zombie,487,20.0,20,0,3,"on the way, for what comes later - Dig gravel for flint",F-25c6k35,being built,,0.11,
+202,Kindred,140123,Overworld,7,51,-139,suffocated in a wall,5284,0.5,0,6,0,inventory full - Drop surplus tuff,,none,"badly hurt, nothing to eat",0.27,yes
+202,Kindred,159203,Overworld,128,32,-225,slain by Zombie,522,11.5,16,0,3,"hurt and out of food - Climb toward the surface for food: clear 111, 38, -214",F-25c6k35,being built,,0.25,
+202,Kindred,196009,Overworld,234,26,-125,shot by Skeleton,148,3.1,8,0,0,hurt and out of food - Climb toward the surface for food: back the way it came,F-25c6p11,being built,,0.09,
+202,Kindred,237282,Overworld,-259,39,157,slain by Drowned,2160,19.3,17,0,1,Get out of the water: to dry ground (tried elsewhere 1 time),,none,"water, no way up to the air",0.1,
+202,Sol,110703,Overworld,-175,-34,-170,slain by Zombie,1849,14.6,3,7,6,Food for the run: look for animals - Climb out to look for animals: its own way back,F-25c6k35,being built,,0.85,
+202,Sol,220508,Overworld,-150,-55,-99,tried to swim in lava,426,,,6,2,"Cast the portal frame from lava and water - Cast: dig toward the lava at -162, -55, -109: step down (tried els",,none,knocked or fallen into lava,0.78,
+202,Echo,45404,Overworld,-143,9,59,shot by Skeleton,436,10.4,15,6,3,no progress here for a while - make a way elsewhere: land first,F-25c6p11,being built,,0.15,
+20261030,Kindred,55759,Nether,-103,37,-64,discovered the floor was lava,227,7.5,,6,1,Fortress: Find a Nether fortress for blazes - Make a way north for a fortress: walk on,F-25c4ea1 F-25c6n27,being built,,0.0,
+20261030,Kindred,102987,Overworld,36,88,-142,slain by Zombie,373,9.2,4,0,2,Nether: hurt and out of food - Explore south for animals (tried elsewhere 1 time),,none,"badly hurt, nothing to eat",0.3,yes
+20261030,Kindred,124852,Overworld,-52,20,55,shot by Skeleton,419,11.0,6,0,1,"Prepare: The Nether trip's kit: iron chestplate - Walk to iron ore at -54, 23, 51",F-25c6p11,being built,,0.31,yes
+20261030,Kindred,146974,Overworld,65,110,22,blown up by Creeper,40,,,0,1,"Prepare: The Nether trip's kit: shield - Climb toward the surface for logs: clear 65, 112, 22 by hand",,none,a creeper,0.0,
+20261030,Kindred,199754,Overworld,24,82,-5,hit the ground too hard,22,3.4,4,0,0,Nether: hurt and out of food - Climb toward the surface for food: its own way back,F-25c4gc,being built,,0.0,
+20261030,Echo,94890,Nether,-59,45,176,shot by Piglin,489,16.3,,6,2,Fortress: waiting for a feasible step,F-25c4ea1 F-25c6p11,being built,,0.18,yes
+20261030,Echo,108204,Overworld,25,81,-5,doomed to fall by Creeper,93,,,0,3,"Prepare: A shield against fireballs - Walk under the logs at -9, 76, 31 (tried elsewhere 1 time)",,none,a creeper,0.32,yes
+20261030,Echo,131341,Overworld,64,107,25,slain by Zombie,58,4.2,16,0,0,"Prepare: hurt and out of food - Climb toward the surface for food: clear 65, 112, 23 by hand",,none,"badly hurt, nothing to eat",0.0,
+20261030,Echo,241710,Overworld,23,83,-3,hit the ground too hard,51,1.6,4,1,1,Prepare: hurt and out of food - Climb toward the surface for food: back the way it came (tried elsewhere 1 tim,F-25c4gc,being built,,0.22,yes
+20261030,Echo,257269,Overworld,12,103,15,slain by Zombie,300,,,1,1,"Prepare: no progress here for a while - try elsewhere, toward -7, 102, 17",F-25c6k30,on main,,0.0,
+20261030,Echo,266679,Overworld,-70,88,-55,slain by Spider,196,2.0,,0,1,Prepare: hurt and out of food - Climb toward the surface for food: its own way back,,none,"badly hurt, nothing to eat",0.01,
+303,Kindred,23878,Overworld,-23,-1,57,killed by Witch using magic,1471,20.0,20,6,4,Cast the portal frame from lava and water - Explore the cave toward lava,,none,"a skeleton or witch, below ground",0.5,
+303,Kindred,109241,Overworld,-189,68,67,slain by Zombie,815,2.6,15,6,0,Nether: waiting for a feasible step (tried elsewhere 2 times),,none,"badly hurt, nothing to eat",0.26,yes
+303,Kindred,127885,Overworld,67,85,75,drowned,161,14.0,20,0,0,Prepare: Get out of the water: up for air,,none,"water, no way up to the air",0.4,yes
+303,Kindred,156766,Overworld,68,84,77,slain by Zombie,1022,20.0,19,0,2,Prepare: Gather 3 string for the End fight - Fight spider for string,F-25c6k30 F-25c6k35,on main and being built,,0.0,
+303,Kindred,222121,Nether,134,60,-95,shot by Piglin,487,6.9,2,0,0,Blaze rods: waiting for a feasible step (tried elsewhere 5 times),F-25c4ea1 F-25c6k7c,on main and being built,,0.63,
+303,Kindred,270642,Nether,114,49,-90,doomed to fall by Wither Skeleton,624,7.0,15,0,0,Blaze rods: Look for blazes about the fortress - Walk along the fortress for blazes,F-25c4ea1 F-25c6k7c F-25c6n24,on main and being built,,0.24,yes
+303,Sol,80933,Nether,-30,25,-125,tried to swim in lava to escape Ghast,50,13.9,13,8,0,Blaze rods: no progress here for a while - make a way elsewhere: land first,,none,knocked or fallen into lava,0.51,
+303,Sol,120930,Nether,59,73,-143,fireballed by Blaze,346,3.7,17,0,0,Blaze rods: waiting for a feasible step,F-25c4ea1 F-25c6k7c,on main and being built,,0.51,yes
+303,Sol,157952,Overworld,71,81,77,slain by Zombie,772,20.0,20,0,2,Nether: Through the portal to the Nether - Walk to the portal,F-25c6k35,being built,,0.44,
+303,Sol,193217,Nether,26,73,-165,burned to a crisp while fighting Blaze,421,13.5,16,0,0,Blaze rods: A blaze in sight: its rod - Fight blaze,F-25c6k7c,on main,,0.0,
+303,Sol,268220,Overworld,-180,24,10,shot by Skeleton,3038,,,0,4,"Nether: no progress here for a while - climb away from here: clear -184, 20, -1 by hand",,none,"badly hurt, nothing to eat",0.1,yes
+303,Sol,275168,Overworld,67,85,75,drowned,142,13.3,16,0,0,Prepare: Get out of the water: up for air,,none,"water, no way up to the air",0.18,yes
+303,Echo,73291,Nether,17,73,-146,burned to a crisp while fighting Blaze,583,4.4,20,6,0,Blaze rods: A blaze in sight: its rod - Fight blaze,,none,a blaze fight,0.52,
+303,Echo,120617,Nether,27,73,-147,fireballed by Blaze,380,20.0,17,0,1,Blaze rods: Look for blazes about the fortress - Cut through north for blazes: advance,F-25c6k7c,on main,,0.59,yes
+303,Echo,162759,Overworld,128,-1,123,slain by Zombie,314,6.4,14,0,1,Nether: hurt and out of food - Climb toward the surface for food: its own way back,,none,"badly hurt, nothing to eat",0.49,
+303,Echo,202983,Nether,48,73,-147,burned to a crisp while fighting Blaze,352,9.4,19,0,0,Blaze rods: Withdraw out of the blaze's sight,F-25c6k30 F-25c6k7c,on main,,0.38,
+303,Echo,240395,Overworld,-184,62,63,slain by Drowned,607,4.3,15,0,2,"Prepare: shelter for the night - Dig in for the night: clear -186, 63, 64",,none,"water, no way up to the air",0.51,
+303,Echo,285175,Nether,32,74,-114,slain by Wither Skeleton,159,20.0,17,0,2,Blaze rods: Look for blazes about the fortress - Explore east for blazes,F-25c4ea1 F-25c6k7c,on main and being built,,0.0,
+31102026,Sol,174882,Overworld,139,-5,317,slain by Zombie,29,1.4,14,6,0,Fortress: hurt and out of food - Climb toward the surface for food: its own way back,,none,"badly hurt, nothing to eat",1.57,yes
+31102026,Echo,225173,Overworld,139,34,297,shot by Skeleton,1128,4.7,3,6,1,Prepare: hurt and out of food - Climb toward the surface for food: its own way back,F-25c6p11,being built,,0.87,yes
+404,Kindred,68929,Nether,-221,80,132,fireballed by Blaze,336,15.5,6,6,0,Blaze rods: A blaze in sight: its rod - Fight blaze,F-25c4ea1 F-25c6n24,being built,,1.74,yes
+404,Kindred,193994,Overworld,36,62,-130,shot by Skeleton,82,5.4,12,0,3,Nether: hurt and out of food - Explore north for animals,,none,"badly hurt, nothing to eat",0.48,yes
+404,Kindred,228579,Overworld,45,51,-81,slain by Zombie,122,,,0,1,"Prepare: The Nether trip's kit: shield - Clear the way to logs at 35, 63, -77",,none,"out at night, a zombie",0.5,
+404,Kindred,287918,Nether,8,35,-53,discovered the floor was lava,140,4.3,0,0,0,Fortress: waiting for a feasible step (tried elsewhere 1 time),F-25c4ea1 F-25c6k7c F-25c6n27,on main and being built,,0.0,yes
+404,Sol,219432,Overworld,-54,64,-204,slain by Zombie,441,1.2,3,6,1,Prepare: hurt and out of food - Explore east for animals (tried elsewhere 2 times),F-25c4gc,being built,,0.95,yes
+404,Echo,88043,Nether,9,41,-47,slain by Magma Cube,50,7.5,2,6,1,Fortress: Find a Nether fortress for blazes - Explore north for a fortress,F-25c4ea1 F-25c6n24,being built,,1.48,yes
+404,Echo,194349,Overworld,60,65,-109,shot by Skeleton,390,2.9,8,0,0,Nether: hurt and out of food - Explore east for animals,F-25c6p11,being built,,0.55,
+404,Echo,234404,Nether,-6,29,-46,tried to swim in lava,165,10.3,,0,2,Fortress: Find a Nether fortress for blazes - Cut through south for a fortress: advance,F-25c4ea1 F-25c6k7c,on main and being built,,0.75,yes
+505,Kindred,29678,Overworld,-16,28,-27,slain by Zombie,809,15.5,16,6,4,Get out of the water: to dry ground,F-25c6k35,being built,,0.67,
+505,Sol,43819,Nether,120,29,-21,tried to swim in lava to escape Skeleton,94,20.0,20,6,0,Fortress: Find a Nether fortress for blazes - Cut through south for a fortress: advance,F-25c4ea1,being built,,0.0,
+505,Sol,62558,Overworld,-2,27,-20,slain by Zombie,980,13.0,18,0,3,Prepare: The Nether trip's kit: shield - Dig down toward iron: step down,F-25c6k35,being built,,1.33,
+505,Sol,167781,Nether,35,28,107,tried to swim in lava to escape Ghast,39,12.6,20,0,0,Fortress: Find a Nether fortress for blazes - Look round for a way on,F-25c6k7c F-25c6n24,on main and being built,,0.0,
+505,Sol,212079,Nether,20,46,3,slain by Piglin,407,20.0,20,0,3,Fortress: Find a Nether fortress for blazes - Cut through east for a fortress: step down,F-25c6k7c,on main,,0.0,
+505,Echo,148378,Overworld,-11,0,32,slain by Zombie,391,18.0,12,6,1,"Nether: no progress here for a while - try elsewhere, toward -1, 7, 50",F-25c6k30,on main,,0.0,
+505,Echo,214455,Overworld,-47,32,26,shot by Skeleton,876,20.0,19,0,1,"Nether: no progress here for a while - try elsewhere, toward -37, 35, 25",F-25c6k30,on main,,0.0,
+505,Echo,225641,Overworld,114,66,-77,slain by Zombie,1456,4.8,20,0,0,"Prepare: shelter for the night - Dig in for the night: clear 150, 72, -16",,none,"out at night, a zombie",0.43,
+505,Echo,277255,Nether,15,45,14,slain by Piglin,180,20.0,20,0,2,Fortress: Find a Nether fortress for blazes - Make a way south for a fortress: walk on (tried elsewhere 2 time,F-25c6k7c,on main,,0.15,yes
+606,Kindred,69584,Nether,153,73,-100,slain by Magma Cube,214,20.0,,8,9,Fortress: Find a Nether fortress for blazes - Make a way east for a fortress: walk on,,none,a magma cube that came to it,0.0,
+606,Kindred,80033,Overworld,199,18,-4,slain by Zombie,187,0.3,15,0,1,Prepare: hurt and out of food - Climb toward the surface for food: its own way back,,none,"badly hurt, nothing to eat",1.03,
+606,Kindred,215385,Overworld,304,9,-61,slain by Zombie,160,3.7,13,0,0,Prepare: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 5 times),,none,"badly hurt, nothing to eat",0.59,
+606,Sol,56320,Overworld,282,27,-39,shot by Skeleton,204,7.3,2,6,1,hurt and out of food - Climb toward the surface for food: back the way it came,F-25c6p11 F-25c4gc,being built,,0.04,
+606,Echo,83288,Nether,121,52,-118,slain by Magma Cube,63,,,6,1,Blaze rods: Make a way to the portal: walk on,,none,a magma cube that came to it,0.6,
+606,Echo,176656,Overworld,318,62,-67,slain by Zombie,72,2.8,,0,0,Prepare: hurt and out of food - Climb toward the surface for food: back the way it came,,none,"badly hurt, nothing to eat",1.55,yes
+707,Kindred,15116,Overworld,88,26,-326,slain by Slime,185,17.5,10,0,1,Wait for the furnace to smelt iron - Wait by the furnace,F-25c6k35,being built,,0.52,
+707,Kindred,62715,Overworld,37,29,-89,shot by Skeleton,517,19.7,14,0,2,Mine iron ore (4/18) - Tunnel past liquid toward iron: advance,F-25c6p11,being built,,0.24,
+707,Kindred,110703,Overworld,70,66,96,shot by Skeleton,738,9.0,10,0,1,"Prepare: light the way - Place a torch at 47, 75, 115",,none,"badly hurt, nothing to eat",0.0,
+707,Kindred,126460,Overworld,-3,80,45,slain by Zombie,681,,,0,5,Prepare: A sword - Climb toward the surface for logs: back the way it came (tried elsewhere 1 time),F-25c6k35,being built,,0.0,
+707,Kindred,128440,Overworld,-3,71,26,slain by Zombie,1980,,,0,2,"Prepare: a weapon first - Walk under the logs at 62, 70, 25",F-25c6k35,being built,,0.01,
+707,Kindred,154657,Overworld,-140,48,-185,drowned,104,10.0,8,0,0,Prepare: in deep water with no way out it can reach,F-25c4fv,on main,,0.0,
+707,Kindred,157322,Overworld,-3,70,24,slain by Zombie,1377,,,0,2,Prepare: a weapon first - Climb toward the surface for logs: its own way back,F-25c6k35,being built,,0.0,
+707,Kindred,197460,Overworld,54,78,156,slain by Zombie,378,5.3,6,0,3,Prepare: hurt and out of food - Explore west for animals,F-25c6k35,being built,,0.0,
+707,Kindred,246960,Overworld,-12,92,82,hit the ground too hard,984,2.0,5,0,0,Nether: hurt and out of food - Cut through west for animals: advance,,none,"badly hurt, nothing to eat",0.02,
+707,Kindred,274944,Overworld,-35,78,80,slain by Zombie,128,0.4,6,0,0,Nether: hurt and out of food - Explore north for animals,,none,"badly hurt, nothing to eat",0.01,
+707,Sol,10646,Overworld,10,28,-185,slain by Zombie,187,15.0,15,0,2,"Mine iron ore (0/19) - Back to where it saw iron ore at -21, 93, -8",F-25c6k35,being built,,0.03,
+707,Sol,29323,Overworld,94,56,4,slain by Zombie,280,7.4,17,0,1,hurt and out of food - Climb toward the surface for food: step up,,none,"badly hurt, nothing to eat",0.04,
+707,Sol,180680,Overworld,43,75,119,hit the ground too hard,160,1.0,,6,2,"Prepare: nothing to do before daylight - Dig in for the night: closer in, clear 31, 77, 112 by hand (tried els",,none,"badly hurt, nothing to eat",0.0,
+707,Sol,203997,Overworld,54,76,108,blown up by Creeper,67,1.7,15,0,0,Prepare: hurt and out of food - Explore west for animals,,none,"badly hurt, nothing to eat",0.01,
+707,Sol,223738,Overworld,-81,104,-48,slain by Zombie,415,20.0,16,0,3,Prepare: Food before going through: look for animals - Climb out to look for animals: to the wall,F-25c6k35,being built,,0.0,
+707,Sol,224369,Overworld,-8,69,26,slain by Zombie,631,,,0,4,Prepare: a weapon first - Climb toward the surface for logs: its own way back,F-25c6k35,being built,,0.0,
+707,Sol,226232,Overworld,-20,69,3,slain by Zombie,138,0.8,14,0,1,"Prepare: hurt and out of food - Climb toward the surface for food: clear -20, 73, -1 by hand",,none,"badly hurt, nothing to eat",0.0,
+707,Echo,91446,Nether,-17,36,153,slain by Piglin Brute,361,20.0,6,6,5,Fortress: waiting for a feasible step,F-25c4ea1,being built,,0.0,
+8675309,Kindred,73230,Nether,32,68,6,slain by Piglin,391,20.0,20,6,3,Fortress: Find a Nether fortress for blazes - Make a way north for a fortress: walk on,,none,"a piglin, in armour and well",0.0,
+8675309,Sol,77980,Nether,-66,37,-27,shot by Piglin,1532,18.5,16,6,1,Fortress: waiting for a feasible step,F-25c4ea1 F-25c6p11,being built,,0.0,
+8675309,Sol,196182,Overworld,13,92,175,slain by Zombie,143,5.5,0,0,0,Nether: hurt and out of food - Climb toward the surface for food: step up,,none,"badly hurt, nothing to eat",0.54,
+8675309,Sol,236423,Nether,41,69,-12,slain by Piglin,170,10.0,11,0,1,Fortress: waiting for a feasible step,F-25c4ea1 F-25c6k7c,on main and being built,,0.0,
+8675309,Sol,254245,Overworld,58,22,15,slain by Spider,667,10.3,15,0,2,"Prepare: Gather 8 flint for the End fight - Mine gravel at 46, 30, 33",F-25c6k35,being built,,0.47,yes
+8675309,Echo,75580,Overworld,5,-40,-47,shot by Skeleton,783,20.0,6,6,3,Cast the portal frame from lava and water - Explore the cave toward lava,,none,"a skeleton or witch, below ground",0.01,
+8675309,Echo,145015,Nether,122,46,52,slain by Piglin,321,10.5,6,0,3,Fortress: Find a Nether fortress for blazes - Make a way west for a fortress (tried elsewhere 1 time),F-25c4ea1 F-25c6k7c F-25c6n24,on main and being built,,0.0,
+8675309,Echo,198067,Nether,56,48,-106,slain by Piglin,161,16.0,4,0,2,Fortress: waiting for a feasible step,F-25c4ea1 F-25c6k7c,on main and being built,,0.61,
+8675309,Echo,248218,Nether,163,27,-10,tried to swim in lava to escape Hoglin,76,9.5,6,0,2,Fortress: Find a Nether fortress for blazes - Make a way east for a fortress,F-25c4ea1 F-25c6k7c F-25c6n24,on main and being built,,0.55,yes
