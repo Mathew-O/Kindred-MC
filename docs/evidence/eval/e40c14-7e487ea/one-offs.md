@@ -48,6 +48,10 @@ eight, and by what a move at once costs in safety. The 8 at the fortress may sta
 
 Three of the four, and 404 Sol, are the shield's makings.
 
+**Corrected 2026-12-26: the shield's three (20261030 Sol, 303 Echo, 404 Sol) are not two makings undoing each other, but one fault.** The iron was smelted and left in the furnace. Within 16 blocks of it the plan
+counts that ingot as held and goes for logs; past 16 it does not, and goes back for iron. F-25c6k7b takes the iron out first; it was not in this batch's build. Read in the code and these consoles, not replayed. See
+[F-25c4fq](../../F-25c4fq.md).
+
 ## E. Two things in one slot
 
 606 Sol (9,260) and 8675309 Sol (12,620), both digging the same gravel over for flint: "Ready gravel" puts the gravel in a hotbar slot, "Ready crafting table" puts the table in that slot, 270 times each. By the swaps in the
