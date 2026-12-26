@@ -295,6 +295,9 @@ final class NativePlayerBody implements BodyAdapter {
 
     void fightEnded(FightEnd end) { fightEnd = end; }
 
+    /** When it was last said that it keeps to its dig in a fight (F-25c6k35): once a spell, not once a fight. */
+    long keptToDigSaidAt = Long.MIN_VALUE / 2;
+
     /** The last fight's end, once. */
     java.util.Optional<FightEnd> takeFightEnd() {
         var end = java.util.Optional.ofNullable(fightEnd);

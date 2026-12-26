@@ -163,6 +163,17 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** The cell of its own dig this fight is fought from (F-25c6k35), or null; and the ticks it has waited there for a foe out of reach. */
+    private net.minecraft.util.math.BlockPos dig;
+    private int waited;
+
+    /** This fight, from its own dig below ground: a mob on foot is let come, not followed out. */
+    NativeFightAction fromItsDig(net.minecraft.util.math.BlockPos dig, int waited) {
+        this.dig = dig;
+        this.waited = waited;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -251,9 +262,13 @@ final class NativeFightAction extends NativeRecordedAction {
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
             if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
-            moved = near != null ? strikeNear(player, target, near, distance, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
+            boolean kept = near == null && dig != null && keepsToItsDig(player, target, yaw, distance);
+            if (kept && ++waited > dev.kindred.core.survival.FightsFromDig.WAITS) { brokeOff(target, "It doesn't come to the dig; let be"); return waiting(); }
+            moved = near != null ? strikeNear(player, target, near, distance, yaw)
+                    : kept ? body.move(issuedLease, 0, 0, false, false, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
+            waited = 0;
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
         // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
@@ -495,6 +510,33 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /**
+     * Whether it stays by its dig rather than close in (F-25c6k35): the step would take it more than two blocks from the dig's cell, or
+     * down a drop. Followed out, the first mob led it to the others. Said once a spell.
+     */
+    private boolean keepsToItsDig(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, float yaw, double distance) {
+        double x = player.getX() - Math.sin(Math.toRadians(yaw)) * 0.7, z = player.getZ() + Math.cos(Math.toRadians(yaw)) * 0.7;
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5;
+        var ahead = net.minecraft.util.math.BlockPos.ofFloored(x, player.getY() + 0.2, z);
+        var world = player.getServerWorld();
+        boolean drop = !ahead.equals(SupportLevel.standsIn(player)) && open(world, ahead) && open(world, ahead.down()) && open(world, ahead.down(2));
+        if (!dev.kindred.core.survival.FightsFromDig.keeps(Math.hypot(player.getX() - cx, player.getZ() - cz), Math.hypot(x - cx, z - cz), drop)) return false;
+        decision = "let it come to its dig";
+        long now = world.getServer().getTicks();
+        if (now - body.keptToDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            var seen = Threats.in(world, player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && player.canSee(mob), player, "by its dig");
+            KindredMod.LOGGER.info("F-25c6k35: {} keeps to its dig at {}: the {} {} off, {} in sight within 12, health {}{}", player.getName().getString(), dig.toShortString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance), seen.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), drop ? ", a drop before it" : "");
+        }
+        body.keptToDigSaidAt = now;
+        return true;
+    }
+
+    private static boolean open(net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos cell) {
+        return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
     }
 
     /**
