@@ -1533,8 +1533,8 @@ final class StrongholdLeg {
     private long dangerUntil;
     /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
     private BlockPos farAcross, farFoot;
-    /** The portal in the Nether it is digging down to, and how far across from it that began (F-25c6n24). */
-    private BlockPos netherDown;
+    /** The portal in the Nether it is digging down to, the one its line was said of since it was last in a portal, and how far across from it that began (F-25c6n24). */
+    private BlockPos netherDown, netherDownSaid;
     private double netherDownFrom;
     private double farAcrossFrom;
     private int farRested;
@@ -2219,6 +2219,8 @@ final class StrongholdLeg {
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             farAcross = null; // Across (F-25c6k24).
+            netherDown = null;
+            netherDownSaid = null;
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
@@ -3129,8 +3131,11 @@ final class StrongholdLeg {
         netherDown = portal;
         netherDownFrom = across;
         Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
-        if (down.isPresent()) KindredMod.LOGGER.info("{} digs down to its portal in the Nether: at {}, the portal at {}, {} above it and {} across (F-25c6n24)",
-                body.entity().getName().getString(), feet.toShortString(), portal.toShortString(), below, String.format(java.util.Locale.ROOT, "%.0f", across));
+        if (down.isPresent() && !portal.equals(netherDownSaid)) {
+            netherDownSaid = portal;
+            KindredMod.LOGGER.info("{} digs down to its portal in the Nether: at {}, the portal at {}, {} above it and {} across (F-25c6n24)",
+                    body.entity().getName().getString(), feet.toShortString(), portal.toShortString(), below, String.format(java.util.Locale.ROOT, "%.0f", across));
+        }
         return down;
     }
 
