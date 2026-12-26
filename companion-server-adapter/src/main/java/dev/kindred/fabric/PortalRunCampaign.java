@@ -15966,7 +15966,7 @@ final class PortalRunCampaign {
 
     /**
      * In the air on its own stair's step a player comes down on it before it turns to a mob: cut there, the step's block is not set and it falls past its stair (F-25c6l2a;
-     * twice in 36 of s1-fortress-4's runs, 9 and 10 down). Landing, not falling: not a tick past the step's own time in the air, nor once it is below the block it jumped
+     * three of 31102026's 18 fortress runs, each into the lava). Landing, not falling: not a tick past the step's own time in the air, nor once it is below the block it jumped
      * from. A creeper with its fuse lit cuts at once, as every other stop does: this holds back the turn to fight only.
      */
     private boolean landsItsStairFirst(ServerPlayerEntity player, Task running) {
