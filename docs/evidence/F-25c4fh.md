@@ -204,6 +204,14 @@ No block was refused in any of the six. Struck to 3.8 behind its cover, each bac
 
 ## The neighbours
 
+**Main with F-25c6i8 merged in (69a580f09, head 4ce12315e, 26 December):** that row sends a player badly hurt home with the rods in its bag, and asks it of every hurt spell. A healing spell of this row is a hurt spell too, at six health or more, so it would have sent home a player only worn. It is now asked of the badly hurt alone; low with nothing to eat goes home as on main. Both rows' cases were played once on it: `NativeRodsHomeGameTests` and this row's own all passed, but for Blazestruck, dead at tick 115 as in six of its ten.
+
+**That mend is new code, so it is counted beside the gate (the lead's terms, fixed before any run):**
+
+- The cases of `NativeBlazeHealFirstGameTests` and `NativeRodsHomeGameTests` ten times each on 4ce12315e.
+- One new case, STAGED, `NativeRodsHomeGameTests.onlyWornWithARodItHealsAndStays`: ten health, food 16, bread and cobblestone in the bag, a rod, a blaze held still 12 off in its sight, the way home open 10 off. Passes when a healing spell was begun, it ended well, and the player is in the Nether 800 ticks on, never having set out for home. **40 of 40; with the mend taken out at least 7 of 10 red.**
+- If the code changes, the gate is void, and a new one is no second try.
+
 **The blaze, cover and fight-for-a-drop classes, three times on 3ff0de7be:** 37 of 37, 37 of 37, 36 of 37. The red is `NativeBlazePointBlankGameTests.withdrawingBadlyHurtAZombieBesideItStillStopsTheWalk`: "protected steps stopped 0", the walk done and the player hidden and unhurt. None of this row's lines is in that player's log; it was not alight and had no food, and this row's changes to when such a walk is stopped or a meal held act only on one or the other. The class alone, ten a side: 10 of 10 on F-25c6i3f4's code without this row, 10 of 10 with it. So 1 of 13 with it, the cause not found; the walk was two blocks long, but walks of one block in the ten a side were stopped.
 
 **The same classes three times on main merged in (4dfc9503, head 3a8943c05):** 35, 37 and 37 of 37. The two red are on the known list: `NativeBlazeHurtGameTests`' Blazestarve (F-25c6i3g) and the blaze wall of `NativeBlazeWorldCoverGameTests` (F-22c160). The zombie case above passed all three.

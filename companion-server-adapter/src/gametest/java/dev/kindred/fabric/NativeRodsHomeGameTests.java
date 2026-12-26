@@ -28,14 +28,18 @@ import net.minecraft.world.World;
  * portal; then a closed hall of nether bricks laid round where it came out, {@value #HALL} each way, the portal kept, and the
  * player set {@value #OFF} from it. Its rod, its health and its food are set there. "Badly hurt" is five health, put back to
  * full three seconds later as if it had rested. The criteria are F-25c6i8's evidence page's, fixed before any count.
+ * WORN (F-25c4fh, its page's criteria): {@value #WORN} health, food {@value #WORN_FOOD}, a blaze held still {@value #WORN_OFF} off in its sight. It heals first and is not badly
+ * hurt, so it does not go home: passes when its healing spell began at six health or more and ended well, and it is in the
+ * Nether, never having set out for home, {@value #STAYS} ticks on.
  */
 public final class NativeRodsHomeGameTests implements FabricGameTest {
     /** The hall's reach each way, and how far from where it came out the player is set. */
     static final int HALL = 14, OFF = 10;
     /** Ticks in which it is home, and for which one that stays is watched. */
     static final int HOME_BY = 1200, STAYS = 800;
+    static final int WORN = 10, WORN_FOOD = 16, WORN_OFF = 12;
 
-    private enum Case { HEALED, WELL, NO_ROD, FIGHTING }
+    private enum Case { HEALED, WELL, NO_ROD, FIGHTING, WORN }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsHomeHealed", tickLimit = 4000)
     public void badlyHurtWithARodThenHealedItStillGoesHome(TestContext context) { run(context, "Carrier", Case.HEALED); }
@@ -48,6 +52,9 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsHomeFight", tickLimit = 4000)
     public void lowWithARodInAFightItFinishesItThenGoesHome(TestContext context) { run(context, "Finisher", Case.FIGHTING); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsHomeWorn", tickLimit = 4000)
+    public void onlyWornWithARodItHealsAndStays(TestContext context) { run(context, "Wearied", Case.WORN); }
 
     private static void run(TestContext context, String name, Case which) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3500);
@@ -88,9 +95,15 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                     if (which != Case.NO_ROD) inventory.insertStack(new ItemStack(Items.BLAZE_ROD));
                     player.getHungerManager().setFoodLevel(20);
                     if (which == Case.HEALED || which == Case.NO_ROD) player.setHealth(5);
-                    if (which == Case.FIGHTING) {
+                    if (which == Case.WORN) {
+                        player.setHealth(WORN);
+                        player.getHungerManager().setFoodLevel(WORN_FOOD);
+                        player.getHungerManager().setSaturationLevel(0);
+                    }
+                    if (which == Case.FIGHTING || which == Case.WORN) {
                         var mob = new BlazeEntity(EntityType.BLAZE, nether);
-                        mob.refreshPositionAndAngles(at.getX() + 3.5, at.getY(), at.getZ() + 0.5, 90, 0);
+                        if (which == Case.WORN) mob.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5 - WORN_OFF, 0, 0); // Aside from the portal.
+                        else mob.refreshPositionAndAngles(at.getX() + 3.5, at.getY(), at.getZ() + 0.5, 90, 0);
                         mob.setAiDisabled(true);
                         mob.setPersistent();
                         context.assertTrue(nether.spawnEntity(mob), "Blaze set");
@@ -120,7 +133,15 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                         }
                         String at = String.format(Locale.ROOT, " %d ticks in, %.1f health: %s", t, player.getHealth(), progress);
                         if (!player.isAlive()) verdict[0] = "Died" + at;
-                        boolean stays = which == Case.WELL || which == Case.NO_ROD;
+                        boolean stays = which == Case.WELL || which == Case.NO_ROD || which == Case.WORN;
+                        if (which == Case.WORN && verdict[0] == null) {
+                            boolean began = lines.stream().anyMatch(l -> l.startsWith("F-25c4fh: " + name + " does not begin on the blaze"));
+                            boolean well = lines.stream().anyMatch(l -> l.startsWith("F-25c4fh: " + name + " done healing: well again"));
+                            if (lines.stream().anyMatch(l -> l.startsWith("F-25c6i8: " + name + " goes home"))) verdict[0] = "Set out for home" + at;
+                            else if (player.getHealth() < 6) verdict[0] = "STAGING ERROR: badly hurt" + at;
+                            else if (!began && t > 200) verdict[0] = "STAGING ERROR: no healing spell begun" + at;
+                            else if (!well && t >= STAYS) verdict[0] = "Not healed" + at;
+                        }
                         if (verdict[0] == null && home) {
                             int rods = player.getInventory().count(Items.BLAZE_ROD);
                             verdict[0] = stays ? "Went home" + at
@@ -131,7 +152,7 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                         }
                         if (verdict[0] == null) throw new net.minecraft.test.GameTestException("Watching:" + at);
                         KindredMod.LOGGER.info("Rods home ({}): {}{}; {}", which, verdict[0].isEmpty() ? "as wanted," : "", verdict[0].isEmpty() ? at : verdict[0],
-                                lines.stream().filter(l -> l.startsWith("F-25c6i8")).toList());
+                                lines.stream().filter(l -> l.startsWith("F-25c")).toList());
                     }
                     if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
@@ -229,7 +250,7 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " fight ") || line.startsWith("F-25c6i8: " + name)) lines.add(line);
+                if (line.startsWith(name + " fight ") || line.startsWith("F-25c6i8: " + name) || line.startsWith("F-25c4fh: " + name)) lines.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
