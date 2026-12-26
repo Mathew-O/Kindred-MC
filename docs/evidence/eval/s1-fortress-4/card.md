@@ -90,3 +90,36 @@ Run 51914201795: 36 runs, all whole, none at the cap of 50 records. Read by `rea
 - **The player hardly ever got within reach.** In the fights with no blow it was closing in for 50% of the time, backing from the edge for 28%, and closing in on a blaze out of its sight for 22%.
 - The 38 ended "Lost sight of the target" 24 times, "The fight broke off" 12, "interrupted" 2.
 - So height is not the main trouble. The ground between is: edges it will not cross, and a blaze that goes out of sight.
+
+# The other side, and the judgement, 2026-12-26
+
+Run 51920886669, #996's head: 36 runs, all whole. Read by the same `read.py`, unchanged since the base.
+
+**Not passed. The first mark is missed: 13 of 36 killed by a blaze against 15, p 0.39.**
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All | Mark |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Killed by a blaze, base | 4 | 2 | 8 | 1 | 15 | |
+| Killed by a blaze, with | 4 | 3 | 6 | 0 | **13** | p 0.05 or less: **p 0.39, missed** |
+| 2. No more than the base | yes | no | yes | yes | 3 of 4 | held |
+| 3. A blaze killed, base | 6 | 5 | 0 | 0 | 11 | |
+| A blaze killed, with | 8 | 2 | 0 | 0 | **10** | not worse at p below 0.10: p 0.50, held |
+
+The first test with one world left out: without 848677377 p 0.36, without 101 0.25, without 1530142077 0.63, without 31102026 0.50. No one world decides it.
+
+Rods 2 against 5; blazes killed 32 against 26. The rods are few enough for chance, and "no rod at all" did not happen.
+
+## What the change did
+
+- **It acted in 8 of the 36 runs, and in 6 of those the player was still killed by a blaze.** One was shot by a skeleton later and one lived.
+- **It does break off earlier:** at 8.9 health at the median, against 5.2 for the base's "Badly hurt" break-offs. Most of those 33 come from one run, below.
+- **Breaking off did not get the player away.** In five of the six the death came 2 to 11 seconds of the server's clock after the last break-off (101-r3 2, 848677377-r7 2, 848677377-r2 5, 101-r5 6, 848677377-r9 11), and in 101-r6 24.
+- **It never acted in 1530142077,** so 6 there against 8 is chance and says nothing for the change.
+- **101-r5 began and broke off a blaze fight 18 times over in about a second,** from 12.2 health down to 6.2, and was dead six seconds later. The start of a fight does not ask what the break-off asks. The base did this
+  three times in two runs, never more than twice in one. **If the change is kept, this wants mending with it.**
+
+## What this batch cannot say
+
+- **It does not show the change does nothing.** With 13 to 15 deaths a side only a fall of about 40% would have shown.
+- **31102026 fell off the same stair in all 9 runs,** at ticks 602 to 616, and in 8 of 9 on the base: that world measured F-25c6l2 and not blazes. Seventeen of 18 runs of it are lost to both sides.
+- F-25c4fi's figures on this side are much as the base's: with no blow landed, 97% of the lower frames are more than 3 across, 9.5 away at the median.
