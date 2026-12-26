@@ -132,7 +132,7 @@ class SentForARead(unittest.TestCase):
         rows = [{f"s{j}": "zombie" if j < 42 else "pass" for j in range(60)} for _ in range(3)]
         text, passed = paired.page(paired.Sides(rows, rows), {})
         self.assertTrue(passed)
-        self.assertIn("42.0 a run, read over 41.0", text)
+        self.assertIn(f"42.0 a run, read over {paired.ZOMBIES_READ}", text)
 
     def test_a_scene_four_worse_alone_is_named_and_three_is_not(self):
         text, passed = paired.page(self.kinds(3, 3), {"s1": (5, 1, 0.07), "s2": (5, 2, 0.18)})

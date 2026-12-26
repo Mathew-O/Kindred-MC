@@ -187,10 +187,15 @@ final class FollowUps {
         // After a death, the kit the first crossing had (F-25c6k7): its tiers' clocks decide what is still wanted.
         List<String> kitWanted = List.of();
         if (atGate.contains(Objective.NETHER_TRIP)) {
-            var pass = clocks.pass(now, campaign.deaths(), armed, p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots());
+            var pass = clocks.pass(now, campaign.deaths(), armed, p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots(), p.rawIron());
             weaponLine(pass.weapon(), player);
             var verdict = pass.kit();
             kitWanted = verdict.wanted();
+            if (verdict.kept()) {
+                KindredMod.LOGGER.info("F-25c6k7c: {} keeps on for an iron chestplate where it was given up before: {} since its death, a shield {}, iron {} and {} raw (tick {})",
+                        player.getName().getString(), campaign.lastDeath().filter(d -> d.facts() != null).map(d -> (player.getServerWorld().getTime() - d.facts().time()) / 1200 + " minutes").orElse("some time"),
+                        p.shields() == 0 ? "still to make" : "had", p.ironIngots(), p.rawIron(), now);
+            }
             if (verdict.deadline()) {
                 // Everything still missing is waived together, the trip's food with the kit, in one line.
                 var left = new ArrayList<String>();
