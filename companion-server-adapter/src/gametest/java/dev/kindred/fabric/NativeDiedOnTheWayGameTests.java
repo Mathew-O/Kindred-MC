@@ -39,6 +39,7 @@ public final class NativeDiedOnTheWayGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
                     BlockPos p = home[0] = f.player().getBlockPos().toImmutable();
+                    FixtureGround.keep(context, world, p.add(-4, 0, -4), p.add(4, 3, 4)); // Its walls stand out of its plot.
                     for (int along = -4; along <= 4; along++) for (int up = 0; up <= 3; up++) {
                         world.setBlockState(p.add(along, up, -4), Blocks.STONE.getDefaultState());
                         world.setBlockState(p.add(4, up, along), Blocks.STONE.getDefaultState());
