@@ -389,6 +389,18 @@
    8,
    7
   ],
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout": [
+   26,
+   26
+  ],
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing": [
+   26,
+   26
+  ],
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst": [
+   26,
+   26
+  ],
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": [
    14,
    20
@@ -2694,6 +2706,9 @@
   "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
   "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
@@ -2750,6 +2765,9 @@
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever",
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout",
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing",
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst",
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome",
   "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome",
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome",
