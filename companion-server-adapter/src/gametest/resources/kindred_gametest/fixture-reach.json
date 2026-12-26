@@ -57,6 +57,50 @@
    31,
    19
   ],
+  "nativefightacrossedgegametests.ablazeacrossagapitcannotcrossisnotfoughtfromtheedge": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.ablazeacrossagapwithawayroundisgoneroundto": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.onopenfloorablazeisfoughtasbefore": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.azombieonitswayroundagapiswaitedforinthefight": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.withtwoblazesoutofstepitgetson": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.hurtatanedgeitscovergoesup": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.hurtoffthemiddleofitsblockitscovergoesup": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.withashieldablazeacrossagapisnotfoughtfromtheedge": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.hurtinthesightoftheblazeitletsbeitdoesnotrestthere": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.setalightonitswayrounditgoesonround": [
+   60,
+   60
+  ],
+  "nativefightacrossedgegametests.afireonthegroundbetweenthemisnoedge": [
+   60,
+   60
+  ],
   "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": [
    60,
    60
@@ -2661,6 +2705,17 @@
   "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightacrossedgegametests.ablazeacrossagapitcannotcrossisnotfoughtfromtheedge": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.ablazeacrossagapwithawayroundisgoneroundto": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.onopenfloorablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.azombieonitswayroundagapiswaitedforinthefight": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.withtwoblazesoutofstepitgetson": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.hurtatanedgeitscovergoesup": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.hurtoffthemiddleofitsblockitscovergoesup": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.withashieldablazeacrossagapisnotfoughtfromtheedge": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.hurtinthesightoftheblazeitletsbeitdoesnotrestthere": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.setalightonitswayrounditgoesonround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightacrossedgegametests.afireonthegroundbetweenthemisnoedge": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.twoblazesarefoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
