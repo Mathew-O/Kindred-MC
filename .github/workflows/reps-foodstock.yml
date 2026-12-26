@@ -1,8 +1,8 @@
-# Throwaway (MODES): Forager on main. Never merged.
-name: MODES Forager on main
+# Throwaway (MODES): Forager on the branch, from zero. Never merged.
+name: MODES Forager on the branch, from zero
 on:
   push:
-    branches: [claude/movement-1226-forager-main]
+    branches: [claude/movement-1226-forager-branch]
 permissions:
   contents: read
 jobs:
@@ -13,11 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: p1, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
-          - {side: main, part: p2, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
-          - {side: main, part: p3, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
-          - {side: main, part: p4, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
-          - {side: main, part: p5, n: 20, classes: "NativeHungryCrossingGameTests", sha: 69a580f09599d4ec504ffec2e2f7c918e8344740}
+          - {side: branch, part: p1, n: 10, classes: "NativeHungryCrossingGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p2, n: 10, classes: "NativeHungryCrossingGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p3, n: 10, classes: "NativeHungryCrossingGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
+          - {side: branch, part: p4, n: 10, classes: "NativeHungryCrossingGameTests", sha: cc06fdb2d756c7af1c83c0031d3395e97161fd81}
     steps:
       - uses: actions/checkout@v4
         with:
