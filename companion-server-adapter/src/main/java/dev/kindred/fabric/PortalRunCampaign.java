@@ -936,12 +936,26 @@ final class PortalRunCampaign {
         return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
     }
 
+    /** Whether it is night to its own plan where it is (F-25c4gg). */
+    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
+
+    /** What its furnace has finished, taken out for {@code item} ({@link PortalRunPlanner#smeltedFirst}). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> smeltedFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        var snapshot = snapshot(body);
+        return PortalRunPlanner.smeltedFirst(snapshot, item).flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+    }
+
     /**
-     * Whether logs wait for day where it is (F-25c4gg): night, and no deeper than where its climb for them stops till morning. Farther
-     * down that climb goes on by night (F-25c6k16a), so logs are a step it can do now.
+     * Whether a step of its work waits for day where it is (F-25c4gg). By night only: logs, no deeper than where its climb for them stops
+     * till morning (farther down that climb goes on by night, F-25c6k16a, so logs are a step it can do now); and dug in for the night, what
+     * {@link #next}'s own holds would turn into a wait: a walk out under the sky (F-25c4cd), a break of tonight's seal (F-25c4dl).
      */
-    boolean logsWaitForDay(ServerPlayerEntity player) {
-        return night(player.getServerWorld()) && !deepBelowSky(player);
+    boolean waitsForDay(ServerPlayerEntity player, PortalRunPlanner.Step step, Task task) {
+        if (!night(player.getServerWorld())) return false;
+        if (step.action() == PortalRunPlanner.Action.GATHER_LOGS) return !deepBelowSky(player);
+        if (task.label().equals("Wait for daylight")) return true;
+        return dugInForTheNight(player) && !passive(task) && !surfacing(task)
+                && (outUnderTheSky(player, task, lastTick) || breaksTonightsSeal(player, task, lastTick));
     }
 
     private Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
@@ -11368,9 +11382,9 @@ final class PortalRunCampaign {
     private static final int WAY_NODES = 4_000;
     /** How long the answer for one walk's way holds before it is asked again (F-22c76): a held walk is planned again each tick. */
     private static final int WAY_ASKED_FOR = 200;
-    private BlockPos wayAskedTo;
-    private long wayAskedUntil;
-    private boolean wayAskedOut;
+    /** The way's answers still kept, by the walk's end: more than one, as a step passed over by night is asked beside the one done (F-25c4gg). */
+    private final Map<BlockPos, WayAsked> waysAsked = new HashMap<>();
+    private record WayAsked(long until, boolean out) { }
 
     /**
      * Dug in for the night, whether a walk of its work takes it out under the sky: where it ends ({@link
@@ -11383,11 +11397,12 @@ final class PortalRunCampaign {
         if (!"native_goto".equals(task.skill())) return false;
         BlockPos to = position(task.args());
         if (to == null || !player.getServerWorld().isChunkLoaded(to)) return false;
-        if (to.equals(wayAskedTo) && tick <= wayAskedUntil) return wayAskedOut;
-        wayAskedTo = to.toImmutable();
-        wayAskedUntil = tick + WAY_ASKED_FOR;
+        waysAsked.values().removeIf(asked -> tick > asked.until());
+        var kept = waysAsked.get(to);
+        if (kept != null) return kept.out();
         Optional<BlockPos> way = wayOutUnderTheSky(player, to);
-        wayAskedOut = way.isPresent() && !way.get().equals(UNSEEN);
+        boolean wayAskedOut = way.isPresent() && !way.get().equals(UNSEEN);
+        waysAsked.put(to.toImmutable(), new WayAsked(tick + WAY_ASKED_FOR, wayAskedOut));
         if (way.isPresent()) {
             KindredMod.LOGGER.info("{} dug in, its walk to {}: its way {} (F-22c135f)", player.getName().getString(), to.toShortString(),
                     wayAskedOut ? "out under the sky at " + way.get().toShortString() + ", seen" : "under the sky only out of its sight, so said nothing of");

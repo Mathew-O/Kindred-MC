@@ -1323,7 +1323,7 @@ final class StrongholdLeg {
         var makings = campaign.makingsFor(body, policy, step.item(), spare,
                 () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
         if (makings.isEmpty()) return Optional.empty();
-        var plate = chestplateMeanwhile(step, makings.get().getKey(), body, policy);
+        var plate = chestplateMeanwhile(step, makings.get(), body, policy);
         if (plate.isPresent()) return plate;
         var toward = makings.get().getKey();
         String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";
@@ -1341,28 +1341,40 @@ final class StrongholdLeg {
     private static final float PLATE_HEALTH = 10;
     /** The world's day in whose night its line for the shield passed over was last said (F-25c4gg). */
     private long plateSaidDay = -1;
+    /** What the item passed over that night lacks: the action of its next step (F-25c4gg). */
+    private PortalRunPlanner.Action plateFor;
 
     /**
-     * In plain terms: by night, with its shield short of wood and the trees waiting for day, the player goes on with its iron
-     * chestplate, which takes no wood, instead of sitting till morning.
+     * In plain terms: by night, with its shield or its iron sword waiting for wood or fuel that only day brings, the player goes on with
+     * its iron chestplate instead of sitting till morning.
      *
-     * Technical: F-25c4gg. Only where the shield's next step is logs that wait for day ({@link PortalRunCampaign#logsWaitForDay}), the
-     * chestplate is still wanted, and it has a step that is no logs either. One ingot stays by for the shield, which by day comes first
-     * again; the shield's clock stands meanwhile ({@link KitHold#passOver}). With nine raw iron, coal, a table and a furnace in its pack a
-     * player took two ingots out and waited 5,258 ticks.
+     * Technical: F-25c4gg. Only where the next step of the shield, or of the iron sword Prepare asks for before it, waits for day ({@link
+     * PortalRunCampaign#waitsForDay}), the chestplate is still wanted, and its own next step does not wait. While the shield is wanted
+     * one ingot stays by for it; by day it comes first again, and its clock stands meanwhile ({@link KitHold#passOver}). The iron sword's
+     * two are not kept. With nine raw iron, coal, a table and a furnace in its pack a player took two ingots out and waited 5,258 ticks.
      */
-    private Optional<PortalRunCampaign.Task> chestplateMeanwhile(StrongholdRunPlanner.Step step, PortalRunPlanner.Step toward, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+    private Optional<PortalRunCampaign.Task> chestplateMeanwhile(StrongholdRunPlanner.Step step, Map.Entry<PortalRunPlanner.Step, PortalRunCampaign.Task> first,
+                                                                 NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
-        if (!step.item().equals(KitHold.SHIELD) || toward.action() != PortalRunPlanner.Action.GATHER_LOGS || player.getHealth() < PLATE_HEALTH
-                || !campaign.logsWaitForDay(player) || !campaign.followUps().provisions().kit().contains(KitHold.CHESTPLATE)) return Optional.empty();
-        var plate = campaign.chestplateMakings(body, policy, 1);
-        if (plate.isEmpty() || plate.get().getKey().action() == PortalRunPlanner.Action.GATHER_LOGS || campaign.setAside(plate.get().getValue())) return Optional.empty();
-        campaign.followUps().shieldPassedOver();
+        var kit = campaign.followUps().provisions().kit();
         long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        var lacks = first.getKey().action();
+        // Passed over once tonight, it stays so while it lacks the same: a search for coal that waits by the way out and goes on again
+        // farther in had it walk between its iron and the way out.
+        boolean passed = day == plateSaidDay && lacks == plateFor && campaign.nightNow(player);
+        if (!step.item().equals(KitHold.SHIELD) && !step.item().equals("iron_sword") || player.getHealth() < PLATE_HEALTH || !kit.contains(KitHold.CHESTPLATE)
+                || !passed && !campaign.waitsForDay(player, first.getKey(), first.getValue())) return Optional.empty();
+        boolean shield = kit.contains(KitHold.SHIELD);
+        // Its iron out of the furnace first, as for any other craft of Prepare's (F-25c6k7b).
+        var plate = campaign.ironFinishedNear(player) ? campaign.smeltedFor(body, policy, KitHold.CHESTPLATE) : Optional.<Map.Entry<PortalRunPlanner.Step, PortalRunCampaign.Task>>empty();
+        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) plate = campaign.chestplateMakings(body, policy, shield ? 1 : 0);
+        if (plate.isEmpty() || campaign.waitsForDay(player, plate.get().getKey(), plate.get().getValue()) || campaign.setAside(plate.get().getValue())) return Optional.empty();
+        if (shield) campaign.followUps().shieldPassedOver();
+        plateFor = lacks;
         if (day != plateSaidDay) {
             plateSaidDay = day;
-            KindredMod.LOGGER.info("F-25c4gg: {} at {} passes its shield over till day, its next step logs, for its iron chestplate: {} (tick {})", player.getName().getString(),
-                    player.getBlockPos().toShortString(), plate.get().getValue().label(), player.getServerWorld().getServer().getTicks());
+            KindredMod.LOGGER.info("F-25c4gg: {} at {} passes its {} over till day, its next step {}, for its iron chestplate: {} (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), step.item(), lacks, plate.get().getValue().label(), player.getServerWorld().getServer().getTicks());
         }
         return Optional.of(plate.get().getValue());
     }
