@@ -3,7 +3,7 @@
 **DRAFT, 2026-12-26, before any run.** Written by Claude (RUNNER 2) at the lead's word. Main's 72 play once the two replays are clean; a step plays only once its "?" is filled. **STAGED: a read, not the ladder.**
 
 **The question, in three steps, each on the one before** (the lead, 2026-12-26): do fewer players die to blazes with F-25c6n19 (braced against a blaze's shot) than on main; and fewer again with F-25c6i18 (a fight across an edge is ended and the
-blaze left alone) on top of it? **Step 1 is judged against main, step 2 against step 1.**
+blaze left alone) on top of it? **Step 1 is judged against main, step 2 against step 1** (changed for step 2 on 2026-12-26, before it played: against main, see the end).
 
 | | |
 | --- | --- |
@@ -125,4 +125,11 @@ The first mark with one world left out: 0.19 without 848677377, 0.50 without 101
 - **A small gain is not ruled out,** nor is none.
 - **Not from the change:** three of 31102026's players fell as their own bridge was stopped (F-25c6n23; dead at ticks 394, 456 and 679); nobody died so in main's 72. No brace was near any of the three. The way up is given up by its own clock (F-25c6n8) in the same moment, each time.
 
-**What step 2 stands on is the lead's to say** (see "Its limits").
+# Step 2, set 2026-12-26: after step 1's result, before any run of step 2 (the lead)
+
+- **F-25c6n19 does not go in by itself.** It missed the mark set beforehand.
+- **Step 2 is F-25c6n19 with F-25c6i18, both its parts (A and B), judged against main,** and not against step 1 as the top of this card says. The same three marks, 72 runs, on `241d95675` like the rest; main's 72 are the ones above.
+- **Why:** leaving a blaze alone may be just what a player that stays on its feet lacks, and then the two are one change. By itself step 1 kept players out of the lava and the blaze killed them where they stood.
+- **If it holds, both land together. If it misses, neither does.**
+- Step 2 beside step 1 is printed and not judged.
+- **It is the last step on these worlds:** 144 runs of main and F-25c6n19 have been read there. Whatever comes after gets fresh ones.
