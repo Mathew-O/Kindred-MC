@@ -27,6 +27,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **main-t73**, run again on the train after: 60.1 minutes a game now, 41.3 with every condition met. [Its unread stays](main-t73-unread.md), [every stay](main-t73.csv).
 
+**main-t74:** 93.2 minutes a game in all four columns. [Every spell of three minutes or more, what reaches it and what does not](main-t74-spells.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |
