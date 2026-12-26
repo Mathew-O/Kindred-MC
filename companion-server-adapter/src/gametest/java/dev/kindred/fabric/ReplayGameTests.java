@@ -71,7 +71,7 @@ public final class ReplayGameTests implements FabricGameTest {
     private static final java.util.Map<PlayerRuntime, Runnable> FORCED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The test a context belongs to: TestContext keeps it private, and its end is what a finally would follow. */
-    private static net.minecraft.test.GameTestState testOf(TestContext context) {
+    static net.minecraft.test.GameTestState testOf(TestContext context) {
         for (var field : TestContext.class.getDeclaredFields()) {
             if (field.getType() != net.minecraft.test.GameTestState.class) continue;
             try {
@@ -572,7 +572,8 @@ public final class ReplayGameTests implements FabricGameTest {
                             runtime.stop();
                         }
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
+                        // The test ends with it (F-27a22): it stays dead, and was asked again each tick until the test's time was up.
+                        failNow(context, "Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
                     if (spell) {
                         if (spellOut[0] == null) spellOut[0] = new Out(from[0]);

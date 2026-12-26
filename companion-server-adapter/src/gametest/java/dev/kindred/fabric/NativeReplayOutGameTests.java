@@ -126,4 +126,57 @@ public final class NativeReplayOutGameTests implements FabricGameTest {
         });
         ReplayGameTests.play(context, scene, 1, WHOLE);
     }
+
+    /**
+     * A death scene played in a test of its own inside this one, on this one's ground, for a failed test cannot be seen from within:
+     * its player is killed {@link #KILLED_AFTER} ticks after it stands in the scene, and that test has to be closed within
+     * {@link #CLOSED_WITHIN} ticks of it, failed, in the words the gate's readers look for.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayDeathCloses", tickLimit = 1700)
+    public void aReplayWhosePlayerDiesEndsWithItsDeath(TestContext context) {
+        String name = "Diesearly";
+        var scene = ReplayGameTests.pennedScene(context, name, 4242, null);
+        scene.addProperty("goal", "NONE");
+        scene.addProperty("cause", "Diesearly was slain by Zombie");
+        var outer = ReplayGameTests.testOf(context);
+        context.assertTrue(outer != null, "Its own test");
+        var inner = new net.minecraft.test.GameTestState(new net.minecraft.test.TestFunction("replayDeathInner", "replaydeathinner", FixtureGround.FIELD,
+                net.minecraft.util.BlockRotation.NONE, 1600, 0L, true, false, 1, 1, true, on -> ReplayGameTests.play(on, scene, 1, 1000)),
+                net.minecraft.util.BlockRotation.NONE, context.getWorld(), net.minecraft.test.TestAttemptConfig.once());
+        // Where this test stands, and its structure block.
+        for (var field : net.minecraft.test.GameTestState.class.getDeclaredFields()) {
+            if (field.getType() != BlockPos.class && field.getType() != net.minecraft.block.entity.StructureBlockBlockEntity.class) continue;
+            try {
+                field.setAccessible(true);
+                field.set(inner, field.get(outer));
+            } catch (ReflectiveOperationException unreadable) {
+                throw new IllegalStateException(unreadable);
+            }
+        }
+        inner.initializeImmediately().startCountdown(0);
+        String played = ReplayGameTests.replayName(null, name, 4242, 1);
+        long[] seen = {-1}, killed = {-1};
+        context.createTimedTaskRunner().createAndAdd(() -> {
+            long tick = context.getTick();
+            inner.tick(null);
+            var body = context.getWorld().getServer().getPlayerManager().getPlayer(played);
+            if (killed[0] < 0 && body != null && body.squaredDistanceTo(Vec3d.of(context.getAbsolutePos(BlockPos.ORIGIN.up())).add(16.5, 4, 16.5)) < 1) {
+                if (seen[0] < 0) seen[0] = tick;
+                if (tick - seen[0] == KILLED_AFTER) {
+                    context.assertTrue(!inner.isCompleted(), "Its test still open before it dies: " + inner.getThrowable());
+                    body.damage(context.getWorld().getDamageSources().outOfWorld(), Float.MAX_VALUE);
+                    killed[0] = tick;
+                }
+            }
+            if (!inner.isCompleted() && tick < 1650) context.assertTrue(false, "Still running");
+            String said = inner.getThrowable() == null ? "nothing" : inner.getThrowable().getMessage();
+            long after = killed[0] < 0 ? -1 : tick - killed[0];
+            KindredMod.LOGGER.info("Replay death fixture: closed {} ticks after its death, failed {}, saying: {}", after, inner.isFailed(), said);
+            if (after < 0 || after > CLOSED_WITHIN || !inner.isFailed() || !said.equals("Replay 1: " + played + " fell out of the world; died again, as it did (Diesearly was slain by Zombie)")) {
+                ReplayGameTests.failNow(context, "Closed " + after + " ticks after its death, failed " + inner.isFailed() + ", saying: " + said);
+            }
+        }).completeIfSuccessful();
+    }
+
+    private static final int KILLED_AFTER = 200, CLOSED_WITHIN = 20;
 }
