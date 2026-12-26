@@ -206,6 +206,13 @@ final class LowRoofStand {
         long tick = player.getServerWorld().getServer().getTicks();
         var now = why(player, wanted, ground);
         var mob = after(player) != null ? after(player) : wanted;
+        if (now != LowRoof.Why.NOT && mob == null && why == LowRoof.Why.FOR_ITS_PEARL && player.isOnGround()) {
+            // None it wants in sight any more: one may stand right by it with its eyes behind the roof, its legs in view (F-25c6i17f).
+            BlockPos feet = SupportLevel.standsIn(player);
+            var cells = wanted(feet, ground, player.getServerWorld());
+            var knocked = cells.contains(feet.up(2)) ? Optional.<PortalRunCampaign.Task>empty() : knock(player, cells, tick);
+            if (knocked.isPresent()) return knocked;
+        }
         if (now != LowRoof.Why.NOT && mob == null) return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), WAIT));
         if (now == LowRoof.Why.NOT) {
             ended(hurtAt != null ? "hurt there by something else" : mob == null ? "the enderman dead or gone" : otherInReach(player) ? "another mob in reach" : "no longer called for", tick);
@@ -245,6 +252,8 @@ final class LowRoofStand {
             return Optional.empty();
         }
         boolean overhead = cells.contains(feet.up(2));
+        // Over its head, then the cells nearest the enderman: the one left open to the last was the one it struck from (F-25c6i17g).
+        cells.sort(java.util.Comparator.comparingDouble(cell -> cell.equals(feet.up(2)) ? -1 : Math.hypot(cell.getX() + 0.5 - mob.getX(), cell.getZ() + 0.5 - mob.getZ())));
         for (BlockPos cell : cells) {
             // The enderman in it, or a step from it: knocked back first. A block that finds it back there is refused, and the cell then
             // passed over for minutes as one that can't be built in.
@@ -262,6 +271,10 @@ final class LowRoofStand {
         }
         // The enderman stands where the block over its head goes: struck out of there, and no step taken.
         if (overhead) return inReach(player, mob) ? Optional.of(strike(player, mob, true)) : Optional.empty();
+        // One not after it yet, in a cell of its roof or against it: its eyes are behind the roof, so no look draws it, and it may stand there
+        // for good. A blow does both, with health for two of its own (F-25c6i17f).
+        var knocked = wanted == null ? Optional.<PortalRunCampaign.Task>empty() : knock(player, cells, tick);
+        if (knocked.isPresent()) return knocked;
         // One not after it yet is drawn only from under a whole roof; one that stands in a cell of it, waited out.
         if (mob.getTarget() != player && !cells.isEmpty()) {
             if (cells.stream().anyMatch(cell -> ground.occupied(cell) || near(player, cell))) return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), WAIT));
@@ -281,7 +294,7 @@ final class LowRoofStand {
         else if (tick - drawnFrom > NOT_DRAWN) {
             aside = mob.getUuid();
             asideUntil = tick + ASIDE;
-            ended("given up: looked at for " + NOT_DRAWN + " ticks, it doesn't come", tick);
+            ended("given up: looked at for " + NOT_DRAWN + " ticks, it doesn't come, " + one(player.distanceTo(mob)) + " off, its eyes " + (player.canSee(mob) ? "in sight" : "hidden"), tick);
             return Optional.empty();
         }
         // In a cell still open: every blow it landed, STAGED, came as it stepped back into one.
@@ -313,6 +326,35 @@ final class LowRoofStand {
     /** Whether {@code task} is a block of its roof refused for an enderman in its cell, and for nothing else (F-25c6i17e). */
     static boolean inTheWay(PortalRunCampaign.Task task, String why) {
         return "native_place".equals(task.skill()) && task.label().startsWith(ROOF) && why != null && why.startsWith(NativePlaceAction.NO_EFFECT) && why.endsWith("(in the way: enderman)");
+    }
+
+    /** In want of a pearl, the blow at an enderman, none after it yet, that stands in a cell its roof wants or so near that it can be struck; or none. */
+    private Optional<PortalRunCampaign.Task> knock(ServerPlayerEntity player, List<BlockPos> cells, long tick) {
+        if (after(player) != null || player.getHealth() <= 2 * blow(player)) return Optional.empty();
+        var by = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(3), mob -> mob.isAlive() && NativePlayerBody.seenPart(player, mob) != null).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (by == null) return Optional.empty();
+        if (tick - knockSaidAt > NOT_DRAWN) KindredMod.LOGGER.info("F-25c6i17f: {} knocks an enderman not after it, {} off, its eyes {}, {} cell(s) of its roof open: health {}, a blow of its {} (tick {})", player.getName().getString(),
+                one(player.distanceTo(by)), player.canSee(by) ? "in sight" : "hidden", cells.size(), one(player.getHealth()), one(blow(player)), tick);
+        knockSaidAt = tick;
+        var args = new java.util.HashMap<>(PortalRunCampaign.strike(player, by, FIGHT).args());
+        args.put("roof", "true");
+        args.put("pearl", "true");
+        args.put("push", "true");
+        return Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT));
+    }
+
+    private long knockSaidAt = Long.MIN_VALUE / 2;
+
+    /** What an enderman's blow takes from the player as it is armoured, on this difficulty: the last it took, if that was more. */
+    private float blow(ServerPlayerEntity player) {
+        float full = switch (player.getServerWorld().getDifficulty()) {
+            case HARD -> 10.5f;
+            case NORMAL -> 7;
+            default -> 4.5f;
+        };
+        return Math.max(lastBlow, net.minecraft.entity.DamageUtil.getDamageLeft(player, full, player.getDamageSources().generic(), player.getArmor(),
+                (float) player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR_TOUGHNESS)));
     }
 
     /** After the player and near enough to be struck. */

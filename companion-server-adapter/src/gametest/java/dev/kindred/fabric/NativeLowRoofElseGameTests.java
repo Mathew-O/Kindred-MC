@@ -70,6 +70,12 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
         run(context, new Scene("Pearler", false, 13, false, Items.STONE_SWORD, 0, false, 2), 1200, NativeLowRoofElseGameTests::killedAndAlive);
     }
 
+    /** F-25c6i17f. STAGED: the two some two and a half blocks off, not after it, where its roof hides their eyes from it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofPearlNear", tickLimit = 3600)
+    public void oneTooNearToBeLookedInTheEyeIsStruckForItsPearl(TestContext context) {
+        run(context, new Scene("Nearpearl", false, 13, false, Items.STONE_SWORD, 0, false, 2), 1200, NativeLowRoofElseGameTests::killedAndAlive);
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofWins", tickLimit = 2600)
     public void aFightItWinsIsNotCutShort(TestContext context) {
         run(context, new Scene("Winner", false, 20, false, Items.IRON_SWORD, 16, true, 1), 600, (context1, seen, name) ->
@@ -265,7 +271,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
 
     /** One after the player beside it; one of two not after it at either end. */
     private static void place(EndermanEntity mob, BlockPos o, Scene scene, int i) {
-        double off = scene.after() ? 1 : i == 0 ? 7 : -7;
+        double off = scene.after() ? 1 : (i == 0 ? 1 : -1) * (scene.name().equals("Nearpearl") ? 2.6 : 7);
         mob.refreshPositionAndAngles(o.getX() + 0.5 + off, o.getY(), o.getZ() + 0.5, off > 0 ? 90 : -90, 0);
     }
 

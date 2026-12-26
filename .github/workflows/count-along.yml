@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   MAIN: "f0ce516a8a669c7b196c97b200621d14ce39dc4f"
-  BRANCH: "978556b4f881d7713333ae78896ab37e2b24165a"
+  BRANCH: "394c47a4643377378affa574a29c05bc56b3af18"
 jobs:
   reps:
     runs-on: ubuntu-latest
