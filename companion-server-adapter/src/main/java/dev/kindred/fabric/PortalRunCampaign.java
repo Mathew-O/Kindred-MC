@@ -1113,7 +1113,7 @@ final class PortalRunCampaign {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
-        stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
+        stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
@@ -1576,6 +1576,7 @@ final class PortalRunCampaign {
         }
         if (deathsSeen.size() >= 8) deathsSeen.removeFirst();
         deathsSeen.addLast(new Death(pos.toImmutable(), cause, stage, facts));
+        stronghold.died();
         event("died at " + pos.toShortString().replace(",", "") + ": " + cause + " (stage " + stageLabel(stage) + ")");
         // Counters start again from an empty inventory: progress is measured afresh.
         best.clear();
@@ -4341,7 +4342,9 @@ final class PortalRunCampaign {
             rimClimbFrom = null;
             rimClimbWorld = null;
         }
-        if (underground(player) || rim) {
+        // Kept to its climb out (F-35c3), part-way up a hole open to the sky, it is neither, for the ledge it has dug: on while walls stand round it.
+        // Nor is it when that climb has just ended and its way back down was refused it in this pass: on up from there too, or nothing was given it.
+        if (underground(player) || rim || stronghold.climbing() && walledIn(player) || stronghold.climbsOn(tick)) {
             Optional<Task> ownWay = rim ? Optional.empty() : wayBack(body, "Climb to find another way");
             if (ownWay.isPresent()) {
                 paced(tick);
@@ -4349,6 +4352,7 @@ final class PortalRunCampaign {
                 return ownWay;
             }
             Optional<Task> up = climb(body, "Climb to find another way");
+            stronghold.climbsOut(lastFeet, up.isPresent(), tick);
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.leftBehind(lastFeet.asLong(), lastTick + LEFT_BEHIND); // A dead end: do not step back down into it.
@@ -4364,6 +4368,9 @@ final class PortalRunCampaign {
                 }
                 return up;
             }
+        } else if (stronghold.climbedIntoTheOpen(lastFeet)) {
+            progress = stageLabel(stage) + ": climbed out - looks for its way from here"; // The next plan asks for it (F-35c3).
+            return Optional.empty();
         }
         // Stranded on a ledge or pillar with every way off a drop: take the shortest fall it can afford, as a player
         // jumps down rather than wait for ever.
@@ -5377,6 +5384,33 @@ final class PortalRunCampaign {
     /** When its line for a jump down refused for the piglins it sees was last said: at most once a second (F-25c6p1). */
     private long piglinJumpSaid = Long.MIN_VALUE / 2;
 
+    /**
+     * Rock at its eyes' or at its feet's height on three sides of four, within {@value #WALLS} blocks in a straight look: down in a hole,
+     * whatever is over it (F-35c3). At its feet too: a step below the rim its eyes are over it, and it was led back down from there.
+     */
+    private static boolean walledIn(ServerPlayerEntity player) {
+        return walled(player.getServerWorld(), player.getBlockPos().up()) || walled(player.getServerWorld(), player.getBlockPos());
+    }
+
+    /** Neither underground, nor below its own rim, nor walled in: nothing left to climb out of (F-35c3). */
+    static boolean outInTheOpen(ServerPlayerEntity player) { return !underground(player) && !enclosedBelowRim(player) && !walledIn(player); }
+
+    /** Whether any cell of the way last planned or given again is {@code one} (F-35c3): not its end alone, for a way may only pass through. */
+    boolean wayGoes(Predicate<Cell> one) { return wayCells.stream().anyMatch(key -> one.test(cell(BlockPos.fromLong(key)))); }
+
+    private static boolean walled(ServerWorld world, BlockPos from) {
+        int walls = 0;
+        for (Direction side : Direction.Type.HORIZONTAL) for (int k = 1; k <= WALLS; k++) {
+            BlockPos at = from.offset(side, k);
+            if (!world.getBlockState(at).isOpaqueFullCube(world, at)) continue;
+            walls++;
+            break;
+        }
+        return walls >= 3;
+    }
+
+    private static final int WALLS = 6;
+
     private Optional<Task> jumpDown(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
@@ -5408,7 +5442,7 @@ final class PortalRunCampaign {
                     // Water level with the floor it stands on is no drop: it would only wade in off the shore, and the swim
                     // out of the water takes it straight back to where it stood (F-25c4w: Echo, in a pocket it dug beside an
                     // underground lake in the live pair on 458d192, did that 107 times in twelve minutes).
-                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
+                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
                 if (!navigator.passable(landing)) break; // Lava and fire are not passable either.
@@ -5420,7 +5454,7 @@ final class PortalRunCampaign {
                     boolean byOne = affordable && safe && k > NativeNavigator.MAX_SAFE_DROP && !piglins.isEmpty()
                             && StrongholdLeg.landingByPiglin(new double[] {landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5}, piglins);
                     if (byOne) byPiglin++;
-                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
+                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
             }
@@ -16931,6 +16965,7 @@ final class PortalRunCampaign {
 
     void taskInterrupted(Task task) {
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
+        stronghold.taskCutShort();
         if (task != null && task.equals(homeStep)) homeStep = null;
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());

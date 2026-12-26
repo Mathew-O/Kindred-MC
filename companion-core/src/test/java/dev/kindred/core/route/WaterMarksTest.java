@@ -74,4 +74,29 @@ class WaterMarksTest {
         assertFalse(WaterMarks.forWater("dig down: NORTH liquid under the step; EAST liquid under the step; SOUTH danger below; WEST danger below;"));
         assertFalse(WaterMarks.forWater("dig down: NORTH a drop past the step; EAST a drop past the step; SOUTH a drop past the step; WEST a drop past the step;"));
     }
+
+    /**
+     * F-25c6k25, with tenR6's own figures: its mark at -12, 58, 62, the player circling in its portal's column at -5, 53, 62. Seven across, the mark barred
+     * it; five below, it is a place to dig from once no farther start is left. Not beside a mark, and not twice in one place.
+     */
+    @Test
+    void withNoFartherStartLeftItMayDigFromUnderTheWaterOnceAPlace() {
+        var marks = new WaterMarks();
+        marks.note("overworld", new Cell(-12, 58, 62));
+        Cell column = new Cell(-5, 53, 62);
+        assertTrue(marks.clearOf("overworld", column) < WaterMarks.clear(0), "barred by the rule across");
+        assertTrue(marks.lastPlace("overworld", column, java.util.List.of()));
+        assertFalse(marks.lastPlace("overworld", new Cell(-11, 56, 62), java.util.List.of()), "2.2 from the mark");
+        assertTrue(marks.lastPlace("overworld", new Cell(-12, 54, 62), java.util.List.of()), "four right under it");
+        assertTrue(marks.lastPlace("the_nether", new Cell(-12, 58, 62), java.util.List.of()), "no mark of this dimension's");
+        assertFalse(marks.lastPlace("overworld", new Cell(-3, 50, 62), java.util.List.of(column)), "tried 3.6 off");
+        assertTrue(marks.lastPlace("overworld", new Cell(3, 53, 62), java.util.List.of(column)), "eight off is another place");
+        marks.note("overworld", new Cell(-6, 48, 63));
+        assertFalse(marks.lastPlace("overworld", new Cell(-6, 45, 63), java.util.List.of(column)), "water met there: a mark of its own");
+        var six = new java.util.ArrayList<Cell>();
+        for (int i = 0; i < WaterMarks.LAST_TRIES - 1; i++) six.add(new Cell(100 + 10 * i, 53, 62));
+        assertTrue(marks.lastPlace("overworld", column, six), "a sixth");
+        six.add(new Cell(200, 53, 62));
+        assertFalse(marks.lastPlace("overworld", column, six), "and no seventh for one portal");
+    }
 }

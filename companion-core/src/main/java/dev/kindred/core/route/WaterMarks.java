@@ -58,6 +58,25 @@ public final class WaterMarks {
         return nearest(dimension, cell).map(at -> Math.sqrt(across(at, cell))).orElse(Double.MAX_VALUE);
     }
 
+    /** With no farther start left: how far from every mark, up and down counted, and from each earlier such try, a dig may still be tried (F-25c6k25). */
+    public static final int LAST_CLEAR = 4, LAST_APART = 8;
+
+    /** At most so many such tries for one portal. */
+    public static final int LAST_TRIES = 6;
+
+    /**
+     * With its farther starts used up, whether {@code feet} is a place to dig down from all the same (F-25c6k25): {@value #LAST_CLEAR} or more from every
+     * mark, up and down counted, and {@value #LAST_APART} or more from every place {@code tried} so before, of which there
+     * are at most {@value #LAST_TRIES}. A mark bars {@link #clear} across at any height;
+     * under the water, or beside it, that barred ground with no water in it, and the player circled over its portal with no dig tried.
+     */
+    public boolean lastPlace(Object dimension, Cell feet, Collection<Cell> tried) {
+        if (tried.size() >= LAST_TRIES) return false;
+        for (Mark mark : marks) if (mark.dimension().equals(dimension) && feet.squaredDistance(mark.at()) < (long) LAST_CLEAR * LAST_CLEAR) return false;
+        for (Cell at : tried) if (feet.squaredDistance(at) < (long) LAST_APART * LAST_APART) return false;
+        return true;
+    }
+
     /** How clear of every mark the start after {@code failed} farther ones is to be. */
     public static int clear(int failed) { return CLEAR[Math.clamp(failed, 0, CLEAR.length - 1)]; }
 
