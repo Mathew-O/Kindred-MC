@@ -23,16 +23,30 @@ jobs:
         run: |
           set -u
           mkdir -p out
+          # A line only, never pushed as code: once a walk, that its route has a jump over a gap ahead (without one no part of the rule can act),
+          # and once a walk that the landing itself was nearer and not yet taken, the one place that says nothing.
+          python3 - <<'PY'
+          p='companion-server-adapter/src/main/java/dev/kindred/fabric/NativeGoToSkill.java'
+          s=open(p,encoding='utf-8').read()
+          def r(a,b):
+              global s
+              assert s.count(a)==1,a
+              s=s.replace(a,b)
+          r('if (jumpsFrom(i)) return i + 1;\n        return -1;','if (jumpsFrom(i)) { if (!aheadSaid) { aheadSaid = true; KindredMod.LOGGER.info("SCENEREAD ahead {} from {} to {}", body.entity().getName().getString(), path.get(i).toShortString(), path.get(i + 1).toShortString()); } return i + 1; }\n        return -1;')
+          r('    private boolean shortSaid;\n','    private boolean shortSaid, aheadSaid, landingSaid;\n')
+          r('                if (k > landing) sayKept(','                if (k == landing && !landingSaid) { landingSaid = true; KindredMod.LOGGER.info("SCENEREAD landing nearer {} at {}", body.entity().getName().getString(), path.get(k).toShortString()); }\n                if (k > landing) sayKept(')
+          open(p,'w',encoding='utf-8').write(s)
+          PY
           for i in $(seq 1 10); do
             rm -f companion-server-adapter/build/corpus-results.xml
             KINDRED_CORPUS_ONLY=e40a20-79a9aad-8675309-kindred-112700 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
             cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml 2>/dev/null || true
-            echo "$i ended $(grep -c 'GAME TESTS COMPLETE' out/run-$i.log) failed $(grep -c '<failure' out/run-$i.xml) lines $(grep -c 'F-25c4fn' out/run-$i.log) $(grep -m1 -o 'died at.*' out/run-$i.log | cut -c1-140)" | tee -a "$GITHUB_STEP_SUMMARY" out/rows.txt
+            echo "$i ended $(grep -c 'GAME TESTS COMPLETE' out/run-$i.log) failed $(grep -c '<failure' out/run-$i.xml) lines $(grep -c 'F-25c4fn' out/run-$i.log) ahead $(grep -c 'SCENEREAD ahead' out/run-$i.log) landing $(grep -c 'SCENEREAD landing' out/run-$i.log) $(grep -m1 -o 'died at.*' out/run-$i.log | cut -c1-140)" | tee -a "$GITHUB_STEP_SUMMARY" out/rows.txt
             gzip -f out/run-$i.log
           done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: scene-112700
+          name: scene-112700-ahead
           path: out/
           retention-days: 14
