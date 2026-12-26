@@ -81,6 +81,7 @@
       "dev.kindred.fabric.NativeHurtFastLogGameTests",
       "dev.kindred.fabric.NativeFloodedShaftGameTests",
       "dev.kindred.fabric.NativeLessonsGameTests",
+      "dev.kindred.fabric.NativeDiedOnTheWayGameTests",
       "dev.kindred.fabric.NativeAtlasGameTests",
       "dev.kindred.fabric.NativeBranchMineGameTests",
       "dev.kindred.fabric.NativeBranchAwayGameTests",

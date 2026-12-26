@@ -1074,6 +1074,14 @@ final class PortalRunCampaign {
                 dryMemory.cell().map(c -> c.x() + ", " + c.y() + ", " + c.z()).orElse("none"));
     }
 
+    /**
+     * What it was doing as it died, or null (F-25c6k27): by the death itself, not by the words the work ends with. That may be told only after the respawn,
+     * as "authority lost", its lease gone with the body.
+     */
+    private Task diedOn;
+
+    void diedDoing(Task task) { diedOn = task; }
+
     void taskFinished(Task task, boolean completed, long tick) {
         taskFinished(task, completed, tick, "");
     }
@@ -1416,6 +1424,12 @@ final class PortalRunCampaign {
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
+        // A climb's walk to a wall that its death ended says nothing of that wall: not set aside (F-25c6k27).
+        boolean wallWalkDied = pos != null && task == diedOn && "native_goto".equals(task.skill()) && task.label().endsWith(dev.kindred.core.route.Digger.TO_THE_WALL);
+        if (task == diedOn) diedOn = null;
+        if (wallWalkDied) {
+            KindredMod.LOGGER.info("{} died on its climb's walk to the wall at {}: that wall not set aside (F-25c6k27)", forgetsAs == null ? "It" : forgetsAs, pos.toShortString());
+        }
         // A walk to logs refused from under its own roof: held until it is up, not set aside (F-25c4cr3). From three below
         // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
         // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
@@ -1429,7 +1443,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -3359,7 +3373,7 @@ final class PortalRunCampaign {
         // 18 times), but not over to a wall, which takes it back along the way for the tunnel to bring it here again.
         digDirection(major);
         Optional<Task> up = climb(body, "climb away from here");
-        if (up.isPresent() && !up.get().label().endsWith(": to the wall")) return climbed(up);
+        if (up.isPresent() && !up.get().label().endsWith(dev.kindred.core.route.Digger.TO_THE_WALL)) return climbed(up);
         giveUpStranded(body, "no way made to it");
         endRelocating(); // Nothing works that way; the next stuck spell tries another.
         return Optional.empty();

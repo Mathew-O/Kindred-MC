@@ -2001,6 +2001,15 @@ final class PlayerRuntime {
         return new String[] {entry.nativeTask == null ? "" : Integer.toHexString(System.identityHashCode(entry.nativeTask)), entry.runner.state().name()};
     }
 
+    /** Test-only and read-only: where its climb's walk to a wall that is running now goes, or null (F-25c6k27). */
+    BlockPos wallWalkForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        var task = entry == null ? null : entry.activeCampaignTask;
+        if (task == null || entry.runner == null || entry.runner.state() != SkillRunner.State.RUNNING || !task.label().endsWith(dev.kindred.core.route.Digger.TO_THE_WALL)) return null;
+        return new BlockPos(Integer.parseInt(task.args().get("x")), Integer.parseInt(task.args().get("y")), Integer.parseInt(task.args().get("z")));
+    }
+
     /** The world identity a native player's claims are keyed by, for fixtures. */
     UUID nativeWorldIdForTest(UUID id) {
         requireThread();
@@ -8324,6 +8333,7 @@ final class PlayerRuntime {
         matches.fallen(player.getUuid()).ifPresent(this::announce);
         entry.awaitingRespawn = true;
         if (entry.campaign != null) entry.campaign.forgetDry(); // No swim back to where it stood before it died (M-06m3).
+        if (entry.campaign != null) entry.campaign.diedDoing(entry.activeCampaignTask); // Before its work stops below (F-25c6k27).
         BlockPos deathPos = player.getBlockPos().toImmutable();
         entry.lastDeathAt = deathPos;
         entry.lastDeathWorld = player.getServerWorld().getRegistryKey().getValue().toString();
