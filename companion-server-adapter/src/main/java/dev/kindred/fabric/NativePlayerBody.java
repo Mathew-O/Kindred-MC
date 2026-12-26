@@ -651,7 +651,29 @@ final class NativePlayerBody implements BodyAdapter {
     void swumUnder(int blocks) {
         swumUnder = blocks;
         if (blocks == 0) turning = false;
+        toldAt = player.age;
+        if (!player.isSubmergedInWater()) {
+            under = Under.NOT_ASKED;
+            goesOnSaid = false;
+        }
     }
+
+    /** Its head under and its breath too short for its way (F-25c4fw): not asked yet, asked for the air it knows, or told that it knows none. */
+    private enum Under { NOT_ASKED, ASKED, NONE_KNOWN }
+    private Under under = Under.NOT_ASKED;
+    private int toldAt = Integer.MIN_VALUE / 2;
+
+    /** Whether something keeps what it knows of air, a goal or a build, and answers when asked. */
+    boolean airKept() { return player.age - toldAt <= 2; }
+    void askForAir() { if (under == Under.NOT_ASKED) under = Under.ASKED; }
+    boolean asksForAir() { return under == Under.ASKED; }
+    /** It knows of none: its own way then, however long, until its head is out. */
+    void noAirKnown() { under = Under.NONE_KNOWN; }
+    boolean goesOnUnder() { return under == Under.NONE_KNOWN; }
+    /** Once a time under, whichever walk says it. */
+    private boolean goesOnSaid;
+    boolean goesOnSaid() { return goesOnSaid; }
+    void sayGoesOn() { goesOnSaid = true; }
 
     /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
     private BlockPos tooLongTo, turnedAt;
@@ -659,6 +681,7 @@ final class NativePlayerBody implements BodyAdapter {
         tooLongTo = air;
         turnedAt = at;
         turning = true;
+        sawEnd = null;
     }
 
     /** On its way back to its last air, turned round under water, until its head is out. */
@@ -674,7 +697,17 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
     BlockPos tooLongTo() { return tooLongTo; }
-    void seesItsEnd() { tooLongTo = null; }
+    void seesItsEnd() {
+        sawEnd = tooLongTo;
+        tooLongTo = null;
+    }
+
+    /**
+     * That air, once seen, stays seen: turned round, 505 Sol saw it as it rose, dived by the same way again, and turned round at the same
+     * place for want of having seen it, over and over (staged on its own ground).
+     */
+    private BlockPos sawEnd;
+    boolean sawItsEnd(BlockPos air) { return air.equals(sawEnd); }
 
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {

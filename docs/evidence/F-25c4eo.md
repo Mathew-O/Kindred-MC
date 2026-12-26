@@ -488,6 +488,18 @@ The twenty took 2,542 ticks in the middle, against 2,234 on `ddd7a8ea` without m
 The red is another of the class's cases, `withNothingOnAStoneLedgeItDigsInUntilOneSideIsOpen`: shot by a skeleton two steps in. No water, and none of these changes' lines in any of the 24 logs.
 **The bar as written, "the branch no worse", is not met by 11 against 12.** The lead cleared it on the known rate: that case fell 4 times in 113 of CI's plays before this (F-22c186 and F-22c193, COMMS'), and on 2026-12-26 on #984 as well, which changes a test only.
 
-## Remaining
+## Its gate: passed (51901488561, 2026-12-26)
 
-Its gate against main `69a580f0`.
+On `6f3b24b9` against main `69a580f0`, three runs a side: 127.7 failing scenes a run against 130.7 (p 0.753), no kind of death over its line, water 11 against 19, eleven scenes alone with none near 0.01.
+
+**Five deaths came within 200 ticks of one of this change's lines and were sent to be read.** In each of the five scenes the player dies on main too, in at least one run of three by the same kind of mob.
+
+| Scene | Here, by run | Main, by run |
+| --- | --- | --- |
+| `factions-e40a16seeds-b7b4bec-31102026-kindred-22521` | spider (8 ticks after a line), lived, lived | spider, spider, lived |
+| `factions-110-d5057a4-110-echo-154325` | creeper (54), lived, creeper (264) | zombie, creeper, lived |
+| `factions-110-d5057a4-110-sol-187246` | skeleton (40), skeleton (40), skeleton (no line) | skeleton, skeleton, zombie |
+| `e40c1-eed2dc5-505-sol-16709` | lived, skeleton (49), lived | lived, skeleton, lived |
+| `e40a22-d2389c9-202-kindred-48843` | skeleton (297), skeleton (178), zombie (15) | lived, zombie, skeleton |
+
+Only `sol-187246` died so twice, and main's player is shot there as often.

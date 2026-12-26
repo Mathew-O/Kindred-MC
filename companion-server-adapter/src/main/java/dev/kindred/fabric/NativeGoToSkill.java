@@ -508,6 +508,23 @@ final class NativeGoToSkill implements SkillBody {
         // stop would be worst. Unasked, it swam fifteen blocks into a tunnel of thirty and drowned there (staged).
         boolean goesUnder = pos.y - next.getY() >= 1 && waterUnder(player)
                 || lowWay(player, next) && player.getServerWorld().getFluidState(next.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER) && openOver(player);
+        // Its head under already, a refusal is right only where waiting is safer than going, and it is not (F-25c4fw): the air it knows is
+        // asked for, once, and with none known it goes on by this way. On 505 Sol, its breath gone as it began, was refused every way out for
+        // want of breath, however short, and drowned where it was.
+        // Only just under, a bob from its air and its breath whole, it is as with its head out: refused as ever, that place set aside. Asked, it was
+        // sent the one block back and given the same walk again, over a fall sixteen deep (the flooded cave).
+        boolean dipped = body.swumUnder() <= 2 && player.getAir() >= WHOLE_BREATH;
+        if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !dipped && !breathFor(player)) {
+            if (!body.asksForAir()) {
+                body.askForAir();
+                KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under, its breath too short for its way to {}: asks for the air it knows (next air on its way {}, {} blocks on, breath {}, tick {})",
+                        player.getName().getString(), player.getBlockPos().toShortString(), target.toShortString(), nextAir().toShortString(), blocksTo(nextAir()), player.getAir(), player.getServer().getTicks());
+                body.stopInputs();
+                return Step.blocked(ASKS_FOR_AIR, true);
+            }
+            // Asked this time under already and sent on by such a way again, whoever planned it: no second refusal.
+            body.noAirKnown();
+        }
         if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
             noDive = true;
             KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
@@ -792,15 +809,67 @@ final class NativeGoToSkill implements SkillBody {
         if (forAir || !player.isSubmergedInWater() || body.swumUnder() == 0) return false;
         BlockPos air = nextAir();
         if (seenAir.contains(air)) return false;
+        // Seen before, from somewhere else, it may be a long way round: on while its breath alone gets there from here, or while it is no farther
+        // than the air behind; asked at each step (F-25c4fw). Its health is not counted: there is other air, and that costs less.
+        if (!headUnder(air) && body.sawItsEnd(air) && dev.kindred.core.route.DiveBreath.on(player.getAir(), blocksTo(air), body.swumUnder())) {
+            if (!rememberSaid) KindredMod.LOGGER.info("F-25c4fw: {} at {} goes on under water to {}, its air there seen as it turned back before: {} blocks on, breath {}, health {}",
+                    player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), blocksTo(air), player.getAir(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            rememberSaid = true;
+            return false;
+        }
         if (!headUnder(air) && PortalRunCampaign.seenOpenFrom(player, air.up())) {
             seenAir.add(air);
             return false;
         }
         if (dev.kindred.core.route.DiveBreath.back(player.getAir(), body.swumUnder() + 1)) return false;
+        // It would not be alive back there: on (F-25c4fw).
+        if (!dev.kindred.core.route.DiveBreath.alive(player.getAir(), player.getHealth(), body.swumUnder())) return false;
         KindredMod.LOGGER.info("F-25c4eo: {} at {} turns back, no air seen ahead on its way under water to {}: {} blocks from its last, breath {}",
                 player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), body.swumUnder(), player.getAir());
         body.turnedBack(air, player.getBlockPos());
         return true;
+    }
+
+    /**
+     * Under water, the next air on its way seen, now, on this walk or as it turned back before, and within its breath alone, or no farther than its
+     * last: on to that (F-25c4fw). 505 Sol, eight blocks from air it had seen, was sent back twelve to its last for want of breath to spare.
+     */
+    private boolean onToSeenAir(net.minecraft.server.network.ServerPlayerEntity player) {
+        BlockPos air = nextAir();
+        if (headUnder(air) || body.swumUnder() == 0) return false;
+        return (seenAir.contains(air) || body.sawItsEnd(air) || PortalRunCampaign.seenOpenFrom(player, air.up()))
+                && dev.kindred.core.route.DiveBreath.on(player.getAir(), blocksTo(air), body.swumUnder());
+    }
+
+    private boolean rememberSaid;
+
+    /** Blocks left on its way to {@code cell}, from where it is. */
+    private int blocksTo(BlockPos cell) {
+        int blocks = 0;
+        BlockPos from = body.entity().getBlockPos();
+        for (int k = index; k < path.size(); k++) {
+            blocks += from.getManhattanDistance(path.get(k));
+            from = path.get(k);
+            if (from.equals(cell)) break;
+        }
+        return blocks;
+    }
+
+    /** Why a walk stopped that its breath does not cover, its head under: not a place out of its reach (F-25c4fw). */
+    private static final int WHOLE_BREATH = 280;
+    static final String ASKS_FOR_AIR = "Its head under and its breath too short for the way: the air it knows first";
+    private boolean goesOnSaid;
+
+    private void sayGoesOn(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (goesOnSaid || body.goesOnSaid()) return;
+        goesOnSaid = true;
+        body.sayGoesOn();
+        BlockPos air = nextAir();
+        boolean seen = !headUnder(air) && (seenAir.contains(air) || PortalRunCampaign.seenOpenFrom(player, air.up()));
+        KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under and no air it knows: on by its way to {}, its next air {}, breath {}, health {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), target.toShortString(), seen ? (path.indexOf(air) - index + 1) + " blocks on" : "not known", player.getAir(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
     }
 
     /** Whether it has said that it dives; once a walk. */
@@ -822,6 +891,11 @@ final class NativeGoToSkill implements SkillBody {
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
     private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
         if (forAir) return true;
+        if (body.goesOnUnder() && player.isSubmergedInWater()) {
+            sayGoesOn(player);
+            return true;
+        }
+        if (player.isSubmergedInWater() && body.airKept() && onToSeenAir(player)) return true;
         if (body.tooLongUnder(nextAir())) return false;
         var world = player.getServerWorld();
         int down = 0, along = 0;

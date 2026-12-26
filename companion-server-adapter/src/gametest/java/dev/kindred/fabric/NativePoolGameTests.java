@@ -25,7 +25,7 @@ import java.util.List;
  */
 public final class NativePoolGameTests implements FabricGameTest {
     /** A recorded box: its least corner in the run's own coordinates, and its size. */
-    private record Ground(String file, int x0, int y0, int z0, int nx, int ny, int nz) { }
+    record Ground(String file, int x0, int y0, int z0, int nx, int ny, int nz) { }
     private static final Ground POOLS = new Ground("e40c11r-707-pools", -16, -58, 48, 57, 143, 49);
     /** The run's portal: its frame's bottom-left corner. */
     private static final BlockPos FRAME = new BlockPos(-7, -54, 62);
@@ -404,7 +404,7 @@ public final class NativePoolGameTests implements FabricGameTest {
     }
 
     /** The recorded ground. */
-    private static void lay(TestContext context, Ground ground, BlockPos shift) {
+    static void lay(TestContext context, Ground ground, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(ground.x0(), ground.y0(), ground.z0()).add(shift), max = new BlockPos(ground.x0() + ground.nx() - 1, ground.y0() + ground.ny() - 1, ground.z0() + ground.nz() - 1).add(shift);
         for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
