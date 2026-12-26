@@ -169,7 +169,10 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
     public void standingOverItsBedsRoomItStepsClearAndSetsTheBedDownFirstTime(TestContext context) {
         night(context, "Stepper", 0.2, o -> { }, (seen, foot, watched, note) -> {
             context.assertTrue(seen.size() <= 1, "Its bed tried " + seen.size() + " times: " + note);
-            if (context.getWorld().getBlockState(foot).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) return true;
+            if (context.getWorld().getBlockState(foot).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) {
+                KeptLimit.took("bed step, its bed down", watched, WATCH);
+                return true;
+            }
             context.assertTrue(watched <= WATCH, "No bed down after " + WATCH + " ticks of night: " + seen.size() + " tries; " + note);
             return false;
         });

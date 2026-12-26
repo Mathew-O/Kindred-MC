@@ -84,3 +84,22 @@ The way a replayed player first faces comes from its random id, and in these sce
 
 - `diag-factions303-079bdc2-303-echo-36120`: 0 of 45 pairs of runs with the same heading disagreed, 110 of 165 with different ones.
 - `diag-holepit-079bdc2-31102026-echo-11660`: 4 of 55, and 64 of 155.
+
+## Played on two builds by hand
+
+Written by hand; `scene_history.py --out` keeps this section. No gate above confirmed these six, so they have no row in the table.
+
+2026-12-23: each scene alone, ten games on `2fc0e752` (e40c13's build) and ten on `262cc554`, the sides taking turns to go first. The mark, fixed before the runs: worse if Fisher's one-sided p is under 0.10. **None is worse by it,** so all six count in every verdict.
+
+| Scene | Failed on `2fc0e752` | Failed on `262cc554` | p, worse | How it fails | |
+| --- | --- | --- | --- | --- | --- |
+| e40a20-79a9aad-8675309-kindred-34442 | 10 of 10 | 10 of 10 | 1.000 | shot by a skeleton | standing |
+| factions-e40a16seeds-b7b4bec-707-kindred-90496 | 10 of 10 | 10 of 10 | 1.000 | killed by a zombie | standing |
+| e40a20-79a9aad-606-echo-70440 | 8 of 10 | 6 of 10 | 0.930 | still in its stuck spell after 3,600 ticks | standing |
+| e40c1-eed2dc5-8675309-echo-87200 | 2 of 10 | 5 of 10 | 0.175 | killed by a zombie | |
+| f29e-on-101-sol-88809 | 2 of 10 | 3 of 10 | 0.500 | shot by a skeleton | |
+| e40a17-7bc5b42-505-sol-66039 | 5 of 10 | 1 of 10 | 0.995 | killed by a spider | |
+
+- **Standing** means it fails often on both builds, so a failure there says little about a branch.
+- Ten games a side show only a large change. 2 and 5 of 10 miss the mark; they do not prove the scene is no worse. No more rounds are played to settle it: the paired gate (F-27a12) plays it on both sides each time.
+- The two that always fail, a shooter and a zombie, are worth playing again when F-25c6p6 has a build. Whether they are that fault has not been looked at.

@@ -93,8 +93,17 @@ final class StrongholdLeg {
     private static final int MAKE_PASSES = 16, STALL_PASSES = 24;
     /** Sight lines per pass, and how far they reach. */
     private static final int FAR_RAYS = 24;
-    private static final double FAR_SIGHT = 128;
+    static final double FAR_SIGHT = 128;
+    /**
+     * How far off a chunk's centre may lie to be counted as unseen ground toward a way (F-25c6v): the farthest a look's own
+     * marked chunk can. The look runs {@link #FAR_SIGHT}, the point it marks is {@link NetherCoverage#PAST} on, and that
+     * chunk's centre is up to 8 * sqrt(2) = 11.3 from the point: 128 + 16 + 12 = 156. Change the sight and this follows.
+     */
+    static final double COVER_REACH = FAR_SIGHT + NetherCoverage.PAST + 12;
     private int farSweep;
+    /** The level coverage lines a pass (F-25c6v), along its four ways and between them, the between-ways alternating. */
+    private static final int COVER_RAYS = 8;
+    private int coverSweep;
     /** Game time without headway (as well as {@link #STALL_PASSES} passes) before a heading is given up. */
     private static final long EXPLORE_PATIENCE = 800;
 
@@ -169,6 +178,18 @@ final class StrongholdLeg {
     private int rodsHeld = -1, pearlsHeld = -1;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
+    /**
+     * The fortress search's coverage (F-25c6v), by its own sight only ({@link NetherCoverage}): the chunks its sight lines
+     * have passed through in this dimension, and its frontier, the chunk just past a line that ran its full length in open
+     * air that carries on, not yet seen. Rock it sees bounds what it knows and adds no frontier.
+     */
+    private final NetherCoverage coverage = new NetherCoverage();
+    /** Its turn back toward its Nether entry (F-25c6v), why, once taken; null before. */
+    private String turnedBack;
+    /** Its ways given up near here, and whether it has moved along the way it last turned to (F-25c6v). */
+    private final SearchTurns turned = new SearchTurns();
+    /** The clock's turn back, after the watchdog's own moves (F-25c6v, ruling (e)). */
+    private final ClockTurn clockTurn = new ClockTurn();
     private StrongholdRunPlanner.Stage stage;
     private StrongholdRunSnapshot lastSnapshot;
     private boolean killRemembered;
@@ -292,6 +313,13 @@ final class StrongholdLeg {
             upTo = null;
             upSince = -1;
             deckReturn.forget();
+            coverage.clear();
+            coverPassAt = -1;
+            coverBrokenOff = false;
+            turnedBack = null;
+            clockTurn.reset();
+            turned.clear();
+            searchWalks.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
@@ -310,7 +338,12 @@ final class StrongholdLeg {
                     netherPortalGuessed = firstLook && stoodIn.isEmpty();
                 }
             }
-            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
+            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
+                fortress = p;
+                // Its near sight's find (the knowledge sweep's), logged as a sighting like the far look's (F-25c6v): in the
+                // first x20's THICK run A6 it found the fortress so, silently, and the metric read "never".
+                KindredMod.LOGGER.info("{} sees a fortress at {} (near sight)", player.getName().getString(), p.toShortString());
+            });
             if (fortress == null) lookFar(player);
         }
         if (endPortal == null && overworld(player)) {
@@ -471,26 +504,269 @@ final class StrongholdLeg {
     private void lookFar(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var eye = player.getEyePos();
+        // Level lines along its four ways and between them (F-25c6v): the far fan's lines climb and fall up to 25 degrees,
+        // and down a passage six blocks high next to none of them ran its length, so a passage it had not walked showed no
+        // frontier and it walked the walked ones again (the FAR fixture, its side arms never taken). They see as the far
+        // fan's do: a fortress's bricks one meets first are a sighting. Seen as rock only, the bricks on a hall's axis
+        // bounded its quarter, and it turned away from the fortress (THICK, the first x20's run A9).
+        for (int i = 0; i < COVER_RAYS; i++) {
+            double yaw = Math.toRadians(i * (360.0 / COVER_RAYS) + (coverSweep % 2) * (180.0 / COVER_RAYS));
+            var end = eye.add(-Math.sin(yaw) * FAR_SIGHT, 0, Math.cos(yaw) * FAR_SIGHT);
+            if (!world.isChunkLoaded(BlockPos.ofFloored(end))) continue;
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            boolean miss = hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+            covered(player, eye, miss ? end : hit.getPos(), end.subtract(eye).normalize(), miss);
+            if (sighted(player, hit, eye)) {
+                coverSweep++;
+                return;
+            }
+        }
+        coverSweep++;
         for (int i = 0; i < FAR_RAYS; i++) {
             double yaw = Math.toRadians((farSweep++ * 137.5) % 360), pitch = Math.toRadians(((farSweep * 53) % 50) - 25);
             var end = eye.add(-Math.sin(yaw) * Math.cos(pitch) * FAR_SIGHT, -Math.sin(pitch) * FAR_SIGHT, Math.cos(yaw) * Math.cos(pitch) * FAR_SIGHT);
             if (!world.isChunkLoaded(BlockPos.ofFloored(end))) continue;
             var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
-            BlockPos at = hit.getBlockPos();
-            var kind = WorldKnowledge.classify(world.getBlockState(at));
-            if (kind == WorldKnowledge.Kind.NETHER_BRICK) {
-                campaign.knowledge().remember(kind, at);
-                // A fortress it gave up (F-25c6k3, slice c) is not the fortress again: the look goes on round.
-                if (setAside(at)) continue;
-                fortress = at.toImmutable();
-                KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
-                return;
-            }
-            if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+            covered(player, eye, hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? end : hit.getPos(), end.subtract(eye).normalize(),
+                    hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS);
+            if (sighted(player, hit, eye)) return;
         }
     }
+
+    /**
+     * The block a sight line stopped at (the far fan's or a level coverage line's, cast alike): a fortress's bricks
+     * within far sight are a sighting ({@link SightLine}), remembered, and the fortress unless it is one it gave up
+     * (F-25c6k3, slice c: the look goes on round); warped ground is remembered. True when it is the fortress now.
+     */
+    private boolean sighted(ServerPlayerEntity player, net.minecraft.util.hit.BlockHitResult hit, net.minecraft.util.math.Vec3d eye) {
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        BlockPos at = hit.getBlockPos();
+        var kind = WorldKnowledge.classify(player.getServerWorld().getBlockState(at));
+        if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+        boolean brick = kind == WorldKnowledge.Kind.NETHER_BRICK;
+        if (!SightLine.seesFortress(brick ? SightLine.Met.BRICK : SightLine.Met.OTHER, hit.getPos().distanceTo(eye), FAR_SIGHT)) return false;
+        campaign.knowledge().remember(kind, at);
+        if (setAside(at)) return false;
+        fortress = at.toImmutable();
+        KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
+        return true;
+    }
+
+    /**
+     * One far sight line's coverage (F-25c6v): each chunk it passed through, from the eye to {@code to}, is seen; a line
+     * that reached its full length in open air ({@code open}) marks the chunk just past its end, if not yet seen, as
+     * frontier. A line that met rock marks none: rock bounds what it knows.
+     */
+    private void covered(ServerPlayerEntity player, net.minecraft.util.math.Vec3d eye, net.minecraft.util.math.Vec3d to, net.minecraft.util.math.Vec3d way, boolean open) {
+        boolean openPast = false;
+        if (open) {
+            // Only where the open air goes on into it: a line that ended a few blocks short of a wall saw open air, not past
+            // the wall (the FAR fixture's arm ends, whose far side it took for frontier and walked back to, end after end).
+            var past = to.add(way.multiply(NetherCoverage.PAST));
+            var world = player.getServerWorld();
+            openPast = !world.isChunkLoaded(BlockPos.ofFloored(past)) || world.raycast(new net.minecraft.world.RaycastContext(to, past,
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player))
+                    .getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        }
+        coverage.line(eye.x, eye.z, to.x, to.z, way.x, way.z, open, openPast);
+    }
+
+    /** How many frontier chunks lie in the quarter round {@code side} from {@code feet}, within its far sight (F-25c6v). */
+    private int frontierToward(BlockPos feet, Direction side) {
+        return coverage.toward(feet.getX(), feet.getZ(), side.getOffsetX(), side.getOffsetZ(), COVER_REACH);
+    }
+
+    /** The coverage search's last pass, and whether something else has had the player since it last got on along its way. */
+    private long coverPassAt = -1;
+    private boolean coverBrokenOff;
+    /** Passes this far apart had something else between them (a fight, a meal, the night, a rescue): it is asked every second. */
+    private static final int COVER_GAP = 30;
+    private long coverTurnSaid = Long.MIN_VALUE / 2;
+
+    /** It takes {@link #heading} for the unseen ground counted that way (F-25c6v). */
+    private void coverTake(BlockPos feet) {
+        coverBrokenOff = false;
+        coverage.take(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ(), COVER_REACH);
+    }
+
+    /** Its way ended, {@code why}: a miss for the unseen ground it was after, unless something else broke it off (F-25c6v). */
+    private void coverEnded(ServerPlayerEntity player, String why) {
+        int out = coverage.leave(!coverBrokenOff);
+        if (out > 0) coverLeftOut.add(player.getName().getString() + " leaves out " + out + " unseen chunk(s), " + coverage.justLeftOutText() + ", it went " + heading.asString()
+                + " for twice and did not get to: " + why + " at " + player.getBlockPos().toShortString() + "; " + unseenText(player.getBlockPos()) + " (F-25c6v)");
+    }
+
+    /** What this pass left out, said once the pass has found a way on; boxed in, it is taken back and not said. */
+    private final java.util.List<String> coverLeftOut = new java.util.ArrayList<>();
+    /** This pass ended with no way on in any direction. */
+    private boolean coverBoxedIn;
+
+    /** A turn for {@code why} from {@code was} to {@link #heading}, said once a second at most: a pass can try every way (F-25c6v). */
+    private void saidTurn(ServerPlayerEntity player, Direction was, String why) {
+        if (was == heading || campaign.lastTick() - coverTurnSaid < 20) return;
+        coverTurnSaid = campaign.lastTick();
+        BlockPos feet = player.getBlockPos();
+        KindredMod.LOGGER.info("{} its way {} ended, {}, at {}: takes {}; {} (F-25c6v)", player.getName().getString(), was.asString(), why,
+                feet.toShortString(), heading.asString(), unseenText(feet));
+    }
+
+    /** Where it takes the unseen ground to be, for its turns' lines: counted each way, the nearest and how far, how many left out. */
+    private String unseenText(BlockPos feet) {
+        var b = new StringBuilder("unseen");
+        for (Direction side : Direction.Type.HORIZONTAL) b.append(' ').append(side.asString()).append(' ').append(frontierToward(feet, side));
+        int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+        if (nearest == null) b.append(", none anywhere");
+        else b.append(", the nearest ").append(nearest[0]).append(", ").append(nearest[1]).append(", ")
+                .append(Math.round(Math.hypot(nearest[0] - feet.getX(), nearest[1] - feet.getZ()))).append(" off");
+        return b.append(", ").append(coverage.leftOut()).append(" left out").toString();
+    }
+
+    /** Whether a look along {@code side} from the eye meets nothing for {@link #COVER_OPEN} blocks: a way it could go. */
+    private static boolean openToward(ServerPlayerEntity player, Direction side) {
+        var eye = player.getEyePos();
+        var end = eye.add(side.getOffsetX() * COVER_OPEN, 0, side.getOffsetZ() * COVER_OPEN);
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /**
+     * With no frontier in its heading's quarter and some elsewhere (F-25c6v): how far on along its heading the nearest
+     * frontier chunk stands square to the side, at least 1; else no cap.
+     */
+    private int coverCap(BlockPos feet) {
+        if (coverage.noFrontier() || frontierToward(feet, heading) > 0) return Integer.MAX_VALUE;
+        int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+        int along = (nearest[0] - feet.getX()) * heading.getOffsetX() + (nearest[1] - feet.getZ()) * heading.getOffsetZ();
+        return along > 0 ? Math.max(1, along) : Integer.MAX_VALUE;
+    }
+
+    /** How far open a way must look to be taken by the coverage's choice (F-25c6v). */
+    private static final int COVER_OPEN = 6;
+
+    /**
+     * The fortress search's heading by its coverage (F-25c6v), among the open headings not in {@code skip}, its opposite
+     * {@code back} only when no other open heading has frontier: the most frontier in its quarter within far sight; a
+     * heading whose next 32 blocks bring it nearer its entry is barred while another open one does not; then the most net
+     * distance from its entry; then its own side. With no frontier toward any, the way to the nearest frontier chunk; with
+     * none anywhere, {@code openest}. Logged when it turns.
+     */
+    private Direction coverHeading(ServerPlayerEntity player, Set<Direction> skip, Direction back) {
+        BlockPos feet = player.getBlockPos();
+        Direction own = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
+        BlockPos entry = netherPortal;
+        java.util.List<Direction> open = new java.util.ArrayList<>();
+        for (Direction side : Direction.Type.HORIZONTAL) if (!skip.contains(side) && openToward(player, side)) open.add(side);
+        boolean othersHaveFrontier = open.stream().anyMatch(side -> side != back && frontierToward(feet, side) > 0);
+        if (back != null && othersHaveFrontier) open.remove(back);
+        if (open.isEmpty()) return openest(player, skip);
+        java.util.function.ToDoubleFunction<Direction> outward = side -> entry == null ? 0
+                : Math.hypot(feet.getX() + side.getOffsetX() * 32 - entry.getX(), feet.getZ() + side.getOffsetZ() * 32 - entry.getZ());
+        double now = entry == null ? 0 : Math.hypot(feet.getX() - entry.getX(), feet.getZ() - entry.getZ());
+        boolean someNotNearer = open.stream().anyMatch(side -> outward.applyAsDouble(side) >= now - 1);
+        Direction best = null;
+        int bestFrontier = -1;
+        double bestNet = -1;
+        for (Direction side : open) {
+            if (someNotNearer && outward.applyAsDouble(side) < now - 1) continue;
+            int f = frontierToward(feet, side);
+            double d = outward.applyAsDouble(side);
+            boolean better = best == null || f > bestFrontier || f == bestFrontier && (d > bestNet + 1 || Math.abs(d - bestNet) <= 1 && side == own);
+            if (better) {
+                best = side;
+                bestFrontier = f;
+                bestNet = d;
+            }
+        }
+        if (bestFrontier <= 0) {
+            // Nothing new toward any heading within its sight: on to the nearest frontier it knows, else as before.
+            int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+            if (nearest == null) return openest(player, skip);
+            int dx = nearest[0] - feet.getX(), dz = nearest[1] - feet.getZ();
+            Direction toward = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+            if (open.contains(toward)) return toward;
+            return best;
+        }
+        return best;
+    }
+
+    /**
+     * Its turn back toward its Nether entry on the fortress search (F-25c6v): on its clock, at a second watchdog spell in a
+     * row with no chunk newly seen since the one before ({@link ClockTurn}). Once taken, it walks back through its portal;
+     * logged once. What it has to eat turns nothing here: that is F-25c4eq's, with the bag and the hunger bar together.
+     */
+    private Optional<PortalRunCampaign.Task> turnBack(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (!nether(player) || netherPortal == null) return Optional.empty();
+        // Its way home only a guess (F-31k) and no portal seen: nowhere to go back to, and turned back it searches no more.
+        if (netherPortalGuessed) {
+            var world = player.getServerWorld();
+            if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, player.getBlockPos(),
+                    b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).isEmpty()) return Optional.empty();
+        }
+        if (turnedBack == null) {
+            turnedBack = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
+            if (turnedBack == null) return Optional.empty();
+            heldUntil = campaign.lastTick() + 2 * campaign.stuckTicks();
+            KindredMod.LOGGER.info("{} turns back toward its Nether entry at {}: {} (F-25c6v)", player.getName().getString(),
+                    netherPortal.toShortString(), turnedBack);
+            // It stops where it turns: a walk out it was on, or one dispatched and not yet begun, would run on to its end
+            // while the way back was given. The runtime ends it, whichever tick it begins ({@link #searchWalkToEnd}).
+            searchWalks.turnedBack();
+        }
+        // Turned back, it goes back and only back: with no way to its portal this pass, a look round, never the search
+        // again. Falling through to the search, it stepped a block to the portal and a block on, pass after pass, and the
+        // watchdog saw headway in the shuffle (the End leg's THIRD case, two spells where three were due).
+        // The look round stays under the walk's headway, timed by the leg's own clock (F-25c6k3) as the walk is.
+        return enterPortal(body, policy).or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way back to the portal")));
+    }
+
+    /**
+     * Its way back into the Nether held after a turn back (F-25c6v), until two of the watchdog's clocks have passed since
+     * ({@code heldUntil}). Turned back and straight through again, it was back at the same want: the loop of crossings a
+     * turn back would otherwise make. While held, it hunts or seeks food as before a hungry crossing, else waits. Kept
+     * across its crossings; logged when it starts and when it ends.
+     */
+    private Optional<PortalRunCampaign.Task> reentryHeld(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
+                                                         EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER) return Optional.empty();
+        long now = campaign.lastTick();
+        if (heldUntil >= 0 && now >= heldUntil) heldUntil = -1;
+        if (heldUntil < 0) {
+            if (reentryHeldSaid) {
+                reentryHeldSaid = false;
+                KindredMod.LOGGER.info("{} may go back through (F-25c6v)", player.getName().getString());
+            }
+            return Optional.empty();
+        }
+        if (!reentryHeldSaid) {
+            reentryHeldSaid = true;
+            KindredMod.LOGGER.info("{} holds off going back through: its clock turned it back; {} ticks yet (F-25c6v)",
+                    player.getName().getString(), heldUntil - now);
+        }
+        return shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
+                .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy))
+                .or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Hold off going back through")));
+    }
+
+    /** What holds its way back into the Nether after a turn back (F-25c6v): kept across its crossings, unlike the turn itself. */
+    private long heldUntil = -1;
+    private boolean reentryHeldSaid;
+
+    /** What the fortress search looks for: its walks' labels end "for a fortress". */
+    static final String FORTRESS_SEARCH = "a fortress";
+
+    /** The search's own walks, for its turn back to end (F-25c6v). */
+    private final OwnSearchWalks searchWalks = new OwnSearchWalks();
+
+    /** Whether {@code running} is a search walk given out before its turn back, for the runtime to end (F-25c6v). */
+    boolean searchWalkToEnd(PortalRunCampaign.Task running) { return searchWalks.toEnd(running); }
+
+    /** It died: no walk of its last life is left to end (F-25c6v). */
+    void searchWalksForgotten() { searchWalks.forget(); }
 
     /** The portal block the player stands in or right beside, as it is when it has just come through. */
     private static Optional<BlockPos> portalAt(ServerWorld world, BlockPos feet) {
@@ -586,8 +862,50 @@ final class StrongholdLeg {
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
-                Math.max(weapon, p.swordTier()), p.foodPoints());
+                Math.max(weapon, p.swordTier()), p.foodPoints(),
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0));
     }
+
+    /**
+     * Whether it goes home with the rods in its bag (F-25c6i8): in the Nether with one or more, once it is badly hurt, or
+     * under {@link PortalRunCampaign#HURT_SPELL_END} health with nothing to eat. Kept until it is through or has none left:
+     * asked afresh, a player healed behind its cover went straight back to the spawner (e40c13's 303 Echo). On a
+     * trip begun low, its wait at home given up, only badly hurt again: it would turn round as it came out.
+     */
+    private boolean rodsHome(ServerPlayerEntity player, boolean hurt, boolean unfed) {
+        var inventory = player.getInventory();
+        int rods = inventory.count(Items.BLAZE_ROD), powder = inventory.count(Items.BLAZE_POWDER);
+        boolean carries = rods > 0 || powder >= 2;
+        String why = null;
+        if (!nether(player) || !carries) {
+            if (rodsHome) why = carries ? "home with its rods" : "has no rod left to take home";
+            rodsHome = false;
+            if (!carries) cameLow = false;
+        } else {
+            boolean low = player.getHealth() < PortalRunCampaign.HURT_SPELL_END;
+            if (!low) cameLow = false;
+            if (!rodsHome && player.isAlive() && (campaign.tooHurtToFight(player) || !cameLow && (hurt || low && unfed))) {
+                rodsHome = true;
+                why = hurt ? "goes home, badly hurt" : "goes home, low with nothing to eat";
+            }
+        }
+        if (why != null) {
+            KindredMod.LOGGER.info("F-25c6i8: {} {}: {} rod(s), {} powder, {} pearl(s); {} health, food {}", player.getName().getString(), why,
+                    rods, powder, inventory.count(Items.ENDER_PEARL), String.format(Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
+        }
+        return rodsHome;
+    }
+
+    /**
+     * Badly hurt now, by the campaign's own watch (F-25c6i8): it rests and keeps its cover ahead of this leg, so the leg is not
+     * asked again before the spell is over, and would not have known of it.
+     */
+    void badlyHurt(ServerPlayerEntity player) { rodsHome(player, true, false); }
+
+    /** Going home with its rods (F-25c6i8), until it is through or has none. */
+    private boolean rodsHome;
+    /** It went through low, its wait to heal or eat given up (F-25c6i8): that alone does not turn it round. */
+    private boolean cameLow;
 
     /** In a boat now: it has one, on the water. */
     private static boolean inBoat(ServerPlayerEntity player) {
@@ -661,9 +979,14 @@ final class StrongholdLeg {
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false, StrongholdRunPlanner.armed(s));
         // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
         // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
-        if (descentOpen() && !provisions.spareGivenUp()) {
-            if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
-                    player.getName().getString(), descentPortal.toShortString(), s.pickaxes());
+        // Nor on its way across at the portal's level (F-25c6k24): it went 35 up for one, thought better of it, and dug down again.
+        // Nor from its foot, for the last blocks into the portal, nor standing in it till it is over there (F-25c6k24b): let go as it
+        // stood in it, it stepped out again in the seconds the crossing takes.
+        if (atFoot != null && !overworld(player)) atFoot = null;
+        if ((descentOpen() || onWayAcross(player) || atItsFoot(player)) && !provisions.spareGivenUp()) {
+            if (!descentOpen() && !onWayAcross(player)) sayAtItsFoot(player, s.pickaxes() < 2 ? "with " + s.pickaxes() + " pickaxe(s): not back up for a spare" : null);
+            if (s.pickaxes() < 2 && !spareHeldSaid && (descentOpen() || onWayAcross(player))) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
+                    player.getName().getString(), (descentOpen() ? descentPortal : farAcross).toShortString(), s.pickaxes());
             spareHeldSaid |= s.pickaxes() < 2;
             provisions = provisions.withSpareGivenUp();
         }
@@ -716,14 +1039,15 @@ final class StrongholdLeg {
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
             // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
             // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
-            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : null;
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : onWayAcross(player) ? farAcross
+                    : atItsFoot(player) ? atFoot : null; // Nor on its way across (F-25c6k24), nor from the foot of its dig (F-25c6k24b).
             if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
                 if (!holding.equals(errandHeldFor)) {
                     errandHeldFor = holding;
                     KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
-                            descentPortal != null ? "down to the portal" : "to dry ground to dig down to the portal", holding.toShortString(), step.why(),
-                            descentPortal != null ? "F-25c6k6 rule 4" : "F-25c6k4b");
+                            descentPortal != null ? "down to the portal" : dryStart != null ? "to dry ground to dig down to the portal" : onWayAcross(player) ? "across to the portal" : "into the portal", holding.toShortString(), step.why(),
+                            descentPortal != null ? "F-25c6k6 rule 4" : dryStart != null ? "F-25c6k4b" : onWayAcross(player) ? "F-25c6k24" : "F-25c6k24b");
                 }
                 continue;
             }
@@ -796,6 +1120,7 @@ final class StrongholdLeg {
      * and, given one, whether it breaks a block and what it was, for the walk to the portal's clock and its line (F-25c6k5).
      */
     void taskStarted(PortalRunCampaign.Task task) {
+        searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
         runningOnward = task != null && task == givenOnward ? task : null;
         if (task != null) {
             breaking = "native_break".equals(task.skill());
@@ -918,12 +1243,12 @@ final class StrongholdLeg {
                     // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
-            case CRAFT -> craftStep(body, step.item()).or(() -> prepareMakings(step, body, policy));
-            case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body, policy));
-            case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
+            case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
+            case ENTER_PORTAL -> reentryHeld(step, p, body, policy).or(() -> crossingFood(step, s, p, body, policy)).or(() -> enterPortal(body, policy));
+            case FIND_FORTRESS -> turnBack(body, policy).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
-            case FIGHT_ENDERMAN -> fight(player, EndermanEntity.class, 24, "Fight enderman");
+            case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
             case SEEK_ENDERMAN -> seekEnderman(body);
             case THROW_EYE -> throwEye(body);
             case TRAVEL_TO_STRONGHOLD -> travel(body);
@@ -975,6 +1300,30 @@ final class StrongholdLeg {
         return Optional.of(makings.get().getValue());
     }
 
+    /**
+     * What its furnace has finished, taken out before Prepare spends iron ({@link PortalRunPlanner#smeltedFirst}, F-25c6k7b): the
+     * snapshot counts it as held, and neither the craft nor its makings take it out. In the Overworld only, as they are.
+     */
+    private Optional<PortalRunCampaign.Task> smeltedFirst(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
+                                                          EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
+        // Iron only, and not while it is set aside: with no room in its pack the furnace refuses it, and after three refusals the
+        // craft and its makings have their turn.
+        var task = PortalRunPlanner.smeltedFirst(p, step.item()).filter(take -> campaign.ironFinishedNear(player))
+                .flatMap(take -> campaign.realize(take, p, body, policy)).filter(take -> !campaign.setAside(take));
+        long now = player.getServerWorld().getTime();
+        if (task.isPresent() && now - smeltedSaidAt >= 20) {
+            smeltedSaidAt = now;
+            KindredMod.LOGGER.info("{}: the {} smelted taken out before its {}: {} (F-25c6k7b)", player.getName().getString(), p.furnaceOutput(),
+                    step.item(), task.get().label());
+        }
+        return task;
+    }
+
+    /** When its line for iron taken out first was last said: at most once a second (F-25c6k7b). */
+    private long smeltedSaidAt = Long.MIN_VALUE / 2;
+
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
     /** The feet's Y when the spare pickaxe's stone began to be gathered, held for the whole gather; null for none (F-25c6j5). */
@@ -1007,32 +1356,43 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> crossingFood(StrongholdRunPlanner.Step step, StrongholdRunSnapshot s, PortalRunSnapshot p,
                                                          NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
+        // Nor low with a rod in its bag (F-25c6i8), with nothing to eat or not yet healed of being badly hurt: over there it
+        // would come straight back.
+        boolean lowWithRod = s.carriesRod() && player.getHealth() < PortalRunCampaign.HURT_SPELL_END;
         if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER
-                || s.foodLevel() > HUNGRY_CROSSING || s.edibleFood() > 0) {
+                || !(s.edibleFood() == 0 && (s.foodLevel() <= HUNGRY_CROSSING || lowWithRod) || lowWithRod && s.hurt())) {
             crossingHoldOver = false;
             crossingHold.reset();
             return Optional.empty();
         }
         if (crossingHoldOver) return Optional.empty();
         long now = campaign.lastTick();
-        var food = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
+        Optional<PortalRunCampaign.Task> food = s.edibleFood() > 0 ? Optional.empty() // It has food: a wait while it eats and heals (F-25c6i8).
+                : shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
                 .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy));
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
-        var kind = food.isEmpty() ? CrossingHold.Step.NONE
+        // Healing is a step too while it can (F-25c6i8): from four health to sixteen takes over the hold's 600 ticks without one.
+        var kind = lowWithRod && (s.edibleFood() > 0 || s.foodLevel() >= StrongholdRunPlanner.STARVING_BELOW) ? CrossingHold.Step.OTHER
+                : food.isEmpty() ? CrossingHold.Step.NONE
                 : food.get().label().startsWith(CLIMB_FOR_FOOD) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
         String why = crossingHold.pass(now, player.getBlockY(), kind);
         var hunger = player.getHungerManager();
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {
             crossingHoldOver = true;
+            cameLow = lowWithRod;
             KindredMod.LOGGER.info("{} crossing held: given up, {}; goes through at food {}, saturation {} (F-25c6j1)",
                     player.getName().getString(), why, hunger.getFoodLevel(), saturation);
             return Optional.empty();
         }
-        var task = food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Look for food before going through"));
+        var task = food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"),
+                s.edibleFood() > 0 ? "Heal before going back through with its rods" : "Look for food before going through"));
         if (crossingSaidAt < 0 || now - crossingSaidAt >= 20) {
             crossingSaidAt = now;
-            KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}): {} (F-25c6j1)",
+            if (lowWithRod) KindredMod.LOGGER.info("F-25c6i8: {} not back through yet, {} with a rod in its bag: {} health, food {}, {} to eat: {}",
+                    player.getName().getString(), s.hurt() ? "badly hurt" : "low", String.format(Locale.ROOT, "%.1f", player.getHealth()),
+                    s.foodLevel(), s.edibleFood(), task.label());
+            else KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}): {} (F-25c6j1)",
                     player.getName().getString(), hunger.getFoodLevel(), saturation, task.label());
         }
         return Optional.of(task);
@@ -1041,7 +1401,7 @@ final class StrongholdLeg {
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */
     private static final int PORTAL_NEAR = 6;
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
-    private static final int PORTAL_LEG = 96;
+    static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
     /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
     private double portalWalkFrom = -1;
@@ -1096,7 +1456,8 @@ final class StrongholdLeg {
     private boolean atHeight;
     /** The portal it fetches wood for, before its dig down to it (F-25c6k6), or null; since when; and what its budget said last. */
     private BlockPos woodFor;
-    private long woodSince;
+    /** Where that trip began (F-25c6k6a): what is near is near there, not wherever it has got to. */
+    private BlockPos woodFrom;
     /** Its bound: no wood to be found, it digs with the pickaxe it has. */
     private final dev.kindred.core.survival.WoodSearch woodSearch = new dev.kindred.core.survival.WoodSearch();
     /** The portal that search is for. Not {@link #approachPortal}, which {@link #noHeadway} forgets every 3,600 ticks: with it the bound was never come to. */
@@ -1104,7 +1465,58 @@ final class StrongholdLeg {
     private String budgetSaid = "";
     /** Dry starts tried for {@link #approachPortal}, never chosen again for it (F-25c6k4). */
     private final Set<dev.kindred.core.route.Cell> dryStartsSpent = new HashSet<>();
+    /** The portal it has said why it chose no dry start for (F-25c6k21): once a portal, though {@link #noHeadway} forgets {@link #approachPortal}. */
+    private BlockPos noDryStartSaid;
     static final String TO_DRY_START = "Back to dry ground to dig down to the portal";
+    /**
+     * The portal its farther starts are for (F-25c6k24, {@link dev.kindred.core.route.WaterMarks}), how many of them have failed, and
+     * whether the next is due: from a dig that broke into water until one is down at the portal's level, or all are spent.
+     */
+    private BlockPos farPortal;
+    private int farFailed;
+    private boolean farDue;
+    /** {@link #dryStart} is a farther one, and the column its staircase winds round; the open descent's, or null round the portal. */
+    private BlockPos farShaft, descentShaft;
+    /** Farther starts tried for {@link #farPortal}: none near one again. */
+    private final Set<dev.kindred.core.route.Cell> farTried = new HashSet<>();
+    /** Its walk away from the water, with no dry ground it stood on far enough off: how clear it was, and its misses in a row. */
+    private double awayFrom;
+    private int awayMisses;
+    /** Gone aside from a cave's ceiling on its way down: which way, from where, the ways tried there, and how often. */
+    private Direction asideWay;
+    private BlockPos asideFrom;
+    private int asideTurns, asides;
+    /** Aside from places where mobs beat it (F-25c6k20): how many cells, or 0 from a ceiling; how often this dig, and the ways refused. */
+    private int asideNeed, dangerAsides;
+    /** Gone aside from a danger: the column its dig makes for again on the way down, and how far off that was then (F-25c6k20a); or null. */
+    private BlockPos asideHome;
+    private double asideHomeFrom;
+    private final Set<dev.kindred.core.route.Side> asideRefused = java.util.EnumSet.noneOf(dev.kindred.core.route.Side.class);
+    /** The portal whose dig waits for a danger to lapse, aside refused too, and the tick it is asked again. */
+    private BlockPos dangerFor;
+    private long dangerUntil;
+    /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
+    private BlockPos farAcross, farFoot;
+    private double farAcrossFrom;
+    private int farRested;
+    /** Where the dig that last failed began: up its own stairs to there before it sets out for the next start; and the walks there that failed. */
+    private BlockPos farVia;
+    private double farViaFrom;
+    private int farViaMisses;
+    /** The farther start last dug down from and its staircase's column: begun at again when its way was left and not refused, at most {@link #MAX_AGAIN} times. */
+    private BlockPos farTop, farTopShaft;
+    private boolean farAgain;
+    private int farAgains;
+    static final String UP_ITS_STAIRS = "Back up its own stairs to dig down to the portal elsewhere";
+    static final String AWAY_FROM_WATER = "Away from the water to dig down to the portal";
+    static final String FAR_REST = "Rest before the way across to the portal";
+    static final String FAR_ACROSS = "Across to the portal at its level";
+    /** So often is one farther start begun at again. */
+    private static final int MAX_AGAIN = 3;
+    /** Cells aside from a ceiling, and at most this often a start. */
+    static final int ASIDE_CELLS = 8, MAX_ASIDES = 4;
+    /** Health it goes across in the dark with, rested for at most this many seconds. */
+    private static final int FAR_HEALTH = 14, FAR_REST_SECONDS = 60;
     /**
      * Walks to a dry start in a row that did not get there or set out no nearer than the last, before it is given up as not
      * got back to (F-25c6k4). Counted as a walk is dispatched or ends, not as the goal is asked: asked several times while
@@ -1257,6 +1669,8 @@ final class StrongholdLeg {
      */
     String noHeadway(String stage) {
         approachPortal = null;
+        farAcross = null; // Not held to it for good (F-25c6k24): looked at again as its walk and made way go.
+        atFoot = null; // Nor to the last blocks into it (F-25c6k24b).
         if (FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage)) {
             boolean rods = FIGHT_FOR_RODS.equals(stage);
             var fought = rods ? blazesFought : endermenFought;
@@ -1508,6 +1922,181 @@ final class StrongholdLeg {
 
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
+    /** That it has no way out of the portal has been told, once a stay in it (F-25c6k3m). */
+    private boolean noWayOutLogged;
+    /** Each way out of the portal asked for in this stay and when first: one that has not gone in a while gives way to the next. */
+    private final Map<String, Long> outAsked = new java.util.HashMap<>();
+    /** How long one way out has: a walk of a cell or two, a block laid. A dig has {@link #OUT_DIG}, by hand the longest. */
+    static final long OUT_WALK = 100, OUT_DIG = 400;
+    /** Every way out of time, and since when: after this long they are all asked for again. */
+    static final long OUT_AGAIN = 600;
+    private long outSpentAt = -1;
+    /** The sides whose wall it may not dig, found once it has leaned to them. */
+    private final java.util.Set<Direction> outShut = java.util.EnumSet.noneOf(Direction.class);
+
+    /**
+     * Out of the portal it came through, to cross back (F-25c6k3i, F-25c6k3m): to the nearest cell beside it, one or two
+     * away, on its level, else a step down or up; else to one it opens in front of the portal, a floor laid over a drop or
+     * the block at head or feet height dug. Never into lava, never the frame, and beside lava it sees only when there is no
+     * other way, as on main before. In F-31l's fixture, 1 run in
+     * 32, and again on CI, the portal it arrived by had no cell on its level, and it waited in it for good, hurt and unfed.
+     * With none of these it says so once, with what lies round it.
+     */
+    private Optional<PortalRunCampaign.Task> stepOut(NativePlayerBody body, BlockPos feet, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var navigator = new NativeNavigator(world);
+        long now = campaign.lastTick();
+        Optional<PortalRunCampaign.Task> walk = walkOut(player, navigator, feet, now, label, new int[]{0, -1, 1}, false);
+        if (walk.isPresent()) return walk;
+        var axis = world.getBlockState(feet).get(net.minecraft.block.NetherPortalBlock.AXIS);
+        Direction[] fronts = axis == Direction.Axis.X ? new Direction[]{Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.EAST, Direction.WEST};
+        // A floor laid where the way is open and it sees the drop, before a wall dug with what lies behind it not known.
+        for (boolean open : new boolean[]{true, false}) for (Direction side : fronts) {
+            BlockPos out = feet.offset(side), head = out.up(), floor = out.down();
+            if (open != (clear(world, out) && clear(world, head))) continue;
+            Optional<PortalRunCampaign.Task> step;
+            if (open) {
+                // Open and not stepped onto: no floor, or no longer worth asking for.
+                if (navigator.standable(out) || lavaBeside(world, out)) continue;
+                step = campaign.layFloor(body, feet, side, label + ": a floor at " + floor.toShortString());
+                if (step.isEmpty() || !asked("lay " + floor.asLong(), now, OUT_WALK)) continue;
+            } else {
+                if (outShut.contains(side)) continue;
+                BlockPos cell = clear(world, head) ? out : head;
+                // From the portal's middle its own sheet is in the way of anything past it: to that side of it first.
+                double off = (player.getX() - feet.getX() - 0.5) * side.getOffsetX() + (player.getZ() - feet.getZ() - 0.5) * side.getOffsetZ();
+                if (off < NativeStepInSkill.LEAN - 0.05 && asked("lean " + side, now, OUT_WALK)) {
+                    return Optional.of(new PortalRunCampaign.Task("native_step_in", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
+                            "z", String.valueOf(feet.getZ()), "lean", side.asString()), label + ": to the " + side.asString() + " side of it"));
+                }
+                // Lava behind it is the dig's own check, as for any block it digs; what the hole shows is judged above once open.
+                step = campaign.clearBeside(body, cell, label + ": clear " + cell.toShortString());
+                if (step.isEmpty() || !asked("dig " + cell.asLong(), now, OUT_DIG)) {
+                    outShut.add(side); // Refused from that side of the portal: not leaned to again, by turns with the other.
+                    continue;
+                }
+            }
+            if (!steppedOutLogged) {
+                steppedOutLogged = true;
+                KindredMod.LOGGER.info("F-25c6k3m: {} makes itself a way out of the portal it came through, no cell to step to beside it: {}; {}",
+                        player.getName().getString(), step.get().label(), roundPortal(world, feet));
+            }
+            return step;
+        }
+        // Last, any cell on its level main stepped to before F-25c6k3m: one with lava beside it, or one two away whose near
+        // cell is blocked, gone round to by the portal's other column. Better than to wait in the portal for good.
+        walk = walkOut(player, navigator, feet, now, label, new int[]{0}, true);
+        if (walk.isPresent()) return walk;
+        // Every way tried and its time out: a mob may have stood in the only one. All over again in a while.
+        if (outSpentAt < 0) outSpentAt = now;
+        else if (now - outSpentAt >= OUT_AGAIN) {
+            outSpentAt = -1;
+            outAsked.clear();
+            outShut.clear();
+        }
+        if (!noWayOutLogged) {
+            noWayOutLogged = true;
+            KindredMod.LOGGER.info("F-25c6k3m: {} has no way out of the portal it came through and waits in it at {}: {}", player.getName().getString(),
+                    feet.toShortString(), roundPortal(world, feet));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * A walk to the nearest cell beside the portal at these heights, no lava beside it and the way there clear; or, {@code
+     * lastly}, to any it could stand on there, as before F-25c6k3m.
+     */
+    private Optional<PortalRunCampaign.Task> walkOut(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, BlockPos feet, long now, String label,
+                                                     int[] heights, boolean lastly) {
+        var world = player.getServerWorld();
+        for (int dy : heights) for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos out = feet.offset(side, n).up(dy);
+            if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
+            // Off its level, or past the first cell, only with the cells between clear to walk through.
+            if (!lastly && n == 2 && !navigator.passable(feet.offset(side).up(Math.max(dy, 0)))) continue;
+            if (dy == -1 && !navigator.passable(feet.offset(side, n)) || dy == 1 && !navigator.passable(feet.up(2))) continue;
+            boolean byLava = lavaBeside(world, out);
+            if (byLava && !lastly || !asked("walk " + out.asLong(), now, OUT_WALK)) continue;
+            if (!steppedOutLogged) {
+                steppedOutLogged = true;
+                KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through {}{}", player.getName().getString(), STEP_OUT.equals(label) ? "to cross back: its cooldown holds it in place" : "to climb",
+                        lastly ? (byLava ? " (beside lava" : " (round to it") + ", no other way out, F-25c6k3m)" : dy == 0 ? "" : dy < 0 ? " (a step down, F-25c6k3m)" : " (a step up, F-25c6k3m)");
+            }
+            return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, label));
+        }
+        return Optional.empty();
+    }
+
+    private static boolean clear(ServerWorld world, BlockPos cell) {
+        return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
+    }
+
+    /** Whether this way out still has time left, first asked for now if it was not before. */
+    private boolean asked(String way, long now, long limit) {
+        return now - outAsked.computeIfAbsent(way, w -> now) <= limit;
+    }
+
+    /** Lava in, under or on any side of a stand's feet or head cell, or of the floor's. */
+    private static boolean lavaBeside(ServerWorld world, BlockPos stand) {
+        for (int dy = -1; dy <= 1; dy++) {
+            if (world.getFluidState(stand.up(dy)).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) return true;
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                if (world.getFluidState(stand.up(dy).offset(side)).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** What lies on each side of the portal's foot: the cells at the feet and the head, the floor, and lava beside them. */
+    private static String roundPortal(ServerWorld world, BlockPos feet) {
+        var sides = new java.util.StringJoiner("; ");
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos out = feet.offset(side);
+            sides.add(side.asString() + " feet " + named(world, out) + ", head " + named(world, out.up()) + ", floor " + named(world, out.down())
+                    + (lavaBeside(world, out) ? ", lava beside" : ""));
+        }
+        return sides.toString();
+    }
+
+    private static String named(ServerWorld world, BlockPos cell) {
+        return net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(cell).getBlock()).getPath();
+    }
+
+    /** The portal cell a climb's step out was last said from, and when: once a spell (F-25c6k22). */
+    private BlockPos climbOutOf;
+    private long climbOutSaid = Long.MIN_VALUE / 2;
+
+    /** Out of the portal it stands in for a climb that has no wall to go to but the portal's own cells (F-25c6k22). */
+    Optional<PortalRunCampaign.Task> stepOutToClimb(NativePlayerBody body, String label) {
+        BlockPos feet = body.entity().getBlockPos();
+        if (!body.entity().getServerWorld().getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) return Optional.empty();
+        long now = campaign.lastTick();
+        // Another stay in it than the last: every way asked for afresh, as when it leaves the portal on its way through.
+        if (!feet.equals(climbOutOf) || now - climbOutSaid > 1200) {
+            outAsked.clear();
+            outShut.clear();
+            outSpentAt = -1;
+            noWayOutLogged = false;
+            steppedOutLogged = true; // Its own line below.
+            climbOutOf = feet.toImmutable();
+            climbOutSaid = now;
+            KindredMod.LOGGER.info("F-25c6k22: {} is in a portal at {} with no wall to climb from but its cells: out of it first; {}",
+                    body.entity().getName().getString(), feet.toShortString(), roundPortal(body.entity().getServerWorld(), feet));
+        }
+        return stepOut(body, feet, label + ": out of the portal");
+    }
+
+    static final String STEP_OUT = "Step out of the portal to cross back";
+
+    /**
+     * The next step of the trip's own way to the portal it came by, for the hurt spell's walk home when that is more than a leg
+     * off (F-25c6i7): the walk home with rods and a turn back from the search go this way already. By what it knows: the
+     * portal's place, and the ground each walk and made way reads as it goes.
+     */
+    Optional<PortalRunCampaign.Task> wayHome(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        return enterPortal(body, policy);
+    }
 
     /** How long it may stand by its lit portal at night without going through before its night's bed comes first again (F-25c6j7a). */
     static final int NIGHT_CROSSING = 1200;
@@ -1560,23 +2149,17 @@ final class StrongholdLeg {
                         String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
+            farAcross = null; // Across (F-25c6k24).
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
             // again every tick, so it never crosses (F-25c6k3i). Hurt and unfed in the Nether, "Back through the portal for food"
             // waited in its arrival portal for the whole watch. A player steps out and back in: out to the nearest cell beside it.
             if (player.hasPortalCooldown()) {
-                var navigator = new NativeNavigator(world);
-                for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
-                    BlockPos out = feet.offset(side, n);
-                    if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
-                    if (!steppedOutLogged) {
-                        steppedOutLogged = true;
-                        KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place",
-                                player.getName().getString());
-                    }
+                Optional<PortalRunCampaign.Task> out = stepOut(body, feet, STEP_OUT);
+                if (out.isPresent()) {
                     headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, stepping out to cross back");
-                    return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, "Step out of the portal to cross back"));
+                    return out;
                 }
             }
             headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, its crossing not yet come");
@@ -1584,6 +2167,10 @@ final class StrongholdLeg {
         }
         stepThroughLogged = false;
         steppedOutLogged = false;
+        noWayOutLogged = false;
+        outAsked.clear();
+        outShut.clear();
+        outSpentAt = -1;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
@@ -1596,7 +2183,7 @@ final class StrongholdLeg {
         double across = Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ());
         // Its headway, near or far, its dig down and its made ways included, is the portal's foot getting nearer (F-25c6k3,
         // slices a and b): one clock for the walk to this portal on both sides of PORTAL_NEAR.
-        headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, null);
+        headway = headwayTo(portal, feet, off, below);
         // Another portal than its memory is about: the descent toward the old one ends, and the rest is forgotten (F-25c6k).
         if (!portal.equals(approachPortal)) {
             if (descentPortal != null) endPortalDescent(player, feet, "left the descent: its portal is now " + portal.toShortString());
@@ -1608,6 +2195,9 @@ final class StrongholdLeg {
             descentRefusals = 0;
             descentGivenUp = false;
             dryStart = null;
+            farShaft = null;
+            if (!portal.equals(farAcross)) farAcross = null;
+            if (!portal.equals(atFoot)) atFoot = null;
             dryStartsSpent.clear();
             walkClock.reset();
             atHeight = false;
@@ -1626,35 +2216,100 @@ final class StrongholdLeg {
         if (descentPortal != null) {
             if (player.getServerWorld().getRegistryKey() != descentDimension) {
                 endPortalDescent(player, feet, "left the descent: in another dimension");
-            } else if (descentFromDry ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS) {
+            } else if (asideWay != null && goneFromAside(asideFrom, feet, asideNeed > 0 ? asideNeed : ASIDE_CELLS)) {
+                // Taken elsewhere on its way aside (another step, a fight), it does not dig down where it comes back (F-25c6k20).
+                farLeft();
+                endPortalDescent(player, feet, "left the descent: gone from its way aside at " + asideFrom.toShortString());
+            } else if (descentShaft == null && asideWay == null && (descentFromDry ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS)
+                    || descentShaft != null && Math.hypot(feet.getX() - descentShaft.getX(), feet.getZ() - descentShaft.getZ())
+                            > (asideHome != null ? Math.max(asideHomeFrom, PORTAL_BELOW_ACROSS) : PORTAL_BELOW_ACROSS) + ASIDE_CELLS && asideNeed == 0) {
                 if (descentFromDry) {
                     dryStartsSpent.add(NativeNavigator.cell(descentStart));
-                    descentRefused(player, portal);
+                    if (descentShaft == null) descentRefused(player, portal);
                 }
                 endPortalDescent(player, feet, "left the descent: " + String.format(java.util.Locale.ROOT, "%.1f", across) + " across from the portal");
             } else if (campaign.dugInForTheNight(player)) {
+                farLeft();
                 endPortalDescent(player, feet, "dug in for the night");
             } else if (below <= 1) {
+                if (descentShaft != null && !portal.equals(asideHome)) {
+                    farDue = false;
+                    farAcross = portal;
+                    farAcrossFrom = across;
+                    farFoot = feet;
+                    farRested = 0;
+                    KindredMod.LOGGER.info("{} farther start for its dig down to the portal: down at the portal's level at {}, {} to go across (F-25c6k24)",
+                            player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.0f", across));
+                } else if (off > PORTAL_NEAR) {
+                    // Its stairs wind up to 7 off, a step further than the old shaft ended and out of reach of the ways in from there: it
+                    // walked and climbed about at the foot. Straight across till it is in reach, with no rest for so short a way.
+                    farAcross = portal;
+                    farAcrossFrom = across;
+                    farFoot = feet;
+                    farRested = FAR_REST_SECONDS;
+                    KindredMod.LOGGER.info("{} dig down to the portal: its stairs end at {}, {} off, out of reach; straight across (F-25c6k24a)",
+                            player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                }
+                atFoot = portal;
+                atFootReach = Math.max(across, Math.hypot(descentStart.getX() - portal.getX(), descentStart.getZ() - portal.getZ())) + 2;
+                atFootSaid = false;
                 endPortalDescent(player, feet, "at the portal's level");
                 dugToPortalWalkFrom = 0;
                 makingWayInto = false;
                 madeWaysInto = 0;
                 madeWayIntoLogged = false;
             } else {
-                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, below);
+                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, below + acrossAsLevels(asideNeed));
                 if (next.isPresent()) return next;
-                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, portal), DIG_TO_PORTAL);
-                if (down.isPresent()) return down;
+                if (asideWay != null) {
+                    Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
+                    if (on.isPresent()) return on;
+                }
+                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), homeward(feet, winding(feet, descentShaft != null ? descentShaft : portal)), DIG_TO_PORTAL);
+                if (down.isPresent()) {
+                    sayPassedOver(player, feet);
+                    return down;
+                }
                 String why = campaign.digRefusal();
+                boolean far = descentShaft != null && !portal.equals(asideHome);
+                backUpFirst(descentStart);
+                // Down there is where mobs beat it (F-25c6k20): aside through its own rock till it is clear, and down from there. It says
+                // nothing of the place for good, so it is not one of the dig's refusals.
+                if (forDanger(why)) {
+                    Optional<PortalRunCampaign.Task> on = asideFromDanger(body, portal, feet);
+                    if (on.isPresent()) return on;
+                    farLeft();
+                    endPortalDescent(player, feet, "refused (" + why + "); asked again when the danger has lapsed");
+                    return Optional.empty();
+                }
+                // Over a cave's ceiling: aside through the rock, and down from there (F-25c6k24). Off from the portal first, then to
+                // the side it is on and to the other: how far the cave goes it cannot see. An ordinary dig too: winding all the way round, it
+                // comes over the cave its portal stands in where the old shaft on one side might have missed it.
+                if (!dev.kindred.core.route.WaterMarks.forWater(why) && asides < MAX_ASIDES) {
+                    asides++;
+                    asideTurns = 0;
+                    asideFrom = feet;
+                    asideWay = awayFrom(portal, feet, asides);
+                    KindredMod.LOGGER.info("{} dig down to the portal: no step down at {} ({}); aside through the rock, time {} (F-25c6k24)",
+                            player.getName().getString(), feet.toShortString(), why, asides);
+                    Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
+                    if (on.isPresent()) return on;
+                }
                 if (descentFromDry) dryStartsSpent.add(NativeNavigator.cell(descentStart));
+                if (far) farTried.add(NativeNavigator.cell(descentStart));
                 endPortalDescent(player, feet, "refused (" + why + "); back to the walk and the made way");
-                descentRefused(player, portal);
+                descentRefused(player, portal, feet, why, far);
             }
         }
         // Dug in for the night in its sealed shelter (the campaign's own knowing, from where it dug in tonight), the walk
         // to its portal is the one walk into it, as before the legs: refused from the shelter, it stays in till daylight
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
+        if (off <= PORTAL_NEAR && portal.equals(farAcross)) {
+            farAcross = null;
+            KindredMod.LOGGER.info("{} farther start for its dig down to the portal: across to the portal at {}, at {} (F-25c6k24)",
+                    player.getName().getString(), portal.toShortString(), feet.toShortString());
+        }
         boolean inAir = airHold.holds(world.getTime(), PortalRunCampaign.inTheAir(player));
         if (off <= PORTAL_NEAR || makingWayInto && off <= WAY_INTO_KEPT || campaign.dugInForTheNight(player)) {
             // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
@@ -1752,6 +2407,36 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
             if (wood.isPresent()) return wood;
         }
+        // Gone from the portal's level, or off along it, before it was across (called up for food, a fight): that way across is over.
+        // From up there it would be a staircase dug wherever it stood, over the same water (F-25c6k24, the lead's review).
+        if (farAcross != null && (Math.abs(below) >= PORTAL_FAR_BELOW || across > farAcrossFrom + ASIDE_CELLS)) {
+            KindredMod.LOGGER.info("{} farther start for its dig down to the portal: way across left at {}, {} above the portal and {} across; from the same start again (F-25c6k24)",
+                    player.getName().getString(), feet.toShortString(), below, String.format(java.util.Locale.ROOT, "%.0f", across));
+            farAcross = null;
+            farAgain = farTop != null && portal.equals(farPortal);
+            farDue |= farAgain;
+        }
+        // Its dig down broke into water: from well clear of it instead (F-25c6k24).
+        if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
+            Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
+            if (far.isPresent()) return far;
+        }
+        // Down at its level some way off: rested first, at the foot of its own shaft and nowhere further on, since the way across is a dark cave's (F-25c6k24).
+        if (portal.equals(farAcross) && feet.getSquaredDistance(farFoot) <= 2 && player.getHealth() < FAR_HEALTH && player.getHungerManager().getFoodLevel() >= 18 && farRested < FAR_REST_SECONDS) {
+            farRested += 4;
+            return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), FAR_REST));
+        }
+        // Then straight across to it through the rock, a block's bridge over a drop, no step but one that closes on it (F-25c6k24).
+        // Left to the walk and the made way it went back up its own stairs and down again, each partial plan another way.
+        if (portal.equals(farAcross)) {
+            // Two cells a block across for a level's three, the next pickaxe made as on the way down (F-25c6k6).
+            Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, (int) Math.ceil(across * 2 / 3));
+            if (next.isPresent()) return next;
+        }
+        if (portal.equals(farAcross) && pickaxeUses(player) > 0) {
+            Optional<PortalRunCampaign.Task> on = campaign.digToward(body, portal.down(), FAR_ACROSS);
+            if (on.isPresent()) return on;
+        }
         // On its way back to dry ground to dig down from there (F-25c6k4).
         if (dryStart != null) {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
@@ -1776,10 +2461,34 @@ final class StrongholdLeg {
         // In the Overworld only: a dig down toward a portal over the Nether's lava lakes wants its own evidence first.
         boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
         madeWayFrom = off;
-        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
+        // At its level some way off, down stairs of its own from before (a death since), and neither walk nor made way any nearer:
+        // straight across, as from the foot of its way down (F-25c6k24). Only to a portal it has met water over.
+        if (wayFutile && overworld(player) && farAcross == null && portal.equals(farPortal) && Math.abs(below) < PORTAL_FAR_BELOW && pickaxeUses(player) > 0) {
+            Optional<PortalRunCampaign.Task> on = campaign.digToward(body, portal.down(), FAR_ACROSS);
+            if (on.isPresent()) {
+                farAcross = portal;
+                farAcrossFrom = across;
+                farFoot = feet;
+                farRested = 0;
+                KindredMod.LOGGER.info("{} farther start for its dig down to the portal: at the portal's level again at {}, {} to go across (F-25c6k24)",
+                        player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.0f", across));
+                return on;
+            }
+        }
+        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
-            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
+            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
             if (wood.isPresent()) return wood;
+            // By water a dig of its own broke into, for this portal or another: not here again (F-25c6k24).
+            if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
+                farStartsFor(portal);
+                if (farFailed < dev.kindred.core.route.WaterMarks.STARTS) {
+                    farDue = true;
+                    Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
+                    if (far.isPresent()) return far;
+                }
+                return campaign.buildRoute(body, toward, pos -> pos.getSquaredDistance(toward) <= 3 * 3, false, "Make a way to the portal");
+            }
             // Afloat over it, with dry ground it stood on further out and none near: back there first (F-25c6k4).
             if (chooseDryStart(player, portal, feet)) {
                 Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
@@ -1789,7 +2498,14 @@ final class StrongholdLeg {
             if (down.isPresent()) return down;
         }
         BlockPos leg = toward;
-        return campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
+        Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
+        // No way on across at its level, and in water: that is where the water is too, and this start has failed (F-25c6k24).
+        if (made.isEmpty() && portal.equals(farAcross) && player.isTouchingWater()) {
+            farAcross = null;
+            backUpFirst(farTop);
+            waterMet(player, portal, feet, true);
+        }
+        return made;
     }
 
     /**
@@ -1832,6 +2548,7 @@ final class StrongholdLeg {
             }
             return Optional.empty();
         }
+        closeSeenAt = campaign.lastTick();
         if (!mob.getUuid().equals(closingOn)) {
             closingOn = mob.getUuid();
             KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it, to {}", name, kind, off, stand.get().toShortString());
@@ -1841,6 +2558,23 @@ final class StrongholdLeg {
 
     /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
     static final double CLOSE = 12;
+    /** The walk up to an enderman seen beyond the fight's reach (F-25c6i11). */
+    static final String CLOSE_ON_ENDERMAN = "Close on the enderman";
+    /** Ticks out of its sight after which the enderman walked up to is given up: the fight's own. */
+    static final int CLOSE_UNSEEN = 60;
+    /** When the mob it closes on was last seen. */
+    private long closeSeenAt;
+
+    /**
+     * Whether the enderman it walks up to is lost (F-25c6i11): gone, dead, or out of its sight for {@link #CLOSE_UNSEEN}
+     * ticks. Unlike a blaze, one may be off across the country in a blink; the walk to where it stood is not finished.
+     */
+    boolean endermanLost(ServerPlayerEntity player) {
+        if (closingOn == null) return false;
+        boolean seen = player.getServerWorld().getEntity(closingOn) instanceof LivingEntity mob && mob.isAlive() && player.canSee(mob);
+        if (seen) closeSeenAt = campaign.lastTick();
+        return !seen && campaign.lastTick() - closeSeenAt > CLOSE_UNSEEN;
+    }
     /** Sight lines a decision may cast to judge ground near a mob (F-25c6m2). */
     static final int SAFE_LOOKS = 96;
     /** How far down from the mob a stand is looked for, and how far below it the mob may hover for a strike (F-25c6m2). */
@@ -1943,6 +2677,71 @@ final class StrongholdLeg {
         return across >= DOWN_RING_OUTER ? toward : across >= DOWN_RING_INNER ? toward.rotateYClockwise() : toward.getOpposite();
     }
 
+    /** The column it stands in on its way down to its portal, and the one it stepped down from to there: {@link #winding}. */
+    private BlockPos windingAt, windingFrom;
+    private boolean windingSaid;
+
+    /**
+     * {@link #headingDown}, but never straight back under the cell it stepped down from (F-25c6k24a). At the ring's edge that rule
+     * alone turned it out one step and back the next, for good: a shaft two cells wide, each step's floor dug from under the
+     * one before, that nobody climbs out of. From every place within the dig's reach its staircase came to that. Turned on
+     * once more instead, it winds all the way round, and what it came down it can go up again.
+     */
+    private Direction winding(BlockPos feet, BlockPos round) {
+        // By columns: it steps out over the next one before it comes down in it.
+        if (windingAt == null || feet.getX() != windingAt.getX() || feet.getZ() != windingAt.getZ()) {
+            windingFrom = windingAt;
+            windingAt = feet;
+        }
+        Direction way = winding(feet, windingFrom, round);
+        if (!windingSaid && way != headingDown(feet, round)) {
+            windingSaid = true;
+            KindredMod.LOGGER.info("{} dig down to the portal: winds on at {} rather than back under its own stairs (F-25c6k24a)", descentWho, feet.toShortString());
+        }
+        return way;
+    }
+
+    /** Which way the next step down from {@code feet} goes, stepped down to from {@code from} (null for none), winding round {@code round}. */
+    static Direction winding(BlockPos feet, BlockPos from, BlockPos round) {
+        Direction way = headingDown(feet, round);
+        BlockPos next = feet.offset(way);
+        return from != null && next.getX() == from.getX() && next.getZ() == from.getZ() ? way.rotateYClockwise() : way;
+    }
+
+    /** Whether it had a pickaxe when its trip for wood was last asked for: with none it has no bound of its own, and the leg's clock runs (F-25c6k6a). */
+    private boolean woodPickaxe;
+
+    /** Every pass of the campaign's (F-25c6k6a): the trip for wood goes on whatever it does meanwhile, a night {@code dugIn} left out. */
+    void woodTripPass(long tick, boolean dugIn) {
+        woodSearch.pass(tick, dugIn);
+    }
+
+    /** Its trip for wood is over, with it or without: the way back is judged from here (F-25c6k6a). */
+    private void woodTripOver() {
+        if (woodFor == null) return;
+        woodFor = null;
+        campaign.legAfresh();
+    }
+
+    /**
+     * Clear of the danger at {@code feet} (F-25c6k20a): down from here, and back toward where it was going on the way, not at the bottom. That
+     * is the column its dig wound round before: the portal's, or the one a farther start keeps clear of the water by.
+     */
+    private void homeFromAside(BlockPos portal, BlockPos feet) {
+        if (asideHome == null) asideHome = descentShaft != null ? descentShaft : portal;
+        descentShaft = asideHome;
+        asideHomeFrom = Math.hypot(feet.getX() - asideHome.getX(), feet.getZ() - asideHome.getZ());
+        KindredMod.LOGGER.info("{} dig down to the portal: clear of the danger at {}, {} across from {}; back toward it on the way down (F-25c6k20a)", descentWho, feet.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.0f", asideHomeFrom), asideHome.toShortString());
+    }
+
+    /** Which way its next step down goes: {@code way}, or after an aside from a danger the one that brings it nearer again and no danger bars (F-25c6k20a). */
+    private Direction homeward(BlockPos feet, Direction way) {
+        if (asideHome == null) return way;
+        return dev.kindred.core.route.HomeFromAside.way(NativeNavigator.cell(feet), windingFrom == null ? null : NativeNavigator.cell(windingFrom), NativeNavigator.cell(asideHome),
+                DOWN_RING_OUTER, side -> campaign.dangerBarsDig(feet.offset(Direction.valueOf(side.name())).down())).map(side -> Direction.valueOf(side.name())).orElse(way);
+    }
+
     /** The uses left on every pickaxe it holds (F-25c6k6). */
     static int pickaxeUses(ServerPlayerEntity player) {
         int uses = 0;
@@ -1952,18 +2751,6 @@ final class StrongholdLeg {
             if (stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) uses += stack.getMaxDamage() - stack.getDamage();
         }
         return uses;
-    }
-
-    /** The wood it holds by one measure, in sticks' worth: any gain of it reopens a search given up (F-25c6k6). */
-    private static int woodHeld(ServerPlayerEntity player) {
-        int wood = 0;
-        for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
-            if (stack.isOf(Items.STICK)) wood += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) wood += 2 * stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) wood += 8 * stack.getCount();
-        }
-        return wood;
     }
 
     /** What its pickaxes and its wood dig (F-25c6k6, {@link dev.kindred.core.survival.DigBudget}). */
@@ -1988,42 +2775,63 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> woodForDig(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, int below) {
         var player = body.entity();
         int has = digUses(player);
-        var verdict = dev.kindred.core.survival.DigBudget.verdict(below, has);
-        boolean near = verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR
-                && campaign.treeWithin(player, dev.kindred.core.survival.DigBudget.TREE_NEAR);
-        String said = verdict + (near ? " near" : "") + " " + portal.toShortString();
-        if (!said.equals(budgetSaid)) {
-            budgetSaid = said;
-            KindredMod.LOGGER.info("{} dig budget: {} uses for {} levels, {} needed: {}{} (F-25c6k6)", player.getName().getString(), has, below,
-                    dev.kindred.core.survival.DigBudget.needed(below), verdict, near ? ", a tree near" : "");
-        }
-        long now = player.getServerWorld().getTime();
-        if (verdict == dev.kindred.core.survival.DigBudget.Verdict.BEGIN || verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR && !near) {
-            if (woodFor != null) {
-                KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
-                        now - woodSince, has, below);
-                woodFor = null;
-            }
-            return Optional.empty();
-        }
         if (!portal.equals(woodSearchFor)) {
             woodSearchFor = portal;
             woodSearch.reset();
         }
-        if (woodSearch.givenUp(now, has, woodHeld(player), pickaxeUses(player) > 0)) {
-            if (woodFor != null) {
-                KindredMod.LOGGER.info("{} looked for wood before a dig: none in {} ticks of looking; digs with what it has, {} uses for {} levels (F-25c6k6)",
-                        player.getName().getString(), woodSearch.spent(), has, below);
-                woodFor = null;
-            }
+        // Judged by what it set out for till the trip is over: by where it has got to, or by another way down, it was over and begun again (F-25c6k6a).
+        int levels = woodSearch.levels(below);
+        var verdict = dev.kindred.core.survival.DigBudget.verdict(levels, has);
+        // Begun on a near miss it stays one: its own climb out had made it "wood first", with no limit on how far (F-25c6k6a).
+        if (woodSearch.nearMiss() && verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_FIRST) verdict = dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR;
+        boolean near = verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR
+                && campaign.treeWithin(player, woodSearch.nearMiss() ? woodFrom : player.getBlockPos(), dev.kindred.core.survival.DigBudget.TREE_NEAR);
+        String said = verdict + (near ? " near" : "") + " " + portal.toShortString();
+        if (!said.equals(budgetSaid)) {
+            budgetSaid = said;
+            KindredMod.LOGGER.info("{} dig budget: {} uses for {} levels, {} needed: {}{} (F-25c6k6)", player.getName().getString(), has, levels,
+                    dev.kindred.core.survival.DigBudget.needed(levels), verdict, near ? ", a tree near" : "");
+        }
+        long now = campaign.lastTick();
+        woodPickaxe = pickaxeUses(player) > 0;
+        if (verdict == dev.kindred.core.survival.DigBudget.Verdict.BEGIN
+                || verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR && !near && !woodSearch.nearMiss()) {
+            if (woodFor != null) KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
+                    woodSearch.spent(), has, below);
+            woodSearch.got(has);
+            woodTripOver();
             return Optional.empty();
         }
-        if (woodFor == null) {
-            woodFor = portal;
-            woodSince = now;
+        if (woodSearch.givenUp(woodPickaxe)) {
+            if (woodFor != null) KindredMod.LOGGER.info("{} looked for wood before a dig: not enough in {} ticks away; digs with what it has, {} uses for {} levels (F-25c6k6)",
+                    player.getName().getString(), woodSearch.spent(), has, below);
+            woodTripOver();
+            return Optional.empty();
         }
-        return pickaxeUses(player) <= 0 ? campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
-                : campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks");
+        if (!woodSearch.on()) {
+            woodFrom = player.getBlockPos().toImmutable();
+            woodSearch.begin(now, below, has, verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR);
+        }
+        woodFor = portal;
+        Optional<PortalRunCampaign.Task> step = woodPickaxe ? campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks")
+                : campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
+        if (woodPickaxe && woodSearch.noneNear(now, near, step.isPresent() && !nearWood(step.get()))) {
+            KindredMod.LOGGER.info("{} looked for wood before a dig: no tree left within {} of {} in {} ticks away; digs with what it has, {} uses for {} levels (F-25c6k6a)",
+                    player.getName().getString(), dev.kindred.core.survival.DigBudget.TREE_NEAR, woodFrom.toShortString(), woodSearch.spent(), has, below);
+            woodTripOver();
+            return Optional.empty();
+        }
+        return step;
+    }
+
+    /** Whether a step of its trip for wood goes no further than what counted as near where it began (F-25c6k6a), by the place it names. */
+    private boolean nearWood(PortalRunCampaign.Task step) {
+        try {
+            BlockPos at = new BlockPos(Integer.parseInt(step.args().get("x")), Integer.parseInt(step.args().get("y")), Integer.parseInt(step.args().get("z")));
+            return at.isWithinDistance(woodFrom, dev.kindred.core.survival.DigBudget.TREE_NEAR + 2);
+        } catch (NumberFormatException none) {
+            return true; // A step that names no place.
+        }
     }
 
     /**
@@ -2072,28 +2880,115 @@ final class StrongholdLeg {
         return portal.withY(feet.getY());
     }
 
+    /** Gone from its way aside: more than its length and a few cells across from where that began, or off its level. */
+    static boolean goneFromAside(BlockPos from, BlockPos feet, int length) {
+        return Math.hypot(feet.getX() - from.getX(), feet.getZ() - from.getZ()) > length + 4 || Math.abs(feet.getY() - from.getY()) > 3;
+    }
+
+    /** Once a dig: a danger so far below that it bars this dig no longer (F-25c6k20). */
+    private void sayPassedOver(ServerPlayerEntity player, BlockPos feet) {
+        BlockPos danger = campaign.dangerPassedOver();
+        if (danger == null || passedOverSaid) return;
+        passedOverSaid = true;
+        KindredMod.LOGGER.info("{} dig down to the portal: on down at {} over a danger at {}, {} below, too far to bar it (F-25c6k20)",
+                player.getName().getString(), feet.toShortString(), danger.toShortString(), feet.getY() - danger.getY());
+    }
+
+    private boolean passedOverSaid;
+
+    private void openDescent(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int below, double across, Direction before) {
+        descentShaft = farShaft;
+        asideWay = null;
+        asides = 0;
+        asideNeed = 0;
+        dangerAsides = 0;
+        asideRefused.clear();
+        passedOverSaid = false;
+        headingBeforeDescent = before;
+        descentPortal = portal;
+        descentDimension = player.getServerWorld().getRegistryKey();
+        descentStart = feet;
+        descentWho = player.getName().getString();
+        descentFromDry = false;
+        madeWayFrom = -1;
+        KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
+                player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
+                String.format(java.util.Locale.ROOT, "%.1f", across));
+    }
+
+    /** A dig down with some side refused for nothing but a danger below (F-25c6k20): water, a drop and the void are named before it. */
+    static boolean forDanger(String refusal) { return refusal.contains("danger below"); }
+
+    /** Whether the dig to {@code portal} waits for a danger to lapse, aside from it refused too (F-25c6k20). */
+    private boolean waitsForDanger(BlockPos portal) { return portal.equals(dangerFor) && campaign.lastTick() < dangerUntil; }
+
+    /** Cells across, two high, as levels of a dig three to the level: for its pickaxes (F-25c6k6). */
+    private static int acrossAsLevels(int cells) { return (int) Math.ceil(cells * 2 / 3.0); }
+
+    /** What it would go aside for the dangers it knows of on the way down to {@code portal}, in levels, for its pickaxes (F-25c6k20). */
+    private int dangerAsLevels(BlockPos feet, BlockPos portal) {
+        var marks = campaign.dangersUnder(feet, portal.getY()).stream().map(d -> NativeNavigator.cell(d.at())).toList();
+        return marks.isEmpty() ? 0 : dev.kindred.core.route.DangerAside.soonest(NativeNavigator.cell(feet), marks, Set.of()).map(way -> acrossAsLevels(way.cells())).orElse(0);
+    }
+
+    /**
+     * Aside from every danger that bars its way down, the shortest way (F-25c6k20). Empty when it has gone aside for danger
+     * {@link dev.kindred.core.route.DangerAside#TIMES} times this dig, or no way is clear in reach or can be dug: then it is asked again as the first of them lapses.
+     */
+    private Optional<PortalRunCampaign.Task> asideFromDanger(NativePlayerBody body, BlockPos portal, BlockPos feet) {
+        var dangers = campaign.dangersUnder(feet, feet.getY());
+        var marks = dangers.stream().map(d -> NativeNavigator.cell(d.at())).toList();
+        String who = body.entity().getName().getString();
+        var said = new StringBuilder();
+        for (var d : dangers) said.append(said.length() == 0 ? "" : "; ").append(d.at().toShortString()).append(", ").append(d.age()).append(" ticks old");
+        while (dangerAsides < dev.kindred.core.route.DangerAside.TIMES && !marks.isEmpty()) {
+            var way = dev.kindred.core.route.DangerAside.soonest(NativeNavigator.cell(feet), marks, asideRefused);
+            if (way.isEmpty()) break;
+            asideWay = Direction.valueOf(way.get().side().name());
+            asideNeed = way.get().cells();
+            asideFrom = feet;
+            Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
+            if (on.isPresent()) {
+                dangerAsides++;
+                KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}); aside {} {} cells, time {}{} (F-25c6k20)", who, feet.toShortString(), said,
+                        way.get().side(), way.get().cells(), dangerAsides, campaign.dangerBy(portal) ? "; a danger within reach of the portal itself" : "");
+                return on;
+            }
+        }
+        asideWay = null;
+        asideNeed = 0;
+        dangerFor = portal;
+        dangerUntil = dangers.stream().mapToLong(PortalRunCampaign.Danger::until).min().orElse(campaign.lastTick() + 200);
+        KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}) and no way aside; asked again in {} ticks (F-25c6k20)", who, feet.toShortString(), said,
+                dangerUntil - campaign.lastTick());
+        return Optional.empty();
+    }
+
     /** Its dig down to {@code portal} begun where it stands (F-25c6k), or refused there, which counts. */
     private Optional<PortalRunCampaign.Task> beginDescent(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
         Direction before = campaign.digHeading();
-        Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, portal), DIG_TO_PORTAL);
+        windingAt = null;
+        windingFrom = null;
+        windingSaid = false;
+        Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, farShaft != null ? farShaft : portal), DIG_TO_PORTAL);
         if (down.isPresent()) {
-            headingBeforeDescent = before;
-            descentPortal = portal;
-            descentDimension = player.getServerWorld().getRegistryKey();
-            descentStart = feet;
-            descentWho = player.getName().getString();
-            descentFromDry = false;
-            madeWayFrom = -1;
-            KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
-                    player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
-                    String.format(java.util.Locale.ROOT, "%.1f", across));
+            openDescent(player, portal, feet, below, across, before);
+            sayPassedOver(player, feet);
+            return down;
+        }
+        // Its first step is over where mobs beat it: begun by going aside (F-25c6k20).
+        if (forDanger(campaign.digRefusal())) {
+            String why = campaign.digRefusal();
+            openDescent(player, portal, feet, below, across, before);
+            down = asideFromDanger(body, portal, feet);
+            if (down.isEmpty()) endPortalDescent(player, feet, "refused (" + why + "); asked again when the danger has lapsed");
             return down;
         }
         campaign.digHeading(before);
         KindredMod.LOGGER.info("{} dig down to the portal: not begun at {}, refused ({}); the made way as before (F-25c6k)",
                 player.getName().getString(), feet.toShortString(), campaign.digRefusal());
-        descentRefused(player, portal);
+        descentRefused(player, portal, feet, campaign.digRefusal(), farShaft != null);
         return Optional.empty();
     }
 
@@ -2102,14 +2997,23 @@ final class StrongholdLeg {
      * life to begin from instead, if there is one in reach by stairs and none within the dig's own ring (F-25c6k4,
      * {@link dev.kindred.core.route.DryStart}). In e40c12's 101 the portal lay 112 under a sea, the shore 34 across: its dig
      * was refused twice over the water and given up, and it swam about over the portal for the rest of the run.
+     *
+     * F-25c6k21: the water it is in or was in counts as the water it has seen does ({@link dev.kindred.core.route.WaterItWasIn}).
+     * Afloat it looks about, not down, and its own column was not yet seen as water at either of its two tries.
      */
     private boolean chooseDryStart(ServerPlayerEntity player, BlockPos portal, BlockPos feet) {
         // In the water, its feet's cell or, bobbing, the one under: a dig underneath a sea is on a seen water column too.
         if (!player.isTouchingWater() && !player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return false;
         var knowledge = campaign.knowledge();
-        var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)),
+        var was = campaign.waterItWasIn();
+        java.util.function.Predicate<dev.kindred.core.route.Cell> water = c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c);
+        dryStartAsked++;
+        var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), water,
                 NativeNavigator.cell(feet), NativeNavigator.cell(portal), PORTAL_BELOW_ACROSS, dryStartsSpent);
-        if (chosen.isEmpty()) return false;
+        if (chosen.isEmpty()) {
+            sayNoDryStart(player, portal, feet, water);
+            return false;
+        }
         dryStart = NativeNavigator.pos(chosen.get());
         dryStartWho = player.getName().getString();
         dryStartFrom = Double.MAX_VALUE;
@@ -2118,10 +3022,33 @@ final class StrongholdLeg {
                 player.getName().getString(), dryStart.toShortString(),
                 String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(dryStart.getX() - portal.getX(), dryStart.getZ() - portal.getZ())),
                 dryStart.getY() - portal.getY(), portal.toShortString(), feet.toShortString());
-        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)))) {
+        if (!knowledge.seenWaterColumn(feet)) {
+            KindredMod.LOGGER.info("{} dry start for its dig down to the portal: the water at {} is known by its being in it, not by sight (F-25c6k21)",
+                    player.getName().getString(), feet.toShortString());
+        }
+        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), water)) {
             KindredMod.LOGGER.info("{} dry start for its dig down to the portal: {} is back from the water (F-25c6k4b)", player.getName().getString(), dryStart.toShortString());
         }
         return true;
+    }
+
+    /** Why no dry start was chosen, once a portal (F-25c6k21): its own column not known as water, dry ground in the dig's own ring, or none in reach. */
+    private void sayNoDryStart(ServerPlayerEntity player, BlockPos portal, BlockPos feet, java.util.function.Predicate<dev.kindred.core.route.Cell> water) {
+        if (portal.equals(noDryStartSaid)) return;
+        noDryStartSaid = portal;
+        String why;
+        if (!water.test(NativeNavigator.cell(feet))) {
+            why = "its own column is not known as water";
+        } else {
+            var inRing = campaign.stoodHere().stream().filter(c -> !water.test(c)
+                    && Math.hypot(c.x() - portal.getX(), c.z() - portal.getZ()) <= PORTAL_BELOW_ACROSS).distinct().toList();
+            var stood = inRing.stream().filter(campaign.waterItWasIn()::stoodDry).toList();
+            why = inRing.isEmpty() ? "no dry ground it stood on is in reach by stairs, or all of it was tried"
+                    : "dry ground in the dig's own ring, " + inRing.size() + " cells, " + stood.size() + " of them stood on and the rest only passed, the first at "
+                            + NativeNavigator.pos(stood.isEmpty() ? inRing.getFirst() : stood.getFirst()).toShortString();
+        }
+        KindredMod.LOGGER.info("{} dry start for its dig down to the portal at {}: none from {}: {} (F-25c6k21)",
+                player.getName().getString(), portal.toShortString(), feet.toShortString(), why);
     }
 
     /** To {@link #dryStart}, and there its dig down begun (F-25c6k4); empty once that start is spent. */
@@ -2134,16 +3061,25 @@ final class StrongholdLeg {
             return Optional.empty();
         }
         if (feet.equals(start)) {
+            boolean far = farShaft != null;
+            if (far) {
+                if (!start.equals(farTop)) farAgains = 0;
+                farTop = start;
+                farTopShaft = farShaft;
+            }
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             endDryStart(feet, down.isPresent() ? "reached, its dig down begun" : "refused");
             descentFromDry = down.isPresent();
             if (!descentFromDry) dryStartsSpent.add(NativeNavigator.cell(start));
+            if (far) farTried.add(NativeNavigator.cell(start));
             return down;
         }
         if (dryStartMisses >= MAX_DRY_START_MISSES) {
             dryStartsSpent.add(NativeNavigator.cell(start));
+            boolean far = farShaft != null;
+            if (far) farTried.add(NativeNavigator.cell(start));
             endDryStart(feet, "not got back to");
-            descentRefused(player, portal);
+            descentRefused(player, portal, feet, "", far);
             return Optional.empty();
         }
         return Optional.of(PortalRunCampaign.go(start, 0.4, true, TO_DRY_START));
@@ -2166,14 +3102,262 @@ final class StrongholdLeg {
         if (dryStart != null) dryStartMisses++;
     }
 
+    /** A walk up its own stairs, or away from the water, dispatched from {@code feet} (F-25c6k24): counted as {@link #dryStartSetOut} counts, by the walk and not by the ask. */
+    void farWalkSetOut(String label, ServerPlayerEntity player) {
+        if (UP_ITS_STAIRS.equals(label) && farVia != null) {
+            double far = Math.sqrt(player.getBlockPos().getSquaredDistance(farVia));
+            if (far <= farViaFrom - 1) {
+                farViaFrom = far;
+                farViaMisses = 0;
+            } else {
+                farViaMisses++;
+            }
+        } else if (AWAY_FROM_WATER.equals(label)) {
+            double clear = campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(player.getBlockPos()));
+            if (clear >= awayFrom + 2) {
+                awayFrom = clear;
+                awayMisses = 0;
+            } else {
+                awayMisses++;
+            }
+        }
+    }
+
+    /** Such a walk refused, or ended short (F-25c6k24). */
+    void farWalkMissed(String label) {
+        if (UP_ITS_STAIRS.equals(label)) farViaMisses++;
+        else if (AWAY_FROM_WATER.equals(label)) awayMisses++;
+    }
+
+    /** Before the next start, up the stairs it came down by, to {@code top}. */
+    private void backUpFirst(BlockPos top) {
+        farVia = top;
+        farViaFrom = Double.MAX_VALUE;
+        farViaMisses = 0;
+    }
+
+    /** A farther start's way down left and not refused (the night, an errand): from the same start again (F-25c6k24). */
+    private void farLeft() {
+        if (descentShaft == null || !farDue || farTop == null || !descentStart.equals(farTop)) return;
+        farAgain = true;
+    }
+
+    /** Dead (F-25c6k24): its way across, its stairs, the start they led from and the next one due are of the life before. The marks are the ground's and stay. */
+    void farDied() {
+        woodFor = null; // A trip of the life before (F-25c6k6a).
+        woodSearch.reset();
+        // Its way down was sound: not among the starts tried in vain, if it stands there in this life.
+        if (farAcross != null && farTop != null) farTried.remove(NativeNavigator.cell(farTop));
+        atFoot = null; // F-25c6k24b.
+        farAcross = null;
+        // To the portal as ever, and a start chosen once it is by the water again: due at once, it was the first ground it stood
+        // on in the new life, however far off, and the way across as long.
+        farDue = false;
+        farVia = null;
+        farTop = null;
+        farAgain = false;
+        awayMisses = 0;
+        awayFrom = 0;
+    }
+
     private void endDryStart(BlockPos feet, String why) {
         KindredMod.LOGGER.info("{} dry start for its dig down to the portal: {} at {}, {} (F-25c6k4)",
                 dryStartWho, dryStart.toShortString(), feet == null ? "?" : feet.toShortString(), why);
         dryStart = null;
+        farShaft = null;
     }
 
     /** The ring its staircase down to a portal winds on: this far and nearer than {@link #DOWN_RING_OUTER} across (F-25c6k). */
     static final int DOWN_RING_INNER = 3, DOWN_RING_OUTER = 6;
+
+    /** The farther starts for {@code portal} begun afresh, if the last were for another (F-25c6k24). The marks stay: they are the ground's. */
+    private void farStartsFor(BlockPos portal) {
+        if (portal.equals(farPortal)) return;
+        farPortal = portal;
+        farFailed = 0;
+        farDue = false;
+        farTried.clear();
+        awayMisses = 0;
+        awayFrom = 0;
+    }
+
+    /** A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24): marked, and the next start due, unless they are all spent. */
+    private void waterMet(ServerPlayerEntity player, BlockPos portal, BlockPos feet, boolean far) {
+        var marks = campaign.waterMarks();
+        String who = player.getName().getString();
+        if (marks.note(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet))) {
+            KindredMod.LOGGER.info("{} water met by its dig down to the portal: marked at {}, {} marks (F-25c6k24)", who, feet.toShortString(), marks.size());
+        }
+        farStartsFor(portal);
+        if (far) farFailed++;
+        farDue = farFailed < dev.kindred.core.route.WaterMarks.STARTS;
+        if (farDue) return;
+        descentGivenUp = true;
+        KindredMod.LOGGER.info("{} farther start for its dig down to the portal: given up for the portal at {}, {} failed (F-25c6k24)", who,
+                portal.toShortString(), farFailed);
+    }
+
+    /**
+     * What the walk to {@code portal} is judged by. A farther start leads away from it before it leads there: up the last dig's
+     * stairs, to the start and down its shaft each count by what is left of them, a clock each (F-25c6k24). By how far off the
+     * portal was, the clock ran out on a sound way down and the start was forgotten with it.
+     */
+    private Headway headwayTo(BlockPos portal, BlockPos feet, double off, int below) {
+        // Away for wood it has a clock of its own, the trip's (F-25c6k6a). By how far off the portal was, a trip up out of the ground could
+        // only lose, and the way back only make up what it had lost: on 707 it broke off a dig, or sent it elsewhere, in 9 of 11.
+        if (woodFor != null && woodSearch.holdsTheLeg(woodPickaxe)) return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "away for the wood its dig down lacks");
+        if (descentPortal != null && descentShaft != null) return new Headway(WALK_TO_PORTAL, (asideHome != null ? asideFrom : descentShaft).withY(portal.getY()), below, null);
+        if (dryStart != null && farShaft != null) return new Headway(WALK_TO_PORTAL, dryStart, Math.sqrt(feet.getSquaredDistance(dryStart)), null);
+        if (farDue && farVia != null) return new Headway(WALK_TO_PORTAL, farVia, Math.sqrt(feet.getSquaredDistance(farVia)), null);
+        return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, null);
+    }
+
+    /**
+     * To the next farther start and its dig there (F-25c6k24): dry ground it stood on, well clear of every mark, or away from the
+     * nearest mark until there is some. Empty when neither gets anywhere: that counts as one failed.
+     */
+    private Optional<PortalRunCampaign.Task> fartherStart(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below) {
+        var player = body.entity();
+        var marks = campaign.waterMarks();
+        var dimension = player.getServerWorld().getRegistryKey();
+        var here = NativeNavigator.cell(feet);
+        // Out of the hole its last dig ended in first, by the stairs it came down: from the foot of it no one walk finds the way to a start some 50 off.
+        if (farVia != null) {
+            if (feet.getY() >= farVia.getY() - 1 || farViaMisses >= MAX_DRY_START_MISSES) {
+                farVia = null;
+            } else {
+                return Optional.of(PortalRunCampaign.go(farVia, 1, true, UP_ITS_STAIRS));
+            }
+        }
+        // Its way from the last start was sound and only left: there again, by the same stairs, not from one 16 off.
+        if (farAgain) {
+            farAgain = false;
+            if (farTop != null && farAgains < MAX_AGAIN && campaign.stoodHere().contains(NativeNavigator.cell(farTop))) {
+                farAgains++;
+                dryStart = farTop;
+                farShaft = farTopShaft;
+                dryStartWho = player.getName().getString();
+                dryStartFrom = Double.MAX_VALUE;
+                dryStartMisses = 0;
+                KindredMod.LOGGER.info("{} farther start for its dig down to the portal: {} again, its way down sound, time {} (F-25c6k24)", dryStartWho, dryStart.toShortString(), farAgains);
+                return fromDryStart(body, portal, feet, below, Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ()));
+            }
+        }
+        int clear = dev.kindred.core.route.WaterMarks.clear(farFailed);
+        // Its pickaxes are for the way across too: two cells high, over at least that far.
+        Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + clear);
+        if (wood.isPresent()) return wood;
+        var knowledge = campaign.knowledge();
+        var was = campaign.waterItWasIn();
+        var start = marks.start(dimension, campaign.stoodHere(), was::stoodDry, c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c),
+                NativeNavigator.cell(portal), PORTAL_FAR_BELOW, clear, farTried);
+        if (start.isPresent()) {
+            dryStart = NativeNavigator.pos(start.get());
+            farShaft = NativeNavigator.pos(marks.shaft(dimension, start.get()));
+            dryStartWho = player.getName().getString();
+            dryStartFrom = Double.MAX_VALUE;
+            dryStartMisses = 0;
+            awayMisses = 0;
+            awayFrom = 0;
+            KindredMod.LOGGER.info("{} farther start for its dig down to the portal: chosen {}, {} from the nearest water mark, {} across and {} over the portal at {}, number {} (F-25c6k24)",
+                    dryStartWho, dryStart.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", marks.clearOf(dimension, start.get())),
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(dryStart.getX() - portal.getX(), dryStart.getZ() - portal.getZ())),
+                    dryStart.getY() - portal.getY(), portal.toShortString(), farFailed + 1);
+            return fromDryStart(body, portal, feet, below, Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ()));
+        }
+        if (awayMisses >= MAX_DRY_START_MISSES) {
+            awayMisses = 0;
+            awayFrom = 0;
+            waterMetNowhere(player, portal, feet, clear);
+            return Optional.empty();
+        }
+        var mark = marks.nearest(dimension, here);
+        if (mark.isEmpty()) {
+            farDue = false;
+            return Optional.empty();
+        }
+        return Optional.of(PortalRunCampaign.go(NativeNavigator.pos(dev.kindred.core.route.WaterMarks.on(here, mark.get(), 16)), 3, true, AWAY_FROM_WATER));
+    }
+
+    /** No dry ground {@code clear} of its marks, and no walk to any (F-25c6k24). */
+    private void waterMetNowhere(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int clear) {
+        farFailed++;
+        farDue = farFailed < dev.kindred.core.route.WaterMarks.STARTS;
+        KindredMod.LOGGER.info("{} farther start for its dig down to the portal: no dry ground {} from its water marks to be walked to from {} (F-25c6k24)",
+                player.getName().getString(), clear, feet.toShortString());
+        if (!farDue) descentGivenUp = true;
+    }
+
+    /** Which way it goes aside the {@code time}th time: off from the portal, then sideways, to the side of it that it is on first, then to the other. */
+    static Direction awayFrom(BlockPos portal, BlockPos feet, int time) {
+        int dx = feet.getX() - portal.getX(), dz = feet.getZ() - portal.getZ();
+        Direction x = dx >= 0 ? Direction.EAST : Direction.WEST, z = dz >= 0 ? Direction.SOUTH : Direction.NORTH;
+        boolean xFirst = Math.abs(dx) >= Math.abs(dz);
+        Direction off = xFirst ? x : z, side = xFirst ? z : x;
+        return time == 2 ? side : time == 3 ? side.getOpposite() : off;
+    }
+
+    /**
+     * Aside through the rock on its way down (F-25c6k24): up to {@link #ASIDE_CELLS} on, down as soon as a step there has ground, else
+     * each way in turn. Empty once it is there, its staircase's column moved on with it, or when no way gives two cells.
+     */
+    private Optional<PortalRunCampaign.Task> goAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
+        while (asideWay != null) {
+            int gone = Math.abs(feet.getX() - asideFrom.getX()) + Math.abs(feet.getZ() - asideFrom.getZ());
+            // From a danger: as far as it takes, that way or not at all, and then down as ever, its staircase ahead of it (F-25c6k20).
+            if (asideNeed > 0) {
+                Optional<PortalRunCampaign.Task> on = gone >= asideNeed ? Optional.empty()
+                        : campaign.tunnelStraight(body, asideWay, portal.getY() + 1, "Aside from danger to dig down to the portal");
+                if (on.isPresent()) return on;
+                if (gone >= asideNeed) homeFromAside(portal, feet);
+                else asideRefused.add(dev.kindred.core.route.Side.valueOf(asideWay.name()));
+                windingAt = null;
+                windingFrom = null;
+                asideWay = null;
+                asideNeed = 0;
+                return Optional.empty();
+            }
+            if (gone > 0) {
+                // Ground under a step here: down at once, its staircase ahead of it (F-25c6k24).
+                BlockPos shaft = feet.offset(asideWay, DOWN_RING_OUTER);
+                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), asideWay, DIG_TO_PORTAL);
+                if (down.isPresent()) {
+                    windingAt = null;
+                    windingFrom = null;
+                    descentShaft = shaft;
+                    asideHome = null;
+                    asideWay = null;
+                    return down;
+                }
+            }
+            if (gone < ASIDE_CELLS) {
+                Optional<PortalRunCampaign.Task> on = campaign.tunnelStraight(body, asideWay, portal.getY() + 1, "Aside from a drop to dig down to the portal");
+                if (on.isPresent()) return on;
+            }
+            if (gone >= 2) {
+                descentShaft = feet.offset(asideWay, DOWN_RING_OUTER);
+                asideHome = null;
+                asideWay = null;
+            } else {
+                asideWay = ++asideTurns < 4 ? asideWay.rotateYClockwise() : null;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is farther off (F-25c6k24). */
+    private void descentRefused(ServerPlayerEntity player, BlockPos portal, BlockPos feet, String why, boolean far) {
+        if (overworld(player) && dev.kindred.core.route.WaterMarks.forWater(why)) {
+            waterMet(player, portal, feet, far);
+            return;
+        }
+        if (far) {
+            farFailed++;
+            farDue = farFailed < dev.kindred.core.route.WaterMarks.STARTS;
+            if (farDue) return;
+        }
+        descentRefused(player, portal);
+    }
 
     /** A dig down to {@code portal} refused (F-25c6k): after {@link #MAX_DESCENT_REFUSALS} it is given up for that portal. */
     private void descentRefused(ServerPlayerEntity player, BlockPos portal) {
@@ -2205,10 +3389,28 @@ final class StrongholdLeg {
     }
 
     void leaveDescent(BlockPos feet, String why) {
-        if (dryStart != null) endDryStart(feet, "left: " + why);
+        if (dryStart != null) {
+            if (farShaft != null && dryStart.equals(farTop)) { // Left on the walk back to it: still the next.
+                farAgain = true;
+                farAgains--;
+            }
+            endDryStart(feet, "left: " + why);
+        }
         if (descentPortal == null) return;
+        farLeft();
         endPortalDescent(descentWho == null ? "?" : descentWho, feet == null ? descentStart : feet, "left the descent: " + why);
     }
+
+    /** Whether it is on its way back to a dry start of F-25c6k4's and F-25c6k21's choosing, and not to a farther one from its marks (fixtures only). */
+    boolean dryStartOfItsOwnForTest() { return dryStart != null && farShaft == null; }
+
+    /** How often this dig went aside from a danger (fixtures only). */
+    int dangerAsidesForTest() { return dangerAsides; }
+
+    /** How often that choice was asked, afloat over its portal (fixtures only). */
+    int dryStartAskedForTest() { return dryStartAsked; }
+
+    private int dryStartAsked;
 
     /** Whether a descent to its portal is open (fixtures only). */
     boolean descentOpenForTest() { return descentOpen(); }
@@ -2218,6 +3420,38 @@ final class StrongholdLeg {
      * begins the food floor comes first, and eating what it holds and the climb when hurt and unfed are as ever.
      */
     boolean descentOpen() { return descentPortal != null; }
+
+    /**
+     * On its way across to its portal, at the portal's level (F-25c6k24): no spare and no errand gone for, as on the way down. Only
+     * there: called up to the ground or through the portal it is over, though {@link #farAcross} is let go at the portal's own step.
+     */
+    boolean onWayAcross(ServerPlayerEntity player) {
+        return farAcross != null && overworld(player) && Math.abs(player.getBlockY() - farAcross.getY()) < PORTAL_FAR_BELOW;
+    }
+
+    /** The portal it has dug down to the level of and is not through yet (F-25c6k24b), and how far across from it that holds. */
+    private BlockPos atFoot;
+    private double atFootReach;
+    private boolean atFootSaid;
+
+    /**
+     * From the foot of its dig on into the portal (F-25c6k24b): no spare and no errand gone for, as on the way down. On 707's kept
+     * world Sol, some six off its portal after a dig of 109, went back up for the logs of a spare pickaxe for the rest of the run. It ends
+     * through the portal, with a death or another portal, off the portal's level, farther across than its dig began, and with the
+     * ways into the portal used up, so that it is not held there for good.
+     */
+    boolean atItsFoot(ServerPlayerEntity player) {
+        return atFoot != null && overworld(player) && Math.abs(player.getBlockY() - atFoot.getY()) < PORTAL_FAR_BELOW
+                && Math.hypot(player.getBlockX() - atFoot.getX(), player.getBlockZ() - atFoot.getZ()) <= atFootReach
+                && !(refusedWaysInto >= MAX_MADE_WAY_INTO && dugToPortalWalkFrom < 0);
+    }
+
+    /** Its one line a dig, when the hold there keeps it from something. */
+    private void sayAtItsFoot(ServerPlayerEntity player, String held) {
+        if (held == null || atFootSaid) return;
+        atFootSaid = true;
+        KindredMod.LOGGER.info("{} at the foot of its dig, by the portal at {}, {}; on into it (F-25c6k24b)", player.getName().getString(), atFoot.toShortString(), held);
+    }
 
     /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
     private void endPortalDescent(ServerPlayerEntity player, BlockPos feet, String why) {
@@ -2230,6 +3464,12 @@ final class StrongholdLeg {
         if (descentFromDry) KindredMod.LOGGER.info("{} dig down from its dry start {}: ended at {}, {} (F-25c6k4)",
                 who, descentStart.toShortString(), feet.toShortString(), why);
         descentFromDry = false;
+        descentShaft = null;
+        asideHome = null;
+        asideWay = null;
+        asideNeed = 0;
+        dangerAsides = 0;
+        asideRefused.clear();
         errandHeldFor = null;
         spareHeldSaid = false;
         descentPortal = null;
@@ -2244,7 +3484,10 @@ final class StrongholdLeg {
         LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         var strike = PortalRunCampaign.strike(player, mob, label);
-        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label())));
+        var args = new java.util.HashMap<>(strike.args());
+        // An enderman hunted for its pearl is not to blink away (F-25c6i11). One it only defends itself from may: that is a rescue.
+        if (mob instanceof EndermanEntity) args.put("pearl", "true");
+        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), strike.label())));
     }
 
     /**
@@ -2757,7 +4000,7 @@ final class StrongholdLeg {
                         heading = toward;
                         exploreFrom = null;
                     }
-                    return explore(body, "a fortress");
+                    return explore(body, FORTRESS_SEARCH);
                 });
     }
 
@@ -2834,7 +4077,13 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
-        return explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        coverLeftOut.clear();
+        coverBoxedIn = false;
+        var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        if (coverBoxedIn) coverage.boxedIn();
+        else coverLeftOut.forEach(KindredMod.LOGGER::info);
+        if (FORTRESS_SEARCH.equals(what)) way.ifPresent(searchWalks::given);
+        return way;
     }
 
     /** {@code tried}: the headings this pass has given up on, and the way straight back from the first. */
@@ -2842,11 +4091,22 @@ final class StrongholdLeg {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Only while it knows of no fortress: with one known and no way planned to it, this explore is on toward it.
+        boolean covering = nether(player) && fortress == null && FORTRESS_SEARCH.equals(what);
+        if (covering && turns == 0) {
+            if (coverPassAt >= 0 && campaign.lastTick() - coverPassAt > COVER_GAP) coverBrokenOff = true;
+            coverPassAt = campaign.lastTick();
+            coverage.pass(coverPassAt);
+        }
         if (heading == null || exploreFrom == null) {
-            if (heading == null) heading = openest(player, Set.of());
+            if (heading == null) {
+                heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
+                if (covering) coverTake(feet);
+            }
             exploreFrom = feet;
             exploreBest = 0;
-            exploreSince = campaign.lastTick();
+            // The way before was given up and this one not yet moved along: its clock runs on (F-25c6v).
+            if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
         }
         long now = campaign.lastTick();
         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
@@ -2854,15 +4114,55 @@ final class StrongholdLeg {
         double gained = along(exploreFrom, feet);
         if (gained > exploreBest + 1) {
             exploreBest = gained;
-            exploreSince = now;
-            stallPasses = 0;
+            coverBrokenOff = false;
+            // After a turn on the fortress search, only once it has moved along the new way (F-25c6v): a turn is not headway.
+            if (!covering || turned.headway(gained)) {
+                exploreSince = now;
+                stallPasses = 0;
+                if (covering && turned.pending()) {
+                    turned.settled();
+                    makePasses = 0;
+                }
+            }
         } else if (turns == 0 && ++stallPasses > STALL_PASSES && now - exploreSince > EXPLORE_PATIENCE) {
-            heading = openest(player, Set.of(heading, heading.getOpposite()));
+            // The clock itself ran out: that way is given up, and the clock starts over for the next.
+            Direction was = heading;
+            if (covering) {
+                turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+                turned.settled();
+                coverEnded(player, "no headway");
+            }
+            heading = covering ? coverHeading(player, Set.of(heading), heading.getOpposite()) : openest(player, Set.of(heading, heading.getOpposite()));
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no headway");
+            }
             exploreFrom = feet;
             exploreBest = 0;
             exploreSince = now;
             stallPasses = 0;
             makePasses = 0;
+        }
+        // Its heading's quarter holds no frontier while another open heading's does (F-25c6v): that way is seen out; on.
+        // Not while the nearest frontier lies ahead (F-25c6v1): this is the way to it, and the cap stops the walk where it
+        // stands square to the side. Nor to a way given up near here: it looked open and could not be walked, the pass fell
+        // back to this heading, and the next turned again (3,459 times at one cell).
+        if (covering && turns == 0 && frontierToward(feet, heading) == 0
+                && !coverage.nearestAhead(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ())) {
+            var skip = java.util.EnumSet.of(heading);
+            for (Direction side : Direction.Type.HORIZONTAL) if (turned.barred(side.getId(), feet.getX(), feet.getZ())) skip.add(side);
+            Direction next = skip.size() == 4 ? heading : coverHeading(player, skip, heading.getOpposite());
+            if (next != null && !skip.contains(next) && frontierToward(feet, next) > 0) {
+                KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {}; {} (F-25c6v)", player.getName().getString(), heading.asString(),
+                        feet.toShortString(), next.asString(), unseenText(feet));
+                coverage.turnsToward(feet.getX(), feet.getZ(), next.getOffsetX(), next.getOffsetZ());
+                coverEnded(player, "seen out");
+                heading = next;
+                coverTake(feet);
+                exploreFrom = feet;
+                exploreBest = 0;
+                turned.turned();
+            }
         }
         // Its heading now out over the lava sea it sees, while a heading over ground is open (F-25c6n5b, its second part):
         // the way it would make out over the sea is not made, the heading over ground taken instead. On the fixture's west
@@ -2886,9 +4186,15 @@ final class StrongholdLeg {
                 heading = other;
                 exploreFrom = feet;
                 exploreBest = 0;
-                exploreSince = now;
-                stallPasses = 0;
-                makePasses = 0;
+                if (covering) {
+                    turned.turned();
+                    coverage.leave(false);
+                    coverTake(feet);
+                } else {
+                    exploreSince = now;
+                    stallPasses = 0;
+                    makePasses = 0;
+                }
                 seaAheadAt = Long.MIN_VALUE;
             }
         }
@@ -2926,7 +4232,11 @@ final class StrongholdLeg {
             }
         }
         var navigator = new NativeNavigator(world);
-        for (int ahead : new int[] {24, 16, 10}) {
+        // Seen out this way (F-25c6v): no farther on than where the nearest frontier stands square to the side, so the
+        // next pass turns there rather than walking on into ground it has seen.
+        int cap = covering ? coverCap(feet) : Integer.MAX_VALUE;
+        int[] aheads = cap >= 24 ? new int[] {24, 16, 10} : java.util.stream.IntStream.of(Math.max(1, cap), Math.min(10, Math.max(1, cap))).distinct().toArray();
+        for (int ahead : aheads) {
             BlockPos column = feet.offset(heading, ahead);
             if (!world.isChunkLoaded(column)) continue;
             for (int dy = 0; dy <= 6; dy++) {
@@ -2962,11 +4272,21 @@ final class StrongholdLeg {
         if (turns == 0) tried.add(heading.getOpposite());
         tried.add(heading);
         exploreFrom = null;
-        makePasses = 0;
+        if (covering) {
+            turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+            turned.turned();
+            coverEnded(player, "no way on");
+        } else makePasses = 0;
         if (tried.size() < 4) {
-            heading = openest(player, tried);
+            Direction was = heading;
+            heading = covering ? coverHeading(player, tried, null) : openest(player, tried);
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no way on");
+            }
             return explore(body, what, turns + 1, tried);
         }
+        coverBoxedIn = covering;
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
     }
 
