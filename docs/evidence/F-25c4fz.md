@@ -17,7 +17,7 @@ None picked up a log or plank in between.
 ## Why
 
 **Giving up the *gathering* for a spare pickaxe also gives up *making* one.** F-25c6j5 ends the wait in Prepare for wood that is not to be had, by one flag for the rest of the trip. With it set, no step of Prepare makes a pickaxe, whatever the pack holds. 202 Sol's was set at 101,271 ("gathering for a spare pickaxe has
-stalled; goes on without"), some 440 ticks before its circle began; 505 Echo's at 111,614. For 606 Kindred no such line was found, and its case is not explained. After that only the dig down to the portal asks for a pickaxe (F-25c6k6), and that only within twelve blocks across of it.
+stalled; goes on without"), some 440 ticks before its circle began; 505 Echo's at 111,614 and 606 Kindred's at about 86,291. After that only the dig down to the portal asks for a pickaxe (F-25c6k6), and that only within twelve blocks across of it.
 
 Without the flag the staged case passes on main: Prepare makes the pickaxe.
 
