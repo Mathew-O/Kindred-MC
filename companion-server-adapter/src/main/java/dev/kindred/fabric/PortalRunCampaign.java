@@ -15811,8 +15811,40 @@ final class PortalRunCampaign {
                 animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && player.canSee(animal));
         if (animals.isEmpty()) return Optional.empty();
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        if (player.squaredDistanceTo(nearest) <= 2.8 * 2.8) return Optional.of(strike(player, nearest, "Hunt " + what));
-        return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + what));
+        return Optional.of(strikeOrApproach(player, nearest, "Hunt " + what, "Approach " + what));
+    }
+
+    /**
+     * The next step of any hunt of an animal in sight (F-25c4ff): a walk to within 2 of its block, and a strike once it is in
+     * reach by the blow's own measure and either near (2.8, centre to centre) or that walk has ended; ended and still out of
+     * reach, a walk to within 1. Not struck at from farther while there is walking left: an animal on the move is gone before
+     * the blow is ready, and three strikes refused so set it aside for a minute. What it does past 2.8 is said once an animal.
+     */
+    Task strikeOrApproach(ServerPlayerEntity player, PassiveEntity animal, String strike, String approach) {
+        BlockPos at = animal.getBlockPos();
+        double off = Math.sqrt(player.squaredDistanceTo(animal));
+        boolean walked = player.getBlockPos().getSquaredDistance(at) <= 4;
+        if (NativeFightAction.reaches(player, animal) && (off <= 2.8 || walked)) {
+            if (off > 2.8 && reachSaid("strikes ", animal)) {
+                KindredMod.LOGGER.info("{} strikes the {} from {} off, within a blow's reach (F-25c4ff)", player.getName().getString(),
+                        Registries.ENTITY_TYPE.getId(animal.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.2f", off));
+            }
+            return strike(player, animal, strike);
+        }
+        if (!walked) return go(at, 2.0, false, approach);
+        if (reachSaid("closer ", animal)) {
+            KindredMod.LOGGER.info("{} goes closer to the {}: {} off and out of a blow's reach (F-25c4ff)", player.getName().getString(),
+                    Registries.ENTITY_TYPE.getId(animal.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.2f", off));
+        }
+        return go(at, 1.0, false, approach);
+    }
+
+    private final Set<String> reachSaid = new HashSet<>();
+
+    /** Whether what it does past the old measure is still to be said of {@code animal} (F-25c4ff). */
+    private boolean reachSaid(String what, PassiveEntity animal) {
+        if (reachSaid.size() >= 256) reachSaid.clear();
+        return reachSaid.add(what + animal.getUuid());
     }
 
     /**
@@ -15983,11 +16015,10 @@ final class PortalRunCampaign {
         for (PassiveEntity animal : animals) gameSeen.put(animal.getUuid(), new GameSighting(animal.getBlockPos().toImmutable(), now));
         if (animals.isEmpty()) return backToGame(body, now);
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        if (player.squaredDistanceTo(nearest) <= 2.8 * 2.8) {
-            struckSaid(player, nearest, kinds.getOrDefault(nearest.getType(), 0), points);
-            return Optional.of(strike(player, nearest, "Hunt " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
-        }
-        return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
+        String what = Registries.ENTITY_TYPE.getId(nearest.getType()).getPath();
+        Task step = strikeOrApproach(player, nearest, "Hunt " + what, "Approach " + what);
+        if ("native_attack".equals(step.skill())) struckSaid(player, nearest, kinds.getOrDefault(nearest.getType(), 0), points);
+        return Optional.of(step);
     }
 
     // ------------------------------------------------------------------ replay memory (F-27a)
