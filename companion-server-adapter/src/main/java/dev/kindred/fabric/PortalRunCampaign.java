@@ -1104,6 +1104,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
+        if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -1761,6 +1762,10 @@ final class PortalRunCampaign {
     private final LegHeadwayClock leg = new LegHeadwayClock();
     private String legWaiting;
     private boolean legRelocate;
+    /** That move is a further one of a stall already counted (F-25c4fu). */
+    private boolean legMovesAgain;
+    /** The dig's heading at the stall's spell: every further move of the stall turns on from it (F-25c4fu). */
+    private Direction legMoveHeading;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     /**
      * When the leg's move elsewhere began (F-25c6k3, slice f): a move that has not got there within {@code stuckTicks} is
@@ -2068,6 +2073,7 @@ final class PortalRunCampaign {
                 // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
                 if (endLeg && relocate != null) {
                     legRelocate = true;
+                    legMovesAgain = false;
                     legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
                     legRelocateSince = tick;
                 }
@@ -2198,7 +2204,8 @@ final class PortalRunCampaign {
                     away = Optional.empty();
                 }
                 if (away.isPresent()) {
-                    leg.pass(null, 0, false);
+                    if (legMovesAgain) leg.movingAgain(); // Stuck time still (F-25c4fu); the spell's own move is not, as before.
+                    else leg.pass(null, 0, false);
                     legWaiting = null;
                     return away;
                 }
@@ -2251,6 +2258,24 @@ final class PortalRunCampaign {
                     player.getName().getString(), leg.worked(), h.stage(), at, LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()),
                     legLatchedTicks);
         }
+        // Its one spell brought one move elsewhere, and nothing after it: in a pit over its portal a player went round for
+        // 13,000 ticks, counted as stuck and left to it (F-25c4fu). Another move for every further clock, the next heading
+        // each time, and what the step had set aside given back as at its spell; no spell, and no level, is counted for it.
+        if (leg.moveAgain(stuckTicks)) {
+            digger.forgetTunnelled();
+            // On from the heading its spell's move turned from: by the dig's own of now, turned meanwhile, the third went the first one's way
+            // again and the one open way was never tried.
+            relocateFor(stuckLevel + leg.movesAgain(), false, legMoveHeading);
+            legRelocate = true;
+            legMovesAgain = true;
+            legRelocateWorld = world;
+            legRelocateSince = tick;
+            String again = stronghold.noHeadway(h.stage());
+            if (again != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), again);
+            KindredMod.LOGGER.info("{} leg moves elsewhere again, {} time(s) since its spell: {}, {}, from {} to {}; no spell counted (F-25c4fu)",
+                    player.getName().getString(), leg.movesAgain(), h.stage(), at, lastFeet.toShortString(), relocate.toShortString());
+            return Optional.empty();
+        }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, {} (F-25c6k3)", player.getName().getString(), h.stage(),
                     at, leg.worked(), LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()));
@@ -2260,8 +2285,10 @@ final class PortalRunCampaign {
             if (StrongholdLeg.oneSpellAStall(h.stage())) leg.spellCountedOnce(h.off());
             else leg.spellCounted(h.off());
             digger.forgetTunnelled();
-            relocateFor(stuckLevel, false);
+            legMoveHeading = digDirection();
+            relocateFor(stuckLevel, false, legMoveHeading);
             legRelocate = true;
+            legMovesAgain = false;
             legRelocateWorld = world;
             legRelocateSince = tick;
             String givenUp = stronghold.noHeadway(h.stage());
@@ -2317,7 +2344,11 @@ final class PortalRunCampaign {
 
     /** As {@link #relocateFor(int)}; without {@code homeward} never home nor up, a move along where it is (F-25c6k3). */
     private void relocateFor(int level, boolean homeward) {
-        Direction heading = digDirection();
+        relocateFor(level, homeward, digDirection());
+    }
+
+    /** As {@link #relocateFor(int, boolean)}, turned on from {@code heading} and not from the dig's own of now (F-25c4fu). */
+    private void relocateFor(int level, boolean homeward, Direction heading) {
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
         boolean homeFar = homeward && home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
         if (level % 3 == 0 && homeFar) {
@@ -3219,6 +3250,7 @@ final class PortalRunCampaign {
         relocateFor(stuckLevel + n, false);
         if (relocate == null) return;
         legRelocate = true;
+        legMovesAgain = false;
         legRelocateWorld = player.getServerWorld().getRegistryKey();
         legRelocateSince = lastTick;
     }
@@ -5069,6 +5101,7 @@ final class PortalRunCampaign {
         if (body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
             // Set down for this craft: kept down for it while what it holds still makes it (pickUpWorkstation).
             tableFor = recipe;
+            tableForMade = false;
             tableForUntil = lastTick + TABLE_FOR_TICKS;
             return placeTable(body);
         }
@@ -5080,16 +5113,25 @@ final class PortalRunCampaign {
      * 20261030 Sol (80040) the table went down for a white bed it had the makings of, and on the next pass "take
      * workstations along", which comes before what is taken on the way, picked it up before the bed was made: 37 times a
      * replay. Kept only while the makings are still held, so the hold ends with the craft, and never past
-     * {@link #TABLE_FOR_TICKS}.
+     * {@link #TABLE_FOR_TICKS}. The craft made ends it too, whatever is left over for another (F-25c6k24d): with stone and sticks for a
+     * second pickaxe in the bag, its table stayed where it stood, on its own way up.
      */
     private String tableFor;
     private long tableForUntil;
+    /** What it was set down for has been made there since (F-25c6k24d). */
+    private boolean tableForMade;
     private static final long TABLE_FOR_TICKS = 400;
 
     /** Whether its table is still down for a craft it can make there now. */
     private boolean tableHeldFor(NativePlayerBody body) {
         if (tableFor == null) return false;
         if (lastTick > tableForUntil || body.makings(tableFor) != dev.kindred.core.guide.Makings.Choice.HELD) {
+            tableFor = null;
+            return false;
+        }
+        if (tableForMade) {
+            KindredMod.LOGGER.info("F-25c6k24d: {} takes its table along, its craft made ({}), though it holds the makings of another",
+                    body.entity().getName().getString(), tableFor);
             tableFor = null;
             return false;
         }
@@ -5186,7 +5228,9 @@ final class PortalRunCampaign {
             case CRAFT -> craft(body, step.item());
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
             case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
-            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+            // Not on the stairs it is to go back up, while there is another place for it (F-25c6k24d).
+            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table", stronghold::onItsStairs)
+                    .or(() -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table"));
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
             // Looking at the furnace as it waits (E-33a).
@@ -7614,6 +7658,12 @@ final class PortalRunCampaign {
     Optional<Task> climbOut(NativePlayerBody body) {
         standing(body);
         return wayUp(body, "Climb out to the build");
+    }
+
+    /** Up toward the ground by its own climb, as for wood (F-25c6k24d); empty when it is up, or there is no way. */
+    Optional<Task> climbUp(NativePlayerBody body, String label) {
+        standing(body);
+        return wayUp(body, label);
     }
 
     /** As {@link #digDown(NativePlayerBody, int, String)}, digging only cells {@code allowed} lets it. */
