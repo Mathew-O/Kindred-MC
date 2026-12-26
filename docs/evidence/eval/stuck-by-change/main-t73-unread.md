@@ -16,7 +16,16 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Main with train 73, run 51958
 - **No plan home is found:** every one ends partial, with no gain, and after some in a row none is made for a while ("futile").
 - **The watchdog then climbs them away by hand, up to the Nether's roof.** Kindred went from Y 103 to 124 in one such climb; Echo from 54 to 123 in several. At the roof the block over the head can't be dug, and there is no plan down either.
 - **606's portal stands at 57, 90, 4: five blocks off and 34 below where both of them wait.** The climb took them nearer across and farther in height.
-- **What a player would have done:** dug down. Netherrack goes by hand in about two seconds, and at 82, 103 Kindred was 25 across and 13 over its portal. Whether that ground was netherrack all the way isn't checked, nor how far lava lies under it.
+- **Two of the three could have made a stone pickaxe on the spot,** by the recordings of their bags:
+
+| Player | No pickaxe from | In its bag |
+|---|---|---|
+| 606 Sol | tick 98,360 at the latest, to 188,760 | 320 to 384 cobblestone, 20 sticks, a crafting table |
+| 606 Kindred | 105,640 at the latest, to 220,433 | 64 cobbled deepslate, 28 sticks, a log and a plank, enough for a table |
+| 101 Echo | 207,560 at the latest, to the end | cobbled deepslate, one plank: it could not |
+
+  Sol went about its fortress search so for 75 minutes. F-25c4fz makes the pickaxe first, but only on the way to the portal in the Overworld (its stage is what `stuck_by_change.py` asks for as well, so these stays don't show under it).
+- **What a player would have done:** made the pickaxe, and dug down. Under Sol at the roof there are at least eight blocks of netherrack, as far as its recording reaches. How far down it goes, and where lava lies, isn't checked.
 
 ## The other 235 minutes, in 62 stays of 3 to 9
 
