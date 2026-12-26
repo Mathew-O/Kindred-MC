@@ -33,6 +33,8 @@ final class SeedRunner {
     private final int wanted;
     private final Map<BlockPos, Integer> tries = new HashMap<>();
     private int breaks;
+    /** The steps given out since one last ended, each with its tuft: while one runs the next is asked for too, and may be another (F-22c195). */
+    private final Map<PortalRunCampaign.Task, BlockPos> given = new HashMap<>();
     private String outcome = "";
 
     SeedRunner(int wanted) {
@@ -62,21 +64,34 @@ final class SeedRunner {
         }
         BlockPos at = grass.get();
         if (player.getEyePos().distanceTo(Vec3d.ofCenter(at)) <= REACH) {
-            return Optional.of(new PortalRunCampaign.Task("native_break",
-                    Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ())), "Break grass for seeds"));
+            return give(new PortalRunCampaign.Task("native_break",
+                    Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ())), "Break grass for seeds"), at);
         }
-        return Optional.of(PortalRunCampaign.go(at, 2.0, true, "To the grass for seeds"));
+        return give(PortalRunCampaign.go(at, 2.0, true, "To the grass for seeds"), at);
     }
 
     /**
-     * A step of it has ended, or was refused before it began. A break that ended broken counts toward the most it makes; one refused or
-     * broken off (a mob, a meal), and a walk that did not get there, only toward its tuft's three tries (F-22c195).
+     * A step has ended, or was refused before it began: heard only when it is one this search gave out. A break that ended broken counts
+     * toward the most it makes; one refused or broken off (a mob, a meal), and a walk that did not get there, only toward its tuft's three
+     * tries (F-22c195).
      */
     void finished(PortalRunCampaign.Task task, boolean completed) {
-        if (completed && task.skill().equals("native_break")) breaks++;
-        else if (!completed) tries.merge(new BlockPos(Integer.parseInt(task.args().get("x")), Integer.parseInt(task.args().get("y")),
-                Integer.parseInt(task.args().get("z"))), 1, Integer::sum);
+        BlockPos at = given.get(task);
+        if (at == null) return;
+        given.clear();
+        if (!completed) tries.merge(at, 1, Integer::sum);
+        else if (task.skill().equals("native_break")) breaks++;
     }
+
+    /** The step given out, for the tuft at {@code at}. */
+    Optional<PortalRunCampaign.Task> give(PortalRunCampaign.Task task, BlockPos at) {
+        given.put(task, at);
+        return Optional.of(task);
+    }
+
+    int breaks() { return breaks; }
+
+    int tries(BlockPos at) { return tries.getOrDefault(at, 0); }
 
     /** Whether there is grass in sight to earn seeds from. */
     static boolean grassInSight(ServerPlayerEntity player) {
