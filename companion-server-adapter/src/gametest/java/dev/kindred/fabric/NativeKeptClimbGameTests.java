@@ -33,6 +33,8 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
     private static final int WATCH = 2400;
     /** Up so many blocks from where it began it is out of the hole. */
     private static final int OUT = 8;
+    /** Within so many across of where it began, and no higher, it is at the bottom of its pit; once out, back there at most once (the lead's bar). */
+    private static final int SAME = 4;
     /** Shallow's ground round the pit, from where it begins: the first and the last block of climbplain-707, a wider cut of the same kept world. */
     private static final BlockPos PLAIN = new BlockPos(-96, -1, -62), PLAIN_END = new BlockPos(96, 3, 96);
 
@@ -73,7 +75,9 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
         int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
         int[] idle = {0, 0, 0}; // Ticks on end with nothing under way since its goal began; the most; jumps down asked for once up out of an open pit.
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
-        int[] edge = {Integer.MAX_VALUE}; // How near it came to the outer edge of the ground round an open pit.
+        int[] edge = {Integer.MAX_VALUE}; // How near it came to the outer edge of its ground, up to the end of its watch.
+        BlockPos[] laid = new BlockPos[2]; // Its ground's first and last block, from where it begins.
+        int[] back = {0, 0}; // Whether it is at the bottom of its pit, and how often it came back there after it was first out.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
@@ -88,6 +92,8 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     var cut = world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", ground)).orElseThrow();
                     BlockPos far = corner.add(cut.getSize());
                     BlockPos from = open > 0 ? o.add(PLAIN) : corner, to = open > 0 ? o.add(PLAIN_END).add(1, 1, 1) : far;
+                    laid[0] = from.subtract(o);
+                    laid[1] = to.add(-1, -1, -1).subtract(o);
                     for (BlockPos[] box : new BlockPos[][] {{from, to}, {portal.add(-8, 0, -8), portal.add(8, 0, 8)}}) {
                         for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, true);
                         FixtureGround.whenDone(context, () -> {
@@ -122,7 +128,10 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     n[1] = Math.max(n[1], at.getY());
-                    edge[0] = Math.min(edge[0], Math.min(Math.min(at.getX() - PLAIN.getX(), PLAIN_END.getX() - at.getX()), Math.min(at.getZ() - PLAIN.getZ(), PLAIN_END.getZ() - at.getZ())));
+                    edge[0] = Math.min(edge[0], Math.min(Math.min(at.getX() - laid[0].getX(), laid[1].getX() - at.getX()), Math.min(at.getZ() - laid[0].getZ(), laid[1].getZ() - at.getZ())));
+                    boolean bottom = at.getY() <= 0 && Math.abs(at.getX()) <= SAME && Math.abs(at.getZ()) <= SAME;
+                    if (n[4] > 0 && bottom && back[0] == 0) back[1]++;
+                    back[0] = bottom ? 1 : 0;
                     boolean climbs = goal.contains("Climb to find another way: step up"), way = goal.contains("Walk to the portal") || goal.contains("Make a way to the portal");
                     if (climbs && !goal.equals(was[0])) {
                         n[2]++;
@@ -147,13 +156,14 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
                     KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, {} jumps down asked for from up there", name, idle[1], idle[2]);
-                    if (open > 0) KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest", name, edge[0]);
+                    KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest; back at the bottom {} times once out", name, edge[0], back[1]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> context.assertTrue(n[4] > 0, name + ": not out of its hole in " + WATCH + " ticks, " + n[1] + " up at most, " + n[3] + " of " + n[2] + " climb steps undone"))
                 .createAndAdd(() -> context.assertTrue(idle[1] <= 40 && idle[2] == 0, name + ": it stood " + idle[1] + " ticks on end with nothing under way, and was asked to jump down " + idle[2] + " times"))
+                .createAndAdd(() -> context.assertTrue(back[1] <= 1, name + ": back at the bottom of its pit " + back[1] + " times once it was out"))
                 .completeIfSuccessful();
     }
 }

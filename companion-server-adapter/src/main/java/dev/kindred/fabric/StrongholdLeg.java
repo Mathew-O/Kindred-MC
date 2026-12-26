@@ -2602,6 +2602,17 @@ final class StrongholdLeg {
             return Optional.empty();
         }
         if (keptClimb.gotUp()) keptWay.climbed();
+        // Up out of there, no way that leads back down into it for a while, walked or made (F-35c3): on up while walls stand round it, and in the
+        // open to a start for its dig farther off. Every way toward a portal under the pit ends in the pit, which is the nearest to it.
+        if (keptClimb.outOf(NativeNavigator.cell(feet), campaign.lastTick()) && leadsBack(body, toward)) {
+            if (keptClimb.tellWay()) KindredMod.LOGGER.info("F-35c3: {} takes no way from {} back down to {}, the bottom it climbed out of", climber, feet.toShortString(), NativeNavigator.pos(keptClimb.bottom()).toShortString());
+            if (!PortalRunCampaign.outInTheOpen(player)) {
+                noWayAt = campaign.lastTick();
+                return Optional.empty();
+            }
+            Optional<PortalRunCampaign.Task> far = awayFromItsPit(body, policy, portal, feet, below);
+            if (far.isPresent()) return far;
+        }
         // One of the two at a time, kept to until it ends or gets nowhere (F-35c2). Chosen between at every ask, by whether the
         // portal was nearer than at the last one, they took turns while one walk ran, and led to and fro.
         long now = world.getTime();
@@ -2671,6 +2682,36 @@ final class StrongholdLeg {
         }
         return made;
     }
+
+    /** Whether the way to {@code leg} goes down into the pit it climbed out of (F-35c3). In the air none is planned: as it was last found. */
+    private boolean leadsBack(NativePlayerBody body, BlockPos leg) {
+        if (campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, WAY_TO_PORTAL).isPresent()) wayLedBack = campaign.wayGoes(keptClimb::into);
+        else if (body.entity().isOnGround()) wayLedBack = false;
+        return wayLedBack;
+    }
+
+    private boolean wayLedBack;
+
+    /**
+     * Out in the open over its pit (F-35c3): to a start for its dig down {@value dev.kindred.core.route.WaterMarks#APART} blocks from there or
+     * more, as from water a dig met (F-25c6k24), but with no mark set, for none was met. A dig given up was given up at that pit: from
+     * there it has its tries again, bounded by the farther starts'. Empty with none left, or none to go to.
+     */
+    private Optional<PortalRunCampaign.Task> awayFromItsPit(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below) {
+        if (!overworld(body.entity()) || below < PORTAL_FAR_BELOW) return Optional.empty();
+        farStartsFor(portal);
+        if (farFailed >= dev.kindred.core.route.WaterMarks.STARTS) return Optional.empty();
+        farPit = keptClimb.bottom();
+        farTried.add(farPit);
+        farDue = true;
+        descentGivenUp = false;
+        descentRefusals = 0;
+        return fartherStart(body, policy, portal, feet, below);
+    }
+
+    /** The pit it leaves for a farther start, or null: gone away from as from a mark, where there is none (F-35c3). */
+    private dev.kindred.core.route.Cell farPit;
+    static final String AWAY_FROM_PIT = "Away from its pit to dig down to the portal";
 
     /** In the water, or bobbing over it. */
     private static boolean inWaterHere(ServerPlayerEntity player, BlockPos feet) {
@@ -3350,13 +3391,15 @@ final class StrongholdLeg {
             farViaWalks.setOut(Math.sqrt(player.getBlockPos().getSquaredDistance(farVia)));
         } else if (AWAY_FROM_WATER.equals(label)) {
             awayWalks.setOut(-campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(player.getBlockPos())));
+        } else if (AWAY_FROM_PIT.equals(label) && farPit != null) {
+            awayWalks.setOut(-Math.sqrt(player.getBlockPos().getSquaredDistance(NativeNavigator.pos(farPit))));
         }
     }
 
     /** Such a walk refused, or ended short (F-25c6k24). */
     void farWalkMissed(String label) {
         if (UP_ITS_STAIRS.equals(label)) farViaWalks.missed();
-        else if (AWAY_FROM_WATER.equals(label)) awayWalks.missed();
+        else if (AWAY_FROM_WATER.equals(label) || AWAY_FROM_PIT.equals(label)) awayWalks.missed();
     }
 
     /** Before the next start, up the stairs it came down by, to {@code top}. */
@@ -3408,6 +3451,7 @@ final class StrongholdLeg {
         farUnreached.clear();
         farDue = false;
         farTried.clear();
+        farPit = null;
         awayWalks.reset();
     }
 
@@ -3481,7 +3525,8 @@ final class StrongholdLeg {
                 NativeNavigator.cell(portal), PORTAL_FAR_BELOW, clear, farTried);
         if (start.isPresent()) {
             dryStart = NativeNavigator.pos(start.get());
-            farShaft = NativeNavigator.pos(marks.shaft(dimension, start.get()));
+            farShaft = NativeNavigator.pos(farPit != null && marks.nearest(dimension, start.get()).isEmpty()
+                    ? dev.kindred.core.route.WaterMarks.on(start.get(), farPit, dev.kindred.core.route.WaterMarks.SHAFT_ON) : marks.shaft(dimension, start.get()));
             dryStartWho = player.getName().getString();
             dryStartWalks.reset();
             awayWalks.reset();
@@ -3497,6 +3542,7 @@ final class StrongholdLeg {
             return Optional.empty();
         }
         var mark = marks.nearest(dimension, here);
+        if (mark.isEmpty() && farPit != null) return Optional.of(PortalRunCampaign.go(NativeNavigator.pos(dev.kindred.core.route.WaterMarks.on(here, farPit, 16)), 3, true, AWAY_FROM_PIT));
         if (mark.isEmpty()) {
             farDue = false;
             return Optional.empty();

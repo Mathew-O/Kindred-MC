@@ -5335,13 +5335,24 @@ final class PortalRunCampaign {
     /** When its line for a jump down refused for the piglins it sees was last said: at most once a second (F-25c6p1). */
     private long piglinJumpSaid = Long.MIN_VALUE / 2;
 
-    /** Rock at its eyes' height on three sides of four, within {@value #WALLS} blocks in a straight look: down in a hole, whatever is over it (F-35c3). */
+    /**
+     * Rock at its eyes' or at its feet's height on three sides of four, within {@value #WALLS} blocks in a straight look: down in a hole,
+     * whatever is over it (F-35c3). At its feet too: a step below the rim its eyes are over it, and it was led back down from there.
+     */
     private static boolean walledIn(ServerPlayerEntity player) {
-        var world = player.getServerWorld();
-        BlockPos eyes = player.getBlockPos().up();
+        return walled(player.getServerWorld(), player.getBlockPos().up()) || walled(player.getServerWorld(), player.getBlockPos());
+    }
+
+    /** Neither underground, nor below its own rim, nor walled in: nothing left to climb out of (F-35c3). */
+    static boolean outInTheOpen(ServerPlayerEntity player) { return !underground(player) && !enclosedBelowRim(player) && !walledIn(player); }
+
+    /** Whether any cell of the way last planned or given again is {@code one} (F-35c3): not its end alone, for a way may only pass through. */
+    boolean wayGoes(Predicate<Cell> one) { return wayCells.stream().anyMatch(key -> one.test(cell(BlockPos.fromLong(key)))); }
+
+    private static boolean walled(ServerWorld world, BlockPos from) {
         int walls = 0;
         for (Direction side : Direction.Type.HORIZONTAL) for (int k = 1; k <= WALLS; k++) {
-            BlockPos at = eyes.offset(side, k);
+            BlockPos at = from.offset(side, k);
             if (!world.getBlockState(at).isOpaqueFullCube(world, at)) continue;
             walls++;
             break;
