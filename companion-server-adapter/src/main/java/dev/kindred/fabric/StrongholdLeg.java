@@ -2204,7 +2204,7 @@ final class StrongholdLeg {
             woodFor = null;
         }
         // No pickaxe, and one in its pack in pieces: made before any walk, made way or climb (F-25c4fz).
-        Optional<PortalRunCampaign.Task> pickaxe = pickaxeFirst(body, policy);
+        Optional<PortalRunCampaign.Task> pickaxe = Optional.empty(); // F-25c4fz taken out, for its count only.
         if (pickaxe.isPresent()) return pickaxe;
         // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
         // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
