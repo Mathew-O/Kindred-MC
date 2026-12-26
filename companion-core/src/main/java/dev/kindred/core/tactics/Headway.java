@@ -14,7 +14,15 @@ public final class Headway {
      */
     public static final long WINDOW = 60;
 
-    private long at = NEVER;
+    /**
+     * How recent its last headway may be while the way out is still tried, a step of it begun or cut off within {@link #WINDOW}: a fight
+     * given and broken off by turns keeps a climb from getting on for longer than that. Covered was held to its fight 91 and 231
+     * ticks after its climb's last block, the climb tried between every two fights, and was killed (2 of 5 such plays; none of 9
+     * without the hold). Well short of the sealed shelter's 2,860.
+     */
+    public static final long TRIED_FOR = 600;
+
+    private long at = NEVER, triedAt = NEVER;
     private String what = "none";
     private int groundY = Integer.MIN_VALUE;
 
@@ -22,6 +30,11 @@ public final class Headway {
     public void made(long tick, String what) {
         this.at = tick;
         this.what = what;
+    }
+
+    /** A step of its way out was cut off or did not go at {@code tick}: tried, no headway. */
+    public void tried(long tick) {
+        triedAt = tick;
     }
 
     /** Its feet on the ground at {@code feetY} at {@code tick}: higher than the last ground it stood on is headway. */
@@ -35,9 +48,12 @@ public final class Headway {
         return at == NEVER ? Long.MAX_VALUE : now - at;
     }
 
-    /** Whether its way out made headway within {@link #WINDOW} ticks of {@code now}: then no hold at a refusal. */
+    /**
+     * Whether its way out is under way at {@code now}, and then no hold at a refusal: headway within {@link #WINDOW} ticks, or within
+     * {@link #TRIED_FOR} with a step of it tried within {@link #WINDOW}.
+     */
     public boolean underWay(long now) {
-        return age(now) <= WINDOW;
+        return age(now) <= WINDOW || age(now) <= TRIED_FOR && triedAt != NEVER && now - triedAt <= WINDOW;
     }
 
     /** What the last headway was. */

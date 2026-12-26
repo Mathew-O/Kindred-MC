@@ -53,4 +53,18 @@ class HeadwayTest {
         assertTrue(headway.underWay(1_000 + Headway.WINDOW), "at the edge: under way");
         assertFalse(headway.underWay(1_000 + Headway.WINDOW + 1), "past it: the hold");
     }
+
+    @Test
+    void aWayOutStillTriedIsUnderWayForLonger() {
+        var climb = new Headway();
+        climb.tried(1_000);
+        assertFalse(climb.underWay(1_010), "tried and never got on: the sealed cell");
+        climb.made(1_100, "a clear");
+        assertFalse(climb.underWay(1_331), "231 ticks on and not tried since");
+        climb.tried(1_330);
+        assertTrue(climb.underWay(1_331), "Covered's: 231 ticks on, its climb cut off a tick ago");
+        assertFalse(climb.underWay(1_391), "not tried for a window");
+        climb.tried(1_701);
+        assertFalse(climb.underWay(1_701), "no headway for ten windows, however tried");
+    }
 }

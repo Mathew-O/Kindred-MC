@@ -1369,6 +1369,7 @@ final class PortalRunCampaign {
         if (task != null && completed) repeatFailures.remove(task);
         // Its own way out made headway (F-25c4dh12): a clear of its climb, or a cover or hole-up block put up.
         if (task != null && completed && wayOutStep(task)) headway.made(tick, task.label());
+        else if (task != null && wayOutStep(task)) headway.tried(tick);
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
             staleRetry.completed(position(task.args()).asLong());
         }
@@ -14866,6 +14867,7 @@ final class PortalRunCampaign {
 
     void taskInterrupted(Task task) {
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
+        if (task != null && wayOutStep(task)) headway.tried(lastTick); // Cut off for a fight, say: still its way out (F-25c4dh12).
         if (task != null && task.equals(homeStep)) homeStep = null;
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
