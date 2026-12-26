@@ -252,6 +252,14 @@
    31,
    19
   ],
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": [
+   210,
+   100
+  ],
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": [
+   210,
+   100
+  ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
    32
@@ -2558,6 +2566,8 @@
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": "F-25c6p9: the hoglin toss fixture's netherrack floor, -8 to 14 round the plot, as that fixture's reach",
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain west of it, 110 by 95 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain west of it, 110 by 95 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",

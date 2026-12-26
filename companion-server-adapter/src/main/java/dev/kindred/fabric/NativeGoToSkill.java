@@ -279,7 +279,7 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
-    private long shoreSaidAt = Long.MIN_VALUE / 2;
+    private boolean shoreSaid;
 
     private boolean plan() {
         var player = body.entity();
@@ -309,9 +309,8 @@ final class NativeGoToSkill implements SkillBody {
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = goalReached(over) ? over : restingOn(player, navigator);
         var found = navigator.find(start, target, this::goalReached, maxNodes, 96);
-        long soulNow = player.getServerWorld().getTime();
-        if (navigator.core().shoresRefused() > 0 && soulNow - shoreSaidAt >= 20) {
-            shoreSaidAt = soulNow;
+        if (navigator.core().shoresRefused() > 0 && !shoreSaid) {
+            shoreSaid = true; // Once a walk.
             KindredMod.LOGGER.info("{} walk toward {}: {} cells no stand, lava level with their low floor; its route {} (F-25c6n11)", player.getName().getString(),
                     target.toShortString(), navigator.core().shoresRefused(), found.complete() ? "found" : "goes part of the way");
         }
