@@ -73,6 +73,15 @@ class WalksOutTest {
     }
 
     @Test
+    void fallingWaterTakesItDownFaster() {
+        assertFalse(DiveBreath.covers(300, 47, 2, true, 0), "47 down still water and 2 along");
+        assertTrue(DiveBreath.covers(300, 47, 47, 2, true, 0), "8675309 Echo's fall");
+        assertFalse(DiveBreath.covers(290, 47, 47, 2, true, 0), "with its breath not whole");
+        assertFalse(DiveBreath.covers(300, 47, 47, 0, false, 0), "no air at its foot: the way back counted");
+        assertFalse(DiveBreath.covers(300, 80, 80, 0, true, 0));
+    }
+
+    @Test
     void noAirSeenAheadItsBreathMustCoverTheWayBack() {
         assertTrue(DiveBreath.back(300, 1));
         assertTrue(DiveBreath.back(192, 11), "eleven back and what is kept");
