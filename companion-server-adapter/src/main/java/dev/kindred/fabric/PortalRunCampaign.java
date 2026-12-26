@@ -4016,6 +4016,7 @@ final class PortalRunCampaign {
         // night's other work, so it is asleep rather than mining on.
         // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
         boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
+        nightCrossing = goingThrough;
         Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
@@ -10193,6 +10194,8 @@ final class PortalRunCampaign {
     private int nightShutY;
     /** Whether the plan's step is an errand, given after the night's own part of the plan (F-25c6k36). */
     private boolean nightErrand;
+    /** Going through its lit portal beside it tonight (F-25c6j7a): that walk does not end for a dig. */
+    private boolean nightCrossing;
     /** The errand last held for the night, and when: said once a spell of it. */
     private String nightHeldSaid = "";
     private long nightHeldAt = Long.MIN_VALUE / 2, nightDigStopAt = Long.MIN_VALUE / 2;
@@ -10269,7 +10272,7 @@ final class PortalRunCampaign {
 
     /** Whether a walk under way ends for the night's dig, the goal's latest step (F-25c6k36): it went on to its end, 20261030 Echo's about 100 blocks. */
     private boolean endsForTheNightsDig(ServerPlayerEntity player, Task running) {
-        if (lastGiven == null || !lastGiven.label().startsWith("Dig in for the night") || running.label().startsWith("Dig in") || passive(running) || defenceStep(running)
+        if (lastGiven == null || !lastGiven.label().startsWith("Dig in for the night") || nightCrossing || running.label().startsWith("Dig in") || passive(running) || defenceStep(running)
                 || !night(player.getServerWorld()) || sheltered(player) || !player.isOnGround()) return false;
         if (lastTick - nightDigStopAt > NIGHT_HELD_SPELL) {
             KindredMod.LOGGER.info("F-25c6k36: {} at {} ends its walk for the night's dig: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), running.label(), lastTick);
