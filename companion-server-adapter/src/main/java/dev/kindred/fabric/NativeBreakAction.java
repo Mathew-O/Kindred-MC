@@ -188,9 +188,6 @@ final class NativeBreakAction extends NativeRecordedAction {
         // Not where treading gets its head nowhere: rock over the water it is under, and the bottom at its feet. It stands and
         // digs, five times as fast as afloat (F-25c4et).
         if (tread && roofedOnTheBottom(player)) tread = false;
-        // Nor at the block its own feet are in: treading lifts it till it has no line to that block, and the break was dropped at each
-        // bob, eight in its turn and none got through (F-25c4fv).
-        if (tread && target.equals(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()))) tread = false;
         if (!drifted && !holding && !tread) return;
         holding = drifted || tread;
         float yaw = drifted ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : player.getYaw();
