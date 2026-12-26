@@ -3847,6 +3847,13 @@ final class PortalRunCampaign {
         // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
         // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
         // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
+        // Badly hurt with one shooter after it, a bow or a crossbow, and a shield in its off hand: the fight behind the shield
+        // (F-25c6p11), not cover it leaves at once nor a back-off in the shooter's line.
+        Optional<Task> behindShield = fightBehindShield(player);
+        if (behindShield.isPresent()) {
+            progress = stageLabel(stage) + ": " + behindShield.get().label();
+            return behindShield;
+        }
         Optional<Task> fromHoglin = hoglinUnderFire(body);
         if (fromHoglin.isPresent()) {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
@@ -14029,6 +14036,46 @@ final class PortalRunCampaign {
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
+    /** The end of the label of {@link #fightBehindShield}'s fight, which a badly hurt player keeps up (F-25c6p11). */
+    static final String BEHIND_SHIELD = " behind its shield";
+    /** When its line was last said, and when the rule last acted: said once a spell, a gap this long ending one. */
+    private long behindShieldSaid = Long.MIN_VALUE / 2, behindShieldAt = Long.MIN_VALUE / 2;
+    private static final long BEHIND_SHIELD_SPELL = 200;
+
+    /**
+     * A shooter this rule takes on behind a shield (F-25c6p11): a mob with a crossbow in hand (a piglin, a pillager), or one of
+     * the skeletons' kind with a bow. Never a blaze, a ghast, a witch or a trident's: none of them was tried.
+     */
+    static boolean shooterForShield(MobEntity mob) {
+        boolean crossbow = mob instanceof net.minecraft.entity.CrossbowUser && (mob.getMainHandStack().isOf(Items.CROSSBOW) || mob.getOffHandStack().isOf(Items.CROSSBOW));
+        boolean bow = mob instanceof net.minecraft.entity.mob.AbstractSkeletonEntity && (mob.getMainHandStack().isOf(Items.BOW) || mob.getOffHandStack().isOf(Items.BOW));
+        return crossbow || bow;
+    }
+
+    /**
+     * Under six health, a shield in its off hand, one mob after it and that one a shooter {@link #shooterForShield} takes:
+     * fight it behind the shield (F-25c6p11). In main-t73, 6 of its 15 piglin deaths were crossbow bolts in a cover and a
+     * back-off taken by turns; in the trial (20 plays a side) the fight behind the shield lost 0 to the piglin against main's
+     * 13, and 3 to the skeleton against 20. The fight's own guard keeps the shield to the shot ({@link NativeFightAction}).
+     */
+    private Optional<Task> fightBehindShield(ServerPlayerEntity player) {
+        if (player.getHealth() >= 6 || !player.getOffHandStack().isOf(Items.SHIELD)) return Optional.empty();
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player, player, "behind its shield");
+        if (hunters.size() != 1 || !shooterForShield(hunters.getFirst())) return Optional.empty();
+        var foe = hunters.getFirst();
+        String name = Registries.ENTITY_TYPE.getId(foe.getType()).getPath();
+        if (lastTick - behindShieldAt > BEHIND_SHIELD_SPELL && lastTick - behindShieldSaid > BEHIND_SHIELD_SPELL) {
+            behindShieldSaid = lastTick;
+            KindredMod.LOGGER.info("{} F-25c6p11: at {} health, the {} {} off the one after it: fights it behind its shield (tick {})",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), name,
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(foe)), lastTick);
+        }
+        behindShieldAt = lastTick;
+        Task strike = strike(player, foe, "Fight " + name);
+        return Optional.of(new Task("native_fight", strike.args(), strike.label() + BEHIND_SHIELD));
+    }
+
     /** Not seen after it this long, the hoglin a seal was set against is taken for gone: the seal is opened (F-25c6p9). */
     static final long SEAL_QUIET = 300;
     /** The label of a seal's steps against a hoglin: a hole-up, which a mob after it does not stop. */
@@ -16657,6 +16704,8 @@ final class PortalRunCampaign {
             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
             // had the fight it was given broken off at once three times running while three zombies struck it.
             // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
+            // Nor the fight behind the shield (F-25c6p11): taken because it is badly hurt, broken off for it was cover and back-off again.
+            if (running.label().endsWith(BEHIND_SHIELD)) return null;
             return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);

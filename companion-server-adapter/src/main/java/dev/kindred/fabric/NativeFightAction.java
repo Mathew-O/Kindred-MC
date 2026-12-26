@@ -474,6 +474,19 @@ final class NativeFightAction extends NativeRecordedAction {
         return body.move(issuedLease, 0, strafe, false, false, yaw);
     }
 
+    /** The crossbow in {@code target}'s hands, or null (F-25c6p11). */
+    private static net.minecraft.item.ItemStack crossbow(LivingEntity target) {
+        if (target.getMainHandStack().isOf(Items.CROSSBOW)) return target.getMainHandStack();
+        if (target.getOffHandStack().isOf(Items.CROSSBOW)) return target.getOffHandStack();
+        return null;
+    }
+
+    /** A bolt or arrow of {@code shooter}'s still flying within 24 of the player (F-25c6p11): one stuck in the ground has stopped. */
+    private static boolean boltInFlight(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity shooter) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.PersistentProjectileEntity.class,
+                player.getBoundingBox().expand(24), arrow -> arrow.getOwner() == shooter && arrow.getVelocity().lengthSquared() > 0.25).isEmpty();
+    }
+
     /** Closing in on {@code target}, behind a shield against a shooter, or back from an edge when the way is unsafe. */
     private boolean closeIn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator,
                             float yaw, double dx, double dz, boolean visible) {
@@ -481,12 +494,25 @@ final class NativeFightAction extends NativeRecordedAction {
         decision = visible ? "close in" : "close in out of sight";
         if (navigator.safeHeading(player, yaw)) {
             unsafe = 0;
-            // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
-            // do: arrows stop at the shield, and the rest of the way is covered at full pace.
-            if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
-            guard(guardTicks-- > 0);
+            boolean sprint = false;
+            var crossbow = crossbow(target);
+            if (crossbow != null) {
+                // A crossbow (F-25c6p11): while it loads no bolt can come, so the shield is down and the way covered at a
+                // sprint; from the tick it is seen loaded until its bolt has gone the shield is up; no moment after, the next
+                // bolt being at least 45 ticks off. Up the whole time, as for a bow, it closed at a fifth of its pace and never
+                // reached the piglin (in the trial's look, up 838 ticks of 901, the piglin loading 400 and loaded 468).
+                boolean due = visible && net.minecraft.item.CrossbowItem.isCharged(crossbow) || boltInFlight(player, target);
+                guardTicks = 0;
+                guard(due);
+                sprint = !due;
+            } else {
+                // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
+                // do: arrows stop at the shield, and the rest of the way is covered at full pace.
+                if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
+                guard(guardTicks-- > 0);
+            }
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
-            moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
+            moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), sprint, yaw);
         } else {
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
