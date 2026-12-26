@@ -393,7 +393,7 @@ public final class Sight {
     }
 
     /** Every chunk column the straight ground track from (ax, az) to (bx, bz) crosses is loaded: the chunk grid walked along it. */
-    static boolean loadedAlong(SightWorld world, double ax, double az, double bx, double bz) {
+    public static boolean loadedAlong(SightWorld world, double ax, double az, double bx, double bz) {
         int cx = (int) Math.floor(ax / 16), cz = (int) Math.floor(az / 16);
         int ex = (int) Math.floor(bx / 16), ez = (int) Math.floor(bz / 16);
         double dx = bx - ax, dz = bz - az;

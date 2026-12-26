@@ -436,6 +436,7 @@
       "dev.kindred.fabric.NativeArmFirstGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeHomeFarGameTests",
+      "dev.kindred.fabric.NativeLoadedLookGameTests",
       "dev.kindred.fabric.NativeHomeStepGameTests",
       "dev.kindred.fabric.NativeRodsHomeGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
