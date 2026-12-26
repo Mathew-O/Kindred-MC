@@ -5,7 +5,7 @@ usage: own_lines.py BRANCH MAIN --runs XML ... [--out FILE]     (BRANCH and MAIN
 It asks whether the change was there when the player died, which no count of deaths can. A change's own lines are those holding
 text that its main code prints and MAIN's never does, read from the diff. A death counts when such a line of the same player came
 at most NEAR_TICKS before it. It is sent to be read when its kind is also over that kind's by-step line in the same run (OVER);
-otherwise it is shown and not sent: on 63 cleared gates every such death would have sent half of them (docs/evidence/F-27a12.md).
+otherwise it is named and not sent: on 63 cleared gates every such death would have sent half of them (docs/evidence/F-27a12.md).
 Under it each own text is listed with its count in every run, zeros too. Text is not only log lines: a step's label counts as well.
 Never a refusal. A change that prints nothing of its own cannot be checked, and that is said: it is never "clear".
 
@@ -28,6 +28,10 @@ NEAR_TICKS = 200
 # (trains 70 to 73), by the rule in own_limits.py: main against itself sends one gate in ten at most (F-27a20). Run that to refresh them.
 OVER = {"zombie": 43, "skeleton": 30, "drowned": 15, "spider": 8, "creeper": 7, "fall": 3, "other": 15, "warden": 1, "witch": 2, "slime": 1}
 LAVA_OVER = 14.0
+# What they can't see: four more skeleton deaths a run are sent 22 times in 100, zombie deaths 52; the other common kinds 73 or more.
+BLIND = ("A quiet check says nothing of a change to how players meet skeletons: four more such deaths a run are found 22 times in 100 "
+         "(zombies: 52). It needs its own scenes.")
+NAMED = 10  # deaths near an own line that are not sent, named on the verdict; past that their number
 CODE = ["companion-core/src/main", "companion-model/src/main", "companion-persistence/src/main", "companion-scheduler/src/main",
         "companion-server-adapter/src/main"]
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"|//.*')  # a comment after the code is passed over whole
@@ -160,7 +164,7 @@ def page(text, runs, over=None, lava_over=LAVA_OVER):
         return "**The change's own lines: not checked,** so sent for a read. None was printed in these runs, so it was not seen to act.\n\n" + tally(text, runs)
     counts = [collections.Counter(bar(o) for o in out.values() if o not in ("pass", "stuck")) for out, _ in runs]
     lava = sum(c["lava"] for c in counts) / len(runs)
-    send, show = [], collections.Counter()
+    send, show, named = [], collections.Counter(), []
     for n, ((out, _), (_, found)) in enumerate(zip(runs, results)):
         scenes = {player(s): s for s in out}
         for name, how, tick, gap, line in found:
@@ -171,12 +175,15 @@ def page(text, runs, over=None, lava_over=LAVA_OVER):
                 send.append(f"- To read: {scene}, run {n + 1}, tick {tick}: {how.replace(name, 'it')}, {gap} ticks after its line \"{line}\" ({why})")
             else:
                 show[kind] += 1
+                named.append(f"  - {scene}, run {n + 1}, tick {tick}: {how.replace(name, 'it')}, {gap} ticks after its line \"{line}\"")
     out = [f"**The change's own lines:** {', '.join(str(c) for c, _ in results)} by run."] + send
     if show:
         out.append(f"- Shown, not sent: {sum(show.values())} other death(s) within {NEAR_TICKS} ticks after one, the kind not over its line in that run "
-                   f"({', '.join(f'{k} {v}' for k, v in show.most_common())}).")
+                   f"({', '.join(f'{k} {v}' for k, v in show.most_common())}). No read is asked of these{f'; the first {NAMED}' if len(named) > NAMED else ''}:")
+        out += named[:NAMED]
     if not send and not show:
         out.append(f"- No death within {NEAR_TICKS} ticks after one, in the same player.")
+    out.append(f"- {BLIND}")
     return "\n".join(out) + "\n\n" + tally(text, runs)
 
 

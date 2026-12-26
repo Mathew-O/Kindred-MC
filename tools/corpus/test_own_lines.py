@@ -83,6 +83,17 @@ class Said(unittest.TestCase):
         said = own_lines.page(OWN, [self.run_of(own_lines.OVER["spider"])])
         self.assertNotIn("To read", said)
         self.assertIn("Shown, not sent: 1 other", said)
+        for needed in ("No read is asked of these:", "  - " + SCENE + ", run 1, tick 1050", "slain by Spider", "gives up its pit at 1, 2, 3"):
+            self.assertIn(needed, said)
+
+    def test_ten_of_those_not_sent_are_named_and_all_are_counted(self):
+        said = own_lines.page(OWN, [self.run_of(1)] * 12)
+        self.assertIn("Shown, not sent: 12 other", said)
+        self.assertIn("the first 10:", said)
+        self.assertEqual(10, said.count("  - " + SCENE))
+
+    def test_what_a_quiet_check_cannot_see_is_said_on_the_verdict(self):
+        self.assertIn("says nothing of a change to how players meet skeletons", own_lines.page(OWN, [self.run_of(1)]))
 
     def test_a_scenes_player_is_named_as_the_replay_names_it(self):
         self.assertEqual(own_lines.player("factions-e40a16seeds-b7b4bec-31102026-kindred-22521"), "R627ef30")
