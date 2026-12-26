@@ -725,7 +725,12 @@ final class NativePlayerBody implements BodyAdapter {
      * chunk on its way in one tick.
      */
     private void forgetFarWay() {
-        if (tooLongTo != null && (!player.getWorld().getRegistryKey().equals(turnedIn) || !player.getBlockPos().isWithinDistance(tooLongTo, FAR_WAY))) tooLongTo = null;
+        if (tooLongTo == null) return;
+        boolean elsewhere = !player.getWorld().getRegistryKey().equals(turnedIn);
+        if (!elsewhere && player.getBlockPos().isWithinDistance(tooLongTo, FAR_WAY)) return;
+        KindredMod.LOGGER.info("F-25c4eo1: {} forgets the way under water it turned back from to {}: {}", player.getName().getString(), tooLongTo.toShortString(),
+                elsewhere ? "another world" : Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(tooLongTo))) + " blocks off");
+        tooLongTo = null;
     }
     private static final int FAR_WAY = 128;
     void seesItsEnd() {
