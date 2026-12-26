@@ -1109,7 +1109,8 @@ final class PortalRunCampaign {
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
         if (task != null && !completed && task.label().endsWith(BEHIND_SHIELD) && task.args().get("target") != null && why != null
-                && (why.contains("unsafe") || why.equals(NativeFightAction.LOST_SIGHT) || why.contains("broke off") || why.contains(NO_WAY_TO_SHOOTER))) {
+                && (why.contains("unsafe") || why.equals(NativeFightAction.LOST_SIGHT) || why.contains("broke off") || why.contains(NO_WAY_TO_SHOOTER))
+                && !(why.contains("broke off") && blowLanded(java.util.UUID.fromString(task.args().get("target"))))) {
             shieldNoWaySince = -1;
             behindShieldRest.put(java.util.UUID.fromString(task.args().get("target")), tick + BEHIND_SHIELD_REST);
             KindredMod.LOGGER.info("F-25c6p11: {} ended ({}); the fight behind the shield rests from that mob for {} ticks (tick {})",
@@ -14054,6 +14055,8 @@ final class PortalRunCampaign {
      * same fight given again for as long as the shooter stands there.
      */
     private final Map<java.util.UUID, Long> behindShieldRest = new HashMap<>();
+    /** Each mob's health as its fight behind the shield was given: a fight that ran too long rests only if no blow landed in it. */
+    private final Map<java.util.UUID, Float> behindShieldFoeHealth = new HashMap<>();
     static final long BEHIND_SHIELD_REST = 200;
 
     /**
@@ -14090,6 +14093,7 @@ final class PortalRunCampaign {
         // A blow in reach from where it stands, or a way it can walk to it; else main's turn at once (the lava trench's staging).
         if (!shooterInReachOrWay(player, foe)) return Optional.empty();
         behindShieldAt = lastTick;
+        behindShieldFoeHealth.put(foe.getUuid(), foe.getHealth());
         Task strike = strike(player, foe, "Fight " + name);
         var args = new LinkedHashMap<>(strike.args());
         args.put("shield", "shot");
@@ -14123,6 +14127,17 @@ final class PortalRunCampaign {
             shieldWay = navigator.find(start, at, cell -> cell.getSquaredDistance(at) <= 4, SHIELD_WAY_NODES, SHIELD_WAY_RADIUS).complete();
         }
         return shieldWay;
+    }
+
+    /**
+     * Whether a blow landed on that mob in its last fight behind the shield (F-25c6p11): its health under what it was as the
+     * fight was given. A fight that landed blows and ran out of time is given again; one that ran out of time with none rests.
+     */
+    private boolean blowLanded(java.util.UUID mob) {
+        Float given = behindShieldFoeHealth.get(mob);
+        var world = atlasWorld;
+        var entity = given == null || world == null ? null : world.getEntity(mob);
+        return entity instanceof net.minecraft.entity.LivingEntity living && living.getHealth() < given;
     }
 
     /** The running fight behind the shield ended when it has had neither a blow in reach nor a way for {@link #SHIELD_NO_WAY} ticks on end. */
