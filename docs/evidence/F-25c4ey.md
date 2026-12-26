@@ -71,7 +71,8 @@ the player left its iron and looked for 3,600 ticks. A look for animals has no e
 - **Related classes ×3** at `f7e89b99f`, and once more at `c00b7a8a2`: 28 classes, 179 of 179 cases each time (the atlas, hunting, herds, food, fishing, climbs, relocating, the portal campaign, nights, shelters, territory, factions, the hungry crossing, the furnace).
 - **Related classes ×3 on the narrower limit** (`6cd939f88`, code `a617bd5bb`): 187 of 187 cases each time, the class of this row's own cases among them. With main merged in after that (train 70 and #947), 13 of 13 of its own, the hunt's drop and the hungry crossing once.
 - **After main was merged in** (train 66, `3e5bfac10`): main had the same `inTheAir` check, so this branch's own copy was dropped; nothing else of its Java changed. The seven cases once more: 7 of 7.
-- **The corpus gate:** to be asked for on the narrower limit's head. 51259423201 was cancelled unread when the head changed; 51289911687 was read by hand and cancelled, as above.
+- **The corpus gate: passed,** 51412665425 on `416bda7a1`. All scenes: 133.7 failing a run on the branch, 133.3 on main, p 0.500; no death kind near its line. Of the 13 scenes run alone, ten a side, the most uneven was `e40c14-7e487ea-606-kindred-84922`, 9 and 5 (p 0.07): no line of this change in any of its 26 plays.
+  51259423201 was cancelled unread when the head changed; 51289911687 was read by hand and cancelled, as above.
 
 ## The rule as it is
 
