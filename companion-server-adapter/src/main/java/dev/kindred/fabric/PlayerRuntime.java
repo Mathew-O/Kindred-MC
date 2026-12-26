@@ -5808,6 +5808,9 @@ final class PlayerRuntime {
         entry.campaign.huntersKit(gearingHunter(body));
         entry.campaign.pace(entry.runtimeSettings.playstyleProfile() == PlaystyleProfile.SPEEDRUN_ANY_PERCENT
                 ? dev.kindred.core.guide.Playbook.Mode.SPEEDRUN : dev.kindred.core.guide.Playbook.Mode.NORMAL);
+        // Against a clock, or a side (F-25c4ej, slice E): a manhunt's players keep the normal pace, so the pace does not say it.
+        entry.campaign.timed(body.entity() != null && matches.running(body.entity().getUuid()).filter(m -> m.mode() == dev.kindred.core.match.MatchRegistry.Mode.SPEEDRUN
+                || m.mode() == dev.kindred.core.match.MatchRegistry.Mode.MANHUNT).isPresent());
         // Its nights (E-70a): in the bed it carries when home is out of reach, unless its match keeps its own rules.
         entry.campaign.nights(nightsOn && !ownNightRules(entry), entry.homeInReach);
         divideTheRun(entry, body);
@@ -11982,6 +11985,30 @@ final class PlayerRuntime {
         var chosen = entry.factionPlay.chosen;
         // Asked once: a copy of the task left in the weighed candidates asks nothing again.
         if (chosen == null || chosen.kind() != kind || !chosen.target().equals(target)) return new NativeFactionAction.Reply(false, "Already asked");
+        // A claim or capture chosen for the land it stood on, its other work having walked it off that since: weighed again where it stands
+        // now, and asked there only if that is what it would choose there (F-35i3). Asked all the same, it was asked of wherever it stood:
+        // "Already yours" on its own land, every thirty seconds. Otherwise back to the land it chose. Not before it has a wooden tool: walks
+        // wait for that, and a new faction then never claimed its first land; it weighs again at its interval instead.
+        if (!target.isEmpty() && entry.nativeBody != null && entry.nativeBody.connected() && factionsWorld() && FactionsPlayer.moves(chosen, entry.nativeBody.entity())) {
+            var here = factionChoose(entry, entry.nativeBody.entity());
+            boolean asks = here != null && !FactionsPlayer.moves(here, entry.nativeBody.entity())
+                    && (here.kind() == dev.kindred.core.factions.FactionPlay.Kind.CLAIM || here.kind() == dev.kindred.core.factions.FactionPlay.Kind.CAPTURE);
+            boolean back = !asks && !woodFirst(entry);
+            if (server.getTicks() - entry.walkedOffSaid >= 600) {
+                entry.walkedOffSaid = server.getTicks();
+                KindredMod.LOGGER.info("F-35i3: {} walked off {} since it chose to {} it: {}", entry.data.displayName(), target, kind.name().toLowerCase(java.util.Locale.ROOT),
+                        asks ? "where it stands it would " + here.kind().name().toLowerCase(java.util.Locale.ROOT) + " " + here.target() : back ? "nothing asked, back there first" : "nothing asked, it weighs again later");
+            }
+            if (!asks) {
+                entry.factionPlay.chosen = null;
+                if (back) entry.factionPlay.move = chosen;
+                entry.cachedRoutineCandidates = List.of();
+                attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
+                return new NativeFactionAction.Reply(false, back ? "Walked off it since; back there first" : "Walked off it since; it weighs again later");
+            }
+            kind = here.kind();
+            target = here.target();
+        }
         entry.factionPlay.chosen = null;
         entry.cachedRoutineCandidates = List.of();
         attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
@@ -21854,6 +21881,8 @@ final class PlayerRuntime {
         private final Set<UUID> petsKnown = new HashSet<>(), petsNamed = new HashSet<>();
         private final Map<UUID, net.minecraft.entity.passive.TameableEntity> petsSeen = new HashMap<>();
         private final Map<UUID, String> petNames = new HashMap<>();
+        /** When its line of land walked off was last said (F-35i3). */
+        private long walkedOffSaid = Long.MIN_VALUE / 2;
         private int handOverFarSaid = Integer.MIN_VALUE / 2;
         private long petsAt;
         long petFromFarSaid = Long.MIN_VALUE / 2;
