@@ -45,6 +45,9 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 600)
     public void aFaultAfterThePlaceStepThatEndsIt(TestContext context) { place(context, ENDS, true); }
 
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 600)
+    public void aFaultInsideThePlaceStepAfterItsBlockWentDown(TestContext context) { place(context, INSIDE, true); }
+
     /**
      * In plain terms: the same for a craft: one log is either one log or four planks, never both, never eight.
      *
@@ -67,11 +70,32 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 600)
     public void aFaultAfterTheCraftStepThatEndsIt(TestContext context) { craft(context, ENDS, true); }
 
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 600)
+    public void aFaultInsideTheCraftStepAfterItsPlanksWereMade(TestContext context) { craft(context, INSIDE, true); }
+
     /** The fault thrown just after the step that ends the skill, before its outcome is read. */
     private static final int ENDS = -1;
 
+    /** The fault thrown inside the step, just after the world changed and before the action noted anything. */
+    private static final int INSIDE = -2;
+
     private static boolean stage(NativePaidSkillsGameTests.Fixture f, int turns, boolean afterStep) {
+        if (turns == INSIDE) {
+            TurnFaultStage.afterEffectForFixtures(f.player().getUuid());
+            return true;
+        }
         return turns == ENDS ? f.runtime.faultWhenItEndsForFixtures(f.id) : f.runtime.faultInTurnForFixtures(f.id, turns, afterStep);
+    }
+
+    /**
+     * The faults its turn catches: one, or none for a fault inside the step, which the action's own catch takes (its outcome
+     * uncertain) before the turn sees it.
+     */
+    private static int faultsFor(int turns) { return turns == INSIDE ? -1 : 1; }
+
+    /** Whether the staged fault has been thrown. */
+    private static boolean thrown(NativePaidSkillsGameTests.Fixture f, int turns) {
+        return turns == INSIDE ? !TurnFaultStage.pendingForFixtures(f.nativeId) : f.runtime.turnFaultsForFixtures(f.id) >= 1;
     }
 
     /**
@@ -113,7 +137,8 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
      * item, and plays on.
      *
      * Technical: F-31m. STAGED: a native player with a known pack (an iron pickaxe worn by use, 7 bread, 20 cobblestone,
-     * a shield in the offhand, iron boots), armed; a fault thrown at the start of each of its next 5 turns. Passes if its
+     * a shield in the offhand, iron boots), armed; a fault thrown at the start of every turn (counted once a second, so out
+     * after five seconds). Passes if its
      * body leaves the game, its store phase stays ESTABLISHED and it is not held for reconciliation, its status names
      * F-31m, it is still out 100 ticks later, and after an operator's connect and resume it has the same item in every slot
      * (components and all) and finishes a next task.
@@ -140,7 +165,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                     player.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                     for (int slot = 0; slot < player.getInventory().size(); slot++) pack.add(player.getInventory().getStack(slot).copy());
                     context.assertTrue(f.runtime.armTurnCatchForFixtures(f.id), "Armed");
-                    context.assertTrue(f.runtime.faultEachTurnForFixtures(f.id, dev.kindred.core.TurnFaults.LIMIT), "Faults staged");
+                    context.assertTrue(f.runtime.faultEachTurnForFixtures(f.id, 400), "Faults staged");
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(f.player() == null, "Not yet out of the game");
@@ -182,6 +207,188 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: a player that dies while its turn keeps failing respawns as any player does, then is taken out with
+     * what it has; connected again, it has lost nothing more than its death dropped, and its drops lie where it fell, not
+     * doubled.
+     *
+     * Technical: F-31m (the lead's play). STAGED: 10 cobblestone, 3 bread and a stone sword; armed; a fault at the start
+     * of every turn (counted once a second); killed at 65 ticks, so the fifth count, at about 80, comes while it is dead
+     * and waiting to respawn. Passes if it leaves the game alive (respawned) with its phase ESTABLISHED and not held; after
+     * an operator's connect it is alive, and of each item what it holds plus what lies on the ground near where it died is
+     * what it had, no more and no less; and after resume it finishes a next task.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 1200)
+    public void theFifthFaultWhileDeadTakesItOutOnceRespawnedWithNothingDoubled(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context);
+        String[][] verdict = {null, null, null};
+        long[] at = {-1};
+        net.minecraft.util.math.Vec3d[] fell = {null};
+        net.minecraft.item.Item[] kinds = {Items.COBBLESTONE, Items.BREAD, Items.STONE_SWORD};
+        int[] had = {10, 3, 1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "FaultDead"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    player.getInventory().setStack(1, new ItemStack(Items.BREAD, 3));
+                    player.getInventory().setStack(4, new ItemStack(Items.COBBLESTONE, 10));
+                    context.assertTrue(f.runtime.armTurnCatchForFixtures(f.id), "Armed");
+                    context.assertTrue(f.runtime.faultEachTurnForFixtures(f.id, 400), "Faults staged");
+                    at[0] = context.getWorld().getTime();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(context.getWorld().getTime() - at[0] >= 65, "Not yet");
+                    var player = f.player();
+                    fell[0] = player.getPos();
+                    player.kill();
+                })
+                .createAndAdd(() -> context.assertTrue(f.player() == null, "Not yet out of the game"))
+                .createAndAdd(() -> kept(context, verdict, 0, () -> {
+                    var status = f.runtime.nativeStatuses(Actor.console()).getFirst();
+                    KindredMod.LOGGER.info("F-31m fixture: the fifth while dead: phase {}, connected {}, held {}, status: {}", status.phase(),
+                            status.connected(), f.runtime.reconciliationBlockedForFixtures(f.id), status.explanation());
+                    if (status.phase() != dev.kindred.persistence.StoredNativePlayer.Phase.ESTABLISHED) return "Phase " + status.phase();
+                    if (f.runtime.reconciliationBlockedForFixtures(f.id)) return "Held for reconciliation: " + status.explanation();
+                    return status.explanation().contains("F-31m") ? null : "Its status does not say why: " + status.explanation();
+                }))
+                .createAndAdd(() -> kept(context, verdict, 1, () -> f.runtime.nativeLifecycle(f.source, "connect", f.id) == 1 ? null
+                        : "Connect refused: " + f.runtime.nativeStatuses(Actor.console()).getFirst().explanation()))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Not yet connected"))
+                .createAndAdd(() -> kept(context, verdict, 2, () -> {
+                    var player = f.player();
+                    if (!player.isAlive()) return "Connected dead";
+                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(8);
+                    var drops = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, near, e -> true);
+                    StringBuilder seen = new StringBuilder();
+                    String wrong = null;
+                    for (int i = 0; i < kinds.length; i++) {
+                        var kind = kinds[i];
+                        int held = player.getInventory().count(kind);
+                        int lying = drops.stream().filter(e -> e.getStack().isOf(kind)).mapToInt(e -> e.getStack().getCount()).sum();
+                        seen.append(kind).append(' ').append(held).append('+').append(lying).append(' ');
+                        if (held + lying != had[i] && wrong == null) wrong = kind + ": held " + held + ", lying where it fell " + lying + ", had " + had[i];
+                    }
+                    KindredMod.LOGGER.info("F-31m fixture: the fifth while dead, connected again at {}: {}", player.getBlockPos().toShortString(), seen);
+                    if (wrong != null) return wrong;
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    return f.runtime.nativeSkill(f.source, f.id, "native_wait", 1) == 1 ? null : "A next task refused: " + f.runtime.nativeLastResult(f.id);
+                }))
+                .createAndAdd(() -> {
+                    var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
+                    context.assertTrue(activity.phase().equals("IDLE") && String.valueOf(activity.work()).startsWith("Completed native_wait"),
+                            "The next task not done: " + activity.phase() + " " + activity.work());
+                })
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /** The id of the native player named {@code name}, or null. */
+    private static java.util.UUID idOf(NativePaidSkillsGameTests.Fixture f, String name) {
+        return f.runtime.nativeStatuses(Actor.console()).stream().filter(s -> s.name().equals(name)).map(PlayerRuntime.NativeStatus::id).findFirst().orElse(null);
+    }
+
+    private static PlayerRuntime.NativeStatus statusOf(NativePaidSkillsGameTests.Fixture f, java.util.UUID id) {
+        return f.runtime.nativeStatuses(Actor.console()).stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /**
+     * In plain terms: a fault in what the game reads each tick for one player counts against that player, not against all
+     * of them: the other player plays on untouched.
+     *
+     * Technical: F-31m (the lead's point 2). STAGED: two native players, the runtime armed as on a real server; one fault
+     * thrown in the first player's own share of the shared tick (its observation). Passes if it is counted as the first
+     * player's turn fault (1), none is counted against the shared tick or the second player, and both stay connected and
+     * unheld.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFaultShare", tickLimit = 600)
+    public void aFaultInOnePlayersShareIsThatPlayersAndTheOtherPlaysOn(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context);
+        java.util.UUID[] two = {null};
+        String[][] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "ShareOne"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "ShareTwo"))
+                .createAndAdd(() -> {
+                    two[0] = idOf(f, "ShareTwo");
+                    context.assertTrue(two[0] != null && statusOf(f, two[0]).connected(), "The second not yet in");
+                    context.assertTrue(f.runtime.armTurnCatchForFixtures(f.id) && f.runtime.armTurnCatchForFixtures(two[0]), "Armed");
+                    context.assertTrue(f.runtime.faultInShareForFixtures(f.id, 1), "Staged");
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.turnFaultsForFixtures(f.id) >= 1, "Not yet thrown"))
+                .createAndAdd(() -> kept(context, verdict, 0, () -> {
+                    int one = f.runtime.turnFaultsForFixtures(f.id), other = f.runtime.turnFaultsForFixtures(two[0]), shared = f.runtime.sharedFaultsForFixtures();
+                    KindredMod.LOGGER.info("F-31m fixture: a fault in one player's share: its faults {}, the other's {}, the shared tick's {}", one, other, shared);
+                    if (one != 1) return "The first player's faults: " + one;
+                    if (other != -1) return "The other player's faults: " + other;
+                    if (shared != 0) return "Counted against the shared tick: " + shared;
+                    if (!statusOf(f, f.id).connected() || !statusOf(f, two[0]).connected()) return "A player left the game";
+                    return f.runtime.reconciliationBlockedForFixtures(f.id) || f.runtime.reconciliationBlockedForFixtures(two[0]) ? "A player held" : null;
+                }))
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: work every player shares, failing every tick, is told and counted once a second, not run again in the
+     * same tick for each player; after five seconds of it in a minute the AI players are taken out with their things in
+     * their saves, and come back when an operator connects them.
+     *
+     * Technical: F-31m (the lead's point 1). STAGED: two native players, armed; a fault thrown in the shared tick each time
+     * it runs, for 400 runs. Passes if it never runs twice in one tick, at least five are counted, both players leave the
+     * game with their phase ESTABLISHED, unheld, their status naming the shared tick and F-31m, and both connect again.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFaultShared", tickLimit = 900)
+    public void theSharedTickFailingEverySecondTakesTheAIPlayersOut(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context);
+        java.util.UUID[] two = {null};
+        String[][] verdict = {null, null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "SharedOne"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "SharedTwo"))
+                .createAndAdd(() -> {
+                    two[0] = idOf(f, "SharedTwo");
+                    context.assertTrue(two[0] != null && statusOf(f, two[0]).connected(), "The second not yet in");
+                    context.assertTrue(f.runtime.armTurnCatchForFixtures(f.id) && f.runtime.armTurnCatchForFixtures(two[0]), "Armed");
+                    f.runtime.faultInSharedTickForFixtures(400);
+                })
+                .createAndAdd(() -> context.assertTrue(!statusOf(f, f.id).connected() && !statusOf(f, two[0]).connected(), "Not yet both out"))
+                .createAndAdd(() -> kept(context, verdict, 0, () -> {
+                    var one = statusOf(f, f.id);
+                    var other = statusOf(f, two[0]);
+                    KindredMod.LOGGER.info("F-31m fixture: the shared tick failing: counted {}, twice in a tick {}; {} {} held {}: {}; {} {} held {}",
+                            f.runtime.sharedFaultsForFixtures(), f.runtime.sharedTickRanTwiceForFixtures(), one.name(), one.phase(),
+                            f.runtime.reconciliationBlockedForFixtures(f.id), one.explanation(), other.name(), other.phase(),
+                            f.runtime.reconciliationBlockedForFixtures(two[0]));
+                    if (f.runtime.sharedTickRanTwiceForFixtures()) return "The shared tick ran twice in one tick";
+                    if (f.runtime.sharedFaultsForFixtures() < dev.kindred.core.TurnFaults.LIMIT) return "Counted " + f.runtime.sharedFaultsForFixtures();
+                    for (var status : java.util.List.of(one, other)) {
+                        if (status.phase() != dev.kindred.persistence.StoredNativePlayer.Phase.ESTABLISHED) return status.name() + ": phase " + status.phase();
+                        if (!status.explanation().contains("The shared tick") || !status.explanation().contains("F-31m")) return status.name() + ": " + status.explanation();
+                    }
+                    if (f.runtime.reconciliationBlockedForFixtures(f.id) || f.runtime.reconciliationBlockedForFixtures(two[0])) return "A player held";
+                    f.runtime.faultInSharedTickForFixtures(0);
+                    if (f.runtime.nativeLifecycle(f.source, "connect", f.id) != 1) return "Connect refused: " + one.explanation();
+                    return f.runtime.nativeLifecycle(f.source, "connect", two[0]) == 1 ? null : "Connect refused: " + other.explanation();
+                }))
+                .createAndAdd(() -> context.assertTrue(statusOf(f, f.id).connected() && statusOf(f, two[0]).connected(), "Not yet both back"))
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private static void place(TestContext context, int turns, boolean afterStep) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = {null};
@@ -213,7 +420,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                     context.assertTrue(stage(f, turns, afterStep), "Fault staged");
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(f.runtime.turnFaultsForFixtures(f.id) >= 1, "No fault caught yet");
+                    context.assertTrue(thrown(f, turns), "No fault thrown yet");
                     at[0] = context.getWorld().getTime();
                 })
                 .createAndAdd(() -> context.assertTrue(context.getWorld().getTime() - at[0] >= 40, "Settling"))
@@ -224,7 +431,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 .createAndAdd(() -> kept(context, verdict, 1, () -> {
                     int down = context.getWorld().getBlockState(target[0]).isOf(Blocks.CRAFTING_TABLE) ? 1 : 0;
                     if (down + body[0].getInventory().count(Items.CRAFTING_TABLE) != 1) return "Not one table 80 ticks on";
-                    return f.runtime.turnFaultsForFixtures(f.id) == 1 ? null : "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
+                    return f.runtime.turnFaultsForFixtures(f.id) == faultsFor(turns) ? null : "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
                 }))
                 .createAndAdd(f.runtime::stop)
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -250,7 +457,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                     context.assertTrue(stage(f, turns, afterStep), "Fault staged");
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(f.runtime.turnFaultsForFixtures(f.id) >= 1, "No fault caught yet");
+                    context.assertTrue(thrown(f, turns), "No fault thrown yet");
                     at[0] = context.getWorld().getTime();
                 })
                 .createAndAdd(() -> context.assertTrue(context.getWorld().getTime() - at[0] >= 40, "Settling"))
@@ -263,7 +470,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 .createAndAdd(() -> kept(context, verdict, 1, () -> {
                     int planks = body[0].getInventory().count(Items.OAK_PLANKS);
                     if (planks % 4 != 0 || planks / 4 + body[0].getInventory().count(Items.OAK_LOG) != 1) return "Not one log's worth 80 ticks on: planks " + planks;
-                    return f.runtime.turnFaultsForFixtures(f.id) == 1 ? null : "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
+                    return f.runtime.turnFaultsForFixtures(f.id) == faultsFor(turns) ? null : "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
                 }))
                 .createAndAdd(f.runtime::stop)
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -296,10 +503,10 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
         var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
         boolean held = f.runtime.reconciliationBlockedForFixtures(f.id);
         KindredMod.LOGGER.info("F-31m fixture: {} with a fault {} its step {}: done {}, left {}, record {}, activity {} {}, held {}, faults {}",
-                what, afterStep ? "after" : "before", turns == ENDS ? "that ends it" : turns == 0 ? "this turn" : "next turn", made, still, state, activity.phase(),
+                what, afterStep ? "after" : "before", turns == INSIDE ? "inside it, after its effect" : turns == ENDS ? "that ends it" : turns == 0 ? "this turn" : "next turn", made, still, state, activity.phase(),
                 activity.work(), held, f.runtime.turnFaultsForFixtures(f.id));
         if (made + still != 1) return "Not one in all: done " + made + ", left " + still;
-        if (f.runtime.turnFaultsForFixtures(f.id) != 1) return "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
+        if (f.runtime.turnFaultsForFixtures(f.id) != faultsFor(turns)) return "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
         if (made == 0 && state == ActionRecord.State.VERIFIED) return "Record VERIFIED with nothing done";
         if (made == 0 && String.valueOf(activity.work()).startsWith("Completed native_" + what)) return "Claimed done: " + activity.work();
         if (made == 1 && (state == ActionRecord.State.FAILED || state == ActionRecord.State.CANCELLED)) return "Record " + state + " with it done";
