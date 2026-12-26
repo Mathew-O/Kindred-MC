@@ -24,10 +24,10 @@ import death_count  # noqa: E402
 import paired  # noqa: E402
 
 NEAR_TICKS = 200
-# A kind's deaths in one run over this are looked at by step: main's most in a run over six runs on F-27a10's replay, or its next
-# most where one run stood alone (death_count.py's bar). Lava is a mean over the runs. Refresh them with the baseline.
-OVER = {"zombie": 42, "skeleton": 25, "drowned": 13, "spider": 3, "creeper": 3, "fall": 1, "other": 3, "warden": 1, "witch": 1, "slime": 0}
-LAVA_OVER = 7.67
+# A kind's deaths in one run over this are looked at by step; lava is a mean over the runs. From 63 of main's own runs on 498 scenes
+# (trains 70 to 73), by the rule in own_limits.py: main against itself sends one gate in ten at most (F-27a20). Run that to refresh them.
+OVER = {"zombie": 43, "skeleton": 30, "drowned": 15, "spider": 8, "creeper": 7, "fall": 3, "other": 15, "warden": 1, "witch": 2, "slime": 1}
+LAVA_OVER = 14.0
 CODE = ["companion-core/src/main", "companion-model/src/main", "companion-persistence/src/main", "companion-scheduler/src/main",
         "companion-server-adapter/src/main"]
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"|//.*')  # a comment after the code is passed over whole
