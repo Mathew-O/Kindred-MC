@@ -1090,6 +1090,7 @@ final class PortalRunCampaign {
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
+        heldPlans.removeIf(held -> held.task.filter(given -> given.equals(task)).isPresent()); // The step a plan gave is over: planned afresh (F-25c6k1b).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
         // ruling). In the gate one dig was refused "Nothing solid to break" and it stood in its open pit 388 ticks until shot.
@@ -1490,6 +1491,7 @@ final class PortalRunCampaign {
         }
         pitEnded = null;
         futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
+        heldPlans.clear(); // Nor any other (F-25c6k1b).
         coverRefused.clear(); // Cells refused for cover are not carried past a death (F-25c4eb).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
@@ -2160,6 +2162,7 @@ final class PortalRunCampaign {
         if (!elsewhere) {
             cellsAside.clear();
             futile.clear(); // What was set aside is looked at again: so is every hopeless way (F-25c6k1).
+            heldPlans.clear();
             approaches.clear();
             repeatFailures.clear();
             setAside.clear();
@@ -8576,6 +8579,16 @@ final class PortalRunCampaign {
                 return served;
             }
         }
+        // Nothing it depends on changed since its last plan, and the step that plan gave not over: the same answer, unplanned.
+        var held = heldPlan(world, feet, target, needEdit, label, inputs, slots(inventory));
+        if (held != null) {
+            heldPlansGiven++;
+            if (heldPlanCheck > 0 && ++heldPlansServed % heldPlanCheck == 0) checkHeldPlan(body, world, feet, target, goal, needEdit, label, blocks, held);
+            wayCells.clear();
+            wayCells.addAll(held.way);
+            if (held.edits) lastRouteEdit = held.task.orElse(null); // As planning it again would: its failure sets its cell aside.
+            return held.task;
+        }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
         long started = System.nanoTime();
         var planner = new NativeRoutePlanner(new NativeNavigator(world), allowance);
@@ -8598,7 +8611,130 @@ final class PortalRunCampaign {
             judged.tasks.put(feet.asLong(), task);
             if (!route.steps().isEmpty()) judged.ways.put(feet.asLong(), Set.copyOf(wayCells));
         }
+        else hold(world, feet, target, needEdit, label, inputs, slots(inventory), task, route.steps().isEmpty() ? Set.of() : Set.copyOf(wayCells), route.firstEdit() == 0); // A hopeless one is the memo's own.
         return task;
+    }
+
+    /**
+     * The answer a plan gave, kept while nothing it depends on has changed (F-25c6k1b): asked for the same way from the same
+     * cell, with the same inputs, slots and blocks round its feet and along the way, until the step it gave is over or
+     * {@link #HELD_TICKS} have passed (a way opened elsewhere is seen then). F-25c6k1's memo waits only after a plan that
+     * gained nothing; four in five of the long plans in e40c11 to e40c13 ended nearer, so none waited, and each decision made
+     * the same one again: 74% of 10,000 had the start and goal of one just before, most while its step was still under way.
+     */
+    private static final class HeldPlan {
+        final net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension;
+        final BlockPos feet, target;
+        final boolean needEdit;
+        final String label;
+        final PlanInputs inputs;
+        final int slots, near, along;
+        final Predicate<Item> first, never;
+        final Optional<Task> task;
+        final Set<Long> way;
+        /** Its step is the change the way needs at once, {@link #lastRouteEdit} while it is asked for. */
+        final boolean edits;
+        final long until;
+
+        HeldPlan(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots,
+                 Predicate<Item> first, Predicate<Item> never, Optional<Task> task, Set<Long> way, boolean edits) {
+            this.dimension = world.getRegistryKey();
+            this.feet = feet.toImmutable();
+            this.target = target.toImmutable();
+            this.needEdit = needEdit;
+            this.label = label;
+            this.inputs = inputs;
+            this.slots = slots;
+            this.first = first;
+            this.never = never;
+            this.task = task;
+            this.way = way;
+            this.edits = edits;
+            this.near = near(world, feet);
+            this.along = along(world, way);
+            this.until = world.getTime() + HELD_TICKS;
+        }
+    }
+
+    /** How long a plan's answer is kept at most, in ticks, and how many are. */
+    static final int HELD_TICKS = 200;
+    private static final int HELD_KEPT = 4;
+    private final java.util.ArrayDeque<HeldPlan> heldPlans = new java.util.ArrayDeque<>();
+    /**
+     * For measuring only: with a number above 0, one in that many kept answers is planned anyway and compared. Every one that
+     * differs is logged, and those that do not as a total, at the first and every 200. Off in play; {@code -Dkindred.heldPlanCheck}.
+     */
+    static volatile int heldPlanCheck = Integer.getInteger("kindred.heldPlanCheck", 0);
+    private long heldPlansServed, heldPlansSame, heldPlansOther, heldPlansEdits;
+    /** The same over every player since the server started, on its own thread: said once as it stops. */
+    private static long heldPlansChecked, heldPlansDiffered;
+
+    static void sayHeldPlanChecks() {
+        if (heldPlanCheck > 0) KindredMod.LOGGER.info("Kept plans checked in all: {}, of them {} different (F-25c6k1b)", heldPlansChecked, heldPlansDiffered);
+    }
+
+    /** Kept answers given since it was made, for the fixtures. */
+    long heldPlansGiven;
+
+    /** The kept answer for this ask, or null: asked otherwise, or something it depends on changed. A stale one for the same way goes. */
+    private HeldPlan heldPlan(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots) {
+        for (var held : heldPlans) {
+            if (!held.target.equals(target) || held.needEdit != needEdit || !held.label.equals(label)) continue;
+            if (held.dimension == world.getRegistryKey() && held.feet.equals(feet) && world.getTime() < held.until && held.inputs.equals(inputs)
+                    && held.slots == slots && held.first == spendFirst && held.never == spendNever
+                    && held.near == near(world, feet) && held.along == along(world, held.way)) return held;
+            heldPlans.remove(held);
+            return null;
+        }
+        return null;
+    }
+
+    private void hold(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots,
+                      Optional<Task> task, Set<Long> way, boolean edits) {
+        heldPlans.addLast(new HeldPlan(world, feet, target, needEdit, label, inputs, slots, spendFirst, spendNever, task, way, edits));
+        while (heldPlans.size() > HELD_KEPT) heldPlans.removeFirst();
+    }
+
+    /** What lies in each of its slots, as one number: a plan's step names the slot it uses. */
+    private static int slots(net.minecraft.entity.player.PlayerInventory inventory) {
+        int hash = 1;
+        for (int s = 0; s < 36; s++) hash = 31 * hash + Registries.ITEM.getRawId(inventory.getStack(s).getItem());
+        return hash;
+    }
+
+    /** The blocks along a way, as one number: kinds, not states, as {@link #near}; a cell no longer loaded counts as such. */
+    private static int along(ServerWorld world, Set<Long> way) {
+        int hash = 0;
+        for (long key : way) {
+            BlockPos at = BlockPos.fromLong(key);
+            int block = world.isChunkLoaded(at) ? Registries.BLOCK.getRawId(world.getBlockState(at).getBlock()) : -1;
+            hash += Long.hashCode((key ^ block * 0x9E3779B97F4A7C15L) * 0xC2B2AE3D27D4EB4FL); // In any order: a set has none.
+        }
+        return hash;
+    }
+
+    /** For measuring only ({@link #heldPlanCheck}): the way planned anyway, and whether its answer is still the kept one. */
+    private void checkHeldPlan(NativePlayerBody body, ServerWorld world, BlockPos feet, BlockPos target, java.util.function.Predicate<BlockPos> goal,
+                               boolean needEdit, String label, int blocks, HeldPlan held) {
+        var route = new NativeRoutePlanner(new NativeNavigator(world), new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell),
+                cell -> !blocked(cell), blocks)).find(feet, target, goal, ROUTE_NODES, 48);
+        // Compared and nothing more: what this plan notes in passing is put back.
+        Task edit = lastRouteEdit;
+        BlockPos filled = lavaFillLogged;
+        var now = routeTask(body, route, needEdit, label);
+        lastRouteEdit = edit;
+        lavaFillLogged = filled;
+        boolean same = now.equals(held.task);
+        heldPlansChecked++;
+        if (!same) heldPlansDiffered++;
+        if (held.edits) heldPlansEdits++;
+        if (same) heldPlansSame++;
+        else heldPlansOther++;
+        if (same && heldPlansSame % 200 != 1) return;
+        KindredMod.LOGGER.info("{} kept plan checked toward {}: {} after {} ticks (F-25c6k1b){}; {} the same and {} different so far, {} of them changes to the ground",
+                body.entity().getName().getString(), target.toShortString(), same ? "the same" : "DIFFERENT", world.getTime() - (held.until - HELD_TICKS),
+                same ? "" : ": kept " + held.task.map(Task::label).orElse("nothing") + ", now " + now.map(Task::label).orElse("nothing"),
+                heldPlansSame, heldPlansOther, heldPlansEdits);
     }
 
     /** The task a plan gives: a walk up to its first change, or that change; empty when it has no step (or only walks, and an edit is wanted). */
