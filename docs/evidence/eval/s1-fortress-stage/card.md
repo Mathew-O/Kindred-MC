@@ -17,7 +17,8 @@ E-40's exit criteria, which need whole games. The tool is E-40s (`run.py --stop-
 | Reserved gate seeds | none is among the thirty |
 | A world is saved | 5 seconds after the seed's first "sees a fortress" line, **whatever is going on**: no waiting for a quiet moment. One world a seed, or none if none is seen in the three game hours |
 | Worlds expected | about 8 from the twenty. In e40c12r 4 of 10 seeds saw a fortress, first at 53, 61, 131 and 171 game minutes, so all inside the limit. At that rate twenty seeds give 8 or more worlds 58 times in 100, and thirty 96 times |
-| Played on | first the build that made them. A second build later plays the same worlds (`--other-build`), **chosen for one named change**: that build plus the change and nothing else, not whatever has landed since, or a win would not say what helped. **The second build (the lead, 2026-12-22): that commit with #849, F-25c6n8, the walk along a fortress for blazes.** #849 also holds #846, which changes nothing a player does: it records where the eyes were at a pick, for a test's judge, and no decision reads it |
+| Played on | **Changed 2026-12-22 23:35 UTC, at the lead's word, before any world was played** (they were being made): both builds have #842, F-31k, as well. **First build (run 2a): `72502f69`,** which is `2fc0e752` plus #842 and nothing else. **Second build (run 2b): `d1cc96f4`** (branch `claude/eval-s1-f31k-f25c6n8-1222`), which is `72502f69` plus #849, F-25c6n8, the walk along a fortress for blazes, at `7b3ce5ce`. So the two still differ by one named change. #849 also holds #846, which changes nothing a player does: it records where the eyes were at a pick, for a test's judge, and no decision reads it. Both are given as `--other-build`, since e40c13's jar made the worlds |
+| Why #842 | every run here starts with a restart, most of them in the Nether. On `2fc0e752` a restart far from its portal can make a player forget its way home and take where it woke for it. That would be our tool's doing, on both builds, and would hide who could have come home with rods. The worlds are not touched by it: the right portal is in the save when the server stops |
 | Runs a world | 2 |
 | Length | 9,600 ticks each (8 game minutes). The longest visit that knew of a fortress in e40c12 was about 7,700 |
 | Scenario | `goal=dragon; cap=24` with those ticks; no key |
@@ -60,6 +61,25 @@ If fewer than 5 worlds come of all the seeds tried, the batch is reported as it 
 
 **A seed that never sees a fortress is a result.** The report says how many seeds were tried, how many saw one, and at what game minute,
 with the seeds that did not and how far each got. The limit of three game hours is said beside it: a later sighting would be missed.
+
+## Changed 2026-12-23, after 2a was read and before 2b was opened
+
+At the lead's word. **2a is no longer blind here: these lines were written knowing its results, and none of 2b's.** One of 2b's nine worlds (101) had been played by then and
+was not opened.
+
+**What 2a showed:** 4 of 18 runs reached the brick, in 3 of 9 worlds (101 both runs, 121616477 one, 606 one). No run came home. 6 of 18 were still out at 9,600 ticks, over
+the quarter above, so the lead was told before 2b was read.
+
+1. **The one number judged: runs of 18 that reached the brick, against 2a's 4.** It takes the place of the sign test by world above.
+   - **10 or more: shown** (one-sided Fisher exact test, p 0.043; 9 gives 0.082).
+   - **5 to 9:** the right way, not shown.
+   - **4 or fewer:** the walk along the bricks (#849) did not help here, and why is read before anything else is built on it.
+2. **Two runs of one world are not independent,** so that p is too kind. The worlds stand beside it: 3 of 9 for 2a, and which worlds changed hands.
+3. **Reported, not judged:** ticks alive in each run, up to 9,600, paired by world. If 2b gets there more often but dies sooner, that must show.
+4. **"Home with rods" is not compared:** 2a has none in any world. The length stays 9,600 ticks for both, and no longer runs are played.
+
+**For both builds, one line a run, deciding nothing:** armour, health, food and weapon at the start; what killed it, how far from the brick, and whether it was walking there,
+fighting or running; and whether it had an unbroken way back when it first went under half health.
 
 ## Cost
 

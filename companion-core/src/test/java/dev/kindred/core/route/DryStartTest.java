@@ -65,6 +65,16 @@ class DryStartTest {
         assertEquals(Optional.of(west), choose(west, east));
     }
 
+    /** e40c13's 606: at the waterline every step down was refused for the sea; four back, none of it is within three (F-25c6k4b). */
+    @Test
+    void aCellBackFromTheWaterGoesBeforeANearerOneByIt() {
+        Cell four = new Cell(-408, 64, -59), three = new Cell(-408, 64, -57), further = new Cell(-408, 64, -62), line = new Cell(-408, 63, -55);
+        assertTrue(DryStart.backFromWater(SHORE, SEA) && !DryStart.backFromWater(three, SEA));
+        assertEquals(Optional.of(SHORE), choose(line, three, SHORE, four, further), "the nearest of those back from it");
+        assertEquals(Optional.of(SHORE), choose(further, four, SHORE, three, line), "in either order");
+        assertEquals(Optional.of(line), choose(three, line), "with none back from it, the nearest as before");
+    }
+
     @Test
     void nothingStoodInDryIsNone() {
         assertTrue(choose(SWUM, AFLOAT).isEmpty());
@@ -85,5 +95,15 @@ class DryStartTest {
         assertFalse(DryStart.goesOn(20, 19, RING), "20 across, 19 below");
         assertTrue(DryStart.goesOn(12, 3, RING), "within the ring, as every descent");
         assertFalse(DryStart.goesOn(12.1, 3, RING));
+    }
+
+    /** A cell it jumped through on the shore is no start: the ground under it is (F-25c6k24). */
+    @Test
+    void theGroundIsChosenAndNotTheJumpOverIt() {
+        Cell portal = new Cell(0, -15, 0), afloat = new Cell(12, 45, 0), jump = new Cell(44, 47, 0), ground = new Cell(44, 46, 0);
+        for (var stood : java.util.List.of(java.util.List.of(jump, ground, afloat), java.util.List.of(ground, jump, afloat))) {
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(ground),
+                    DryStart.choose(stood, c -> c.x() < 40, afloat, portal, 12, java.util.Set.of()));
+        }
     }
 }

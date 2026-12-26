@@ -4,7 +4,8 @@
 past the last in x, and after 8 starts a row 6 blocks past the z extent of everything placed so far. CorpusGameTests
 orders scenes by world key, then id, and puts a spacer test, SPACER_WIDTH wide and SPACER_DEPTH deep, after each one. This module
 replays that placement from the scene files, or reads the places a run logged ("Corpus scene <id> placed at x, y, z"),
-and gives each scene the distance from its player's start to the nearest other scene's box.
+and gives each scene the distance from its player's start to the nearest other scene's box. The server plays batches in an
+order of its own and one row runs on from batch to batch, so a run's places are only to be had from its log.
 
     python3 tools/corpus/layout.py                 # simulated, with the spacers CorpusGameTests sets
     python3 tools/corpus/layout.py --no-spacers    # simulated, as before the spacers
@@ -41,13 +42,18 @@ def world_key(scene):
     return "%s/%s/%s/%05d" % (scene.get("difficulty", ""), flag(scene.get("thundering")), flag(scene.get("raining")), time)
 
 
+def wave(scene):
+    """CorpusGameTests.wave: the wave a scene came in, 0 for none said; a later wave is numbered after an earlier one, in batches of its own."""
+    return (scene.get("corpus") or {}).get("wave", 0)
+
+
 def load(scenes=SCENES):
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(scenes.glob("*.json"))}
 
 
 def simulate(scenes, spacer):
     """Each scene's box as (x, z, width, depth), placed in CorpusGameTests' order with a spacer after each."""
-    order = sorted(scenes, key=lambda i: (world_key(scenes[i]), i))
+    order = sorted(scenes, key=lambda i: (wave(scenes[i]), world_key(scenes[i]), i))
     x = z = in_row = 0
     union = [0, 0, 0, 0]
     boxes = {}

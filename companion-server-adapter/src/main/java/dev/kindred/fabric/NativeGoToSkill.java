@@ -702,8 +702,9 @@ final class NativeGoToSkill implements SkillBody {
         double toNext = flat(pos, next);
         // A step up is one it cannot walk onto. On soul sand every next cell is above the one its feet are in, and it had
         // jumped all along it (F-25c6n11).
+        // Asked only on the ground: in the air, risen part of a real step, what is left of it is low, and the jump up it is as it was.
         boolean above = next.getY() > Math.floor(pos.y + 0.01) && toNext < 1.6;
-        boolean stepUp = above && (inWater || standsAt(next) - pos.y > player.getStepHeight());
+        boolean stepUp = above && (inWater || !grounded || standsAt(next) - pos.y > player.getStepHeight());
         if (above && !stepUp && grounded) sayWalksOn(next);
         int food = player.getHungerManager().getFoodLevel();
         double toGoal = Math.hypot(target.getX() + 0.5 - pos.x, target.getZ() + 0.5 - pos.z);

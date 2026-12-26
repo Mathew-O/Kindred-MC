@@ -47,7 +47,7 @@ final class NativePlayerSkills {
     static SkillDescriptor descriptor(String id) {
         return switch (id) {
             // The optional point is what it waits on, looked at as it waits (E-33a).
-            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed"), Set.of(), Set.of(),
+            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_eat" -> new SkillDescriptor(id, Set.of("slot"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -80,7 +80,7 @@ final class NativePlayerSkills {
                     Duration.ofSeconds(8), Duration.ofSeconds(6), 0);
             case "native_pearl" -> new SkillDescriptor(id, Set.of("slot", "yaw", "pitch"), Set.of("x", "y", "z"), Set.of(), Set.of(),
                     Duration.ofSeconds(12), Duration.ofSeconds(9), 0);
-            case "native_step_in" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of(), Set.of("move"), Set.of(),
+            case "native_step_in" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("lean"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(6), Duration.ofSeconds(2), 0);
             case "native_dragon" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "x", "y", "z"), Set.of(), Set.of(),
                     Duration.ofSeconds(25), Duration.ofSeconds(10), 0);
@@ -90,7 +90,7 @@ final class NativePlayerSkills {
                     Set.of(dev.kindred.core.EditPolicy.Kind.PLACE), Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_boat" -> new SkillDescriptor(id, Set.of("mode"), Set.of("slot", "x", "y", "z", "target", "hx", "hz", "empty"), Set.of(), Set.of(),
                     Duration.ofSeconds(12), Duration.ofSeconds(10), 0);
-            case "native_row" -> new SkillDescriptor(id, Set.of("x", "z"), Set.of("range", "seconds", "land"), Set.of("move"), Set.of(),
+            case "native_row" -> new SkillDescriptor(id, Set.of("x", "z"), Set.of("range", "seconds", "land", "against"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(125), Duration.ofSeconds(10), 0);
             // A minecart put on a rail, or broken to take it back (E-45e).
             case "native_cart" -> new SkillDescriptor(id, Set.of("mode"), Set.of("slot", "x", "y", "z", "target"), Set.of(), Set.of(),
@@ -142,7 +142,7 @@ final class NativePlayerSkills {
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);
             case "native_discard" -> new SkillDescriptor(id, Set.of("slot", "count"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
-            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style"), Set.of("move"), Set.of(),
+            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style", "pearl"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(25), Duration.ofSeconds(10), 0);
             case "native_bucket" -> new SkillDescriptor(id, Set.of("x", "y", "z", "mode"), Set.of(), Set.of("bucket"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.PLACE), Duration.ofSeconds(8), Duration.ofSeconds(8), 0);
@@ -232,7 +232,8 @@ final class NativePlayerSkills {
         }
         if (id.equals("native_step_in")) {
             return new NativeStepInSkill(body, lease,
-                    new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))));
+                    new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
+                    arguments.containsKey("lean") ? net.minecraft.util.math.Direction.byName(arguments.get("lean")) : null);
         }
         if (id.equals("native_push")) {
             return new NativePushSkill(body, lease, UUID.fromString(arguments.get("target")), Integer.parseInt(arguments.getOrDefault("seconds", "10")),
@@ -244,9 +245,10 @@ final class NativePlayerSkills {
                     Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))), Integer.parseInt(arguments.getOrDefault("seconds", "60")));
         }
         if (id.equals("native_row")) {
-            return new NativeRowSkill(body, lease, Double.parseDouble(arguments.get("x")), Double.parseDouble(arguments.get("z")),
+            var row = new NativeRowSkill(body, lease, Double.parseDouble(arguments.get("x")), Double.parseDouble(arguments.get("z")),
                     Double.parseDouble(arguments.getOrDefault("range", "3")), Integer.parseInt(arguments.getOrDefault("seconds", "30")),
                     Boolean.parseBoolean(arguments.getOrDefault("land", "false")));
+            return "true".equals(arguments.get("against")) ? row.against() : row;
         }
         if (id.equals("native_ride")) {
             var op = NativeRideSkill.Op.valueOf(arguments.get("op").toUpperCase(java.util.Locale.ROOT));
@@ -290,6 +292,11 @@ final class NativePlayerSkills {
         if (id.equals("native_wait") && value >= 1 && value <= 4) {
             // Until it lands, at most the seconds given (F-22c8).
             if (Boolean.parseBoolean(arguments.get("landed"))) return new MovementSkills.Landing(body, value);
+            // Until nothing more comes down on the way to the cell, at most the seconds given (F-25c6k18).
+            if (Boolean.parseBoolean(arguments.get("fallen"))) {
+                return new MovementSkills.Fallen(body, value, new net.minecraft.util.math.BlockPos(Integer.parseInt(arguments.get("x")),
+                        Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))));
+            }
             if (habits == null || habits.gaze() == null) return new MovementSkills.Wait(value);
             Gaze.Point work = arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")
                     ? new Gaze.Point(Integer.parseInt(arguments.get("x")) + 0.5, Integer.parseInt(arguments.get("y")) + 0.5,

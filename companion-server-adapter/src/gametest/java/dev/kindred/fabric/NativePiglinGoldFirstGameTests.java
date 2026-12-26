@@ -50,6 +50,146 @@ public final class NativePiglinGoldFirstGameTests implements FabricGameTest {
         run(context, "Goldwearer", false, true);
     }
 
+    /**
+     * BOOTS (F-25c6p4, criteria committed before any counted run; the staging amended at the lead's word): held by the
+     * piglins, carrying three gold ingots and seven nuggets (STAGED), with one nether gold ore in sight in the east wall,
+     * clear of the piglins and no other gold ore anywhere: 36 to 40 nuggets' worth, always boots and never a helmet, where
+     * e40c12r's two players at four ingots died at "Gather 1". It makes golden boots at a table and wears them within
+     * {@value #PIECE_TICKS} ticks. Counted: F-25c6p2's head (the helmet at five, nothing at four) fails in at least 7 of 10;
+     * the branch passes in at least 19 of 20.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinGoldBoots", tickLimit = 4000)
+    public void carryingFourIngotsItMakesAndWearsGoldenBoots(TestContext context) {
+        piece(context, "Bootmaker", 3, 7, true, Items.GOLDEN_BOOTS);
+    }
+
+    /** HELMET (F-25c6p4's guard): carrying five ingots, it keeps to the helmet, as before, on both sides. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinGoldHelmet", tickLimit = 4000)
+    public void carryingFiveIngotsItStillMakesAndWearsTheHelmet(TestContext context) {
+        piece(context, "Helmeter", 5, 0, false, Items.GOLDEN_HELMET);
+    }
+
+    /** Ticks it has to make and wear its piece. */
+    private static final int PIECE_TICKS = 1200;
+
+    private static void piece(TestContext context, String name, int ingots, int nuggets, boolean oneOre, net.minecraft.item.Item expected) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3800);
+        BlockPos[] hall = {null};
+        net.minecraft.entity.mob.PiglinEntity[] piglins = new net.minecraft.entity.mob.PiglinEntity[3];
+        int[] ticks = {0}, wornAt = {-1};
+        String[] worn = {"none"};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    hall[0] = hall(context, f, false, false);
+                    ServerWorld nether = f.player().getServerWorld();
+                    // No gold ore at all: the west seam by the piglins made netherrack.
+                    for (int z = -1; z <= 1; z++) for (int y = 1; y <= 3; y++) nether.setBlockState(hall[0].add(-21, y, z), Blocks.NETHERRACK.getDefaultState());
+                    for (int i = 0; i < 3; i++) piglins[i] = piglin(nether, hall[0].add(-14, 1, -2 + 2 * i));
+                    f.player().getInventory().setStack(6, new ItemStack(Items.GOLD_INGOT, ingots));
+                    if (nuggets > 0) f.player().getInventory().setStack(7, new ItemStack(Items.GOLD_NUGGET, nuggets));
+                    // One nether gold ore at eye height in the east wall, 35 from the piglins: clear of them, in sight.
+                    if (oneOre) nether.setBlockState(hall[0].add(21, 2, 0), Blocks.NETHER_GOLD_ORE.getDefaultState());
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ticks[0]++;
+                    for (var slot : java.util.List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                        if (wornAt[0] < 0 && FollowUps.golden(player.getEquippedStack(slot))) {
+                            wornAt[0] = ticks[0];
+                            worn[0] = net.minecraft.registry.Registries.ITEM.getId(player.getEquippedStack(slot).getItem()).getPath();
+                        }
+                    }
+                    context.assertTrue(ticks[0] >= PIECE_TICKS || wornAt[0] >= 0, "Watching: " + ticks[0]);
+                })
+                .createAndAdd(() -> {
+                    ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    String done = "carrying " + ingots + " ingots, " + nuggets + " nuggets" + (oneOre ? ", one ore" : "") + ": worn " + worn[0] + " at tick " + wornAt[0] + "; ingots left "
+                            + f.player().getInventory().count(Items.GOLD_INGOT);
+                    KindredMod.LOGGER.info("{} piglin gold piece (F-25c6p4 fixture): {}", name, done);
+                    context.assertTrue(wornAt[0] >= 0 && worn[0].equals(net.minecraft.registry.Registries.ITEM.getId(expected).getPath()),
+                            "F-25c6p4: a golden piece made and worn, " + net.minecraft.registry.Registries.ITEM.getId(expected).getPath() + ": " + done);
+                    for (var p : piglins) if (p != null) p.discard();
+                    forced(nether, hall[0], false);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** The tick a wall goes up between it and the piglins in the REMEMBERED case. */
+    private static final int HIDDEN_AT = 100;
+
+    /**
+     * REMEMBERED (F-25c6p2 (i), the lead's guard): no gold to be had, the piglins seen, then a wall of netherrack raised
+     * across the hall between them and the player at tick {@value #HIDDEN_AT}, so it sees them no more and cannot see their
+     * spots. Held while it remembers them, as while it saw them (onward steps under way fewer than {@value #PRESSED} ticks
+     * in the memory's 600 ticks); and it gets away once the memory ends: an onward step under way
+     * within 400 ticks of its end. Criteria (the lead's word, committed before any run): F-25c6p1's head fails it in at
+     * least 7 of 10 (on toward the fortress while it remembers the piglins); the branch with (i) passes in at least 19 of 20.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinGoldRemembered", tickLimit = 4000)
+    public void heldByPiglinsItRemembersItGoesOnOnceTheMemoryEnds(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3800);
+        BlockPos[] hall = {null};
+        net.minecraft.entity.mob.PiglinEntity[] piglins = new net.minecraft.entity.mob.PiglinEntity[3];
+        int[] ticks = {0}, heldOnward = {0}, firstAfter = {-1}, seenAfter = {0};
+        StringBuilder trail = new StringBuilder();
+        String[] last = {""};
+        int ends = HIDDEN_AT + 600; // The memory's bound (F-25c6p2 (i)), 600 ticks unseen.
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Rememberer"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    hall[0] = hall(context, f, false, false);
+                    ServerWorld nether = f.player().getServerWorld();
+                    for (int i = 0; i < 3; i++) piglins[i] = piglin(nether, hall[0].add(-14, 1, -2 + 2 * i));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    ticks[0]++;
+                    if (ticks[0] == HIDDEN_AT) {
+                        for (int z = -4; z <= 4; z++) for (int y = 1; y <= 5; y++) nether.setBlockState(hall[0].add(-9, y, z), Blocks.NETHERRACK.getDefaultState());
+                    }
+                    boolean seen = false;
+                    for (var p : piglins) seen |= p != null && p.isAlive() && player.canSee(p);
+                    if (ticks[0] > HIDDEN_AT && seen) seenAfter[0]++;
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    boolean stageStep = progress.startsWith("End: Fortress: ") || progress.startsWith("End: Blaze rods: ");
+                    String step = stageStep ? progress.substring(progress.indexOf(": ", 5) + 2).toLowerCase(java.util.Locale.ROOT) : "";
+                    boolean onwardStep = stageStep && !step.contains("gold") && (step.contains("fortress") || step.contains("blaze"));
+                    if (onwardStep && ticks[0] > HIDDEN_AT && ticks[0] < ends) heldOnward[0]++;
+                    if (onwardStep && ticks[0] >= ends && firstAfter[0] < 0) firstAfter[0] = ticks[0];
+                    if (!progress.equals(last[0]) && trail.length() < 1200) {
+                        last[0] = progress;
+                        trail.append(" @").append(ticks[0]).append(' ').append(progress).append(seen ? " (seen)" : " (unseen)").append(';');
+                    }
+                    context.assertTrue(ticks[0] >= ends + 400 || firstAfter[0] >= 0 && ticks[0] >= ends, "Watching: " + ticks[0]);
+                })
+                .createAndAdd(() -> {
+                    ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    String done = "onward steps under way while it remembered them (ticks " + HIDDEN_AT + " to " + ends + ") " + heldOnward[0]
+                            + " ticks; first onward step after the memory's end @" + firstAfter[0] + "; piglins seen after the wall " + seenAfter[0]
+                            + " ticks; its steps:" + trail;
+                    KindredMod.LOGGER.info("Rememberer piglin gold (F-25c6p2 (i) guard): {}", done);
+                    context.assertTrue(heldOnward[0] < PRESSED, "Held while it remembered the piglins: " + done);
+                    context.assertTrue(firstAfter[0] >= 0, "On again once the memory ended: " + done);
+                    for (var p : piglins) if (p != null) p.discard();
+                    forced(nether, hall[0], false);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static void run(TestContext context, String name, boolean eastSeam, boolean wearing) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3800);
         BlockPos[] hall = {null};

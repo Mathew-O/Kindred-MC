@@ -85,8 +85,14 @@ public final class StrongholdRunPlanner {
      * ({@code gated}: empty once the gathering there has stalled or the task has begun).
      */
     public record Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
-                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp, List<String> kit) {
+                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp, List<String> kit, boolean weaponGivenUp) {
         public static final Provisions NONE = new Provisions(List.of(), Map.of(), Set.of(), Map.of());
+
+        /** With its weapon still wanted (F-25c6j6). */
+        public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
+                          Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp, List<String> kit) {
+            this(chunks, gated, atHand, held, spareGivenUp, kit, false);
+        }
 
         /** As before F-25c6k7: no kit re-armed after a death. */
         public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
@@ -106,6 +112,14 @@ public final class StrongholdRunPlanner {
             atHand = Set.copyOf(atHand);
             held = Map.copyOf(held);
             kit = List.copyOf(kit);
+        }
+
+        /**
+         * The same with the spare pickaxe given up and nothing else changed (F-25c6k6). A part added to the record is to be
+         * carried here too: {@code StrongholdRunPlannerTest} fails until it is, over every part.
+         */
+        public Provisions withSpareGivenUp() {
+            return new Provisions(chunks, gated, atHand, held, true, kit, weaponGivenUp);
         }
 
         /**
@@ -168,6 +182,9 @@ public final class StrongholdRunPlanner {
         Objects.requireNonNull(provisions);
         if (s.portalRoomSeen()) return Stage.DONE;
         if (s.dimension() == StrongholdRunSnapshot.Dimension.NETHER) {
+            // Badly hurt, or low with nothing to eat, with a rod in its bag (F-25c6i8): home with what it has. The first rods won
+            // in twenty worlds were lost with players who stayed by the spawner (e40c13's 303, Echo with one and Sol with three).
+            if (s.goesHomeWithRods()) return Stage.RETURN;
             if (rodsShort(s)) return s.fortressSeen() ? Stage.BLAZE_RODS : Stage.FORTRESS;
             if (!netherDone(s)) return Stage.PEARLS;
             return Stage.RETURN;
@@ -221,15 +238,16 @@ public final class StrongholdRunPlanner {
                 return steps;
             }
         }
+        // On its way home with its rods it picks no fight, enderman or blaze (F-25c6i8); what comes at it is still fought.
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
         // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && armed(s) && !s.hurt() && !s.goesHomeWithRods()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
-        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt()) {
+        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt() && !s.goesHomeWithRods()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
@@ -238,12 +256,17 @@ public final class StrongholdRunPlanner {
             steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal for food"));
             return steps;
         }
+        // Home with its rods (F-25c6i8): no detour on the way.
+        if (s.goesHomeWithRods()) {
+            steps.add(Step.of(Action.ENTER_PORTAL, stage, RODS_HOME));
+            return steps;
+        }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
         // Under the food floor in the Overworld, before its work below for the trip or the crossing itself (F-25c4ea): food in
         // sight first, then a look for some. Offered by the adapter only out of the ground, by day and not hurt.
-        if (!nether && s.edibleFood() < PortalRunPlanner.FOOD_FLOOR && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
-            steps.add(new Step(Action.HUNT, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH_HUNT));
-            steps.add(new Step(Action.SEEK_FOOD, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH));
+        if (!nether && s.foodPoints() < FoodStock.LOW && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
+            steps.add(new Step(Action.HUNT, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH_HUNT));
+            steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH));
         }
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
@@ -276,6 +299,8 @@ public final class StrongholdRunPlanner {
         return steps;
     }
 
+    /** The way home hurt with a rod in its bag (F-25c6i8). */
+    public static final String RODS_HOME = "Back through the portal with its rods";
     /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
     public static final int STARVING_BELOW = 18;
     /** The food floor's steps before the trip's work below or its crossing (F-25c4ea); the adapter knows them by these words. */
@@ -302,10 +327,18 @@ public final class StrongholdRunPlanner {
 
     /**
      * Ready to go through: the way there, a spare pickaxe (unless its gathering was given up, F-25c6j5), a stone sword or
-     * better, and nothing the trip is due.
+     * axe or better (unless its weapon was given up, F-25c6j6), and nothing the trip is due.
      */
     static boolean prepared(StrongholdRunSnapshot s, Provisions provisions) {
         return gate(s, provisions).open();
+    }
+
+    /**
+     * Armed for the trip (F-25c6j6): a sword or an axe of stone or better, never a pickaxe. One predicate for Prepare's gate,
+     * its sword step and the blaze and enderman fights, so they agree on what a weapon is.
+     */
+    public static boolean armed(StrongholdRunSnapshot s) {
+        return s.weaponTier() >= 2;
     }
 
     /**
@@ -313,10 +346,10 @@ public final class StrongholdRunPlanner {
      * line that says which term holds Prepare cannot disagree with the gate it describes.
      */
     public record Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue,
-                       List<String> kit) {
+                       List<String> kit, boolean weaponGivenUp) {
         /** As before F-25c6k7: no kit re-armed. */
         public Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue) {
-            this(portal, spare, pickaxes, spareGivenUp, sword, swordTier, tripDue, List.of());
+            this(portal, spare, pickaxes, spareGivenUp, sword, swordTier, tripDue, List.of(), false);
         }
 
         public Gate {
@@ -330,11 +363,12 @@ public final class StrongholdRunPlanner {
 
         /**
          * "gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2), trip due f"; after a death with kit still
-         * wanted, "; kit: shield, iron_chestplate" after it (F-25c6k7). With none, the line as before, byte for byte.
+         * wanted, "; kit: shield, iron_chestplate" after it (F-25c6k7). With none, the line as before, byte for byte. The
+         * sword's tier is its weapon's, and "(tier 0, given up t)" once its weapon is given up (F-25c6j6).
          */
         public String text() {
             return "gate: portal " + tf(portal) + ", spare " + tf(spare) + " (pickaxes " + pickaxes + ", given up " + tf(spareGivenUp)
-                    + "), sword " + tf(sword) + " (tier " + swordTier + "), trip due " + tf(tripDue)
+                    + "), sword " + tf(sword) + " (tier " + swordTier + (weaponGivenUp ? ", given up t" : "") + "), trip due " + tf(tripDue)
                     + (kit.isEmpty() ? "" : ", kit: " + String.join(", ", kit));
         }
 
@@ -348,7 +382,7 @@ public final class StrongholdRunPlanner {
         Objects.requireNonNull(s);
         Objects.requireNonNull(provisions);
         return new Gate(s.portalKnown(), s.pickaxes() >= 2 || provisions.spareGivenUp(), s.pickaxes(), provisions.spareGivenUp(),
-                s.swordTier() >= 2, s.swordTier(), provisions.due(Objective.NETHER_TRIP), provisions.kit());
+                armed(s) || provisions.weaponGivenUp(), s.weaponTier(), provisions.due(Objective.NETHER_TRIP), provisions.kit(), provisions.weaponGivenUp());
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */
@@ -366,6 +400,9 @@ public final class StrongholdRunPlanner {
     public static final String SPARE_STONE = "Stone for a spare pickaxe";
     /** The step that makes a spare pickaxe, by its why. */
     public static final String SPARE_PICKAXE = "A spare pickaxe";
+
+    /** The step that makes a sword, by its why (F-25c6j6). */
+    public static final String SWORD = "A sword";
 
     /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
     static boolean spareHandle(StrongholdRunSnapshot s) {
@@ -401,7 +438,8 @@ public final class StrongholdRunPlanner {
             if (s.pickaxeStone() < 3 && spareHandle(s) && s.pickaxeTier() >= 1) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
             steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
         }
-        if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));
+        // While it is unarmed (F-25c6j6: an axe of stone or better is a weapon), and not once its weapon is given up.
+        if (!armed(s) && !provisions.weaponGivenUp()) steps.add(Step.craft("stone_sword", 1, stage, SWORD));
         // After a death, the kit the first crossing had from the Iron stage (F-25c6k7): a shield, then an iron chestplate,
         // each until it is made or its tier's clock gives it up (the adapter's own).
         for (String item : provisions.kit()) steps.add(Step.craft(item, 1, stage, KIT_WHY + item.replace('_', ' ')));

@@ -34,9 +34,14 @@ final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
-    private static final double STRIKE_RANGE = 2.8;
+    static final String LOST_SIGHT = "Lost sight of the target";
+    static final double STRIKE_RANGE = 2.8;
+    /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
+    private static final double LOOK_DOWN_WITHIN = 8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
+    /** Whether a hit landed either way in this fight (F-25c4er). */
+    private boolean touched;
     private static final int UNSAFE_TICKS = 40;
     /** How long the shield stays up after a shooter stops drawing: long enough for the arrow to arrive. */
     private static final int SHOT_GUARD_TICKS = 12;
@@ -60,6 +65,13 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean halted, unknown, fighting;
     /** When E-07e2's no-jump line was last said, so it is said at most once a second. */
     private long noJumpToldAt = Long.MIN_VALUE / 2;
+    /** When E-07e5's line was last said, the same. */
+    private long groundedToldAt = Long.MIN_VALUE / 2;
+    /** How long a mob is in reach with no swing made before the fight says so (log only, E-07e5). */
+    private static final int IDLE_TICKS = 40;
+    private boolean idleTold;
+    private int idle, idleReady, idleSeen, idleHits;
+    private final Map<String, Integer> idleDecisions = new java.util.TreeMap<>();
     private int ticks, unseen, hits, crits, unsafe, guardTicks;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
@@ -137,6 +149,15 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether its target is an enderman hunted for its pearl, not one it defends itself from (F-25c6i11); and whether that is said. */
+    private boolean pearl, pearlTold;
+
+    /** This fight, for the pearl of an enderman it hunts. */
+    NativeFightAction forPearl(boolean pearl) {
+        this.pearl = pearl;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -187,10 +208,12 @@ final class NativeFightAction extends NativeRecordedAction {
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
         // A player is fought only while the match both joined runs (M-00a, D7).
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { settle("The fight broke off", false); return waiting(); }
+        // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
+        if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
+        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
-        if (unseen > 60) { settle("Lost sight of the target", false); return waiting(); }
+        if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -218,12 +241,26 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
-        } else if (distance > STRIKE_RANGE || !visible) {
+        } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
+            // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
+            // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
+            if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             moved = closeIn(player, target, navigator, yaw, dx, dz, visible);
-            if (decision.equals("unsafe")) { settle("The way to the target is unsafe", false); return waiting(); }
+            if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
+        // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
+        // is left where the last thing put it, and level with an enderman a block lower is in its eyes. In a fight to defend
+        // itself it looks as it does at any mob: an enderman that blinks away from a hurt player has let it go.
+        if (moved && pearl && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+            if (!pearlTold) {
+                pearlTold = true;
+                KindredMod.LOGGER.info("F-25c6i11: {} keeps its look below the enderman's eyes, for its pearl", player.getName().getString());
+            }
+            body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
+        }
+        watchIdle(player, target, visible, ready, distance);
         record(player, target, visible, distance);
         if (!moved) settle("Movement authority denied", false);
         return Step.running(Map.of("hits", String.valueOf(hits), "distance", String.format("%.1f", distance), "decision", decision == null ? "" : decision), true);
@@ -397,7 +434,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 if (distance > STRIKE_RANGE || !visible) return closeIn(player, target, navigator, yaw, dx, dz, visible);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "swing, however little recovered";
-                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
             default -> {
@@ -415,7 +452,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 guard(false);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "strike, the swing full";
-                if (moved && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
         }
@@ -452,6 +489,24 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /** Whether a blow from where it stands gets to {@code target}, as {@link NativePlayerBody#attack} asks: from its eyes to the body. */
+    static boolean reaches(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target) {
+        return player.canInteractWithEntity(target, 0);
+    }
+
+    /** Whether it has said, this fight, that its foe is near and out of reach (F-25c4fb). */
+    private boolean outOfReachTold;
+    /** Whether it has said, this fight, why a strike was refused. */
+    private boolean refusalTold;
+
+    private void tellOutOfReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance) {
+        if (outOfReachTold) return;
+        outOfReachTold = true;
+        KindredMod.LOGGER.info("F-25c4fb: {} goes closer to the {}: {} off by the feet, but {} from its eyes, out of a blow's reach", player.getName().getString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))));
     }
 
     /** In reach of {@code target}: a jump as the swing recovers and the strike on the way down, off any edge first. */
@@ -497,21 +552,43 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = stepping ? "sidestep off the edge, the shield up" : "the shield up while the swing recovers";
         }
         boolean falling = airborne && player.getVelocity().y < 0 && player.fallDistance > 0;
-        if (moved && ready && (!jumping || falling)) {
+        // With the jump ruled out by the edge there is no fall to wait for: it strikes from the ground, stepping off or not.
+        // Waiting on, a player with its back to lava and no step off it never swung at the mob on it (E-07e5).
+        boolean grounded = jumping && !airborne && !behindSafe;
+        if (moved && ready && (!jumping || falling || grounded)) {
             guard(false); // The shield comes down for the swing.
             boolean critical = critical(player);
             decision = critical ? "strike, critical" : "strike";
+            if (grounded) tellGrounded(player, target, stepping);
             jumpedAt = -1;
-            if (body.attack(issuedLease, targetId, slot)) {
+            if (body.attack(issuedLease, targetId, slot, pearl)) {
                 hits++;
                 if (critical) crits++;
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
                 var source = target.getRecentDamageSource();
                 boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
+                touched |= landed;
                 events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
+                // Its own blow killed it (F-25c4fi): the fight's ending says the same of a foe that is only gone.
+                if (landed && !target.isAlive()) events.add("killed target=" + shortId(target));
+            } else if (!refusalTold) {
+                refusalTold = true; // Once a fight: a strike refused without a word took a red test to find (F-25c4fb).
+                KindredMod.LOGGER.info("F-25c4fb: {}'s strike at the {} refused: {}", player.getName().getString(),
+                        net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), !reaches(player, target)
+                                ? "out of reach, " + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))) + " from its eyes"
+                                : !player.canSee(target) ? "hidden" : "not allowed now");
             }
         }
         return moved;
+    }
+
+    /** Says, at most once a second, that it strikes from the ground as an edge behind rules out the jump (E-07e5). */
+    private void tellGrounded(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean stepping) {
+        long now = player.getServerWorld().getTime();
+        if (now - groundedToldAt < 20) return;
+        groundedToldAt = now;
+        KindredMod.LOGGER.info("{} strikes {} from the ground, {}: an edge behind it rules out the jump (E-07e5)", player.getName().getString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), stepping ? "stepping off it" : "with no safe step off it");
     }
 
     /**
@@ -659,6 +736,33 @@ final class NativeFightAction extends NativeRecordedAction {
         eatingBefore = now;
     }
 
+    /**
+     * Log only (E-07e5): a mob that has the player as its target in strike reach for {@link #IDLE_TICKS} ticks in a row and no
+     * swing made in them is said once a fight, with what the fight decided in each. In #844's CI a player stood 80 ticks among
+     * magma cubes and never swung, and its log could not say why. The mob in reach need not be the one fought; the line tells
+     * the two apart, and how many of the ticks its swing was ready and its target seen. Nothing the fight decides reads this.
+     */
+    private void watchIdle(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean visible, boolean ready, double distance) {
+        if (idleTold) return;
+        var near = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(STRIKE_RANGE),
+                mob -> mob.isAlive() && mob.getTarget() == player && player.distanceTo(mob) <= STRIKE_RANGE);
+        if (hits != idleHits || near.isEmpty()) {
+            idleHits = hits;
+            idle = idleReady = idleSeen = 0;
+            idleDecisions.clear();
+            return;
+        }
+        idle++;
+        if (ready) idleReady++;
+        if (visible) idleSeen++;
+        idleDecisions.merge(decision == null || decision.isEmpty() ? "none" : decision, 1, Integer::sum);
+        if (idle < IDLE_TICKS) return;
+        idleTold = true;
+        KindredMod.LOGGER.info("{} has not swung in {} ticks with {} mobs after it in reach: fighting {} {} off, {} of them; swing ready {} ticks, target seen {}, on the ground now {}; decided {} (E-07e5)",
+                player.getName().getString(), idle, near.size(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
+                String.format(java.util.Locale.ROOT, "%.1f", distance), near.contains(target) ? "one" : "none", idleReady, idleSeen, player.isOnGround(), idleDecisions);
+    }
+
     /** This tick in the fight's record: the player, the target as it could know it, the choice, the confirmed events. */
     private void record(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean visible, double distance) {
         if (recorder == null) return;
@@ -676,16 +780,23 @@ final class NativeFightAction extends NativeRecordedAction {
         var seen = new dev.kindred.core.tactics.EncounterRecorder.Seen(shortId(target),
                 net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), distance, visible,
                 NativePlayerBody.believedHealth(player, target), belief.confidence(),
-                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player);
+                target instanceof net.minecraft.entity.mob.MobEntity mob && mob.getTarget() == player,
+                target.getX() - player.getX(), target.getY() - player.getY(), target.getZ() - player.getZ());
         var self = new dev.kindred.core.tactics.EncounterRecorder.Self(player.getX(), player.getY(), player.getZ(), player.getHealth(),
                 player.getAttackCooldownProgress(0.5f), player.isOnGround(), player.isBlocking(),
-                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString());
+                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString(), Math.max(0, player.getFireTicks()));
         recorder.record(new dev.kindred.core.tactics.EncounterRecorder.Frame(player.getServerWorld().getTime(), self, java.util.List.of(seen), decision, events));
         events.clear();
     }
 
     private static String shortId(net.minecraft.entity.Entity entity) {
         return entity.getUuidAsString().substring(0, 8);
+    }
+
+    /** The fight given up with the foe alive: noted for the plan, with whether either ever touched the other (F-25c4er). */
+    private void brokeOff(LivingEntity target, String reason) {
+        body.fightEnded(new NativePlayerBody.FightEnd(targetId, touched, body.entity().distanceTo(target), target.getPos(), reason));
+        settle(reason, false);
     }
 
     private void settle(String reason, boolean won) {
