@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD): F-25c4dh12's mend 965c5e85993f50e889b1bd50ed1f5e198fe611a0, before 7ba5deedc81119a0222a192c1c9f89e60633d098; 202 Sol with its wood on F-35c3 2247bb5f18b3a7235b799c46df9ecfe06d5def5e. Never merged.
-name: the hold that runs on, count
+# Throwaway (STRONGHOLD): NativeCoverClimb on main, #916, #794 as it was, and with its mend. Never merged.
+name: cover and climb, four sides
 on:
   push:
-    branches: [claude/dh12-count-1226]
+    branches: [claude/dh12-cover-1226]
 permissions:
   contents: read
 jobs:
@@ -13,15 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: before10, part: 1, n: 10, ref: 7ba5deedc81119a0222a192c1c9f89e60633d098, cls: "NativeCorneredHurtGameTests"}
-          - {kind: new40, part: 1, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
-          - {kind: new40, part: 2, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
-          - {kind: new40, part: 3, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
-          - {kind: new40, part: 4, n: 10, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCorneredHurtGameTests"}
-          - {kind: guards20, part: 1, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
-          - {kind: guards20, part: 2, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
-          - {kind: guards20, part: 3, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
-          - {kind: guards20, part: 4, n: 5, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeBackOffLevelGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeCoverClimbGameTests"}
+          - {kind: main, part: 1, n: 20, ref: 69a580f09599d4ec504ffec2e2f7c918e8344740, cls: "NativeCoverClimbGameTests"}
+          - {kind: main, part: 2, n: 20, ref: 69a580f09599d4ec504ffec2e2f7c918e8344740, cls: "NativeCoverClimbGameTests"}
+          - {kind: ev916, part: 1, n: 20, ref: 8c0aa0029ddb1a639d3b8c9fbdcef646586a7690, cls: "NativeCoverClimbGameTests"}
+          - {kind: ev916, part: 2, n: 20, ref: 8c0aa0029ddb1a639d3b8c9fbdcef646586a7690, cls: "NativeCoverClimbGameTests"}
+          - {kind: dh794, part: 1, n: 20, ref: 94683e6ad99bf8166116e785bf4a2030e349851f, cls: "NativeCoverClimbGameTests"}
+          - {kind: dh794, part: 2, n: 20, ref: 94683e6ad99bf8166116e785bf4a2030e349851f, cls: "NativeCoverClimbGameTests"}
+          - {kind: mend, part: 1, n: 20, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCoverClimbGameTests"}
+          - {kind: mend, part: 2, n: 20, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCoverClimbGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,39 +48,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.kind }}-${{ matrix.part }}
-          path: out/
-          retention-days: 7
-  sol:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        side: [theirswood]
-        scene: [202-sol-128560]
-        part: [1, 2]
-        include:
-          - {side: theirswood, ref: 2247bb5f18b3a7235b799c46df9ecfe06d5def5e}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: |
-          mkdir -p out
-          for r in $(seq 5); do
-            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred companion-server-adapter/build/corpus-results.xml
-            KINDRED_CORPUS_ONLY=e40c14-7e487ea-${{ matrix.scene }} timeout 900 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$r.log 2>&1 || true
-            cp companion-server-adapter/build/corpus-results.xml out/run-$r.xml || true
-            gzip -f out/run-$r.log
-          done
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.scene }}_${{ matrix.side }}-${{ matrix.part }}
           path: out/
           retention-days: 7
