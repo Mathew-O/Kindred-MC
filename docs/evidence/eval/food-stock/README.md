@@ -65,9 +65,55 @@ Where the hours with an empty bag went:
 | Offered, but its look spent or no game in sight | 0.5 | 9.8 |
 | The Wood and Stone stages, others | 9.4 | 13.0 |
 
-**The floor had a step to give in 1.7 of these 243 hours.** "Silent" is no line of it within three seconds; why it is silent there was not read.
+**The floor had a step to give in 1.7 of these 243 hours.** "Silent" is no line of it within three seconds; why, in the next section.
 
 After a death the first food comes after 8.5 minutes at the median, for those who get any.
+
+## Why the floor is silent
+
+By the code, the floor is asked in two places only:
+
+- **On the way to the portal (`PortalRunPlanner`):** when the next step is mining iron or diamonds, or a life's first dig (F-25c4ea, F-25c4ej slice E). On purpose not before the cast or the stage's other steps: a fish at a cast's own water once kept a player in a loop there.
+- **On the End trip (`StrongholdRunPlanner`):** in Prepare and on to the portal, always. But whatever the plan or the campaign puts before it has the turn: a mob, the night, water, hurt and out of food, arming, being stuck.
+
+By the log, the silent hours with an empty bag in the Overworld, sorted by the step under way. "Known": a place within 48 blocks where that player had seen game and not found it bare since, as far as the log tells. "Day, well": by day, 12 health or more.
+
+| | Silent | Game known within 48 | ... by day and well |
+|---|---|---|---|
+| Iron stage, first lives | 33.4 h | 3.4 | 1.5 |
+| Iron stage, later lives | 16.4 | 2.7 | 1.0 |
+| End trip, first lives | 8.3 | 1.2 | 0.1 |
+| End trip, later lives | 47.1 | 10.9 | 1.5 |
+| **All** | **105.2** | **18.2** | **4.1** |
+
+(More than the 81 told first: there the hours hurt and out of food stood apart.)
+
+| Largest causes | Silent | Known, by day, well | Put there by |
+|---|---|---|---|
+| Hurt and out of food (End trip 21.5, Iron 2.5) | 24.0 h | 0 | F-25c4ea: hurt, the errand has it |
+| The night (13.2 and 4.4) | 17.6 | 0.1 | F-25c4ea: by day only |
+| Casting its frame, flint (Iron) | 14.6 | 1.1 | F-25c4ea, after a corpus scene's loop |
+| Stuck, moved elsewhere (8.0 and 3.2) | 11.2 | 0.7 | none on purpose |
+| Mining iron, coal, fuel, smelting | 11.7 | 0.5 | none on purpose for coal and fuel |
+
+**The one look (F-25c6k10, F-25c4ej) is not among them:** spent, the floor still says its line. Nor is F-25c6x: it is parked, nothing of it is built.
+
+**So where the floor is silent there is seldom anything to be had:** in 4 of 105 hours was game known near by, the player well, and the sun up.
+
+### Against the mark
+
+The lead's, set before the count: 15 of the 301 deaths with such a moment in the ten minutes before going down (or before the death, where it never went down) and one rule is outlined; under 15 it rests.
+
+| | All 301 | The 64 who died below, gone down with nothing | The 20 |
+|---|---|---|---|
+| Any such moment | **31** | 8 | 3 |
+| ... and nothing in the bag as it went down | 22 | 8 | 3 |
+| ... not while a mob, the night, water, arming or its own drops had the turn | **13** | 6 | 1 |
+| ... and ten seconds of it or more | 7 | 4 | 1 |
+
+**By its letter the mark is met, 31. By the order the lead gave with it, own drops, hurt, arming, then this, it is not: 13,** and 7 where there was time for more than a glance. A rule that comes after all those could have spoken in 13 deaths at most.
+
+**What "known" leaves out:** a player sees more than the log says. Game in its sight that it neither walked to nor struck is not counted. So these are low figures, by how much is not known.
 
 ## What food costs
 
