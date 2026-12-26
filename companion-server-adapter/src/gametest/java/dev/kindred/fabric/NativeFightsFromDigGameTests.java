@@ -52,6 +52,71 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthShield", tickLimit = 3000)
     public void withASkeletonBehindTheZombieItLives(TestContext context) { run(context, "Shielder", EntityType.ZOMBIE, 0, 2, 20); }
 
+    /**
+     * Walled in a minute with a zombie still after it, it digs away from it and doesn't step back into the dig it left. STAGED, as
+     * {@code NativePortalCampaignGameTests}' walled-in player (hurt, nothing to eat, the zombie four blocks off behind stone, its AI off,
+     * its target kept on the player), but the zombie is after it only once the player has noted its pocket as a narrow place by its own look.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthAway", tickLimit = 3600)
+    public void onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] at = new BlockPos[1];
+        MobEntity[] zombie = new MobEntity[1];
+        int[] back = {0}, ticks = {0}, most = {0};
+        boolean[] stepping = {false}, after = {false}, alive = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Awayer"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(6000);
+                    BlockPos p = at[0] = f.player().getBlockPos().toImmutable();
+                    FixtureGround.keep(context, p.add(-6, -1, -3), p.add(10, 4, 3));
+                    for (BlockPos cell : BlockPos.iterate(p.add(-6, -1, -3), p.add(10, 4, 3))) world.setBlockState(cell, Blocks.STONE.getDefaultState());
+                    for (BlockPos cell : List.of(p, p.up(), p.west(4), p.west(4).up())) world.setBlockState(cell, Blocks.AIR.getDefaultState());
+                    zombie[0] = spawn(context, EntityType.ZOMBIE, p.west(4), null);
+                    zombie[0].setAiDisabled(true);
+                    var player = f.player();
+                    player.refreshPositionAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 90, 0);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 16));
+                    player.setHealth(10);
+                    player.getHungerManager().setFoodLevel(4);
+                    player.getHungerManager().setSaturationLevel(0);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    context.runAtEveryTick(() -> {
+                        if (zombie[0] == null || !zombie[0].isAlive() || f.player() == null) return;
+                        if (!after[0]) after[0] = p.equals(snug(f)) && f.player().getBlockPos().equals(p);
+                        if (!after[0]) return;
+                        ticks[0]++;
+                        zombie[0].setTarget(f.player());
+                        most[0] = Math.max(most[0], f.player().getBlockX() - p.getX());
+                        boolean now = f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("back into the passage");
+                        if (now && !stepping[0]) back[0]++;
+                        stepping[0] = now;
+                    });
+                })
+                .createAndAdd(() -> context.assertTrue(most[0] >= 3 || ticks[0] > 2600, "Watched: " + ticks[0]))
+                .createAndAdd(() -> {
+                    if (zombie[0] != null) {
+                        var world = context.getWorld();
+                        KindredMod.LOGGER.info("DIGMOUTH Awayer: {} blocks away after {} ticks, {} time(s) back into its dig, the wall toward it {}, health {}", most[0], ticks[0], back[0],
+                                world.getBlockState(at[0].west()).isAir() || world.getBlockState(at[0].west().up()).isAir() ? "opened" : "stands", f.player().getHealth());
+                        alive[0] = f.player().isAlive();
+                        zombie[0].discard();
+                        zombie[0] = null;
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> context.assertTrue(most[0] >= 3 && back[0] == 0 && alive[0], "Awayer: " + most[0] + " blocks away after " + ticks[0] + " ticks, " + back[0] + " time(s) back into its dig"))
+                .completeIfSuccessful();
+    }
+
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> kind, int more, int lower, float health) {
         boolean iron = name.equals("Ironer") || name.equals("Deeper"), bow = name.equals("Shielder");
         int watch = iron ? 6000 : WATCH;
