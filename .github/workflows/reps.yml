@@ -13,12 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: kj-a, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 10, kind: KJ}
-          - {name: kj-b, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 10, kind: KJ}
-          - {name: kj-c, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 10, kind: KJ}
-          - {name: kj-d, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 10, kind: KJ}
-          - {name: sd, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 3, kind: SLA}
-          - {name: dry, ref: 6a550001b8319831d9948b17da98f62546ae4852, runs: 3, kind: DRY}
+          - {name: kj-a, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 10, kind: KJ}
+          - {name: kj-b, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 10, kind: KJ}
+          - {name: kj-c, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 10, kind: KJ}
+          - {name: kj-d, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 10, kind: KJ}
+          - {name: sd, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 3, kind: SLA}
+          - {name: dry, ref: 998203da22f90c0c53b363cca13a438ee2b68b6f, runs: 3, kind: DRY}
     steps:
       - uses: actions/checkout@v4
         with:
