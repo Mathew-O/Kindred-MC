@@ -263,7 +263,7 @@ No walk was refused in the first count.
 
 **Before the first count, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
 
-## F-25c6i17e: a block of its roof refused for an enderman in its cell (in work, being counted)
+## F-25c6i17e: a block of its roof refused for an enderman in its cell (counted: its own bars met, two of the others missed)
 
 **#1027's CI went red once more, by a fault of F-25c6i17a's own** (run 51976329061, passage from 13 health: both alive at the end). Read by the lead:
 
@@ -290,3 +290,36 @@ In the two, the enderman's blow had knocked the player into the next cell at tha
 - **40 of 40 each:** Holed never goes along; less covered in no tick; the five guards of F-25c6i17a (piglin, skeleton, three blocks, hurt by something else, a fight it wins).
 - **Without the two mends (f0ce516a8), 10 plays:** Barged and Alonger fail in at least 7 each.
 - Then one short gate on the final head: the code is no longer what the gate above covered.
+
+### The count of a, d and e together (Actions run 51987288506): two cases missed
+
+Code 978556b4f, 40 plays; without d and e (f0ce516a8) 10.
+
+| Case | With them | Without |
+| --- | --- | --- |
+| 5, 9 and 13 health, soul sand, nearly dead enderman | 40 of 40 each | 5, 9, 13: 10 of 10 |
+| Barged | 40 of 40 | fails 8 of 10 |
+| Alonger | 40 of 40 | fails 10 of 10 |
+| Holed, and the five guards | 40 of 40 each | Holed 10 of 10 |
+| **Cave room** | **39 of 40, one player dead** | not played |
+| **Pearl** | **38 of 40, the player alive** | not played |
+
+None of the three has a line of d's or e's in it. Both misses are mended below, and all is counted from zero.
+
+## F-25c6i17f and g: an enderman too near to be looked in the eye, and the side it is on first (in work, being counted)
+
+**f, the pearl.** What the two plays' logs show: after 100 ticks' look "it doesn't come"; then, in one, ten seconds' wait for an enderman standing in a cell the roof still wanted, ended by "a gap in its low roof" as it stepped out. How far off it stood during the look isn't in them. STAGED with the two endermen two and a half blocks off, the rest shows:
+
+- **From under a whole roof an enderman nearer than some 3.7 blocks has its eyes behind the roof.** No look can draw it. Nor is it "in sight" any more as one whose pearl is wanted, and the player stood and waited with it 0.4 blocks off.
+- **The rule now:** in want of a pearl, the block over its head up, no enderman after it yet, and one so near that a part of it can be struck: one blow, which draws it and knocks it out of the roof's cell. Only with more health than two of its blows as the player is armoured; else the wait as before.
+- **It says so:** "F-25c6i17f: ... knocks an enderman not after it, ... off, its eyes in sight or hidden". And a look given up says how far off it was, and whether its eyes were in sight.
+
+**g, the order.** The player that died in the cave room was struck three times while it covered nine cells, in a fixed order; the last still open was on the enderman's side. Two blows there came in 31 of the 120 plays of the three counts. Now its head first, then the cells nearest the enderman.
+
+| One machine | Before | With f and g |
+| --- | --- | --- |
+| Pearl, the two seven blocks off | 38 of 40 | 7 of 7 at ticks 148 to 201 |
+| Nearpearl (new): two and a half off | 7 of 8, at ticks 138 to 486 | 7 of 7, 141 to 159 |
+| Cave room: a second blow | 3 of 8 | 0 of 7 |
+
+**The bars, from zero,** sixteen cases, 40 plays: those of the section before, and Nearpearl killed and alive in 40 of 40. The blows taken in the pearl cases are given. Without d to g (f0ce516a8), 10 plays: Barged and Alonger fail in at least 7. Then one gate on the final head.
