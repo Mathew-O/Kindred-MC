@@ -38,7 +38,8 @@ import java.util.List;
  * Nightstay: its plan is not to cross yet (no sword, no stone: the trip's makings first). Nighthungry: to cross, but at food 6
  * with nothing to eat, where the crossing is held for food (F-25c6j1).
  *
- * Nightmild: Nighthungry at food 12, where the crossing is held as well (F-25c4ea1). The change 40 of 40.
+ * Nightmild: Nighthungry at food 12, where the crossing is held as well (F-25c4ea1). It must also never have passed over its bed for a crossing it is
+ * held from ("goes through its portal ... before its bed for the night"): without that it dug a shelter first and slept in the end all the same. The change 40 of 40.
  */
 public final class NativePortalNightfallGameTests implements FabricGameTest {
     static final int WATCH = 1200;
@@ -88,6 +89,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
         long[] started = {-1};
         Boolean[] verdict = {null};
         String[] last = {""};
+        List<String> passed = name.equals("Nightmild") ? NativeBlazeHurtGameTests.watch(context, name, " goes through its portal at ") : List.of();
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -143,11 +145,12 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     }
                     if (verdict[0] == null && !crossed && !asleep && since < WATCH) throw new net.minecraft.test.GameTestException("Neither asleep nor through, " + since + " ticks");
                     if (verdict[0] == null) {
-                        verdict[0] = asleep && !crossed;
-                        KindredMod.LOGGER.info("Portal nightfall ({}): asleep {}, crossed {} at {} ticks", name, asleep, crossed, since);
+                        long overBed = passed.stream().filter(l -> l.startsWith(name + " goes through its portal at ")).count();
+                        verdict[0] = asleep && !crossed && overBed == 0;
+                        KindredMod.LOGGER.info("Portal nightfall ({}): asleep {}, crossed {} at {} ticks, its bed passed over {} time(s)", name, asleep, crossed, since, overBed);
                         KindredMod.LOGGER.info("Portal nightfall ({}) steps, from the frame's corner: {}", name, steps);
                     }
-                    context.assertTrue(verdict[0], GameTestMessages.cap(name + " did not sleep the night by its portal: " + steps));
+                    context.assertTrue(verdict[0], GameTestMessages.cap(name + " did not sleep the night by its portal, or passed over its bed first: " + steps));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
