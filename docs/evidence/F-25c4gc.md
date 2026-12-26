@@ -1,11 +1,11 @@
-# F-25c4gc — Badly hurt with nothing to eat, it goes up by its own stair and shuts it behind
+# F-25c4gc — Badly hurt with nothing to eat and no pickaxe, it makes one from its pack before it climbs
 
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/ci-speed-1226-hungry-climb), at the lead's word; found by COMMS (`zombies-t74.md`, claude/zombies-t74-1226)
 Build: none; a read of thirty games, no code
-Status: open (the read is done and speaks against the rule as asked; the lead decides what comes of it)
+Status: open (the first rule, its own stair first, dropped by the lead on this read; the rule is now *a* below; its outline is with the lead, no code)
 
-## The rule asked about
+## The rule first asked about, dropped
 
 On the errand "hurt and out of food", below ground, with a pickaxe that lasts the height and blocks to spare: its own stair first, begun where it stands and shut behind it, and the walk back only if no stair can be begun. If fewer than half of the errand's deaths were on the walk back, the rule is a different one.
 
@@ -70,6 +70,64 @@ None is built, staged or shown to save anyone.
 | **c. The search on top** | 36, the largest group. 20 are seed 404 and 10 seed 707 | What a careful player would do there |
 
 The turns taken by the gravel in 202 Kindred's climb are a fault of their own: other work takes the turn between two steps of the errand 1,801 times in the thirty games, 706 of them "inventory full" or going for something needed later. Whether that costs lives is not shown: only this one death was read so.
+
+## Rule a: how long the makings had been there
+
+The lead's bar: 200 ticks or more in at least 6 of the 10. **Met, 10 of 10.** By the last pickup or craft that a stone pickaxe needed, and the last sign of a pickaxe held:
+
+| | Makings whole and no pickaxe, ticks before the death, at least | Errand begun, ticks before |
+|---|---|---|
+| main-t72c 404 Sol 192458 | 20,153 | 1,006 |
+| main-t72c 707 Kindred 201683 | 6,184 | 9,793 |
+| main-t72c 707 Echo 104559 | 8,574 | 8,576 |
+| main-t73 101 Kindred 230886 | 547 | 796 |
+| main-t73 20261030 Sol 177502 | 29,945 | 625 |
+| main-t73 404 Kindred 264845 | 19,188 | 847 |
+| main-t74 20261030 Kindred 199754 | 11,863 | 10,945 |
+| main-t74 20261030 Echo 241710 | 9,377 | not said |
+| main-t74 404 Sol 219432 | 69,178 | 4,022 |
+| main-t74 606 Sol 56320 | 1,630 | 8,844 |
+
+101 Kindred's lay 215 ticks before its last threat began, the shortest. Four of the ten died on top, their climb behind them. Whether a table had room is not known.
+
+### Outline
+
+- **Where:** in the errand, below ground, before `wayUp`: `StrongholdLeg.pickaxeFirst`, the one place that makes it. F-25c6n24 (CENSUS 2, claude/f25c6n24-way-home-1226) already has it called from the Nether by a thin call of its own and its line told apart by place; this would be a third call and no third maker. **It builds on F-25c6n24's form, so it waits for that to land.**
+- **When:** what `pickaxeFirst` asks already (on the ground, not in water, none held, the makings in the pack, nothing after it within 16), and besides no fight, flight or hurt in the last 100 ticks.
+- **Never** a walk, a gather or a block broken for it. If no step can be given, the climb goes on as today.
+- **After it** the table back in hand, 200 ticks at most, as there. Then `wayUpBy` chooses as for anyone with a pickaxe.
+- **Not touched:** the search on top, the night, the climbs for logs and water.
+
+### Cases, STAGED, with bars
+
+| Case | Ground | Bar |
+|---|---|---|
+| MAKINGS | a cave 20 below the sky with a way in; 5 health, food 8, nothing to eat; 2 logs, 13 sticks, 64 cobblestone, no pickaxe | main: no pickaxe in 1,200 ticks in at least 7 of 10; with it one within 200 and its table back within 200 more, 40 of 40 |
+| A MOB AFTER IT (guard) | the same, a zombie coming for it from 12 off | nothing begun while it comes, 40 of 40 |
+| A PLANK SHORT (guard) | the same, a plank short of its table | it climbs as today, 40 of 40 |
+| A real one | 606 Sol 56320's or 101 Kindred 230886's kept moment, whichever still holds its makings some way before the death | a pickaxe in 10 of 10, none on main in at least 7 |
+
+Then the classes three times and one gate. On the ladder: its own line, and the errand's deaths without a pickaxe that had the makings: 10 in these thirty games.
+
+## Deaths for each block risen, at 10 health or less
+
+| | Deaths | Blocks up, net | Ticks | Blocks for each death |
+|---|---|---|---|---|
+| Stair with a pickaxe | 6 | 5,227 | 282,600 | 871 |
+| Stair by hand | 3, or 4 with one whose health is not known | 1,211 | 538,344 | 404 or 303 |
+| Walk back | 21 | 770 | 124,427 | 37 |
+
+**By hand comes out at a ninth to an eighth of the walk's deaths a block, but on 3 or 4 deaths.** Were it really a quarter, so few would still come up 6 to 13 times in 100. Too thin for a rule; left. A walk also goes along the level, which its blocks up don't show, and by hand a block takes 436 ticks.
+
+## The search on top: rain, the hour, health, the killer
+
+All 36, by the kept moment of each death.
+
+- **Rain: 11 of 36 (31%),** none in thunder. Of all 753 kept Overworld moments 112 (15%) are in rain. By chance that would come 1 time in 77. It is more than a fifth, not far more. 707 has 5 of its 10, 404 5 of its 20, 606 1. How much of the *search* was in rain the log does not say.
+- **Killers in rain:** zombies 4, skeletons 4, creepers 2, a fall 1. In the dry: skeletons 9, zombies 7, creepers 3, falls 4, a spider 1, a wall 1.
+- **The hour stands out more: 18 of 36 died in the day's first 3,000 ticks,** which hold 20% of the time spent searching. **But it is one seed.** 404: 14 of its 20 deaths in 23% of its search, 13.6 deaths an hour searched against 1.7 later in the day. 707: 3 of 10 in 21%. The other eight seeds: 1 of 6 in 18%.
+- That fits the errand's own rule: it is held through the night and given at first light, with the night's mobs still about. The hour was looked for after the fact.
+- **Health as the search began:** 0.3 to 10.8, the median 4.5, for the 34 where it is known.
 
 ## What this can't tell
 
