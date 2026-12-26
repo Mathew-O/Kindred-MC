@@ -177,7 +177,7 @@ public final class NativeFactionBackOffGameTests implements FabricGameTest {
     /** What Ada is told of each faction act she asks for, as logged. */
     private static List<String> watch(TestContext context, String name) {
         List<String> lines = new CopyOnWriteArrayList<>();
-        var appender = new AbstractAppender("blazeHurt-" + name, null, null, true, Property.EMPTY_ARRAY) {
+        var appender = new AbstractAppender("factionBackOff-" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith(name + " faction: ")) lines.add(line);
