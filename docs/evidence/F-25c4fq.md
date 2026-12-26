@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude (COMMS), `claude/f25c4fq-paper-1226`, at the lead's word
 Build: none; the consoles of e40c14 (`7e487ead`, ten seeds)
-Status: on paper only, no code; whether the row rests is the lead's
+Status: at rest by the lead's word, no code; one more batch is read by the terms below
 
 ## The rule tried
 
@@ -28,6 +28,10 @@ Of the batch's 157 stuck spells, the shield's own pairs left out:
 With them in, three change-overs give 11 spells and 26.6 minutes, and 174 begins elsewhere. **So the rule as set fails its test.** The 20 was picked with this table in view and would need another batch.
 
 Limits: gains are the pick-ups, crafts and smelts a console prints; a tick between two dated lines is estimated; "elsewhere" is outside a recorded spell, not proof that all was well.
+
+## The second batch: its terms, set by the lead before any of its consoles
+
+RUNNER 2's ten games on main (`main-t72c`), by the same script with `20 8`: twenty change-overs of the same two errands within 1,200 ticks and 8 blocks, with no gain. It is built only if it begins in at least three stuck spells, leaves at least ten minutes in them, and begins elsewhere no more often than in spells. Otherwise the row stays at rest. The same run says whether the furnace's loops are gone.
 
 ## The two left
 
