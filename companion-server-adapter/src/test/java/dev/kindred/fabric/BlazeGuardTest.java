@@ -72,11 +72,18 @@ class BlazeGuardTest {
     }
 
     @Test
-    void aSecondBlazeBehindABlockForAMomentIsAboutStill() {
+    void aSecondBlazeKnownOfStaysKnownForTheSpell() {
         see(one, 0, 200, true);
-        see(two, 0, 100, false);
-        assertTrue(guard.about(200) == 2);
-        assertTrue(guard.about(100 + BlazeGuard.ABOUT_FOR + 1) == 1);
+        assertFalse(guard.second());
+        see(one, 200 + BlazeGuard.ABOUT_FOR + 1, 400, true);
+        assertFalse(guard.second(), "the same one again");
+        see(two, 401 + BlazeGuard.ABOUT_FOR, 402 + BlazeGuard.ABOUT_FOR, false);
+        assertFalse(guard.second(), "the first long out of sight");
+        see(one, 450 + BlazeGuard.ABOUT_FOR, 2000, true);
+        assertTrue(guard.second(), "both within the while, and long after one was last seen");
+        guard.forget();
+        see(one, 2001, 2100, true);
+        assertFalse(guard.second(), "a new spell");
     }
 
     @Test

@@ -14299,7 +14299,7 @@ final class PortalRunCampaign {
             var due = blazeDue(player);
             if (SHIELD_UP.equals(running.label())) {
                 if (otherUponIt(player)) return FIGHT_BACK_FIRST;
-                if (blazeGuard.about(player.getServerWorld().getServer().getTicks()) > 1) return SECOND_BLAZE;
+                if (blazeGuard.second()) return SECOND_BLAZE;
             } else if ((due != null || blazeUponIt(player) instanceof net.minecraft.entity.mob.BlazeEntity upon && ("native_wait".equals(running.skill()) || !NativeFightAction.wayOff(player, upon))) && !blockGoingUp(running) && !"native_break".equals(running.skill()) && !urgentTask(running)) {
                 return SHIELD_FIRST;
             }
@@ -14642,11 +14642,11 @@ final class PortalRunCampaign {
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
-    /** Whether a shield is any use to it now: one that takes more than two shots, one blaze about, nothing else upon it, not stood in fire. */
+    /** Whether a shield is any use to it now: one that takes more than two shots, one blaze known of in this hurt spell, nothing else upon it, not stood in fire. */
     private boolean shieldServes(ServerPlayerEntity player) {
         var shield = player.getOffHandStack();
         return shield.isOf(Items.SHIELD) && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD) && shield.getMaxDamage() - shield.getDamage() > 2 * SHOT_WEARS
-                && blazeGuard.about(player.getServerWorld().getServer().getTicks()) <= 1 && !player.getBlockStateAtPos().isIn(net.minecraft.registry.tag.BlockTags.FIRE)
+                && !blazeGuard.second() && !player.getBlockStateAtPos().isIn(net.minecraft.registry.tag.BlockTags.FIRE)
                 && !otherUponIt(player);
     }
 
@@ -14661,7 +14661,7 @@ final class PortalRunCampaign {
 
     /**
      * The blaze it sees whose shot is due, with a shield to put up against it and nothing else upon it; or null, and today's steps go on.
-     * Null with a second blaze seen lately, since a shield keeps off one side only, with a shield two shots break, and stood in fire, out of
+     * Null with a second blaze known of in this spell, since a shield keeps off one side only, with a shield two shots break, and stood in fire, out of
      * which it steps first. Asked each tick.
      */
     private net.minecraft.entity.mob.BlazeEntity blazeDue(ServerPlayerEntity player) {

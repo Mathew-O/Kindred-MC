@@ -66,6 +66,11 @@ final class BlazeGuard {
 
     /** What the player sees of a blaze this tick. */
     void saw(UUID blaze, long now, boolean aflame, double off) {
+        note(blaze, now, aflame, off);
+        second |= lately(now) > 1;
+    }
+
+    private void note(UUID blaze, long now, boolean aflame, double off) {
         Seen was = seen.get(blaze);
         boolean known = was != null && now - was.at() <= UNKNOWN_AFTER;
         if (!aflame) {
@@ -78,8 +83,13 @@ final class BlazeGuard {
         seen.put(blaze, new Seen(now, true, known && was.aflame() ? was.since() : now, dawn, now, off, before));
     }
 
-    /** How many blazes it has seen in the last {@value #ABOUT_FOR} ticks: one behind a block for a moment is about still. */
-    int about(long now) { return (int) seen.values().stream().filter(s -> now - s.at() <= ABOUT_FOR).count(); }
+    /**
+     * Whether a second blaze is known of: two seen within {@value #ABOUT_FOR} ticks of each other, once in this hurt spell. For the rest of it, since a
+     * shield keeps off one side: forgotten after those ticks, the shield came back with the second still about, and more of those plays ended in a death.
+     */
+    boolean second() { return second; }
+    private boolean second;
+    private int lately(long now) { return (int) seen.values().stream().filter(s -> now - s.at() <= ABOUT_FOR).count(); }
     static final int ABOUT_FOR = 100;
 
     /** Whether a blow has only just come, so that the shield may come down for a swing. */
@@ -87,6 +97,7 @@ final class BlazeGuard {
 
     void forget() {
         seen.clear();
+        second = false;
         blowAt = Long.MIN_VALUE / 2;
         wear = -1;
     }
