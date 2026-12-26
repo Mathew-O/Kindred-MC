@@ -1542,6 +1542,10 @@ final class StrongholdLeg {
     private int netherDownNoLower;
     private long netherDownRestsUntil;
     static final int NETHER_DOWN_RESTS = 1200;
+    /** Whether it has dug or stepped since it was last begun; the column it stands in and the one before it; and the digger's heading before it. */
+    private boolean netherDownStepped;
+    private BlockPos netherDownAt, netherDownLast;
+    private Direction netherDownBefore;
     private boolean netherDownSaid;
     private double farAcrossFrom;
     private int farRested;
@@ -3131,10 +3135,10 @@ final class StrongholdLeg {
 
     /**
      * In the Nether above its portal, with a pickaxe, and neither the walk nor a made way any nearer (F-25c6n24): a made way digs only on the
-     * level and climbs, so down to the portal's level by the digger's staircase, which turns from lava, a drop or a set-aside cell on each step.
-     * Where every way down is refused the digger goes along its level instead, on past the portal: so it keeps within the Overworld dig's bound,
-     * {@value #PORTAL_BELOW_ACROSS} across or where it first began, and {@value #ASIDE_CELLS} more. {@value #MAX_DESCENT_REFUSALS} endings in a
-     * row that got it no lower, whatever ended them, and it is left alone for {@value #NETHER_DOWN_RESTS} ticks, the made way without it: that
+     * level and climbs, so down to the portal's level by the staircase that winds round the portal in the Overworld ({@link #winding(BlockPos,
+     * BlockPos, BlockPos)}), which turns from lava, a drop, a danger or a set-aside cell on each step and digs nothing where all four are such.
+     * Its bound is that dig's, {@value #PORTAL_BELOW_ACROSS} across or where it first began, and {@value #ASIDE_CELLS} more.
+     * {@value #MAX_DESCENT_REFUSALS} endings in a row that got it no lower, and it is left alone for {@value #NETHER_DOWN_RESTS} ticks: the made
      * way may lead up, round what stopped the dig, and the dig would take it down there again.
      */
     private Optional<PortalRunCampaign.Task> beginNetherDown(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
@@ -3150,6 +3154,10 @@ final class StrongholdLeg {
         }
         if (now < netherDownRestsUntil || across > netherDownBound()) return Optional.empty();
         netherDown = portal;
+        netherDownStepped = false;
+        netherDownAt = null;
+        netherDownLast = null;
+        netherDownBefore = campaign.digHeading();
         Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
         if (down.isPresent() && !netherDownSaid) {
             netherDownSaid = true;
@@ -3175,15 +3183,26 @@ final class StrongholdLeg {
                 netherDownNoLower = 0;
             }
             netherDownFrom = Math.min(netherDownFrom, across);
-            if (below > 0 && across <= netherDownBound() && pickaxeUses(player) > 0) down = campaign.digToward(body, portal.down(), DOWN_IN_THE_NETHER);
+            // By columns, as the Overworld's: it steps out over the next one before it comes down in it.
+            if (netherDownAt == null || feet.getX() != netherDownAt.getX() || feet.getZ() != netherDownAt.getZ()) {
+                netherDownLast = netherDownAt;
+                netherDownAt = feet;
+            }
+            if (below > 0 && across <= netherDownBound() && pickaxeUses(player) > 0) {
+                down = campaign.digDownToward(body, portal.getY(), winding(feet, netherDownLast, portal), DOWN_IN_THE_NETHER);
+            }
         }
-        if (down.isPresent()) return down;
+        if (down.isPresent()) {
+            netherDownStepped = true;
+            return down;
+        }
         netherDown = null;
-        if (itsOwn && ++netherDownNoLower >= MAX_DESCENT_REFUSALS) {
+        campaign.digHeading(netherDownBefore);
+        if (itsOwn && netherDownStepped && ++netherDownNoLower >= MAX_DESCENT_REFUSALS) {
             netherDownNoLower = 0;
             netherDownRestsUntil = campaign.lastTick() + NETHER_DOWN_RESTS;
-            KindredMod.LOGGER.info("{} leaves its dig down to its portal in the Nether for {} ticks: at {}, the portal at {}, no lower than Y {} (F-25c6n24)",
-                    player.getName().getString(), NETHER_DOWN_RESTS, feet.toShortString(), portal.toShortString(), netherDownLow);
+            KindredMod.LOGGER.info("{} leaves its dig down to its portal in the Nether for {} ticks: at {}, the portal at {}, no lower than Y {}, last {} (F-25c6n24)",
+                    player.getName().getString(), NETHER_DOWN_RESTS, feet.toShortString(), portal.toShortString(), netherDownLow, campaign.digRefusal());
         }
         return down;
     }
