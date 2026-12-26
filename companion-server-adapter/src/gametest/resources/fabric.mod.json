@@ -95,6 +95,7 @@
       "dev.kindred.fabric.NativeUnderLakeKeptGameTests",
       "dev.kindred.fabric.NativeGravelTunnelGameTests",
       "dev.kindred.fabric.NativeNightShelterGameTests",
+      "dev.kindred.fabric.NativeNightDigCarriedThroughGameTests",
       "dev.kindred.fabric.NativeNightMeanwhileGameTests",
       "dev.kindred.fabric.NativeNightPortalGameTests",
       "dev.kindred.fabric.NativeFrameReturnGameTests",
