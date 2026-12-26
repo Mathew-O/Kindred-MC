@@ -24,7 +24,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeNightDigCarriedThroughGameTests implements FabricGameTest {
     static final int SHUT = 1_200, MOVING = 400, WALK_ENDS = 40, DIG_BROKEN = 200, WALK_WATCH = 1_500;
     private static final long FROM = 18_000, DAWN = 23_460, DUSK_WALK = 11_000, NIGHTFALL = 14_000;
-    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54, WIDE = 34;
+    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54, WIDE = 34, VEIN = 8, LOAD = 24;
 
     private enum Scene { STONE, TURNS, DOWN, CRAFT, BELOW, WALK }
 
@@ -99,7 +99,10 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
 
     private static java.util.List<BlockPos> iron(BlockPos o, Scene scene) {
         var ore = new java.util.ArrayList<BlockPos>();
-        if (scene == Scene.DOWN) for (int x = 1; x <= 3; x++) ore.add(o.add(x, -IRON_DOWN, 2));
+        // A vein all round where its shelter comes to be, eight off, from its level down: whichever way it mines on, it meets it.
+        if (scene == Scene.DOWN) for (int x = -VEIN; x <= VEIN; x++) for (int z = -VEIN; z <= VEIN; z++) for (int y = -IRON_DOWN; y <= -4; y++) {
+            if (Math.max(Math.abs(x), Math.abs(z)) == VEIN) ore.add(o.add(x, y, z - 4));
+        }
         if (scene == Scene.BELOW) for (int x = 3; x <= 5; x++) ore.add(o.add(x, -8, 1));
         return ore;
     }
@@ -134,7 +137,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     ItemStack[] kit = walk ? new ItemStack[0] : scene == Scene.STONE || scene == Scene.TURNS ? new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16)}
                             : new ItemStack[] {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16),
                                     new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.FURNACE), new ItemStack(Items.COAL, 16),
-                                    new ItemStack(Items.BREAD, 16), scene == Scene.CRAFT ? new ItemStack(Items.RAW_IRON, 3) : ItemStack.EMPTY};
+                                    new ItemStack(Items.BREAD, 16), scene == Scene.CRAFT ? new ItemStack(Items.RAW_IRON, LOAD) : ItemStack.EMPTY};
                     for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
                     if (scene != Scene.STONE && scene != Scene.TURNS && !walk) held.setStack(40, new ItemStack(Items.SHIELD));
                     player.setHealth(20);
@@ -148,12 +151,11 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(walk ? DUSK_WALK : FROM);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                    // STAGED: the iron, or the tree, it knows from before, its world named first.
-                    if (scene == Scene.DOWN || walk) {
+                    // STAGED: the tree it knows from before, its world named first.
+                    if (walk) {
                         var knowledge = f.runtime.campaignForTest(f.id).knowledge();
                         knowledge.in(context.getWorld().getRegistryKey().getValue().toString());
-                        for (BlockPos at : iron(o, scene)) knowledge.remember(WorldKnowledge.Kind.IRON_ORE, at);
-                        if (walk) for (BlockPos at : tree(o)) knowledge.remember(WorldKnowledge.Kind.LOG, at);
+                        for (BlockPos at : tree(o)) knowledge.remember(WorldKnowledge.Kind.LOG, at);
                     }
                     f.runtime.observeRun(new RunObserver() {
                         @Override
@@ -193,7 +195,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                         digging[0] = dig;
                         if (trail.length() < 2500) trail.append(' ').append(t).append(" @").append(feet.subtract(o).toShortString()).append(shut ? " shut " : " ").append(progress).append(';');
                     }
-                    if (ore[0] < 0 && player.getInventory().count(Items.RAW_IRON) > (scene == Scene.CRAFT ? 3 : 0)) ore[0] = t;
+                    if (ore[0] < 0 && player.getInventory().count(Items.RAW_IRON) > (scene == Scene.CRAFT ? LOAD : 0)) ore[0] = t;
                     if (made[0] < 0 && player.getInventory().count(Items.IRON_PICKAXE) > 0) made[0] = shut ? t : 100_000 + t;
                     String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + (shut ? ", shut" : ", open") + ")";
                     boolean holds = scene == Scene.STONE || scene == Scene.TURNS || scene == Scene.DOWN || scene == Scene.CRAFT;
