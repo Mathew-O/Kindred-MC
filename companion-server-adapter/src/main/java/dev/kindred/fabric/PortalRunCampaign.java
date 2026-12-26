@@ -10207,14 +10207,15 @@ final class PortalRunCampaign {
     /**
      * The errand's step, or for a dig begun tonight what comes before it (F-25c6k36). Not closed yet: its shelter's own step, a seal or a step farther in,
      * whatever the errand. Sent on from its half-dug hole, for it was under cover, it came up a block and dug again: 66 of 258 nights had six such turns or
-     * more. Closed: work that goes down or stays in the rock goes on, and what would lead out waits for day. Steps that stay where they are, a craft or a
-     * meal, go as before, and so does all the plan gives before its errands: a fight, breath, its kit, its bed.
+     * more. A craft or a torch waits for it too: a torch set in the gap of its stair passed for a block there, which a mob walks through. Closed: work that
+     * goes down or stays in the rock goes on, and what would lead out waits for day; a craft or a smelt goes as before. All the plan gives before its
+     * errands goes as before throughout: a fight, breath, its kit, its bed.
      */
     private Optional<Task> carriedThrough(NativePlayerBody body, Optional<Task> planned, long tick) {
         var player = body.entity();
         if (planned.isEmpty() || !nightErrand || !nightDug || !night(player.getServerWorld())) return planned;
         Task task = planned.get();
-        if (passive(task) || surfacing(task) || !NIGHT_MOVES.contains(task.skill())) return planned;
+        if (surfacing(task) || closesForTheNight(task)) return planned;
         if (!nightShut) {
             if (!dugInForTheNight(player)) return planned; // Knocked or gone from where it dug: the dig is asked again when it is not under cover.
             // In the air a moment nothing is decided, as closeIn has it: no errand meanwhile.
@@ -10226,7 +10227,13 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6k36: {} shut in for the night at {}, {} way(s) in left (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
                     waysIn(player.getServerWorld(), List.of(player.getBlockPos()), java.util.Set.of()).size(), tick);
         }
+        if (passive(task) || !NIGHT_MOVES.contains(task.skill())) return planned;
         return leadsOut(player, task, tick) ? heldForTheNight(player, task, daylightBelow(body).orElseThrow(), tick) : planned;
+    }
+
+    /** The shelter's own steps, as the plan gives them with logs next or nothing left to do. */
+    private static boolean closesForTheNight(Task task) {
+        return task.label().startsWith("Seal the shelter") || task.label().startsWith("Dig in for the night") || task.label().equals("Wait for daylight");
     }
 
     /** The skills that take a player from where it stands, or open or fill a cell round it. */

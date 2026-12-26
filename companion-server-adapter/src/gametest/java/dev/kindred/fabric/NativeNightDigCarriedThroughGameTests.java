@@ -24,7 +24,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeNightDigCarriedThroughGameTests implements FabricGameTest {
     static final int SHUT = 1_200, MOVING = 400, WALK_ENDS = 40, DIG_BROKEN = 200, WALK_WATCH = 1_500;
     private static final long FROM = 18_000, DAWN = 23_460, DUSK_WALK = 11_000, NIGHTFALL = 14_000;
-    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54;
+    private static final int DEEP = 14, HIGH = 8, IRON_DOWN = 12, TREE_OFF = 54, WIDE = 34;
 
     private enum Scene { STONE, TURNS, DOWN, CRAFT, BELOW, WALK }
 
@@ -67,7 +67,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
 
     private static void lay(TestContext context, BlockPos o, Scene scene) {
         var world = context.getWorld();
-        BlockPos low = scene == Scene.WALK ? o.add(-6, -DEEP, -10) : o.add(-16, -DEEP, -16), high = scene == Scene.WALK ? o.add(TREE_OFF + 6, HIGH, 10) : o.add(16, HIGH, 16);
+        BlockPos low = scene == Scene.WALK ? o.add(-6, -DEEP, -10) : o.add(-WIDE, -DEEP, -WIDE), high = scene == Scene.WALK ? o.add(TREE_OFF + 6, HIGH, 10) : o.add(WIDE, HIGH, WIDE);
         FixtureGround.keep(context, low, high);
         for (BlockPos cell : BlockPos.iterate(low, high)) {
             int down = o.getY() - cell.getY();
@@ -77,7 +77,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
         if (scene == Scene.WALK) for (BlockPos log : tree(o)) world.setBlockState(log, Blocks.OAK_LOG.getDefaultState());
         if (scene == Scene.TURNS) {
             // A trunk over it, its two lowest logs cut, as e40c14's 707 Kindred stood; the dirt deeper, so the stone is well below.
-            for (BlockPos cell : BlockPos.iterate(o.add(-16, -6, -16), o.add(16, -1, 16))) world.setBlockState(cell, Blocks.DIRT.getDefaultState());
+            for (BlockPos cell : BlockPos.iterate(o.add(-WIDE, -6, -WIDE), o.add(WIDE, -1, WIDE))) world.setBlockState(cell, Blocks.DIRT.getDefaultState());
             var leaves = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
             for (BlockPos cell : BlockPos.iterate(o.add(-2, 4, -2), o.add(2, 7, 2))) world.setBlockState(cell, leaves);
             for (int y = 2; y <= 6; y++) world.setBlockState(o.up(y), Blocks.OAK_LOG.getDefaultState());
