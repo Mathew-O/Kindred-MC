@@ -26,7 +26,7 @@ A trip below runs from under Y 50 till back at Y 58, a death or the end. Points 
 - **Not shown to be the cause.** A player with nothing to eat mostly has no armour and no luck either.
 - **What it could be worth:** had the empty trips gone at the others' rate, first and later lives apart, 23 of the 301 deaths would be missing, some 0.2 an hour.
 
-**The Nether:** 4.7 an hour empty, 3.5 with some; shuffled, that comes 7 times in 10. With 24 points or more they lived longer, a median of 8 minutes against 4.4, and 20 of 24 died all the same. Three trips of over an hour each, players standing in one place, make up half of those hours.
+**The Nether:** 4.7 an hour empty, 3.5 with some; shuffled, that comes 7 times in 10. With 24 points or more they lived longer, a median of 8 minutes against 4.4, and 20 of 24 died all the same. Four trips of over an hour each make up two thirds of those hours.
 
 ## The players in question
 
@@ -43,7 +43,7 @@ The 20 of main-t74, and the lives of those who got away from a mob hurt and hung
 | Bag empty before the last hurt, median | 7.6 min | 11.4 min |
 | ... for over five minutes | 11 | 18 |
 
-- **The lead's guess, a few pieces eaten to heal and hurt again, holds for some.** Where the health is told, three to five meals in six were eaten at 16 health or less. But 17 of the 44 had nothing to eat in that life to begin with.
+- **The lead's guess, a few pieces eaten to heal and hurt again, holds for some.** Where the health is told, four meals in five were eaten at 16 health or less. But 17 of the 44 had nothing to eat in that life to begin with.
 - **Corrected:** the page on the deaths, and F-25c4gh's message, said that only 7 of the 20 had gone more than five minutes with an empty bag. That was reckoned from the food floor's lines, which are silent for much of the time. By the bag itself it is 11.
 - **Fishing would have reached none of them.** Open water within 32 blocks, as the errand's own line has it, in 5 of the 20 and 14 of the 24. A rod or its makings in none of the 20 and 2 of the 24, and never both.
 
