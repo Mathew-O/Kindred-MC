@@ -170,7 +170,9 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, foot[0], java.util.List.of(at[0].add(-7, 5, 0), at[0].add(23, 5, 14)));
                     marks[0] = f.runtime.campaignForTest(f.id).waterMarks().size();
-                    if (danger) f.runtime.campaignForTest(f.id).markDangerForTest(at[0].down(5), LAPSE);
+                    // From the server's own clock: its campaign's stands at 0 until its first tick, and late in a whole run a mark by that one had lapsed before it began.
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    if (danger) campaign.markDangerForTest(at[0].down(5), context.getWorld().getServer().getTicks() + LAPSE - campaign.lastTick());
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
