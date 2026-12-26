@@ -7758,7 +7758,21 @@ final class PortalRunCampaign {
      * As {@link #explore(ServerPlayerEntity, String, Set)}, within {@code reach} of {@code anchor}. Outside it, a way that comes
      * nearer is still open (F-25c4ej, slice E): past 192 blocks from home every way was refused, the way home too.
      */
+    private long dbgw;
+    private void dbgWay(ServerPlayerEntity p, String m) {
+        if (lastTick - dbgw < 40) return;
+        dbgw = lastTick;
+        KindredMod.LOGGER.info("DBGW {} t{} {}: under {} pit {} held {} stranded {} ground {} night {} sky {} blk {}", p.getName().getString(), lastTick, m, underground(p), inPit(p), climbHeld(p), stranded(),
+                groundBelow(p), night(p.getServerWorld()), p.getServerWorld().isSkyVisible(p.getBlockPos().up()), p.getBlockPos().toShortString());
+    }
     private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not, BlockPos anchor, int reach) {
+        var out = explore0(player, what, not, anchor, reach);
+        if (out.isEmpty()) KindredMod.LOGGER.info("DBGX {} t{} at {} for {}: {}", player.getName().getString(), lastTick, player.getBlockPos().toShortString(), what, dbgx);
+        return out;
+    }
+    private String dbgx = "";
+    private Optional<Task> explore0(ServerPlayerEntity player, String what, Set<FoodLook.Way> not, BlockPos anchor, int reach) {
+        dbgx = "";
         var world = player.getServerWorld();
         if (exploreHeading == null) {
             Direction[] headings = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
@@ -7772,17 +7786,17 @@ final class PortalRunCampaign {
             if (not.contains(FoodLook.Way.valueOf(exploreHeading.name()))) continue;
             BlockPos ahead = player.getBlockPos().offset(exploreHeading, 28);
             if (!world.isChunkLoaded(ahead)) ahead = player.getBlockPos().offset(exploreHeading, 12);
-            if (!world.isChunkLoaded(ahead)) continue;
-            if (!dev.kindred.core.survival.LookRing.allows(anchor.getX(), anchor.getZ(), reach, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ())) continue;
+            if (!world.isChunkLoaded(ahead)) { dbgx += exploreHeading + " unloaded; "; continue; }
+            if (!dev.kindred.core.survival.LookRing.allows(anchor.getX(), anchor.getZ(), reach, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ())) { dbgx += exploreHeading + " ring; "; continue; }
             boolean inward = Math.hypot(ahead.getX() - anchor.getX(), ahead.getZ() - anchor.getZ()) > reach;
             Optional<BlockPos> top = looks.ground(ahead.getX(), ahead.getZ());
             // A barrier column, which a survival player cannot see, sets no look's height: the top of the GameTest's own
             // fence round a scene drew a hurt player's look up over a tree onto it, and off the canopy (F-22c66).
-            if (top.isPresent() && NativeNavigator.unseen(world.getBlockState(top.get()))) continue;
+            if (top.isPresent() && NativeNavigator.unseen(world.getBlockState(top.get()))) { dbgx += exploreHeading + " barrier; "; continue; }
             boolean onSurface = top.isPresent() && player.getBlockY() > top.get().getY() + 1 - 8;
-            if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
+            if (onSurface && !world.getFluidState(top.get()).isEmpty()) { dbgx += exploreHeading + " water; "; continue; }
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
-            if (blocked(target) || unreachable(target)) continue;
+            if (blocked(target) || unreachable(target)) { dbgx += exploreHeading + (blocked(target) ? " set aside " : " unreachable ") + target.toShortString() + "; "; continue; }
             if (inward && lastTick - inwardToldAt >= 200) {
                 inwardToldAt = lastTick;
                 KindredMod.LOGGER.info("F-25c4ej: {} at {} explores {} for {}, back toward {}, more than {} off", player.getName().getString(), feet.toShortString(),
@@ -7953,7 +7967,9 @@ final class PortalRunCampaign {
      * hand is the last resort, for a player sealed in with no way back.
      */
     private Optional<Task> wayUp(NativePlayerBody body, String label) {
-        return wayUpBy(body, label).or(() -> openShelter(body, label));
+        var up = wayUpBy(body, label).or(() -> openShelter(body, label));
+        if (up.isEmpty()) dbgWay(body.entity(), "way up gives nothing: " + label);
+        return up;
     }
 
     /**
