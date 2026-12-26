@@ -1257,6 +1257,18 @@
    16,
    16
   ],
+  "nativemovesonagaingametests.stuckonceatitsportalitgoeselsewhereagainanotherway": [
+   2,
+   28,
+   3,
+   2
+  ],
+  "nativemovesonagaingametests.withitsdigturnedmeanwhileitstilltrieseveryway": [
+   2,
+   28,
+   3,
+   2
+  ],
   "nativenavigationgametests.alongwalksprintsjumpsandturnssmoothly": [
    0,
    33,
@@ -2206,6 +2218,12 @@
    0
   ],
   "nativetableloopgametests.stageditstablekeptdownforabedistakenalongoncethebedcannolongerbemade": [
+   16,
+   0,
+   16,
+   0
+  ],
+  "nativetableloopgametests.stageditstablekeptdownforabedistakenalongoncethebedismadewithmakingsleft": [
    16,
    0,
    16,
