@@ -47,6 +47,12 @@ public final class Navigator {
         public Cell end() { return nodes.isEmpty() ? null : nodes.getLast(); }
     }
 
+    /**
+     * What a slantwise step past a floor that burns costs over its own length (F-25c6n27): dearer than any way round up to this many blocks
+     * longer, and still open where there is none. A body going slantwise has its middle over the corner of the block it passes.
+     */
+    public static final double PAST_FIRE_COST = 8;
+
     /** One move from a stand: where it ends, and what it costs. */
     public record Move(Cell to, double cost) { }
 
@@ -379,7 +385,8 @@ public final class Navigator {
                     : !crosses(from, d[0], d[1], 0, 1)) continue;
             double base = diagonal ? 1.414 : 1.0;
             if (clear(flat) && (standable(flat) || swimmable(flat))) {
-                moves.add(new Move(flat, base * terrainCost(flat)));
+                boolean pastFire = diagonal && !overHotFloor && (burningFloor(from.add(d[0], 0, 0)) || burningFloor(from.add(0, 0, d[1])));
+                moves.add(new Move(flat, base * terrainCost(flat) + (pastFire ? PAST_FIRE_COST : 0)));
                 continue;
             }
             if (diagonal) continue;
@@ -575,6 +582,12 @@ public final class Navigator {
         double known = standables.get(key, 0);
         if (known == 0) standables.put(key, known = computeStandable(feet) ? 1 : 2);
         return known == 1;
+    }
+
+    /** Whether what a body at {@code feet} would stand on burns it: a magma block, not a fire a level down with nothing to stand on. */
+    private boolean burningFloor(Cell feet) {
+        int x = feet.x(), y = feet.y() - 1, z = feet.z();
+        return terrain.scorches(x, y, z) && terrain.supports(x, y, z);
     }
 
     private boolean computeStandable(Cell feet) {
