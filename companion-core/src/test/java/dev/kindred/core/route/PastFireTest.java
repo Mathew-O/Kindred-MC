@@ -68,6 +68,23 @@ class PastFireTest {
     }
 
     @Test
+    void theSidesAlreadyAskedGiveTheSamePriceAsAsking() {
+        var random = new java.util.Random(27);
+        for (int n = 0; n < 2000; n++) {
+            char[][] drawn = new char[3][3];
+            for (char[] row : drawn) for (int x = 0; x < 3; x++) row[x] = "##M ".charAt(random.nextInt(4));
+            drawn[1][1] = '#';
+            var floor = new Floor(new String(drawn[0]), new String(drawn[1]), new String(drawn[2]));
+            for (var move : new Navigator(floor).moves(at(1, 1))) {
+                int dx = move.to().x() - 1, dz = move.to().z() - 1;
+                if (dx == 0 || dz == 0) continue;
+                boolean fire = floor.at(1 + dx, 1) == 'M' || floor.at(1, 1 + dz) == 'M';
+                assertEquals(1.414 + (fire ? Navigator.PAST_FIRE_COST : 0), move.cost(), 1e-9, floor + " to " + move.to());
+            }
+        }
+    }
+
+    @Test
     void whereTheSlantIsTheOnlyWayItIsStillOpen() {
         var path = walk(new Floor("##M ", "  ##"), at(0, 0), at(3, 1));
         assertTrue(path.complete());

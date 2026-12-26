@@ -373,6 +373,7 @@ public final class Navigator {
     public List<Move> moves(Cell from) {
         var moves = new ArrayList<Move>(12);
         boolean inWater = swimmable(from);
+        int stands = 0; // Which of its four sides are stands, by x + 1 or z + 4 (F-25c6n27): the straight steps come first and have asked.
         for (int[] d : HORIZONTAL) {
             boolean diagonal = d[0] != 0 && d[1] != 0;
             Cell flat = from.add(d[0], 0, d[1]);
@@ -384,8 +385,12 @@ public final class Navigator {
                     || !crosses(from, 0, d[1], 0, 1) || !crosses(from.add(0, 0, d[1]), d[0], 0, 0, 1)
                     : !crosses(from, d[0], d[1], 0, 1)) continue;
             double base = diagonal ? 1.414 : 1.0;
-            if (clear(flat) && (standable(flat) || swimmable(flat))) {
-                boolean pastFire = diagonal && !overHotFloor && (burningFloor(from.add(d[0], 0, 0)) || burningFloor(from.add(0, 0, d[1])));
+            boolean clear = clear(flat), stand = clear && standable(flat);
+            if (stand && !diagonal) stands |= 1 << (d[0] != 0 ? d[0] + 1 : d[1] + 4);
+            if (stand || clear && swimmable(flat)) {
+                // A side that is a stand has no floor that burns, and needs no second look: every search asks this of every slant.
+                boolean pastFire = diagonal && !overHotFloor && ((stands & 1 << d[0] + 1) == 0 && burningFloor(from.add(d[0], 0, 0))
+                        || (stands & 1 << d[1] + 4) == 0 && burningFloor(from.add(0, 0, d[1])));
                 moves.add(new Move(flat, base * terrainCost(flat) + (pastFire ? PAST_FIRE_COST : 0)));
                 continue;
             }
