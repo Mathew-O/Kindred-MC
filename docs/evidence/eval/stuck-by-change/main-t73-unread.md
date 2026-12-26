@@ -27,6 +27,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Main with train 73, run 51958
   Sol went about its fortress search so for 75 minutes. F-25c4fz makes the pickaxe first, but only on the way to the portal in the Overworld (its stage is what `stuck_by_change.py` asks for as well, so these stays don't show under it).
 - **What a player would have done:** made the pickaxe, and dug down. Under Sol at the roof there are at least eight blocks of netherrack, as far as its recording reaches. How far down it goes, and where lava lies, isn't checked.
 
+**Already in hand (the lead):** F-25c6n24 lets the pickaxe be made in the Nether, digs down to the portal with it and gives the hurt walk home a made way; 101 Echo's kind, with nothing to make one from, is F-25c6n25. **To be looked at again in the first ten games with F-25c6n24 in:** the watchdog's climb to the roof, and 606 Sol's search north and south by turns. Both befell a player with no pickaxe.
+
 ## The other 235 minutes, in 62 stays of 3 to 9
 
 By the step under way, so a stay is split among several:
