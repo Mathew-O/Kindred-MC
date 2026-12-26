@@ -9006,6 +9006,10 @@ final class PlayerRuntime {
                             entry.routineRefreshPending = true;
                             entry.cachedRoutineCandidates = List.of();
                         }
+                        // Its night's own step refused before it began: told as one that ended so (F-25c4ge1).
+                        if (entry.campaign != null && entry.lifeTask != null && chosen.id().equals(entry.lifeTaskId)) {
+                            entry.campaign.bedTaskEnded(entry.lifeTask, false, String.valueOf(entry.blocker));
+                        }
                         entry.currentTaskId = null;
                         if (optShared.isPresent()) {
                             teamCoordinator.revokeTask(tId, "Dispatch failed");
