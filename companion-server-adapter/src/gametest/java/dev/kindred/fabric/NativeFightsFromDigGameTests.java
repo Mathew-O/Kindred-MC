@@ -86,7 +86,10 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (iron) world.setBlockState(o.add(15, 0, 0), Blocks.IRON_ORE.getDefaultState());
                     world.getEntitiesByClass(MobEntity.class, new Box(o).expand(r + 32), e -> true).forEach(MobEntity::discard);
                     world.setTimeOfDay(1000);
-                    world.getServer().setDifficulty(net.minecraft.world.Difficulty.EASY, true);
+                    var server = world.getServer();
+                    var difficulty = world.getDifficulty();
+                    FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true)); // The server's own, for the tests after this one.
+                    server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
                     var player = f.player();
                     player.refreshPositionAndAngles(o.getX() - 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);

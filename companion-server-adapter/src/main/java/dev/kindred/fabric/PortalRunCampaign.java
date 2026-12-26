@@ -3834,6 +3834,7 @@ final class PortalRunCampaign {
             }
             else if (label.startsWith("Back off") || label.startsWith("Take cover") || label.startsWith("Run from")) {
                 retreatHeldUntil = Math.max(retreatHeldUntil, lastTick + RETREAT_HOLD);
+                if (label.startsWith("Back off")) sayBacksOutOfItsDig(player, defense.get());
             }
             progress = stageLabel(stage) + ": fight back - " + label;
             return defense;
@@ -12086,6 +12087,19 @@ final class PortalRunCampaign {
         lookedForAnotherAt = lastTick;
         waitedInVain.values().removeIf(since -> lastTick - since > 12000);
         if (waitedInVain.keySet().stream().anyMatch(but -> anotherInSight(player, but))) anotherSeenAt = lastTick;
+    }
+
+    private long backsOutSaidAt = Long.MIN_VALUE / 2;
+
+    /** Log only, once a spell: a back-off that leads the player away from the dig it stands by (F-25c6k35), out among the others. To be counted, not a rule. */
+    private void sayBacksOutOfItsDig(ServerPlayerEntity player, Task backOff) {
+        BlockPos dig = digBehind(player), to = position(backOff.args());
+        if (dig == null || to == null || to.getSquaredDistance(dig) <= dev.kindred.core.survival.FightsFromDig.BACK * dev.kindred.core.survival.FightsFromDig.BACK) return;
+        if (lastTick - backsOutSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} backs off out of its dig at {}, to {}, {} blocks from it: {} after it, health {} (tick {})", player.getName().getString(), dig.toShortString(),
+                    to.toShortString(), Math.round(Math.sqrt(to.getSquaredDistance(dig))), hunters(player), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        backsOutSaidAt = lastTick;
     }
 
     /** A cell written "x,y,z", or null. */
