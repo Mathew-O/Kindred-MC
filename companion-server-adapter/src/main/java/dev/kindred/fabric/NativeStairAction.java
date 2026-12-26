@@ -278,7 +278,7 @@ final class NativeStairAction extends NativeRecordedAction {
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return Step.blocked("Owned hotbar slot does not hold a placeable block", true);
         blockItem = item;
         resource = Registries.BLOCK.getId(item.getBlock()).toString();
-        if (!player.getBlockPos().equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
+        if (!SupportLevel.standsIn(player).equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
         dimensionKey = player.getServerWorld().getRegistryKey().getValue().toString();
         setupRevision = setup.get() != null ? setup.get().revision() : 0;
         return null;
@@ -452,7 +452,7 @@ final class NativeStairAction extends NativeRecordedAction {
     /** Standing on the step it starts from: in its cell, or on the block of it a little short of the middle. */
     private boolean standingFor(BlockPos cell) {
         var player = body.entity();
-        return player.getBlockY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
+        return SupportLevel.standsIn(player).getY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
                 && Math.abs(player.getZ() - (cell.getZ() + 0.5)) < 0.8;
     }
 
