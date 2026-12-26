@@ -2602,6 +2602,17 @@ final class StrongholdLeg {
         climber = player.getName().getString();
         boolean climbs = keptClimb.holds(NativeNavigator.cell(feet), player.isOnGround(), campaign.lastTick());
         tellClimb(feet);
+        // The danger its dig from a last place waited for has lapsed: asked again there and then, a climb kept or not (F-25c6k25). Left to when the climb had
+        // ended, it was asked under a roof it could not dig, 1,700 to 3,300 ticks later.
+        if (portal.equals(dangerFor) && !waitsForDanger(portal) && player.isOnGround() && lastPlace(portal, player, feet)) {
+            Optional<PortalRunCampaign.Task> down = digsFromHere(body, policy, portal, feet, below, across);
+            if (down.isPresent()) {
+                dangerFor = null;
+                keptClimb.refused();
+                tellClimb(feet);
+                return down;
+            }
+        }
         if (climbs) {
             noWayAt = campaign.lastTick();
             return Optional.empty();
