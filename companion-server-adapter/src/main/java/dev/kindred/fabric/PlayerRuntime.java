@@ -3234,6 +3234,16 @@ final class PlayerRuntime {
         return "no way past the corner";
     }
 
+    /** The way of the one step out of a hazard at or under its feet, the four sides first, then a corner; null with none (F-25c6i20 took it out of its caller). */
+    private static String retreatDirection(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        String[] dirs = new String[]{"north", "south", "east", "west"};
+        BlockPos[] adj = new BlockPos[]{feet.north(), feet.south(), feet.east(), feet.west()};
+        for (int d = 0; d < 4; d++) if (retreatRefusal(player, adj[d]) == null) return dirs[d];
+        // A corner's cell only out of lava: in lava, F-25c6a's escape makes for dry ground as before.
+        return player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA) ? null : diagonalRetreat(player, feet);
+    }
+
     /** The first corner's cell the hazard retreat may step to from {@code feet}, or null. */
     static String diagonalRetreat(ServerPlayerEntity player, BlockPos feet) {
         for (int c = 0; c < 4; c++) if (cornerRefusal(player, feet, c) == null) return CORNERS[c];
@@ -4270,15 +4280,7 @@ final class PlayerRuntime {
             return candidates;
         }
         if (isHazardousSituation(player) && !alightAlone) {
-            String[] dirs = new String[]{"north", "south", "east", "west"};
-            BlockPos[] adj = new BlockPos[]{feetPos.north(), feetPos.south(), feetPos.east(), feetPos.west()};
-            int pick = -1;
-            for (int d = 0; d < 4; d++) {
-                if (retreatRefusal(player, adj[d]) == null) { pick = d; break; }
-            }
-            // A corner's cell only out of lava: in lava, F-25c6a's escape below makes for dry ground as before.
-            boolean inLava = player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA);
-            String direction = pick >= 0 ? dirs[pick] : inLava ? null : diagonalRetreat(player, feetPos);
+            String direction = retreatDirection(player);
             if (direction != null) {
 
                 // Found a safe retreat direction
@@ -4314,7 +4316,7 @@ final class PlayerRuntime {
             // cell refused for "floor air not a full top" and 140 tasks cancelled with nothing in their place; staged, a
             // body that could be hurt burned to death there with #492's corner cells in.
             // In the edge of a fire there is none at its feet: the one its side reaches into, one after another (F-25c6n5d).
-            BlockPos fireCell = direction == null && !inLava && mayEdit ? fireTouching(player) : null;
+            BlockPos fireCell = direction == null && !player.isInLava() && !world.getFluidState(feetPos).isIn(FluidTags.LAVA) && mayEdit ? fireTouching(player) : null;
             if (fireCell != null) {
                 UUID taskId = UUID.nameUUIDFromBytes(("fire_at_feet:" + entry.data.id() + ":" + fireCell.asLong() + ":" + server.getTicks() / 40)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -5942,8 +5944,11 @@ final class PlayerRuntime {
             entry.campaignTasks.put(id, t);
         }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
+        // A flame at its feet and a cell beside it to step to: out of it first, and then the fight (F-25c6i20). Ranked alike, the fight cut for the flame was kept as the task
+        // at hand, given and cut again every other tick, and the player stood in the fire until it was dead, all eight cells round it free.
+        boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
-                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
+                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame ? 90.0 : urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
@@ -8824,6 +8829,10 @@ final class PlayerRuntime {
             entry.hazardSpellCancels++;
             entry.hazardInterrupted = true;
             entry.cutByFlame = !(creeperThreat && !handlingCreeper) && !breakFall && flameAtFeetOnly(body.entity());
+            if (entry.cutByFlame && "native_fight".equals(entry.skillId) && server.getTicks() - entry.flameCutToldAt > FlameCuts.OVER)
+                KindredMod.LOGGER.info("F-25c6i20: {} has its fight cut short for a flame at its feet: {}", entry.data.displayName(),
+                        retreatDirection(body.entity()) == null ? "no cell beside it to step to" : "out of it first, then the fight");
+            if (entry.cutByFlame) entry.flameCutToldAt = server.getTicks();
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort(breakFall && !isHazardousSituation(body.entity()) ? "Falling: the fall to be broken with water"
                     : "Hazard/threat detected: urgent retreat required");
@@ -22131,6 +22140,7 @@ final class PlayerRuntime {
         private boolean hazardInterrupted;
         /** Whether what last cut its task short was a flame at its feet and nothing else (F-25c6i20). */
         private boolean cutByFlame;
+        private long flameCutToldAt = Long.MIN_VALUE / 2;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
         private long lastBusyTick = -1;
