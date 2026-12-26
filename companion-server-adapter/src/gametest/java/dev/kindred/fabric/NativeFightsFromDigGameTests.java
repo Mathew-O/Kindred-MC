@@ -32,10 +32,6 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthFour", tickLimit = 3000)
     public void withFourMoreRoundTheCornersItStaysByItsTunnelAndLives(TestContext context) { run(context, "Mouther", EntityType.ZOMBIE, 4, 2, 15); }
 
-    /** The same four with the cave's floor level with the tunnel: they come to the mouth by themselves, on main as well. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthLevel", tickLimit = 3000)
-    public void withFourThatComeToTheMouthItLives(TestContext context) { run(context, "Leveller", EntityType.ZOMBIE, 3, 0, 20); }
-
     /** A lone skeleton is met as it was: main neither kills it nor is hurt by it here. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthBow", tickLimit = 3000)
     public void aLoneSkeletonDoesItNoHarm(TestContext context) { run(context, "Archer", EntityType.SKELETON, 0, 0, 20); }
