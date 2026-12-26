@@ -527,6 +527,7 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = body.move(issuedLease, 1.0f, 0, false, false, round);
             decision = "round the fire";
         } else {
+            tellBack(player, navigator, target, yaw);
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
             moved = flee(navigator, target);
@@ -542,8 +543,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean fireTold;
 
     /**
-     * The heading past a fire on the ground between it and its foe (F-25c6i15), the least turn first, or null with none clear of it. A shot a shield stops lights the
-     * floor as a miss does, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
+     * The heading past a fire on the ground between it and its foe (F-25c6i20), the least turn first, or null with none clear of it. A blaze's shots light the
+     * floor, on netherrack for good, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
      */
     private Float roundTheFire(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float yaw) {
         long now = player.getServerWorld().getTime();
@@ -554,7 +555,7 @@ final class NativeFightAction extends NativeRecordedAction {
             if (!navigator.safeHeading(player, heading) || !open(player, heading) || inFire(player, player.getBoundingBox().offset(sx * 0.3, 0, sz * 0.3))) continue;
             fireSide = side;
             fireSideAt = now;
-            if (!fireTold) KindredMod.LOGGER.info("F-25c6i15: {} goes round a fire between it and its foe", player.getName().getString());
+            if (!fireTold) KindredMod.LOGGER.info("F-25c6i20: {} goes round a fire between it and its foe", player.getName().getString());
             fireTold = true;
             return heading;
         }
@@ -563,6 +564,16 @@ final class NativeFightAction extends NativeRecordedAction {
 
     private static boolean inFire(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.Box box) {
         return net.minecraft.util.math.BlockPos.stream(box.contract(0.01)).anyMatch(at -> player.getServerWorld().getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.FIRE));
+    }
+
+    private boolean backTold;
+
+    /** What lay ahead as it first stepped back in this fight, for the record: an edge, lava or a fire with no way round (F-25c6i20). */
+    private void tellBack(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, LivingEntity target, float yaw) {
+        if (backTold) return;
+        backTold = true;
+        KindredMod.LOGGER.info("F-25c6i20: {} steps back, the {} {} off, ahead {}", player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)), navigator.headingRefusal(player, yaw));
     }
 
     /**
