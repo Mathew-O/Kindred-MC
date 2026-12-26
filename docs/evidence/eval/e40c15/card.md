@@ -56,6 +56,13 @@ The last two are told, not judged. So are two more by COMMS (`waits.py`, F-25c6k
 | Minutes a player night on "Wait for daylight" | 2.50 | 2.51 |
 | Nights with six turns or more between the night's dig and another errand | 39 of 136 | 27 of 122 |
 
+**The readers' commits, set before the cut** (the lead, 2026-12-26). `read.sh` is run with both, and reports a failure without them:
+
+- `KINDRED_EVAL_TOOLS`: a checkout of #1020 at `867c1e88166b1670f966e57eadd2726793955d04`. The fourth column is its `tools/eval/unclocked_stays.py`. #1020 lands together with this card afterwards.
+- `KINDRED_WAITS`: `docs/evidence/F-25c6k36-scripts/waits.py` at `5258711f7043166721bf2d3a7c2899bf84b0861d`. Told, not judged.
+
+If either commit changes before the cut, it is changed here, with e40c14 and main-t72c read again by it.
+
 The two rules above against e40c14 (p, and the median seed's fall) stay as they were set, on official plus missed.
 
 The official figure adds the three players' stuck minutes over one game's 240 minutes. **It can pass 100%, and is not a share of the players' time.**
