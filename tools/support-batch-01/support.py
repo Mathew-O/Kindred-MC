@@ -269,6 +269,7 @@ GAMETEST_MOD = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
 # tools/run-apart.sh <Class> [-Dkindred.x=y], which puts the entrypoint list back after (F-22c61).
 RUN_APART = {
     'dev.kindred.fabric.NativeBlazeRoundWallGameTests': 'a blaze come round the wall (F-25c6i3f4), a blaze that comes unseen, about 1 play in 12, left to F-25c6i3f2',
+    'dev.kindred.fabric.NativeBlazeUnderSixGameTests': 'a player under six health in a blaze\'s sight (F-25c4fh), still at times left in the open, its refused block left to F-25c6i3k',
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',

@@ -1049,6 +1049,8 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        if (blazeFight(task)) blazeFight.started(lastTick);
+        else blazeFight.ended(); // One task at a time: whatever starts, no blaze fight runs.
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
@@ -1084,6 +1086,7 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (blazeFight(task)) blazeFight.ended();
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
@@ -3494,7 +3497,7 @@ final class PortalRunCampaign {
     }
 
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
-        lastTick = tick;
+        lastTick = decidedAt = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
@@ -3540,6 +3543,7 @@ final class PortalRunCampaign {
         }
         noteHappenings(player);
         foodFloorHeld(player, snapshot.edibleFood());
+        canHeal = snapshot.edibleFood() > 0 || player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW;
         foodHeldSaid(player, snapshot.edibleFood());
         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
         boundReserve(player, snapshot, facts, steps);
@@ -11499,17 +11503,23 @@ final class PortalRunCampaign {
      * about twenty a second, until a fireball killed it. One line as a spell begins and one as it ends.
      */
     boolean hurtSpell(ServerPlayerEntity player) {
-        if (!hurtSpell && tooHurtToFight(player)) {
-            hurtSpell = true;
-            coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
-            hurtBlazeSeenAt = Long.MIN_VALUE;
-            withdrawTo = null;
-            withdrawSeenFrom.clear();
-            noneFoundAt = Long.MIN_VALUE;
-            withdrawnAt = Long.MIN_VALUE;
-            handBackTold.clear();
-            hurtBlazeEye = null;
-            hurtBlazeWorld = null;
+        if (!hurtSpell && !tooHurtToFight(player) && wornBegins(player)) {
+            beginHurtSpell();
+            worn = true;
+            wornTold = wornWalkTold = wornBackTold = false;
+            brokenMeals.spellBegins();
+            wornBlazeEye = null;
+            wornBest = player.getHealth();
+            wornGainAt = lastTick;
+        } else if (hurtSpell && worn && tooHurtToFight(player)) {
+            worn = false; // Under six as it stands: the hurt spell as it was, to its own end.
+            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
+                    player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
+        } else if (hurtSpell && worn) {
+            if (counted(player) >= BlazeWorn.WELL || !player.isAlive()) endWorn(player, "well again");
+            else if (blazeFight.on() || BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal)) return false; // Struck where it is; the spell goes on after.
+        } else if (!hurtSpell && tooHurtToFight(player)) {
+            beginHurtSpell();
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
         } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
@@ -11517,8 +11527,206 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3: {} out of its hurt spell ({} health)", player.getName().getString(),
                     String.format("%.1f", player.getHealth()));
         }
-        if (hurtSpell) stronghold.badlyHurt(player); // With a rod in its bag it goes home, healed or not (F-25c6i8).
+        if (hurtSpell && !worn) stronghold.badlyHurt(player); // With a rod in its bag it goes home, healed or not (F-25c6i8); not one only worn (F-25c4fh).
         return hurtSpell;
+    }
+
+    private void beginHurtSpell() {
+        hurtSpell = true;
+        coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
+        hurtBlazeSeenAt = Long.MIN_VALUE;
+        withdrawTo = null;
+        withdrawSeenFrom.clear();
+        noneFoundAt = Long.MIN_VALUE;
+        withdrawnAt = Long.MIN_VALUE;
+        handBackTold.clear();
+        hurtBlazeEye = null;
+        hurtBlazeWorld = null;
+    }
+
+    /** The hurt spell under way was begun at six health or more, too worn to begin on a blaze (F-25c4fh, {@link BlazeWorn}); whether its line is said. */
+    private boolean worn, wornTold, wornWalkTold, wornBackTold;
+    /** Food held, or enough in it to heal by itself, as the last decision found it (F-25c4fh). */
+    private boolean canHeal = true;
+
+    /** Whether the hurt spell under way is one of the worn (F-25c4fh): not badly hurt, so only blazes are kept off for it. */
+    boolean worn() {
+        return hurtSpell && worn;
+    }
+
+    /**
+     * Burning and nothing worse, its walk out of a blaze's sight or back from it goes on in a healing spell (F-25c4fh, the walks alone
+     * of F-25c6i3e), while the blaze sees it and nothing that burns is where it steps next. Said once a spell for each of the two:
+     * main would have called it off. A back-off called off so was not given again, and it fought as with nothing to get behind.
+     */
+    boolean walksOnAlight(ServerPlayerEntity player, Task running, java.util.function.BooleanSupplier wayClear) {
+        boolean out = running.label().startsWith(BlazeWalkStop.WITHDRAW), back = running.label().startsWith("Back off from blaze");
+        if (!worn() || !out && !back || !blazeInSight(player) || !wayClear.getAsBoolean()) return false;
+        if (out ? !wornWalkTold : !wornBackTold) {
+            if (out) wornWalkTold = true;
+            else wornBackTold = true;
+            KindredMod.LOGGER.info("F-25c4fh: {} alight, {} health, {} fire ticks: its {} goes on, its burning no reason to drop it",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getFireTicks(),
+                    out ? "walk out of the blaze's sight" : "back-off from the blaze");
+        }
+        return true;
+    }
+
+    /** Healing before it begins on a blaze, a meal under way and a blaze come into sight: it is broken off, unless all but eaten (F-25c4fh). */
+    boolean mealBreaksOff(ServerPlayerEntity player) {
+        return BlazeWorn.mealBreaksOff(worn(), player.isUsingItem() ? player.getItemUseTimeLeft() : 0) && blazeInSight(player);
+    }
+
+    /** The goal's last decision, in server ticks. */
+    private long decidedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Healing before it begins on a blaze, and one in its sight: no meal now, but once it is hidden (F-25c4fh). The spell is
+     * asked for here, not only read: a meal is chosen ahead of the decision, and on the tick a blaze came into sight it was
+     * begun before the spell was. Only while the goal decides: nothing else would take the player out of its sight.
+     */
+    boolean mealWaitsForCover(ServerPlayerEntity player) {
+        return player.getServerWorld().getServer().getTicks() - decidedAt <= 100
+                && (blazeInSight(player) && hurtSpell(player) && worn || worn() && mealsSpentHere(player));
+    }
+
+    /** Where its meals were broken off this healing spell (F-25c4fh), and where it last saw the blaze's eyes in it. */
+    private final BrokenMeals brokenMeals = new BrokenMeals();
+    private Vec3d wornBlazeEye;
+    private long eatenTwiceToldAt = Long.MIN_VALUE / 2;
+
+    void mealBrokenOff(ServerPlayerEntity player) {
+        BlockPos at = player.getBlockPos();
+        brokenMeals.brokenOffAt(at.getX(), at.getY(), at.getZ());
+    }
+
+    private boolean mealsSpentHere(ServerPlayerEntity player) {
+        BlockPos at = player.getBlockPos();
+        return brokenMeals.spentAt(at.getX(), at.getY(), at.getZ());
+    }
+
+    /** Its best health this worn spell, and when it was last bettered; until when, or until well, none is begun. */
+    private float wornBest;
+    private long wornGainAt = Long.MIN_VALUE;
+    /** The blaze fight running, and when healing first is ruled out (F-25c4fh). */
+    private final BlazeFightRule blazeFight = new BlazeFightRule();
+
+    private static boolean blazeFight(Task task) {
+        return task != null && task.label().startsWith("Fight blaze");
+    }
+
+    /** Its health less what the fire on it will still take (F-25c4fh). */
+    private static float counted(ServerPlayerEntity player) {
+        return BlazeWorn.counted(player.getHealth(), player.getFireTicks(), fireproof(player));
+    }
+
+    private static boolean fireproof(ServerPlayerEntity player) {
+        return player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.FIRE_RESISTANCE);
+    }
+
+    /** A blaze it sees within a blow of it (F-25c4fh). */
+    private static boolean blazeInReach(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(BlazeWorn.REACH + 1),
+                mob -> mob.isAlive() && player.distanceTo(mob) <= BlazeWorn.REACH && player.canSee(mob)).isEmpty();
+    }
+
+    private boolean wornBegins(ServerPlayerEntity player) {
+        float counted = counted(player);
+        if (counted >= BlazeWorn.BEGIN) {
+            blazeFight.well();
+            return false;
+        }
+        return !blazeFight.on() && !blazeFight.ruledOut(lastTick) && player.isAlive()
+                && BlazeWorn.begins(counted, blazeInSight(player), blazeInReach(player), canHeal, fireproof(player));
+    }
+
+    private void endWorn(ServerPlayerEntity player, String why) {
+        hurtSpell = false;
+        worn = false;
+        KindredMod.LOGGER.info("F-25c4fh: {} done healing: {} ({} health, {} counted)", player.getName().getString(), why,
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), String.format(java.util.Locale.ROOT, "%.1f", counted(player)));
+    }
+
+    /**
+     * Too worn to begin on the blaze (F-25c4fh): the hurt spell's own steps, and where those would only wait in its sight, a
+     * cell out of it, and else away from the blaze, where cover may be had; it never stands and looks. With no block and no cell
+     * it fights, as before; with a block, after {@value BlazeWorn#OPEN_FOR} ticks on end without either, or no way off; and so it does after {@value BlazeWorn#NO_GAIN} ticks with no gain,
+     * unless it is on its way out of the blaze's sight or home for food.
+     */
+    private Optional<Task> healFirst(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        var player = body.entity();
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                        player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        boolean unfed = player.getHungerManager().getFoodLevel() < dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW && snapshot.edibleFood() == 0;
+        if (blaze != null) wornBlazeEye = blaze.getEyePos();
+        // Caught eating twice in this place: another cell out of the blaze's sight, from where it was last seen, else it fights.
+        if (!unfed && wornBlazeEye != null && mealsSpentHere(player)) {
+            for (BlockPos near : BlockPos.iterate(player.getBlockPos().add(-1, -1, -1), player.getBlockPos().add(1, 1, 1))) withdrawSeenFrom.add(near.asLong());
+            if (withdrawTo != null && withdrawSeenFrom.contains(withdrawTo.asLong())) withdrawTo = null;
+            BlockPos cell = hiddenFrom(player, wornBlazeEye);
+            if (cell == null || lastTick - eatenTwiceToldAt >= 20) KindredMod.LOGGER.info("F-25c4fh: {} caught eating twice at {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
+                    cell == null ? "nowhere else to hide, so it fights" : "on to " + cell.toShortString());
+            if (lastTick - eatenTwiceToldAt >= 20) eatenTwiceToldAt = lastTick;
+            if (cell != null) return Optional.of(goWary(cell, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+            endWorn(player, "nothing to get behind, its meals broken off here");
+            blazeFight.nothingToGetBehind(lastTick);
+            return Optional.empty();
+        }
+        Optional<Task> step = outOfBlazeFire(body, snapshot);
+        if (blaze != null && step.isPresent() && "native_wait".equals(step.get().skill())) {
+            // Unfed, that step has looked for a cell already.
+            BlockPos cell = unfed ? null : hiddenFrom(player, blaze.getEyePos());
+            boolean block = wayBlockSlot(player.getInventory()) >= 0;
+            if (cell != null) {
+                blazeFight.sheltered();
+                step = Optional.of(goWary(cell, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+            } else {
+                step = block && !blazeFight.openTooLong(lastTick) ? backOff(player) : Optional.empty();
+                if (step.isEmpty()) {
+                    tellWorn(player, snapshot, "nothing to put between them and no ground out of its sight, so it fights");
+                    endWorn(player, "nothing to get behind" + (block ? ", a block in hand" : ""));
+                    blazeFight.nothingToGetBehind(lastTick);
+                    return Optional.empty();
+                }
+            }
+        } else blazeFight.sheltered();
+        if (player.getHealth() > wornBest) {
+            wornBest = player.getHealth();
+            wornGainAt = lastTick;
+        }
+        if (unfed && step.filter(s -> "native_wait".equals(s.skill())).isEmpty()) wornGainAt = lastTick;
+        if (lastTick - Math.max(wornGainAt, blazeFoughtAt) >= BlazeWorn.NO_GAIN) {
+            endWorn(player, "no gain in " + BlazeWorn.NO_GAIN + " ticks, food " + player.getHungerManager().getFoodLevel() + ", " + snapshot.edibleFood() + " held");
+            blazeFight.noGain();
+            return Optional.empty();
+        }
+        step.ifPresent(s -> tellWorn(player, snapshot, s.label()));
+        return step;
+    }
+
+    /** The last decision at which a blaze fight ran: healing is not looked for while it fights (F-25c4fh). */
+    private long blazeFoughtAt = Long.MIN_VALUE;
+
+    /** The cell out of the blaze's sight it goes to, kept while hidden from it, as {@link #withdraw} keeps its own. */
+    private BlockPos hiddenFrom(ServerPlayerEntity player, Vec3d eye) {
+        if (withdrawTo != null && player.getBlockPos().equals(withdrawTo)) {
+            withdrawSeenFrom.add(withdrawTo.asLong());
+            withdrawTo = null;
+        }
+        if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = lookForCover(player, eye);
+        return withdrawTo;
+    }
+
+    /** The rule's line, once a spell (F-25c4fh). */
+    private void tellWorn(ServerPlayerEntity player, PortalRunSnapshot snapshot, String instead) {
+        if (wornTold) return;
+        wornTold = true;
+        KindredMod.LOGGER.info("F-25c4fh: {} does not begin on the blaze: {} health, {} of it the fire's to take, armour {}, food {} and {} held; instead: {}",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth() - counted(player)), player.getArmor(), player.getHungerManager().getFoodLevel(),
+                snapshot.edibleFood(), instead);
     }
 
     /**
@@ -11542,8 +11750,12 @@ final class PortalRunCampaign {
      * back out into the fire (with n5a, 2 of 10 with nothing to eat).
      */
     private Optional<Task> coverFromBlaze(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        if (!hurtSpell(body.entity())) return Optional.empty();
+        return worn ? healFirst(body, snapshot) : outOfBlazeFire(body, snapshot);
+    }
+
+    private Optional<Task> outOfBlazeFire(NativePlayerBody body, PortalRunSnapshot snapshot) {
         var player = body.entity();
-        if (!hurtSpell(player)) return Optional.empty();
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
         var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
                         player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
@@ -14393,6 +14605,11 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
+        if (stop == null && running != null && lastGiven != null && worn()
+                && BlazeWorn.endsRest(true, blazeInSight(body.entity()), lastGiven.label(), running.skill(), running.label())) {
+            KindredMod.LOGGER.info("F-25c4fh: {} ends \"{}\" for \"{}\"", body.entity().getName().getString(), running.label(), lastGiven.label());
+            return BlazeWalkStop.REASON;
+        }
         // Seen again behind its cover, or backing off from the blaze, with the withdraw its latest step: the withdraw starts now
         // (F-25c6i3f4), a back-off only for a cell whose way keeps clear of the blaze.
         if (stop == null && running != null && lastGiven != null && hurtSpell) {
@@ -14591,7 +14808,13 @@ final class PortalRunCampaign {
             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
             // had the fight it was given broken off at once three times running while three zombies struck it.
             // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
-            return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
+            if (!shielded && tooHurtToFight(player) && !heldToFight(player, true)) return "Badly hurt; break off the fight";
+            // A blaze's fire still to come counted as taken (F-25c4fh): broken off a fireball sooner.
+            if (!blazeFight(running)) return null;
+            blazeFoughtAt = lastTick;
+            // Not one begun with nothing to get behind: it was given again each tick and broken off ({@link BlazeFightRule}).
+            return blazeFight.breaksOff(counted(player), blazeInReach(player)) && finishable(player, 5.0) == null && !cornered(player)
+                    && !heldToFight(player, true) ? "Badly hurt with the fire to come; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
@@ -14616,6 +14839,10 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
+        // Healing before it begins on a blaze (F-25c4fh), no other mob in reach: the step goes on, as it does under six health,
+        // where threats() is empty. The walk out of the blaze's sight goes on whatever its distance; a rest only till it is struck.
+        if (worn() && !creeper && inReach == null && BlazeWalkStop.blazeAway(running.label())
+                && (running.label().startsWith(BlazeWalkStop.WITHDRAW) || !BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal))) return null;
         return FIGHT_BACK_FIRST;
     }
 
@@ -14681,6 +14908,7 @@ final class PortalRunCampaign {
      * unreachable target: try it again, but set it aside after three such refusals in a row.
      */
     void taskRefusedForNow(Task task, long tick) {
+        if (blazeFight(task)) blazeFight.ended();
         answers.bump(); // Refused for now: a new decision due (F-25c6j8).
         if (task != null && task.equals(homeStep)) homeStep = null;
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
@@ -14698,6 +14926,7 @@ final class PortalRunCampaign {
     }
 
     void taskInterrupted(Task task) {
+        if (blazeFight(task)) blazeFight.ended();
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         if (task != null && task.equals(homeStep)) homeStep = null;
         leg.elsewhere();

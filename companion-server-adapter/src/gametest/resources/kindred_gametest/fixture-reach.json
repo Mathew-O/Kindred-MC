@@ -28,6 +28,38 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativeblazeundersixgametests.brokenoffwiththeblazeseeingoveritsblockithealsfirst": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.burningitwalksoutoftheblazessightallthesame": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": [
+   32,
+   32
+  ],
+  "nativeblazeundersixgametests.struckundersixwhileitrestsitdoesnotrestintheblazessight": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornitwalksoutoftheblazessightwithoutastop": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": [
+   32,
+   32
+  ],
+  "nativeblazehealfirstgametests.wornwiththeblazeuponititfights": [
+   32,
+   32
+  ],
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
    32,
    32
@@ -381,6 +413,10 @@
    32
   ],
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": [
+   32,
+   32
+  ],
+  "nativerodshomegametests.onlywornwitharodithealsandstays": [
    32,
    32
   ],
@@ -2389,6 +2425,14 @@
  "reasons": {
   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
+  "nativeblazeundersixgametests.brokenoffwiththeblazeseeingoveritsblockithealsfirst": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.burningitwalksoutoftheblazessightallthesame": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazeundersixgametests.struckundersixwhileitrestsitdoesnotrestintheblazessight": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornitwalksoutoftheblazessightwithoutastop": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornwiththeblazeuponititfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
@@ -2494,6 +2538,7 @@
   "nativerodshomegametests.badlyhurtwithnorodthenhealeditstaysasbefore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.healthywitharoditstaysformore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativerodshomegametests.onlywornwitharodithealsandstays": "F-25c4fh, as the other F-25c6i8 cases: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image"

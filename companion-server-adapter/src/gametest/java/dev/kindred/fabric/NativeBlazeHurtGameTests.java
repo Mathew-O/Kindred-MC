@@ -185,7 +185,7 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith(name + " fight ") || line.startsWith(name + " goal at ") || line.startsWith(name + " rescue: ") || line.startsWith(name + " died at ")
-                        || line.startsWith("Goal made no progress")) lines.add(line);
+                        || line.startsWith(name + " native_goto CANCELLED") || line.startsWith("Goal made no progress")) lines.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);

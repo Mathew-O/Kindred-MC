@@ -2000,6 +2000,14 @@ final class PlayerRuntime {
         return new String[] {entry.nativeTask == null ? "" : Integer.toHexString(System.identityHashCode(entry.nativeTask)), entry.runner.state().name()};
     }
 
+    /** The goal task running now, its skill and label, or "" with none, for fixtures. */
+    String goalTaskForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        var task = entry == null ? null : entry.activeCampaignTask;
+        return task == null ? "" : task.skill() + " " + task.label();
+    }
+
     /** The world identity a native player's claims are keyed by, for fixtures. */
     UUID nativeWorldIdForTest(UUID id) {
         requireThread();
@@ -3043,6 +3051,17 @@ final class PlayerRuntime {
         return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(SHOOTER_SIGHT),
                 mob -> mob.isAlive() && (mob instanceof net.minecraft.entity.mob.BlazeEntity || mob instanceof net.minecraft.entity.mob.GhastEntity
                         || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
+    }
+
+    /** No fire, lava or magma in the cells its body goes into next or under them, the way it is moving (F-25c4fh). */
+    private static boolean burnlessAhead(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var going = player.getVelocity();
+        return BlazeWorn.wayClear(player.getX(), player.getY(), player.getZ(), going.x, going.z, (x, y, z) -> {
+            BlockPos cell = new BlockPos(x, y, z);
+            var there = world.getBlockState(cell);
+            return there.isIn(BlockTags.FIRE) || there.isOf(Blocks.MAGMA_BLOCK) || world.getFluidState(cell).isIn(FluidTags.LAVA);
+        });
     }
 
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
@@ -4191,7 +4210,9 @@ final class PlayerRuntime {
         int alightMeal = -1;
         // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
         var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
-        if (outlasted && alightMob == null) {
+        // Nor in the sight of a blaze it is getting out of (F-25c4fh): 8 off, one let it stand and eat 36 ticks.
+        boolean mealWaits = entry.campaign != null && entry.campaign.mealWaitsForCover(player);
+        if (outlasted && alightMob == null && !mealWaits) {
             boolean canEat = player.canConsume(false);
             for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
                 if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
@@ -4351,7 +4372,7 @@ final class PlayerRuntime {
         // mid-meal (F-25c4dh). Only one that can reach it: walled in for the night with a zombie outside, it eats as before.
         // And with the bar at six or below, where hunger is about to cost health, only one already in reach holds it back.
         var pressing = mobReachingToEat(player, foodLevel <= 6 ? 3.0 : 6.0);
-        boolean pressedToEat = pressing != null;
+        boolean pressedToEat = pressing != null || mealWaits;
         // With nothing better held, rotten flesh or raw chicken is eaten when hurt with too little in the bar to heal (under
         // 18) or too hungry to sprint, as a player does: their hunger costs less than going on unhealed. In E-40's iteration
         // 8 (`e40a8-aed3e82`) 20 of the 23 deaths came with the bar under 18, and Echo on 101 died at two health and two
@@ -4361,7 +4382,9 @@ final class PlayerRuntime {
                 || lastResort && canEatVanilla && (stack.isOf(Items.ROTTEN_FLESH) || stack.isOf(Items.CHICKEN));
         // A meal it would take held back by that mob, logged once a spell (F-25c4dh4): "refused, or never asked for".
         boolean heldBack = pressedToEat && (canEatVanilla || needsHealth) && !outOfBreath && holdsEligibleFood(player, canEatVanilla, needsHealth, worth);
-        if (heldBack && !entry.mealHeldBack) KindredMod.LOGGER.info("{} meal held back: {} {} blocks off can get at it ({})", entry.data.displayName(),
+        if (heldBack && !entry.mealHeldBack && pressing == null) KindredMod.LOGGER.info("F-25c4fh: {} meal held back: in a blaze's sight, out of it first ({})",
+                entry.data.displayName(), fightState(player));
+        else if (heldBack && !entry.mealHeldBack) KindredMod.LOGGER.info("{} meal held back: {} {} blocks off can get at it ({})", entry.data.displayName(),
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
@@ -8701,7 +8724,11 @@ final class PlayerRuntime {
         // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+                && shooterSeen(body.entity())
+                // Nor, too worn to begin on a blaze, its walk out of the blaze's sight or back from it (F-25c4fh; the walks alone of F-25c6i3e): called
+                // off each other tick, it stood burning in the open 97 ticks. Not with fire, lava or magma where it steps next.
+                || entry.activeCampaignTask != null && entry.campaign != null && alightOnly(body.entity())
+                && entry.campaign.walksOnAlight(body.entity(), entry.activeCampaignTask, () -> burnlessAhead(body.entity()));
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
@@ -8733,6 +8760,18 @@ final class PlayerRuntime {
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort(breakFall && !isHazardousSituation(body.entity()) ? "Falling: the fall to be broken with water"
                     : "Hazard/threat detected: urgent retreat required");
+            body.stopInputs();
+            observeRunner(entry);
+            if (entry.runner == null) return;
+            busy = runnerBusy(entry);
+        }
+
+        // Healing out of a blaze's sight, a meal begun there and the blaze come round: the meal ends for what is to be done about it (F-25c4fh).
+        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealBreaksOff(body.entity())) {
+            KindredMod.LOGGER.info("F-25c4fh: {} breaks off its meal, {} ticks of it left: a blaze sees it", entry.data.displayName(), body.entity().getItemUseTimeLeft());
+            entry.campaign.mealBrokenOff(body.entity());
+            entry.runner.lease().ifPresent(entry.arbiter::cancel);
+            entry.runner.abort("A blaze in sight; out of it before the meal");
             body.stopInputs();
             observeRunner(entry);
             if (entry.runner == null) return;
