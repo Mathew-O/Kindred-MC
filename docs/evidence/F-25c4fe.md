@@ -33,3 +33,11 @@ The first looks also showed the lake forgotten at once: what a player is given t
 - POOL and DAY: 20 of 20 with it. They must pass without it too.
 - One short paired gate.
 - If LAKE shows the player held up by other water than the lake, the lead hears of it before the case is changed.
+
+## Without the change
+
+Ten plays on the committed head `608137139`: LAKE red in **10 of 10**, POOL and DAY passed 10 of 10 each. In every play the water the player knew was the scene's own and no other. In LAKE it starts for its table, turns off about tick 11 once the lake is within 16 blocks, and tunnels for water to the end.
+
+## The change
+
+`fillWater`'s own test of what it leaves for daylight, taken out as `waterLeftForDaylight` and asked by `atHand` as well. The test is unchanged, so by day nothing changes. Water `fillWater` leaves for other reasons (found blocked, or out of its reach) still counts as at hand, as before.
