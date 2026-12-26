@@ -546,6 +546,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 23 two dirt only, and water four wide across the field south of the line; the librarian set on the ground beyond it once
      * the cart is down, then back 100 ticks on (F-22c172).
      * 24 the front rail's drop set down on the cell's own floor as the rail comes up (F-22c64).
+     * 28 the while Hal has to fetch what lies in the cell runs out as it sets out on its walk in (F-22c187).
      * 25 the librarian, once in Hal's boat, set with it by the field's south-west corner, where no line has room for it; back where it
      * first stood once that bring is given up (F-22c175).
      * 26 on the lake: the librarian first by the field's west end; the boat that takes it up broken, once, its item on the water two blocks from
@@ -613,6 +614,8 @@ public final class NativeBringGameTests implements FabricGameTest {
         String[] takenOpen = {null};
         BlockPos[] offFront = {null};
         BlockPos[] underShut = {null};
+        // F-22c187 (28): where Hal was as its while to fetch what lies in the cell ran out, its walk in under way.
+        String[] timeOut = {null};
         String[] offLeft = {null};
         // F-22c84 (the dirt): Hal set beside the line's stop's block as its last pickup ends, once.
         boolean[] climbOnce = {false};
@@ -1288,6 +1291,29 @@ public final class NativeBringGameTests implements FabricGameTest {
                                     + (world.getTime() - up) + " ticks after its front's rail came up";
                         }
                         if (jobIn && up != null) jobBlockIn[0] = true;
+                        // Staged (F-22c187): Hal's while to fetch what lies in the cell run out as its walk in begins, once. Till then what lies there
+                        // is not picked up, and Hal is kept to the corridor, as CI's was: at times its break's own pickup took it into the front.
+                        if (onBed == 28 && timeOut[0] == null && up != null && hal != null) {
+                            var cell = new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(3))).stretch(0, 2, 0);
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell.expand(0.5, 0, 0.5), net.minecraft.entity.Entity::isAlive)) {
+                                item.setPickupDelay(5);
+                                // The cart's, where CI's lay: at the back of the cell's floor, so that the walk in goes on to the floor. Lying nearer, it
+                                // ended with Hal still in the front, which CLOSE has always seen (3 of 4 plays without the mend).
+                                if (item.getStack().isOf(Items.MINECART)) {
+                                    item.setPosition(front.getX() + 0.125, front.getY(), front.getZ() - 0.875);
+                                    item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                }
+                            }
+                            if (hal.getBoundingBox().intersects(cell)) {
+                                hal.refreshPositionAndAngles(front.getX() + 0.5, front.getY(), front.getZ() + 2.5, 180, hal.getPitch());
+                                hal.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            }
+                        }
+                        if (onBed == 28 && timeOut[0] == null && up != null && hal != null && f.runtime.bringFetchTimeOutForTest(f.id)) {
+                            timeOut[0] = "Hal at " + hal.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()) + ", " + (world.getTime() - up)
+                                    + " ticks after its front's rail came up";
+                            KindredMod.LOGGER.info("Bring: STAGED, the while to fetch what lies in the cell run out as the walk in begins, {}", timeOut[0]);
+                        }
                         // Staged (F-22c96a): the first tick the bring is at CLOSE, Hal out of the front and at rest, its trapdoor shut over the front and the job
                         // block not yet in, Hal set in the middle of the front, under its own shut trapdoor, as CI's on #429 stood.
                         if (onBed == 8 && underShut[0] == null && hal != null && !jobIn
@@ -1544,6 +1570,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(offLine[0] == null, "Kept on the rails, never rolled off the line's start: " + offLine[0]);
                     context.assertTrue(inFrontLoose[0] == null, "The librarian kept out of its front until the job block is in: " + inFrontLoose[0]);
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
+                    if (onBed == 28) context.assertTrue(timeOut[0] != null, "Staged: the while to fetch what lies in the cell run out as the walk in begins");
                     if (onBed == 24) context.assertTrue(stagedDrop[0] != null, "Staged: the front rail's drop on the cell's floor");
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
                     if (onBed == 21) context.assertTrue(wanderedTo[0] != null, "Staged: the crafting table put by the ore once Hal had found none");
