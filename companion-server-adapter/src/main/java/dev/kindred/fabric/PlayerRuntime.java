@@ -4410,7 +4410,9 @@ final class PlayerRuntime {
                                         && !(item instanceof net.minecraft.item.AxeItem)
                                         && !(item instanceof net.minecraft.item.BowItem)
                                         && !(item instanceof net.minecraft.item.CrossbowItem)
-                                        && !(item instanceof net.minecraft.item.TridentItem)) {
+                                        && !(item instanceof net.minecraft.item.TridentItem)
+                                        // The only water bucket breaks a fall from the hotbar alone (F-25c4fs).
+                                        && !PortalRunCampaign.onlyWaterAt(player, h)) {
                                     targetH = h;
                                     break;
                                 }
