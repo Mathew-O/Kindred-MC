@@ -3712,6 +3712,12 @@ final class PortalRunCampaign {
         if (home == null) home = player.getBlockPos().toImmutable();
         // Gravel or sand that fell into the head space suffocates within seconds: break it before anything else.
         Optional<Task> trapped = digOut(body);
+        // Its feet in it and its head under water, the way up before the dig: it can swim out of the block (F-25c4fv).
+        Optional<Task> feetHeldStep = swimOutFirst(body, tick);
+        if (feetHeldStep.isPresent()) {
+            progress = stageLabel(stage) + ": " + feetHeldStep.get().label();
+            return feetHeldStep;
+        }
         // Its feet in it and its eyes clear, it does not suffocate: a mob its blow reaches from there is fought first (F-25c6k31).
         Optional<Task> fromThere = trapped.isPresent() && !player.isInsideWall() ? fightFeetHeld(body) : Optional.empty();
         if (fromThere.isPresent()) {
@@ -6510,6 +6516,44 @@ final class PortalRunCampaign {
         BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         if (!world.getBlockState(feet).isFullCube(world, feet) || !breakableNow(body, feet)) return Optional.empty();
         return Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString()));
+    }
+
+    /** Whose turn it is with its feet in a block and its head under water (F-25c4fv). */
+    private final dev.kindred.core.survival.FeetHeld feetHeld = new dev.kindred.core.survival.FeetHeld();
+    static final String FEET_HELD_STOP = "Its feet held, its swim got it nowhere; dig them out first";
+
+    /** Whether its feet are in a solid block with its head under water and its eyes clear. On the ground or not: a body trying to swim up is not. */
+    private static boolean feetHeldUnder(ServerPlayerEntity player) {
+        if (!player.isSubmergedInWater() || player.isInsideWall()) return false;
+        var world = player.getServerWorld();
+        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        return world.getBlockState(feet).isFullCube(world, feet);
+    }
+
+    /**
+     * Its feet in a block and its head under water: the way out of the water, which the dig of its feet stood before (F-25c4fv). The deep-water
+     * stop ended that dig on its first tick, each time, and nothing was given out: 404 Sol and 8675309 Echo drowned so, with air a few blocks off.
+     * Empty with no way up to give, and for the dig's own turn, once a spell, when the swim has not moved it off its cell.
+     */
+    private Optional<Task> swimOutFirst(NativePlayerBody body, long tick) {
+        var player = body.entity();
+        if (!feetHeldUnder(player)) return Optional.empty();
+        feetHeld.held(tick, cell(player.getBlockPos()));
+        boolean digs = feetHeld.digs(tick);
+        Optional<Task> up = digs ? Optional.empty() : surface(body);
+        if (feetHeld.say(tick)) {
+            KindredMod.LOGGER.info("F-25c4fv: {} at {} its feet held in {}, its head under water: {} (breath {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                    net.minecraft.registry.Registries.BLOCK.getId(player.getServerWorld().getBlockState(player.getBlockPos()).getBlock()).getPath(),
+                    up.map(Task::label).orElse("no way up to give, the dig"), player.getAir());
+        }
+        if (up.isPresent() || !digs) return up;
+        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        return breakableNow(body, feet) ? Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString())) : Optional.empty();
+    }
+
+    /** Whether the dig of its feet has its turn under water: neither the deep-water stop nor the drowning alarm ends it (F-25c4fv). */
+    boolean digsFeetUnder(ServerPlayerEntity player, Task running, long tick) {
+        return running != null && running.label().startsWith(DIG_FEET_OUT) && feetHeldUnder(player) && feetHeld.digs(tick);
     }
 
     /** The label of the step that digs the block round its feet (F-25c4ew). */
@@ -16380,7 +16424,15 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: stopFor) - {}",
                     player.getName().getString(), running.label());
         }
-        if (running != null && !digOutInWater && !surfacing(running) && PlayerRuntime.inDeepWater(player)
+        // Its feet in a block under water: the swim ends once it has got it nowhere, and the dig then has its turn (F-25c4fv).
+        boolean digsItsFeet = false;
+        if (running != null && feetHeldUnder(player)) {
+            long now = player.getServer().getTicks();
+            feetHeld.held(now, cell(player.getBlockPos()));
+            if (surfacing(running) && feetHeld.digs(now)) return FEET_HELD_STOP;
+            digsItsFeet = digsFeetUnder(player, running, now);
+        }
+        if (running != null && !digOutInWater && !digsItsFeet && !surfacing(running) && PlayerRuntime.inDeepWater(player)
                 && (player.getAir() < player.getMaxAir() * 2 / 3 && !running.label().startsWith(OVERHEAD + ": reseal ")
                         || !running.skill().equals("native_goto") && !climbingOut(running) && !gathering(running) && !fillingBucket(running)
                                 && !"native_fight".equals(running.skill()) && !overheadStep(running))) {

@@ -8723,7 +8723,9 @@ final class PlayerRuntime {
         // retreat required" 51 times with every retreat cell "no room" and suffocated digging. All four must hold: the
         // dig-out running, inside a wall, in deep water, and neither in lava nor under a creeper's threat.
         boolean diggingOut = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Dig out of")
-                && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat;
+                && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat
+                // Nor the dig of its feet under water while that has its turn (F-25c4fv): cancelled for drowning each time, it never got through.
+                || entry.campaign != null && entry.campaign.digsFeetUnder(body.entity(), entry.activeCampaignTask, server.getTicks()) && !body.entity().isInLava() && !creeperThreat;
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
