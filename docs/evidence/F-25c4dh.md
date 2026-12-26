@@ -147,4 +147,5 @@ Flagged (passing on the baseline, failing in 2 or more of 3 runs here): 5. All w
 - F-25c4dh1, open: a rest to heal taken with a mob on foot after it, from the low-health "nothing after it" read.
 - The second-zombie case is one staging. The corpus's A1 scenes do not die as replayed, before or after, so the deaths
   criterion's effect is not yet shown outside the fixture: a live run, or the e40a22 seeds again, would show it.
+- Five cave deaths of e40c14 begin on this ground, a mob already on a hurt player as its "hurt and out of food" errand started: 404 Kindred 147829, 707 Echo 168106, 8675309 Kindred 243100 (fell backing off), 8675309 Sol 149934 (no weapon) and 707 Sol 229341 ([F-25c4ey](F-25c4ey.md), "The nine who died climbing out"). Not read further here.
 - Next dependency: none; F-25c4dh1 and F-25c4dh2 are open children.

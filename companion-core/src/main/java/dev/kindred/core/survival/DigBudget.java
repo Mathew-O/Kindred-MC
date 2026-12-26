@@ -41,6 +41,14 @@ public final class DigBudget {
         return (Math.max(0, sticks) + wood / 2 * 4) / 2;
     }
 
+    /**
+     * With no pickaxe held, whether its pack makes a stone one (F-25c4fz): three cobblestone, the wood for its sticks, and a table
+     * carried, at hand, or four planks of what is left.
+     */
+    public static boolean makesOne(int cobble, int sticks, int planks, int logs, boolean table) {
+        return cobble >= 3 && makeable(sticks, planks, logs, table) >= 1;
+    }
+
     /** The uses it has for the dig: {@code uses} left on the pickaxes held, and those it can make; none with none held. */
     public static int has(int uses, int sticks, int planks, int logs, boolean table) {
         return uses <= 0 ? 0 : uses + STONE_USES * makeable(sticks, planks, logs, table);
