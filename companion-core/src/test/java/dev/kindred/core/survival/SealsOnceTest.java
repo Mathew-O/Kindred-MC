@@ -5,31 +5,44 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** F-25c6k40: which mobs count toward the two a sealed passage takes. */
+/** F-25c6k40: when a block of a seal that would go in is left out. */
 class SealsOnceTest {
     @Test
-    void twoNewOnesAreSealedOff() {
-        assertTrue(SealsOnce.seals(2, 0, 20, true, true));
-        assertTrue(SealsOnce.seals(4, 2, 20, true, true), "Two new ones beside two old");
-        assertFalse(SealsOnce.seals(1, 0, 20, true, true), "One alone is fought");
+    void neverAgainstNewOnes() {
+        assertFalse(SealsOnce.leavesOut(2, 0, 0, 20, true, true));
+        assertFalse(SealsOnce.leavesOut(4, 2, 0, 20, true, true), "Two new ones beside two old");
     }
 
     @Test
-    void theSameTwoAreNot() {
-        assertFalse(SealsOnce.seals(2, 2, 20, true, true));
-        assertFalse(SealsOnce.seals(3, 3, 14, true, true));
+    void againstTheSameTwo() {
+        assertTrue(SealsOnce.leavesOut(2, 2, 0, 20, true, true));
+        assertTrue(SealsOnce.leavesOut(3, 3, 0, 14, true, true));
     }
 
     @Test
-    void oneOldWithOneNewIsNoSeal() {
-        assertFalse(SealsOnce.seals(2, 1, 20, true, true));
-        assertFalse(SealsOnce.seals(3, 2, 20, true, true));
+    void againstOneOldWithOneNew() {
+        assertTrue(SealsOnce.leavesOut(2, 1, 0, 20, true, true));
+        assertTrue(SealsOnce.leavesOut(3, 2, 0, 20, true, true));
     }
 
     @Test
-    void hurtUnarmedOrWithoutAShieldAsBefore() {
-        assertTrue(SealsOnce.seals(2, 2, 13.9f, true, true));
-        assertTrue(SealsOnce.seals(2, 2, 20, false, true));
-        assertTrue(SealsOnce.seals(2, 2, 20, true, false));
+    void theLastOfThemIsLeftOpenToo() {
+        assertTrue(SealsOnce.leavesOut(1, 1, 0, 20, true, true));
+    }
+
+    @Test
+    void hurtUnarmedOrWithoutAShieldAsBeforeWhateverTheirNumber() {
+        for (int known = 1; known <= 3; known++) {
+            assertFalse(SealsOnce.leavesOut(known, known, 0, 10, true, true));
+            assertFalse(SealsOnce.leavesOut(known, known, 0, 13.9f, true, true));
+            assertFalse(SealsOnce.leavesOut(known, known, 0, 20, false, true));
+            assertFalse(SealsOnce.leavesOut(known, known, 0, 20, true, false));
+        }
+    }
+
+    @Test
+    void withAnotherKindAmongThemAsBefore() {
+        assertFalse(SealsOnce.leavesOut(2, 1, 1, 20, true, true));
+        assertFalse(SealsOnce.leavesOut(3, 2, 1, 20, true, true));
     }
 }

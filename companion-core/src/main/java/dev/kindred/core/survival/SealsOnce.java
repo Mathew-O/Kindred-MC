@@ -16,9 +16,13 @@ public final class SealsOnce {
     /** Ticks after which it no longer knows them for the same. */
     public static final int KEPT = 12_000;
 
-    /** Whether the passage is sealed against {@code after} mobs, {@code known} of them zombies it has sealed itself off from once already. */
-    public static boolean seals(int after, int known, float health, boolean weapon, boolean shield) {
-        return (health >= FIT && weapon && shield ? after - known : after) >= MANY;
+    /**
+     * Whether a block of a seal that would go in is left out: {@code after} mobs after the player, {@code known} of them zombies it has
+     * sealed itself off from once, {@code others} of them no zombies. Never by a player not fit to fight them, whatever their number, nor
+     * with another kind among them.
+     */
+    public static boolean leavesOut(int after, int known, int others, float health, boolean weapon, boolean shield) {
+        return health >= FIT && weapon && shield && known > 0 && others == 0 && after - known < MANY;
     }
 
     private SealsOnce() {}
