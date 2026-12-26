@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2]
-        arm: [now, fight, roof, low]
+        arm: [lowstrike, passage]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,6 +25,19 @@ jobs:
         run: |
           set -u
           mkdir -p out
+          if [ "${{ matrix.arm }}" = passage ]; then
+            python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeLosingFightGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+            for i in $(seq 1 10); do
+              bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+              grep -h -o "LOSING .*" out/run-$i.log | sed "s/^/${{ matrix.part }}-$i /" | tee -a out/rows.txt
+              gzip -f out/run-$i.log
+            done
+            exit 0
+          fi
           for i in $(seq 1 10); do
             KINDRED_LOSING=${{ matrix.arm }} KINDRED_CORPUS_ONLY=e40c14-7e487ea-606-kindred-176897 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
             echo "${{ matrix.arm }} ${{ matrix.part }}-$i ended $(grep -c 'GAME TESTS COMPLETE' out/run-$i.log) | $(grep -o 'LOSINGSCENE .*' out/run-$i.log | cut -c13-120 | head -3 | tr '\n' ';') | $(grep -m1 -o 'died at.*(tick [0-9]*' out/run-$i.log | sed 's/.*: //' | cut -c1-90)" | tee -a out/rows.txt

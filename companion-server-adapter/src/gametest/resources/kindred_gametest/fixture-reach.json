@@ -2510,6 +2510,24 @@
    21,
    21,
    20
+  ],
+  "nativelosingfightgametests.measureloselows5": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelosingfightgametests.measureloselows9": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelosingfightgametests.measureloselows13": [
+   20,
+   21,
+   21,
+   20
   ]
  },
  "reasons": {
@@ -2643,7 +2661,10 @@
   "nativelosingfightgametests.measureloseroof13": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelosingfightgametests.measureloserooff5": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelosingfightgametests.measureloserooff9": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
-  "nativelosingfightgametests.measureloserooff13": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach"
+  "nativelosingfightgametests.measureloserooff13": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelosingfightgametests.measureloselows5": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelosingfightgametests.measureloselows9": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelosingfightgametests.measureloselows13": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach"
  },
  "runs": 12,
  "unanchored": [

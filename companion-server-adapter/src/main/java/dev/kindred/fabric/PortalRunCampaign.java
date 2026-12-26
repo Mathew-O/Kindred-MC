@@ -1838,7 +1838,9 @@ final class PortalRunCampaign {
         boolean after = player.isAlive() && !player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player).isEmpty();
         if (after && !LOSING.containsKey(name) && player.getHealth() <= 9.5) {
             LOSING.put(name, arm);
-            KindredMod.LOGGER.info("LOSINGSCENE {} takes up {} at {} health, {} cell(s) wanted (tick {})", name, arm, player.getHealth(), arm.equals("fight") ? 0 : wantedForTest(player.getServerWorld(), player.getBlockPos(), arm).size(), tick);
+            KindredMod.LOGGER.info("LOSINGSCENE {} takes up {} at {} health, {} cell(s) wanted, with {} (tick {})", name, arm, player.getHealth(), arm.equals("fight") ? 0 : wantedForTest(player.getServerWorld(), player.getBlockPos(), arm).size(),
+                    Threats.in(player.getServerWorld(), player.getBoundingBox().expand(3, 2, 3), mob -> mob.isAlive() && !(mob instanceof EndermanEntity) && mob.getTarget() == player)
+                            .stream().map(mob -> Registries.ENTITY_TYPE.getId(mob.getType()).getPath() + " " + String.format("%.1f", player.distanceTo(mob))).toList(), tick);
         } else if (!after && LOSING.remove(name) != null) KindredMod.LOGGER.info("LOSINGSCENE {} done at {} health (tick {})", name, player.getHealth(), tick);
     }
 
@@ -1848,7 +1850,7 @@ final class PortalRunCampaign {
         var cells = new java.util.ArrayList<BlockPos>();
         if (opening(world, feet.up(2))) cells.add(feet.up(2));
         // Low: over every cell beside it, corners too, where an enderman's three high fit.
-        if (arm.equals("low")) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+        if (arm.startsWith("low")) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             BlockPos beside = feet.add(dx, 0, dz);
             if ((dx != 0 || dz != 0) && passable(world, beside) && passable(world, beside.up()) && opening(world, beside.up(2))) cells.add(beside.up(2));
         }
@@ -1878,6 +1880,16 @@ final class PortalRunCampaign {
             Optional<Task> place = placeBlock(body, cell, "Hole up: seal " + cell.toShortString());
             if (place.isPresent()) return place;
         }
+        if (arm.equals("lowstrike") && enderman != null) {
+            // The weapon to hand a tick before the blow: the block it placed is still in it, and strikes like a hand.
+            int weapon = Weapons.choose(player, NativePlayerBody.believedHealth(player, enderman), true).map(Weapons.Held::slot).orElse(-1);
+            if (weapon >= 0 && weapon < 9 && player.getInventory().selectedSlot != weapon) {
+                player.getInventory().selectedSlot = weapon;
+                return Optional.empty();
+            }
+        }
+        if (arm.equals("lowstrike")) return enderman != null && player.getAttackCooldownProgress(0.5f) >= 1 && NativePlayerBody.seenPart(player, enderman) != null
+                ? Optional.of(strike(player, enderman, "Strike enderman")) : Optional.empty();
         // In the way of a block, or in reach from under the roof: a blow from where it stands.
         boolean strikes = arm.equals("roof") || arm.equals("low") || !wanted.isEmpty();
         if (strikes && enderman != null && player.canSee(enderman) && player.getAttackCooldownProgress(0.5f) >= 1

@@ -101,7 +101,7 @@ final class NativeAttackAction extends NativeRecordedAction {
             admission.noEffect(before.description() + "; target out of reach", "Target out of reach");
             return waiting();
         }
-        if (!player.canSee(target)) {
+        if (!NativePlayerBody.seesToStrike(player, target)) {
             if (admission.take().isEmpty()) return waiting();
             result = Step.blocked("Target entity not in line of sight; no attack issued", true);
             admission.noEffect(before.description() + "; target obstructed", "Target obstructed");

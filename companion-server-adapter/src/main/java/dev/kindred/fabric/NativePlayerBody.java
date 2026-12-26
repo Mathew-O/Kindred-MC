@@ -737,6 +737,25 @@ final class NativePlayerBody implements BodyAdapter {
     /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
     static final double EYES_CLEAR = 25;
 
+    /** MEASURE ONLY: seen as every strike asks, or from under its low roof a part of the enderman seen. */
+    static boolean seesToStrike(ServerPlayerEntity player, LivingEntity target) {
+        return player.canSee(target) || "lowstrike".equals(PortalRunCampaign.LOSING.get(player.getName().getString()))
+                && target instanceof net.minecraft.entity.mob.EndermanEntity && seenPart(player, target) != null;
+    }
+
+    /** MEASURE ONLY: the nearest point of the target's hitbox within three blocks of its eyes, below their level, with nothing solid between; null with none. */
+    static Vec3d seenPart(ServerPlayerEntity player, LivingEntity target) {
+        Vec3d eye = player.getEyePos(), best = null;
+        var box = target.getBoundingBox().contract(0.05);
+        for (double y = box.minY; y <= Math.min(box.maxY, eye.y); y += 0.25) for (double x : new double[]{box.minX, box.getCenter().x, box.maxX}) for (double z : new double[]{box.minZ, box.getCenter().z, box.maxZ}) {
+            Vec3d at = new Vec3d(x, y, z);
+            if (eye.squaredDistanceTo(at) > 9 || best != null && eye.squaredDistanceTo(at) >= eye.squaredDistanceTo(best)) continue;
+            var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, at, net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) best = at;
+        }
+        return best;
+    }
+
     /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
     boolean tilt(ActionLease lease, float pitch) {
         requireThread();
@@ -758,13 +777,16 @@ final class NativePlayerBody implements BodyAdapter {
         if (!mayStrike(target)) return false;
         // A client's reach (E-41a): three blocks from the eyes to the target's hitbox, as the Dragon strike has it.
         if (!player.canInteractWithEntity(target, 0)) return false;
-        if (!player.canSee(target)) return false;
+        // MEASURE ONLY (F-25c6i17a): from under its low roof, at a part of the enderman it really sees.
+        Vec3d part = "lowstrike".equals(PortalRunCampaign.LOSING.get(player.getName().getString())) && target instanceof net.minecraft.entity.mob.EndermanEntity
+                ? seenPart(player, target) : null;
+        if (part == null && !player.canSee(target)) return false;
         return execute(lease, Intent.ATTACK, null, () -> {
             if (slot >= 0 && slot < 9 && player.getInventory().selectedSlot != slot) {
                 player.clearActiveItem();
                 player.getInventory().selectedSlot = slot;
             }
-            Vec3d diff = target.getEyePos().subtract(player.getEyePos());
+            Vec3d diff = (part != null ? part : target.getEyePos()).subtract(player.getEyePos());
             double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
             float yaw = (float) Math.toDegrees(Math.atan2(-diff.x, diff.z));
             float pitch = belowEyes && target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)

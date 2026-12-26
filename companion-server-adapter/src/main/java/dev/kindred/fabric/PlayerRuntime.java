@@ -3990,7 +3990,7 @@ final class PlayerRuntime {
                         UUID targetId = UUID.fromString(targetStr);
                         var target = world.getEntity(targetId);
                         yield target instanceof net.minecraft.entity.LivingEntity living && living.isAlive()
-                                && player.canInteractWithEntity(living, 0) && player.canSee(living);
+                                && player.canInteractWithEntity(living, 0) && NativePlayerBody.seesToStrike(player, living);
                     } catch (Exception ignored) {
                         yield false;
                     }

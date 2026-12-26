@@ -22,6 +22,15 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeLosingFightGameTests implements FabricGameTest {
     static final int WATCH = 900;
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "losinglowstrike5", tickLimit = 2600)
+    public void measureLoselows5(TestContext context) { run(context, "Loselows5", "lowstrike", 5); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "losinglowstrike9", tickLimit = 2600)
+    public void measureLoselows9(TestContext context) { run(context, "Loselows9", "lowstrike", 9); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "losinglowstrike13", tickLimit = 2600)
+    public void measureLoselows13(TestContext context) { run(context, "Loselows13", "lowstrike", 13); }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "losingroof3x5", tickLimit = 2600)
     public void measureLoserooff5(TestContext context) { run(context, "Loserooff5", "roofstill", 5); }
 
@@ -146,7 +155,7 @@ public final class NativeLosingFightGameTests implements FabricGameTest {
                         if (now < last[0] - 1) { blows[0]++; if (closedAt[0] < 0) blows[1]++; }
                         last[0] = now;
                         lowest[0] = Math.min(lowest[0], now);
-                        if (closedAt[0] < 0 && (arm.equals("wall") || arm.startsWith("roof")) && PortalRunCampaign.wantedForTest(context.getWorld(), player.getBlockPos(), arm).isEmpty()) closedAt[0] = ticks[0];
+                        if (closedAt[0] < 0 && (arm.equals("wall") || (arm.startsWith("roof") || arm.startsWith("low"))) && PortalRunCampaign.wantedForTest(context.getWorld(), player.getBlockPos(), arm).isEmpty()) closedAt[0] = ticks[0];
                         if (killedAt[0] < 0 && !mob[0].isAlive()) killedAt[0] = ticks[0];
                         for (int k = 0; k < 3; k++) if (ticks[0] == 300 * (k + 1) - (k == 2 ? 20 : 0)) kept[k] = mob[0].isAlive() && mob[0].getTarget() == player ? 1 : 0;
                     });

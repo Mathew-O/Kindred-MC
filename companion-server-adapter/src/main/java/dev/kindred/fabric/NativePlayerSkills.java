@@ -1009,7 +1009,7 @@ final class NativePlayerSkills {
             if (!player.canInteractWithEntity(living, 0)) {
                 return Step.blocked("Target entity out of reach (more than 3 blocks from the eyes to its hitbox)", true);
             }
-            if (!player.canSee(living)) {
+            if (!NativePlayerBody.seesToStrike(player, living)) {
                 return Step.blocked("Target entity not in line of sight", true);
             }
             float cooldown = player.getAttackCooldownProgress(0.5f);
