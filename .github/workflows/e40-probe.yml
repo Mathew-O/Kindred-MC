@@ -267,7 +267,7 @@ jobs:
             echo "$sha  spark.jar" | sha512sum -c -
             which+=(--extra-mod spark.jar
                     --console-on 'Done \(=>spark tickmonitor --threshold-tick 200'
-                    --console-on "Done \\(=>spark profiler start $([ "$SPARK" = over-200 ] && echo '--only-ticks-over 200 ')--timeout 21600"
+                    --console-on "Done \\(=>spark profiler start $([ "$SPARK" = over-200 ] && echo '--only-ticks-over 200 ' || true)--timeout 21600"
                     --console-on 'Evaluation run: thinking at tick 72000:=>spark profiler stop --save-to-file')
           fi
           python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
