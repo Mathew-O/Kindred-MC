@@ -9865,6 +9865,7 @@ final class PlayerRuntime {
                 entry.bring.boatRefusals++;
             } else if (state == SkillRunner.State.BLOCKED) {
                 entry.bring.failed++;
+                if (finishedTaskId.equals(bringTaskId(entry, "pick up cart"))) entry.bring.cartItemBlocked++;
                 // The skill's own reason, not entry.blocker: that is still the status the skill was started with ("Running
                 // native_goto under one acknowledged activity slice."), which read as the reason in CI's logs.
                 KindredMod.LOGGER.info("{} bringing: a step blocked ({} {}), {} in a row", entry.data.displayName(), entry.skillId,
@@ -13022,6 +13023,8 @@ final class PlayerRuntime {
         final java.util.ArrayDeque<String> pushTrail = new java.util.ArrayDeque<>();
         /** Walks to the cart's item lying after a give-up, bounded on their own: never DOOR_BACK's tries (F-22c98b). */
         int cartPickWalks;
+        /** Walks to the broken cart's item blocked, by the item and not by the cell it lies in or in a row (F-22c157). */
+        int cartItemBlocked;
         /**
          * Given up, the held boat or the cart it could not walk to, let be where it is (F-22c103), and said as the bring ends.
          * One out of reach ended the whole take-back, and the hall's door was left out.
@@ -14276,6 +14279,7 @@ final class PlayerRuntime {
                             item -> item.getStack().isOf(Items.MINECART));
                     // Its own count of walks to the cart's item (F-22c98b): counted on the door's tries, a few walks here left
                     // DOOR_BACK past its three before it tried once, and the hall's door was left out.
+                    if (!lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
                     if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
                     b.phase = Bring.Phase.TIDY;
                     return bringCandidates(entry, body);
@@ -14304,6 +14308,7 @@ final class PlayerRuntime {
                     }
                     var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, player.getBoundingBox().expand(8),
                             item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
+                    if (cart == null && !lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
                     if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
                 }
                 // Its rails taken up again, nearest first: all of them, when it gave up; else those the cell does not keep.
@@ -15500,6 +15505,22 @@ final class PlayerRuntime {
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
                 net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || hit.getBlockPos().equals(block);
+    }
+
+    /**
+     * Whether the broken cart's item is let be (F-22c157): two walks to it blocked, as for the boat and the cart (F-22c103), and the rest taken back. In the pit
+     * the boat was in it had no such end: a third blocked walk ended the whole take-back, a rail still in the hall's doorway.
+     */
+    private boolean cartItemLetBe(Entry entry, Bring b, net.minecraft.entity.ItemEntity item) {
+        if (b.cartItemBlocked < 2) {
+            if (b.cartPickWalks == 0) KindredMod.LOGGER.info("{} bringing: walks to its cart's item at {} (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString());
+            return false;
+        }
+        b.cartLetBe = true;
+        b.failed = 0;
+        b.letBe += " I left the cart lying where I couldn't get to it.";
+        KindredMod.LOGGER.info("{} bringing: its cart's item at {} let be, two walks to it blocked (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString());
+        return true;
     }
 
     private static NativeTaskCandidate goNear(dev.kindred.core.TaskPreferences.Candidate task, BlockPos at) {
