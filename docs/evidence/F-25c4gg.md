@@ -151,3 +151,14 @@ First plays, one each, base with the fixture only:
 - Merged by git with train 76's head (`088d5b164`, F-25c6p8's gold in it) without a conflict; not yet played on it.
 
 **Bars for the count,** from zero on a head with train 76 in it: main red in at least 7 of 10 in the first two cases; 40 of 40 with it in all six; neighbours 20 of 20; one paired gate, with "too dear" as above.
+
+## The lead's review: yes to both, and two changes before the count
+
+At `9cea398e5`:
+
+- **Passed over, the first item's own task is not made.** Only the planner's step is asked, to see that it lacks the same. So no climb for logs is held beside the digging for iron, and the night's hold keeps its single answer as on main. If the chestplate's step waits for day too, it is not asked again for 200 ticks.
+- **The clock:** a death clears what was passed over before it, and one gap between two passes counts for at most 1,200 ticks. A unit case for each.
+- **The iron sword's two are not kept, agreed:** `toward` never fetches iron for a sword, so the worst is a stone sword in place of an iron one.
+- One play of the six cases: all pass; the chestplate at 2,178, nine iron from the cave at 2,711.
+
+**To be read in the gate as well, a side:** how often Prepare ends with no iron sword, and pickaxes worn out. One more pickaxe a play lost with the rule, or worse, goes to the lead before any PR.
