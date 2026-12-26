@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), claude/f25c6i17-healed-hunt-1223, at the lead's word; the find, the scene and the first figures are Claude's (RUNNER 2), in `F-25c6i17.md` on #972.
 Build: on main `69a580f09` (train 71).
-Status: **in progress.** Counted on 2026-12-26, two bars missed, and the lead's rulings on them below; its gate is running (51894233524).
+Status: **in progress.** Counted on 2026-12-26, two bars missed, and the lead's rulings on them below. **Its gate passed.** Open until e40c15, or the batch after, shows it.
 
 **No death saved that was measured; fewer near-deaths (4 of 80 against 28); and in the Pearls stage most second endermen are let go:** 2 of 56 held-off hunts were begun after all. That last is F-25c6i17b's to mend, before the players go for rung d.
 
@@ -94,6 +94,14 @@ A player with no food at 13 health waits for its hunt until it finds some. Right
 - **The price is F-25c6i17b,** after F-25c6i17a, not before this one's gate.
 - **e40c15's mark, by stage,** if it is in by then, or the batch after: in the Fortress stage at least half of the meetings held off begun within 1,000 ticks, else the row reopens; in the Pearls stage counted, not judged, until F-25c6i17b is in. And whether hunts begun under 16 still kill where it isn't in.
 
+## Its gate (run 51894233524, 2026-12-26)
+
+`14cf06912` against main `69a580f09`, three whole runs a side: 128.7 scenes failing a run against 131.7, p 0.767. **It passes.** No kind of death stands out (every corrected p is 1).
+
+- **It acted for few players:** "held off" 1, 1 and 2 times, "begun after all" once. The recorded scenes hold few endermen a player is short of.
+- **e40a22-d2389c9-202-kindred-54486,** alone 8 against 2 of 10 (p 0.0115, stops at 0.01), was read: none of its lines in the twenty plays, and no enderman in sight or fought in any. Its players are killed by drowned.
+- **e40c14-7e487ea-606-kindred-84922, run 3:** dead one tick after "held off", at 5.8 health and already falling ("doomed to fall by Magma Cube"). Under six the hunt was withheld before this change as well (F-25c6k3i, its line stands just above).
+
 ## So far, uncounted
 
 - On the branch: each case met in every play (3 or more), with the hurt-pearl, enderman-fight and stronghold classes beside it three times over, 16 of 16 each time.
@@ -128,24 +136,6 @@ No rule yet; a measuring branch, `claude/f25c6i17a-measure-1226`, never to be me
 
 **The bars for the rule, set by the lead before any count:** the staged cases, 40 each at 5, 9 and 13 health: killed in at least 36, dead in none. The scene is a guard only, 40 a side against F-25c6i17: stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less. Magma cubes and slimes don't keep it from its roof; how often one strikes it under there is counted. F-25c6i17b goes into the same rule.
 
-## F-25c6i17c: low in the Nether and unable to heal, counted (2026-12-26)
+## F-25c6i17c
 
-Read from the consoles of e40c13 and e40c14, no code. An episode: in the Nether, under ten health, food under 18, nothing to eat. **Health is only written at fights, so episodes without one are missing, and those here are the ones with a mob about.** 45 episodes; what the player did first, but for fighting and fleeing:
-
-| | Episodes | Under six health | Dead within 2,400 ticks | Got out |
-| --- | --- | --- | --- | --- |
-| Home for food | 22 | 17 | 11 | 5 |
-| **On with its search** | 12 | 0 | **6** | 1 |
-| Neither, before it ate or died | 11 | 7 | 9 | 0 |
-
-**At six to ten health, where the rule would be new:**
-
-| | Episodes | Dead within 2,400 ticks | Got out alive |
-| --- | --- | --- | --- |
-| Home first | 5 | 0 | 3 |
-| Search first | 12 | 6 | 1 |
-
-- One-sided p 0.07, on 17 episodes, and not alike: a player that goes home at that health mostly comes from a hurt spell, or was near its portal (6, 18 and 48 blocks for the three that got out).
-- The six: blaze fire, burning twice, lava twice, a hoglin. Of the twelve, ten died before they left the Nether, some much later.
-- How far the portal was for the twelve, in a straight line: 1 to 312 blocks, half under 100.
-- Rods: one episode of 45 had one in the bag, so rods or not can't be told apart.
+What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
