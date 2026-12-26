@@ -41,7 +41,7 @@ import net.minecraft.world.World;
  * </ul>
  */
 public final class NativeCrossbowShieldGameTests implements FabricGameTest {
-    static final int HEALTH = 5, FOOD = 6, OFF = 6, WATCH = 400, HIDDEN = 60;
+    static final int HEALTH = 5, FOOD = 6, OFF = 6, WATCH = 900, HIDDEN = 60; // TRIAL: watched 900 (the lead's terms)
 
     enum Case { PIGLIN, SKELETON }
 
@@ -173,18 +173,30 @@ public final class NativeCrossbowShieldGameTests implements FabricGameTest {
                     boolean alive = !died[0];
                     boolean killed = killedAt[0] >= 0;
                     boolean hidden = t - lastSeen[0] >= HIDDEN;
-                    boolean pass = alive && (killed || hidden);
+                    // TRIAL: a player still in its box has not passed: shut on every side at its feet or head, or roofed and walled.
+                    boolean boxed = alive && boxedIn(player.getServerWorld(), player.getBlockPos());
+                    boolean pass = alive && (killed || hidden && !boxed);
                     int[] hits = HITS.getOrDefault(player.getUuid(), new int[4]);
                     String done = String.format(java.util.Locale.ROOT,
                             "%s @%d, health %.1f, in %s; the %s %s, through a portal %d time(s); last seen by it @%d; shots blocked %d, in the warm-up %d, open %d, other hits %d",
                             alive ? "alive" : "died", t, player.getHealth(), player.getWorld().getRegistryKey().getValue().getPath(),
                             kase == Case.PIGLIN ? "piglin" : "skeleton", killed ? "killed @" + killedAt[0] : "alive", crossed[0], lastSeen[0],
                             hits[0], hits[1], hits[2], hits[3]) + "; its steps:" + steps;
-                    KindredMod.LOGGER.info("{} F-25c6p11 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
+                    KindredMod.LOGGER.info("{} F-25c6p11 {} way {}: {}; {}{}", name, kase, PortalRunCampaign.P11_TRIAL.isEmpty() ? "main" : PortalRunCampaign.P11_TRIAL,
+                            pass ? "PASS" : "FAIL", boxed ? "boxed in at the end; " : "", GameTestMessages.cap(done));
                     if (mob.isAlive()) mob.discard();
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** In a box at its feet: every side shut at its feet or at its head (the SEAL fixture's reading). */
+    private static boolean boxedIn(ServerWorld world, BlockPos feet) {
+        for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos at = feet.offset(side);
+            if (world.getBlockState(at).getCollisionShape(world, at).isEmpty() && world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()) return false;
+        }
+        return true;
     }
 }

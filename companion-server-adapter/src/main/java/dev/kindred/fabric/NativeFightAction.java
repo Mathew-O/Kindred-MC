@@ -484,6 +484,9 @@ final class NativeFightAction extends NativeRecordedAction {
             // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
             // do: arrows stop at the shield, and the rest of the way is covered at full pace.
             if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
+            // TRIAL ONLY (F-25c6p11 B): a loaded crossbow, seen, is a shot due: the shield up while it is loaded.
+            if ("B".equals(PortalRunCampaign.P11_TRIAL) && visible && target.getMainHandStack().isOf(net.minecraft.item.Items.CROSSBOW)
+                    && net.minecraft.item.CrossbowItem.isCharged(target.getMainHandStack())) guardTicks = SHOT_GUARD_TICKS;
             guard(guardTicks-- > 0);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);

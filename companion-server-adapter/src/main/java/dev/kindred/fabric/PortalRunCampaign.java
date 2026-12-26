@@ -3786,6 +3786,12 @@ final class PortalRunCampaign {
         // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
         // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
         // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
+        // TRIAL ONLY (F-25c6p11, never for merge): the way under trial, by KINDRED_P11_TRIAL (A: shut in whole; B: the fight behind the shield).
+        Optional<Task> p11 = "A".equals(P11_TRIAL) ? p11Shut(body) : "B".equals(P11_TRIAL) ? p11Fight(player) : Optional.empty();
+        if (p11.isPresent()) {
+            progress = stageLabel(stage) + ": " + p11.get().label();
+            return p11;
+        }
         Optional<Task> fromHoglin = hoglinUnderFire(body);
         if (fromHoglin.isPresent()) {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
@@ -13308,6 +13314,116 @@ final class PortalRunCampaign {
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
+    // ------------------------------------------------------------------ F-25c6p11's trial (TRIAL ONLY, never for merge)
+
+    /** The way under trial: "A" shut in whole, "B" the fight behind the shield, else main as it is. */
+    static final String P11_TRIAL = System.getenv().getOrDefault("KINDRED_P11_TRIAL", "");
+    /** Shut in, it stays this long after the last tick a shooter after it saw it (a piglin's anger, ANGRY_AT, is 600). */
+    static final long P11_QUIET = 600;
+    static final String P11_SHUT = "Hole up from the shooter";
+    private BlockPos p11Feet, p11OpenHead, p11OpenFoot;
+    private final List<BlockPos> p11Cells = new java.util.ArrayList<>();
+    private long p11Seen = Long.MIN_VALUE, p11DoneAt = -1;
+    private Vec3d p11ShooterAt;
+
+    /** The cells a whole shut-in sets: beside its feet and head on every side, and over its head. */
+    private static List<BlockPos> p11CellsFor(ServerWorld world, BlockPos feet) {
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (Direction direction : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
+            cells.add(feet.offset(direction).toImmutable());
+            cells.add(feet.up().offset(direction).toImmutable());
+        }
+        cells.add(feet.up(2).toImmutable());
+        return cells;
+    }
+
+    private static boolean p11SeenBy(ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(24, 12, 24),
+                mob -> mob.isAlive() && mob.getTarget() == player && Threats.ranged(mob) && mob.canSee(player), player, "p11 seen").isEmpty();
+    }
+
+    /** A: under six health with a shooter after it in sight, its own blocks on every side and over its head; out once quiet. */
+    private Optional<Task> p11Shut(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        String name = player.getName().getString();
+        if (p11OpenHead != null) {
+            if (!passable(world, p11OpenHead)) return Optional.of(clearAt(p11OpenHead, P11_SHUT + ": open " + p11OpenHead.toShortString()));
+            p11OpenHead = null;
+        }
+        if (p11OpenFoot != null) {
+            if (!passable(world, p11OpenFoot)) return Optional.of(clearAt(p11OpenFoot, P11_SHUT + ": open " + p11OpenFoot.toShortString()));
+            p11OpenFoot = null;
+            KindredMod.LOGGER.info("{} P11 TRIAL A: out at {} (tick {})", name, feet.toShortString(), lastTick);
+            return Optional.empty();
+        }
+        if (p11Feet != null) {
+            if (!sameColumn(feet, p11Feet)) {
+                KindredMod.LOGGER.info("{} P11 TRIAL A: no longer where it shut itself in (tick {})", name, lastTick);
+                p11Feet = null;
+                return Optional.empty();
+            }
+            if (p11SeenBy(player)) p11Seen = lastTick;
+            var shooter = shooter(player);
+            if (shooter != null) p11ShooterAt = shooter.getEyePos();
+            boolean open = false, inItsOwnWay = false;
+            for (BlockPos cell : p11CellsFor(world, p11Feet)) {
+                if (!opening(world, cell)) continue;
+                open = true;
+                if (occupied(world, cell)) {
+                    inItsOwnWay |= player.getBoundingBox().intersects(new Box(cell));
+                    continue;
+                }
+                Optional<Task> place = placeBlock(body, cell, P11_SHUT + ": set " + cell.toShortString());
+                if (place.isPresent()) {
+                    if (!p11Cells.contains(cell)) p11Cells.add(cell.toImmutable());
+                    return place;
+                }
+            }
+            if (open && inItsOwnWay) return Optional.of(intoTheMiddle(p11Feet, P11_SHUT + ": to the middle of its cell"));
+            if (!open && p11DoneAt < 0) {
+                p11DoneAt = lastTick;
+                KindredMod.LOGGER.info("{} P11 TRIAL A: shut in whole at {} (tick {})", name, p11Feet.toShortString(), lastTick);
+            }
+            if (p11DoneAt >= 0 && lastTick - Math.max(p11DoneAt, p11Seen) >= P11_QUIET) {
+                Vec3d away = p11ShooterAt;
+                BlockPos side = p11Cells.stream().filter(cell -> cell.getY() == p11Feet.getY() && p11Cells.contains(cell.up()))
+                        .max(java.util.Comparator.comparingDouble((BlockPos cell) -> away == null ? 0 : away.squaredDistanceTo(Vec3d.ofCenter(cell)))).orElse(null);
+                KindredMod.LOGGER.info("{} P11 TRIAL A: quiet {} ticks; {} (tick {})", name, P11_QUIET,
+                        side == null ? "nothing of its own to open" : "opens its side at " + side.toShortString(), lastTick);
+                p11Feet = null;
+                p11Cells.clear();
+                p11DoneAt = -1;
+                if (side == null) return Optional.empty();
+                p11OpenHead = side.up();
+                p11OpenFoot = side;
+                return p11Shut(body);
+            }
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), P11_SHUT + ": wait it out"));
+        }
+        if (player.getHealth() >= 6 || shooter(player) == null || onFootInReach(player) != null || sealingBlocks(player) < 9) return Optional.empty();
+        p11Feet = feet.toImmutable();
+        p11Cells.clear();
+        p11DoneAt = -1;
+        p11Seen = lastTick;
+        KindredMod.LOGGER.info("{} P11 TRIAL A: shuts itself in at {}, {} health (tick {})", name, feet.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        return p11Shut(body);
+    }
+
+    /** B: under six health, a lone shooter after it and a shield in its off hand: the fight, behind the shield. */
+    private Optional<Task> p11Fight(ServerPlayerEntity player) {
+        if (player.getHealth() >= 6 || !player.getOffHandStack().isOf(Items.SHIELD) || onFootInReach(player) != null) return Optional.empty();
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "p11 fight");
+        if (hunters.size() != 1 || !Threats.ranged(hunters.getFirst())) return Optional.empty();
+        var foe = hunters.getFirst();
+        Task strike = strike(player, foe, "Fight " + Registries.ENTITY_TYPE.getId(foe.getType()).getPath());
+        return Optional.of(new Task("native_fight", strike.args(), strike.label() + P11_BEHIND));
+    }
+    static final String P11_BEHIND = " behind its shield";
+
     /** Not seen after it this long, the hoglin a seal was set against is taken for gone: the seal is opened (F-25c6p9). */
     static final long SEAL_QUIET = 300;
     /** The label of a seal's steps against a hoglin: a hole-up, which a mob after it does not stop. */
@@ -15917,6 +16033,7 @@ final class PortalRunCampaign {
             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
             // had the fight it was given broken off at once three times running while three zombies struck it.
             // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
+            if (running.label().endsWith(P11_BEHIND)) return null; // TRIAL ONLY: B's fight is kept up under six health.
             return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);
