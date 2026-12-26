@@ -935,7 +935,7 @@ final class NativeGoToSkill implements SkillBody {
         int span = from == null ? 0 : Math.abs(next.getX() - from.getX()) + Math.abs(next.getZ() - from.getZ());
         if (!inWater && from != null && next.getY() == from.getY() && span >= 2 && span <= 3
                 && (next.getX() == from.getX() || next.getZ() == from.getZ()) && !navigator.standable(from.add(Integer.signum(next.getX() - from.getX()), 0, Integer.signum(next.getZ() - from.getZ())))) {
-            if (settling || lining || harmBy(from, next)) return jumpByHarm(from, next, pos, span);
+            if (settling || lining || harmBy(from, next, navigator)) return jumpByHarm(from, next, pos, span);
             double gx = next.getX() + 0.5 - pos.x, gz = next.getZ() + 0.5 - pos.z;
             float yaw = (float) Math.toDegrees(Math.atan2(-gx, gz));
             body.turnLeft(yaw);
@@ -999,7 +999,7 @@ final class NativeGoToSkill implements SkillBody {
         if (sprintJump) leapt = true;
         // Touching a wall at its side is no reason to jump beside lava, on the level (F-25c6n9) or on the way down (F-25c6n11): the
         // hop took it off the edge.
-        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next);
+        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next, null);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
         // The way goes down through the water under it: down it swims, its breath enough for it (F-25c4eo). Swum up whenever
         // its head went under, a body at the top of a fall was lifted back each time it began to sink: on e40c13's 606 Sol
@@ -1144,19 +1144,43 @@ final class NativeGoToSkill implements SkillBody {
     private long jumpNanos, jumpLongest;
     private int jumpCalls;
 
-    /** Whether lava, fire or the like is where a body jumping from one to the other could come: a block round, two past the landing. */
-    private boolean harmBy(BlockPos from, BlockPos to) {
+    /** Whether the last harm found was a deep drop alone, for {@link #sayJump}. */
+    private boolean byDrop;
+
+    /**
+     * Whether lava or fire is where a body jumping from one to the other could come: a block round, two past the landing. With {@code drops}, asked for
+     * a gap's jump alone, whether a deep drop is too (F-25c6n12).
+     */
+    private boolean harmBy(BlockPos from, BlockPos to, NativeNavigator drops) {
         long began = System.nanoTime();
         int sx = Integer.signum(to.getX() - from.getX()), sz = Integer.signum(to.getZ() - from.getZ());
         BlockPos end = to.add(sx * 2, 0, sz * 2);
-        boolean harm = false;
+        boolean harm = byDrop = false;
         for (BlockPos cell : BlockPos.iterate(Math.min(from.getX(), end.getX()) - 1, to.getY() - 1, Math.min(from.getZ(), end.getZ()) - 1,
                 Math.max(from.getX(), end.getX()) + 1, to.getY() + 2, Math.max(from.getZ(), end.getZ()) + 1)) {
-            if (burns(cell)) { harm = true; break; }
+            if (burns(cell)) { harm = true; byDrop = false; break; }
+            if (drops != null && !harm && cell.getY() == to.getY() && deep(drops, cell)) harm = byDrop = true;
         }
         timed(began);
         return harm;
     }
+
+    /**
+     * Whether a body in this open cell would fall more than {@value #FALL_BORNE}, or into lava or fire, as far as it can see; into water it would not (F-25c6n12). Three of
+     * e40c13's players missed such a jump high over the lava sea, where F-25c6n9 looked for lava only by the gap itself.
+     */
+    private boolean deep(NativeNavigator navigator, BlockPos cell) {
+        var world = body.entity().getServerWorld();
+        for (int down = 0; down <= FALL_BORNE + 1; down++) {
+            BlockPos at = cell.down(down);
+            if (burns(at)) return true;
+            if (!world.getFluidState(at).isEmpty() || !navigator.passable(at)) return false;
+        }
+        return true;
+    }
+
+    /** A fall of this many blocks takes a heart's half; a longer one is a deep drop. */
+    private static final int FALL_BORNE = 4;
 
     /** Lava or fire: what a jump here is reckoned against, and nothing else that harms. */
     private boolean burns(BlockPos cell) {
@@ -1274,8 +1298,8 @@ final class NativeGoToSkill implements SkillBody {
         long now = body.entity().getServerWorld().getTime();
         if (now - jumpSaidAt < 20 && !did.startsWith("sets") && !did.startsWith("came")) return;
         jumpSaidAt = now;
-        KindredMod.LOGGER.info("{} {} by lava or fire, {} to {}: {}; {} looks so far, {} ms in all, the longest {} (F-25c6n9)", body.entity().getName().getString(), did,
-                from.toShortString(), to.toShortString(), how, jumpCalls, String.format(java.util.Locale.ROOT, "%.2f", jumpNanos / 1.0e6), String.format(java.util.Locale.ROOT, "%.2f", jumpLongest / 1.0e6));
+        KindredMod.LOGGER.info("{} {} by {}, {} to {}: {}; {} looks so far, {} ms in all, the longest {} ({})", body.entity().getName().getString(), did, byDrop ? "a deep drop" : "lava or fire",
+                from.toShortString(), to.toShortString(), how, jumpCalls, String.format(java.util.Locale.ROOT, "%.2f", jumpNanos / 1.0e6), String.format(java.util.Locale.ROOT, "%.2f", jumpLongest / 1.0e6), byDrop ? "F-25c6n12" : "F-25c6n9");
     }
 
     /** How far along the route the steering looks when no long straight run is in sight. */

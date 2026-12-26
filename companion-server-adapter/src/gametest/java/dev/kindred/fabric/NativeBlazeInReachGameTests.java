@@ -42,7 +42,7 @@ import java.util.Locale;
  *   its AI on (a new one in the first one's place, no shot loaded, as after a while unseen). Fails on a death, or on more than {@value #LONG_SPELL} ticks in the blaze's sight in one spell, within {@value #WATCH}.</li>
  *   <li><b>STEP BACK</b>: the same, but the blaze is set at the first of the places on record from which it sees the player and is
  *   over four off, within {@value #FRESH} ticks of a new second's wait begun. Passes when the player has moved {@value #MOVED} of a block
- *   within {@value #QUICK} ticks or, for a cell with no ground out of the blaze's sight near it, when within {@value #COVERED} a block it put up itself stands on
+ *   within {@value #QUICK} ticks, a live server's, or, for a cell with no ground out of the blaze's sight near it, when within {@value #COVERED} a block it put up itself stands on
  *   the line from the blaze's eyes to its own: a block where there was none as the blaze was set, by the fixture's own reading.</li>
  *   <li><b>NO CELL</b>, a guard: the hall without its wall and with its portal taken away, the blaze set 2.5 off the player as it is set
  *   down. Passes when, within {@value #GUARD_WATCH} ticks, it backs off from the blaze, fights it or puts up cover, as before.</li>
@@ -218,6 +218,9 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     for (BlockPos cell : BlockPos.iterateOutwards(player.getBlockPos(), 5, 3, 5))
                         if (player.getServerWorld().getBlockState(cell).getCollisionShape(player.getServerWorld(), cell).isEmpty()) open.add(cell.toImmutable());
                     lines.clear();
+                    // Its answer is counted in ticks and goes by way of the store and back two or three times: at a live server's pace from here,
+                    // where all of that fits between two ticks (F-22c198).
+                    if (kind == Case.STEP_BACK) GameTestPacing.live(context);
                     at[0] = context.getTick();
                 })
                 .createAndAdd(() -> {

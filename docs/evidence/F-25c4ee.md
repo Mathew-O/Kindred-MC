@@ -136,3 +136,5 @@ Creeper was the only kind over, and cleared by the lead: no F-25c4ee line anywhe
 - Rc170d84_1: slain by a zombie in all three runs; main too by a zombie in 4 of 6.
 
 **Live check:** still to come, in e40c13, the first batch with it.
+
+**From e40c14,** five cave deaths with a mob already on the hurt player: 404 Kindred 147829, 707 Echo 168106, 8675309 Kindred 243100, 8675309 Sol 149934 (no weapon, two zombies, 584 ticks) and 707 Sol 229341 ([F-25c4ey](F-25c4ey.md), "The nine who died climbing out"). Not read further here.
