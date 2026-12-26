@@ -1491,7 +1491,8 @@ final class StrongholdLeg {
                 // Its health too, low with a rod in its bag: that hold is for healing (F-25c6i8), and each point is a gain once.
                 s.carriesRod() ? (int) player.getHealth() : 0};
         BlockPos feet = player.getBlockPos();
-        String gain = holdGains.gained(wanted, feet.getX(), feet.getY(), feet.getZ(), target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()});
+        String gain = holdGains.gained(wanted, feet.getX(), feet.getY(), feet.getZ(),
+                player.isOnGround() || player.isClimbing() || player.isTouchingWater(), target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()});
         if (gain != null && campaign.lastTick() - gainSaidAt >= 20) {
             gainSaidAt = campaign.lastTick();
             KindredMod.LOGGER.info("{} crossing held: gained, {}, {} ticks in, at {}{} (F-25c4ea1)", player.getName().getString(), gain, crossingHold.ticks(), feet.toShortString(),

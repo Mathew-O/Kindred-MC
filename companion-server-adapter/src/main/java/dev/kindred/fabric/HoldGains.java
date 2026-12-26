@@ -36,9 +36,10 @@ final class HoldGains {
 
     /**
      * What it gained since the last pass, or null for nothing. {@code wanted}: how much it holds of each thing the hold's work wants, never the stone of its own digging;
-     * {@code target}: where its step goes, or null.
+     * {@code target}: where its step goes, or null. {@code standing}: on its feet, climbing or in water; in the middle of a hop its height is no gain, for it comes down again
+     * (Starveling, shut in, hopped at its wall 1,364 ticks in and its hold began again).
      */
-    String gained(int[] wanted, int x, int y, int z, int[] target) {
+    String gained(int[] wanted, int x, int y, int z, boolean standing, int[] target) {
         if (bag == null) {
             bag = wanted.clone();
             topY = y;
@@ -52,7 +53,7 @@ final class HoldGains {
             stood.add(new int[] {x, y, z});
             gain = "new ground";
         }
-        if (y > topY) {
+        if (standing && y > topY) {
             topY = y;
             gain = "higher than before";
         }
