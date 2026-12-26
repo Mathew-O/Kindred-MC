@@ -287,8 +287,11 @@ final class PortalRunCampaign {
     private long backOffFailedUntil;
     /** When a back-off last ended as walked; and until when one that ended with a mob on foot still in reach holds (e40a22's A1). */
     private long backOffEndedAt = Long.MIN_VALUE, backOffGainlessUntil = Long.MIN_VALUE;
+    /** A back-off refused since the last turn, and why (F-25c4dh12): read once, at that turn, for a mob on foot in reach. */
+    private boolean backOffRefusedPending;
+    private String backOffRefusedWhy = "";
     /** How long a back-off that opened no distance keeps the player from backing off or holing up again, in ticks. */
-    static final int GAINLESS_HOLD = 200;
+    static final int GAINLESS_HOLD = (int) dev.kindred.core.tactics.FightHold.HOLD;
     /**
      * How long after a back-off ends a mob on foot coming into reach still counts it as gainless, in ticks: a zombie a few
      * blocks behind when the walk ended is on the player again while it eats or rests (the fixture's second zombie).
@@ -1359,6 +1362,8 @@ final class PortalRunCampaign {
             cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
         }
         if (task != null && completed) repeatFailures.remove(task);
+        // Its own way out made headway (F-25c4dh12): a clear of its climb, or a cover or hole-up block put up.
+        if (task != null && completed && wayOutStep(task)) headway.made(tick, task.label());
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
             staleRetry.completed(position(task.args()).asLong());
         }
@@ -1422,7 +1427,12 @@ final class PortalRunCampaign {
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
-        if (task.label().startsWith("Back off")) backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+        if (task.label().startsWith("Back off")) {
+            backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+            // The one record of a refused back-off; its hold, if a mob on foot is in reach, is set at the next turn (F-25c4dh12).
+            backOffRefusedPending = true;
+            backOffRefusedWhy = why == null || why.isBlank() ? "no reason given" : why;
+        }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
         if ((task.label().startsWith("Close in") || task.label().startsWith("Fight")) && foe != null) {
@@ -3496,6 +3506,7 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
+        if (body.entity().isOnGround()) headway.onGround(tick, lastFeet.getY());
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
@@ -3649,6 +3660,49 @@ final class PortalRunCampaign {
         // Before the held choices are read (F-22c104): read after, the retreat it ends still held for this decision, and
         // the fight it falls through to was turned back into a back-off below, which held the retreat again. Caught so as it
         // backed off again, the player backed off with the zombie at its back until it was killed (CI on #385, #416, main).
+        // A back-off refused (no way off, for whatever reason) with a mob on foot in reach holds the player to the fight, as a
+        // back-off that gained nothing does (F-25c4dh12). Before, the fight defend() fell through to was broken off "Badly
+        // hurt" whenever the mob stood past 3.0 (its own punch's knockback, the top of its jump for a critical) or the
+        // refusal's 100 ticks ran out, and given again once the mob was back in reach: e40c11 31102026 Kindred, sealed in
+        // its night shelter, 16 fights given and broken off in 6 s, and dead. A refusal with none in reach holds nothing.
+        if (backOffRefusedPending) {
+            backOffRefusedPending = false;
+            var inReach = onFootInReach(player);
+            // Log only, on entry (the gate's rule: a marker on entry to each changed branch, not only where it acts): every
+            // refusal read, a mob on foot in reach or none, and how long since its own way out last made headway.
+            {
+                long age = headway.age(lastTick);
+                KindredMod.LOGGER.info("F-25c4dh12 entry: {} back-off refused ({}); {}; its way out last made headway {} ({})",
+                        player.getName().getString(), backOffRefusedWhy,
+                        inReach == null ? "no mob on foot in reach" : "with " + Registries.ENTITY_TYPE.getId(inReach.getType()).getPath() + " "
+                                + String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)) + " off in reach",
+                        age == Long.MAX_VALUE ? "never" : age + " ticks ago", headway.what());
+            }
+            // The ways other than the fight come first, and only with none is the fight held (the lead's order).
+            Optional<Task> instead = inReach == null ? Optional.empty() : insteadOfTheFight(body, inReach);
+            if (instead.isPresent()) {
+                progress = stageLabel(stage) + ": fight back - " + instead.get().label();
+                return instead;
+            }
+            // No hold while its own way out is making headway (F-25c4dh12's exception, the lead's): its climb or cover under way
+            // within Headway.WINDOW, the break-off lets the climb and cover go on between fights, as on main, where CoverClimb
+            // lived through the moment 3 of 3 and the hold died 7 of 12. Nothing moving (a sealed shelter), the hold.
+            boolean underWay = inReach != null && headway.underWay(lastTick);
+            if (underWay) {
+                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused with {} {} off in reach, its way out under way ({}, {} ticks ago): no hold",
+                        player.getName().getString(), Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)), headway.what(), headway.age(lastTick));
+            }
+            long was = backOffGainlessUntil;
+            backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null && !underWay);
+            if (backOffGainlessUntil != was) {
+                refusalHoldUntil = backOffGainlessUntil;
+                retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
+                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused ({}) with {} {} off in reach: held to fight until {}",
+                        player.getName().getString(), backOffRefusedWhy, Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)), backOffGainlessUntil);
+            }
+        }
         if (onFootInReach(player) != null && backOffEndedAt > Long.MIN_VALUE && lastTick - backOffEndedAt <= GAINLESS_CATCH) {
             backOffGainlessUntil = Math.max(backOffGainlessUntil, lastTick + GAINLESS_HOLD);
             retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
@@ -11474,7 +11528,14 @@ final class PortalRunCampaign {
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
         if (lastTick >= backOffGainlessUntil) return false;
         var close = onFootInReach(player);
-        boolean held = close != null || huntedOnFootWithin(player, 4);
+        boolean held = dev.kindred.core.tactics.FightHold.held(lastTick, backOffGainlessUntil, close != null, close != null || huntedOnFootWithin(player, 4));
+        // Log only, on entry: the shared predicate holding it on a hold a refusal set (F-25c4dh12), once a hold at each of its
+        // two readers (the give, the break-off): where dh12's hold, not dh7's, decides.
+        if (held && backOffGainlessUntil == refusalHoldUntil && (breakOff ? refusalHoldToldStop : refusalHoldToldGive) != refusalHoldUntil) {
+            if (breakOff) refusalHoldToldStop = refusalHoldUntil; else refusalHoldToldGive = refusalHoldUntil;
+            KindredMod.LOGGER.info("F-25c4dh12 entry: {} held by a refusal's hold (until {}) at {} health, at the {}", player.getName().getString(),
+                    refusalHoldUntil, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), breakOff ? "break-off" : "give");
+        }
         // Once a hold: the fight goes on where it would have been broken off, with no mob in reach yet.
         if (held && breakOff && close == null && heldToFightTold != backOffGainlessUntil) {
             heldToFightTold = backOffGainlessUntil;
@@ -11484,6 +11545,28 @@ final class PortalRunCampaign {
                     behind == null ? "?" : String.format("%.1f", player.distanceTo(behind)));
         }
         return held;
+    }
+
+    /**
+     * What a back-off refused with a mob on foot in reach does instead of the fight, read once at the turn after the refusal
+     * and before the hold that keeps it in the fight (F-25c4dh12): the place a way up or in (F-25c4dh11) or a step to a safe
+     * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
+     */
+    private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
+        return Optional.empty();
+    }
+
+    /** The hold a refusal set (F-25c4dh12), and the holds whose entry was told at the give and at the break-off. */
+    private long refusalHoldUntil = Long.MIN_VALUE + 1, refusalHoldToldGive = Long.MIN_VALUE, refusalHoldToldStop = Long.MIN_VALUE;
+
+    /** Its own way out's headway (F-25c4dh12). */
+    private final dev.kindred.core.tactics.Headway headway = new dev.kindred.core.tactics.Headway();
+
+    /** A step of its own way out: a block of its climb cleared, its step up, cover or a hole-up block put up (F-25c4dh12). */
+    private static boolean wayOutStep(Task task) {
+        String label = task.label();
+        return label.startsWith("Climb") || label.startsWith("Take cover") || label.startsWith("Hole up")
+                || "native_pillar".equals(task.skill());
     }
 
     /** The hold whose fight going on was last told, so it is told once a hold. */
