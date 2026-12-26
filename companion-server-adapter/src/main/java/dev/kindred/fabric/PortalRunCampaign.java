@@ -2064,6 +2064,12 @@ final class PortalRunCampaign {
             planned = daylightBelow(body);
             progress = stageLabel(stage) + ": nothing to do before daylight - " + planned.get().label();
         }
+        // Log only (F-25c4ge1): waiting for day a while with a bed in its pack, its bed's own step held back, or none asked for.
+        if (planned.isEmpty() || !"Wait for daylight".equals(planned.get().label())) bedWaitFrom = -1;
+        else if (bedWaitFrom < 0) bedWaitFrom = tick;
+        else if (tick - bedWaitFrom >= BED_WAIT_SAID) {
+            bedKept(dweller, bedStepLabel != null ? "its step \"" + bedStepLabel + "\" is held back, and it waits for day" : bedKeptSaid.isEmpty() ? "it waits for day, no reason given" : "it waits for day");
+        }
         // Its own shelter's seal from tonight is not its work's to break before daylight (F-25c4dl): it holds in it, its
         // way in closed, as above. The night in the bed it carries seals its pocket first and hands the night back when
         // the bed may not go down now (waiting to try again, given up tonight, or a way in left); below ground the iron's
@@ -4122,6 +4128,7 @@ final class PortalRunCampaign {
         // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
         boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
         Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
+        bedStepLabel = bedded.map(Task::label).orElse(null);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
             return bedded;
@@ -14894,6 +14901,17 @@ final class PortalRunCampaign {
     /** Steps clear of its bed's room tonight, and the most a night (F-25c4di1d). */
     private int bedClearTries;
     static final int BED_CLEAR_TRIES = 3;
+    /** Log only (F-25c4ge1): its bed's step in the plan's last pass, null for none; since when it waits for day without a break, and after how long that is said. */
+    private String bedStepLabel;
+    private long bedWaitFrom = -1;
+    private static final int BED_WAIT_SAID = 400;
+    /** Log only (F-25c4ge1): why its bed stays in its pack tonight, each reason said once a night. */
+    private final Set<String> bedKeptSaid = new HashSet<>();
+
+    private void bedKept(ServerPlayerEntity player, String why) {
+        if (bedSlot(player) < 0 || !bedKeptSaid.add(why.replaceAll("-?\\d+", "#"))) return;
+        KindredMod.LOGGER.info("F-25c4ge1: {} at {} keeps its bed in its pack tonight: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), why, lastTick);
+    }
 
     /**
      * One of its bed's own steps has run, as the runtime saw it end. The one break of its bed on waking (F-25c4di1), however it
@@ -15057,6 +15075,7 @@ final class PortalRunCampaign {
             bedDownRefusals = 0;
             bedDownAgainAt = -1;
             bedClearTries = 0;
+            bedKeptSaid.clear();
             bedGoingAt = null;
             bedRoomFor = null;
             if (carriedBedAt == null || player.isSleeping()) return Optional.empty();
@@ -15081,12 +15100,17 @@ final class PortalRunCampaign {
         }
         bedOpenings = 0;
         bedDoorway = null;
-        if (!bedNights || homeInReach || stronghold.spawnByPortal(player) || bedTries >= BED_TRIES) return Optional.empty();
+        if (!bedNights || homeInReach || stronghold.spawnByPortal(player) || bedTries >= BED_TRIES) {
+            bedKept(player, !bedNights ? "its nights are not spent in bed" : homeInReach ? "its home bed is in reach" : bedTries >= BED_TRIES ? "lain down in it " + bedTries + " times tonight"
+                    : "it wakes by the End portal's bed");
+            return Optional.empty();
+        }
         if (nightWork(player)) {
             if (!"Up tonight for work only the night gives: ender pearls".equals(lastNightWork)) {
                 lastNightWork = "Up tonight for work only the night gives: ender pearls";
                 event(lastNightWork);
             }
+            bedKept(player, "up for work only the night gives");
             return Optional.empty();
         }
         lastNightWork = null;
@@ -15109,6 +15133,7 @@ final class PortalRunCampaign {
         if (!sheltered(player)) {
             Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night, its bed with it");
             if (dig.isPresent()) nightShelterAt = player.getBlockPos();
+            if (dig.isEmpty()) bedKept(player, "no way to dig in from here");
             return dig;
         }
         if (!player.isOnGround()) return Optional.empty();
@@ -15125,7 +15150,10 @@ final class PortalRunCampaign {
                     break;
                 }
             }
-            if (bedRoomFor == null) return Optional.empty(); // Nowhere to set it down tonight: the night as before.
+            if (bedRoomFor == null) {
+                bedKept(player, "nowhere beside it to set it down");
+                return Optional.empty(); // Nowhere to set it down tonight: the night as before.
+            }
         }
         var room = List.of(bedRoomFor.getFirst(), bedRoomFor.getFirst().up(), bedRoomFor.getLast(), bedRoomFor.getLast().up());
         Optional<Task> seal = seal(body, java.util.Set.copyOf(room));
@@ -15142,6 +15170,7 @@ final class PortalRunCampaign {
                 lastBedKept = note;
                 event(note);
             }
+            bedKept(player, "its pocket has a way in at " + waysIn.iterator().next().toShortString());
             return Optional.empty();
         }
         // The cells over the bed too: the one over its foot puts its head's cell in sight to dig, and a bed with ground
@@ -15172,7 +15201,10 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         // Refused where it would set it down (F-25c4di1c): not again for a while, and after a few, not tonight.
-        if (bedDownRefusals >= BED_DOWN_REFUSALS || lastTick < bedDownAgainAt) return Optional.empty();
+        if (bedDownRefusals >= BED_DOWN_REFUSALS || lastTick < bedDownAgainAt) {
+            if (bedDownRefusals >= BED_DOWN_REFUSALS) bedKept(player, "refused where it would set it down " + bedDownRefusals + " times");
+            return Optional.empty();
+        }
         // Its own body over the bed's cells (F-25c4di1d): vanilla sets no bed down where an entity stands in them, and its
         // body at the pocket's edge is one. It steps to its cell's middle first, a few times a night at most.
         var bedCells = new Box(foot).union(new Box(bedRoomFor.getLast()));
