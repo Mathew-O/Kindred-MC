@@ -120,6 +120,8 @@ final class LowRoofStand {
         if (foe != null && player.getServerWorld().getEntity(foe) instanceof EndermanEntity mob && !mob.isAlive()
                 && (player.canSee(mob) || NativePlayerBody.seenPart(player, mob) != null)) foeDead = true;
         var mob = after(player);
+        // One struck with its eyes behind the roof doesn't turn on the player, and is none the less struck (F-25c6i17f).
+        if (mob == null && standing && struckHidden && foe != null && player.getServerWorld().getEntity(foe) instanceof EndermanEntity by && by.isAlive()) mob = by;
         if (mob == null) return;
         double believed = NativePlayerBody.believedHealth(player, mob);
         if (mob.getUuid().equals(foe) && foeHealth > believed) headwayAt = tick;
@@ -252,8 +254,6 @@ final class LowRoofStand {
             return Optional.empty();
         }
         boolean overhead = cells.contains(feet.up(2));
-        // Over its head, then the cells nearest the enderman: the one left open to the last was the one it struck from (F-25c6i17g).
-        cells.sort(java.util.Comparator.comparingDouble(cell -> cell.equals(feet.up(2)) ? -1 : Math.hypot(cell.getX() + 0.5 - mob.getX(), cell.getZ() + 0.5 - mob.getZ())));
         for (BlockPos cell : cells) {
             // The enderman in it, or a step from it: knocked back first. A block that finds it back there is refused, and the cell then
             // passed over for minutes as one that can't be built in.
@@ -340,11 +340,15 @@ final class LowRoofStand {
         var args = new java.util.HashMap<>(PortalRunCampaign.strike(player, by, FIGHT).args());
         args.put("roof", "true");
         args.put("pearl", "true");
-        args.put("push", "true");
+        // With its sword, till it is dead or comes: where it can't see the player it only stands there, and what is in hand, a block, takes one of its forty.
+        struckHidden = true;
+        stands(by, NativePlayerBody.believedHealth(player, by));
         return Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT));
     }
 
     private long knockSaidAt = Long.MIN_VALUE / 2;
+    /** It strikes one that isn't after it. */
+    private boolean struckHidden;
 
     /** What an enderman's blow takes from the player as it is armoured, on this difficulty: the last it took, if that was more. */
     private float blow(ServerPlayerEntity player) {
@@ -415,6 +419,7 @@ final class LowRoofStand {
     private void ended(String how, long tick) {
         if (why == LowRoof.Why.NOT) return;
         why = LowRoof.Why.NOT;
+        struckHidden = false;
         KindredMod.LOGGER.info("F-25c6i17a: {} done under its low roof, {}: {} ticks, health {}, {} blow(s) taken there, {} block(s) (tick {})", name, how,
                 tick - begunAt, one(Math.max(0, health)), blowsTaken, blocks, tick);
     }
