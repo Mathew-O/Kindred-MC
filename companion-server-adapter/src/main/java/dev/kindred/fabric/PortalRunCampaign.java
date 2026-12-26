@@ -2053,6 +2053,7 @@ final class PortalRunCampaign {
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent() && defenceBefore(body, planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = false;
@@ -2126,6 +2127,40 @@ final class PortalRunCampaign {
         if (stuckLevel > 0) progress += " (tried elsewhere " + stuckLevel + (stuckLevel == 1 ? " time)" : " times)");
         if (planned.isPresent() && !passive(planned.get())) workGiven = planned.get();
         return planned;
+    }
+
+    /** When a step of defence last went before the leg's move elsewhere (F-25c6k30): its line once a spell of them. */
+    private long defenceBeforeAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether the plan's answer to a mob on the player goes before the leg's move elsewhere (F-25c6k30), as it does before the
+     * watchdog's ({@link #passive}). Given out in its place, the move was stopped for the mob ({@link #stopFor}) and given again,
+     * and the player neither fought nor walked: on 8675309 in the ten games of 26 December a spider killed Kindred so, and in
+     * e40c14 a hoglin, a zombie and a spider three more. The move is kept and the leg's clocks have run as they do for it. Not the
+     * leg's own fight for a drop, whose want of headway may be why the move began: told by the headway's label, as in
+     * {@link #legHeadway}.
+     */
+    private boolean defenceBefore(NativePlayerBody body, Optional<Task> planned) {
+        if (planned.isEmpty() || !answersAMob(planned.get())) return false;
+        var own = stronghold.headway();
+        if (own != null && planned.get().label().equals(own.label())) return false;
+        if (lastTick - defenceBeforeAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k30: {} at {} its leg's move elsewhere waits: {} (health {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), planned.get().label(),
+                    String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()));
+        }
+        defenceBeforeAt = lastTick;
+        lastActive = false;
+        return true;
+    }
+
+    /** A gap this long between steps of defence before the leg's move ends a spell of them, for the line (F-25c6k30). */
+    static final long DEFENCE_SPELL_GAP = 200;
+
+    /** A step for a mob on the player, or out of the block it is stuck in, which no move elsewhere can be made from (F-25c6k30). */
+    private static boolean answersAMob(Task task) {
+        return combatTask(task) || urgentTask(task) || task.label().equals(WEAPON_TO_HAND) || task.label().startsWith(HOLD_AGAINST)
+                || task.label().startsWith(DIG_FEET_OUT);
     }
 
     /**
@@ -3624,6 +3659,12 @@ final class PortalRunCampaign {
         if (home == null) home = player.getBlockPos().toImmutable();
         // Gravel or sand that fell into the head space suffocates within seconds: break it before anything else.
         Optional<Task> trapped = digOut(body);
+        // Its feet in it and its eyes clear, it does not suffocate: a mob its blow reaches from there is fought first (F-25c6k31).
+        Optional<Task> fromThere = trapped.isPresent() && !player.isInsideWall() ? fightFeetHeld(body) : Optional.empty();
+        if (fromThere.isPresent()) {
+            progress = stageLabel(stage) + ": its feet stuck, fight back - " + fromThere.get().label();
+            return fromThere;
+        }
         if (trapped.isPresent()) {
             progress = stageLabel(stage) + ": stuck in a wall - " + trapped.get().label();
             return trapped;
@@ -5822,7 +5863,67 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         if (!world.getBlockState(feet).isFullCube(world, feet) || !breakableNow(body, feet)) return Optional.empty();
-        return Optional.of(clearAt(feet, "Dig its feet out at " + feet.toShortString()));
+        return Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString()));
+    }
+
+    /** The label of the step that digs the block round its feet (F-25c4ew). */
+    static final String DIG_FEET_OUT = "Dig its feet out";
+    /** The mob in its blow's reach that {@link #defend} gave no fight for, its feet held: the dig is not stopped for that one. */
+    private java.util.UUID feetDigOver;
+    /** When it last fought, and last dug on, with its feet held and a mob on it (F-25c6k31): each line once a spell. */
+    private long feetFoughtAt = Long.MIN_VALUE / 2, feetDugOnAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Its feet in a block and a mob on it: the fight {@link #defend} gives, if a blow from where it stands reaches that mob
+     * (F-25c6k31). It cannot take a step there, so for a mob out of its blow's reach, and where the answer is a walk (backing
+     * off, cover, a run), it digs, and {@link #stopFor} lets that dig run. Before, the dig was given ahead of the fight and
+     * stopped for the mob each time: on 31102026 Sol stood 53 minutes so, a husk two blocks up beside it, 20,520 stops.
+     */
+    private Optional<Task> fightFeetHeld(NativePlayerBody body) {
+        var player = body.entity();
+        MobEntity near = inBlowFeetHeld(player);
+        feetDigOver = null;
+        if (near == null) return Optional.empty();
+        Optional<Task> fight = defend(body).filter(step -> "native_fight".equals(step.skill()))
+                .filter(step -> player.getServerWorld().getEntity(java.util.UUID.fromString(step.args().get("target"))) instanceof MobEntity mob
+                        && NativeFightAction.reaches(player, mob) && player.canSee(mob));
+        // A fight broken off as soon as it is given (too hurt, with a way off by defend's reckoning that its feet do not have) is none.
+        if (fight.isPresent() && stopFor(player, fight.get()) != null) fight = Optional.empty();
+        if (fight.isEmpty()) {
+            feetDigOver = near.getUuid();
+            return fight;
+        }
+        if (lastTick - feetFoughtAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k31: {} at {} its feet stuck, fights from where it stands: {}, {} off (health {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), fight.get().label(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        feetFoughtAt = lastTick;
+        return fight;
+    }
+
+    /** The nearest mob after the player that it sees and its blow reaches from where it stands, or null (F-25c6k31). */
+    private MobEntity inBlowFeetHeld(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(5), mob -> mob.isAlive() && mob.getTarget() == player
+                        && NativeFightAction.reaches(player, mob) && player.canSee(mob) && !leftAlone(player, mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /**
+     * Whether the dig of its feet goes on where any other work would stop for a mob (F-25c6k31): with none in its blow's reach,
+     * or only the one the plan has just given no fight for, getting free is the defence.
+     */
+    private boolean feetDigGoesOn(ServerPlayerEntity player, Task running) {
+        if (!running.label().startsWith(DIG_FEET_OUT)) return false;
+        MobEntity near = inBlowFeetHeld(player);
+        if (near != null && !near.getUuid().equals(feetDigOver)) return false;
+        if (lastTick - feetDugOnAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k31: {} at {} digs its feet out with a mob after it, {} (health {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), near == null ? "none in its blow's reach" : "no fight to be had from there",
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        feetDugOnAt = lastTick;
+        return true;
     }
 
     /** Where it last said it stepped to its cell's middle out of a wall beside it under water (F-25c4ed): once a stay. */
@@ -15684,13 +15785,14 @@ final class PortalRunCampaign {
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
+            if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
             return HOGLIN_AFTER_IT;
         }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
-        if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
+        if (hissHeard() && creeperAfter(player) == null) return feetDigGoesOn(player, running) ? null : HISS_HEARD_STOP;
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
         MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
@@ -15705,6 +15807,7 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
+        if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
         return FIGHT_BACK_FIRST;
     }
 
