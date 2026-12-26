@@ -1055,6 +1055,9 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("{} memory kept unseen: {} at {}, changed out of its sight; answered from memory (F-22c135j1)", forgetsAs, kind, pos.toShortString());
             });
         }
+        // Where its head was last out of the water, and its swim since (F-25c4et).
+        airMemory.at(player.getServerWorld().getRegistryKey().getValue().toString(), cell(player.getBlockPos()),
+                !player.isSubmergedInWater() && !player.getServerWorld().getFluidState(BlockPos.ofFloored(player.getEyePos())).isIn(FluidTags.WATER));
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);
@@ -1062,6 +1065,7 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        if (toGlimpsed(task)) glimpsedFrom = player.getBlockPos().getManhattanDistance(glimpsed);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
@@ -1105,8 +1109,13 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
+            if ("native_place".equals(task.skill())) ledgeUse.put();
+            else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
+        }
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
+        if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         heldPlans.removeIf(held -> held.task.filter(given -> given.equals(task)).isPresent()); // The step a plan gave is over: planned afresh (F-25c6k1b).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
@@ -1122,6 +1131,12 @@ final class PortalRunCampaign {
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
+        if (task != null && !completed && WALK_OUT_LABEL.equals(task.label()) && why != null && (why.startsWith("Route to ") || why.startsWith("No walkable route"))
+                && walksOut.refused(cell(lastFeet), tick)) {
+            KindredMod.LOGGER.info("F-25c4eo: {} walks out of the water refused at {}, no more from here for {} ticks",
+                    dev.kindred.core.route.WalksOut.MOST, lastFeet.toShortString(), dev.kindred.core.route.WalksOut.HOLD_TICKS);
+        }
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         herdWalkEnded(task, completed, why, tick); // F-25c4ey
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
@@ -1305,6 +1320,12 @@ final class PortalRunCampaign {
             if (ownCover.size() > 32) ownCover.clear();
             ownCover.put(position(task.args()).asLong(), tick);
             if (task.label().endsWith(SEAL_LABEL)) sealNear.put(position(task.args()).asLong(), tick);
+            // Log only: placed, not only asked for, as the cover is also asked for to see whether there is one (F-22c197).
+            if (position(task.args()).equals(coverTwoBelow)) {
+                coverTwoBelow = null;
+                KindredMod.LOGGER.info("F-22c197: {} at {} builds its cover up from two below, at {} (tick {})", who, lastFeet.toShortString(),
+                        position(task.args()).toShortString(), tick);
+            }
         }
         if (task != null && !completed && task.label().startsWith(LEAD_LABEL)) leadFailedUntil = tick + 1200;
         // A pillar beside the water refused where it stood (F-25c4bf).
@@ -1405,6 +1426,8 @@ final class PortalRunCampaign {
         BlockPos pos = position(task.args());
         // A lava fill refused from where the player stood is first tried again from closer up; the source is set
         // aside only when that fails too, or a pool would run out of sources it will use.
+        // Asked for air first (F-25c4fw): the place is not out of its reach, and is not set aside.
+        if (NativeGoToSkill.ASKS_FOR_AIR.equals(why)) return;
         boolean firstRefusedFill = task.label().startsWith("Cast: fill") && pos != null && fillRefusals.merge(pos.asLong(), 1, Integer::sum) < 2;
         // An unreachable trunk or ore column usually stays unreachable; skip its neighbours too. A pool with no route to
         // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
@@ -1427,6 +1450,10 @@ final class PortalRunCampaign {
         }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
+        // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
+        // not set aside (F-25c4eo).
+        if (task.label().startsWith(STAND_IN_WATER_LABEL) && "native_place".equals(task.skill()) && ++outStandTries < OUT_STAND_TRIES) return;
+        if (task.label().startsWith(LEDGE_LABEL) && ledgeUse.failed()) return;
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
@@ -2111,6 +2138,7 @@ final class PortalRunCampaign {
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent() && airBefore(body, away.get(), planned)) return planned;
             if (away.isPresent() && defenceBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
@@ -2175,6 +2203,7 @@ final class PortalRunCampaign {
                 endRelocating();
                 away = Optional.empty();
             }
+            if (away.isPresent() && airBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = true;
@@ -2185,6 +2214,27 @@ final class PortalRunCampaign {
         if (stuckLevel > 0) progress += " (tried elsewhere " + stuckLevel + (stuckLevel == 1 ? " time)" : " times)");
         if (planned.isPresent() && !passive(planned.get())) workGiven = planned.get();
         return planned;
+    }
+
+    /** Whether it has said that its move elsewhere waits for air (F-25c4et): once till the move has the turn again. */
+    private boolean airBeforeSaid;
+
+    /**
+     * Whether the plan's own way out of the water goes before {@code away}, a move elsewhere that the deep-water stop would end on
+     * its first tick (F-25c4et). Given out in the plan's place and stopped, neither was done: on world 707 Sol, 142 ticks of breath
+     * left and the air it knew eleven blocks up, was given nothing for some 420 ticks and drowned where it was.
+     */
+    private boolean airBefore(NativePlayerBody body, Task away, Optional<Task> planned) {
+        var player = body.entity();
+        if (planned.isEmpty() || !body.turning() && !DEEP_WATER_STOP.equals(stopFor(player, away)) || DEEP_WATER_STOP.equals(stopFor(player, planned.get()))) {
+            airBeforeSaid = false;
+            return false;
+        }
+        if (!airBeforeSaid) KindredMod.LOGGER.info("F-25c4et: {} at {} its move elsewhere waits: {} (breath {})", player.getName().getString(),
+                player.getBlockPos().toShortString(), planned.get().label(), player.getAir());
+        airBeforeSaid = true;
+        lastActive = false;
+        return true;
     }
 
     /** When a step of defence last went before the leg's move elsewhere (F-25c6k30): its line once a spell of them. */
@@ -3349,6 +3399,14 @@ final class PortalRunCampaign {
         relocateTo(target);
     }
 
+    /** The End leg's own move elsewhere toward {@code target}, begun now as its spell begins one (fixtures only, F-25c4et). */
+    void legMoveForTest(ServerPlayerEntity player, BlockPos target) {
+        relocateForTest(target);
+        legRelocate = true;
+        legRelocateWorld = player.getServerWorld().getRegistryKey();
+        legRelocateSince = lastTick;
+    }
+
     /**
      * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
      * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
@@ -3738,6 +3796,9 @@ final class PortalRunCampaign {
         // In deep water nothing else matters until it can breathe and stand: but a log it wants that it can cut from where
         // it swims, with breath to spare, it cuts there, treading water (F-25c4as).
         Optional<Task> air = surface(body);
+        if (air.isPresent() && surfacing(air.get()) && position(air.get().args()) != null) {
+            leavingWater.given(cell(body.entity().getBlockPos()), cell(position(air.get().args())), lastTick);
+        }
         if (air.isPresent()) {
             // A walk that took it into the water to a log it cuts from there went where it meant to: not a dip (F-22c13).
             Optional<Task> chop = chopFromTheWater(body);
@@ -4066,6 +4127,7 @@ final class PortalRunCampaign {
         if (!night) {
             nightShelterAt = null;
             closeInOver();
+            coveredLines.clear();
         }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
@@ -4372,10 +4434,15 @@ final class PortalRunCampaign {
     void noteDry(net.minecraft.server.network.ServerPlayerEntity player) {
         var world = player.getServerWorld();
         String dimension = world.getRegistryKey().getValue().toString();
+        if (!dimension.equals(waterIn)) {
+            outOfTheWater(); // Nothing of a way out of another dimension's water (F-25c4ep).
+            waterIn = dimension;
+        }
         dryMemory.in(dimension);
         BlockPos here = player.getBlockPos();
         if (player.isOnGround() && !player.isTouchingWater() && world.getFluidState(here).isEmpty()
                 && world.getBlockState(here.down()).isSideSolidFullSquare(world, here.down(), net.minecraft.util.math.Direction.UP)) {
+            outOfTheWater();
             dryMemory.stoodDry(dimension, new dev.kindred.core.route.Cell(here.getX(), here.getY(), here.getZ()));
             seenShore.forget();
             shoreSaid = null;
@@ -4393,6 +4460,8 @@ final class PortalRunCampaign {
 
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
+        outOfTheWater();
+        airMemory.forget();
         dryMemory.forget();
         seenShore.forget();
         shoreSaid = null;
@@ -4409,7 +4478,35 @@ final class PortalRunCampaign {
         var player = body.entity();
         // Where it last stood on dry ground, on its own feet (M-06m3): what it swims back to with none in reach.
         noteDry(player);
-        if (!PlayerRuntime.inDeepWater(player) && !wadingTwoDeep(player)) return Optional.empty();
+        // Before anything here can hand the turn on: a question under water is answered (F-25c4fw).
+        Optional<Task> known = airAskedFor(body);
+        if (known.isPresent()) return known;
+        // Begun on, the way out is kept to until it stands on ground, no bob an end of it: afloat, its feet go from the water's top
+        // cell to the air over it and back, and each time another step had its turn. On e40c12r's 31102026 Kindred took the
+        // water step up 1,249 times in a cove, 892 of them a bob from Y 63 to 62 (F-25c4ep). One rule for the walk out and for
+        // the way out without one (F-25c4eo), where neither's dig got through for it.
+        boolean deep = PlayerRuntime.inDeepWater(player) || wadingTwoDeep(player);
+        boolean heldHere = walksOut.held(cell(player.getBlockPos()), lastTick);
+        if (!deep) {
+            if (player.isOnGround()) {
+                leavingWater.done();
+                bobSaid = false;
+            }
+            if (!stillInWater(player)) return Optional.empty();
+            if (!heldHere) {
+                boolean leaving = leavingWater.begun();
+                if (!leavingWater.kept(lastTick)) {
+                    if (leaving) sayLeaving(player, "gets no nearer to a way out in " + dev.kindred.core.route.LeavingWater.NO_NEARER + " ticks: let go for a while");
+                    bobSaid = false;
+                    return Optional.empty();
+                }
+                if (!bobSaid) sayLeaving(player, "bobs up, still getting out: the way out goes on");
+                bobSaid = true;
+            }
+        }
+        // A mob after it: at a bob the fight, the back-off or the cover from it has the turn, as ever, and now keeps it for a
+        // while, no dip handing it back; then the way out has as long.
+        if (!heldHere && fightAfloat(player, deep)) return Optional.empty();
         surfacePlans++;
         // Swimming across on the way somewhere, head above water with breath to spare: the crossing goes on (the
         // staged End run was turned back to the shore on every pass across a bay).
@@ -4428,6 +4525,13 @@ final class PortalRunCampaign {
             if (state.getCollisionShape(world, cell).isEmpty() && state.getFluidState().isEmpty()) above = cell.down();
             break;
         }
+        // Turned round under water, no air seen ahead (F-25c4eo): straight up if there is air there, else back the way it swam. The nearest
+        // dry ground was by the way it had just turned back from.
+        if (body.turning() && player.isSubmergedInWater()) {
+            if (above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+            int back = airMemory.blocks();
+            if (back > 0 && back != Integer.MAX_VALUE) return Optional.of(swimToAir(new AirWay(pos(airMemory.air().orElseThrow()), back)));
+        }
         // Head under and breath short: straight up first. With the head out, breath comes back by itself.
         boolean shortOfBreath = player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2;
         var navigator = new NativeNavigator(world);
@@ -4444,21 +4548,50 @@ final class PortalRunCampaign {
         // floor, stood in its flooded pocket under rock with the lake's sand come down the shaft beside it: the one way to
         // air was a block high, every walk out found no route, and it went over "to the wall" 830 times in 19 minutes
         // (on the fixture, as there, it drowned) (F-25c4ax).
+        // Air first (F-25c4et): a way through water it has seen or swum that its body fits, before any block is dug, and the block
+        // only if it breaks and the way is swum on the breath it has. In e40c13 the dig came first, whatever its breath: 31102026
+        // Kindred drowned twice under an overhang, by hand at sandstone, the open air it had dropped in from three blocks back.
+        Optional<BlockPos> breath = Optional.empty();
+        Optional<AirWay> nearestAir = Optional.empty();
+        Optional<LowGap> gap = Optional.empty();
+        if (!player.isSubmergedInWater() || above != null) {
+            airChoice.over();
+            breathSaid.clear();
+        }
         if (player.isSubmergedInWater() && above == null) {
-            var gap = lowGapToAir(world, feet);
-            if (gap.isPresent() && !blocked(gap.get()) && !(world.getBlockState(gap.get().up()).getBlock() instanceof net.minecraft.block.FallingBlock)) {
-                String label = "Get out of the water: open the way up at " + gap.get().toShortString();
-                if (breakableNow(body, gap.get())) return Optional.of(clearAt(gap.get(), label));
-                if (handClearable(body, gap.get())) return Optional.of(clearAt(gap.get(), label + " by hand"));
+            long began = System.nanoTime();
+            var look = airLook(player, feet);
+            nearestAir = nearestAir(look);
+            breath = nearestAir.filter(air -> airReached(player, air)).map(AirWay::cell);
+            gap = breath.isPresent() ? Optional.empty() : look.gap();
+            airSearchWorstNanos = Math.max(airSearchWorstNanos, System.nanoTime() - began);
+            if (gap.isPresent() && !blocked(gap.get().block()) && !(world.getBlockState(gap.get().block().up()).getBlock() instanceof net.minecraft.block.FallingBlock)) {
+                BlockPos block = gap.get().block();
+                String label = "Get out of the water: open the way up at " + block.toShortString();
+                int ticks = digTicks(body, block);
+                if (airChoice.digs(lastTick, block.asLong(), ticks, gap.get().blocks(), player.getAir())) {
+                    boolean tool = breakableNow(body, block);
+                    if (tool || handClearable(body, block)) {
+                        airChoice.digging(lastTick, block.asLong(), ticks);
+                        return Optional.of(clearAt(block, tool ? label : label + " by hand"));
+                    }
+                } else sayBreath(player, "no dig at " + block.toShortString() + ", " + ticks + " ticks, more than its breath");
             }
         }
         // Head under, breath short, and rock straight above, as in a shaft that bends on its way up into a lake: up through
         // the water to the nearest air, round the bend, before anything is dug. Under water a pickaxe works at a fifth of
         // its pace, afloat at a twenty-fifth, and a step dug beside water floods. In F-27's capture run on seed 101 Echo,
         // two blocks below such a bend, dug at its shaft's wall until it drowned (F-27's drowning replay).
+        // Then the roof over its head, if its breath covers that; and only then the nearest air it knows though it is too far.
         if (shortOfBreath && above == null) {
-            var round = airThroughTheWater(world, feet);
-            if (round.isPresent()) return Optional.of(go(round.get(), 0.5, true, "Get out of the water: up for air"));
+            if (breath.isPresent()) return Optional.of(swimToAir(nearestAir.get()));
+            Optional<Task> roof = roofInTime(body, feet, gap);
+            if (roof.isPresent()) return roof;
+            if (nearestAir.isPresent() && livesTo(player, nearestAir.get())) {
+                sayBreath(player, "nothing in reach of its breath; the nearest air it knows, at " + nearestAir.get().cell().toShortString() + ", "
+                        + nearestAir.get().blocks() + " blocks");
+                return Optional.of(swimToAir(nearestAir.get()));
+            }
         }
         // Not dry ground a walk out has failed to get to: in a stream down a hillside the current carried Echo past it each
         // time, and it set out for the same spot 173 times in the live pair on a4df9b4, Sol 375 times on 458d192 (F-25c4aa).
@@ -4466,7 +4599,12 @@ final class PortalRunCampaign {
         // leaves the body over the water, and the current carries it back in. On 606 in E-40's iteration 11
         // (`e40a11-744c636`) Kindred, walked to the stand beside a flowing channel two deep, was carried back in each time
         // and sent out again 3,789 times, its dig toward lava stopped "In deep water" 1,782 times (F-25c4cf).
-        var dry = drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
+        // Its walks out refused from here a few times over, no ground gained: none is looked for here for a while (F-25c4eo). The
+        // swims below, to the ground it last stood on and to a shore it sees, are not those walks, and are tried first; but a
+        // block to stand on or a step out once begun is gone on with.
+        boolean held = walksOut.held(cell(feet), lastTick);
+        if (held && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
+        var dry = held ? Optional.<BlockPos>empty() : drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
         // None in reach where it swims: back to the dry ground it last stood on, as a player swims back the way it came
@@ -4494,12 +4632,328 @@ final class PortalRunCampaign {
                 return Optional.of(go(stand, 1.0, true, TO_SEEN_SHORE_LABEL));
             }
         }
+        if (held) return outWithoutAWalk(body, above);
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) {
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }
         // No dry ground it can swim to, as in a flooded pit, and its head above water: a step dug out of the side and
         // climbed onto, as a player gets out, before anything else is dug from the water (F-25c4t).
+        // Its head under: to the air it knows first, and with none in reach the dig is all there is (F-25c4et).
+        if (breath.isPresent()) return Optional.of(swimToAir(nearestAir.get()));
+        if (player.isSubmergedInWater() && above == null) {
+            Optional<Task> roof = roofInTime(body, feet, gap);
+            if (roof.isPresent()) return roof;
+            // Air it knows, though its swim there had its time or is further than its breath: that before a dig its breath does not cover.
+            if (nearestAir.isPresent() && livesTo(player, nearestAir.get())) {
+                sayBreath(player, "no dig in reach of its breath; on to the air it knows at " + nearestAir.get().cell().toShortString());
+                return Optional.of(swimToAir(nearestAir.get()));
+            }
+            sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
+            return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
+        }
+        if (atTheEdge(player)) return heldAtTheEdge(player);
+        // A ledge a block too high over the water: up to it by a block of its own, before anything is dug from the water (F-25c4fl).
+        if (!player.isOnGround()) {
+            Optional<Task> up = upToTheLedge(body);
+            if (up.isPresent()) return up;
+        }
+        // After a walk out refused from here, the last there was to ask for: a block to stand on first (F-25c4eo).
+        if (walksOut.noneLeft(cell(feet), lastTick)) return outWithoutAWalk(body, above);
         return climb(body, "Climb out of the water");
+    }
+
+    /** Getting out of the water, kept to between bobs (F-25c4ep). */
+    private final dev.kindred.core.route.LeavingWater leavingWater = new dev.kindred.core.route.LeavingWater();
+    /** The dimension its way out of the water is in. */
+    private String waterIn;
+    /** Until when a mob after it has the turn from the way out, and from when it may again (F-25c4ep). */
+    private long fightAfloatUntil = Long.MIN_VALUE, fightAfloatAgain = Long.MIN_VALUE;
+    private static final int FIGHT_AFLOAT = 200;
+
+    /** In the water yet, its feet in it or bobbed up into the air straight over it: not standing on anything out of it. */
+    private static boolean stillInWater(ServerPlayerEntity player) {
+        return player.isTouchingWater() || !player.isOnGround()
+                && player.getServerWorld().getFluidState(player.getBlockPos().down()).isIn(FluidTags.WATER);
+    }
+
+    /** Whether a mob after it within 8 has the turn: taken at a bob, its head out and half its breath or more, for a while at a time. */
+    private boolean fightAfloat(ServerPlayerEntity player, boolean deep) {
+        if (player.isSubmergedInWater() || player.getAir() < player.getMaxAir() / 2 || !hostileAfterWithin(player, AFLOAT_FIGHT)) {
+            fightAfloatUntil = Long.MIN_VALUE;
+            return false;
+        }
+        if (lastTick < fightAfloatUntil) return true;
+        if (deep || lastTick < fightAfloatAgain) return false;
+        fightAfloatUntil = lastTick + FIGHT_AFLOAT;
+        fightAfloatAgain = fightAfloatUntil + FIGHT_AFLOAT;
+        sayLeaving(player, "a mob after it has the turn, for " + FIGHT_AFLOAT + " ticks at most");
+        return true;
+    }
+
+    /** Whether it has said, of this way out, that a bob is no end of it (F-25c4ep). */
+    private boolean bobSaid;
+
+    private void sayLeaving(ServerPlayerEntity player, String what) {
+        KindredMod.LOGGER.info("F-25c4ep: {} at {} {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), what, lastTick);
+    }
+
+    /** Its walks out of the water refused from where it is (F-25c4eo). */
+    private final dev.kindred.core.route.WalksOut walksOut = new dev.kindred.core.route.WalksOut();
+    static final String WALK_OUT_LABEL = "Get out of the water: to dry ground";
+    static final String STAND_IN_WATER_LABEL = "Get out of the water: a block to stand on";
+    static final String AFLOAT_LABEL = "Get out of the water: no way out yet, head out and looking";
+    /** Where it last said it waits afloat: once a place. */
+    private BlockPos afloatSaid;
+
+    /** How far down through the air a body afloat may go over a side, and the edge it last said it holds at. */
+    private static final int EDGE_DROP = 3;
+    private BlockPos edgeSaid;
+
+    /**
+     * Afloat with a drop beside it, more than {@value #EDGE_DROP} down with no water to land in: no step with its hands from here (F-25c4eo).
+     * Digging or putting a block down leaves it to the current, which took 8675309 Echo over such a side and 47 down.
+     */
+    private static boolean atTheEdge(ServerPlayerEntity player) {
+        if (player.isOnGround() || !player.isTouchingWater()) return false;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return dropBeside(world, feet) || dropBeside(world, feet.down()) || dropBeside(world, feet.up());
+    }
+
+    /**
+     * There it holds its place, its head out, and asks for a walk again in a while: a walk is steered, and goes down the fall itself where
+     * its breath covers it. With a mob after it, nothing: that is fought, as with any other plan that finds no step out.
+     */
+    private Optional<Task> heldAtTheEdge(ServerPlayerEntity player) {
+        if (hostileAfterWithin(player, AFLOAT_FIGHT)) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        if (edgeSaid == null || edgeSaid.getSquaredDistance(feet) > 9) {
+            edgeSaid = feet.toImmutable();
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} is afloat beside a drop: holds its place, no digging or placing from here", player.getName().getString(), feet.toShortString());
+        }
+        return tread("1", AFLOAT_LABEL);
+    }
+
+    /** Whether a body going over any side of {@code at} would drop more than {@value #EDGE_DROP} and not into water. */
+    private static boolean dropBeside(ServerWorld world, BlockPos at) {
+        for (Direction way : Direction.Type.HORIZONTAL) {
+            boolean open = true;
+            for (int down = 0; open && down <= EDGE_DROP; down++) {
+                BlockPos cell = at.offset(way).down(down);
+                open = world.getFluidState(cell).isEmpty() && passable(world, cell);
+            }
+            if (open) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Out of the water where no walk gets it out (F-25c4eo): a block of its own put down under it to stand on, against
+     * whatever solid face is beside or below; then a step dug out of the bank and climbed onto, its head out as it digs. By
+     * hand a block takes five times as long in the water and five times again afloat, so the block to stand on comes first.
+     * With neither to be done it waits, its head out, and looks for a walk again when the hold is over.
+     */
+    private Optional<Task> outWithoutAWalk(NativePlayerBody body, BlockPos above) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (player.isSubmergedInWater() && above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+        if (atTheEdge(player)) return heldAtTheEdge(player);
+        // A step begun on is dug through before another is thought of: planned from its feet, which bob from the water's top
+        // cell to the air over it, the next look chose another block each time, and none was got through.
+        if (outDig != null && (passable(world, outDig) || eyeDistance(player, outDig) > REACH || blocked(outDig))) outDig = null;
+        boolean afloat = !player.isOnGround();
+        BlockPos top = feet;
+        while (top.getY() > feet.getY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
+        while (world.getFluidState(top.up()).isIn(FluidTags.WATER)) top = top.up();
+        if (afloat && outStandTries < OUT_STAND_TRIES && world.getFluidState(top.down()).isIn(FluidTags.WATER)) {
+            Optional<Task> stand = placeBlock(body, top.down(), STAND_IN_WATER_LABEL + " at " + top.down().toShortString());
+            if (stand.isPresent()) {
+                // As it rises clear of the cell, not as it sinks into it, where its own body is in the block's way.
+                if (!"native_place".equals(stand.get().skill()) || player.getY() >= top.getY() + 0.05 && player.getVelocity().y > -0.03) return stand;
+                return tread("1", STAND_IN_WATER_LABEL + ": head up first");
+            }
+        }
+        if (afloat) {
+            Optional<Task> up = upToTheLedge(body);
+            if (up.isPresent()) return up;
+        }
+        // By hand only with the breath to go on: its head out, or half its breath left.
+        if (!player.isSubmergedInWater() || player.getAir() > player.getMaxAir() / 2) {
+            if (outDig != null) return Optional.of(clearAt(outDig, "Climb out of the water: clear " + outDig.toShortString() + " by hand"));
+            if (afloat && !feet.equals(top)) return tread("1", "Get out of the water: head up first");
+            Optional<Task> dug = climb(body, "Climb out of the water").filter(task -> "native_break".equals(task.skill()) || task.label().endsWith(": step up"));
+            if (dug.isPresent()) {
+                if ("native_break".equals(dug.get().skill())) outDig = position(dug.get().args());
+                return dug;
+            }
+        }
+        if (afloatSaid == null || afloatSaid.getSquaredDistance(feet) > 9) {
+            afloatSaid = feet.toImmutable();
+            KindredMod.LOGGER.info("F-25c4eo: {} has no way out of the water at {} it can take: waits with its head out, looks again in a while",
+                    player.getName().getString(), feet.toShortString());
+        }
+        // Nothing to be done for the water itself: a mob after it is fought, as with any other plan that finds no step out.
+        // Waiting through it, it would tread water while it was hit. A meal needs no such turn: the runtime eats of itself.
+        if (hostileAfterWithin(player, AFLOAT_FIGHT)) {
+            return Optional.empty();
+        }
+        return tread("1", AFLOAT_LABEL);
+    }
+
+    static final String LEDGE_LABEL = "Get out of the water: a block to reach the ledge";
+    private static final String LEDGE_ASIDE = ": aside first";
+    /** What it has spent on a ledge since it last stood dry, and what it has said of one. */
+    private final dev.kindred.core.route.LedgeStep.Use ledgeUse = new dev.kindred.core.route.LedgeStep.Use();
+    private boolean ledgeSaid, ledgeBareSaid, ledgeOverSaid;
+    /** The cells and the faces of blocks it has seen about it this time in the water: it bobs, and they go in and out of its sight. */
+    private final Set<Long> ledgeCells = new HashSet<>();
+    private final Set<Face> ledgeFaces = new HashSet<>();
+    private record Face(BlockPos block, Direction side) { }
+
+    /**
+     * Afloat beside a ledge one block too high to swim up onto (F-25c4fl): a block of its own into the water's top cell beside it, or two
+     * where the first needs one to go against, and up. On world 202 Echo waited in an air pocket to the end of its watch, an open tunnel's
+     * floor two blocks over the water, seven logs in its bag: a log was no block to stand on, and it asked of the one cell under its feet.
+     * Only what it sees or touches: the ledge and the cells over it, and the face a block goes against.
+     */
+    private Optional<Task> upToTheLedge(NativePlayerBody body) {
+        var player = body.entity();
+        if (ledgeUse.ended()) return noFurtherUp(player);
+        if (player.isSubmergedInWater()) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos top = player.getBlockPos();
+        while (top.getY() > player.getBlockY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
+        while (world.getFluidState(top.up()).isIn(FluidTags.WATER)) top = top.up();
+        var ground = new dev.kindred.core.route.LedgeStep.Ground() {
+            @Override public boolean water(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getFluidState(at).isIn(FluidTags.WATER) && world.getBlockState(at).isReplaceable() && !blocked(at) && mayWork(player, at) && known(at);
+            }
+            @Override public boolean open(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getFluidState(at).isEmpty() && passable(world, at) && known(at);
+            }
+            // Its top is known by the cell over it, asked about beside it.
+            @Override public boolean floor(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getBlockState(at).isSideSolidFullSquare(world, at, Direction.UP);
+            }
+            @Override public Optional<Side> against(Cell cell) {
+                for (Side side : Side.values()) {
+                    BlockPos support = pos(cell).offset(direction(side));
+                    Direction face = direction(side).getOpposite();
+                    if (seesFace(player, support, face)) ledgeFaces.add(new Face(support.toImmutable(), face));
+                    else if (!ledgeFaces.contains(new Face(support, face)) || !world.getBlockState(support).isSideSolidFullSquare(world, support, face)) continue;
+                    return Optional.of(side);
+                }
+                return Optional.empty();
+            }
+            private boolean known(BlockPos at) {
+                if (ledgeCells.contains(at.asLong())) return true;
+                boolean seen = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(at)) || seenOpenFrom(player, at);
+                if (seen) ledgeCells.add(at.asLong());
+                return seen;
+            }
+        };
+        Cell at = cell(top);
+        var ledge = dev.kindred.core.route.LedgeStep.ready(ground, at);
+        if (ledge.isPresent()) {
+            walksOut.forget(); // A way out by a walk again, by its own block.
+            return Optional.of(go(pos(ledge.get()), 0.8, false, LEDGE_LABEL + ": up onto it"));
+        }
+        // Only now: a last block that made the step is no reason not to go up it.
+        if (ledgeUse.spent()) return noFurtherUp(player);
+        var step = dev.kindred.core.route.LedgeStep.next(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
+        if (step.isEmpty()) return Optional.empty();
+        BlockPos put = pos(step.get().put());
+        int slot = standSlot(player);
+        if (slot < 0) {
+            if (!ledgeBareSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} nothing to stand on: a ledge at {} one block too high, and no stone, dirt, planks or logs to spend",
+                    player.getName().getString(), player.getBlockPos().toShortString(), pos(step.get().ledge()).toShortString());
+            ledgeBareSaid = true;
+            return Optional.empty();
+        }
+        if (!ledgeSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} a ledge at {} one block too high: puts {} down to stand on at {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), pos(step.get().ledge()).toShortString(),
+                net.minecraft.registry.Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).getPath(), pos(step.get().stand()).toShortString());
+        ledgeSaid = true;
+        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, LEDGE_LABEL + ": ready a block"));
+        if (player.getBoundingBox().intersects(new net.minecraft.util.math.Box(put))) {
+            // Its own body where the block goes: over to the next open water first.
+            for (Direction way : Direction.Type.HORIZONTAL) {
+                BlockPos aside = put.offset(way);
+                if (ground.water(cell(aside)) && ground.open(cell(aside.up()))) return Optional.of(go(aside, 0.3, false, LEDGE_LABEL + LEDGE_ASIDE));
+            }
+            return Optional.empty();
+        }
+        return Optional.of(new Task("native_place", coords(put, Map.of("side", direction(step.get().against()).getOpposite().asString(), "slot", String.valueOf(slot))),
+                LEDGE_LABEL + " at " + put.toShortString()));
+    }
+
+    private Optional<Task> noFurtherUp(ServerPlayerEntity player) {
+        if (!ledgeOverSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} no further up to the ledge: {}; not tried again until it has stood dry", player.getName().getString(),
+                player.getBlockPos().toShortString(), ledgeUse);
+        ledgeOverSaid = true;
+        return Optional.empty();
+    }
+
+    /** Whether it sees and reaches the {@code face} of the solid block at {@code support}, water between or not. */
+    private static boolean seesFace(ServerPlayerEntity player, BlockPos support, Direction face) {
+        var world = player.getServerWorld();
+        if (!world.getBlockState(support).isSideSolidFullSquare(world, support, face)) return false;
+        Vec3d middle = Vec3d.ofCenter(support).add(Vec3d.of(face.getVector()).multiply(0.5));
+        if (player.getEyePos().distanceTo(middle) > 4.5) return false;
+        // Just inside the face, so that the look ends on it.
+        var hit = world.raycast(new RaycastContext(player.getEyePos(), middle.subtract(Vec3d.of(face.getVector()).multiply(0.05)), RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(support) && hit.getSide() == face;
+    }
+
+    /**
+     * The slot of a block it may stand on to get out of the water: stone, dirt and the like, then planks, then logs. Never its table; its
+     * last log only with its health or its air going (F-25c4fl). None, -1.
+     */
+    private int standSlot(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        int way = wayBlockSlot(inventory);
+        if (way >= 0) return way;
+        int planks = -1, log = -1, logs = 0;
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isIn(ItemTags.PLANKS) && planks < 0 && !spendNever.test(stack.getItem())) planks = s;
+            if (stack.isIn(ItemTags.LOGS)) {
+                logs += stack.getCount();
+                if (log < 0 && !spendNever.test(stack.getItem())) log = s;
+            }
+        }
+        if (planks >= 0) return planks;
+        return logs > 1 || player.getHealth() < 6 || player.getAir() < player.getMaxAir() / 2 ? log : -1;
+    }
+
+    /** The block of its step out it digs at; how often its block to stand on was refused since it last stood dry (F-25c4eo). */
+    private BlockPos outDig;
+    private int outStandTries;
+    private static final int OUT_STAND_TRIES = 4;
+    /** How near a mob after it is for the wait afloat to give way to the rest of its plan. */
+    private static final double AFLOAT_FIGHT = 8;
+
+    private static Optional<Task> tread(String seconds, String label) {
+        return Optional.of(new Task("native_wait", Map.of("seconds", seconds, "tread", "true"), label));
+    }
+
+    /** It stands dry, or died: nothing of a way out of the water is kept (F-25c4eo). */
+    private void outOfTheWater() {
+        leavingWater.done();
+        bobSaid = false;
+        walksOut.forget();
+        outDig = null;
+        outStandTries = 0;
+        afloatSaid = null;
+        ledgeUse.clear();
+        ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
+        ledgeCells.clear();
+        ledgeFaces.clear();
     }
 
     /**
@@ -4589,43 +5043,232 @@ final class PortalRunCampaign {
         return chosen;
     }
 
-    /**
-     * The water cell nearest to {@code feet} by swimming, through water alone, with open air straight above it: where its
-     * head comes out. Searched outward from where it is, a shaft's bend and a lake above it included, at most 24 blocks
-     * aside, 48 up and 4 down; none when the water it is in reaches no air within that.
-     */
-    static Optional<BlockPos> airThroughTheWater(ServerWorld world, BlockPos feet) {
-        var seen = new java.util.HashSet<Long>();
-        var queue = new java.util.ArrayDeque<BlockPos>();
-        queue.add(feet.toImmutable());
-        seen.add(feet.asLong());
-        while (!queue.isEmpty() && seen.size() < 4_000) {
-            BlockPos cell = queue.poll();
-            BlockPos up = cell.up();
-            var overhead = world.getBlockState(up);
-            if (!cell.equals(feet) && overhead.getFluidState().isEmpty() && overhead.getCollisionShape(world, up).isEmpty()) return Optional.of(cell);
-            for (Direction way : List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN)) {
-                BlockPos next = cell.offset(way);
-                if (Math.abs(next.getX() - feet.getX()) > 24 || Math.abs(next.getZ() - feet.getZ()) > 24
-                        || next.getY() > feet.getY() + 48 || next.getY() < feet.getY() - 4 || !seen.add(next.asLong())) continue;
-                var state = world.getBlockState(next);
-                if (state.getFluidState().isIn(FluidTags.WATER) && state.getCollisionShape(world, next).isEmpty()) queue.add(next);
-            }
-        }
-        return Optional.empty();
+    /** Its last air and its swim since (F-25c4et). */
+    private final dev.kindred.core.route.AirMemory airMemory = new dev.kindred.core.route.AirMemory();
+    /** Blocks it has swum under water since its last air; 0 where it knows none. */
+    int swumUnder() {
+        int back = airMemory.blocks();
+        return back == Integer.MAX_VALUE ? 0 : back;
     }
 
     /**
-     * On the way through the water from {@code feet} to the nearest air ({@link #airThroughTheWater}), the first solid
-     * block over a cell of the way: where the way is a block high, too low for a body two high to swim through. None
-     * when the way fits it, or no air is reached.
+     * Its way out longer than its breath, its head under (F-25c4fw): the nearest air it knows first, seen or its last, where its breath and
+     * then its health bring it there alive. With none it is told so, and goes on by the way it was to take; air it comes to see on that way,
+     * asked about again as it goes, it takes.
      */
-    static Optional<BlockPos> lowGapToAir(ServerWorld world, BlockPos feet) {
+    private Optional<Task> airAskedFor(NativePlayerBody body) {
+        var player = body.entity();
+        if (!player.isSubmergedInWater()) glimpsed = glimpseDropped = null;
+        if (!player.isSubmergedInWater() || !body.asksForAir() && !body.goesOnUnder()) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        BlockPos up = straightUp(player);
+        if (up != null && !up.equals(feet)) return Optional.of(go(up, 0.5, true, "Get out of the water: up for air"));
+        Optional<AirWay> known = nearestAir(airLook(player, feet)).filter(air -> livesTo(player, air));
+        // Seen a moment ago and not from here, it is still known: on 505 Sol, bobbing, it was in sight one look and not the next, and each time
+        // the walk it had just stopped for it was begun again, until it drowned.
+        if (known.isEmpty() && glimpsed != null) {
+            var there = new AirWay(glimpsed, feet.getManhattanDistance(glimpsed));
+            if (!there.cell().equals(feet) && livesTo(player, there)) known = Optional.of(there);
+        }
+        if (known.isPresent()) {
+            sayBreath(player, (body.goesOnUnder() ? "on its way " : "its way out longer than its breath; ") + "to the air it knows at " + known.get().cell().toShortString() + ", "
+                    + known.get().blocks() + " blocks, health " + String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            if (!known.get().cell().equals(glimpseDropped)) glimpsed = known.get().cell();
+            return Optional.of(swimToAir(known.get()));
+        }
+        body.noAirKnown();
+        return Optional.empty();
+    }
+
+    /** The air it set out for this time under, asked for it; forgotten with its head out (F-25c4fw). */
+    private BlockPos glimpsed, glimpseDropped;
+    /** How far from it the walk for it began, in blocks straight there. */
+    private int glimpsedFrom;
+
+    private boolean toGlimpsed(Task task) {
+        return task != null && glimpsed != null && "true".equals(task.args().get("for_air")) && glimpsed.equals(position(task.args()));
+    }
+
+    /**
+     * A walk for it is over and it is no nearer: out of its sight there is no way known to it, only where it was, and the same walk would be
+     * begun again and again. It goes on by its own way, and does not hold to that air again this time under.
+     */
+    private void dropGlimpsed() {
+        KindredMod.LOGGER.info("F-25c4fw: no nearer to the air it saw at {} after a walk for it ({} blocks, now {}): on by its own way, from {}", glimpsed.toShortString(),
+                glimpsedFrom, lastFeet.getManhattanDistance(glimpsed), lastFeet.toShortString());
+        glimpseDropped = glimpsed;
+        glimpsed = null;
+    }
+
+    /** Whether it is alive when it gets to {@code air}: further, it drowns on the way for certain, and it is as if none were known (F-25c4fw). */
+    private static boolean livesTo(ServerPlayerEntity player, AirWay air) {
+        return dev.kindred.core.route.DiveBreath.alive(player.getAir(), player.getHealth(), air.blocks());
+    }
+
+    /** The water's top cell straight over it with air on it, as far up as one breath swims; null for none. */
+    private static BlockPos straightUp(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        for (int dy = 1; dy <= SWIM_UP; dy++) {
+            BlockPos cell = player.getBlockPos().up(dy);
+            var state = world.getBlockState(cell);
+            if (state.getFluidState().isIn(FluidTags.WATER)) continue;
+            return state.getCollisionShape(world, cell).isEmpty() && state.getFluidState().isEmpty() ? cell.down() : null;
+        }
+        return null;
+    }
+
+    /** What it has said of its breath this time under. */
+    private final Set<String> breathSaid = new HashSet<>();
+
+    private void sayBreath(ServerPlayerEntity player, String what) {
+        // Once a time under for each thing said, wherever it is and however far: said by the cell, one swim was a line a tick.
+        if (!breathSaid.add(what.replaceAll("-?\\d+", "#"))) return;
+        KindredMod.LOGGER.info("F-25c4et: {} its head under at {}: {}, breath {}", player.getName().getString(), player.getBlockPos().toShortString(), what,
+                player.getAir());
+    }
+
+    /** The longest one plan has taken to look for air under water, in nanoseconds (for the cost read, F-25c4et). */
+    static long airSearchWorstNanos;
+    /** What one look for air under water found: a way its body fits, and a low place on the shortest way (F-25c4et). */
+    private record AirLook(BlockPos from, long at, Optional<AirWay> seen, Optional<LowGap> gap) { }
+    private AirLook airLooked;
+
+    /** A look for air from {@code feet}; one that found no way is not taken again from the same cell for a second, as the
+     * dry searches are not, unless the low place it found has been opened since.
+     */
+    private AirLook airLook(ServerPlayerEntity player, BlockPos feet) {
+        var world = player.getServerWorld();
+        long now = world.getTime();
+        if (airLooked != null && airLooked.seen().isEmpty() && airLooked.from().equals(feet) && now >= airLooked.at() && now - airLooked.at() < DRY_MISS_TICKS
+                && airLooked.gap().filter(low -> !tooLow(world, low.block().down())).isEmpty()) return airLooked;
+        var known = seenWater(player, feet);
+        var seen = airThroughTheWater(world, feet, known);
+        boolean reached = seen.isPresent() && dev.kindred.core.route.AirMemory.reaches(player.getAir(), seen.get().blocks(), 0);
+        airLooked = new AirLook(feet.toImmutable(), now, seen, reached ? Optional.empty() : lowGapToAir(world, feet, known));
+        return airLooked;
+    }
+
+    /** The nearer of the air it sees through water its body fits and the air it last had, as far as it is; none known, none. */
+    private Optional<AirWay> nearestAir(AirLook look) {
+        int back = airMemory.blocks();
+        if (back == 0 || back == Integer.MAX_VALUE || look.seen().isPresent() && look.seen().get().blocks() <= back) return look.seen();
+        return Optional.of(new AirWay(pos(airMemory.air().orElseThrow()), back));
+    }
+
+    /** Whether its breath swims to {@code air}; said once a time under when it does. */
+    private boolean airReached(ServerPlayerEntity player, AirWay air) {
+        if (!airChoice.swims(lastTick, player.getAir(), air.blocks())) return false;
+        sayBreath(player, "to the air it knows at " + air.cell().toShortString() + ", " + air.blocks() + " blocks");
+        return true;
+    }
+
+    /** Swim or dig, settled once a time under (F-25c4et). */
+    private final dev.kindred.core.route.AirChoice airChoice = new dev.kindred.core.route.AirChoice();
+
+    /** A swim for air begun and its time just gone, as when a walk still running carried it on (fixtures only, F-25c4et). */
+    void swimSpentForTest(int blocks) {
+        airChoice.over();
+        airChoice.swimming(lastTick - 2L * blocks * dev.kindred.core.route.AirMemory.SWIM_TICKS, blocks);
+    }
+
+    private Task swimToAir(AirWay air) {
+        airChoice.swimming(lastTick, air.blocks());
+        return new Task("native_goto", coords(air.cell(), Map.of("range", "0.5", "partial", "true", "for_air", "true")), UP_FOR_AIR);
+    }
+
+    /**
+     * The roof over its head, if it breaks and is swum through on the breath it has. Where it is the low place on a way it sees
+     * ({@code gap}), the air is as far as that way is; else what is over it is not known, and is hoped to be air.
+     */
+    private Optional<Task> roofInTime(NativePlayerBody body, BlockPos feet, Optional<LowGap> gap) {
+        var player = body.entity();
+        Optional<Task> roof = roofOver(body, feet);
+        if (roof.isEmpty()) return roof;
+        BlockPos block = position(roof.get().args());
+        int ticks = digTicks(body, block);
+        int blocks = gap.filter(low -> low.block().equals(block)).map(LowGap::blocks).orElse(2);
+        if (!airChoice.digs(lastTick, block.asLong(), ticks, blocks, player.getAir())) return Optional.empty();
+        airChoice.digging(lastTick, block.asLong(), ticks);
+        sayBreath(player, "no air in reach of its breath; it digs the roof, " + ticks + " ticks");
+        return roof;
+    }
+
+    /**
+     * Which water it knows from where its feet are (F-25c4et): the cells its body touches, those it swam through since its last
+     * air, and those its eyes see through the water. Any other counts as rock.
+     */
+    private Predicate<BlockPos> seenWater(ServerPlayerEntity player, BlockPos feet) {
+        var looked = new java.util.HashMap<Long, Boolean>(); // One look a cell, for all of a plan's searches.
+        return cell -> looked.computeIfAbsent(cell.asLong(), key -> cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1
+                || airMemory.swam(cell(cell)) || seenOpenFrom(player, cell));
+    }
+
+    /** The block straight over its head under water, dug to see what is over it: with no air known, the shortest way there may be. */
+    private Optional<Task> roofOver(NativePlayerBody body, BlockPos feet) {
+        var world = body.entity().getServerWorld();
+        BlockPos roof = feet.up();
+        while (roof.getY() < feet.getY() + 4 && world.getFluidState(roof).isIn(FluidTags.WATER) && world.getBlockState(roof).getCollisionShape(world, roof).isEmpty()) roof = roof.up();
+        if (passable(world, roof) || blocked(roof) || world.getBlockState(roof.up()).getBlock() instanceof net.minecraft.block.FallingBlock) return Optional.empty();
+        String label = "Get out of the water: open the roof at " + roof.toShortString();
+        if (breakableNow(body, roof)) return Optional.of(clearAt(roof, label));
+        return handClearable(body, roof) ? Optional.of(clearAt(roof, label + " by hand")) : Optional.empty();
+    }
+
+    /** Ticks {@code block} takes with its best tool or its hand, with its head as it is now, under water or not, and its feet on ground or afloat. */
+    private static int digTicks(NativePlayerBody body, BlockPos block) {
+        var player = body.entity();
+        var state = player.getServerWorld().getBlockState(block);
+        float hardness = state.getHardness(player.getServerWorld(), block);
+        if (hardness < 0) return Integer.MAX_VALUE;
+        int slot = NativeBreakAction.bestTool(body, state);
+        ItemStack tool = slot >= 0 ? player.getInventory().getStack(slot) : ItemStack.EMPTY;
+        double speed = Math.max(1, tool.getMiningSpeedMultiplier(state));
+        if (player.isSubmergedInWater()) speed *= player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.PLAYER_SUBMERGED_MINING_SPEED);
+        if (!player.isOnGround() && !NativeBreakAction.roofedOnTheBottom(player)) speed /= 5;
+        boolean harvests = !state.isToolRequired() || tool.isSuitableFor(state);
+        return (int) Math.min(1_000_000, Math.ceil(hardness * (harvests ? 30 : 100) / speed));
+    }
+
+    /** A water cell with open air over it, and how many blocks' swim it is. */
+    record AirWay(BlockPos cell, int blocks) { }
+    /** The block that makes a way to air too low for its body, and how many blocks' swim the whole way is. */
+    record LowGap(BlockPos block, int blocks) { }
+    /** Water cells one search for air looks at: only water in sight is searched, each cell a sight line. */
+    private static final int AIR_CELLS = 400;
+
+    /**
+     * The water cell nearest to {@code feet} by swimming, through water {@code known} to it alone and nowhere too low for a body
+     * two high, with open air straight above it: where its head comes out. At most 24 blocks aside, 48 up and 4 down.
+     */
+    static Optional<AirWay> airThroughTheWater(ServerWorld world, BlockPos feet, Predicate<BlockPos> known) {
+        var way = wayToAir(world, feet, known, true);
+        return way.isEmpty() ? Optional.empty() : Optional.of(new AirWay(way.get(way.size() - 1), way.size()));
+    }
+
+    /**
+     * On the shortest way through {@code known} water from {@code feet} to air, the first solid block over a cell of the way:
+     * where the way is a block high, too low for a body two high to swim through. None when the way fits it, or no air is
+     * reached.
+     */
+    static Optional<LowGap> lowGapToAir(ServerWorld world, BlockPos feet, Predicate<BlockPos> known) {
+        var way = wayToAir(world, feet, known, false);
+        for (BlockPos at : way) if (tooLow(world, at)) return Optional.of(new LowGap(at.up(), way.size()));
+        return Optional.empty();
+    }
+
+    /** Whether the cell over {@code at} is solid: no room for its head. */
+    private static boolean tooLow(ServerWorld world, BlockPos at) {
+        var state = world.getBlockState(at.up());
+        return state.getFluidState().isEmpty() && !state.getCollisionShape(world, at.up()).isEmpty();
+    }
+
+    /** The cells of the shortest way from {@code feet} through known water to the first with air over it; empty with none. */
+    private static List<BlockPos> wayToAir(ServerWorld world, BlockPos feet, Predicate<BlockPos> known, boolean fits) {
         var from = new java.util.HashMap<Long, BlockPos>();
         var queue = new java.util.ArrayDeque<BlockPos>();
         queue.add(feet.toImmutable());
         from.put(feet.asLong(), feet.toImmutable());
-        while (!queue.isEmpty() && from.size() < 4_000) {
+        while (!queue.isEmpty() && from.size() < AIR_CELLS) {
             BlockPos cell = queue.poll();
             BlockPos up = cell.up();
             var overhead = world.getBlockState(up);
@@ -4633,25 +5276,20 @@ final class PortalRunCampaign {
                 var way = new java.util.ArrayList<BlockPos>();
                 for (BlockPos at = cell; !at.equals(feet); at = from.get(at.asLong())) way.add(at);
                 java.util.Collections.reverse(way);
-                for (BlockPos at : way) {
-                    BlockPos head = at.up();
-                    var state = world.getBlockState(head);
-                    if (state.getFluidState().isEmpty() && !state.getCollisionShape(world, head).isEmpty()) return Optional.of(head);
-                }
-                return Optional.empty();
+                return way;
             }
-            for (Direction way : List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN)) {
-                BlockPos next = cell.offset(way);
+            for (Direction side : List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN)) {
+                BlockPos next = cell.offset(side);
                 if (Math.abs(next.getX() - feet.getX()) > 24 || Math.abs(next.getZ() - feet.getZ()) > 24
                         || next.getY() > feet.getY() + 48 || next.getY() < feet.getY() - 4 || from.containsKey(next.asLong())) continue;
                 var state = world.getBlockState(next);
-                if (state.getFluidState().isIn(FluidTags.WATER) && state.getCollisionShape(world, next).isEmpty()) {
-                    from.put(next.asLong(), cell);
-                    queue.add(next);
-                }
+                if (!state.getFluidState().isIn(FluidTags.WATER) || !state.getCollisionShape(world, next).isEmpty()
+                        || fits && tooLow(world, next) || !known.test(next)) continue;
+                from.put(next.asLong(), cell);
+                queue.add(next);
             }
         }
-        return Optional.empty();
+        return List.of();
     }
 
     /**
@@ -4994,6 +5632,20 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** Places whose drops it has said it leaves under a column that pulls down (F-25c4eu). */
+    private final Set<Long> bubblesSaid = new HashSet<>();
+
+    /** Whether a drop lies in a column of bubbles that pulls down, over magma: left there, said once a place (F-25c4eu). */
+    private boolean underBubbles(ServerPlayerEntity player, ItemEntity drop) {
+        BlockPos at = drop.getBlockPos();
+        if (!NativeNavigator.dragsDown(drop.getWorld().getBlockState(at)) && !NativeNavigator.dragsDown(drop.getWorld().getBlockState(at.up()))) return false;
+        if (bubblesSaid.size() < 256 && bubblesSaid.add(at.asLong())) {
+            KindredMod.LOGGER.info("F-25c4eu: {} leaves {} {} at {}, under a column of bubbles that pulls down on magma", player.getName().getString(),
+                    drop.getStack().getCount(), Registries.ITEM.getId(drop.getStack().getItem()).getPath(), at.toShortString());
+        }
+        return true;
+    }
+
     private Optional<Task> recoverDrops(ServerPlayerEntity player, long tick) {
         if (dropSite == null) return Optional.empty();
         var world = player.getServerWorld();
@@ -5002,7 +5654,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         var drops = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8),
-                drop -> drop.isAlive() && !drop.isInLava() && !unreachedDrops.contains(drop.getBlockPos().asLong()));
+                drop -> drop.isAlive() && !drop.isInLava() && !unreachedDrops.contains(drop.getBlockPos().asLong()) && !underBubbles(player, drop));
         if (drops.isEmpty()) {
             dropSite = null;
             return Optional.empty();
@@ -5024,7 +5676,7 @@ final class PortalRunCampaign {
         if (dropSite == null || tick > dropSiteUntil) return Optional.empty();
         var world = player.getServerWorld();
         if (!world.isChunkLoaded(dropSite)) return Optional.empty();
-        var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava()
+        var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava() && !underBubbles(player, drop)
                 && !unreachedDrops.contains(drop.getBlockPos().asLong()) && kitPiece(drop.getStack()));
         if (kit.isEmpty()) return Optional.empty();
         ItemEntity nearest = kit.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
@@ -7824,6 +8476,9 @@ final class PortalRunCampaign {
     /** For fixtures: its home, as its first plan set it. */
     BlockPos homeForTest() { return home; }
 
+    /** Its home set at {@code at} (fixtures only, F-25c4eo): else it is where its first plan finds it, in the water in a scene begun there. */
+    void homeForTest(BlockPos at) { home = at.toImmutable(); }
+
     /** For fixtures: the explore step for logs from where {@code player} stands, with {@code at} as its home. */
     Optional<Task> exploreForTest(ServerPlayerEntity player, BlockPos at) {
         home = at;
@@ -10054,21 +10709,30 @@ final class PortalRunCampaign {
 
     // ------------------------------------------------------------------ water, obsidian, flint
 
+    /**
+     * The water {@link #fillWater} leaves for daylight as {@code player} stands now: below ground at night, water under the open
+     * sky (see daylightBelow); by day, or on the surface, none. Asked by the needs' "at hand" too, so the two agree (F-25c4fe).
+     */
+    Predicate<BlockPos> waterLeftForDaylight(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        boolean below = underground(player) && night(world);
+        return water -> below && world.isSkyVisible(water.up());
+    }
+
     private Optional<Task> fillWater(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        // At night below ground, only water down there too: water under the sky waits for daylight (see daylightBelow).
-        boolean below = underground(player) && night(world);
+        var later = waterLeftForDaylight(player);
         // Water in reach is filled from where it stands, whatever became of a walk to it: a walk refused before its tunnel's
         // floor was dug had set a cave's pool aside, and its tunnel went on past the pool beside it (F-35o).
         var inReach = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !generatorCell(p) && mayWork(player, p)
-                && eyeDistance(player, p) <= 4.0 && !(below && world.isSkyVisible(p.up())));
+                && eyeDistance(player, p) <= 4.0 && !later.test(p));
         if (inReach.isPresent()) {
             return Optional.of(new Task("native_bucket", coords(inReach.get(), Map.of("mode", "fill")), "Fill a bucket at " + inReach.get().toShortString()));
         }
         var source = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !unreachable(p) && !generatorCell(p) && mayWork(player, p)
-                && p.getSquaredDistance(feet) < 64 * 64 && !(below && world.isSkyVisible(p.up())));
+                && p.getSquaredDistance(feet) < 64 * 64 && !later.test(p));
         if (source.isEmpty()) return Optional.empty();
         BlockPos water = source.get();
         if (eyeDistance(player, water) <= 4.0) {
@@ -10308,11 +10972,64 @@ final class PortalRunCampaign {
         }
         float health = player.getHealth();
         if (closeInBlowHealth >= 0 && health < closeInBlowHealth) {
+            closeInBlowAt = lastTick;
             KindredMod.LOGGER.info("F-25c6k13 blow: {} at {}, {} -> {}, steps in {} (tick {})", player.getName().getString(),
                     player.getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", closeInBlowHealth),
                     String.format(java.util.Locale.ROOT, "%.1f", health), closeInSteps, player.getServerWorld().getServer().getTicks());
         }
         closeInBlowHealth = health;
+    }
+
+    /** When it was last struck while it closes itself in (F-22c197). */
+    private long closeInBlowAt = Long.MIN_VALUE / 2;
+    /** The lines of fire its dig was stopped for tonight, each by the first open cell on it. */
+    private final java.util.Set<Long> coveredLines = new java.util.HashSet<>();
+    /** How long a blow counts, how many stops of the dig a night, and the blocks a cover built up from two below takes. */
+    private static final int BLOW_COUNTS = 80, COVER_STOPS = 3, COVER_BLOCKS = 3;
+    /** The cell two below the line its cover was last to be built up from; null once built, or once offered another way (log only, F-22c197). */
+    private BlockPos coverTwoBelow;
+    static final String COVER_STOP = "Shot at while it digs in; a block in the line first";
+
+    /** Whether it holds enough to build a cover up from two below and still shut the cell it is digging to (F-22c197). */
+    private boolean blocksToSpare(ServerPlayerEntity player) {
+        if (closeInWay == null) return false;
+        BlockPos from = closeInFrom != null ? closeInFrom : player.getBlockPos(), to = closeInWay.to(from);
+        // The two cells it comes in by, and what it knows open round the rest.
+        int ways = 2 + (knownOpen(player, to.up(2)) ? 1 : 0);
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            if (side == closeInWay.way().getOpposite()) continue;
+            if (knownOpen(player, to.offset(side))) ways++;
+            if (knownOpen(player, to.up().offset(side))) ways++;
+        }
+        int held = 0;
+        for (int slot = 0; slot < 36; slot++) if (SEALING.contains(player.getInventory().getStack(slot).getItem())) held += player.getInventory().getStack(slot).getCount();
+        return held >= COVER_BLOCKS + ways;
+    }
+
+    /** Whether the dig of its night's shelter stops now for a block in a shooter's line: once a line, {@value #COVER_STOPS} times a night (F-22c197). */
+    private boolean stopsForCover(NativePlayerBody body, Task running) {
+        if (!"native_break".equals(running.skill()) || !running.label().startsWith("Dig in for the night: closer in") || lastTick - closeInBlowAt > BLOW_COUNTS
+                || coveredLines.size() >= COVER_STOPS) return false;
+        var player = body.entity();
+        var shooter = shooter(player);
+        if (shooter == null || !blocksToSpare(player) || cover(body, shooter).isEmpty()) return false;
+        BlockPos line = firstOnLine(player, shooter);
+        if (line == null || !coveredLines.add(line.asLong())) return false;
+        KindredMod.LOGGER.info("F-22c197: {} is shot at by a {} while it digs in at {}: a block in the line first, from {} down, stop {} of {} tonight (health {}, tick {})", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(shooter.getType()).getPath(), player.getBlockPos().toShortString(), line.toShortString(), coveredLines.size(), COVER_STOPS,
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        return true;
+    }
+
+    /** The first cell not its own on the line from its eyes to {@code shooter}'s, as {@link #cover} takes it; null within its reach none. */
+    private static BlockPos firstOnLine(ServerPlayerEntity player, net.minecraft.entity.LivingEntity shooter) {
+        BlockPos feet = player.getBlockPos();
+        Vec3d eye = player.getEyePos(), toward = shooter.getEyePos().subtract(eye).normalize();
+        for (double d = 0.5; d <= 1.75; d += 0.25) {
+            BlockPos cell = BlockPos.ofFloored(eye.add(toward.multiply(d)));
+            if (!cell.equals(feet) && !cell.equals(feet.up())) return cell;
+        }
+        return null;
     }
 
     /** A step farther in given, now. */
@@ -12505,7 +13222,11 @@ final class PortalRunCampaign {
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
                 player.getHungerManager().getFoodLevel()));
         if (player.getBlockPos().getSquaredDistance(portal) <= StrongholdLeg.PORTAL_LEG * StrongholdLeg.PORTAL_LEG) {
-            return Optional.of(goWary(portal, 0.5, true, HOME_FOR_FOOD, ""));
+            // Meant to go in, so its own cell is free of the portal cost: one step from it, that cost had the search give up (F-25c6n20).
+            var walk = goWary(portal, 0.5, true, HOME_FOR_FOOD, "");
+            var into = new HashMap<>(walk.args());
+            into.put("enter", "true");
+            return Optional.of(new Task(walk.skill(), Map.copyOf(into), walk.label()));
         }
         // A step of it is kept to its end. This is asked every tick, and asked again part-way along a leg the trip's walk takes it
         // for a stall and plans a way made, 100 to 222 ms each time in the fixture.
@@ -12988,7 +13709,7 @@ final class PortalRunCampaign {
     }
 
     /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
-    private static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
+    static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
@@ -13905,6 +14626,16 @@ final class PortalRunCampaign {
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
             if (place.isEmpty() && !cell.down().equals(feet) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
+            // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
+            if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
+                place = placeBlock(body, cell.down(2), label);
+                if (place.isPresent()) {
+                    coverTwoBelow = cell.down(2);
+                    who = player.getName().getString(); // For the line once it is placed.
+                }
+            } else if (place.isPresent() && coverTwoBelow != null && coverTwoBelow.equals(position(place.get().args()))) {
+                coverTwoBelow = null;
+            }
             return place;
         }
         return Optional.empty();
@@ -15813,7 +16544,14 @@ final class PortalRunCampaign {
                 return BlazeWalkStop.REASON;
             }
         }
+        if (stop == null && running != null && stopsForCover(body, running)) return COVER_STOP;
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
+        // On by a way longer than its breath, and the goal's latest step is to air it has come to see (F-25c4fw): the walk ends for that.
+        if (body.goesOnUnder() && body.entity().isSubmergedInWater() && lastGiven != null && UP_FOR_AIR.equals(lastGiven.label()) && !UP_FOR_AIR.equals(running.label())) {
+            KindredMod.LOGGER.info("F-25c4fw: {} at {} its walk ends for the air it has come to see (breath {}, health {}) - {}", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), body.entity().getAir(), String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()), running.label());
+            return AIR_SEEN_STOP;
+        }
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
         if (heldPickupAt != null && !running.label().startsWith("Pick up ")) {
@@ -15839,6 +16577,8 @@ final class PortalRunCampaign {
     }
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
+    private static final String UP_FOR_AIR = "Get out of the water: up for air";
+    static final String AIR_SEEN_STOP = "Air in sight on its way under water; up into that first";
 
     static final String HOGLIN_ON_IT = "The hoglin is on it; fight back";
 
@@ -16293,7 +17033,7 @@ final class PortalRunCampaign {
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
                         // left, under the shore, the obsidian it mined was never seen again and was left behind.
-                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop)
+                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop) && !underBubbles(player, drop)
                         && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()));
         if (drops.isEmpty()) {
             // One still in the water, close by: a moment for the water to drain off it rather than walk away from it (a
