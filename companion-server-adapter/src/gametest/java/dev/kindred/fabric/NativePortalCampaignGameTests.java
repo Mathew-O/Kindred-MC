@@ -2033,13 +2033,15 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
     /**
      * Live run 57's dead end, reached the ordinary way: the player walks down an open staircase into rock after iron,
      * and its pickaxe, one block from worn out, breaks on the first thing it digs down there. With no pickaxe and no
-     * wood, it walks back up the way it came for logs, breaking nothing on the way.
+     * wood, it walks back up the way it came for logs, breaking nothing on the way. In a batch of its own (F-22c188): in the
+     * common one another class's logs stood 19 blocks off, in its sight, and it went for those first and broke its pickaxe up at the top.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1600)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairPickaxe", tickLimit = 1600)
     public void goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
         long[] stone = new long[1];
+        BlockPos[] brokeAt = new BlockPos[1]; // Where it stood as its pickaxe broke: kept, as a later tick asks again from elsewhere.
         java.util.function.Supplier<Long> stoneLeft = () -> {
             BlockPos b = base[0];
             return BlockPos.stream(b.add(-2, 0, -2), b.add(10, 7, 2)).filter(pos -> context.getWorld().getBlockState(pos).isOf(Blocks.STONE)).count();
@@ -2090,6 +2092,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var inventory = f.player().getInventory();
                     context.assertTrue(ItemMoves.count(inventory, Items.IRON_PICKAXE) == 0,
                             "The pickaxe broke on the work below: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    if (brokeAt[0] == null) brokeAt[0] = f.player().getBlockPos().toImmutable();
+                    context.assertTrue(brokeAt[0].getY() <= base[0].getY() + 4, "Its pickaxe broke below the middle of the staircase, not at " + brokeAt[0].toShortString() + " (its foot " + base[0].toShortString() + ")");
                     context.assertTrue(f.player().getBlockY() <= base[0].getY() + 4, "Well down the staircase when it broke: " + f.player().getBlockPos().toShortString());
                     stone[0] = stoneLeft.get();
                 })
