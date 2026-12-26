@@ -310,6 +310,11 @@ final class LowRoofStand {
         return Optional.ofNullable(best);
     }
 
+    /** Whether {@code task} is a block of its roof refused for an enderman in its cell, and for nothing else (F-25c6i17e). */
+    static boolean inTheWay(PortalRunCampaign.Task task, String why) {
+        return "native_place".equals(task.skill()) && task.label().startsWith(ROOF) && why != null && why.startsWith(NativePlaceAction.NO_EFFECT) && why.endsWith("(in the way: enderman)");
+    }
+
     /** After the player and near enough to be struck. */
     private static boolean inReach(ServerPlayerEntity player, EndermanEntity mob) {
         return mob.getTarget() == player && player.squaredDistanceTo(mob) <= 4 * 4;

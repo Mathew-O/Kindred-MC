@@ -1448,6 +1448,11 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
+        } else if (LowRoofStand.inTheWay(task, why)) {
+            // An enderman stepped into the cell as a block of its low roof went up: it moves, the cell is as good as before (F-25c6i17e).
+            // Tried again once nothing stands there, the enderman struck out of it meanwhile; the stand's own ticks without headway bound it.
+            takeUpAgain(task);
+            KindredMod.LOGGER.info("F-25c6i17e: {} {} refused, an enderman in it: tried again, not set aside (tick {})", logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(), tick);
         } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;

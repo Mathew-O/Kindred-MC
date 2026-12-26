@@ -25,19 +25,33 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
     static final int WATCH = 900;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoof5", tickLimit = 2600)
-    public void losingAtFiveItKillsTheEndermanFromUnderALowRoof(TestContext context) { run(context, "Roofed", 5); }
+    public void losingAtFiveItKillsTheEndermanFromUnderALowRoof(TestContext context) { run(context, "Roofed", 5, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoof9", tickLimit = 2600)
-    public void losingAtNineItKillsTheEndermanFromUnderALowRoof(TestContext context) { run(context, "Roofier", 9); }
+    public void losingAtNineItKillsTheEndermanFromUnderALowRoof(TestContext context) { run(context, "Roofier", 9, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoof13", tickLimit = 2600)
-    public void fromThirteenItKillsTheEndermanAndLives(TestContext context) { run(context, "Roofen", 13); }
+    public void fromThirteenItKillsTheEndermanAndLives(TestContext context) { run(context, "Roofen", 13, false); }
+
+    /**
+     * F-25c6i17e. STAGED further, after a play of the case above: as the first block over the player's head is about to go up, the enderman
+     * is put in that cell for {@value #BARGE} ticks, so that the block is refused, and then at the passage's west end, as after its blink there.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofBarged", tickLimit = 2600)
+    public void withTheEndermanInItsHeadsCellItRoofsThatCellAgain(TestContext context) { run(context, "Barged", 13, true); }
+
+    private static final int BARGE = 8;
+
+    private static void inItsHeadsCell(EndermanEntity mob, net.minecraft.entity.player.PlayerEntity player) {
+        mob.refreshPositionAndAngles(Vec3d.ofBottomCenter(player.getBlockPos()), 90, 0);
+    }
 
     private static String at(net.minecraft.entity.Entity e, BlockPos o) {
         return String.format("%.1f/%.1f/%.1f", e.getX() - o.getX() - 0.5, e.getY() - o.getY(), e.getZ() - o.getZ() - 0.5);
     }
 
-    private static void run(TestContext context, String name, float health) {
+    private static void run(TestContext context, String name, float health, boolean barge) {
+        int[] barged = {0, 0};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         int[] joined = {0};
@@ -106,6 +120,15 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                     f.player().setHealth(health);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     ticks[0] = 0;
+                    if (barge) {
+                        FixtureGround.whenDone(context, () -> NativePlaceAction.snapshotTakenForTest = null);
+                        NativePlaceAction.snapshotTakenForTest = who -> {
+                            if (!name.equals(who.getName().getString()) || !f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains(LowRoofStand.ROOF + "its head")) return;
+                            NativePlaceAction.snapshotTakenForTest = null;
+                            barged[0] = Math.max(1, ticks[0]);
+                            inItsHeadsCell(mob[0], f.player());
+                        };
+                    }
                     context.runAtEveryTick(() -> {
                         if (ticks[0] < 0 || diedAt[0] >= 0 || told[0]) return;
                         ticks[0]++;
@@ -117,6 +140,12 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                             back[0]++;
                             double side = context.getWorld().random.nextBoolean() ? 2.5 : -1.5;
                             mob[0].refreshPositionAndAngles(origin[0].getX() + side, origin[0].getY(), origin[0].getZ() + 0.5, side > 0 ? 90 : -90, 0);
+                            mob[0].setTarget(player);
+                        }
+                        if (barged[0] > 0 && barged[1] == 0) {
+                            barged[1] = ticks[0] - barged[0] >= BARGE ? ticks[0] : 0;
+                            if (barged[1] == 0) inItsHeadsCell(mob[0], player);
+                            else mob[0].refreshPositionAndAngles(origin[0].getX() - 6.5, origin[0].getY(), origin[0].getZ() + 0.5, -90, 0);
                             mob[0].setTarget(player);
                         }
                         float now = player.getHealth();
@@ -148,6 +177,7 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> context.assertTrue(!barge || barged[0] > 0, name + ": no block ever on its way over its head"))
                 .createAndAdd(() -> context.assertTrue(diedAt[0] < 0 && killedAt[0] > 0, name + ": died at " + diedAt[0] + ", the enderman killed at " + killedAt[0] + ", " + blows[0] + " blow(s) taken"))
                 .completeIfSuccessful();
     }

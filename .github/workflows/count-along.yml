@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   MAIN: "f0ce516a8a669c7b196c97b200621d14ce39dc4f"
-  BRANCH: "9efa6a05c850f47a99c244cf6537ebf95ce23560"
+  BRANCH: "081373069fbe2a4707dcf4bbfa31201d98aa4bb1"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -36,13 +36,13 @@ jobs:
           set -u
           G=companion-server-adapter/src/gametest
           if [ "${{ matrix.side }}" = main ]; then
-            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeLowRoofAlongGameTests.java $G/resources/kindred_gametest/fixture-reach.json
+            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeLowRoofAlongGameTests.java $G/java/dev/kindred/fabric/NativeLowRoofGameTests.java $G/resources/kindred_gametest/fixture-reach.json
           fi
           git log -1 --format='%H %s'; git status --short
           SIDE=${{ matrix.side }} python3 - <<'PY'
           import json,os
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          c=['NativeLowRoofAlongGameTests']+([] if os.environ['SIDE']=='main' else ['NativeLowRoofGameTests','NativeLowRoofElseGameTests'])
+          c=['NativeLowRoofAlongGameTests','NativeLowRoofGameTests']+([] if os.environ['SIDE']=='main' else ['NativeLowRoofElseGameTests'])
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+x for x in c]; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
