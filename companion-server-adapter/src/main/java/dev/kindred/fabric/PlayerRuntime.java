@@ -8536,6 +8536,22 @@ final class PlayerRuntime {
     }
 
     /**
+     * TRIAL ONLY (F-25c4gl, the lead's sizing; STAGED, never merged, never a ladder figure): what a chest at home could do
+     * at best. Woken after a death, the player has 5 cooked beef, a stone sword and a stone pickaxe put in its pack, credited
+     * to the item audit as their own source ("trial.wake-kit"), one line each time.
+     */
+    private void wakeKitTrial(Entry entry, ServerPlayerEntity player) {
+        var kit = java.util.List.of(new net.minecraft.item.ItemStack(Items.COOKED_BEEF, 5), new net.minecraft.item.ItemStack(Items.STONE_SWORD),
+                new net.minecraft.item.ItemStack(Items.STONE_PICKAXE));
+        EvalItemSources.enter(player);
+        int put = 0;
+        for (var stack : kit) if (player.getInventory().insertStack(stack.copy())) put++;
+        EvalItemSources.exit(player, "trial.wake-kit");
+        KindredMod.LOGGER.info("{} F-25c4gl TRIAL: woke with the kit (5 cooked beef, a stone sword, a stone pickaxe), {} of 3 put in its pack, at {}",
+                entry.data.displayName(), put, player.getBlockPos().toShortString());
+    }
+
+    /**
      * Vanilla respawn once the dead body has lain for its last tick (vanilla removes it at twenty), about as long
      * as a person takes to press respawn. The world tolerates the swap mid-iteration, as it does portal travel.
      */
@@ -8556,6 +8572,7 @@ final class PlayerRuntime {
         entry.lastTacticalObservation = null;
         entry.blocker = "Respawned after dying.";
         KindredMod.LOGGER.info("{} respawned at {}", entry.data.displayName(), body.entity().getBlockPos().toShortString());
+        wakeKitTrial(entry, body.entity());
         wokeAtLeftBed(entry, body.entity());
         captureWaking(entry, body);
         persistNativeSaveReceipt(entry);
