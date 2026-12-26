@@ -1278,6 +1278,12 @@ final class PortalRunCampaign {
             if (ownCover.size() > 32) ownCover.clear();
             ownCover.put(position(task.args()).asLong(), tick);
             if (task.label().endsWith(SEAL_LABEL)) sealNear.put(position(task.args()).asLong(), tick);
+            // Log only: placed, not only asked for, as the cover is also asked for to see whether there is one (F-22c197).
+            if (position(task.args()).equals(coverTwoBelow)) {
+                coverTwoBelow = null;
+                KindredMod.LOGGER.info("F-22c197: {} at {} builds its cover up from two below, at {} (tick {})", who, lastFeet.toShortString(),
+                        position(task.args()).toShortString(), tick);
+            }
         }
         if (task != null && !completed && task.label().startsWith(LEAD_LABEL)) leadFailedUntil = tick + 1200;
         // A pillar beside the water refused where it stood (F-25c4bf).
@@ -9631,6 +9637,8 @@ final class PortalRunCampaign {
     private final java.util.Set<Long> coveredLines = new java.util.HashSet<>();
     /** How long a blow counts, how many stops of the dig a night, and the blocks a cover built up from two below takes. */
     private static final int BLOW_COUNTS = 80, COVER_STOPS = 3, COVER_BLOCKS = 3;
+    /** The cell two below the line its cover was last to be built up from; null once built, or once offered another way (log only, F-22c197). */
+    private BlockPos coverTwoBelow;
     static final String COVER_STOP = "Shot at while it digs in; a block in the line first";
 
     /** Whether it holds enough to build a cover up from two below and still shut the cell it is digging to (F-22c197). */
@@ -12618,6 +12626,9 @@ final class PortalRunCampaign {
             // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
             if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
                 place = placeBlock(body, cell.down(2), label);
+                if (place.isPresent()) coverTwoBelow = cell.down(2);
+            } else if (place.isPresent() && coverTwoBelow != null && coverTwoBelow.equals(position(place.get().args()))) {
+                coverTwoBelow = null;
             }
             return place;
         }
