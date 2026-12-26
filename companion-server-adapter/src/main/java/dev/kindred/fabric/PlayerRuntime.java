@@ -2289,7 +2289,7 @@ final class PlayerRuntime {
                 // hardest-hitting thing in the hotbar. The state's "weapon" is the hand as it is before that draw: in
                 // NativeBackOffFlipGameTests, food staged in hand read as a fight swinging food (F-25c4dt, not a bug).
                 // Said last, so readers of "fight starts with <mob>: health …" read the line as before.
-                KindredMod.LOGGER.info("{} fight starts with {}: {}; drawing {}", entry.data.displayName(),
+                KindredMod.LOGGER.info("true".equals(arguments.get("shots")) ? "{} holds its shield up against {}: {}; drawing {}" : "{} fight starts with {}: {}; drawing {}", entry.data.displayName(),
                         fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()),
                         drawing(entry.nativeBody.entity(), Integer.parseInt(arguments.getOrDefault("slot", "-1"))));
                 task = new NativeFightAction(entry.nativeBody, () -> entry.lease, nativeActionWriter(), this::handBack,
@@ -2297,7 +2297,7 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl"))).forShots("true".equals(arguments.get("shots")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -10003,7 +10003,7 @@ final class PlayerRuntime {
                         entry.data.displayName(), entry.sliceAtCheck.toMillis(), (System.nanoTime() - entry.sliceCheckNanos) / 1_000_000,
                         entry.sliceEndAfterCheck.toMillis(), entry.sliceBookedToEnd ? "" : "not ", RENEW_GAIN_MIN.toMillis());
             }
-            if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
+            if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info(label.startsWith(PortalRunCampaign.SHELTER) ? "{} holds it no more {}{}: {}" : "{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
                     + (label.isEmpty() ? "" : " [" + label + "]"));

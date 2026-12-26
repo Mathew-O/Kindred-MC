@@ -217,7 +217,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
         // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
         if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
+        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH && !shotsOnly) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
         if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
@@ -229,6 +229,20 @@ final class NativeFightAction extends NativeRecordedAction {
         boolean ready = player.getAttackCooldownProgress(0.5f) >= 1.0f;
         var navigator = new NativeNavigator(player.getServerWorld());
         CreeperEntity hissing = hissingCreeper(player);
+        if (shotsOnly && hissing == null) {
+            boolean due = shotsDue(player, target, distance, visible) || visible && target.isOnFire();
+            if (!due || !player.getOffHandStack().isOf(Items.SHIELD)) {
+                guard(false);
+                settle(SHOTS_OVER, true);
+                return waiting();
+            }
+            boolean stands = body.move(issuedLease, 0, 0, false, false, yaw);
+            guard(true);
+            decision = "the shield up for the blaze's shots";
+            record(player, target, visible, distance);
+            if (!stands) settle("Movement authority denied", false);
+            return Step.running(Map.of("hits", "0", "decision", decision), true);
+        }
         boolean moved;
         boolean shield = player.getOffHandStack().isOf(Items.SHIELD);
         if (hissing != null && shield) {
@@ -280,6 +294,14 @@ final class NativeFightAction extends NativeRecordedAction {
     }
 
 
+    /** Only to hold the shield up till a blaze's shots are over, and no fight (F-25c6i18 B). */
+    private boolean shotsOnly;
+    NativeFightAction forShots(boolean only) {
+        this.shotsOnly = only;
+        return this;
+    }
+    static final String SHOTS_OVER = "The blaze's shots are over; the shield down";
+
     /** What it has seen of its one blaze's fire (F-25c6i15). */
     private final BlazeRhythm rhythm = new BlazeRhythm();
     private boolean shotsTold;
@@ -308,7 +330,7 @@ final class NativeFightAction extends NativeRecordedAction {
         return true;
     }
     /** Points a shield has at least: three fireballs of five wear it by six each. */
-    private static final int SHIELD_LEFT = 18;
+    static final int SHIELD_LEFT = 18;
 
     /**
      * A fight with another player (E-41b): the move {@link dev.kindred.core.tactics.Melee} chooses from what the player
