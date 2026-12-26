@@ -14900,6 +14900,9 @@ final class PortalRunCampaign {
     static final int BED_CLEAR_TRIES = 3;
     /** Steps back out of its bed's room into its pocket tonight (F-25c4ge1), as many at most. */
     private int bedBacks;
+    /** When a step out of its bed's room or clear of it was last given as a new one, and how long the same one goes on being asked for (F-25c4ge1). */
+    private long bedStepAt = Long.MIN_VALUE / 2;
+    private static final int BED_STEP_SPELL = 20;
     /** The feet's cells of rooms for its bed given up tonight, a dig there refused {@value #BED_ROOM_REFUSALS} times running, and how often now (F-25c4ge1). */
     private final Set<Long> bedRoomsRefused = new HashSet<>();
     private int bedRoomDigsRefused;
@@ -15156,10 +15159,14 @@ final class PortalRunCampaign {
         // (F-25c4ge1). The seal shut the pocket's own cell behind it, and it stood over the bed's foot till day, the bed refused.
         if (bedRoomFor != null && bedRoomFor.contains(feet)) {
             BlockPos pocket = bedRoomFor.getFirst().offset(bedRoomWay.getOpposite());
-            if (bedBacks < BED_CLEAR_TRIES && passable(world, pocket) && passable(world, pocket.up()) && !passable(world, pocket.down())) {
-                bedBacks++;
-                KindredMod.LOGGER.info("F-25c4ge1: {} at {} stands in its bed's room: back to its pocket at {} first (tick {})", player.getName().getString(), feet.toShortString(),
-                        pocket.toShortString(), lastTick);
+            boolean asked = lastTick - bedStepAt < BED_STEP_SPELL;
+            if ((asked || bedBacks < BED_CLEAR_TRIES) && passable(world, pocket) && passable(world, pocket.up()) && !passable(world, pocket.down())) {
+                if (!asked) {
+                    bedBacks++;
+                    bedStepAt = lastTick;
+                    KindredMod.LOGGER.info("F-25c4ge1: {} at {} stands in its bed's room: back to its pocket at {} first (tick {})", player.getName().getString(), feet.toShortString(),
+                            pocket.toShortString(), lastTick);
+                }
                 return Optional.of(new Task("native_goto", Map.of("x", String.valueOf(pocket.getX()), "y", String.valueOf(pocket.getY()), "z", String.valueOf(pocket.getZ()),
                         "range", "0", "centre_within", "0.15"), "Back out of its bed's room"));
             }
@@ -15236,8 +15243,12 @@ final class PortalRunCampaign {
         // Its own body over the bed's cells (F-25c4di1d): vanilla sets no bed down where an entity stands in them, and its
         // body at the pocket's edge is one. It steps to its cell's middle first, a few times a night at most.
         var bedCells = new Box(foot).union(new Box(bedRoomFor.getLast()));
-        if (player.getBoundingBox().intersects(bedCells) && bedClearTries < BED_CLEAR_TRIES) {
-            bedClearTries++;
+        boolean stepAsked = lastTick - bedStepAt < BED_STEP_SPELL;
+        if (player.getBoundingBox().intersects(bedCells) && (stepAsked || bedClearTries < BED_CLEAR_TRIES)) {
+            if (!stepAsked) {
+                bedClearTries++; // Once a step, not each time it is asked for while the step is under way (F-25c4ge1).
+                bedStepAt = lastTick;
+            }
             return Optional.of(new Task("native_goto", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
                     "z", String.valueOf(feet.getZ()), "range", "0", "centre_within", "0.15"), "Step clear of its bed's room"));
         }

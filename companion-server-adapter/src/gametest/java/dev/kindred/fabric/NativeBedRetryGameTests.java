@@ -43,6 +43,12 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
      */
     private static void night(TestContext context, String name, double standZ, java.util.function.Consumer<BlockPos> stage,
                               CheckTries check) {
+        night(context, name, standZ, stage, runtime -> { }, check);
+    }
+
+    /** As above, {@code listen} given the runtime before its play goes on. */
+    private static void night(TestContext context, String name, double standZ, java.util.function.Consumer<BlockPos> stage,
+                              java.util.function.Consumer<PlayerRuntime> listen, CheckTries check) {
         java.util.List<Long> tries = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         java.util.Set<String> details = new java.util.LinkedHashSet<>();
         long[] now = {0};
@@ -82,6 +88,7 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + standZ, 180, 10);
                     player.setVelocity(Vec3d.ZERO);
                     stage.accept(o);
+                    listen.accept(f.runtime);
                     world.setTimeOfDay(14_000);
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
@@ -225,8 +232,8 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
      * Technical: F-25c4ge1. In main-t72c's 505 Echo and main-t73's 606 Echo, dug in where they had come out of their own lit portal,
      * the dig of the bed's room was refused about 3,600 times a night: the line to it met the portal's block in the player's own
      * cell. STAGED: the pocket (above), its bed's room filled with stone again and the portal's blocks laid in its own two cells;
-     * a stone pickaxe. Counts the ticks its step is its bed's room with nothing dug. Fails past {@value #ROOM_MOST}; passes after
-     * {@value #WATCH} ticks of night with fewer, and at least one.
+     * a stone pickaxe. Counts the digs it asks for. Fails past {@value #ROOM_MOST}; passes after {@value #WATCH} ticks of night with
+     * fewer, and at least one.
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "bedRoomPortal", tickLimit = WATCH + 800)
     public void aRoomItCannotDigForItsBedIsGivenUp(TestContext context) {
@@ -236,18 +243,20 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
             for (BlockPos cell : BlockPos.iterate(o.add(0, 0, -2), o.add(0, 1, -1))) world.setBlockState(cell, Blocks.STONE.getDefaultState());
             for (BlockPos cell : new BlockPos[] {o, o.up()}) world.setBlockState(cell, Blocks.NETHER_PORTAL.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE);
             pack(context, "Inportal", new ItemStack(Items.STONE_PICKAXE));
+        }, runtime -> runtime.refusedForTest = (skill, args) -> {
+            if ("native_break".equals(skill)) asked[0]++; // Counted only: none is refused by it.
+            return false;
         }, (seen, foot, watched, note) -> {
             context.assertTrue(context.getWorld().getBlockState(foot.south()).isOf(Blocks.NETHER_PORTAL), "The portal's block gone from its cell");
-            if (note.contains("Room for its bed")) asked[0]++;
-            context.assertTrue(asked[0] <= ROOM_MOST, "Its bed's room asked for in " + asked[0] + " ticks by tick " + watched + ": " + note);
+            context.assertTrue(asked[0] <= ROOM_MOST, "Its bed's room asked for " + asked[0] + " times by tick " + watched + ": " + note);
             if (watched <= WATCH) return false;
-            KindredMod.LOGGER.info("Bed room in a portal: asked for in {} ticks of {}", asked[0], WATCH);
+            KindredMod.LOGGER.info("Bed room in a portal: dug for {} times in {} ticks", asked[0], WATCH);
             context.assertTrue(asked[0] > 0, "Its bed's room never asked for: " + note);
             return true;
         });
     }
 
-    private static final int ROOM_MOST = 300;
+    private static final int ROOM_MOST = 60;
 
     private static net.minecraft.server.network.ServerPlayerEntity playerNamed(TestContext context, String name) {
         return context.getWorld().getServer().getPlayerManager().getPlayer(name);
