@@ -1,0 +1,141 @@
+# F-25c6i17 — A pearl hunt is begun, and begun again, only at 16 health
+
+Date: 2026-12-23
+Agent / branch: Claude (LOOPS), claude/f25c6i17-healed-hunt-1223, at the lead's word; the find, the scene and the first figures are Claude's (RUNNER 2), in `F-25c6i17.md` on #972.
+Build: on main `69a580f09` (train 71).
+Status: **in progress.** Counted on 2026-12-26, two bars missed, and the lead's rulings on them below. **Its gate passed.** Open until e40c15, or the batch after, shows it.
+
+**No death saved that was measured; fewer near-deaths (4 of 80 against 28); and in the Pearls stage most second endermen are let go:** 2 of 56 held-off hunts were begun after all. That last is F-25c6i17b's to mend, before the players go for rung d.
+
+## In short
+
+- **Our own plan picked the fight.** "An enderman in sight: its pearl" asked for a weapon and for no hurt spell (under six health), not for health. In e40c14, 606 Kindred was given it at 12.3 beside two endermen and died of it; in e40c13, 20261030 Echo at 14.2, 10.4, 10.4 and 6.5, and died of it.
+- **Now a hunt is begun at 16 health or more,** the first and every one after it. 16 is where a hurt spell ends too, so there is one number.
+- **What decides it is the second enderman,** begun at once and hurt from the first.
+- **Untouched:** a hunt under way is never cut by this, and fighting back is no hunt and is as before.
+
+## What it rests on
+
+STAGED, on main with F-25c6i11's look in; easy, as all 495 recordings are; open flat ground in a closed box; a stone sword and an iron chestplate unless said; 20 plays a case, 480 in all; on one machine, by a fixture that was never pushed. **"Bad" is dead, or under six health at some moment.** With company the play runs on for 600 ticks; alone it ends with the enderman.
+
+| | Plays | Bad | Dead |
+| --- | --- | --- | --- |
+| One enderman, begun at 16 to 20 (stone, iron, unfed, no armour) | 200 | 4 | 0 |
+| One enderman, begun at 12 or 14 | 100 | 3 | 0 |
+| One and three magma cubes, 12 to 20 | 60 | 1 | 0 |
+| **Two endermen, 12 / 16 / 20** | 60 | **13 / 6 / 3** | 5 / 0 / 0 |
+| Two and the cubes, 12 / 16 / 20 | 60 | 8 / 2 / 2 | 2 / 0 / 1 |
+
+In the 120 plays with two endermen, by the health at which the plan began the next hunt:
+
+| Next hunt begun | Plays | Bad | Dead |
+| --- | --- | --- | --- |
+| At 16 or more | 22 | **0** | 0 |
+| **Under 16** | 52 | **26** | **7** |
+| Not begun by the plan | 46 | 8 | 1 |
+
+**What speaks against it:**
+- For a *first* hunt on a lone enderman these figures hardly tell 12 from 16. That half rests on the real games: of the three meetings a hunt opened at 12 to 15, two ended in death; of 21 at 16 or more, none (e40c13 and e40c14, 40 and 65 enderman fights, before F-25c6i11's look).
+- 16 was picked on these same plays, so they can't prove it as well. The cases below are played afresh.
+
+**Left out, with the lead's yes:** a condition on company (cubes cost next to nothing, and a second enderman did no harm begun healed) and one on food (unfed it can't get back to 16, so it isn't begun again).
+
+## What it does
+
+- `PearlHunt.may(health, underWay)`: 16 or more, or a hunt's own fight running. Going home with rods (F-25c6i8) comes first: no hunt then, and none counted as held off. The planner's one new condition beside the hurt spell's.
+- **Held off, the stage's own next step has the turn,** as in a hurt spell now. It heals on the way if fed; under ten the campaign's rest is as before. **No new rest:** the outline had one for the Pearls stage, up to 40 seconds with an enderman in sight. None of the 76 hunts of e40c13 and e40c14 was begun in that stage, and there is no way to rest there today but standing in the open or digging in. In the Pearls stage it therefore goes on looking, and may walk away from the enderman it left.
+- **Three lines** (`F-25c6i17: <name> pearl hunt …`), each with health, food, meals and endermen in sight: "held off", once a meeting, with what it does instead; "begun after all"; "never begun, the meeting over", 1,200 ticks after the last one in sight.
+
+## The cases (STAGED) and the bars, written before the count
+
+`NativeHealedHuntGameTests`. The new cases join CI, so 40 of 40 each on the code they land with; main 10 plays each, and at least 7 of them failed where main is to fail.
+
+| Case | Staged | Criterion | Main |
+| --- | --- | --- | --- |
+| **Huntheals** | 13 health, fed, one enderman that never strikes | None begun under 16; held off said; begun after | fails |
+| **Huntunfed** | The same, food 6 and nothing to eat | None begun in 600 ticks; never more than 100 ticks on end with nothing under way | fails |
+| **Hunttwoa, Hunttwob** | Two endermen, begun at 16 and at 20 | A hunt begun; none under 16 in 1,000 ticks | fails |
+| Huntwella, Huntwellb | One enderman, at 16 and at 20 | The hunt begun, as before | passes |
+| Huntgoing | At 16, set to 12 once the fight is on | One fight, to its end; the plan's step never another | passes |
+
+**The outcome, on the two cases with two endermen: 80 plays a side** (40 at 16, 40 at 20). Bar: fewer bad than on main, one-sided p of 0.05 or less. **No fixed number, and why 80:** at 16 and 20 above, 9 of 40 were bad on main, all nine with a hunt begun under 16. In the 45 plays at those healths with none begun so, the cubes' included, 1 was bad, and in one enderman's fights 4 of 200. So 2 to 5 in a hundred are to be expected, 2 to 4 of 80. The outline's "at most 2 of 40" would fail about one time in three at 5 in a hundred. At 80 a side the bar is met nine times in ten.
+
+**The recorded scene, 606-kindred-176897, 20 a side:** no hunt begun under 16; killed by an enderman fewer than on main, p of 0.05 or less; deaths of any kind not more than on main. Cubes, magma and lava kill there whatever the enderman does.
+
+**Then** the fight and pearl classes three times over, and a gate.
+
+## A mark for e40c15, not a rule
+
+A player with no food at 13 health waits for its hunt until it finds some. Right for a day, wrong for ever. **Of the meetings held off, how many were never begun later, and for want of what.** More than half, or fewer pearls a game than e40c14, and the row reopens.
+
+## The count (2026-12-26, Actions run 51882731322)
+
+`f2b552f55` against main `69a580f09`, main played with the branch's own cases and none of its code.
+
+| Case | Branch | Main | Bar |
+| --- | --- | --- | --- |
+| Huntheals, Huntunfed | 40 of 40 each | 0 of 40 each | met |
+| Hunttwoa (from 16) | 40 of 40 | 3 of 40 | met |
+| **Hunttwob (from 20)** | 40 of 40 | **20 of 40** | **missed: main was to fail 7 in 10, and failed 5 in 10** |
+| Huntwella, Huntwellb, Huntgoing | 40 of 40 each | 40 of 40 each | met |
+| Two endermen, plays gone badly | **4 of 80** | **28 of 80** | met, p 0.000001 |
+| The scene: hunts begun under 16 | 0 | 44 | met |
+| **The scene: killed by an enderman** | **4 of 20** | **7 of 20** | **missed: p 0.24, the bar was 0.05** |
+| The scene: deaths of any kind | 16 of 20 | 16 of 20 | met: not more |
+| 39 fight and pearl classes, three times (one machine) | 111 of 111 each | - | met |
+
+- **Hunttwob:** from full health a player on main often still has 16 left after the first enderman, so half its plays never put the question.
+- **The scene:** main itself killed 7 of 20 by enderman here, where it was 13 of 20 on `4dfc95039`, before train 71. **The four on the branch were read.** In three the hunt was begun healed, at 16.7, among four to six cubes; it was hit from 16.7 to 5.3, broke off, was refused every way off or was caught on it, and in two of them "fight back" was then given and cancelled until it was dead. In the fourth no hunt was begun: it was struck at 15.7. **What kills there now is the fight turned bad, F-25c6i17a.**
+- **The price, in the two cases with two endermen:** the second one was killed in 23 of 80 plays, on main in 68. Held off in 56 meetings, the hunt was begun after all within the 1,000 ticks in **2**. Those cases are in the Pearls stage, where the next step is to look for endermen, and it walks away from the one it left. In the scene, in the Fortress stage, 14 of 20 were begun after all. None of the 76 hunts of e40c13 and e40c14 was in the Pearls stage.
+
+**The lead's rulings (2026-12-26):**
+- **The scene's bar stays missed.** In this scene the change saves no one: 16 of 20 died on either side. The gate all the same, for a smaller reason than deaths; e40c15 doesn't wait for it. The scene is F-25c6i17a's bar, 40 plays a side.
+- **Hunttwob stays in the count and is not in CI:** taken out of the class after the count; Hunttwoa stands for both.
+- **The price is F-25c6i17b,** after F-25c6i17a, not before this one's gate.
+- **e40c15's mark, by stage,** if it is in by then, or the batch after: in the Fortress stage at least half of the meetings held off begun within 1,000 ticks, else the row reopens; in the Pearls stage counted, not judged, until F-25c6i17b is in. And whether hunts begun under 16 still kill where it isn't in.
+
+## Its gate (run 51894233524, 2026-12-26)
+
+`14cf06912` against main `69a580f09`, three whole runs a side: 128.7 scenes failing a run against 131.7, p 0.767. **It passes.** No kind of death stands out (every corrected p is 1).
+
+- **It acted for few players:** "held off" 1, 1 and 2 times, "begun after all" once. The recorded scenes hold few endermen a player is short of.
+- **e40a22-d2389c9-202-kindred-54486,** alone 8 against 2 of 10 (p 0.0115, stops at 0.01), was read: none of its lines in the twenty plays, and no enderman in sight or fought in any. Its players are killed by drowned.
+- **e40c14-7e487ea-606-kindred-84922, run 3:** dead one tick after "held off", at 5.8 health and already falling ("doomed to fall by Magma Cube"). Under six the hunt was withheld before this change as well (F-25c6k3i, its line stands just above).
+
+## So far, uncounted
+
+- On the branch: each case met in every play (3 or more), with the hurt-pearl, enderman-fight and stronghold classes beside it three times over, 16 of 16 each time.
+- On main, one play: Huntheals, Huntunfed, Hunttwoa and Hunttwob failed, each by a hunt begun under 16; the three guards passed.
+- With train 71 merged in, twice more with F-25c6i8's class beside them: every case met. One case of that class, `badlyHurtWithARodThenHealedItStillGoesHome`, once found no room for its hall between bedrock floor and roof; it stages itself before any of this is asked.
+- **With the exception for a hunt under way taken out,** the fight still ran to its end: the runtime doesn't drop a running fight for the plan's new answer. But the plan then turned to another step for 73 ticks of it, which Huntgoing holds.
+
+## Remaining limitations and handoff
+
+- A fight that turns bad (broken off under six, walked away from, blinked after) is F-25c6i17a, after this one's figures and only if enough such fights are left.
+- **Open: the Pearls stage loses the enderman it leaves** (the price above).
+- Not tested: hard and normal; a second enderman that attacks by itself while the player heals beside it, but for what the two cases show.
+
+## F-25c6i17a: a losing enderman fight, measured (2026-12-26)
+
+No rule yet; a measuring branch, `claude/f25c6i17a-measure-1226`, never to be merged. STAGED: a passage one wide and three high in solid stone, an enderman beside the player and after it, brought back when it blinks out; easy; stone sword, iron chestplate, food 17 and nothing to eat; 20 plays each from 5, 9 and 13 health, 900 ticks (runs 51896333553 and the two after it).
+
+| What it does | Died, from 5 / 9 / 13 | Enderman killed | At most one more blow |
+| --- | --- | --- | --- |
+| As now (two sets) | 6 / 15 / 16 and 8 / 11 / 16 | 3 of 120 | - |
+| Fights on, never breaks off (two sets) | 1 / 0 / 0 and 3 / 0 / 0 | 116 of 120 | 54 of 60 in the second |
+| Walls itself in | 0 / 0 / 0 | 0 | 20 / 19 / 19, but closed in 16 / 4 / 8 |
+| One block overhead, stands still | 0 / 0 / 0 | 0 | 60 of 60 |
+| **Low all round, and strikes at what it sees of it** | **0 / 0 / 0** | **60 of 60,** in some 165 ticks | **60 of 60;** one blow in all |
+
+**In the recorded scene,** taken up at 9.5 health or less with an enderman after it, 20 plays each, deaths of any kind: as now 13, fights on 13, one block overhead 8, low and standing still 5, **low and strikes 13.** With any of them none was killed by an enderman; as now 2 were.
+
+- **The 5 are not saved players.** They stood in their hole until the play was over, the enderman beside them. An earlier reading here, "5 against 13", took them for saved.
+- **The 13 die after the enderman is gone:** at some 9 health, nothing to eat, food 17, the next step is the search for a fortress, among four to nine magma cubes and lava. That is F-25c6i17c.
+
+**From the game's own code:** a mob strikes only what it sees, its eyes to the player's, and a roof two high is in between when it stands beside. An enderman does not forget: a blow's anger ends after 300 ticks unseen, but once it sees the player its other goal takes over, which asks neither for sight nor for time; only day under open sky ends it. It carries off dirt kinds, sand, gravel, clay and both nyliums; not cobblestone, stone or netherrack.
+
+**The bars for the rule, set by the lead before any count:** the staged cases, 40 each at 5, 9 and 13 health: killed in at least 36, dead in none. The scene is a guard only, 40 a side against F-25c6i17: stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less. Magma cubes and slimes don't keep it from its roof; how often one strikes it under there is counted. F-25c6i17b goes into the same rule.
+
+## F-25c6i17c
+
+What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
