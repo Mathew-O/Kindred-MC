@@ -1,6 +1,6 @@
 # F-25c4fz — With no pickaxe and the makings of one in its pack, it goes on by hand
 
-2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In progress: code written, not counted.
+2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In progress: read by the lead, being counted.
 
 ## What was seen
 
@@ -26,17 +26,21 @@ Without the flag the staged case passes on main: Prepare makes the pickaxe.
 `StrongholdLeg.pickaxeFirst`, asked on the way to its portal before any walk, made way or climb: in the Overworld, on the ground, not in water, no pickaxe held, no mob after it within 16, and the pack makes a stone one (`DigBudget.makesOne`). The steps are Prepare's own (`makingsFor`); a walk, a gather or a block
 to break is not taken. After it, its table back in hand, asked for 200 ticks at most. One line as it begins.
 
-**Not covered:** a table it knows within 16 blocks and cannot reach counts as at hand, as it does in Prepare; it then makes none of its own.
+**Not covered:**
+- A table it knows within 16 blocks and cannot reach counts as at hand, as it does in Prepare; it then makes none of its own. It says so once until it holds a pickaxe again (log only), so that the next batch shows whether it matters.
+- The Nether, where the same flag stops the same making.
+
+The flag itself stays as it is: opened, it would also make spares that nobody needs (the lead).
 
 ## Criteria, before any counted play
 
 1. **MAKINGS** (STAGED): red at least 7 of 10 on the same head without the call; 40 of 40 with it: a pickaxe within 200 ticks, the table in its pack within 200 more.
 2. **A PLANK SHORT** and **USES LEFT** (STAGED, guards): 40 of 40, so that they can join CI; the lead's bar for them was 20 of 20.
-3. **202 Sol's own ground** (`Sol-128560`, brought in on a throwaway branch, not into the corpus), ten a side: without it no pickaxe in the scene's 3,600 ticks in at least 7; with it all ten have one. **Within how many ticks is open:** see below.
+3. **202 Sol's own ground** (`Sol-128560`, brought in on a throwaway branch, not into the corpus), ten a side: without it no pickaxe in the scene's 3,600 ticks in at least 7; with it all ten have one within 800. The lead's first figure was 400, changed at the lead's word before any count, for the hole one wide: see below.
 4. The classes x3; one short gate.
 
 ## Plays so far, not counted
 
 - The three staged cases: 3 of 3, twice; the pickaxe made at tick 23 in the one looked at. Without the call MAKINGS red, 0 of 1, and the guards pass.
 - `Sol-128560` without the call: no pickaxe, still in its spell after 3,600 ticks (1 play). With it: one made, out of the spell after 635 ticks (3 plays of 3).
-- **Why 635:** it stands in a hole one wide, with no room for a table. Prepare makes the planks and the table, then two blocks are cleared by hand, some 150 ticks each, before the table can be set down. The lead's 400 was set before this was known.
+- **Why 635:** it stands in a hole one wide, with no room for a table. Prepare makes the planks and the table, then two blocks are cleared by hand, some 150 ticks each, before the table can be set down. 
