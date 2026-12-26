@@ -218,7 +218,7 @@ Set on 2026-12-26, before any such game. From its lines ("goes under a low roof"
 | Batch | Killed by an enderman | Deaths in all |
 | --- | --- | --- |
 | main-t72c (run 51928218500), ten games | 3 (404 Echo 129465, 606 Echo 130017, 606 Kindred 224248) | 98 |
-| main-t73 (run 51958795321), eight of ten games in | 0 | 88 |
+| main-t73 (run 51958795321), ten games | 2 (606 Sol 188760, 606 Kindred 220433) | 105 |
 
 ## F-25c6i17c
 
