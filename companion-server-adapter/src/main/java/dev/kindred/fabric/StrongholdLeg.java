@@ -2146,9 +2146,34 @@ final class StrongholdLeg {
                         player.getName().getString(), step ? "goes over the step in the lava" : "sets a block into the lava", out.toShortString(), dry.toShortString(), roundPortal(world, feet));
             }
             overLavaSaid = now;
+            overLavaOut = out.toImmutable();
+            overLavaDry = dry.toImmutable();
+            overLavaAt = now;
             return task;
         }
         return Optional.empty();
+    }
+
+    /** The lava cell its last step over the lava was for, the dry ground past it, and when. */
+    private BlockPos overLavaOut, overLavaDry;
+    private long overLavaAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The search's own way on waits till it is over its block and down on the dry ground (F-25c6n26). Once the block was set the
+     * headings had a way on again, and from the top of it the search in one play of 34 bridged on with a second block.
+     */
+    private Optional<PortalRunCampaign.Task> downFromLava(ServerPlayerEntity player) {
+        if (overLavaOut == null) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        boolean here = world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL) || feet.equals(overLavaOut.up());
+        if (!here && player.isOnGround() || campaign.lastTick() - overLavaAt > OUT_WALK) {
+            overLavaOut = null;
+            return Optional.empty();
+        }
+        if (!firm(world, new NativeNavigator(world), overLavaOut)) return Optional.empty(); // Not set yet.
+        var walk = PortalRunCampaign.go(overLavaDry, 0.4, false, "Out of the portal: over the block in the lava");
+        return campaign.setAside(walk) ? Optional.empty() : Optional.of(walk);
     }
 
     /** Lava a block set into it makes ground of: over a full floor, two clear cells above it and no lava or fire about those. */
@@ -4436,6 +4461,8 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
+        Optional<PortalRunCampaign.Task> down = downFromLava(body.entity());
+        if (down.isPresent()) return down;
         coverLeftOut.clear();
         coverBoxedIn = false;
         var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
