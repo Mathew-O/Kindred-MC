@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD): NativeCoverClimb on main, #916, #794 as it was, and with its mend. Never merged.
-name: cover and climb, four sides
+# Throwaway (STRONGHOLD): the open fall, joint head and main. Never merged.
+name: the edge of a fall, count
 on:
   push:
-    branches: [claude/dh12-cover-1226]
+    branches: [claude/water-edge-count-1226]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: main, part: 1, n: 20, ref: 69a580f09599d4ec504ffec2e2f7c918e8344740, cls: "NativeCoverClimbGameTests"}
-          - {kind: main, part: 2, n: 20, ref: 69a580f09599d4ec504ffec2e2f7c918e8344740, cls: "NativeCoverClimbGameTests"}
-          - {kind: ev916, part: 1, n: 20, ref: 8c0aa0029ddb1a639d3b8c9fbdcef646586a7690, cls: "NativeCoverClimbGameTests"}
-          - {kind: ev916, part: 2, n: 20, ref: 8c0aa0029ddb1a639d3b8c9fbdcef646586a7690, cls: "NativeCoverClimbGameTests"}
-          - {kind: dh794, part: 1, n: 20, ref: 94683e6ad99bf8166116e785bf4a2030e349851f, cls: "NativeCoverClimbGameTests"}
-          - {kind: dh794, part: 2, n: 20, ref: 94683e6ad99bf8166116e785bf4a2030e349851f, cls: "NativeCoverClimbGameTests"}
-          - {kind: mend, part: 1, n: 20, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCoverClimbGameTests"}
-          - {kind: mend, part: 2, n: 20, ref: 965c5e85993f50e889b1bd50ed1f5e198fe611a0, cls: "NativeCoverClimbGameTests"}
+          - {kind: joint, part: 1, n: 10, ref: 2653b4907e0fbd663e4ccf3703221648655b7e3b, cls: "NativeOpenFallGameTests NativeFallTopGameTests"}
+          - {kind: joint, part: 2, n: 10, ref: 2653b4907e0fbd663e4ccf3703221648655b7e3b, cls: "NativeOpenFallGameTests NativeFallTopGameTests"}
+          - {kind: joint, part: 3, n: 10, ref: 2653b4907e0fbd663e4ccf3703221648655b7e3b, cls: "NativeOpenFallGameTests NativeFallTopGameTests"}
+          - {kind: joint, part: 4, n: 10, ref: 2653b4907e0fbd663e4ccf3703221648655b7e3b, cls: "NativeOpenFallGameTests NativeFallTopGameTests"}
+          - {kind: scene, part: 1, n: 4, ref: 6dcfcd956ab5b8df4cfc583341fed1595de499a6, cls: "ReplayGameTests"}
+          - {kind: scene, part: 2, n: 4, ref: 6dcfcd956ab5b8df4cfc583341fed1595de499a6, cls: "ReplayGameTests"}
+          - {kind: main, part: 1, n: 10, ref: 4315ec5734aa1068547126df8faacab526671373, cls: "NativeOpenFallGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
