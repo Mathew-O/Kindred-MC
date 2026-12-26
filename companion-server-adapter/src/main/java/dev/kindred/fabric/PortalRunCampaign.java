@@ -1842,6 +1842,19 @@ final class PortalRunCampaign {
             @Override public boolean passable(BlockPos cell) { return PortalRunCampaign.passable(world, cell); }
             @Override public boolean opening(BlockPos cell) { return PortalRunCampaign.opening(world, cell); }
             @Override public boolean occupied(BlockPos cell) { return PortalRunCampaign.occupied(world, cell); }
+            @Override public boolean solid(BlockPos cell) { return !world.getBlockState(cell).getCollisionShape(world, cell).isEmpty(); }
+            @Override public boolean allowed(BlockPos cell) { return !blocked(cell) && eyeDistance(player, cell) <= 5.0 && mayWork(player, cell); }
+            @Override public int blocks() {
+                int held = 0;
+                for (int s = 0; s < 36; s++) {
+                    var stack = player.getInventory().getStack(s);
+                    if (SEALING.contains(stack.getItem()) && !spendNever.test(stack.getItem())) held += stack.getCount();
+                }
+                return held;
+            }
+            @Override public boolean shotAt() {
+                return !Threats.in(world, player.getBoundingBox().expand(20, 10, 20), mob -> mob.isAlive() && mob.getTarget() == player && shoots(mob) && player.canSee(mob), player, "low roof shooter").isEmpty();
+            }
             @Override public boolean holdsLasting() {
                 for (int s = 0; s < 36; s++) {
                     Item item = player.getInventory().getStack(s).getItem();
@@ -1850,6 +1863,13 @@ final class PortalRunCampaign {
                 return false;
             }
         };
+    }
+
+    /** Whether it shoots as it is armed now: a piglin without its crossbow and a drowned without a trident don't. */
+    private static boolean shoots(MobEntity mob) {
+        if (mob instanceof net.minecraft.entity.mob.AbstractPiglinEntity) return mob.isHolding(Items.CROSSBOW);
+        if (mob instanceof net.minecraft.entity.mob.DrownedEntity) return mob.isHolding(Items.TRIDENT);
+        return Threats.ranged(mob) || mob instanceof net.minecraft.entity.mob.BlazeEntity;
     }
 
     /**
@@ -14423,10 +14443,12 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
-        // Its stand under a low roof (F-25c6i17a): the fight from under it is stopped only for a gap in the roof or once it is not
-        // called for, and one in the open, or a back-off, for the roof.
-        if (running != null && running.label().startsWith(LowRoofStand.FIGHT)) return lowRoof.stopsFight(body.entity(), stronghold.pearlFromUnderARoof(body.entity()), roofGround(body));
-        if (running != null && LowRoofStand.WAIT.equals(running.label())) return lowRoof.back(body.entity()) ? "The enderman is back" : null;
+        // Its stand under a low roof (F-25c6i17a): the fight, and the wait, under it stop only for a gap in the roof or once it is not
+        // called for, which being hurt there by anything else, a wall or water is; and one in the open, or a back-off, for the roof.
+        if (running != null && (running.label().startsWith(LowRoofStand.FIGHT) || LowRoofStand.WAIT.equals(running.label()))) {
+            String stop = lowRoof.stops(body.entity(), stronghold.pearlFromUnderARoof(body.entity()), roofGround(body));
+            return stop == null && LowRoofStand.WAIT.equals(running.label()) && lowRoof.back(body.entity()) ? "The enderman is back" : stop;
+        }
         if (running != null && (running.label().startsWith("Fight enderman") || running.label().startsWith("Back off from enderman")) && lowRoof.due(body.entity(), roofGround(body))) return LowRoofStand.FIRST;
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());

@@ -40,6 +40,7 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, float health) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
+        int[] joined = {0};
         EndermanEntity[] mob = new EndermanEntity[1];
         int[] back = {0}, ticks = {-1}, blows = {0, 0}, killedAt = {-1}, diedAt = {-1}, kept = {0, 0, 0};
         float[] last = {health}, lowest = {health};
@@ -49,6 +50,11 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                // The game lets nothing hurt a player for 60 ticks after it joins: begun before that, no blow counts while it builds its roof.
+                .createAndAdd(() -> {
+                    if (joined[0] == 0) joined[0] = context.getWorld().getServer().getTicks();
+                    context.assertTrue(context.getWorld().getServer().getTicks() - joined[0] > 80, "Its joining shield over");
+                })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
@@ -128,7 +134,7 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                         for (int k = 0; k < 3; k++) if (ticks[0] == 300 * (k + 1) - (k == 2 ? 20 : 0)) kept[k] = mob[0].isAlive() && mob[0].getTarget() == player ? 1 : 0;
                     });
                 })
-                .createAndAdd(() -> context.assertTrue(diedAt[0] >= 0 || killedAt[0] > 0 || ticks[0] > WATCH, "Watched: " + ticks[0]))
+                .createAndAdd(() -> context.assertTrue(diedAt[0] >= 0 || killedAt[0] > 0 && ticks[0] > killedAt[0] + 40 || ticks[0] > WATCH, "Watched: " + ticks[0]))
                 .createAndAdd(() -> {
                     if (!told[0]) {
                         told[0] = true;
