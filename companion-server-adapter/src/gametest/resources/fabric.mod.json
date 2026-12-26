@@ -111,6 +111,7 @@
       "dev.kindred.fabric.NativeCornersInHandGameTests",
       "dev.kindred.fabric.NativeFallingColumnGameTests",
       "dev.kindred.fabric.NativeFeetInGravelGameTests",
+      "dev.kindred.fabric.NativeStopAndPlanGameTests",
       "dev.kindred.fabric.NativeCobwebHeadRoomGameTests",
       "dev.kindred.fabric.NativeHalfCastFrameGameTests",
       "dev.kindred.fabric.NativeCastFloorGameTests",
