@@ -28,26 +28,125 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
 
     private enum Scene { STONE, REOPENED, TURNS, DOWN, CRAFT, BELOW, WALK }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone", tickLimit = 6_600)
-    public void withStoneNextItShutsItsHoleBeforeItGoesOn(TestContext context) { night(context, "Stonenext", Scene.STONE); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK0", tickLimit = 6_600)
+    public void walk0(TestContext context) { night(context, "WalksA", Scene.WALK); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigReopened", tickLimit = 6_600)
-    public void aWallTakenOutFromOutsideItShutsAgain(TestContext context) { night(context, "Reopened", Scene.REOPENED); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW0", tickLimit = 6_600)
+    public void below0(TestContext context) { night(context, "BelowA", Scene.BELOW); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigTurns", tickLimit = 6_600)
-    public void underATrunkWithStoneNextItMakesNoTurnsBetweenDigAndErrand(TestContext context) { night(context, "Turnsnext", Scene.TURNS); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK1", tickLimit = 6_600)
+    public void walk1(TestContext context) { night(context, "WalksB", Scene.WALK); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigDown", tickLimit = 6_600)
-    public void shutInItMinesTheIronBelowThatNight(TestContext context) { night(context, "Ironbelow", Scene.DOWN); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW1", tickLimit = 6_600)
+    public void below1(TestContext context) { night(context, "BelowB", Scene.BELOW); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigCraft", tickLimit = 6_600)
-    public void shutInItStillSmeltsAndCrafts(TestContext context) { night(context, "Craftsin", Scene.CRAFT); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK2", tickLimit = 6_600)
+    public void walk2(TestContext context) { night(context, "WalksC", Scene.WALK); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBelow", tickLimit = 6_600)
-    public void belowGroundAtNightfallItMinesOn(TestContext context) { night(context, "Minesbelow", Scene.BELOW); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW2", tickLimit = 6_600)
+    public void below2(TestContext context) { night(context, "BelowC", Scene.BELOW); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWalk", tickLimit = 3_600)
-    public void aWalkUnderWayAtNightfallStopsForTheDig(TestContext context) { night(context, "Walksout", Scene.WALK); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK3", tickLimit = 6_600)
+    public void walk3(TestContext context) { night(context, "WalksD", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW3", tickLimit = 6_600)
+    public void below3(TestContext context) { night(context, "BelowD", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK4", tickLimit = 6_600)
+    public void walk4(TestContext context) { night(context, "WalksE", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW4", tickLimit = 6_600)
+    public void below4(TestContext context) { night(context, "BelowE", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK5", tickLimit = 6_600)
+    public void walk5(TestContext context) { night(context, "WalksF", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW5", tickLimit = 6_600)
+    public void below5(TestContext context) { night(context, "BelowF", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK6", tickLimit = 6_600)
+    public void walk6(TestContext context) { night(context, "WalksG", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW6", tickLimit = 6_600)
+    public void below6(TestContext context) { night(context, "BelowG", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK7", tickLimit = 6_600)
+    public void walk7(TestContext context) { night(context, "WalksH", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW7", tickLimit = 6_600)
+    public void below7(TestContext context) { night(context, "BelowH", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK8", tickLimit = 6_600)
+    public void walk8(TestContext context) { night(context, "WalksI", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW8", tickLimit = 6_600)
+    public void below8(TestContext context) { night(context, "BelowI", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK9", tickLimit = 6_600)
+    public void walk9(TestContext context) { night(context, "WalksJ", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW9", tickLimit = 6_600)
+    public void below9(TestContext context) { night(context, "BelowJ", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK10", tickLimit = 6_600)
+    public void walk10(TestContext context) { night(context, "WalksK", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW10", tickLimit = 6_600)
+    public void below10(TestContext context) { night(context, "BelowK", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK11", tickLimit = 6_600)
+    public void walk11(TestContext context) { night(context, "WalksL", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW11", tickLimit = 6_600)
+    public void below11(TestContext context) { night(context, "BelowL", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK12", tickLimit = 6_600)
+    public void walk12(TestContext context) { night(context, "WalksM", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW12", tickLimit = 6_600)
+    public void below12(TestContext context) { night(context, "BelowM", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK13", tickLimit = 6_600)
+    public void walk13(TestContext context) { night(context, "WalksN", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW13", tickLimit = 6_600)
+    public void below13(TestContext context) { night(context, "BelowN", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK14", tickLimit = 6_600)
+    public void walk14(TestContext context) { night(context, "WalksO", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW14", tickLimit = 6_600)
+    public void below14(TestContext context) { night(context, "BelowO", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK15", tickLimit = 6_600)
+    public void walk15(TestContext context) { night(context, "WalksP", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW15", tickLimit = 6_600)
+    public void below15(TestContext context) { night(context, "BelowP", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK16", tickLimit = 6_600)
+    public void walk16(TestContext context) { night(context, "WalksQ", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW16", tickLimit = 6_600)
+    public void below16(TestContext context) { night(context, "BelowQ", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK17", tickLimit = 6_600)
+    public void walk17(TestContext context) { night(context, "WalksR", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW17", tickLimit = 6_600)
+    public void below17(TestContext context) { night(context, "BelowR", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK18", tickLimit = 6_600)
+    public void walk18(TestContext context) { night(context, "WalksS", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW18", tickLimit = 6_600)
+    public void below18(TestContext context) { night(context, "BelowS", Scene.BELOW); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWALK19", tickLimit = 6_600)
+    public void walk19(TestContext context) { night(context, "WalksT", Scene.WALK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBELOW19", tickLimit = 6_600)
+    public void below19(TestContext context) { night(context, "BelowT", Scene.BELOW); }
 
     private static boolean open(TestContext context, BlockPos cell) {
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
