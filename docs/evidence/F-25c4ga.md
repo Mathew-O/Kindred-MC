@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Agent / branch: Claude (REFACTOR), `claude/f25c4ga-cast-stands-1226`, on main `241d95675`, at the lead's word
-Status: in progress. Main is counted; the code goes to the lead before the count with it.
+Status: counted, every bar met. The gate, one with F-25c6k32 and F-25c6l2a, and CI are to come.
 
 ## The fault
 
@@ -25,7 +25,9 @@ A stand it has stood on, in reach, with nothing to do for that cell, is remember
 | | Casts on | Steps closer |
 |---|---|---|
 | Main, counted | 0 of 10 | 160 to 172 a play |
-| With it, trials | 3 of 3, after about 30 ticks | 2 |
+| With it, counted (`977d73cca`) | **40 of 40**, after 20 to 45 ticks | 2 a play, once 1 |
+
+The cast's classes, thirteen of them with this one: three times, no failure.
 
 ## Not in it: a second circle (F-25c4gb)
 
