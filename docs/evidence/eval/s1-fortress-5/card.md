@@ -44,16 +44,17 @@ The last sentence of the rule was added after the first try, which missed one (1
 | does nothing | 72 | 4% | 4% |
 
 - **With the mark on the player who saw the fortress, F-25c6n19 would most likely miss it even if it worked perfectly.** Eight of the 13 throws were Kindred's in 1530142077, where Sol saw the fortress.
-- **So RUNNER 2 suggests counting every player's first life,** 0 to 3 a run, for all three sides. **The lead's to decide before any run; the marks below are as they stand until then.**
+- **So marks 1 and 2 count every player's first life,** 0 to 3 a run, on all three sides (the lead, 2026-12-26, before any run).
+- **The run is the unit, not the player:** deaths are summed by run and whole runs are shuffled within a world, exact. The figures above were worked out so. Three players in one run meet the same blaze, and theirs are not three separate draws.
 - The rates come from runs in which 31102026 was lost to the stair. If its players meet blazes again, all of these are somewhat higher.
 
 ## Judged, for each side by itself
 
 **All three must hold,** as in s1-fortress-4, whose `read.py` reads the guard:
 
-1. **Runs in which the player who saw the fortress is killed by a blaze,** by the rule above: fewer than the base, **p of 0.05 or less,** exact, one-sided, the sides shuffled within worlds.
-2. **No more blaze deaths than the base in at least three of the four worlds.**
-3. **The guard:** runs with at least one blaze killed by that player's blow, **not worse than the base at p < 0.10.** For B this is the mark to watch: leaving a blaze alone must not end in fewer killed.
+1. **Players killed by a blaze in their first life,** by the rule above, summed by run: fewer than the base, **p of 0.05 or less,** exact, one-sided, whole runs shuffled within worlds (`judge.py`).
+2. **No more of these deaths than the base in at least three of the four worlds.**
+3. **The guard:** runs with at least one blaze killed by a blow of the player who saw the fortress, **not worse than the base at p < 0.10.** For B this is the mark to watch: leaving a blaze alone must not end in fewer killed.
 
 **If a side misses the first mark but holds the others,** the page says what fall the count would have shown and what it cannot rule out. It is not played again on the same terms.
 
