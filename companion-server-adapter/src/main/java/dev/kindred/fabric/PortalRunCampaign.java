@@ -2016,6 +2016,7 @@ final class PortalRunCampaign {
 
     private Optional<Task> nextTask(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         if (spellStart == 0) spellStart = tick;
+        stormSeen(body.entity());
         // An opening under the water whose fill or reseal did not go as planned: nothing more until it is reconciled (F-35g).
         if (reconcile != null) {
             progress = stageLabel(stage) + ": held for reconciliation - " + reconcile;
@@ -3915,7 +3916,7 @@ final class PortalRunCampaign {
         // climbs (F-25c4ab).
         // The Overworld only: in the Nether and the End there is no sky to climb to, and no animal to look for.
         boolean overworld = player.getServerWorld().getDimension().hasSkyLight();
-        boolean dark = player.getServerWorld().isNight() && overworld;
+        boolean dark = darkOut(player.getServerWorld());
         // Under twelve, not ten: from ten to twelve the food floor gave nothing either, and nobody helped it (F-25c4ey). But from
         // ten up only with somewhere to go: an animal in sight or seen lately, water by it and a rod, or a place it saw animals at,
         // and it climbs for such a place alone. With none it goes on with its work: a look anywhere has no end, and the replay
@@ -11438,13 +11439,50 @@ final class PortalRunCampaign {
      * tests and changes nothing.
      */
     boolean wouldShelterForTheNight(ServerPlayerEntity player) {
+        stormSeen(player);
         return night(player.getServerWorld()) && !dugInForTheNight(player);
     }
 
     /** Night where there is a sky: a player that learned to shelter early counts the last of the afternoon as night already. */
     private boolean night(ServerWorld here) {
-        return here.getDimension().hasSkyLight() && (here.isNight()
+        return here.getDimension().hasSkyLight() && (darkOut(here)
                 || habits.contains(PlanPreferences.Habit.SHELTER_EARLY) && here.getTimeOfDay() % 24_000 >= DUSK && here.getTimeOfDay() % 24_000 < 13_000);
+    }
+
+    /**
+     * Dark over the ground, and to be treated as the night: by the game's own test, but for a thunderstorm by day (F-25c6k39). That
+     * makes noon as dark as dusk, and players waited through a whole day of it for a daylight that was there. In one it is night by
+     * the clock, the hours a bed can be used in without a storm, and by day only for a player badly hurt.
+     */
+    private boolean darkOut(ServerWorld here) {
+        return here.getDimension().hasSkyLight() && here.isNight() && (!stormByDay(here) || stormHurt);
+    }
+
+    /** Dark by the game's test in the clock's day: nothing but a thunderstorm does that. */
+    private static boolean stormByDay(ServerWorld here) {
+        return here.getDimension().hasSkyLight() && here.isNight() && !dev.kindred.core.survival.Nights.sleepTime(here.getTimeOfDay(), false);
+    }
+
+    /** Under this health a storm by day is a night to it, until it is back at the other, so it does not turn between the two (F-25c6k39). */
+    private static final float STORM_HURT = 10, STORM_HEALED = 16;
+    private boolean stormHurt;
+    /** What was last said of the storm it is in by day: null for none. */
+    private Boolean stormSaid;
+
+    /** Its health against the storm by day it is in, if any, and once a storm for each what that makes of it. Before anything asks for the night. */
+    private void stormSeen(ServerPlayerEntity player) {
+        if (!stormByDay(player.getServerWorld())) {
+            stormHurt = false;
+            stormSaid = null;
+            return;
+        }
+        float health = player.getHealth();
+        stormHurt = health < STORM_HURT || stormHurt && health < STORM_HEALED;
+        if (stormSaid != null && stormSaid == stormHurt) return;
+        stormSaid = stormHurt;
+        KindredMod.LOGGER.info("F-25c6k39: {} at {}, a thunderstorm by day: {} (health {}, time {}, tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                stormHurt ? "badly hurt, a night to it" : "no night to it", String.format(java.util.Locale.ROOT, "%.1f", health),
+                player.getServerWorld().getTimeOfDay() % 24_000, player.getServerWorld().getServer().getTicks());
     }
 
     private Optional<Task> obsidian(NativePlayerBody body) {
@@ -16564,6 +16602,7 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
+        stormSeen(body.entity());
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
