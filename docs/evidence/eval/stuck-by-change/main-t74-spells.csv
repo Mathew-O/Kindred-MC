@@ -6,7 +6,7 @@ seed,player,tick,minutes,column,what,stands,change,why
 404,Sol,156507,29.4,missed,a storm taken for the night,resting,F-25c6k39,
 303,Sol,217100,28.3,official,"behind its own wall, a mob outside",none,,"1.5 health, no pickaxe, a zombie outside, to its end"
 101,Echo,47331,24.3,missed,"digs by bare hand, nothing in its bag to make a tool of",none,,up from Y -54 to -14 by hand; its bag was empty
-8675309,Kindred,204420,20.1,official,looks about for animals or wood,resting,F-25c4gc,"hungry to the end, no pickaxe, 220 cobblestone and 24 logs in its bag; three nights in it"
+8675309,Kindred,204420,20.1,official,looks about for animals or wood,being built,F-25c4gc,"hungry to the end, no pickaxe, 220 cobblestone and 24 logs in its bag; three nights in it"
 101,Kindred,185860,19.7,official,"digs by bare hand, nothing in its bag to make a tool of",on main since t74,F-25c6k30,"wood for a pickaxe over its portal, by hand; its moves elsewhere stopped for a mob"
 505,Echo,74200,19.7,official,"portal under it, by turns up and toward it",being built,"F-35c2, F-35c3; F-25c6k25","and F-25c6k30, on main"
 606,Echo,126240,15.0,official,penned in its portal by lava,being built,F-25c6n26,
@@ -78,8 +78,8 @@ seed,player,tick,minutes,column,what,stands,change,why
 202,Sol,70040,3.0,official,"slow work, or many short things",none,,"fish, furnace, iron"
 202,Sol,207180,3.0,official,"slow work, or many short things",none,,down to lava
 20261030,Echo,103480,3.0,official,looks about for animals or wood,none,,animals and wood by turns
-20261030,Echo,223040,3.0,official,looks about for animals or wood,resting,F-25c4gc,"looks for food without a pickaxe, makings in its bag"
-20261030,Echo,235700,3.0,official,"up by one way, down by another",resting,F-25c4gc,its own way back 73 %; makings of a pickaxe in its bag
+20261030,Echo,223040,3.0,official,looks about for animals or wood,being built,F-25c4gc,"looks for food without a pickaxe, makings in its bag"
+20261030,Echo,235700,3.0,official,"up by one way, down by another",being built,F-25c4gc,its own way back 73 %; makings of a pickaxe in its bag
 20261030,Echo,253080,3.0,official,"slow work, or many short things",none,,iron and a furnace
 20261030,Kindred,81880,3.0,official,"up by one way, down by another",none,,"its own way back 76 %, 55 of its walks blocked"
 20261030,Sol,75060,3.0,official,looks about for animals or wood,none,,looks for water
@@ -99,7 +99,7 @@ seed,player,tick,minutes,column,what,stands,change,why
 404,Kindred,202760,3.0,official,"shut in by its own wall in rock, the climb asked for gives nothing",none,,has a pickaxe
 404,Kindred,280240,3.0,official,on to the fortress and off it,none,,"looks round, no plan on to the fortress"
 404,Sol,71880,3.0,official,"no step at all, other causes",none,,"hungry and hurt, no step"
-404,Sol,197620,3.0,official,looks about for animals or wood,resting,F-25c4gc,"no pickaxe, makings in its bag"
+404,Sol,197620,3.0,official,looks about for animals or wood,being built,F-25c4gc,"no pickaxe, makings in its bag"
 404,Sol,227620,3.0,official,"shut in by its own wall in rock, the climb asked for gives nothing",none,,"has a pickaxe; the step up refused, then only the walk home"
 404,Sol,233620,3.0,official,"shut in by its own wall in rock, the climb asked for gives nothing",none,,has a pickaxe
 505,Echo,5540,3.0,official,"no step at all, other causes",none,,"in its tunnel by water, nothing to mine offered"
@@ -107,7 +107,7 @@ seed,player,tick,minutes,column,what,stands,change,why
 606,Kindred,232860,3.0,official,"slow work, or many short things",none,,iron and a furnace
 606,Sol,30620,3.0,official,"slow work, or many short things",none,,branch mine
 707,Echo,68300,3.0,official,"up by one way, down by another",none,,by hand and its own way back by turns
-707,Echo,215680,3.0,official,looks about for animals or wood,resting,F-25c4gc,"no pickaxe, makings in its bag"
-707,Echo,223180,3.0,official,looks about for animals or wood,resting,F-25c4gc,the same
+707,Echo,215680,3.0,official,looks about for animals or wood,being built,F-25c4gc,"no pickaxe, makings in its bag"
+707,Echo,223180,3.0,official,looks about for animals or wood,being built,F-25c4gc,the same
 707,Kindred,120040,3.0,official,"up by one way, down by another",none,,"its own way back, by hand, to the wall by turns"
 8675309,Echo,132260,3.0,official,"no step at all, other causes",none,,"held from the fortress for a piglin, no gold"

@@ -6,15 +6,36 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Main with train 74, run 51981
 
 | | Minutes | A game |
 |---|---|---|
-| Reached by a change being built | 396 | 39.6 |
+| Reached by a change being built or approved | 431 | 43.1 |
 | Reached by a change on main since main-t74 (trains 75 and 76) | 35 | 3.5 |
-| Reached by a change that rests | 132 | 13.2 |
+| Reached by a change that rests | 97 | 9.7 |
 | **Reached by none** | **370** | **37.0** |
 | Together | 932 | 93.2 |
 
 - **"Reached" means the change's condition held in that spell.** It is an upper bound: a freed player may be held by something else.
-- **What is on main and being built leaves 50 minutes a game at best.** With what rests as well it is 37, and with the three proposals below 27. The ladder asks for under 24 on 7 of 10 games; these are means.
-- The rows below sum to 878. The other 54 are circles of under three minutes each, all of F-35c2's and F-35c3's kind, and are counted as being built.
+- **What is on main and being built leaves 47 minutes a game at best,** and 36 with the three proposals below. With what rests as well it is 27. The ladder asks for under 24 on 7 of 10 games; these are means.
+- The rows of spells below sum to 878. The other 54 are circles of under three minutes each, all of F-35c2's and F-35c3's kind, and are counted as being built.
+
+## By game
+
+| Seed | Now | On main and being built | And the three proposals | And what rests |
+|---|---|---|---|---|
+| 101 | 125.3 | 91.3 | 57.7 | 57.7 |
+| 202 | 123.2 | 30.0 | 18.0 | 18.0 |
+| 20261030 | 65.3 | 30.7 | 30.7 | 30.7 |
+| 303 | 73.7 | 73.5 | 73.5 | 73.5 |
+| 31102026 | 66.3 | 35.3 | 35.3 | 28.7 |
+| 404 | 125.9 | 108.5 | 108.5 | 18.0 |
+| 505 | 105.2 | 63.8 | 6.9 | 6.9 |
+| 606 | 192.8 | 15.0 | 15.0 | 15.0 |
+| 707 | 15.4 | 9.2 | 9.2 | 9.2 |
+| 8675309 | 39.2 | 9.4 | 9.4 | 9.4 |
+| **A game** | **93.2** | **46.7** | **36.4** | **26.7** |
+| **Under 24** | **1 of 10** | **3 of 10** | **5 of 10** | **6 of 10** |
+
+- **The bar is by game: 5 of 10 with the three proposals, for the 7 asked.** 20261030 and 31102026 are close; 303, 404 and 101 are not.
+- **The column with the proposals counts F-25c4gj, which rests by its count below:** without it 101 stays at 91 and the mean is 39.8; the games under 24 are the same five.
+- **404 is the storm** (F-25c6k39, rests): without it the game would be at 18.
 
 ## What reaches the rest
 
@@ -23,10 +44,10 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Main with train 74, run 51981
 | F-25c6n26, out of a portal penned by lava (606) | being built | 165 |
 | F-35c2 and F-35c3 (F-25c6k25 and F-25c4ea1 also hold in 20 and 11 of them) | being built | 138, the 54 of circles in it |
 | F-25c6n24, a pickaxe made in the Nether (202 Echo) | being built | 93 |
+| F-25c4gc, a pickaxe before the look for food | approved, waits for F-25c6n24 on main | 35 |
 | F-25c6k30, stopped for a mob on its move elsewhere | main, train 75 | 26 |
 | F-25c4ga, two stands for one cell | main, train 76 | 9 |
 | F-25c6k39, a storm taken for the night (404) | rests | 91 |
-| F-25c4gc, a pickaxe before the look for food | waits for F-25c6n24, no code; counted as resting | 35 |
 | F-25c6n25, no makings in the Nether | counted as resting | 7 |
 
 - **F-25c6n22 and F-25c4gb reach nothing here** that another does not.
@@ -57,11 +78,20 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Main with train 74, run 51981
 
 ## Three proposals
 
-1. **A seal opened on to the same mobs is not closed again at good health:** the player fights them one at a time from the gap. 57 minutes.
-2. **On a cast's stand, water that only runs past its feet is not water to get out of.** 34 minutes. The uncounted water stays are FACTIONS A's.
-3. **The rod never takes the water bucket's slot, nor the bucket the rod's while it fishes.** 12 minutes, a small change.
+1. **A seal opened on to the same mobs is not closed again at good health:** the player fights them one at a time from the gap. 57 minutes. Filed as F-25c6k40, with LOOPS.
+2. **On a cast's stand, water that only runs past its feet is not water to get out of.** 34 minutes. Filed as F-25c4gj; counted below, and it rests.
+3. **The rod never takes the water bucket's slot, nor the bucket the rod's while it fishes.** 12 minutes, a small change. Filed as F-25c4gk, for CENSUS 2.
 
 The digs by hand are larger than the last, but I see no rule for them.
+
+## F-25c4gj counted in thirty games: its mark is missed
+
+**The mark, set by the lead before the count:** at least 30 minutes, with 2 players or more, in main-t72c, main-t73 and main-t74.
+**The count: 40 minutes, but one player,** 101 Kindred here. So it rests.
+
+- **What is counted:** cast steps and "Get out of the water" by turns, six changes or more, within 8 blocks, no other step for over 200 ticks, "stand in front of the frame site" among them at least three times. The minutes are the whole run's, casting included, so they are more than the 34 stuck ones. By [`cast_in_water.py`](cast_in_water.py).
+- **With two changes enough, no other player comes in.**
+- **Beside it, not on a stand:** 707 Sol on main-t72c, 17 minutes from tick 101,732, walks toward its lava and out of the water by turns. That is F-25c4ez's and F-35c2's ground.
 
 ## Every spell
 
@@ -141,11 +171,12 @@ The digs by hand are larger than the last, but I see no rule for them.
 | 707 Kindred | 120040 | 3.0 | official | up by one way, down by another | its own way back, by hand, to the wall by turns | - |
 | 8675309 Echo | 132260 | 3.0 | official | no step at all, other causes | held from the fortress for a piglin, no gold | - |
 
-### Being built
+### Being built or approved
 
 | Player | From tick | Minutes | Column | What it was at | Why it did not get on | Change |
 |---|---|---|---|---|---|---|
 | 202 Echo | 185280 | 75.0 | official | in the Nether without a pickaxe | no plan home, to the end; the same bag | F-25c6n24 |
+| 8675309 Kindred | 204420 | 20.1 | official | looks about for animals or wood | hungry to the end, no pickaxe, 220 cobblestone and 24 logs in its bag; three nights in it | F-25c4gc |
 | 505 Echo | 74200 | 19.7 | official | portal under it, by turns up and toward it | and F-25c6k30, on main | F-35c2, F-35c3; F-25c6k25 |
 | 606 Echo | 126240 | 15.0 | official | penned in its portal by lava | - | F-25c6n26 |
 | 606 Echo | 194460 | 15.0 | official | penned in its portal by lava | - | F-25c6n26 |
@@ -173,6 +204,11 @@ The digs by hand are larger than the last, but I see no rule for them.
 | 31102026 Echo | 264020 | 3.3 | official | portal under it, by turns up and toward it | - | F-35c2, F-35c3 |
 | 20261030 Sol | 157840 | 3.2 | official | portal under it, by turns up and toward it | - | F-35c2, F-35c3 |
 | 202 Echo | 178560 | 3.0 | official | in the Nether without a pickaxe | the same | F-25c6n24 |
+| 20261030 Echo | 223040 | 3.0 | official | looks about for animals or wood | looks for food without a pickaxe, makings in its bag | F-25c4gc |
+| 20261030 Echo | 235700 | 3.0 | official | up by one way, down by another | its own way back 73 %; makings of a pickaxe in its bag | F-25c4gc |
+| 404 Sol | 197620 | 3.0 | official | looks about for animals or wood | no pickaxe, makings in its bag | F-25c4gc |
+| 707 Echo | 215680 | 3.0 | official | looks about for animals or wood | no pickaxe, makings in its bag | F-25c4gc |
+| 707 Echo | 223180 | 3.0 | official | looks about for animals or wood | the same | F-25c4gc |
 
 ### On main since main-t74
 
@@ -189,13 +225,7 @@ The digs by hand are larger than the last, but I see no rule for them.
 | 404 Echo | 156362 | 31.5 | missed | a storm taken for the night | - | F-25c6k39 |
 | 404 Kindred | 156507 | 29.6 | missed | a storm taken for the night | - | F-25c6k39 |
 | 404 Sol | 156507 | 29.4 | missed | a storm taken for the night | - | F-25c6k39 |
-| 8675309 Kindred | 204420 | 20.1 | official | looks about for animals or wood | hungry to the end, no pickaxe, 220 cobblestone and 24 logs in its bag; three nights in it | F-25c4gc |
 | 31102026 Echo | 182820 | 6.6 | official | in the Nether without a pickaxe | nothing to make a pickaxe of | F-25c6n25 |
-| 20261030 Echo | 223040 | 3.0 | official | looks about for animals or wood | looks for food without a pickaxe, makings in its bag | F-25c4gc |
-| 20261030 Echo | 235700 | 3.0 | official | up by one way, down by another | its own way back 73 %; makings of a pickaxe in its bag | F-25c4gc |
-| 404 Sol | 197620 | 3.0 | official | looks about for animals or wood | no pickaxe, makings in its bag | F-25c4gc |
-| 707 Echo | 215680 | 3.0 | official | looks about for animals or wood | no pickaxe, makings in its bag | F-25c4gc |
-| 707 Echo | 223180 | 3.0 | official | looks about for animals or wood | the same | F-25c4gc |
 
 ## How it was read
 
