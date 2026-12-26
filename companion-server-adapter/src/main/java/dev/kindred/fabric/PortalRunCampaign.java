@@ -12966,9 +12966,10 @@ final class PortalRunCampaign {
         var end = body.takeFightEnd().orElse(null);
         if (end == null) return;
         var player = body.entity();
-        if (NativeFightAction.UNSAFE_WAY.equals(end.why()) && player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob
-                && !(mob instanceof net.minecraft.entity.mob.HoglinEntity) && !(mob instanceof net.minecraft.entity.mob.ZoglinEntity)) {
-            leftAtAnEdge(player, mob, end);
+        // A blaze flies, and its fire is what there is to get away from (F-25c6i18). Any other foe keeps the rules below: one that can walk is free to
+        // come, and one whose arrows land is a fight like any other.
+        if (NativeFightAction.UNSAFE_WAY.equals(end.why()) && player.getServerWorld().getEntity(end.foe()) instanceof net.minecraft.entity.mob.BlazeEntity blaze) {
+            leftAtAnEdge(player, blaze, end);
             return;
         }
         // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
@@ -12990,10 +12991,10 @@ final class PortalRunCampaign {
                 String.format(java.util.Locale.ROOT, "%.1f", end.distance()), aside.count(), end.why(), lastTick);
     }
 
-    /** The foes given up for the edge between them (F-25c6i18), each till it can be fought again. */
+    /** The blazes given up for the edge between them (F-25c6i18), each till it can be fought again. */
     private final Set<java.util.UUID> acrossAnEdge = new HashSet<>();
     /** The way round it takes to one of them: to whom, where to, and until when; or null. When it last took one, by foe. */
-    private record WayRound(java.util.UUID foe, BlockPos stand, long until) { }
+    private record WayRound(java.util.UUID foe, BlockPos stand, long until, boolean there) { }
     private WayRound wayRound;
     private final Map<java.util.UUID, Long> roundTaken = new HashMap<>();
     static final String GO_ROUND = "Go round to the ";
@@ -13002,17 +13003,18 @@ final class PortalRunCampaign {
     private int roundCells;
 
     /**
-     * A fight ended for the edge between them (F-25c6i18), hits or none: its foe is left alone (F-25c4er), a blaze too, whose fire hits from there and is
-     * no reason to stand there. Round to it first by a way it knows, if it has not tried that lately.
+     * A fight ended for the edge between them (F-25c6i18), hits or none: the blaze is left alone (F-25c4er), whose fire hits from there and
+     * is no reason to stand there. Round to it first by a way it knows, if it has not tried that lately.
      */
     private void leftAtAnEdge(ServerPlayerEntity player, MobEntity mob, NativePlayerBody.FightEnd end) {
         acrossAnEdge.add(end.foe());
+        wayRound = null;
         var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, dev.kindred.core.tactics.Standoffs.EDGE_FIRST, lastTick);
         BlockPos stand = lastTick - roundTaken.getOrDefault(end.foe(), Long.MIN_VALUE / 2) < dev.kindred.core.tactics.Standoffs.LONGEST ? null : knownWayRound(player, mob);
         if (roundTaken.size() > 64) roundTaken.clear();
         if (stand != null) {
             roundTaken.put(end.foe(), lastTick);
-            wayRound = new WayRound(end.foe(), stand, lastTick + ROUND_TICKS);
+            wayRound = new WayRound(end.foe(), stand, lastTick + ROUND_TICKS, false);
         }
         String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
         KindredMod.LOGGER.info("F-25c6i18: {} {} (tick {})", player.getName().getString(), stand != null ? "goes round to the " + name + " by a way it knows, to " + stand.toShortString()
@@ -13057,21 +13059,28 @@ final class PortalRunCampaign {
         if (!(player.getServerWorld().getEntity(way.foe()) instanceof MobEntity mob) || !mob.isAlive() || lastTick >= way.until() || player.getHealth() < ROUND_HEALTH
                 || Math.hypot(mob.getX() - way.stand().getX() - 0.5, mob.getZ() - way.stand().getZ() - 0.5) > 6) {
             wayRound = null;
-            KindredMod.LOGGER.info("F-25c6i18: {} gives up its way round to {} (tick {})", player.getName().getString(), way.stand().toShortString(), lastTick);
+            if (!way.there()) KindredMod.LOGGER.info("F-25c6i18: {} gives up its way round to {} (tick {})", player.getName().getString(), way.stand().toShortString(), lastTick);
             return Optional.empty();
         }
         String name = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
+        // There, it is fought for as long as one lost behind a corner is: a blaze between two shots is after nobody, and the way round was walked for nothing.
+        if (way.there()) return Optional.of(fight(player, mob, name));
         if (player.getBlockPos().isWithinDistance(way.stand(), 1.5)) {
-            wayRound = null;
+            wayRound = new WayRound(way.foe(), way.stand(), lastTick + 100, true);
             acrossAnEdge.remove(way.foe());
             standoffs.touched(way.foe());
             KindredMod.LOGGER.info("F-25c6i18: {} is round to the {}, {} off, and fights it (tick {})", player.getName().getString(), name,
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)), lastTick);
-            Task strike = strike(player, mob, "Fight " + name);
-            return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+            return Optional.of(fight(player, mob, name));
         }
         return Optional.of(go(way.stand(), 0.8, false, GO_ROUND + name));
     }
+
+    private static Task fight(ServerPlayerEntity player, MobEntity mob, String name) {
+        Task strike = strike(player, mob, "Fight " + name);
+        return new Task("native_fight", strike.args(), strike.label());
+    }
+
     /** As healthy as a fight wants it; under this the blaze's own rules have it. */
     private static final float ROUND_HEALTH = 10;
 

@@ -1686,9 +1686,20 @@ final class StrongholdLeg {
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
-    Headway headway() { return headway; }
+    Headway headway() {
+        // Left alone for a while, a blaze it sees and has no rod of is still what its fight for rods comes to nothing on (F-25c6i18): with only the few
+        // ticks of each new try counted, that clock never came to its spell, and the one it can never get at was tried again for good.
+        if (leftAcross != null && wanted().contains("blaze") && (headway == null || headway.stage().startsWith(WAITING_FOR_A_STEP))) {
+            blazesFought.add(leftAcross.getUuid());
+            return new Headway(FIGHT_FOR_RODS, null, -rodGain, null, null);
+        }
+        return headway;
+    }
 
-    void clearHeadway() { headway = null; }
+    void clearHeadway() {
+        headway = null;
+        leftAcross = null;
+    }
 
     /**
      * The campaign counted a spell with no headway for the step under way, at {@code stage} (F-25c6k3): the walk into its
@@ -1827,9 +1838,18 @@ final class StrongholdLeg {
         }
         return player.getServerWorld().getEntitiesByClass(type, player.getBoundingBox().expand(range, range / 2, range),
                         mob -> mob.isAlive() && !mobsSetAside.containsKey(mob.getUuid()) && player.canSee(mob)
-                                // Given up for the edge between them, it is not the hunt's either till it can be got at (F-25c6i18).
-                                && !(mob instanceof net.minecraft.entity.mob.MobEntity foe && campaign.leftForAnEdge(player, foe))).stream()
+                                && !leftForAnEdge(player, mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** A blaze in sight this pass that is left alone for the edge between them (F-25c6i18). */
+    private BlazeEntity leftAcross;
+
+    /** Given up for the edge between them, it is not the hunt's either till it can be got at (F-25c6i18). */
+    private boolean leftForAnEdge(ServerPlayerEntity player, LivingEntity mob) {
+        if (!(mob instanceof BlazeEntity blaze) || !campaign.leftForAnEdge(player, blaze)) return false;
+        leftAcross = blaze;
+        return true;
     }
 
     /** Whether {@code brick} is part of a fortress set aside after a stuck spell (F-25c6k3, slice c). */
