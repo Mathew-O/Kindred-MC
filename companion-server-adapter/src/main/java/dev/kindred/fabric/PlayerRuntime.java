@@ -15484,7 +15484,7 @@ final class PlayerRuntime {
      * the boat was in it had no such end: a third blocked walk ended the whole take-back, a rail still in the hall's doorway.
      */
     private boolean cartItemLetBe(Entry entry, Bring b, net.minecraft.entity.ItemEntity item) {
-        if (b.cartItemBlocked < 2) {
+        if (true) {
             if (b.cartPickWalks == 0) KindredMod.LOGGER.info("{} bringing: walks to its cart's item at {} (F-22c157)", entry.data.displayName(), item.getBlockPos().toShortString());
             return false;
         }
