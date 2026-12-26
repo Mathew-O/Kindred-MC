@@ -50,3 +50,43 @@
 
 - **The four worlds were chosen for what happened in them,** and the rate the marks rest on comes from those same runs. New runs of them are fresh fights and not fresh ground.
 - Two worlds nobody has read would be better evidence. None is kept: it would take a new first stage, runs that stop as a fortress is seen.
+
+# The base's reading, 2026-12-26, written before the other side plays
+
+Run 51914201795: 36 runs, all whole, none at the cap of 50 records. Read by `read.py` here, on the first life of the player who saw the fortress.
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All |
+| --- | --- | --- | --- | --- | --- |
+| Killed by a blaze | 4 | 2 | 8 | 1 | **15 of 36** |
+| Runs with a blaze killed (the guard) | 6 | 5 | 0 | 0 | **11 of 36** |
+
+- **One of the 15 has no blaze in its death line.** 1530142077-r1 "went up in flames"; its last wound was a small fireball, 5.0, and only a blaze throws those. `read.py` counts such a death as a blaze's on both sides, and this was
+  settled before the other side played.
+- **Fewer than the 25 expected.** So the first mark now takes about 8 or 9 with the change, by how they fall (4, 1, 2, 0: p 0.025; 2, 1, 5, 0: p 0.038). The guard fails at about 6 runs or fewer (3, 3, 0, 0: p 0.094).
+- 26 blazes killed and 5 rods, against 71 fights the console calls COMPLETED: the console's word is not a kill.
+- The other deaths: lava with no foe named 11, wither skeletons 3 (one in lava), a fall 1. Six lived.
+
+## Ten runs fell off a stair on their way up to the fortress
+
+**31102026 in 8 of 9 runs and 848677377 in 2 of 9: the player falls into the lava sea before it has met a blaze,** at ticks 604 to 662 and 822 to 832. Each time a staircase jump went wrong, at the same step in each world:
+31102026 at 68, 62, -135 going north, 848677377 at 120, 65, -93 going south.
+
+- **The jump rose 0.20 and no more.** The trace has the feet at -1.00 against the step at the jump, -0.80 the tick after, then falling, and the player walks on over the edge. A player is 1.8 tall, so 0.20 is what is left under
+  a block two above its feet: **it jumped with something right over its head.** That is worked out from the numbers; which block it was has not been looked up.
+- Of the 28 unlanded steps in the 36 runs, 20 have this same 0.20.
+- **This is F-25c6l2, which was open as not reproduced.** It now comes back 8 times in 9 from one kept world.
+- It takes most of 31102026 out of this batch, and will on the other side too, whose build has the same stairs.
+
+## F-25c4fi: where was the blaze?
+
+**Across from it, not over it.** 91 fights had a blaze in sight. 38 were begun at 16 health or more and killed none, and in 27 of those the player landed no blow.
+
+| Frames in which the blaze is seen | More than 4 up | Of the rest, more than 3 across | Median height | Median distance across |
+| --- | --- | --- | --- | --- |
+| All 91 fights | 11% | 81% | 1.5 | 4.6 |
+| The 48 with no blow landed | 16% | **98%** | 2.0 | **12.0** |
+| The 38 begun healthy with none killed | 12% | 87% | 2.3 | 8.7 |
+
+- **The player hardly ever got within reach.** In the fights with no blow it was closing in for 50% of the time, backing from the edge for 28%, and closing in on a blaze out of its sight for 22%.
+- The 38 ended "Lost sight of the target" 24 times, "The fight broke off" 12, "interrupted" 2.
+- So height is not the main trouble. The ground between is: edges it will not cross, and a blaze that goes out of sight.
