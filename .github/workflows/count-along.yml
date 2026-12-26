@@ -1,0 +1,61 @@
+# Throwaway (LOOPS): F-25c6i17d counted. Never merged. Bars: docs/evidence/F-25c6i17-healed-hunt.md.
+name: LOOPS along its roof (F-25c6i17d)
+on:
+  push:
+    branches: [claude/f25c6i17d-count-1226]
+permissions:
+  contents: read
+env:
+  MAIN: "f0ce516a8a669c7b196c97b200621d14ce39dc4f"
+  BRANCH: "0226afe4c91b4e07e9452b48c99985f0613e721d"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1}
+          - {side: branch, part: 2}
+          - {side: branch, part: 3}
+          - {side: branch, part: 4}
+          - {side: main, part: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          G=companion-server-adapter/src/gametest
+          if [ "${{ matrix.side }}" = main ]; then
+            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeLowRoofAlongGameTests.java $G/resources/kindred_gametest/fixture-reach.json
+          fi
+          git log -1 --format='%H %s'; git status --short
+          SIDE=${{ matrix.side }} python3 - <<'PY'
+          import json,os
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          c=['NativeLowRoofAlongGameTests']+([] if os.environ['SIDE']=='main' else ['NativeLowRoofGameTests','NativeLowRoofElseGameTests'])
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+x for x in c]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i $(grep -c 'LOWROOF.*killed at' out/run-$i.log)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
