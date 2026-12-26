@@ -14579,10 +14579,10 @@ final class PortalRunCampaign {
         return at != null && lastTick - at < COVER_REFUSED_FOR;
     }
 
-    /** The slot of a block it could put into {@code cell}, or -1. */
     /** Whether it has a block {@link #placeBlock} would set into {@code cell}. */
     boolean hasBlockFor(ServerPlayerEntity player, BlockPos cell) { return slotFor(player, cell) >= 0; }
 
+    /** The slot of a block it could put into {@code cell}, or -1. */
     private int slotFor(ServerPlayerEntity player, BlockPos cell) {
         var inventory = player.getInventory();
         int slot = wayBlockSlot(inventory);
