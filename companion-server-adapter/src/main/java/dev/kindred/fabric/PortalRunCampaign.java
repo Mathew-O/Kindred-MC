@@ -14586,11 +14586,18 @@ final class PortalRunCampaign {
         if (!hurtSpell(player)) return Optional.empty();
         var blaze = blazeDue(player);
         if (blaze == null) return Optional.empty();
+        // Seen, as the cover and the withdraw note it, which this comes before: not noted, a player its own blocks had hidden knew of no
+        // blaze, and backed off out of its cover (all 20 deaths of the first count's BOTH SIDES came after that).
+        hurtBlazeSeenAt = lastTick;
+        hurtBlazeEye = blaze.getEyePos();
+        hurtBlazeWorld = player.getServerWorld().getRegistryKey();
         // A block that goes straight up is up in about ten ticks, and the blaze shoots at nothing: before the shield, but with the blaze
         // within a blow. Two at most in one round of its; refused, shot past, or only after a step, the shield after all.
         if (player.distanceTo(blaze) > BlazeGuard.BLOW) {
             long now = player.getServerWorld().getServer().getTicks();
-            if (now - blockFirstAt > BlazeGuard.UNKNOWN_AFTER) blocksFirst.clear();
+            // Its blocks having hidden the blaze, or its fire having gone out, since: a new round, and two blocks again.
+            if (now - dueAt > DUE_AGAIN) blocksFirst.clear();
+            dueAt = now;
             // One block is asked for at each decision till it is up: counted by its cell.
             Optional<Task> block = cover(body, blaze).filter(step -> !"native_goto".equals(step.skill()))
                     .filter(step -> blocksFirst.contains(step.args()) || blocksFirst.size() < BLOCKS_FIRST);
@@ -14598,7 +14605,6 @@ final class PortalRunCampaign {
                 if (!blockTold) KindredMod.LOGGER.info("F-25c6i3k: {} puts a block up before its shield, a blaze {} off ({} health)", player.getName().getString(),
                         String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
                 blockTold = true;
-                blockFirstAt = now;
                 blocksFirst.add(block.get().args());
                 return block;
             }
@@ -14649,7 +14655,9 @@ final class PortalRunCampaign {
     /** What a stopped fireball takes off a shield: one and its damage. */
     private static final int SHOT_WEARS = 6;
     private final Set<Map<String, String>> blocksFirst = new HashSet<>();
-    private long blockFirstAt = Long.MIN_VALUE / 2;
+    /** When a blaze's shot was last due in its sight, and for how long none is before its next is a new round. */
+    private long dueAt = Long.MIN_VALUE / 2;
+    private static final int DUE_AGAIN = 20;
 
     /**
      * The blaze it sees whose shot is due, with a shield to put up against it and nothing else upon it; or null, and today's steps go on.
