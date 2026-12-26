@@ -4797,10 +4797,14 @@ final class PortalRunCampaign {
     static final int DOWN_LEAST = 3;
     private static final long DOWN_FOR = 2400, DOWN_AGAIN = 600;
 
-    /** {@link #wayDown} for a player whose walks are refused, or already on its way down. In a tree a held climb is no reason to stay up. */
+    /**
+     * {@link #wayDown} for a player whose walks are refused, or already on its way down. In a tree also wherever it would climb
+     * "out": the logs over and beside it made it below ground or in a pit, and 606's Kindred went up and down a dark oak for food.
+     */
     private Optional<Task> downIfStranded(NativePlayerBody body, String label) {
         var player = body.entity();
-        return goingDown() || stranded() && (inTree(player) || !climbHeld(player)) ? wayDown(body, label) : Optional.empty();
+        boolean wants = inTree(player) ? stranded() || underground(player) || inPit(player) || climbHeld(player) : stranded() && !climbHeld(player);
+        return goingDown() || wants ? wayDown(body, label) : Optional.empty();
     }
 
     /** On a tree's leaves or a log, nothing but its wood, leaves and air between its head and the sky (F-25c6k32). */
