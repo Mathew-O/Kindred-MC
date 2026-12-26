@@ -124,6 +124,22 @@ By [nether.py](F-25c4ge-scripts/nether.py) and [worth.py](F-25c4ge-scripts/worth
 
 **So the two halves are apart. The bed can be kept without waking by it:** set down in a closed niche by the portal, not used, remembered, and taken up on coming back. The player wakes near the world's spawn as now. To use it as well is right only where the portal is not deep: ten of the 30, all on seed 303.
 
+## The bed left by the portal: outlined and measured, and it gives little
+
+The outline: before it goes through, a player sets its bed down in a closed niche by the portal, not used, remembered however far off it goes, and takes it up on coming back. While it lies there the team still wants a bed, so one never fetched costs nothing.
+
+By [portalbed.py](F-25c4ge-scripts/portalbed.py), over the nights with no bed in the team after such a loss (33 nights, 406 player minutes; the 277 above count only nights whose *last* loss was in the Nether):
+
+| The bed's owner, since that death | Nights | Minutes | A game |
+| --- | --- | --- | --- |
+| within 64 blocks of the portal at dusk | 5 | 62 | 2.1 |
+| within 24 of it at some time that day or at dusk | 10 | 146 | 4.9 |
+| any of the three within 64 at dusk | 9 | 113 | 3.8 |
+
+- **So two to five player minutes a game, of the 109 waited.** The second line is an upper bound: four of its ten nights are seed 303's, where the player came by, and was 121 to 194 blocks from it at dusk.
+- The reason is the one above: it wakes some 160 blocks off and comes back to the portal after two days, to go through again.
+- It would cost a dig, a place and a walk at every crossing, and a memory of its own. **My advice: it rests.**
+
 ## The waits at "End: Prepare": what was needed next
 
 The lead's question: no bed rule reaches these. 1,472 player minutes in the thirty games, over waits whose larger part was at Prepare. By the last errand before each wait ([prep2.py](F-25c4ge-scripts/prep2.py)):
