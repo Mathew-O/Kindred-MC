@@ -3,6 +3,7 @@ package dev.kindred.fabric;
 import dev.kindred.core.ActionRecord;
 import dev.kindred.core.AdmissionBoard;
 import dev.kindred.core.ClaimRegistry;
+import dev.kindred.core.TurnFaults;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.JournalSummary;
 import dev.kindred.core.OperatingMode;
@@ -1458,6 +1459,7 @@ final class PlayerRuntime {
             entry.nativeBody = body;
             entry.runner = new SkillRunner(entry.arbiter, PlayerRuntime::nanos);
             body.onTick(() -> beforeNativeTick(entry, body));
+            if (turnCatchArmed()) body.onTurnFault(fault -> turnFault(entry, body, fault));
             body.onDeath(() -> onNativeDeath(entry, body));
             body.onHitByPlayer((by, taken) -> hitByPlayer(entry, body.entity(), by, taken));
             body.onHarm((cause, taken) -> harmed(entry, cause, taken));
@@ -1510,6 +1512,132 @@ final class PlayerRuntime {
         }));
     }
 
+    /** Kinds of optional-slice fault already told (F-31m). */
+    private final java.util.Set<String> sliceFaultKinds = new java.util.HashSet<>();
+    /** Kinds of shared-tick fault already told, and every one counted (F-31m). */
+    private final TurnFaults sharedFaults = new TurnFaults();
+
+    /**
+     * Whether a fault in a player's turn is caught (F-31m): on a real server, yes; in a game test or an evaluation game, no,
+     * so the test or the game goes red as before.
+     */
+    static boolean turnCatchArmed() {
+        return (System.getProperty("fabric-api.gametest") == null && !KindredMod.evaluating());
+    }
+
+    /** A staged fault (F-31m): thrown once in the player's turn where a fixture asked. */
+    private static void staged(Entry entry) {
+        entry.faultInTurns = -1;
+        entry.faultWhenEnded = false;
+        throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s turn");
+    }
+
+    /**
+     * A fault in one player's turn on a real server (F-31m): its action ended as a stop ends it (the lease cancelled, the
+     * runner aborted, its inputs let go; the action settles itself and is never replayed), each kind told once with its
+     * stack and every one counted, and a player failing {@value TurnFaults#LIMIT} times in a minute taken out of the game
+     * until an operator connects it ({@link #stopForFaults}). If ending it throws as well, the player is blocked; if that
+     * throws, its inputs are let go and it is marked blocked. Nothing goes up out of the turn.
+     */
+    private void turnFault(Entry entry, NativePlayerBody body, RuntimeException fault) {
+        try {
+            if (entry.turnFaults == null) entry.turnFaults = new TurnFaults();
+            var verdict = entry.turnFaults.note(TurnFaults.key(fault, "dev.kindred"), server.getTicks());
+            String name = entry.data.displayName();
+            if (verdict.firstOfKind()) {
+                KindredMod.LOGGER.error("TURN FAULT: {}'s turn failed ({} of this kind, {} in the last minute); its action is stopped and play goes on",
+                        name, verdict.ofKind(), verdict.inWindow(), fault);
+            } else {
+                KindredMod.LOGGER.error("TURN FAULT: {}'s turn failed again: {} ({} of this kind, {} in the last minute)", name, fault,
+                        verdict.ofKind(), verdict.inWindow());
+            }
+            if (entry.nativeBody == body && entry.runner != null) {
+                entry.runner.lease().ifPresent(entry.arbiter::cancel);
+                entry.runner.abort("A fault in its turn: " + fault);
+            }
+            body.stopInputs();
+            if (entry.nativeBody == body) observeRunner(entry);
+            if (verdict.block() && entry.nativeBody == body && !entry.faultStopping) stopForFaults(entry, body, verdict.inWindow(), fault);
+        } catch (RuntimeException second) {
+            second.addSuppressed(fault);
+            try {
+                nativeFailure(server.getCommandSource(), entry, "Its turn failed, and stopping its action failed too (F-31m)", second);
+            } catch (RuntimeException third) {
+                third.addSuppressed(second);
+                try { body.stopInputs(); } catch (RuntimeException ignored) { third.addSuppressed(ignored); }
+                entry.reconciliationBlocked = true;
+                KindredMod.LOGGER.error("TURN FAULT: {} could not be blocked cleanly; its inputs let go and it is marked blocked",
+                        entry.data.displayName(), third);
+            }
+        }
+    }
+
+    /**
+     * A player whose turn failed {@value TurnFaults#LIMIT} times in a minute (F-31m), taken out of the game as an operator's
+     * disconnect takes it, only when nothing about it is unclear: held still at once; then, once its last action's record
+     * is written, if that action is settled (not pending, not uncertain) and the ledger is clear, its save written with a
+     * fresh receipt and that receipt recorded, and only then its body taken out, its store phase left ESTABLISHED. The
+     * reason stands in its status, and it comes back only when an operator connects it, never by itself. Anything unclear,
+     * or a save or receipt that fails, goes to {@link #nativeFailure} as before.
+     */
+    private void stopForFaults(Entry entry, NativePlayerBody body, int faults, RuntimeException fault) {
+        entry.faultStopping = true;
+        String name = entry.data.displayName();
+        String reason = name + "'s turn failed " + faults + " times in a minute (F-31m), last: " + fault
+                + ". Taken out of the game; its items are in its save. An operator connects it to play on.";
+        KindredMod.LOGGER.error("TURN FAULT: {} is being taken out of the game: {} faults in a minute, last: {}", name, faults, fault.toString());
+        UUID id = entry.data.id();
+        entry.nativeActionFlush.whenComplete((ignored, flushFailure) -> handBack(() -> {
+            if (!running || entries.get(id) != entry || entry.nativeBody != body || entry.reconciliationBlocked) return;
+            String unclear = flushFailure != null ? "its last action's record could not be written"
+                    : entry.nativeActionPending ? "its last action's record is still being written"
+                    : runnerBusy(entry) ? "its action is still running"
+                    : entry.lastNativeAction != null && entry.lastNativeAction.state() == ActionRecord.State.UNCERTAIN ? "its last action is uncertain"
+                    : entry.metadataFault ? "its metadata could not be written"
+                    : entry.ledgerState != LedgerCheckState.KNOWN_LEDGER_CLEAR ? "its ledger is not known clear"
+                    : !body.connected() || entry.nativeState == null || entry.nativeState.phase() != StoredNativePlayer.Phase.ESTABLISHED ? "its body is not established"
+                    : null;
+            if (unclear != null) {
+                nativeFailure(server.getCommandSource(), entry, "Its turn failed " + faults + " times in a minute (F-31m), and " + unclear, fault);
+                return;
+            }
+            UUID receipt;
+            try {
+                receipt = body.saveNow();
+            } catch (RuntimeException failure) {
+                failure.addSuppressed(fault);
+                nativeFailure(server.getCommandSource(), entry, "Its turn failed " + faults + " times in a minute (F-31m), and its save could not be written", failure);
+                return;
+            }
+            long expectedRevision = entry.nativeState.revision();
+            entry.nativeState = new StoredNativePlayer(entry.nativeState.metadata(), entry.nativeState.controllerId(),
+                    entry.nativeState.phase(), receipt, entry.nativeState.blocker(), expectedRevision + 1);
+            store.establishNativePlayer(id, receipt, expectedRevision).whenComplete((established, failure) -> handBack(() -> {
+                if (!running || entries.get(id) != entry) return;
+                if (failure != null) {
+                    nativeFailure(server.getCommandSource(), entry, "Its turn failed " + faults + " times in a minute (F-31m), and its save receipt could not be recorded", failure);
+                    return;
+                }
+                if (entry.nativeState == null || established.revision() >= entry.nativeState.revision()) entry.nativeState = established;
+                if (entry.nativeBody != body || entry.reconciliationBlocked) return;
+                detachNative(entry, reason);
+                entry.blocker = reason;
+                persist(entry);
+                KindredMod.LOGGER.error("TURN FAULT: {} taken out of the game; connect it to play on ({})", name, reason);
+            }));
+        }));
+    }
+
+    /**
+     * A fault in the shared tick run from a player's turn (F-31m): the shared work's, not the player's. Each kind told once
+     * with its stack, and every one counted.
+     */
+    void sharedTickFault(RuntimeException fault) {
+        var verdict = sharedFaults.note(TurnFaults.key(fault, "dev.kindred"), server == null ? 0 : server.getTicks());
+        if (verdict.firstOfKind()) KindredMod.LOGGER.error("TURN FAULT: the shared tick failed ({} of this kind); play goes on", verdict.ofKind(), fault);
+        else KindredMod.LOGGER.error("TURN FAULT: the shared tick failed again: {} ({} of this kind)", fault, verdict.ofKind());
+    }
+
     private void nativeFailure(ServerCommandSource source, Entry entry, String reason, Throwable failure) {
         entry.pendingConnection = null;
         entry.reconciliationBlocked = true;
@@ -1526,6 +1654,9 @@ final class PlayerRuntime {
 
     private void detachNative(Entry entry, String reason) {
         entry.pendingConnection = null;
+        // A body connected again starts with no faults counted and no stop under way (F-31m).
+        entry.faultStopping = false;
+        entry.turnFaults = null;
         entry.nativePending = false;
         followCrossing(entry);
         halt(entry, Actor.console(), reason);
@@ -1702,6 +1833,60 @@ final class PlayerRuntime {
         entry.runner.abort(reason);
         entry.nativeBody.stopInputs();
         observeRunner(entry);
+        return true;
+    }
+
+    /**
+     * For fixtures (F-31m): a fault thrown in the player's turn {@code turns} turns from now, before its running skill's
+     * tick ({@code afterStep} false) or just after it, before its outcome is read ({@code afterStep} true). False if
+     * there is no native body.
+     */
+    boolean faultInTurnForFixtures(UUID id, int turns, boolean afterStep) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null) return false;
+        entry.faultInTurns = turns;
+        entry.faultAfterStep = afterStep;
+        return true;
+    }
+
+    /**
+     * For fixtures (F-31m): a fault thrown in the turn whose step ended the running skill, just after that step, before its
+     * outcome is read. False if there is no native body.
+     */
+    boolean faultWhenItEndsForFixtures(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null) return false;
+        entry.faultWhenEnded = true;
+        return true;
+    }
+
+    /** For fixtures (F-31m): a fault thrown at the start of each of its next {@code turns} turns. False if there is no native body. */
+    boolean faultEachTurnForFixtures(UUID id, int turns) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null) return false;
+        entry.faultsEachTurn = turns;
+        return true;
+    }
+
+    /** For fixtures (F-31m): every fault caught in this player's turns so far, or -1 if none were ever counted. */
+    int turnFaultsForFixtures(UUID id) {
+        Entry entry = entries.get(id);
+        return entry == null || entry.turnFaults == null ? -1 : entry.turnFaults.total();
+    }
+
+    /**
+     * For fixtures (F-31m): the catch round this player's turn armed in a game test, as on a real server, for its body as it
+     * is now. False if there is no native body.
+     */
+    boolean armTurnCatchForFixtures(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null) return false;
+        NativePlayerBody body = entry.nativeBody;
+        body.onTurnFault(fault -> turnFault(entry, body, fault));
         return true;
     }
 
@@ -3757,6 +3942,11 @@ final class PlayerRuntime {
                 attentionScheduler.complete(token);
             } catch (Exception failure) {
                 attentionScheduler.abandon(token);
+                // Optional work set aside, as before, but no longer unseen: each kind of fault told once (F-31m).
+                if (sliceFaultKinds.add(TurnFaults.key(failure, "dev.kindred"))) {
+                    KindredMod.LOGGER.warn("Optional work {} for {} failed and was set aside; told once a kind", token.kind(),
+                            targetEntry.data.displayName(), failure);
+                }
             }
         }
         if (watch != null) {
@@ -8631,6 +8821,13 @@ final class PlayerRuntime {
 
     private void beforeNativeTick(Entry entry, NativePlayerBody body) {
         if (entry.nativeBody != body) { body.stopInputs(); return; }
+        // Being taken out after too many faults (F-31m): held still until it is.
+        if (entry.faultStopping) { body.stopInputs(); return; }
+        if (entry.faultInTurns >= 0 && !entry.faultAfterStep && entry.faultInTurns-- == 0) staged(entry);
+        if (entry.faultsEachTurn > 0) {
+            entry.faultsEachTurn--;
+            throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s turn, one of several");
+        }
         if (!body.connected()) { detachNative(entry, "Native connection closed; explicit reconnect is required."); return; }
         if (body.entity() != null && !body.entity().isAlive()) {
             onNativeDeath(entry, body);
@@ -8655,7 +8852,17 @@ final class PlayerRuntime {
         }
 
         if (attentionScheduler.currentTick() != server.getTicks()) {
-            onServerTick(server);
+            // The shared tick, run here when the server's own start-of-tick call has not run it (a runtime it does not
+            // hold, as game tests make): a fault in it is the shared work's, not this player's, and is told as such
+            // (F-31m). Where the catch is not armed it goes up as before.
+            if (!turnCatchArmed()) onServerTick(server);
+            else {
+                try {
+                    onServerTick(server);
+                } catch (RuntimeException fault) {
+                    sharedTickFault(fault);
+                }
+            }
         }
 
         boolean usable = running && ready && !entry.metadataFault && !entry.reconciliationBlocked
@@ -8954,6 +9161,8 @@ final class PlayerRuntime {
             if (!java.util.Objects.equals(entry.currentTaskId, entry.netheriteTaskId)) netheriteUnsent(entry, taskCandidates, "a skill under way, " + entry.skillId);
             holdSkillTick(entry);
             entry.runner.tick();
+            if (entry.faultInTurns >= 0 && entry.faultAfterStep && entry.faultInTurns-- == 0) staged(entry);
+            if (entry.faultWhenEnded && !runnerBusy(entry)) staged(entry);
             observeRunner(entry);
         } else if (decision.action() == dev.kindred.core.PlayerDecisionLoop.Action.PROPOSE_TASK) {
             var selection = decision.proposal().orElseThrow();
@@ -22150,6 +22359,14 @@ final class PlayerRuntime {
         private boolean following;
         private boolean metadataFault;
         private boolean reconciliationBlocked;
+        /** Faults caught in its turns (F-31m), made at the first; and a fault a fixture staged, -1 for none. */
+        private TurnFaults turnFaults;
+        private int faultInTurns = -1;
+        private boolean faultAfterStep;
+        private boolean faultWhenEnded;
+        /** Being taken out of the game after too many faults in its turn, held still until it is (F-31m). */
+        private boolean faultStopping;
+        private int faultsEachTurn;
         private boolean hazardInterrupted;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
