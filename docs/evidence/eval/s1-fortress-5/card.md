@@ -94,3 +94,35 @@ Run 51965376966, main `241d95675`: 72 runs, all whole. By `blazes.py` and s1-for
 
 **A new way into the lava, in 3 of 31102026's 18 runs** (r8, r9 and r17, ticks 1474, 2069 and 2069): climbing onto the fortress by its own stair, the player is in the middle of a jump when a blaze comes into sight. The stair is cancelled in the air for the fight, the block it was
 to land on is never set, and it falls into the lava, unhurt until then. That is **F-25c6l2a**, which rests as "not reproduced"; these are not blaze deaths by the rule and count for no mark. They will take some of this world's runs on every step.
+
+# Step 1, F-25c6n19, judged 2026-12-26
+
+Run 51975127362, `28c16fa8f`: 72 runs, all whole. By the same scripts, unchanged since main's reading.
+
+**Not passed: the first mark is missed. 44 players killed by a blaze against 49, p 0.27.**
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All | Mark |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Players killed by a blaze, main | 9 | 7 | 24 | 9 | 49 | |
+| with F-25c6n19 | 10 | 3 | 23 | 8 | **44** | p 0.05 or less: **p 0.27, missed** |
+| 2. No more than main | no | yes | yes | yes | 3 of 4 | held |
+| 3. Runs with a blaze killed, main | 14 | 11 | 2 | 3 | 30 | |
+| with F-25c6n19 | 16 | 12 | 0 | 8 | **36** | not worse: p 0.93, held |
+
+The first mark with one world left out: 0.19 without 848677377, 0.50 without 101, 0.28 without 1530142077, 0.30 without 31102026.
+
+## What it did
+
+- **It does what it was built for: 2 players thrown into lava by a shot, against 10** (p 0.026, not a mark; it was named beforehand as what step 1 is for). In 1530142077 2 against 8, in 31102026 0 against 2.
+- **But the blaze kills them all the same.** Blaze deaths other than throws: 42 against 39. In 1530142077 "burned to a crisp while fighting Blaze" went from 4 to 11 while "in lava to escape Blaze" went from 9 to 2.
+- **45 of the 55 deaths of players that had braced came within a minute of the last time they did,** 26 of them by a blaze's fire or blow. It holds its place, and is then shot or fought where it stands. That is an order in time and not a cause shown.
+- Rods 23 against 14, blazes killed 98 against 67: more, and not judged.
+- First deaths of any kind: 74 against 73.
+
+## What this can and cannot say
+
+- **A change that only stopped every throw would have reached this mark 63 times in 100,** by the table above. That took it that a player not thrown lives. Here most of those saved were killed by the blaze another way, so the gain in blaze deaths is 5 and not 8.
+- **A small gain is not ruled out,** nor is none.
+- **Not from the change:** three of 31102026's players fell as their own bridge was stopped (F-25c6n23; dead at ticks 394, 456 and 679); nobody died so in main's 72. No brace was near any of the three. The way up is given up by its own clock (F-25c6n8) in the same moment, each time.
+
+**What step 2 stands on is the lead's to say** (see "Its limits").
