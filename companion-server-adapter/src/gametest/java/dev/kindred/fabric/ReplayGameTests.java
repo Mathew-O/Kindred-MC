@@ -339,23 +339,41 @@ public final class ReplayGameTests implements FabricGameTest {
         return "R" + Integer.toHexString(key & 0xfffffff) + "_" + run;
     }
 
-    /** F-27a23, measurement only: stone one layer over the box in the columns the file KINDRED_ROOFS names for this scene. */
-    private static void roofOver(net.minecraft.server.world.ServerWorld world, BlockPos box, String scene) {
-        String file = System.getenv("KINDRED_ROOFS");
-        if (file == null || scene == null) return;
-        try {
-            var roofs = JsonParser.parseString(Files.readString(Path.of(file))).getAsJsonObject();
-            if (!roofs.has(scene)) return;
-            int up = roofs.getAsJsonObject(scene).get("up").getAsInt(), n = 0;
-            for (var c : roofs.getAsJsonObject(scene).getAsJsonArray("cols")) {
-                var at = c.getAsJsonArray();
-                world.setBlockState(box.add(at.get(0).getAsInt(), up, at.get(1).getAsInt()), net.minecraft.block.Blocks.STONE.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
-                n++;
-            }
-            KindredMod.LOGGER.info("Roof put back over {}: {} cells (F-27a23)", scene, n);
+    /** Each scene's roof (F-27a23), by its id: a row for each x of its box, a digit for each z, the layers of rock over that column. */
+    private static JsonObject roofs;
+
+    private static synchronized JsonObject roofs() {
+        if (roofs != null) return roofs;
+        // Only the corpus has the table: the contract suite's own replays are not in it.
+        try (var in = ReplayGameTests.class.getResourceAsStream("/data/kindred_corpus/roofs.json")) {
+            return roofs = in == null ? new JsonObject() : JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (java.io.IOException unreadable) {
-            throw new IllegalStateException(unreadable);
+            throw new IllegalStateException("The corpus's roofs.json", unreadable);
         }
+    }
+
+    /**
+     * The rock that stood over a scene recorded in a cave higher than its kept box, put back as stone.
+     *
+     * Technical: F-27a23. The box ends 8 above the player, so in a higher cave the replay had the open sky over it and every
+     * rule for below ground stayed silent. The table (tools/corpus/roofs.py) says for each column how much rock its world has
+     * over the box, 8 layers at most: a staircase from the player's middle column is then as far from the sky as from the
+     * box's side. Columns open to the sky in the world, and those somebody dug, stay open. Test infrastructure only.
+     */
+    private static void roofOver(net.minecraft.server.world.ServerWorld world, BlockPos corner, int w, int h, int d, String scene) {
+        var rows = scene == null ? null : roofs().getAsJsonArray(scene);
+        if (rows == null) return;
+        if (rows.size() != w || rows.get(0).getAsString().length() != d) throw new IllegalStateException("The roof of " + scene + " is not its box's size");
+        int columns = 0, cells = 0;
+        var stone = Blocks.STONE.getDefaultState();
+        for (int dx = 0; dx < w; dx++)
+            for (int dz = 0; dz < d; dz++) {
+                int layers = rows.get(dx).getAsString().charAt(dz) - '0';
+                for (int up = 0; up < layers; up++) world.setBlockState(corner.add(dx, h + up, dz), stone, net.minecraft.block.Block.NOTIFY_LISTENERS);
+                cells += layers;
+                if (layers > 0) columns++;
+            }
+        KindredMod.LOGGER.info("Replay roof (F-27a23): the rock over {} put back, {} cells over {} of its {} columns", scene, cells, columns, w * d);
     }
 
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
@@ -383,7 +401,9 @@ public final class ReplayGameTests implements FabricGameTest {
         var runtime = new PlayerRuntime(server, directory, NativePlayerSaves::read, writer -> writer);
         // An Overworld scene stands on vanilla's cleared gap until its ground is put under it (F-27a10).
         if (recorded == null) groundUnder(testWorld, testBox, sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 2, DeathReplays.WIDTH), scene);
-        if (recorded == null) roofOver(testWorld, testBox, scene); // F-27a23, measurement only: not to be merged as it stands.
+        // And one recorded in a cave higher than its box has its rock over it again (F-27a23).
+        if (recorded == null) roofOver(testWorld, testBox, sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 1, DeathReplays.HEIGHT),
+                sizeOf(state, 2, DeathReplays.WIDTH), scene);
         BlockPos boxOrigin = recorded == null ? testBox : stageIn(recorded, context, testBox, state, runtime);
         Vec3d start = Vec3d.of(boxOrigin).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
         // Made in the test world, beside the scene as placed there, whichever dimension the scene plays in: a native player
