@@ -8618,7 +8618,11 @@ final class PlayerRuntime {
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
                 && shooterSeen(body.entity());
-                // A long fall to break with water ends whatever else it was doing (E-07d).
+        // Nor its shield held up against a blaze about to shoot or strike, a missed shot having lit its cell: the hold steps out of the
+        // fire itself (F-25c6i3k). Ended for a step aside, the shield was down as the blow came (both deaths of the first count's STRUCK).
+        boolean shieldedInFire = entry.activeCampaignTask != null && PortalRunCampaign.SHIELD_UP.equals(entry.activeCampaignTask.label())
+                && "native_fight".equals(entry.skillId) && fireTouching(body.entity()) != null && !body.entity().isInLava();
+        // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
         // air; cancelled for drowning, in a fixture of gate scene e40a15-dbf4e5c-8675309-echo-87839's wall it went "urgent
@@ -8636,7 +8640,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !shieldedInFire && !diggingOut
                 || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {

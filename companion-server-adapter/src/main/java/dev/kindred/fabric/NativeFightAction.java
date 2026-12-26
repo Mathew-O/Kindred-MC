@@ -166,7 +166,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private BlazeGuard blazes;
     private final Map<UUID, net.minecraft.util.math.Vec3d> stood = new HashMap<>();
     private int quiet;
-    private boolean holdTold;
+    private boolean holdTold, fireTold;
     private float heldHealth;
     /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
     static final int HOLD_TICKS = 400;
@@ -247,7 +247,17 @@ final class NativeFightAction extends NativeRecordedAction {
         // Close over it, a fireball starts at a block to one side of its middle and lands past it, on the side the shield does not guard.
         // Out from under it backward, the shield still up: at a run with it down was tried, and shot and struck more.
         boolean over = facing != null && toward.y > player.getY() + 1.5 && Math.hypot(dx, dz) < OVERHEAD;
-        if (over && new NativeNavigator(world).safeHeading(player, yaw + 180)) {
+        // Its own cell alight, a shot that missed having lit it: out of that first, and not with the shield down (both of STRUCK's deaths).
+        var outOfIt = outOfTheFire(player, yaw + 180);
+        if (outOfIt != null) {
+            if (!fireTold) KindredMod.LOGGER.info("F-25c6i3k: {} steps out of the fire at its feet with its shield up, the blaze {} off ({} health)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(toward.squaredDistanceTo(player.getPos()))), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            fireTold = true;
+            guard(true);
+            double angle = Math.toRadians(outOfIt - yaw);
+            moved = body.move(issuedLease, (float) Math.cos(angle), (float) -Math.sin(angle), false, false, yaw);
+            decision = "out of the fire at its feet behind the shield";
+        } else if (over && new NativeNavigator(world).safeHeading(player, yaw + 180)) {
             guard(true);
             moved = body.move(issuedLease, -1, 0, false, false, yaw);
             decision = "out from under the blaze behind the shield";
@@ -280,6 +290,31 @@ final class NativeFightAction extends NativeRecordedAction {
         var navigator = new NativeNavigator(player.getServerWorld());
         for (float turn : new float[] {0, 45, -45, 90, -90}) if (navigator.safeHeading(player, away + turn) && open(player, away + turn)) return true;
         return false;
+    }
+
+    /**
+     * The heading that has its body out of the fire in its own cell soonest, straight away from the blaze being {@code away}: toward it only
+     * with no other way. Null with no fire there, or no way open. Off the cell's middle alone it walked into the wall it stood against.
+     */
+    private static Float outOfTheFire(net.minecraft.server.network.ServerPlayerEntity player, float away) {
+        var world = player.getServerWorld();
+        var cell = player.getBlockPos();
+        if (!world.getBlockState(cell).isIn(net.minecraft.registry.tag.BlockTags.FIRE)) return null;
+        var navigator = new NativeNavigator(world);
+        double out = 0.5 + player.getWidth() / 2, x = player.getX() - cell.getX() - 0.5, z = player.getZ() - cell.getZ() - 0.5;
+        Float best = null;
+        double least = Double.MAX_VALUE;
+        for (int turn : new int[] {0, 45, -45, 90, -90, 135, -135, 180}) {
+            float heading = away + turn;
+            double sx = -Math.sin(Math.toRadians(heading)), sz = Math.cos(Math.toRadians(heading));
+            double far = Math.min(Math.abs(sx) < 0.01 ? Double.MAX_VALUE : (out - x * Math.signum(sx)) / Math.abs(sx),
+                    Math.abs(sz) < 0.01 ? Double.MAX_VALUE : (out - z * Math.signum(sz)) / Math.abs(sz)) + (Math.abs(turn) > 90 ? 2 : 0);
+            if (far > least - 0.05 || !navigator.safeHeading(player, heading) || !open(player, heading)
+                    || !world.isSpaceEmpty(player, player.getBoundingBox().offset(sx * 0.6, 0, sz * 0.6))) continue;
+            least = far;
+            best = heading;
+        }
+        return best;
     }
 
     /** Which way is off the fire its body touches, or null with none, or none safe. */
