@@ -44,8 +44,8 @@ A stay can meet more than one, so the rows don't add up. None of these changes i
 
 ## What it leaves out
 
-- **Water no stuck figure sees: 134 minutes, 13 a game.** The bot's stuck clock takes "Get out of the water" for a safety step and doesn't run during it (`passive`, `PortalRunCampaign`). 202 Echo was in one place under that step for 71 minutes to the end of the run, 505 Kindred for 26, 707 Sol for 15, and none of that is in the official figure, in [`missed_stuck.py`](../../../../tools/eval/missed_stuck.py)'s or in the table above. STRONGHOLD found the first two.
-- **F-25c6i18:** its condition can't be told from the console, so it isn't counted.
+- **Water no stuck figure sees: 134 minutes, 13 a game.** The bot's stuck clock takes "Get out of the water" for a safety step and doesn't run during it (`passive`, `PortalRunCampaign`). 202 Echo was in one place under that step for 71 minutes to the end of the run, 505 Kindred for 26, 707 Sol for 15, and none of that is in the official figure, in [`missed_stuck.py`](../../../../tools/eval/missed_stuck.py)'s or in the table above. STRONGHOLD found the first two. The narrower rule the lead set for the bar gives 18 a game, [with both batches read again](clock-not-running.md).
+- **F-25c6i18:** it acts by how long a player stands at an edge in a fight, which no console line says, so it isn't counted. Its hop out of sight is still open.
 - **Changes known only by their row:** those whose condition prints no line and shows in no recording.
 - **What a freed player does next,** and what a change costs elsewhere.
 - **Conditions are thresholds I chose** (20 refusals, 50 back-offs, 6 turns). They tell a stay a change speaks to from one it brushes; another number would move the edges.
