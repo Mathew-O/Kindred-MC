@@ -1430,6 +1430,42 @@
    2,
    0
   ],
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.itsgoldenbootsstayontothecrossing": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.seeinggoldorenearitswayitcrosseswithgoldenbootson": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.withnogoldoreseenitcrossesasbefore": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.withtoolittlegoldthecrossingisnotheld": [
+   0,
+   0,
+   0,
+   5
+  ],
   "nativepassagesealgametests.onezombiedownadarktunnelisfoughtnotsealedout": [
    0,
    5,
@@ -2681,6 +2717,12 @@
   "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenethersearchloopgametests.onopengroundthesearchkeepsoneheadingandgainsground": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its open ground is 440 east, 20 north, 380 south",
   "nativenethersearchloopgametests.onseed606sgroundatthelavaseasflooritgainsgroundoritsstalliscounted": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Seed 606's box is 80 east, 20 north and south; the crossing's least is 32 (F-22c151c)",
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; reckoned as its sister cases'",
+  "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.itsgoldenbootsstayontothecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.seeinggoldorenearitswayitcrosseswithgoldenbootson": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.withnogoldoreseenitcrossesasbefore": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.withtoolittlegoldthecrossingisnotheld": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
   "nativepiglingoldfirstgametests.carryingfiveingotsitstillmakesandwearsthehelmet": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.carryingfouringotsitmakesandwearsgoldenboots": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.heldbypiglinsitremembersitgoesononcethememoryends": "F-25c6p2's REMEMBERED: F-25c6p's own sealed hall, as its three cases keep it ([43, 12]); the wall it raises is inside the hall",
