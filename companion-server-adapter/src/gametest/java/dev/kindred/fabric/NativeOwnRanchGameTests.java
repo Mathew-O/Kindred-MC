@@ -238,6 +238,42 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchSeeds", tickLimit = 12000)
     public void withNoSeedsItEarnsThemFromTheGrassThenKeepsAPairOfChickens(TestContext context) {
+        seedRanch(context, Grass.AS_IT_FALLS);
+    }
+
+    /**
+     * STAGED (F-22c195), as six of CI's shards had it: the grass gives two seeds, then none till the fortieth tuft. It looks on, to its ninety-six
+     * breaks if it must, and begins its pen with four in hand: the pair's two, and two to bring one back with. Main gave up after some thirty.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchSeedsLate", tickLimit = 12000)
+    public void withTwoSeedsFromThirtyTuftsItLooksOnForTheTwoToBringOneBackWith(TestContext context) {
+        seedRanch(context, Grass.LATE);
+    }
+
+    /** STAGED (F-22c195): eight tufts of grass, two seeds in them. No more to be had, it breeds the pair with the two all the same. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchSeedsFew", tickLimit = 12000)
+    public void withNoMoreGrassThanGaveTwoSeedsItBreedsThePairAllTheSame(TestContext context) {
+        seedRanch(context, Grass.FEW);
+    }
+
+    /** STAGED (F-22c195): the first tuft it goes to break is refused each time, before the break begins. Three tries, and it goes on to the next. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchSeedsRefused", tickLimit = 12000)
+    public void aTuftRefusedEachTimeIsPassedOverAfterThreeTries(TestContext context) {
+        seedRanch(context, Grass.REFUSED);
+    }
+
+    /** How the grass about the chickens' field gives its seeds: as it falls, or staged, by how many tufts it has broken when each seed drops. */
+    private enum Grass {
+        AS_IT_FALLS(), LATE(5, 10, 40, 45), FEW(3, 6), REFUSED(3, 5, 7, 9);
+
+        final int[] at;
+
+        Grass(int... at) { this.at = at; }
+    }
+
+    private static void seedRanch(TestContext context, Grass grass) {
+        int[] broke = {0}, given = {0}, refused = {0}, begunWith = {-1};
+        String[] first = {null};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 11500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -246,7 +282,22 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         boolean[] seeding = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Henwife"))
+                .createAndAdd(() -> {
+                    f.runtime.observeRun(new RunObserver() {
+                        @Override public void ended(String player, String skill, String state, String label) {
+                            if ("native_break".equals(skill) && "COMPLETED".equals(state) && "Break grass for seeds".equals(label)) broke[0]++;
+                        }
+                    });
+                    if (grass == Grass.REFUSED) f.runtime.refusedForTest = (skill, args) -> {
+                        if (!"native_break".equals(skill)) return false;
+                        String tuft = args.get("x") + " " + args.get("y") + " " + args.get("z");
+                        if (first[0] == null) first[0] = tuft;
+                        if (!first[0].equals(tuft)) return false;
+                        refused[0]++;
+                        return true;
+                    };
+                    f.runtime.createNative(f.source, "Henwife");
+                })
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -266,6 +317,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     // Staged: tufts of grass about the field east and south of the cabin, as grass grows on a plain.
                     for (int x = 6; x <= 14; x++) for (int z = -6; z <= 10; z++) {
                         if ((x + z) % 2 != 0) continue;
+                        if (grass == Grass.FEW && (x > 9 || z < -1 || z > 2)) continue;
                         BlockPos at = home.add(x, 0, z);
                         if (world.getBlockState(at.down()).isOf(Blocks.GRASS_BLOCK) && world.getBlockState(at).isAir()) {
                             world.setBlockState(at, Blocks.SHORT_GRASS.getDefaultState());
@@ -296,13 +348,27 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.setBases(f.source, true) == 1, "Bases on"))
                 .createAndAdd(() -> {
                     if (f.runtime.ranchNote(f.id).contains("seeds first")) seeding[0] = true;
+                    if (grass != Grass.AS_IT_FALLS) seedsAsStaged(context, f, home, grass, broke[0], given);
                     var pen = f.runtime.ownRanch(f.id);
                     context.assertTrue(pen.isPresent() && pen.get().kind().equals("CHICKEN"),
                             "A chicken ranch of its own begun: " + pen + " / " + f.runtime.ranchNote(f.id) + " / " + f.runtime.baseNote(f.id)
                                     + " / seeds " + (f.player() == null ? "-" : f.player().getInventory().count(Items.WHEAT_SEEDS)));
                     context.assertTrue(seeding[0], "Seeds earned first, from the grass: " + f.runtime.ranchNote(f.id));
+                    begunWith[0] = held(f, Items.WHEAT_SEEDS);
+                    KindredMod.LOGGER.info("Own ranch, grass {}: begun with {} seeds after {} tufts broken, {} given; its first tuft refused {} times",
+                            grass, begunWith[0], broke[0], given[0], refused[0]);
                 })
                 .createAndAdd(() -> {
+                    if (grass == Grass.LATE || grass == Grass.REFUSED) {
+                        if (begunWith[0] < 4) throw new net.minecraft.test.GameTestException("Begun with four seeds in hand, two to bring one back with: " + begunWith[0]
+                                + " after " + broke[0] + " tufts broken");
+                        context.assertTrue(grass != Grass.REFUSED || refused[0] == 3, "Its first tuft refused three times, then passed over: " + refused[0]);
+                    }
+                    context.assertTrue(grass != Grass.FEW || begunWith[0] == 2, "Staged: begun with the two seeds there were: " + begunWith[0]);
+                })
+                .createAndAdd(() -> {
+                    // What these two ask is settled as the pen begins.
+                    if (grass == Grass.LATE || grass == Grass.REFUSED) return;
                     var pen = f.runtime.ownRanch(f.id).orElseThrow();
                     context.assertTrue(pen.complete() && f.runtime.ranchStatus(f.id).isEmpty(), "Ranch run: " + f.runtime.ranchStatus(f.id).orElse(""));
                 })
@@ -315,6 +381,17 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     long adults = penned.stream().filter(c -> !c.isBaby()).count(), chicks = penned.stream().filter(ChickenEntity::isBaby).count();
                     KindredMod.LOGGER.info("Own ranch with earned seeds: {} chickens and {} chicks penned; {} seeds left", adults, chicks,
                             held(f, Items.WHEAT_SEEDS));
+                    if (grass == Grass.LATE || grass == Grass.REFUSED) {
+                        f.runtime.stop();
+                        return;
+                    }
+                    if (grass == Grass.FEW) {
+                        // With none left to bring one back with, one may be out: what's asked is that it bred them.
+                        long young = world.getEntitiesByClass(ChickenEntity.class, new Box(post).expand(16), ChickenEntity::isBaby).size();
+                        context.assertTrue(young == 1, "The pair bred with the two seeds there were: " + young + " chicks; " + fromPost(world, ChickenEntity.class, pen));
+                        f.runtime.stop();
+                        return;
+                    }
                     // Bred with two seeds, and it was given none: the seeds were earned.
                     context.assertTrue(adults == 2 && chicks == 1, "The pair penned and a chick: " + adults + " and " + chicks + "; "
                             + fromPost(world, ChickenEntity.class, pen));
@@ -323,6 +400,20 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /** The grass's own seeds taken away as they drop, and one put at the player's feet as each of the staging's tufts is broken. */
+    private static void seedsAsStaged(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos home, Grass grass, int broke, int[] given) {
+        var world = context.getWorld();
+        for (var drop : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new Box(home).expand(24), e -> e.getStack().isOf(Items.WHEAT_SEEDS)
+                && !e.getCommandTags().contains("staged"))) drop.discard();
+        while (given[0] < grass.at.length && broke >= grass.at[given[0]]) {
+            var player = f.player();
+            var seed = new net.minecraft.entity.ItemEntity(world, player.getX(), player.getY(), player.getZ(), new ItemStack(Items.WHEAT_SEEDS));
+            seed.addCommandTag("staged");
+            world.spawnEntity(seed);
+            given[0]++;
+        }
     }
 
     /**
