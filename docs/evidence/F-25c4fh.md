@@ -230,6 +230,15 @@ A first play on each side was thrown away: the case's ground was not recorded in
 Those two classes alone, ten a side, the lead's bar for the gate being no more than two of ten over main: Blazestarve 1 of 10 with it, 0 of 10 on main; the wall 0 and 0. Both of Blazestarve's red plays were read: five health, so the older hurt spell has the player from the start and none of this row's steps is on, and none of its lines is written. The blaze came
 right up to it, every cell for cover was passed over with the blaze in it, and it was struck dead behind no cover.
 
+## The paired gate (run 51882539464, 4ce12315e against main 69a580f09; read by hand, 26 December)
+
+**It passes: nothing over a threshold.** 498 scenes, three whole runs a side; the first look asked for no more.
+
+- **All scenes:** 128.7 failing a run with the change, 137.7 on main, p = 0.97.
+- **Kinds of death:** none near its bar. A blaze killed the player twice on each side.
+- **Eight scenes alone, ten a side:** none over the bar, none marked to read.
+- **None of this row's own lines was written in any play.** So the gate shows no harm to the rest, and nothing at all about the blaze rule. That stands on the staged counts, and the fourth fortress batch decides it.
+
 ## Not in it
 
 **Three of the thirteen fell** after a fireball struck them on a climb or a perch with no fight on. That is another fault, and the same fire: a row of its own if the lead wants it.
