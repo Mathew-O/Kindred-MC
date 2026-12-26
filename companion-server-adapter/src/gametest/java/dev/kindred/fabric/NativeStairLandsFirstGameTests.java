@@ -30,7 +30,7 @@ import net.minecraft.util.math.Direction;
  *   within {@value #THEN} ticks of that. Without the change at least 7 of 10 fail, with it 40 of 40.</li>
  *   <li>(b) Hit, a guard: struck for two as well in that jump. The same. 40 of 40.</li>
  *   <li>(c) Reach, a guard: a zombie on the wall in the player's own reach instead. The same. 40 of 40.</li>
- *   <li>(d) Fuse, a guard: a creeper beside it instead, its fuse lit. The stair is cut in the air, as before, within {@value #THEN} ticks. 40 of 40.</li>
+ *   <li>(d) Fuse, a guard: a creeper beside it instead, its fuse lit. The same, and alive. 40 of 40.</li>
  *   <li>(e) Falling, a guard: the skeleton, and its jump turned to a fall past its stairs. The stair is cut before it has fallen a block
  *   more. 40 of 40.</li>
  * </ul>
@@ -53,7 +53,7 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
     public void aZombieInItsReachAsItJumpsItLandsItsStepAndFightsThen(TestContext context) { climb(context, "Reached", Kind.REACH); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairLandsFuse", tickLimit = 900)
-    public void aCreepersLitFuseCutsTheStepInTheAir(TestContext context) { climb(context, "Fused", Kind.FUSE); }
+    public void aCreepersLitFuseAsItJumpsItLandsItsStepAndStopsThen(TestContext context) { climb(context, "Fused", Kind.FUSE); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairLandsFalling", tickLimit = 900)
     public void fallingPastItsStairIsNotHeld(TestContext context) { climb(context, "Faller", Kind.FALLING); }
@@ -65,6 +65,7 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
         int[] ticks = {0}, jumped = {-1}, landed = {-1}, cut = {-1};
         double[] from = {0}, ground = {0}, cutAt = {0}, low = {0};
         String[] told = {null};
+        boolean[] alive = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -119,14 +120,16 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
                         told[0] = String.format(java.util.Locale.ROOT, "jumped at %d, on the ground %d ticks on at %+.2f, its stair over %d ticks on at %+.2f, lowest %+.2f from where it jumped", jumped[0],
                                 landed[0] - jumped[0], ground[0] - from[0], cut[0] - jumped[0], cutAt[0] - from[0], low[0] - from[0]);
                         KindredMod.LOGGER.info("Stair lands first fixture {}: {}", name, told[0]);
+                        alive[0] = f.player() != null && f.player().isAlive();
                         if (mob[0] != null) mob[0].discard();
                         f.runtime.stop();
                     }
-                    if (kind == Kind.SKELETON || kind == Kind.HIT || kind == Kind.REACH) {
+                    if (kind == Kind.SKELETON || kind == Kind.HIT || kind == Kind.REACH || kind == Kind.FUSE) {
                         context.assertTrue(low[0] > from[0] - 0.5, "It does not fall past its stair: " + told[0]);
                         context.assertTrue(landed[0] >= 0 && landed[0] - jumped[0] <= SOON && ground[0] >= from[0] - 0.01, "It lands its step: " + told[0]);
                         context.assertTrue(cut[0] >= landed[0] - 1 && cut[0] - landed[0] <= THEN, "And fights then: " + told[0]);
-                    } else if (kind == Kind.FUSE) context.assertTrue(cut[0] >= 0 && cut[0] - jumped[0] <= THEN && (landed[0] < 0 || cut[0] < landed[0]), "Cut in the air: " + told[0]);
+                        context.assertTrue(alive[0], "Alive: " + told[0]);
+                    }
                     else context.assertTrue(cut[0] >= 0 && cutAt[0] > from[0] - 1.5, "Not held as it falls: " + told[0]);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

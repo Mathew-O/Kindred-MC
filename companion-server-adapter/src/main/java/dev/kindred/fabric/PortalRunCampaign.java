@@ -15928,7 +15928,7 @@ final class PortalRunCampaign {
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
-        if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
+        if (hissHeard() && creeperAfter(player) == null) return landsItsStairFirst(player, running) ? null : HISS_HEARD_STOP;
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
         MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
@@ -15967,14 +15967,12 @@ final class PortalRunCampaign {
     /**
      * In the air on its own stair's step a player comes down on it before it turns to a mob: cut there, the step's block is not set and it falls past its stair (F-25c6l2a;
      * three of 31102026's 18 fortress runs, each into the lava). Landing, not falling: not a tick past the step's own time in the air, nor once it is below the block it jumped
-     * from. A creeper with its fuse lit cuts at once, as every other stop does: this holds back the turn to fight only.
+     * from. A creeper's fuse waits too, seen or heard: it burns 30 ticks, and a step lands in some eight. Every other stop cuts as before.
      */
     private boolean landsItsStairFirst(ServerPlayerEntity player, Task running) {
         long now = player.getServerWorld().getServer().getTicks();
         if (!"native_stair".equals(running.skill()) || player.isOnGround() || now - stairGroundAt > STAIR_LANDING
                 || player.getY() < stairGroundY - 0.05) return false;
-        var lit = creeperAfter(player);
-        if (lit != null && lit.getFuseSpeed() > 0) return false;
         if (!stairWaitSaid) {
             stairWaitSaid = true;
             KindredMod.LOGGER.info("{} lands its stair's step before it fights, {} up from where it jumped (F-25c6l2a)", player.getName().getString(),
