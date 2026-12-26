@@ -33,7 +33,7 @@ import java.util.Locale;
  *   <li><b>OPEN FLOOR</b>, a guard: no trench. Fails with no blow landed; played on until one is dead, to tell the kills.</li>
  *   <li><b>COMES ROUND</b>, a guard: as A WAY ROUND, the foe a zombie. Passes when the player's first fight with it is still on as it comes within {@value #ARRIVED} blocks.</li>
  *   <li><b>LIT ON ITS WAY</b>: as A WAY ROUND, the player set alight as its walk round begins, {@value #ALIGHT} ticks.</li>
- *   <li><b>FLAMES</b>: no trench, but fire on the floor in the eight cells about the player for {@value #BURNS} ticks once it is within six of the blaze. Fails if a fight is given up there as at an edge, or the player dies.</li>
+ *   <li><b>FLAMES</b>: no trench, but fire on the floor in the eight cells about the player for {@value #BURNS} ticks once it is within six of the blaze. Fails if a fight is given up there as at an edge, or the player dies, up to {@value #AFTER_FIRE} ticks after the fire is out.</li>
  *   <li><b>HURT</b>: as NO WAY ROUND, the player's health set to {@value #HURT_TO} as it lets the blaze be. Fails if it stops to rest where the blaze sees it within {@value #RESTS} ticks.</li>
  * </ul>
  * NOT TESTED, which fails, when no fight began.
@@ -44,7 +44,7 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
 
     enum Case { NO_WAY, WAY_ROUND, OPEN, COMES, LIT, FLAMES, HURT }
     /** LIT: alight for this long. FLAMES: the fire is kept up for this long. */
-    static final int ALIGHT = 60, BURNS = 35;
+    static final int ALIGHT = 60, BURNS = 35, AFTER_FIRE = 100;
     /** HURT: its health as the blaze is let be, and how long it is watched after. */
     static final int HURT_TO = 9, RESTS = 60;
 
@@ -182,7 +182,7 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                             case NO_WAY -> died ? "Died" : most[0] > AT_EDGE ? "One fight on for more than " + AT_EDGE + " ticks at the edge" : again[0] != null ? "The same fight " + again[0] : t >= WATCH ? starts[0] == 0 ? "NOT TESTED: no fight" : "" : null;
                             // The fire at its own feet may end a fight as well, as it always has; only one given up as at an edge is asked about.
                             case FLAMES -> lines.stream().anyMatch(l -> l.startsWith(name + " fight ends BLOCKED (The way to the target is unsafe)")) ? "Its fight given up at the fire as at an edge"
-                                    : died ? "Died" : blows[0] > 0 || t >= REACHED ? burnsFrom[0] >= 0 ? "" : "NOT TESTED: never near it" : null;
+                                    : died ? "Died" : burnsFrom[0] >= 0 && t - burnsFrom[0] >= BURNS + AFTER_FIRE ? "" : t >= REACHED ? "NOT TESTED: never near it" : null;
                             case HURT -> rested[0] ? "It rested in the blaze's sight" : hurtAt[0] >= 0 && t - hurtAt[0] >= RESTS ? "" : died ? "Died" : t >= REACHED ? "NOT TESTED: the blaze never let be" : null;
                             case LIT -> died ? "Died" : blows[0] > 0 ? lit[0] ? "" : "NOT TESTED: never on its way round" : t >= REACHED ? "No blow at the blaze" : null;
                             case WAY_ROUND -> died ? "Died" : blows[0] > 0 ? "" : t >= REACHED ? "No blow at the blaze" : null;
