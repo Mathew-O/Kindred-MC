@@ -221,6 +221,16 @@ public final class NativeBringGameTests implements FabricGameTest {
     }
 
     /**
+     * F-22c157. As the last, the broken cart's item in the pit too, beside the boat (STAGED), where no walk reaches it: in CI on #965 (run 51883485728, twice)
+     * the walks to it were blocked three times, the take-back ended there, and a rail was left in the hall's doorway. Held: the item let be and said, as the
+     * boat is, the rest taken back, the hall's door back.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpCartItemInPit", tickLimit = 14000)
+    public void givenUpWithItsCartsItemInThePitTooHalStillPutsItsHallsDoorBack(TestContext context) {
+        scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 29);
+    }
+
+    /**
      * As the last, the front rail's drop set down at the front's north edge as it is born, where the boat over the front
      * from the cart has it inside its box (F-22c64). A block's drop is set down within a quarter of a block of its middle,
      * and the boat overhangs the front by about a fifth, so about one time in ten. Broken from the corridor with the boat
@@ -575,6 +585,7 @@ public final class NativeBringGameTests implements FabricGameTest {
         // F-22c98b: whether the librarian's boat was set off the line for the push under way; how many times it was.
         boolean[] offLineSet = {false};
         double[] pitFloor = {Double.NaN};
+        boolean[] cartItemInPit = {false}; // F-22c157, 29.
         int[] offLineSets = {0};
         // F-22c98b: the hall's doorway and what was said the tick the given-up bring said its end; how much had been said
         // as the staging first set the boat off the line.
@@ -1033,7 +1044,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     // cart runs on past, the line is laid again from where it is, and after four of those the bring is given up
                     // ("kept wandering off the line"). Then, as it takes back what it put down, the cart broken and its item walked
                     // to; the hall's door is still to be put back. Never anything given.
-                    if ((onBed == 6 || onBed == 7) && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29)) && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                         var world = context.getWorld();
                         var carts = world.getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class, boat.getBoundingBox().expand(8),
@@ -1044,7 +1055,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                             if (v <= 0.01) offLineSet[0] = false;
                             // Case 7 once only: set off again from down in its pit, it went into the pit's side and the
                             // librarian was hurt in the wall.
-                            else if (!offLineSet[0] && !(onBed == 7 && offLineSets[0] > 0)) {
+                            else if (!offLineSet[0] && !((onBed == 7 || onBed == 29) && offLineSets[0] > 0)) {
                                 offLineSet[0] = true;
                                 offLineSets[0]++;
                                 if (saidBefore[0] < 0) saidBefore[0] = f.runtime.said(f.id).size();
@@ -1056,7 +1067,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 // a pit no walk goes into (deeper than a safe drop of three), as no walk reached CI's on #412,
                                 // dropped two blocks off the fixture's kept ground (run 44871475068). Two deep, inside the
                                 // kept ground, Hal walked down into it after the boat and was then shut in it.
-                                if (onBed == 7) {
+                                if ((onBed == 7 || onBed == 29)) {
                                     BlockPos under = BlockPos.ofFloored(x, boat.getY(), z);
                                     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 1; dy <= 4; dy++)
                                         world.setBlockState(under.add(dx, -dy, dz), net.minecraft.block.Blocks.AIR.getDefaultState());
@@ -1071,6 +1082,15 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 KindredMod.LOGGER.info("Bring: the librarian's boat set off the line ({}), at {}", offLineSets[0],
                                         boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                             }
+                        }
+                    }
+                    // F-22c157 (STAGED, case 29): the broken cart's item set down in the pit's corner beside the boat, where it lay in CI.
+                    if (onBed == 29 && !Double.isNaN(pitFloor[0]) && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity inPit) {
+                        for (var drop : context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, inPit.getBoundingBox().expand(12),
+                                d -> d.getStack().isOf(Items.MINECART) && d.getY() > pitFloor[0] + 1)) {
+                            drop.refreshPositionAndAngles(Math.floor(inPit.getX()) - 0.5, pitFloor[0] + 0.05, Math.floor(inPit.getZ()) - 0.5, 0, 0); // Over the floor, not in it: from in it, it is pushed about.
+                            drop.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            cartItemInPit[0] = true;
                         }
                     }
                     // F-22c123: a bring given up before any push (so before the staging could set the boat off the line), its
@@ -1103,7 +1123,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         }
                         lastPhase[0] = phase;
                     }
-                    if ((onBed == 6 || onBed == 7 || onBed == 10) && offLineSets[0] == 0) {
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29) || onBed == 10) && offLineSets[0] == 0) {
                         var said = f.runtime.said(f.id);
                         for (int i = saidRead[0]; i < said.size(); i++) {
                             // A give-up, positively: a bring that ends says its line and notes the same line, with no phase (it
@@ -1120,7 +1140,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     }
                     // The tick the given-up bring says how it ended (its first line said since the staging), what the doorway is
                     // then: a bring begun again after may open it again.
-                    if ((onBed == 6 || onBed == 7) && saidBefore[0] >= 0 && endedWith[0] == null
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29)) && saidBefore[0] >= 0 && endedWith[0] == null
                             && f.runtime.said(f.id).subList(saidBefore[0], f.runtime.said(f.id).size()).stream().anyMatch(line -> !line.startsWith("the trading hall's"))) {
                         BlockPos door = origin[0].add(TradingHall.width(3) / 2, 1, 7);
                         var at = context.getWorld().getBlockState(door);
@@ -1510,7 +1530,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(message.contains("no push was ever reached: given up '"), message);
                         return;
                     }
-                    if (onBed == 6 || onBed == 7) {
+                    if (onBed == 6 || (onBed == 7 || onBed == 29)) {
                         // Given up, the bring ends with what it put down taken back: the hall's door back in its doorway, as
                         // it was the tick the bring ended (a new bring may begin after and open it again).
                         context.assertTrue(offLineSets[0] > 0, stagedOffLine(beforeAnyPush));
@@ -1521,9 +1541,13 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(beforeAnyPush.stream().allMatch(e -> e.endsWith(" / door") && !e.contains("couldn't put my hall's door back")),
                                 "The hall's door put back as each bring before any push gave up: " + beforeAnyPush);
                         // The boat in the pit let be, and said so, not walked to for ever.
-                        if (onBed == 7) context.assertTrue(!Double.isNaN(pitFloor[0]), "Staged: the librarian's boat set down on its pit's floor");
-                        if (onBed == 7) context.assertTrue(endedWith[0].contains("I left the boat with the librarian in it where I couldn't get to it."),
+                        if ((onBed == 7 || onBed == 29)) context.assertTrue(!Double.isNaN(pitFloor[0]), "Staged: the librarian's boat set down on its pit's floor");
+                        if ((onBed == 7 || onBed == 29)) context.assertTrue(endedWith[0].contains("I left the boat with the librarian in it where I couldn't get to it."),
                                 "The boat it couldn't get to let be, and said: " + endedWith[0]);
+                        // F-22c157: and the cart's item in it, the rest taken back all the same.
+                        if (onBed == 29) context.assertTrue(cartItemInPit[0], "Staged: the cart's item set down in the pit");
+                        if (onBed == 29) context.assertTrue(endedWith[0].contains("I left the cart lying where I couldn't get to it.") && !endedWith[0].contains("couldn't take everything back"),
+                                "The cart's item it couldn't get to let be, and said, the rest taken back: " + endedWith[0]);
                         return;
                     }
                     // F-22c169, 22: its first pickaxe, made of what was held for the rails; the bring is not waited for.
@@ -1544,7 +1568,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (onBed == 27) return;
-                  if (onBed == 6 || onBed == 7 || onBed == 10 || onBed == 22) {
+                  if (onBed == 6 || (onBed == 7 || onBed == 29) || onBed == 10 || onBed == 22) {
                       // Given up as staged, or not waited for: nothing brought home to check.
                       librarian[0].discard();
                       f.runtime.stop();

@@ -262,8 +262,8 @@ final class NativeStairAction extends NativeRecordedAction {
         var player = body.entity();
         sample(String.valueOf(airTicks));
         Placement block = placing.isEmpty() ? null : placing.getLast();
-        // (Its jump is not under way yet while it still stands on the first tick after it.)
         highEnough |= player.getY() >= target.getY() + (block != null && !block.settled ? CLEARANCE : 0) - 1e-3;
+        // (Its jump is not under way yet while it still stands on the first tick after it.)
         if (!turnedBack && !highEnough && !(airTicks == 0 && player.isOnGround()) && fallsShort(block != null && !block.settled)) {
             turnedBack = true;
             if (!saidBack) {

@@ -89,8 +89,10 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
         for (int x = -SEA - 2; x <= SEA + 2; x++) for (int z = -SEA - 2; z <= SEA + 2; z++) for (int y = -4; y <= 10; y++) {
             int edge = Math.max(Math.abs(x), Math.abs(z));
             BlockState state;
-            if (edge > SEA + 1) state = y <= 2 ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState();
-            else if (edge == SEA + 1) state = y <= 7 ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState();
+            // The bed's own block on out under the sea's wall: a tunnel out that far took stone there, and had a block to reseal with (F-22c182).
+            BlockState out = y >= 0 && y <= 2 && !real ? bed : Blocks.STONE.getDefaultState();
+            if (edge > SEA + 1) state = y <= 2 ? out : Blocks.AIR.getDefaultState();
+            else if (edge == SEA + 1) state = y <= 7 ? out : Blocks.AIR.getDefaultState();
             else if (real && Math.abs(x) <= 5 && Math.abs(z) <= 4 && y >= -2 && y <= 6) state = ground(GROUND_606[y + 2][z + 4].charAt(x + 5));
             else state = y < 0 ? Blocks.STONE.getDefaultState() : y <= 2 ? bed : y <= 6 ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState();
             world.setBlockState(o.add(x, y, z), state);
@@ -265,6 +267,8 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
         int[] watched = new int[1];
         int[] walls = {0};
         int[] handedBack = {-1};
+        int[] block = {-1};
+        var never = new KeptLimit();
         String[] last = {""};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -304,9 +308,12 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     for (BlockPos cell : BlockPos.iterate(o.add(-SEA, 2, -SEA), o.add(SEA, 2, SEA))) {
                         if (world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) {
-                            context.assertTrue(false, "It opened its ceiling into the sea at " + cell.subtract(o).toShortString() + "; " + tail);
+                            // Kept: resealed, it passed at the next try (F-22c182).
+                            never.holds(context, false, "It opened its ceiling into the sea at " + cell.subtract(o).toShortString() + "; " + tail);
                         }
                     }
+                    never.still(context);
+                    if (block[0] < 0 && ItemMoves.count(player.getInventory(), Items.COBBLESTONE) > 0) block[0] = watched[0];
                     if (handedBack[0] < 0 && f.runtime.campaignForTest(f.id).lastEvents(16).stream().anyMatch(e -> e.contains("too wide to get out from under"))) {
                         handedBack[0] = watched[0];
                     }
@@ -317,8 +324,8 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
-                    KindredMod.LOGGER.info("Seabed 606, nothing to reseal with: handed back after {} ticks, {} \"to the wall\" lines; {}",
-                            handedBack[0], walls[0], seen);
+                    KindredMod.LOGGER.info("Seabed 606, nothing to reseal with: handed back after {} ticks, a block to reseal with first held at {}, {} \"to the wall\" lines; {}",
+                            handedBack[0], block[0], walls[0], seen);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
