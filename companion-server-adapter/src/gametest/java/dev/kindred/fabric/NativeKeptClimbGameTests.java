@@ -159,7 +159,8 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
                     KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, then {} from the edge, {} jumps down asked for from up there", name, idle[1], idleEdge[0], idle[2]);
-                    KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest; back at the bottom {} times once out", name, edge[0], back[1]);
+                    KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest; back at the bottom {} times once out; past the edge {}, judged at {}", name, edge[0], back[1], edge[0] < 0 ? "yes" : "no",
+                            f.player().getBlockPos().subtract(origin[0]).toShortString());
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();
                 })
