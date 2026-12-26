@@ -24,7 +24,7 @@ class DryStartTest {
     private static final Predicate<Cell> SEA = c -> c.z() > -55;
 
     private static Optional<Cell> choose(Cell... stood) {
-        return DryStart.choose(List.of(stood), SEA, AFLOAT, PORTAL, RING, Set.of());
+        return DryStart.choose(List.of(stood), SEA, AFLOAT, PORTAL, RING, Set.of(), c -> true);
     }
 
     @Test
@@ -35,13 +35,13 @@ class DryStartTest {
     @Test
     void aDryCellWithinTheRingLeavesTheDigAsItWas() {
         Predicate<Cell> sea = c -> SEA.test(c) && c.z() != -30;
-        assertTrue(DryStart.choose(List.of(SHORE, new Cell(-404, 63, -30)), sea, AFLOAT, PORTAL, RING, Set.of()).isEmpty());
+        assertTrue(DryStart.choose(List.of(SHORE, new Cell(-404, 63, -30)), sea, AFLOAT, PORTAL, RING, Set.of(), c -> true).isEmpty());
     }
 
     @Test
     void offSeenWaterTheDigIsAsItWas() {
-        assertTrue(DryStart.choose(List.of(SHORE), c -> false, AFLOAT, PORTAL, RING, Set.of()).isEmpty(), "no water seen");
-        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, SHORE, PORTAL, RING, Set.of()).isEmpty(), "its feet dry");
+        assertTrue(DryStart.choose(List.of(SHORE), c -> false, AFLOAT, PORTAL, RING, Set.of(), c -> true).isEmpty(), "no water seen");
+        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, SHORE, PORTAL, RING, Set.of(), c -> true).isEmpty(), "its feet dry");
     }
 
     @Test
@@ -83,8 +83,8 @@ class DryStartTest {
 
     @Test
     void aStartSpentIsNotChosenAgain() {
-        assertEquals(Optional.of(INLAND), DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE)));
-        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE, INLAND)).isEmpty());
+        assertEquals(Optional.of(INLAND), DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE), c -> true));
+        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE, INLAND), c -> true).isEmpty());
     }
 
     /** From the shoreline only the step inland is allowed at first: further across than the start, and it goes on. */
@@ -103,7 +103,7 @@ class DryStartTest {
         Cell portal = new Cell(0, -15, 0), afloat = new Cell(12, 45, 0), jump = new Cell(44, 47, 0), ground = new Cell(44, 46, 0);
         for (var stood : java.util.List.of(java.util.List.of(jump, ground, afloat), java.util.List.of(ground, jump, afloat))) {
             org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(ground),
-                    DryStart.choose(stood, c -> c.x() < 40, afloat, portal, 12, java.util.Set.of()));
+                    DryStart.choose(stood, c -> c.x() < 40, afloat, portal, 12, java.util.Set.of(), c -> true));
         }
     }
 }
