@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i3k counted. Never merged.
-name: MODES blaze shield (F-25c6i3k)
+# Throwaway (MODES): F-22c196 counted. Never merged.
+name: MODES rods portal (F-22c196)
 on:
   push:
-    branches: [claude/movement-1226-shield-count]
+    branches: [claude/movement-1226-rods-portal-count]
 permissions:
   contents: read
 jobs:
@@ -13,24 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: hurt1, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: hurt2, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: hurt3, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: hurt4, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: shield1, n: 10, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: shield2, n: 10, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: xboth1, n: 15, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: xboth2, n: 15, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: branch, part: zhealthy, n: 20, classes: "NativeBlazeReachGameTests NativeBlazePointBlankGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
-          - {side: base, part: hurt1, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: hurt2, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: hurt3, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: hurt4, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: shield1, n: 10, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: shield2, n: 10, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: xboth1, n: 15, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: xboth2, n: 15, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
-          - {side: base, part: zhealthy, n: 10, classes: "NativeBlazeReachGameTests NativeBlazePointBlankGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: branch, part: p1, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
+          - {side: branch, part: p2, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
+          - {side: branch, part: p3, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
+          - {side: branch, part: p4, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
     steps:
       - uses: actions/checkout@v4
         with:
