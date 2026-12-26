@@ -197,7 +197,7 @@ Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments a
 - **Cubes under the roof:** four blows of two health in 40 plays; the enderman landed two there.
 - **One stand of 400 ticks with no blow,** in the scene: the enderman blinked 34 blocks off, came back to 9 and no nearer, three magma cubes between. The player stood there 510 ticks at 5.3 health, and then went on. In the staged cases none.
 
-**What kills in the scene has shifted, and was read:** nine died on hot magma with the rule, one without; in lava 7 against 9. As many fell into the pit of magma blocks beside the start on either side, 19 and 19, and four of the nine never had a roof. Down there the fight with a cube is given and called off for the hot floor every tick until the player is dead. That is F-25c6n15's (#995). Why more end on the floor and fewer in the lava isn't explained.
+**What kills in the scene has shifted, and was read:** nine died on hot magma with the rule, one without; in lava 7 against 9. As many fell into the pit of magma blocks beside the start on either side, 19 and 19, and four of the nine never had a roof. Down there the fight with a cube is given and called off for the hot floor every tick until the player is dead. That is F-25c6n15's (#995). **Five of the nine are probably players that lived longer:** they had just finished their stand (ticks 501 to 576) and fell in on the next step, dead by 611; the six the enderman killed on the other side all stood in the starting cell, one cell from the drop, at ticks 534 to 620. The other four had no roof and mostly fell earlier (381 to 429). Whether the six would have walked it, the logs can't tell; of the 34 others there 19 fell in too.
 
 ## F-25c6i17c
 
