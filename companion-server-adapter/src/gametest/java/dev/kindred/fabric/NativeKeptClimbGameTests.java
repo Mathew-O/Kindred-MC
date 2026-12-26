@@ -26,12 +26,15 @@ import net.minecraft.util.math.Direction;
  * <li>Stranded and Pitted: longR1's pit over the same portal (352 climb steps undone), its dig given up in the one, as in the run, and in the
  * other refused at the pit's floor by bedrock laid there, and still to be begun from higher up.
  * <li>Shallow: the same with the ground over it taken off, four deep under the sky, watched to the end for what it does once it is up (the lead's case).
+ * Its ground goes on 96 blocks round it (62 north, where the kept world's file ends), the same world's; before, it ended 16 blocks off, over nothing.
  * <li>Sunken: 505's pit, where two of e40c14's players ended their game. A guard: from its ground alone a way up is found on either side.</ul>
  */
 public final class NativeKeptClimbGameTests implements FabricGameTest {
     private static final int WATCH = 2400;
     /** Up so many blocks from where it began it is out of the hole. */
     private static final int OUT = 8;
+    /** Shallow's ground round the pit, from where it begins: the first and the last block of climbplain-707, a wider cut of the same kept world. */
+    private static final BlockPos PLAIN = new BlockPos(-96, -1, -62), PLAIN_END = new BlockPos(96, 3, 96);
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbPit", tickLimit = WATCH + 600)
     public void in707sPitOverItsPortalItClimbsOut(TestContext context) {
@@ -70,6 +73,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
         int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
         int[] idle = {0, 0, 0}; // Ticks on end with nothing under way since its goal began; the most; jumps down asked for once up out of an open pit.
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
+        int[] edge = {Integer.MAX_VALUE}; // How near it came to the outer edge of the ground round an open pit.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
@@ -83,15 +87,18 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     BlockPos corner = o.subtract(start), portal = o.add(toPortal);
                     var cut = world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", ground)).orElseThrow();
                     BlockPos far = corner.add(cut.getSize());
-                    for (BlockPos[] box : new BlockPos[][] {{corner, far}, {portal.add(-8, 0, -8), portal.add(8, 0, 8)}}) {
+                    BlockPos from = open > 0 ? o.add(PLAIN) : corner, to = open > 0 ? o.add(PLAIN_END).add(1, 1, 1) : far;
+                    for (BlockPos[] box : new BlockPos[][] {{from, to}, {portal.add(-8, 0, -8), portal.add(8, 0, 8)}}) {
                         for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, true);
                         FixtureGround.whenDone(context, () -> {
                             for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, false);
                         });
                     }
+                    if (open > 0) world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", "climbplain-707")).orElseThrow()
+                            .place(world, from, from, new StructurePlacementData(), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
                     cut.place(world, corner, corner, new StructurePlacementData(), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
                     // The rock beside the pit's lowest cells as well, so that its dig down is refused from one up too, as in the run, where it was given up.
-                    if (deep) for (BlockPos at : BlockPos.iterate(corner.up(), far.add(-1, 0, -1).withY(corner.getY() + 1))) {
+                    if (deep) for (BlockPos at : BlockPos.iterate(from.up(), to.add(-1, 0, -1).withY(corner.getY() + 1))) {
                         if (world.getBlockState(at).isOpaqueFullCube(world, at)) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
                     }
                     if (open > 0) for (BlockPos at : BlockPos.iterate(corner.withY(o.getY() + open), far.add(-1, -1, -1))) world.setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
@@ -115,6 +122,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     n[1] = Math.max(n[1], at.getY());
+                    edge[0] = Math.min(edge[0], Math.min(Math.min(at.getX() - PLAIN.getX(), PLAIN_END.getX() - at.getX()), Math.min(at.getZ() - PLAIN.getZ(), PLAIN_END.getZ() - at.getZ())));
                     boolean climbs = goal.contains("Climb to find another way: step up"), way = goal.contains("Walk to the portal") || goal.contains("Make a way to the portal");
                     if (climbs && !goal.equals(was[0])) {
                         n[2]++;
@@ -139,6 +147,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
                     KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, {} jumps down asked for from up there", name, idle[1], idle[2]);
+                    if (open > 0) KindredMod.LOGGER.info("KEPT CLIMB {} edge: {} blocks from its ground's outer edge at the nearest", name, edge[0]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();
                 })
