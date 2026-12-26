@@ -127,6 +127,21 @@ All 36, by the kept moment of each death.
 - **Killers in rain:** zombies 4, skeletons 4, creepers 2, a fall 1. In the dry: skeletons 9, zombies 7, creepers 3, falls 4, a spider 1, a wall 1.
 - **The hour stands out more: 18 of 36 died in the day's first 3,000 ticks,** which hold 20% of the time spent searching. **But it is one seed.** 404: 14 of its 20 deaths in 23% of its search, 13.6 deaths an hour searched against 1.7 later in the day. 707: 3 of 10 in 21%. The other eight seeds: 1 of 6 in 18%.
 - That fits the errand's own rule: it is held through the night and given at first light, with the night's mobs still about. The hour was looked for after the fact.
+- **By 500 ticks, at 10 health or less, it does not fall off by 1,500,** which was the lead's bar for a rule. No rule is filed; the next ten games are to be watched.
+
+| Ticks from first light | 404: ticks searched | deaths | an hour | The other nine: ticks searched | deaths | an hour |
+|---|---|---|---|---|---|---|
+| 0 | 6,640 | 4 | 43.4 | 19,960 | 0 | 0 |
+| 500 | 11,220 | 2 | 12.8 | 21,560 | 2 | 6.7 |
+| 1,000 | 12,850 | 0 | 0 | 20,830 | 0 | 0 |
+| 1,500 | 12,460 | 3 | 17.3 | 18,360 | 2 | 7.8 |
+| 2,000 | 11,290 | 2 | 12.8 | 19,080 | 0 | 0 |
+| 2,500 | 10,240 | 3 | 21.1 | 18,180 | 0 | 0 |
+| 3,000 | 9,910 | 1 | 7.3 | 17,810 | 1 | 4.0 |
+| 3,500 | 11,500 | 0 | 0 | 19,720 | 0 | 0 |
+| 4,000 to 12,000 | 193,350 | 3 | 1.1 | 357,860 | 10 | 2.0 |
+
+  In 404 the first 500 are the worst, but 1,500 to 3,000 (8 deaths, 16.9 an hour) are no better than 0 to 1,500 (6, 14.1); it falls off after about 3,000. In the other nine seeds the first 1,500 are like the rest of the day, 2.3 an hour against 2.0. 404's 14 are from 9 mornings. The deaths are all 36, whatever their health.
 - **Health as the search began:** 0.3 to 10.8, the median 4.5, for the 34 where it is known.
 
 ## What this can't tell

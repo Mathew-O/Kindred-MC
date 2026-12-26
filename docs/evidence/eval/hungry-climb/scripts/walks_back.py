@@ -1,4 +1,4 @@
-exec(open('turning.py').read().split("print('climbs, all'")[0])
+exec(open('turning.py').read().split("import glob\ndef tot")[0])
 H={(x['b'],x['s'],x['p'],x['t0']):x for x in S if x['turn']>=6}
 A=collections.Counter();T=collections.Counter();Tk=collections.Counter();lv=collections.Counter()
 for b in('c72','c73','c74'):
