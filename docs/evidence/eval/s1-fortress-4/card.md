@@ -1,6 +1,6 @@
 # Stage batch card: s1-fortress-4 (F-25c4fh, with F-25c4fi's read)
 
-**DRAFT, but for the base's commit.** Written 2026-12-23 by Claude (RUNNER 2) with Claude (NETHER LAVA), who has read it, at the lead's word. **STAGED: a read, not the ladder.** Every "?" is filled in, and pushed, before main's side plays.
+**Both commits filled in on 2026-12-26, before any run.** Written 2026-12-23 by Claude (RUNNER 2) with Claude (NETHER LAVA), who has read it, at the lead's word. **STAGED: a read, not the ladder.**
 
 **The questions**
 1. **F-25c4fh, judged:** a player breaks off a blaze fight by the health it has now, with the burning still to come not counted. With that mended, do fewer die to blazes?
@@ -10,8 +10,8 @@
 | --- | --- |
 | Worlds | 848677377, 101, 1530142077, 31102026. **Picked from [the last batch](../s1-fortress-3/card.md) because a blaze was met there** in 3 of 4 runs each; in the other five worlds in 1 of 4 or none. So nothing here is a rate for whole crossings |
 | Runs | nine a world a side, 36 a side; 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
-| **Without (the base), played first** | **?** the first main that has both F-27a16's harness (#941) and **F-25c4fj** (#943, NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event). F-25c4fh will stand on it (NETHER LAVA), so both sides carry it; whatever else is on main by then is on both sides too |
-| **With** | that same commit and F-25c4fh's own lines, nothing else. Main may move meanwhile |
+| **Without (the base), played first** | main `69a580f09599d4ec504ffec2e2f7c918e8344740` (train 71): F-27a16's harness (#941), **F-25c4fj** (#943, NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event), F-25c6i3f4, and F-25c6n11a |
+| **With** | `ebacd5b3d72cc8c4861056c4a322817c421fe0d7`, #996's head: that main and F-25c4fh's own lines, nothing else (checked by diff by NETHER LAVA, and again here). Its paired gate, run 51882539464, passed, but **none of its plays came to the blaze rule, so this batch is the only judge of it** |
 | Played on | GitHub's runners, both sides, after trains and gates; in halves if it would hold them up. Not compared with s1-fortress-3, which ran in a session's container |
 | Kept | `encounters.tar.gz` of every run |
 | Stop rule | none on results. A run cut by its runner is run again whole. The base is read for F-25c4fi as soon as it is in; **its blaze deaths are written down then, before the other side plays** |
