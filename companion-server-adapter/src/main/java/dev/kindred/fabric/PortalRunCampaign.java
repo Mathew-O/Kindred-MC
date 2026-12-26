@@ -1472,6 +1472,7 @@ final class PortalRunCampaign {
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
         errandLookout.died(tick);
+        lowRoof.clear();
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
             KindredMod.LOGGER.info("F-25c4di1h: {} died in its pit at {}, {}, after {} ticks, {} (tick {})", pitWho, pitTop.toShortString(),
@@ -1806,6 +1807,7 @@ final class PortalRunCampaign {
      * shelter, waiting for daylight and resting do not count as time stuck.
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        lowRoof.watch(body.entity());
         Optional<Task> given = nextTask(body, policy, tick);
         toldAfterHoglinStop(body.entity(), given);
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
@@ -1818,6 +1820,36 @@ final class PortalRunCampaign {
         }
         lastGiven = given.orElse(null);
         return given;
+    }
+
+    /** Its stand under a low roof before an enderman (F-25c6i17a, b). */
+    private final LowRoofStand lowRoof = new LowRoofStand();
+
+    /** The ground and the blocks as its stand under a low roof asks for them: a kind an enderman can't carry off before the rest. */
+    private LowRoofStand.Ground roofGround(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        return new LowRoofStand.Ground() {
+            @Override public Optional<Task> place(BlockPos cell, String label) {
+                var before = spendFirst;
+                spendFirst = LowRoofStand::lasting;
+                try {
+                    return placeBlock(body, cell, label);
+                } finally {
+                    spendFirst = before;
+                }
+            }
+            @Override public boolean passable(BlockPos cell) { return PortalRunCampaign.passable(world, cell); }
+            @Override public boolean opening(BlockPos cell) { return PortalRunCampaign.opening(world, cell); }
+            @Override public boolean occupied(BlockPos cell) { return PortalRunCampaign.occupied(world, cell); }
+            @Override public boolean holdsLasting() {
+                for (int s = 0; s < 36; s++) {
+                    Item item = player.getInventory().getStack(s).getItem();
+                    if (SEALING.contains(item) && LowRoofStand.lasting(item)) return true;
+                }
+                return false;
+            }
+        };
     }
 
     /**
@@ -2110,7 +2142,7 @@ final class PortalRunCampaign {
         return label.equals("Wait for daylight") || label.equals("Rest to heal") || label.startsWith("Fight")
                 || label.startsWith("Take cover") || label.startsWith("Run from") || label.startsWith("Back off")
                 || label.startsWith("Close in") || label.startsWith("Seal the shelter") || label.startsWith("Dig in")
-                || label.startsWith("Place a torch") || label.startsWith("Get out of the water") || label.startsWith("Hole up")
+                || label.startsWith("Place a torch") || label.startsWith("Get out of the water") || (label.startsWith("Hole up") || label.startsWith("Low roof"))
                 || label.startsWith("Hold the passage") || label.endsWith(" by hand") || label.startsWith("Wait for the sapling");
     }
 
@@ -3652,6 +3684,13 @@ final class PortalRunCampaign {
         if (onFootInReach(player) != null && backOffEndedAt > Long.MIN_VALUE && lastTick - backOffEndedAt <= GAINLESS_CATCH) {
             backOffGainlessUntil = Math.max(backOffGainlessUntil, lastTick + GAINLESS_HOLD);
             retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
+        }
+        // Losing to an enderman, or in want of its pearl and too hurt to hunt it: under a low roof, and struck from there
+        // (F-25c6i17a, b), before any wall, back-off or fight in the open.
+        Optional<Task> roof = lowRoof.step(player, stronghold.pearlFromUnderARoof(player), roofGround(body));
+        if (roof.isPresent()) {
+            progress = stageLabel(stage) + ": " + roof.get().label();
+            return roof;
         }
         boolean fighting = lastTick < fightHeldUntil && player.getHealth() >= 6;
         boolean retreating = lastTick < retreatHeldUntil;
@@ -14384,6 +14423,11 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
+        // Its stand under a low roof (F-25c6i17a): the fight from under it is stopped only for a gap in the roof or once it is not
+        // called for, and one in the open, or a back-off, for the roof.
+        if (running != null && running.label().startsWith(LowRoofStand.FIGHT)) return lowRoof.stopsFight(body.entity(), stronghold.pearlFromUnderARoof(body.entity()), roofGround(body));
+        if (running != null && LowRoofStand.WAIT.equals(running.label())) return lowRoof.back(body.entity()) ? "The enderman is back" : null;
+        if (running != null && (running.label().startsWith("Fight enderman") || running.label().startsWith("Back off from enderman")) && lowRoof.due(body.entity(), roofGround(body))) return LowRoofStand.FIRST;
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
@@ -14558,7 +14602,7 @@ final class PortalRunCampaign {
             return STRUCK_BACKING_OFF;
         }
         if (running == null || running.label().startsWith("Back off") || running.label().startsWith("Run from")
-                || running.label().startsWith("Take cover") || running.label().startsWith("Hole up")
+                || running.label().startsWith("Take cover") || running.label().startsWith("Hole up") || running.label().startsWith("Low roof")
                 || running.label().startsWith("Hold the passage") || running.label().startsWith(OUT_OF_REACH)
                 // Nor the weapon taken to hand, a swap of one tick, for the mob it is taken up to fight (F-25c4cv).
                 || running.label().equals(WEAPON_TO_HAND)) return null;
@@ -14667,7 +14711,7 @@ final class PortalRunCampaign {
 
     /** Goal work that outranks everything else: a creeper's escape, and digging out of a block the head is stuck in. */
     static boolean urgentTask(Task task) {
-        return creeperTask(task) || task != null && (task.label().startsWith("Dig out of") || task.label().startsWith("Hole up"));
+        return creeperTask(task) || task != null && (task.label().startsWith("Dig out of") || task.label().startsWith("Hole up") || task.label().startsWith("Low roof"));
     }
 
     /** Creeper work outranks the runtime's one-block retreat: its own hit and run or sprint away is the better escape. */

@@ -737,6 +737,46 @@ final class NativePlayerBody implements BodyAdapter {
     /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
     static final double EYES_CLEAR = 25;
 
+    /**
+     * The nearest point of an enderman's body the player can strike from under a low roof (F-25c6i17a): within the three blocks
+     * of a client's reach, no higher than its own eyes, and with nothing solid on the line to it. Null with none. Eyes to eyes
+     * there is a roof between them, and every other strike asks for that sight; its legs are in plain view.
+     */
+    static Vec3d seenPart(ServerPlayerEntity player, net.minecraft.entity.mob.EndermanEntity target) {
+        Vec3d eye = player.getEyePos(), best = null;
+        var box = target.getBoundingBox().contract(0.05);
+        double[] xs = {box.minX, (box.minX + box.maxX) / 2, box.maxX}, zs = {box.minZ, (box.minZ + box.maxZ) / 2, box.maxZ};
+        for (double y = box.minY; y <= Math.min(box.maxY, eye.y); y += 0.25) for (double x : xs) for (double z : zs) {
+            Vec3d at = new Vec3d(x, y, z);
+            double off = eye.squaredDistanceTo(at);
+            if (off > 3 * 3 || best != null && off >= eye.squaredDistanceTo(best)) continue;
+            var line = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, at, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (line.getType() == net.minecraft.util.hit.HitResult.Type.MISS) best = at;
+        }
+        return best;
+    }
+
+    /** Strikes {@code target} at the part of it in view, looking there (F-25c6i17a): only from under its low roof, and only an enderman. */
+    boolean strikeSeenPart(ActionLease lease, net.minecraft.entity.mob.EndermanEntity target, int slot) {
+        requireThread();
+        if (!target.isAlive() || target.isRemoved() || !mayStrike(target) || !player.canInteractWithEntity(target, 0)) return false;
+        Vec3d part = seenPart(player, target);
+        if (part == null) return false;
+        return execute(lease, Intent.ATTACK, null, () -> {
+            if (slot >= 0 && slot < 9 && player.getInventory().selectedSlot != slot) {
+                player.clearActiveItem();
+                player.getInventory().selectedSlot = slot;
+            }
+            face(part);
+            float charge = player.getAttackCooldownProgress(0.5f);
+            ItemStack held = player.getMainHandStack().copy();
+            player.attack(target);
+            player.swingHand(Hand.MAIN_HAND);
+            recordHit(target, held, charge, false);
+        });
+    }
+
     /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
     boolean tilt(ActionLease lease, float pitch) {
         requireThread();

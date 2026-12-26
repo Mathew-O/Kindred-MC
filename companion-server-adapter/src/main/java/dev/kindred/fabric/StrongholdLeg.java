@@ -1128,7 +1128,7 @@ final class StrongholdLeg {
             breaking = "native_break".equals(task.skill());
             lastLegTask = task.label();
         }
-        huntRunning = task != null && "native_fight".equals(task.skill()) && "true".equals(task.args().get("pearl"));
+        huntRunning = task != null && "native_fight".equals(task.skill()) && "true".equals(task.args().get("pearl")) && !"true".equals(task.args().get("roof")); // Not from under a roof (F-25c6i17a).
     }
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
@@ -1942,6 +1942,16 @@ final class StrongholdLeg {
                     default -> "pearl hunt never begun, the meeting over";
                 }, String.format(Locale.ROOT, "%.1f", player.getHealth()), s.foodLevel(), s.edibleFood(), inSight, stage,
                 told == PearlHunt.Told.HELD ? "; instead: " + (steps.isEmpty() ? "nothing" : steps.getFirst().why()) : "", campaign.lastTick());
+    }
+
+    /**
+     * The enderman in sight whose pearl it is looking for and is too hurt to hunt (F-25c6i17b): met from under a low roof, not
+     * left for another. Only in the stage of looking for pearls, as on the last plan; null otherwise.
+     */
+    EndermanEntity pearlFromUnderARoof(ServerPlayerEntity player) {
+        if (stage != StrongholdRunPlanner.Stage.PEARLS || lastSnapshot == null || !StrongholdRunPlanner.armed(lastSnapshot) || player.getHealth() >= PearlHunt.BEGIN
+                || lastSnapshot.goesHomeWithRods() || player.getInventory().count(Items.ENDER_PEARL) + lastSnapshot.eyes() >= StrongholdRunPlanner.PEARLS_TARGET) return null;
+        return inSight(player, EndermanEntity.class, LowRoofStand.DRAWN);
     }
 
     /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */

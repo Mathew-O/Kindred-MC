@@ -158,6 +158,16 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether it stays where it stands, under its low roof (F-25c6i17a), and whether it draws the enderman there with a look. */
+    private boolean stays, draws;
+
+    /** This fight with an enderman, from under a low roof: no step taken, struck where it is seen; {@code draws}, looked in the eye until it comes. */
+    NativeFightAction underRoof(boolean stays, boolean draws) {
+        this.stays = stays;
+        this.draws = draws;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -213,7 +223,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
-        if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
+        if (unseen > 60 && !stays) { brokeOff(target, LOST_SIGHT); return waiting(); } // Eyes to eyes its roof is between them.
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -224,7 +234,9 @@ final class NativeFightAction extends NativeRecordedAction {
         CreeperEntity hissing = hissingCreeper(player);
         boolean moved;
         boolean shield = player.getOffHandStack().isOf(Items.SHIELD);
-        if (hissing != null && shield) {
+        if (stays && hissing == null && target instanceof net.minecraft.entity.mob.EndermanEntity enderman) {
+            moved = underItsRoof(player, enderman, yaw, ready);
+        } else if (hissing != null && shield) {
             // A raised shield facing the blast stops it, as players do; running would turn the shield away.
             float toward = (float) Math.toDegrees(Math.atan2(-(hissing.getX() - player.getX()), hissing.getZ() - player.getZ()));
             moved = body.move(issuedLease, 0, 0, false, false, toward);
@@ -253,7 +265,7 @@ final class NativeFightAction extends NativeRecordedAction {
         // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
         // is left where the last thing put it, and level with an enderman a block lower is in its eyes. In a fight to defend
         // itself it looks as it does at any mob: an enderman that blinks away from a hurt player has let it go.
-        if (moved && pearl && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+        if (moved && pearl && !stays && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
             if (!pearlTold) {
                 pearlTold = true;
                 KindredMod.LOGGER.info("F-25c6i11: {} keeps its look below the enderman's eyes, for its pearl", player.getName().getString());
@@ -580,6 +592,32 @@ final class NativeFightAction extends NativeRecordedAction {
             }
         }
         return moved;
+    }
+
+    /**
+     * Under its low roof (F-25c6i17a): it stands still, and strikes the enderman where it sees it as each swing is full. Out of
+     * the sweep of its look till then: its eyes below the enderman's, for one looked at blinks away. One it is to draw, and not
+     * after it yet, it looks in the eye.
+     */
+    private boolean underItsRoof(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.mob.EndermanEntity enderman, float yaw, boolean ready) {
+        if (!body.move(issuedLease, 0, 0, false, false, yaw)) return false;
+        if (draws && enderman.getTarget() != player) {
+            decision = "look it in the eye, to draw it";
+            double across = Math.hypot(enderman.getX() - player.getX(), enderman.getZ() - player.getZ());
+            return body.tilt(issuedLease, (float) -Math.toDegrees(Math.atan2(enderman.getEyeY() - player.getEyeY(), across)));
+        }
+        decision = "wait under its roof";
+        if (ready && body.strikeSeenPart(issuedLease, enderman, slot)) {
+            decision = "strike from under its roof";
+            hits++;
+            var source = enderman.getRecentDamageSource();
+            boolean landed = enderman.hurtTime == enderman.maxHurtTime && source != null && source.getAttacker() == player;
+            touched |= landed;
+            events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(enderman));
+            if (landed && !enderman.isAlive()) events.add("killed target=" + shortId(enderman));
+            return true;
+        }
+        return body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
     }
 
     /** Says, at most once a second, that it strikes from the ground as an edge behind rules out the jump (E-07e5). */
