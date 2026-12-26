@@ -22,6 +22,9 @@ final class KitHold {
     /** The firm tier's deadline: the p90 from a respawn to a shield, counted from the gate's opening, never restarted. */
     static final long FIRM_TICKS = 36_000;
 
+    /** The most that one gap between two passes counts as passed over (F-25c4gg): longer, and it was away from the gate, not at its chestplate. */
+    static final long PASSED_GAP = 1_200;
+
     static final String SHIELD = "shield";
     static final String CHESTPLATE = "iron_chestplate";
 
@@ -72,8 +75,9 @@ final class KitHold {
             oldSince = now;
             oldIngots = ingotsHeld;
             oldOver = false;
+            passedOver = false; // Passed over before the death: not taken off the new clock.
         }
-        if (passedOver && now > lastPass) firmSince += now - lastPass;
+        if (passedOver && now > lastPass) firmSince += Math.min(now - lastPass, PASSED_GAP);
         passedOver = false;
         lastPass = now;
         if (!active || over) return Verdict.NONE;

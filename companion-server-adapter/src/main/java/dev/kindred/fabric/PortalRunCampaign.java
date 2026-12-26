@@ -931,6 +931,11 @@ final class PortalRunCampaign {
         return makingsFor(body, policy, item, spare, spareStone, 0);
     }
 
+    /** The planner's next step toward {@code item} alone, no task made of it (F-25c4gg): what it lacks, asked without a look or a climb held. */
+    Optional<PortalRunPlanner.Step> stepToward(NativePlayerBody body, String item) {
+        return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
+    }
+
     /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
         return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
@@ -11381,10 +11386,10 @@ final class PortalRunCampaign {
     /** The most nodes the night's look at a walk's way searches: a walk from a shelter is a short one. */
     private static final int WAY_NODES = 4_000;
     /** How long the answer for one walk's way holds before it is asked again (F-22c76): a held walk is planned again each tick. */
-    private static final int WAY_ASKED_FOR = 200;
-    /** The way's answers still kept, by the walk's end: more than one, as a step passed over by night is asked beside the one done (F-25c4gg). */
-    private final Map<BlockPos, WayAsked> waysAsked = new HashMap<>();
-    private record WayAsked(long until, boolean out) { }
+    static final int WAY_ASKED_FOR = 200;
+    private BlockPos wayAskedTo;
+    private long wayAskedUntil;
+    private boolean wayAskedOut;
 
     /**
      * Dug in for the night, whether a walk of its work takes it out under the sky: where it ends ({@link
@@ -11397,12 +11402,11 @@ final class PortalRunCampaign {
         if (!"native_goto".equals(task.skill())) return false;
         BlockPos to = position(task.args());
         if (to == null || !player.getServerWorld().isChunkLoaded(to)) return false;
-        waysAsked.values().removeIf(asked -> tick > asked.until());
-        var kept = waysAsked.get(to);
-        if (kept != null) return kept.out();
+        if (to.equals(wayAskedTo) && tick <= wayAskedUntil) return wayAskedOut;
+        wayAskedTo = to.toImmutable();
+        wayAskedUntil = tick + WAY_ASKED_FOR;
         Optional<BlockPos> way = wayOutUnderTheSky(player, to);
-        boolean wayAskedOut = way.isPresent() && !way.get().equals(UNSEEN);
-        waysAsked.put(to.toImmutable(), new WayAsked(tick + WAY_ASKED_FOR, wayAskedOut));
+        wayAskedOut = way.isPresent() && !way.get().equals(UNSEEN);
         if (way.isPresent()) {
             KindredMod.LOGGER.info("{} dug in, its walk to {}: its way {} (F-22c135f)", player.getName().getString(), to.toShortString(),
                     wayAskedOut ? "out under the sky at " + way.get().toShortString() + ", seen" : "under the sky only out of its sight, so said nothing of");
