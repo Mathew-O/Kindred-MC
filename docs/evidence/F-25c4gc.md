@@ -57,6 +57,8 @@ The all-in figure holds every stop and turn; the median only what went well. Tic
 - **F-25c6k36** (the night's dig): 2 of the 79 died by night. The errand is not given at night.
 - **F-25c4fz** (makes a pickaxe from its pack first) holds only on the way to the portal, not on this errand.
 
+**[F-22c207](F-22c207.md)** (the stair and the walk back take turns) is another fault: 8 of the 79 had such a climb in their last 1,200 ticks, and the 5 walkers among them had no pickaxe.
+
 ## What might be a rule instead
 
 None is built, staged or shown to save anyone.
