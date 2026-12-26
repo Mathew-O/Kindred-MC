@@ -142,6 +142,11 @@ final class PortalRunCampaign {
      */
     private final CoveredWalkHold logHold = new CoveredWalkHold();
     private NativePlayerBody logHoldBody;
+
+    /** The body this pass decides for, when {@code player} is its player (F-25c6p8's gold step reads its furnace by it). */
+    NativePlayerBody bodyFor(ServerPlayerEntity player) {
+        return logHoldBody != null && logHoldBody.entity() == player ? logHoldBody : null;
+    }
     private long logHoldSaidAt = Long.MIN_VALUE;
     private BlockPos lastFeet = BlockPos.ORIGIN;
     private final Map<Long, Integer> approaches = new HashMap<>();
@@ -10996,6 +11001,14 @@ final class PortalRunCampaign {
         return atWorkstation(player, furnace.get(), new Task("native_smelt", coords(furnace.get(), Map.of("action", "extract")), "Take what the furnace made"));
     }
 
+    /** Whether its furnace close by holds {@code input} and is lit: smelting it now, not gone cold (F-25c6p8). */
+    boolean smeltingLit(NativePlayerBody body, net.minecraft.item.Item input) {
+        var player = body.entity();
+        var furnace = nearestWorkstation(player, Blocks.FURNACE, 16);
+        return furnace.isPresent() && player.getServerWorld().getBlockEntity(furnace.get()) instanceof AbstractFurnaceBlockEntity block
+                && block.getStack(0).isOf(input) && player.getServerWorld().getBlockState(furnace.get()).get(net.minecraft.block.AbstractFurnaceBlock.LIT);
+    }
+
     /** Whether its furnace close by is still smelting {@code input}. */
     boolean smelting(NativePlayerBody body, net.minecraft.item.Item input) {
         var player = body.entity();
@@ -17451,6 +17464,8 @@ final class PortalRunCampaign {
             if (refused.equals(at)) {
                 Optional<Task> leaves = leavesToDrop(body, at, label);
                 if (leaves.isPresent()) return leaves;
+                Optional<Task> pocket = pocketToDrop(body, nearest, at, label);
+                if (pocket.isPresent()) return pocket;
             }
             avoid(refused, false, false, lastTick);
             if (refused.equals(at)) return Optional.empty();
@@ -17479,6 +17494,28 @@ final class PortalRunCampaign {
         if (leafClears.size() > 256) leafClears.clear();
         leafClears.merge(at.asLong(), 1, Integer::sum);
         return Optional.of(breakAt(cover.get(), "Clear the leaves to the drop: " + label.toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /**
+     * A drop of its own break lying in a pocket one high (F-25c6p8): an ore mined at the foot of a wall leaves its cell open
+     * with the wall's block over it, and its drop lies there where no walk gets in. The block over the drop's cell is
+     * broken, as a player opens the hole to reach in, when it is in reach and safe to break: nothing poured or burning
+     * behind it. At most {@value #LEAF_CLEARS} to a cell, as the leaves; empty otherwise, and the drop set aside as before.
+     */
+    private Optional<Task> pocketToDrop(NativePlayerBody body, ItemEntity drop, BlockPos at, String label) {
+        if (!body.ownDrop(drop.getUuid()) || leafClears.getOrDefault(at.asLong(), 0) >= LEAF_CLEARS) return Optional.empty();
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos over = at.up();
+        var state = world.getBlockState(over);
+        if (!world.getBlockState(at).getCollisionShape(world, at).isEmpty() || state.getCollisionShape(world, over).isEmpty()
+                || state.getHardness(world, over) < 0 || !world.getFluidState(over.up()).isEmpty() || dangerous(over)
+                || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(over)) > 4.5 * 4.5) return Optional.empty();
+        if (leafClears.size() > 256) leafClears.clear();
+        leafClears.merge(at.asLong(), 1, Integer::sum);
+        KindredMod.LOGGER.info("{} F-25c6p8: opens the pocket over its drop at {}: {}", player.getName().getString(), at.toShortString(),
+                label.toLowerCase(java.util.Locale.ROOT));
+        return Optional.of(breakAt(over, "Open the pocket to the drop: " + label.toLowerCase(java.util.Locale.ROOT)));
     }
 
     /** How long a drop with no way into its cell is set aside, in ticks: a minute (F-22c74). */
