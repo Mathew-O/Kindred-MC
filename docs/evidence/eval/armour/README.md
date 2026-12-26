@@ -2,6 +2,41 @@
 
 Claude (CI SPEED), 2026-12-26, at the lead's word. A table from thirty games' consoles, and a trial that no player will ever have. **Nothing here is a change to the game or to what a player is given.**
 
+## Result: the mark is missed, narrowly
+
+**Deaths with the full set are 63% of main's, 167 against 264. The mark asked for at most 60%.** The fall itself is no chance: p is far below .01, and each of the three runs shows it (58, 49, 60 against 88, 87, 89). By the mark it rests; nothing is outlined.
+
+Gate run 52010623248, three whole runs a side, 498 scenes, trial `538ed870` against main `567aef3e`, 2026-12-26. More scenes were stuck without a death, 80 against 72.
+
+| Killed by | With the set | Main |
+|---|---|---|
+| Zombie | 68 | 91 |
+| Skeleton | 29 | 72 |
+| Lava | 21 | 30 |
+| Drowned | 8 | 16 |
+| Creeper | 8 | 9 |
+| Spider | 3 | 9 |
+| Hoglin | 1 | 5 |
+| Piglin | 4 | 4 |
+| All others | 25 | 28 |
+
+**Split afterwards, so not part of the mark:**
+
+| Scenes | With the set | Main | Share |
+|---|---|---|---|
+| Begun under 6 health | 100 | 133 | 75% |
+| 6 to 10 | 24 | 47 | 51% |
+| 10 to 14 | 8 | 21 | 38% |
+| 14 and more | 35 | 63 | 56% |
+| Bare as recorded | 124 | 193 | 64% |
+| Some armour as recorded | 43 | 71 | 61% |
+| Overworld | 147 | 237 | 62% |
+| Nether, 26 scenes | 20 | 27 | 74% |
+
+- **Armour helps least where most of the scenes' deaths are:** half of main's come in scenes begun under 6 health. From 6 health up it is 67 against 131.
+- A player that had a chestplate gains as much from the other three pieces as a bare one from all four, in share.
+- Scenes are the last minute of a life. What a set would change over a whole life, begun well, these runs do not tell, nor what 24 iron would cost.
+
 ## The mark, set by the lead before any run
 
 The corpus's scenes played with a full iron set put on every armour slot a player has empty as its scene begins (STAGED), against main in the same scenes. **Deaths with the set at most 60% of main's, one-sided p at most .01:** then "a full set after a death and before the crossing" is outlined, with what 16 more iron costs in minutes. Above that it rests.
