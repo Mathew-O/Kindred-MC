@@ -441,6 +441,34 @@ All of the count above from zero, on a head with main `69a580f0` in it. So nothi
 5. The classes x3.
 6. Then one new gate against main.
 
+### Counted from zero on `6f3b24b9`: every bar met (51887393812)
+
+| Criterion | Result |
+| --- | --- |
+| LEVEL LEG | `d642bf7f` 0 of 10, the mend **40 of 40** |
+| HELD DOWN | `e5cb76f1` 0 of 10, the mend **40 of 40**, its line said in each |
+| STILL ROOF, new staging | the first form 0 of 10, the mend **40 of 40** |
+| The rest of the pool class x40 | 200 of 200 |
+| The gate's scene alone | `e5cb76f1` drowned 10 of 10; the mend **20 of 20 passed** |
+| TOO LONG, ROUND THE CORNER x40; air first x20 | 80 of 80; 120 of 120 |
+| The flooded cave's class x20 | 39 of 40, no spot over its bar; the bar was at least 19 of 20 for each case |
+| The classes x3 | **1,053 of 1,053** |
+
+**The one red of the flooded cave is the circle** ([F-25c4fm](F-25c4fm.md)): by turns up for another way and on with making one, some 1,300 changes of step in 5,000 ticks, out of the water but for two of them, never above Y 40. This page set such a red down as a new fault, to be read: it is not the long climb, and no water rule is in it.
+The twenty took 2,542 ticks in the middle, against 2,234 on `ddd7a8ea` without main `69a580f0`: slower, but not past chance (one-sided p 0.13).
+
+### CI's red on `6f3b24b9`: the closed shelter, a dozen a side
+
+`gametests (1)` failed there on `NativeClosedShelterGameTests.withBlocksOnAnOpenLedgeItShutsItselfIn` (run 51886403789): the player shot by a skeleton before its first step in was dug. The class was then played twelve times on this branch and twelve on main `69a580f0`, by turns.
+
+| | Rounds clean | Health left in the stone ledge case |
+| --- | --- | --- |
+| This branch | **11 of 12** | 13 16 9 5 11 13 2 19 11 7 dead 9 |
+| Main | 12 of 12 | 13 19 12 3 10 0 9 19 15 10 5 9 |
+
+The red is another of the class's cases, `withNothingOnAStoneLedgeItDigsInUntilOneSideIsOpen`: shot by a skeleton two steps in. No water, and none of these changes' lines in any of the 24 logs.
+**The bar as written, "the branch no worse", is not met by 11 against 12.** The lead cleared it on the known rate: that case fell 4 times in 113 of CI's plays before this (F-22c186 and F-22c193, COMMS'), and on 2026-12-26 on #984 as well, which changes a test only.
+
 ## Remaining
 
-The count above, and a new gate.
+Its gate against main `69a580f0`.
