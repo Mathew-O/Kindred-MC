@@ -12113,13 +12113,21 @@ final class PortalRunCampaign {
         if (withdrawnAt == Long.MIN_VALUE) {
             withdrawnAt = lastTick;
             tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
+            further = null;
+            dropFurtherSearch();
+            furtherAsked = false;
+        }
+        // Not where its way home is open: that is walked instead, as before.
+        boolean wayHome = homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES;
+        if (!wayHome) {
+            Optional<Task> on = furtherInTheShadow(player);
+            if (on.isPresent()) return on;
         }
         if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
         // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
         // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
         // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
-        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal,
-                homeClear ? "out of the blaze's sight" : "out of the blaze's sight, its portal over 48 blocks from the blaze (F-25c6i7)");
+        if (wayHome) return home(body, portal, homeClear ? "out of the blaze's sight" : "out of the blaze's sight, its portal over 48 blocks from the blaze (F-25c6i7)");
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
 
@@ -12198,6 +12206,119 @@ final class PortalRunCampaign {
                 net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return !world.getBlockState(portal).isOf(net.minecraft.block.Blocks.NETHER_PORTAL);
         return hit.getBlockPos().equals(portal) && !world.getBlockState(portal).isOf(net.minecraft.block.Blocks.NETHER_PORTAL);
+    }
+
+    /** Where it goes on to in the shadow this hiding, from where, when it was found, and whether one was looked for (F-25c6i3f2). */
+    private BlazeShadow.Further further;
+    private BlockPos furtherFrom;
+    private long furtherAt;
+    private boolean furtherAsked;
+    /** The search under way, a part of it a tick, or null; the server tick of its last part, whether the blaze's way is all followed, the sight lines asked for that way and for the walk, and each tick's cost. */
+    private BlazeShadow.Search furtherSearch;
+    private long furtherTick;
+    private boolean furtherWay;
+    private Vec3d furtherEye;
+    /** How many ticks a search may be left off and still go on. */
+    static final int FURTHER_LEFT = 5;
+    private int[] furtherLines = new int[2];
+    private final List<Double> furtherMs = new java.util.ArrayList<>();
+    /** The wait it runs under. */
+    static final String LOOKING_ON = "Out of the blaze's sight: a moment, to look on";
+    /** How long the walk on may take before it is let go. */
+    static final int FURTHER_TICKS = 300;
+    /** How many sight lines the search may ask for the blaze's way, over all its ticks, and as many again for the player's walk: past them, blocks count as open to it and no cell as hidden. */
+    static final int FURTHER_LINES = 1200;
+
+    /**
+     * Hidden, on to a cell the blaze has a long way round to (F-25c6i3f2), over cells hidden from where it was last seen
+     * ({@link BlazeShadow}), looked for once a hiding. The nearest hidden cell is often just past a wall's end: in 5 of 59 plays the
+     * blaze came round to it unseen. By what it knows: where it last saw the blaze, the cells it sees open, and as walls to the blaze
+     * only blocks it has seen; ground it has not seen counts as open to it.
+     */
+    private Optional<Task> furtherInTheShadow(ServerPlayerEntity player) {
+        String name = player.getName().getString();
+        BlockPos feet = player.getBlockPos().toImmutable();
+        if (!furtherAsked) {
+            // Hidden on its way to the cell it withdraws to, that walk ends first: looked for from part-way, it stayed for a place it then
+            // walked away from.
+            if (withdrawTo != null && !BlazeShadow.over(withdrawTo, feet) && lastTick - withdrawnAt < WITHDRAWN_HOLD)
+                return Optional.of(goWary(withdrawTo, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+            if (!lookFurther(player)) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), LOOKING_ON));
+        }
+        if (further == null) return Optional.empty();
+        // Seen on the way, the nearest hidden cell from there: not back to the one by the wall's end.
+        withdrawTo = null;
+        BlockPos next = lastTick - furtherAt > FURTHER_TICKS ? null : BlazeShadow.next(further.way(), furtherFrom, feet);
+        if (next == null) {
+            KindredMod.LOGGER.info("F-25c6i3f2: {} {} at {}, {} ticks after it last saw the blaze, the blaze {} round", name,
+                    BlazeShadow.over(further.cell(), feet) ? "there in the shadow" : "off its way in the shadow, and stays", feet.toShortString(), lastTick - hurtBlazeSeenAt, further.round());
+            further = null;
+            return Optional.empty();
+        }
+        return Optional.of(goWary(next, 0.5, true, "Out of the blaze's sight: further round from it", ""));
+    }
+
+    /**
+     * The search's work for this server tick, once however often it is asked; whether its answer is there. From the wait it runs under as
+     * well ({@link #stopFor}), so that a tick of the wait is a tick of the search.
+     */
+    private boolean lookFurther(ServerPlayerEntity player) {
+        if (furtherAsked) return true;
+        var world = player.getServerWorld();
+        long now = world.getServer().getTicks();
+        if (furtherSearch != null && now == furtherTick) return false;
+        // Begun from elsewhere, or left off for something else: from the start again.
+        if (furtherSearch != null && (now - furtherTick > FURTHER_LEFT || !player.getBlockPos().equals(furtherFrom) || !hurtBlazeEye.equals(furtherEye))) dropFurtherSearch();
+        furtherTick = now;
+        long began = System.nanoTime();
+        Vec3d eye = hurtBlazeEye;
+        BlockPos feet = player.getBlockPos().toImmutable();
+        if (furtherSearch == null) {
+            int[] lines = furtherLines = new int[2];
+            furtherMs.clear();
+            furtherFrom = feet;
+            furtherEye = eye;
+            furtherSearch = new BlazeShadow.Search(BlockPos.ofFloored(eye), cell -> passable(world, cell) || lines[0] >= FURTHER_LINES || !knownBlock(player, cell, lines));
+        }
+        if (!furtherWay) {
+            furtherWay = furtherSearch.follow(BlazeShadow.SLICE);
+            furtherMs.add((System.nanoTime() - began) / 1e6);
+            return false;
+        }
+        // On the answer's own tick, each cell against where the blaze was last seen: the cell given is hidden from there now.
+        int[] lines = furtherLines;
+        java.util.function.BiPredicate<BlockPos, BlockPos> sees = (place, cell) -> {
+            lines[1]++;
+            return !outOfSight(player, new Vec3d(place.getX() + 0.5, place.getY() + 1.5, place.getZ() + 0.5), cell);
+        };
+        further = furtherSearch.further(feet, cell -> {
+            if (lines[1] >= FURTHER_LINES) return false;
+            lines[1] += 6;
+            return standable(world, cell) && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, eye, cell);
+        }, sees);
+        int here = further != null ? further.here() : furtherSearch.round(feet, sees);
+        furtherMs.add((System.nanoTime() - began) / 1e6);
+        KindredMod.LOGGER.info("F-25c6i3f2: {} hidden at {}, {} ({} cells flown, {} and {} sight lines, {} ticks: {} ms)", player.getName().getString(), feet.toShortString(),
+                further == null ? "stays: the blaze " + here + " round" + (here >= BlazeShadow.ROUND ? "" : ", and no longer to anywhere it can walk to") : "goes on in the shadow to "
+                        + further.cell().toShortString() + ", " + further.way().size() + " off: the blaze " + further.round() + " round, not " + here, furtherSearch.cells(), lines[0], lines[1],
+                furtherMs.size(), furtherMs.stream().map(ms -> String.format(java.util.Locale.ROOT, "%.1f", ms)).collect(java.util.stream.Collectors.joining(", ")));
+        furtherAsked = true;
+        furtherAt = lastTick;
+        dropFurtherSearch();
+        return true;
+    }
+
+    /** The search let go: its answer given, or the blaze seen before it had one. */
+    private void dropFurtherSearch() {
+        furtherSearch = null;
+        furtherWay = false;
+    }
+
+    /** Whether it has seen the block at {@code cell}: in a sight line now, or a fortress wall its sight remembers there (as {@link #outOfSight}). */
+    private boolean knownBlock(ServerPlayerEntity player, BlockPos cell, int[] lines) {
+        lines[0]++;
+        return sees(player, player.getEyePos(), cell) || knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.NETHER_BRICK, cell,
+                b -> b.getSquaredDistance(cell) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent();
     }
 
     /** The cover F-25c6i3 takes, kept while its way home is in the blaze's sight (F-25c6i3a), the reason said once a second. */
@@ -15026,6 +15147,23 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
+        // The search for a cell further from the blaze goes on under its wait, a part a tick (F-25c6i3f2), and its answer ends the wait.
+        // The blaze seen again, the search is let go and the wait ends for the withdraw.
+        if (stop == null && running != null && LOOKING_ON.equals(running.label())) {
+            var player = body.entity();
+            var seen = nearestBlazeInSight(player);
+            if (seen != null) {
+                hurtBlazeEye = seen.getEyePos();
+                hurtBlazeWorld = player.getServerWorld().getRegistryKey();
+                hurtBlazeSeenAt = lastTick;
+                withdrawnAt = Long.MIN_VALUE;
+                if (furtherSearch != null) KindredMod.LOGGER.info("F-25c6i3f2: {} lets its search go, the blaze seen {} off", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(seen)));
+                dropFurtherSearch();
+                return BlazeWalkStop.REASON;
+            }
+            if (hurtBlazeEye == null || lookFurther(player)) return "The way on in the shadow found, or none";
+        }
         // Seen again behind its cover, or backing off from the blaze, with the withdraw its latest step: the withdraw starts now
         // (F-25c6i3f4), a back-off only for a cell whose way keeps clear of the blaze.
         if (stop == null && running != null && lastGiven != null && hurtSpell) {
@@ -15274,11 +15412,16 @@ final class PortalRunCampaign {
 
     /** Whether the cell it withdraws to has a way clear of the nearest blaze it sees (F-25c6i3f4); false with none in sight. */
     private boolean clearWayToCover(ServerPlayerEntity player) {
+        var blaze = nearestBlazeInSight(player);
+        return blaze != null && withdrawTo != null && (player.getBlockPos().equals(withdrawTo) || hiddenByAClearWay(player, blaze, withdrawTo) != null);
+    }
+
+    /** The nearest blaze it sees within sight range, or null. */
+    private static net.minecraft.entity.mob.BlazeEntity nearestBlazeInSight(ServerPlayerEntity player) {
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
-        var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
                         player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
-        return blaze != null && withdrawTo != null && (player.getBlockPos().equals(withdrawTo) || hiddenByAClearWay(player, blaze, withdrawTo) != null);
     }
 
     /** A blaze it sees within sight range (F-25c6i3f3), as {@link #coverFromBlaze} looks for one. */
