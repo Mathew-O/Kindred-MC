@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class WalkOrClimbTest {
     private static final Cell HERE = new Cell(0, 10, 0);
 
-    private static Turn ask(WalkOrClimb w, Cell at, double off, boolean bare) { return w.ask(at, off, true, bare, true); }
+    private static Turn ask(WalkOrClimb w, Cell at, double off, boolean bare) { return w.ask(0, at, off, true, bare, true); }
 
     private static void end(WalkOrClimb w, Turn turn, End end, Cell at, double off, boolean dug, boolean moved) { w.ended(turn, end, at, off, true, false, dug, moved); }
 
@@ -41,6 +41,16 @@ class WalkOrClimbTest {
     }
 
     @Test
+    void walkingOutToTheSamePlaceAgainIsNoNearer() {
+        var w = new WalkOrClimb();
+        ask(w, HERE, 75, false);
+        end(w, Turn.WALK, End.DONE, HERE, 58, false, true);
+        assertEquals(Turn.WALK, ask(w, HERE, 75, false), "back at the shore for air, it walks out again");
+        end(w, Turn.WALK, End.DONE, HERE, 58, false, true);
+        assertEquals(Turn.MADE, ask(w, HERE, 75, false));
+    }
+
+    @Test
     void theMadeWaysCutsOpenTheWalkAgainAndItsRoundsAreKept() {
         var w = new WalkOrClimb();
         ask(w, HERE, 60, false);
@@ -66,7 +76,7 @@ class WalkOrClimbTest {
         assertEquals(Turn.WALK, ask(w, new Cell(6, 16, 0), 60, true));
         w.walkRefused(HERE, true, true);
         ask(w, HERE, 60, true);
-        assertEquals(Turn.WALK, w.ask(HERE, 60, false, true, true), "under the sky");
+        assertEquals(Turn.WALK, w.ask(0, HERE, 60, false, true, true), "under the sky");
         w.walkRefused(HERE, true, true);
         ask(w, HERE, 60, true);
         assertEquals(Turn.WALK, ask(w, HERE, 60, false), "a pickaxe since");
@@ -75,9 +85,9 @@ class WalkOrClimbTest {
     @Test
     void withNoPickaxeInTheNetherItMakesItsWay() {
         var w = new WalkOrClimb();
-        w.ask(HERE, 60, true, true, false);
+        w.ask(0, HERE, 60, true, true, false);
         w.walkRefused(HERE, true, true);
-        assertEquals(Turn.MADE, w.ask(HERE, 60, true, true, false));
+        assertEquals(Turn.MADE, w.ask(0, HERE, 60, true, true, false));
     }
 
     @Test
@@ -89,5 +99,28 @@ class WalkOrClimbTest {
         assertEquals(Turn.CLIMB, ask(w, HERE, 60, false));
         w.nothingToClimb();
         assertEquals(Turn.WALK, ask(w, HERE, 60, false));
+    }
+
+    @Test
+    void aMadeWayThatGainedNothingIsRememberedTillSomethingGains() {
+        var w = new WalkOrClimb();
+        ask(w, HERE, 60, false);
+        w.walkRefused(HERE, true, false);
+        w.nothingMade();
+        assertEquals(Turn.WALK, ask(w, new Cell(8, 10, 0), 61, false), "eight away, the walk is asked again");
+        assertEquals(true, w.madeWayFutile());
+        end(w, Turn.WALK, End.DONE, HERE, 50, false, true);
+        assertEquals(false, w.madeWayFutile());
+    }
+
+    @Test
+    void aMadeWayWhoseStepsNeverEndHasItsTurnForAWhileOnly() {
+        var w = new WalkOrClimb();
+        ask(w, HERE, 60, false);
+        w.walkRefused(HERE, true, false);
+        assertEquals(Turn.MADE, w.ask(100, HERE, 60, true, false, true));
+        assertEquals(Turn.MADE, w.ask(1_200, HERE, 57, true, false, true), "nearer: from here again");
+        assertEquals(Turn.MADE, w.ask(2_400, HERE, 56, true, false, true));
+        assertEquals(Turn.CLIMB, w.ask(2_401, HERE, 56, true, false, true));
     }
 }

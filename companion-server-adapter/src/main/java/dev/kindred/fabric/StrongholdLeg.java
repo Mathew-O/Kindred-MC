@@ -1405,9 +1405,7 @@ final class StrongholdLeg {
     static final String TO_PORTAL = "Walk to the portal";
     /** Whether the walk, the made way or the climb has the turn on the way to the portal: moved as a step ends, never by asking (F-25c4fm). */
     private final dev.kindred.core.route.WalkOrClimb turns = new dev.kindred.core.route.WalkOrClimb();
-    /** The step last given in one of those turns, and whose it was. */
-    private PortalRunCampaign.Task turnStep;
-    private dev.kindred.core.route.WalkOrClimb.Turn turnStepOf;
+    private static final String MAKE_WAY = "Make a way to the portal";
     private dev.kindred.core.route.WalkOrClimb.Turn turnSaid = dev.kindred.core.route.WalkOrClimb.Turn.WALK;
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
@@ -2455,12 +2453,12 @@ final class StrongholdLeg {
         // as a step ends, never for being asked (F-25c4fm).
         boolean bare = pickaxeUses(player) <= 0, covered = PortalRunCampaign.underground(player);
         var at = NativeNavigator.cell(feet);
-        var turn = turns.ask(at, off, covered, bare, overworld(player));
+        var turn = turns.ask(campaign.lastTick(), at, off, covered, bare, overworld(player));
         if (turn == dev.kindred.core.route.WalkOrClimb.Turn.WALK) {
             PortalRunCampaign.Task walk = PortalRunCampaign.go(toward, 2, true, TO_PORTAL);
-            if (!campaign.setAside(walk)) return Optional.of(inTurn(walk, turn));
+            if (!campaign.setAside(walk)) return Optional.of(walk);
             turns.walkRefused(at, covered, bare);
-            turn = turns.ask(at, off, covered, bare, overworld(player));
+            turn = turns.ask(campaign.lastTick(), at, off, covered, bare, overworld(player));
         }
         // A way to it made last time gained nothing, and the portal is far below, under it: no way made walks or digs down
         // (the route planner digs only across and climbs), so it digs down to it. On e40c8's 8675309 Echo and 606 Sol
@@ -2519,7 +2517,7 @@ final class StrongholdLeg {
             return bare && overworld(player) ? campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> !campaign.setAside(task)) : Optional.empty();
         }
         BlockPos leg = toward;
-        Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
+        Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, MAKE_WAY);
         // No way on across at its level, and in water: that is where the water is too, and this start has failed (F-25c6k24).
         if (made.isEmpty() && portal.equals(farAcross) && player.isTouchingWater()) {
             farAcross = null;
@@ -2531,31 +2529,35 @@ final class StrongholdLeg {
             // The made way is futile now: the dig down to a portal under it is asked in the same pass, before the climb.
             return onward(body, policy, portal, feet, toward, off, below, across, turns.turn());
         }
+        // A way that changes nothing, where the walk has just failed: the dig down first, if there is one to begin.
+        if (made.isPresent() && !wayFutile && MAKE_WAY.equals(made.get().label())) {
+            turns.onlyWalks();
+            return onward(body, policy, portal, feet, toward, off, below, across, turn);
+        }
         if (made.isPresent()) sayTurn(player, turn);
-        return made.map(task -> inTurn(task, dev.kindred.core.route.WalkOrClimb.Turn.MADE));
-    }
-
-    private PortalRunCampaign.Task inTurn(PortalRunCampaign.Task task, dev.kindred.core.route.WalkOrClimb.Turn turn) {
-        turnStep = task;
-        turnStepOf = turn;
-        return task;
+        return made;
     }
 
     /** Another portal, or within reach of this one: the turns begin again (F-25c4fm). */
     private void turnsOver() {
         turns.reset();
-        turnStep = null;
         turnSaid = dev.kindred.core.route.WalkOrClimb.Turn.WALK;
     }
 
     /** {@code task} ended so: told by the runtime for every task; only a step of the way to the portal moves its turns (F-25c4fm). */
     void portalStepEnded(NativePlayerBody body, PortalRunCampaign.Task task, dev.kindred.core.route.WalkOrClimb.End end) {
-        if (task == null || turnStep == null || !task.equals(turnStep) || approachPortal == null || body == null || body.entity() == null) return;
+        if (task == null || approachPortal == null || body == null || body.entity() == null) return;
+        // By its words, not the very task: the plan is asked while a step runs, and the last one given is often another.
+        var whose = TO_PORTAL.equals(task.label()) ? dev.kindred.core.route.WalkOrClimb.Turn.WALK : task.label().startsWith(MAKE_WAY) ? dev.kindred.core.route.WalkOrClimb.Turn.MADE : null;
+        if (whose == null) return;
         var player = body.entity();
         BlockPos feet = player.getBlockPos();
+        // Walked to over a portal far below it: no walk gets nearer than that, so the walk's turn is over there.
+        if (whose == dev.kindred.core.route.WalkOrClimb.Turn.WALK && end == dev.kindred.core.route.WalkOrClimb.End.DONE && overworld(player) && feet.getY() - approachPortal.getY() >= PORTAL_FAR_BELOW
+                && Math.hypot(feet.getX() - approachPortal.getX(), feet.getZ() - approachPortal.getZ()) <= PORTAL_BELOW_ACROSS) end = dev.kindred.core.route.WalkOrClimb.End.REFUSED;
         String skill = task.skill();
         boolean on = "native_goto".equals(skill) || "native_bridge".equals(skill) || "native_pillar".equals(skill);
-        turns.ended(turnStepOf, end, NativeNavigator.cell(feet), Math.sqrt(feet.getSquaredDistance(approachPortal)), PortalRunCampaign.underground(player),
+        turns.ended(whose, end, NativeNavigator.cell(feet), Math.sqrt(feet.getSquaredDistance(approachPortal)), PortalRunCampaign.underground(player),
                 pickaxeUses(player) <= 0, !"native_goto".equals(skill), on);
     }
 

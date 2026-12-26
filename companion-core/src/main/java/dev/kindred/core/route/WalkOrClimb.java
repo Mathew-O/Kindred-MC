@@ -28,11 +28,19 @@ public final class WalkOrClimb {
     public static final int ROUNDS = 2;
     /** Blocks from the refusal at which the walk is asked again. A choice: the logs give no figure (F-25c4fm's page). */
     public static final int AWAY = 8;
+    /** Ticks of the made way's turn with no gain before the climb has it: its steps can be replaced time and again before one ends. */
+    public static final int MADE_FOR = 1_200;
 
     private Turn turn = Turn.WALK;
     /** How far off it was as the walk was first given, or -1; and as the made way's last gain was made. */
     private double walkFrom = -1, madeFrom = -1;
+    /** The nearest any walk to this portal has ended: one that only gets there again, from further off, has gained nothing. */
+    private double nearest = Double.MAX_VALUE;
     private int rounds;
+    /** When the made way's turn began or last gained. */
+    private long madeAt;
+    /** The made way has gained nothing toward this portal, or had nothing to give: kept till a walk or a made way gains. */
+    private boolean futile;
     private Cell refusedAt;
     private boolean refusedCovered, refusedBare, cut;
     private String why = "";
@@ -41,7 +49,7 @@ public final class WalkOrClimb {
      * Whose turn it is, from {@code feet}, {@code off} from the portal; {@code bare} with no pickaxe held; {@code climbFirst} where
      * a refused walk goes to the climb at once with none (the Overworld).
      */
-    public Turn ask(Cell feet, double off, boolean covered, boolean bare, boolean climbFirst) {
+    public Turn ask(long now, Cell feet, double off, boolean covered, boolean bare, boolean climbFirst) {
         if (turn != Turn.WALK && refusedAt != null) {
             if (refusedBare && !bare) walkAgain("a pickaxe since");
             else if (turn == Turn.CLIMB && refusedCovered && !covered) walkAgain("out under the sky");
@@ -49,7 +57,15 @@ public final class WalkOrClimb {
         }
         if (turn == Turn.MADE && bare && climbFirst) climb("no pickaxe");
         if (turn == Turn.WALK && walkFrom < 0) walkFrom = off;
-        if (turn == Turn.MADE && madeFrom < 0) madeFrom = off;
+        if (turn == Turn.MADE) {
+            if (madeFrom < 0) {
+                madeFrom = off;
+                madeAt = now;
+            } else if (off <= madeFrom - NEARER) {
+                gained(off);
+                madeAt = now;
+            } else if (now - madeAt > MADE_FOR) climb("the made way no nearer in " + MADE_FOR + " ticks");
+        }
         return turn;
     }
 
@@ -63,15 +79,20 @@ public final class WalkOrClimb {
         if (end == End.CUT || whose != turn) return;
         if (whose == Turn.WALK) {
             if (end == End.REFUSED) refused(feet, covered, bare, "the walk refused");
-            else if (off > walkFrom - NEARER) refused(feet, covered, bare, "the walk no nearer");
-            else walkFrom = -1; // Nearer: the next leg is judged from here.
+            else {
+                boolean gained = off <= Math.min(walkFrom, nearest) - NEARER;
+                nearest = Math.min(nearest, off);
+                if (gained) {
+                    walkFrom = -1; // The next leg is judged from here.
+                    futile = false;
+                }
+                else refused(feet, covered, bare, "the walk no nearer");
+            }
         } else if (whose == Turn.MADE) {
             cut |= dug && end == End.DONE;
             if (end == End.DONE && !moved) return;
-            if (off <= madeFrom - NEARER) {
-                madeFrom = off;
-                rounds = 0;
-            } else if (++rounds >= ROUNDS) {
+            if (off <= madeFrom - NEARER) gained(off);
+            else if (++rounds >= ROUNDS) {
                 climb("the made way no nearer " + ROUNDS + " times");
                 return;
             }
@@ -90,6 +111,11 @@ public final class WalkOrClimb {
         if (turn == Turn.MADE) climb("no way to be made");
     }
 
+    /** The made way it has to give only walks, where the walk has just failed: given if there is nothing better, but no way to wait for. */
+    public void onlyWalks() {
+        if (turn == Turn.MADE) futile = true;
+    }
+
     /** The climb has nothing to give either: everything is asked afresh, so that it never stands with no step. */
     public void nothingToClimb() {
         if (turn == Turn.CLIMB) walkAgain("nothing to climb");
@@ -97,6 +123,8 @@ public final class WalkOrClimb {
 
     /** Another portal, or there: all of it forgotten. */
     public void reset() {
+        nearest = Double.MAX_VALUE;
+        futile = false;
         turn = Turn.WALK;
         walkFrom = madeFrom = -1;
         rounds = 0;
@@ -108,7 +136,7 @@ public final class WalkOrClimb {
     public Turn turn() { return turn; }
 
     /** Whether the made way has had a round, or its turn, without getting nearer: what a dig down to the portal waits for. */
-    public boolean madeWayFutile() { return turn == Turn.CLIMB || rounds > 0; }
+    public boolean madeWayFutile() { return futile || rounds > 0; }
 
     /** Why it has the turn, for its line. */
     public String why() { return why; }
@@ -123,15 +151,26 @@ public final class WalkOrClimb {
         why = reason;
     }
 
+    private void gained(double off) {
+        madeFrom = off;
+        rounds = 0;
+        futile = false;
+    }
+
     private void climb(String reason) {
         turn = Turn.CLIMB;
+        futile = true;
         why = why.isEmpty() ? reason : why + ", " + reason;
         rounds = 0;
         madeFrom = -1;
     }
 
     private void walkAgain(String reason) {
+        double kept = nearest;
+        boolean none = futile;
         reset();
+        nearest = kept;
+        futile = none;
         why = reason;
     }
 
