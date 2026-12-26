@@ -179,6 +179,83 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: an AI player that has walked into the hole it dug for its bed goes back to its own place first, and then
+     * sets the bed down and sleeps.
+     *
+     * Technical: F-25c4ge1. In main-t72c's 202 Echo and main-t74's 202 Sol the bed was refused three times for the player's own
+     * body, the last two with its feet in the bed's foot cell: its room was kept while it stood in it, and its step clear went to
+     * the middle of that same cell. STAGED: the pocket (above), its bed's room filled with stone again, a stone pickaxe; once it has
+     * dug the foot cell and the one over it, the fixture sets it down in the middle of that cell, once. Fails at a second try, or
+     * with no bed slept in after {@value #WATCH} ticks; passes once it sleeps.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "bedInRoom", tickLimit = WATCH + 800)
+    public void standingInItsBedsRoomItGoesBackToItsPocketAndSleeps(TestContext context) {
+        boolean[] moved = {false};
+        night(context, "Inroom", 0.5, o -> {
+            for (BlockPos cell : BlockPos.iterate(o.add(0, 0, -2), o.add(0, 1, -1))) context.getWorld().setBlockState(cell, Blocks.STONE.getDefaultState());
+            pack(context, "Inroom", new ItemStack(Items.STONE_PICKAXE));
+        }, (seen, foot, watched, note) -> {
+            var world = context.getWorld();
+            var player = playerNamed(context, "Inroom");
+            if (!moved[0]) {
+                // Whichever side it dug: the first with both its cells open.
+                for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                    BlockPos dug = foot.south().offset(side);
+                    if (world.getBlockState(dug).isAir() && world.getBlockState(dug.up()).isAir() && player.isOnGround()) {
+                        player.refreshPositionAndAngles(dug.getX() + 0.5, dug.getY(), dug.getZ() + 0.5, player.getYaw(), player.getPitch());
+                        player.setVelocity(Vec3d.ZERO);
+                        moved[0] = true;
+                        break;
+                    }
+                }
+            }
+            context.assertTrue(seen.size() <= 1, "Its bed tried " + seen.size() + " times: " + note);
+            if (player.isSleeping()) {
+                context.assertTrue(moved[0], "It slept before it was set down in the room");
+                return true;
+            }
+            context.assertTrue(watched <= WATCH, "Not asleep after " + WATCH + " ticks of night, " + (moved[0] ? "set down in the room: " : "never set down in it: ") + seen.size() + " tries; " + note);
+            return false;
+        });
+    }
+
+    /**
+     * In plain terms: an AI player that cannot dig the place it chose for its bed does not go on trying all night.
+     *
+     * Technical: F-25c4ge1. In main-t72c's 505 Echo and main-t73's 606 Echo, dug in where they had come out of their own lit portal,
+     * the dig of the bed's room was refused about 3,600 times a night: the line to it met the portal's block in the player's own
+     * cell. STAGED: the pocket (above), its bed's room filled with stone again and the portal's blocks laid in its own two cells;
+     * a stone pickaxe. Counts the ticks its step is its bed's room with nothing dug. Fails past {@value #ROOM_MOST}; passes after
+     * {@value #WATCH} ticks of night with fewer, and at least one.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "bedRoomPortal", tickLimit = WATCH + 800)
+    public void aRoomItCannotDigForItsBedIsGivenUp(TestContext context) {
+        int[] asked = {0};
+        night(context, "Inportal", 0.5, o -> {
+            var world = context.getWorld();
+            for (BlockPos cell : BlockPos.iterate(o.add(0, 0, -2), o.add(0, 1, -1))) world.setBlockState(cell, Blocks.STONE.getDefaultState());
+            for (BlockPos cell : new BlockPos[] {o, o.up()}) world.setBlockState(cell, Blocks.NETHER_PORTAL.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE);
+            pack(context, "Inportal", new ItemStack(Items.STONE_PICKAXE));
+        }, (seen, foot, watched, note) -> {
+            context.assertTrue(context.getWorld().getBlockState(foot.south()).isOf(Blocks.NETHER_PORTAL), "The portal's block gone from its cell");
+            if (note.contains("Room for its bed")) asked[0]++;
+            context.assertTrue(asked[0] <= ROOM_MOST, "Its bed's room asked for in " + asked[0] + " ticks by tick " + watched + ": " + note);
+            if (watched <= WATCH) return false;
+            KindredMod.LOGGER.info("Bed room in a portal: asked for in {} ticks of {}", asked[0], WATCH);
+            context.assertTrue(asked[0] > 0, "Its bed's room never asked for: " + note);
+            return true;
+        });
+    }
+
+    private static final int ROOM_MOST = 300;
+
+    private static net.minecraft.server.network.ServerPlayerEntity playerNamed(TestContext context, String name) {
+        return context.getWorld().getServer().getPlayerManager().getPlayer(name);
+    }
+
+    private static void pack(TestContext context, String name, ItemStack more) { playerNamed(context, name).getInventory().setStack(1, more); }
+
+    /**
      * In plain terms: an AI player dug into a pocket for the night with its bed, whose bed will not go down, does not
      * open the shelter it just sealed to mine on and seal it again, over and over, all night.
      *
