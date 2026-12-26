@@ -383,3 +383,9 @@ So the fault is read from the code, not seen in play. With a real wooden sword t
 - **Nothing of d, e or f did it,** and F-25c6k35's step back into its dig came in no play.
 - **With the fixed order in all:** 4 of 200 dead in the counts, 1 of 180 on one machine; together 5 of 380, some 13 in 1,000. The one in 180 was the lucky side of that.
 - **What would mend it, not tried:** a block goes up every six ticks or so, where the game lets a player place one every four.
+
+**The lead's word on it:** the bar stays at one dead in 80 and is missed; no new bar for the same code. #1027 goes on with that written on it, for on main all ten die there. F-25c6i17a stays open with exactly this criterion unmet, and the cave-room case doesn't join CI; the other fifteen do. The gate still decides.
+
+## F-25c6i17h: a block of its roof every four ticks, not six (filed, no code)
+
+The three who died in the cave room lacked one or two blocks when the third blow came. A block goes up about every six ticks; the game lets a player place one every four. First a look: where the six go (the look at the cell, the placing, the check after it), and what else counts on six and would move with it, F-25c6p9's margin for a seal for one. Then an outline. After F-25c6k40.
