@@ -28,7 +28,8 @@ import java.util.Set;
  * <li>Onlyway: two good blocks that touch at a corner alone, magma on one side and a drop on the other, twenty health. Passes when it is there, alive. The change 40 of 40; the count without reported.</li>
  * <li>Plaincorner: Corner's ground with basalt for the magma. Passes when it is there unhurt; its ticks are to be as without the change, 20 of 20 a side.</li>
  * </ul>
- * Each says for how many ticks the player's box was over magma, burned or not.
+ * Each says for how many ticks the player's box was over magma, burned or not. No goal of its own runs, so once on magma it isn't walked off as in a game, where Sol
+ * was off again in four ticks: a first burn fails a case, and how it ends after that is the stage's.
  */
 public final class NativeMagmaCornerGameTests implements FabricGameTest {
     static final int WATCH = 600, FOOD = 14, LOW = 3;
@@ -107,7 +108,7 @@ public final class NativeMagmaCornerGameTests implements FabricGameTest {
                             there = false;
                         }
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
-                        if (alive && !there && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED", "").contains(state)) && tick[0] % 10 == 0) {
+                        if (alive && !there && (state == null || Set.of("IDLE", "COMPLETED", "BLOCKED", "CANCELLED", "").contains(state)) && tick[0] % 10 == 0) {
                             BlockPos next = context.getAbsolutePos(cell(name, way.get(to[0])));
                             f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(next.getX()), "y", String.valueOf(next.getY()), "z", String.valueOf(next.getZ()),
                                     "range", "0.5", "partial", "true"));
