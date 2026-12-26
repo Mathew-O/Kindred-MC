@@ -3,7 +3,9 @@
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), claude/f25c6i17-healed-hunt-1223, at the lead's word; the find, the scene and the first figures are Claude's (RUNNER 2), in `F-25c6i17.md` on #972.
 Build: on main `69a580f09` (train 71).
-Status: **in progress. Counted on 2026-12-26: two bars missed,** for the lead to rule on; no gate yet.
+Status: **in progress.** Counted on 2026-12-26, two bars missed, and the lead's rulings on them below; its gate is running (51894233524).
+
+**No death saved that was measured; fewer near-deaths (4 of 80 against 28); and in the Pearls stage most second endermen are let go:** 2 of 56 held-off hunts were begun after all. That last is F-25c6i17b's to mend, before the players go for rung d.
 
 ## In short
 
@@ -85,6 +87,12 @@ A player with no food at 13 health waits for its hunt until it finds some. Right
 - **Hunttwob:** from full health a player on main often still has 16 left after the first enderman, so half its plays never put the question.
 - **The scene:** main itself killed 7 of 20 by enderman here, where it was 13 of 20 on `4dfc95039`, before train 71. **The four on the branch were read.** In three the hunt was begun healed, at 16.7, among four to six cubes; it was hit from 16.7 to 5.3, broke off, was refused every way off or was caught on it, and in two of them "fight back" was then given and cancelled until it was dead. In the fourth no hunt was begun: it was struck at 15.7. **What kills there now is the fight turned bad, F-25c6i17a.**
 - **The price, in the two cases with two endermen:** the second one was killed in 23 of 80 plays, on main in 68. Held off in 56 meetings, the hunt was begun after all within the 1,000 ticks in **2**. Those cases are in the Pearls stage, where the next step is to look for endermen, and it walks away from the one it left. In the scene, in the Fortress stage, 14 of 20 were begun after all. None of the 76 hunts of e40c13 and e40c14 was in the Pearls stage.
+
+**The lead's rulings (2026-12-26):**
+- **The scene's bar stays missed.** In this scene the change saves no one: 16 of 20 died on either side. The gate all the same, for a smaller reason than deaths; e40c15 doesn't wait for it. The scene is F-25c6i17a's bar, 40 plays a side.
+- **Hunttwob stays in the count and is not in CI:** taken out of the class after the count; Hunttwoa stands for both.
+- **The price is F-25c6i17b,** after F-25c6i17a, not before this one's gate.
+- **e40c15's mark, by stage,** if it is in by then, or the batch after: in the Fortress stage at least half of the meetings held off begun within 1,000 ticks, else the row reopens; in the Pearls stage counted, not judged, until F-25c6i17b is in. And whether hunts begun under 16 still kill where it isn't in.
 
 ## So far, uncounted
 
