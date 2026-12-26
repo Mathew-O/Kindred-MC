@@ -12,7 +12,7 @@ Status: open (the outline is with the lead)
 What follows:
 1. No wall, however many blocks it carries.
 2. `defend` under 6 health backs off first, walking, and takes cover only when there is no way to back off. Then it fights.
-3. **Its narrow place is never noted either.** `snug` is written further down in the same method. F-25c6k35 goes by `snug`, so it does not act for such a player, with one mob or with five. LOOPS' deaths with two or more have six players on this errand.
+3. **Its narrow place is never noted either.** `snug` is written further down in the same method. F-25c6k35 goes by `snug`, so it does not act for such a player, with one mob or with five. Of the 20 deaths counted for F-25c6k35 up to six are such players, each once it was under 10 health. A place noted earlier, while still well, would count if it lay within five steps; that was not looked for.
 
 By night the return does not apply. All nine were by day.
 
@@ -33,7 +33,7 @@ Ways open are counted by the plan's own measure (`openings`; it can shut four or
 | 707 Kindred 274944 | 0.4 | on top, looking for animals | not known, 7 to 9 after | 2.5 off |
 
 - **In or beside its own cut: 4 of 9.** Two more in a narrow way. So six stood where it could be shut, or a few steps from there.
-- **F-25c6k35 would not have acted in any of them as it stands,** for want of `snug`. It needs no second mob for that: by its code one on foot is enough to go back into the dig.
+- **F-25c6k35 would not have acted in them as it stands,** as the code reads, for want of `snug`; not played. It needs no second mob for that: by its code one on foot is enough to go back into the dig.
 - In two of the six the mob was within four blocks when first told. Past 2.5 blocks the wall is still tried; nearer, or just hit, main fights, and that stays.
 
 **So it is not one condition more on F-25c6k35 but one condition less in `holeUp`,** and F-25c6k35 then works for these players too.
