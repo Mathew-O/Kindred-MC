@@ -13120,7 +13120,11 @@ final class PortalRunCampaign {
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
                 player.getHungerManager().getFoodLevel()));
         if (player.getBlockPos().getSquaredDistance(portal) <= StrongholdLeg.PORTAL_LEG * StrongholdLeg.PORTAL_LEG) {
-            return Optional.of(goWary(portal, 0.5, true, HOME_FOR_FOOD, ""));
+            // Meant to go in, so its own cell is free of the portal cost: one step from it, that cost had the search give up (F-25c6n20).
+            var walk = goWary(portal, 0.5, true, HOME_FOR_FOOD, "");
+            var into = new HashMap<>(walk.args());
+            into.put("enter", "true");
+            return Optional.of(new Task(walk.skill(), Map.copyOf(into), walk.label()));
         }
         // A step of it is kept to its end. This is asked every tick, and asked again part-way along a leg the trip's walk takes it
         // for a stall and plans a way made, 100 to 222 ms each time in the fixture.
