@@ -132,4 +132,6 @@ Two assertions, both asked from all four headings a player may start at (the lea
 
 In its one failure here Forager killed its cow, picked up only the leather, left the beef and crossed hungry; no line of this mend came. Main's one failure is of another kind: it ate the beef, dug about for more animals and never crossed. So main cleared nothing, and the case was counted again from zero (the lead's rule, set before main was played). Both are under one in 50, so neither has a row.
 
+**Its paired gate passes** (run 51918443837, `cc06fdb2d` against main `69a580f09`): 121.0 failing scenes a run against 129.0, p 0.962; no kind of death over its threshold; thirteen scenes played alone, none over; no death within 200 ticks after a line of this change. The climb's own lines came in none of its scenes, so the gate says only that there is no broad harm.
+
 **Not mended:** the same to and fro is open to main's other climbs, which end by their own clocks or the stuck watchdog. Nothing here says how often it comes in a real game.
