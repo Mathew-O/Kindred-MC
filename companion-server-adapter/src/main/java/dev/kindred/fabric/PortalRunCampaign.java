@@ -1410,9 +1410,11 @@ final class PortalRunCampaign {
             staleRetry.completed(position(task.args()).asLong());
         }
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
+        if (task != null && completed && task.label().startsWith("Cast") && ("native_break".equals(task.skill()) || "native_place".equals(task.skill()))) nothingFrom.clear();
         if (task != null && completed && ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill"))) {
             castFailedFrom = null;
             castFailedStands.clear();
+            nothingFrom.clear();
             walkUpsFrom.clear();
             walkUpBoundSaid.clear();
         }
@@ -11730,6 +11732,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         if (portalSite == null) {
             clearTriedFrom.clear();
+            nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
         }
         if (portalSite == null) return tunnel(body, "Portal: look for open ground");
@@ -12033,6 +12036,7 @@ final class PortalRunCampaign {
         keptOrDropped(player);
         if (portalSite == null) {
             clearTriedFrom.clear();
+            nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
             if (portalSite == null) {
                 // No site will do within three blocks of lava, and along a lava lake's shore none is found: a few steps up
@@ -12248,6 +12252,7 @@ final class PortalRunCampaign {
         }
         Optional<Task> now = eyeDistance(body.entity(), cell) <= CAST_REACH + 0.3 ? then.get() : Optional.<Task>empty();
         if (now.isPresent()) return now;
+        standGaveNothing(body.entity(), site, cell);
         Optional<Task> closer = stepCloser(body, site, across, cell);
         return closer.isPresent() ? closer : backUp(body, site);
     }
@@ -12452,6 +12457,21 @@ final class PortalRunCampaign {
         return stands;
     }
 
+    /**
+     * By cell, the stands it has stood on and could do nothing for that cell from, its reach though it is: a step closer goes to none of them
+     * again for it. Without, two such stands sent the player from the one to the other, each walk done and none refused: 303's Kindred 712
+     * times on main-t72c, for a sculk vein in a mould's cell that no stand sees (F-25c4ga). Forgotten once a cast step changes the ground.
+     */
+    private final Map<Long, Set<Long>> nothingFrom = new HashMap<>();
+
+    private void standGaveNothing(ServerPlayerEntity player, PortalSite site, BlockPos cell) {
+        BlockPos feet = player.getBlockPos();
+        if (!player.isOnGround() || eyeDistance(player, cell) > CAST_REACH + 0.3 || !stands(site).contains(feet)) return;
+        if (!nothingFrom.computeIfAbsent(cell.asLong(), c -> new java.util.HashSet<>()).add(feet.asLong())) return;
+        KindredMod.LOGGER.info("{} cast: nothing to do for {} ({}) from {}, no step back there for it (F-25c4ga)", player.getName().getString(), cell.toShortString(),
+                Registries.BLOCK.getId(player.getServerWorld().getBlockState(cell).getBlock()).getPath(), feet.toShortString());
+    }
+
     /** A step to another spot on the front row (or the stand) from which {@code cell} is in reach. */
     private Optional<Task> stepCloser(NativePlayerBody body, PortalSite site, int across, BlockPos cell) {
         return stepCloser(body, site, across, cell, "Cast: step closer");
@@ -12466,6 +12486,7 @@ final class PortalRunCampaign {
         for (int a : new int[]{Math.clamp(across, 0, 3), 1, 2, 0, 3}) stands.add(site.front(a, 0).offset(site.toward().getOpposite()));
         for (BlockPos stand : stands) {
             if (stand.equals(player.getBlockPos()) || castFailedStands.contains(stand.asLong()) || !navigator.standable(stand) || blocked(stand)) continue;
+            if (nothingFrom.getOrDefault(cell.asLong(), Set.of()).contains(stand.asLong())) continue; // F-25c4ga
             if (Vec3d.ofBottomCenter(stand).add(0, 1.62, 0).distanceTo(Vec3d.ofCenter(cell)) > CAST_REACH) continue;
             return Optional.of(go(stand, 0.3, false, label));
         }
