@@ -428,6 +428,7 @@
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeHomeFarGameTests",
       "dev.kindred.fabric.NativeHomeStepGameTests",
+      "dev.kindred.fabric.NativeNetherWayHomeGameTests",
       "dev.kindred.fabric.NativeRodsHomeGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",

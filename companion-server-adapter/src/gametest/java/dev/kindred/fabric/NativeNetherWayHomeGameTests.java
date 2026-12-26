@@ -1,0 +1,221 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.mob.BlazeEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.GameTestException;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.List;
+
+/**
+ * In plain terms: a player in the Nether that cannot walk to its portal makes its way there. With no pickaxe and the makings of one in
+ * its pack it makes one first; hurt by a blaze and with nothing to eat, under its portal in the open, it builds its way up.
+ *
+ * Technical: F-25c6n24, STAGED, every case. It crosses by its own portal and is set aside of it, its food taken, so that, badly hurt, it asks for home.
+ *
+ * <p>PICK, after main-t73's 606 Kindred: a pocket in solid netherrack {@value #ACROSS} along and {@value #OVER} above its portal, no
+ * pickaxe, its makings held and no table. Kindred stood 119,000 ticks so. TABLE: the same with a table and two logs, as 606 Sol. Both
+ * pass in the Overworld again within {@value #PICK_WITHIN} ticks.
+ *
+ * <p>UNDER, after main-t73's 303 Kindred: it has seen a blaze (which never shoots, and is taken away once it is out of its sight, as in
+ * {@link NativeHomeStepGameTests}), and is set on open ground {@value #UNDER} below its portal, cobblestone in its pack. Passes in the
+ * Overworld again within {@value #UNDER_WITHIN} ticks.
+ *
+ * <p>The guards: NONE, PICK's pocket and no sticks nor wood: its pack is as it was after {@value #WATCH} ticks. OPEN, badly hurt, the
+ * makings held and an open walk home: it goes home by it, no pickaxe begun.
+ */
+public final class NativeNetherWayHomeGameTests implements FabricGameTest {
+    static final int ACROSS = 14, OVER = 6, UNDER = 12, PICK_WITHIN = 1500, UNDER_WITHIN = 900, WATCH = 600, HALL = 96, GONE = 20, OUT_BY = 400;
+
+    enum Scene { PICK, TABLE, UNDER, NONE, OPEN }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomePick", tickLimit = 3600)
+    public void withNoPickaxeAndItsMakingsItMakesOneAndDigsHome(TestContext context) { run(context, "Picker", Scene.PICK); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeTable", tickLimit = 3600)
+    public void withATableAndLogsItMakesOneAndDigsHome(TestContext context) { run(context, "Tabler", Scene.TABLE); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeUnder", tickLimit = 3600)
+    public void hurtUnderItsPortalItMakesItsWayUp(TestContext context) { run(context, "Under", Scene.UNDER); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeNone", tickLimit = 3600)
+    public void withNoMakingsItsPackIsLeftAsItWas(TestContext context) { run(context, "Woodless", Scene.NONE); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeOpen", tickLimit = 3600)
+    public void badlyHurtWithAnOpenWalkItJustWalksHome(TestContext context) { run(context, "Walker", Scene.OPEN); }
+
+    private static boolean food(ItemStack stack) { return stack.contains(net.minecraft.component.DataComponentTypes.FOOD); }
+
+    private static int count(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> of) {
+        int n = 0;
+        for (int s = 0; s < player.getInventory().size(); s++) if (of.test(player.getInventory().getStack(s))) n += player.getInventory().getStack(s).getCount();
+        return n;
+    }
+
+    /** Pickaxes, planks, sticks, logs, tables. */
+    private static List<Integer> held(ServerPlayerEntity player) {
+        return List.of(count(player, s -> s.isIn(ItemTags.PICKAXES)), count(player, s -> s.isIn(ItemTags.PLANKS)), count(player, s -> s.isOf(Items.STICK)),
+                count(player, s -> s.isIn(ItemTags.LOGS)), count(player, s -> s.isOf(Items.CRAFTING_TABLE)));
+    }
+
+    private static void run(TestContext context, String name, Scene scene) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3500);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_goto BLOCKED", " makes ");
+        BlockPos[] p = new BlockPos[1];
+        BlazeEntity[] blaze = new BlazeEntity[1];
+        long[] arrived = {-1}, hurt = {-1}, unseen = {-1}, set = {-1};
+        List<?>[] given = new List<?>[1];
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    p[0] = NativeFortressWalkGameTests.standFor(lit);
+                    BlockPos portal = p[0], hall = portal.add(HALL, 0, 0);
+                    FixtureGround.keep(context, nether, portal.add(-9, -UNDER - 3, -9), scene == Scene.UNDER ? hall.add(17, 12, 10) : portal.add(24, 12, 9));
+                    if (scene == Scene.UNDER) NativeBlazeWithdrawGameTests.hall(nether, hall, true);
+                    ground(nether, portal, scene, true);
+                    NativeFortressWalkGameTests.portal(context, nether, portal);
+                    FixtureGround.whenDone(context, () -> {
+                        if (scene == Scene.UNDER) NativeBlazeWithdrawGameTests.hall(nether, hall, false);
+                        ground(nether, portal, scene, false);
+                    });
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                            "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    arrived[0] = context.getTick();
+                })
+                .createAndAdd(() -> { if (context.getTick() - arrived[0] < NativeBlazeWithdrawGameTests.SETTLE) throw new GameTestException("Coming out"); })
+                .createAndAdd(() -> {
+                    if (hurt[0] >= 0) return;
+                    var player = f.player();
+                    ServerWorld nether = player.getServerWorld();
+                    BlockPos portal = p[0];
+                    context.assertTrue(player.getBlockPos().isWithinDistance(portal, 4), "Came out by its portal: at " + player.getBlockPos() + ", the portal at " + portal);
+                    var inventory = player.getInventory();
+                    for (int i = 0; i < inventory.size(); i++) if (food(inventory.getStack(i)) || scene != Scene.UNDER && inventory.getStack(i).isIn(ItemTags.PICKAXES)) inventory.setStack(i, ItemStack.EMPTY);
+                    if (scene == Scene.PICK || scene == Scene.OPEN) {
+                        inventory.setStack(6, new ItemStack(Items.OAK_PLANKS, 5));
+                        inventory.setStack(7, new ItemStack(Items.STICK, 28));
+                    }
+                    if (scene == Scene.TABLE) {
+                        inventory.setStack(6, new ItemStack(Items.OAK_LOG, 2));
+                        inventory.setStack(7, new ItemStack(Items.CRAFTING_TABLE));
+                        inventory.setStack(8, new ItemStack(Items.STICK, 20));
+                    }
+                    if (scene == Scene.NONE) inventory.setStack(6, new ItemStack(Items.OAK_PLANKS, 1));
+                    player.getHungerManager().setSaturationLevel(0);
+                    player.getHungerManager().setFoodLevel(NativeBlazeWithdrawGameTests.FOOD);
+                    player.setHealth(NativeBlazeWithdrawGameTests.HURT);
+                    player.fallDistance = 0;
+                    hurt[0] = context.getTick();
+                    given[0] = held(player);
+                    if (scene != Scene.UNDER) {
+                        BlockPos at = scene == Scene.OPEN ? portal.add(ACROSS, 0, 0) : portal.add(ACROSS, OVER, 0);
+                        player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
+                        lines.clear();
+                        set[0] = context.getTick();
+                        return;
+                    }
+                    BlockPos hall = portal.add(HALL, 0, 0);
+                    player.refreshPositionAndAngles(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, -90, 0);
+                    var mob = new BlazeEntity(EntityType.BLAZE, nether);
+                    mob.refreshPositionAndAngles(hall.getX() + 0.5 + NativeBlazeWithdrawGameTests.OFF, hall.getY() + 3, hall.getZ() + 0.5, 90, 0);
+                    mob.setPersistent();
+                    mob.setAiDisabled(true); // STAGED: seen, and never shoots.
+                    context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+                    mob.setTarget(player); // STAGED: set on the player.
+                    blaze[0] = mob;
+                })
+                .createAndAdd(() -> {
+                    if (verdict[0] == null) verdict[0] = judge(context, f, name, scene, p[0], blaze[0], lines, given[0], hurt[0], unseen, set);
+                    if (verdict[0] == null) throw new GameTestException("Watching: " + (context.getTick() - hurt[0]));
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** Null while it is watched, empty when it did as meant, else what went wrong; set once. */
+    private static String judge(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Scene scene, BlockPos portal, BlazeEntity blaze,
+                                List<String> lines, List<?> given, long hurt, long[] unseen, long[] set) {
+        var player = f.player();
+        long now = context.getTick();
+        boolean dead = player == null || player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+        String failure = null;
+        if (set[0] < 0) {
+            if (dead) failure = "STAGING ERROR: died in the blaze's sight";
+            else if (NativeBlazeWithdrawGameTests.seen(blaze, player)) unseen[0] = -1;
+            else if (unseen[0] < 0) unseen[0] = now;
+            else if (now - unseen[0] >= GONE) {
+                blaze.discard();
+                player.refreshPositionAndAngles(portal.getX() + 5.5, portal.getY() - UNDER, portal.getZ() + 0.5, 90, 0);
+                player.fallDistance = 0;
+                lines.clear();
+                set[0] = now;
+            }
+            if (failure == null && set[0] < 0 && now - hurt >= OUT_BY) failure = "STAGING ERROR: not out of the blaze's sight in " + OUT_BY + " ticks";
+        } else {
+            long after = now - set[0];
+            boolean home = !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD;
+            boolean made = !held(player).equals(given) || lines.stream().anyMatch(l -> l.startsWith(name + " makes "));
+            if (dead) failure = "Died on its way home";
+            else if (scene == Scene.NONE) failure = home ? "STAGING ERROR: home through solid rock" : !held(player).equals(given) ? "Its pack changed" : after >= WATCH ? "" : null;
+            else if (home) failure = scene == Scene.OPEN && made ? "A pickaxe begun with the walk open" : "";
+            else if (after >= (scene == Scene.UNDER ? UNDER_WITHIN : scene == Scene.OPEN ? WATCH : PICK_WITHIN)) failure = "Not home";
+        }
+        if (failure == null) return null;
+        String told = String.format(java.util.Locale.ROOT, "%s: %d ticks after, health %.1f, at %s from its portal, pickaxes, planks, sticks, logs, tables %s, given %s", name,
+                set[0] < 0 ? -1 : now - set[0], dead ? 0 : player.getHealth(), dead ? "-" : player.getBlockPos().subtract(portal).toShortString(), dead ? "-" : held(player), given);
+        KindredMod.LOGGER.info("Nether way-home fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
+        return failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at "))
+                .map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList()));
+    }
+
+    /**
+     * The ground round {@code portal}, one round of bedrock about it. UNDER: open, its floor of netherrack {@value #UNDER} below, the portal on
+     * a shelf of its own. The others: solid netherrack, a chamber round the portal, and PICK's pocket or OPEN's passage.
+     */
+    private static void ground(ServerWorld world, BlockPos portal, Scene scene, boolean build) {
+        int low = -UNDER - 2, high = 11, west = -8, east = 23, side = 8;
+        for (int x = (portal.getX() + west) >> 4; x <= (portal.getX() + east) >> 4; x++)
+            for (int z = (portal.getZ() - side) >> 4; z <= (portal.getZ() + side) >> 4; z++) world.setChunkForced(x, z, build);
+        if (!build) return;
+        for (int x = west; x <= east; x++) for (int y = low; y <= high; y++) for (int z = -side; z <= side; z++) {
+            boolean shell = x == west || x == east || y == low || y == high || z == -side || z == side, open;
+            if (scene == Scene.UNDER) open = y >= -UNDER && !(y == -1 && Math.abs(x) <= 2 && z >= -3 && z <= 4);
+            else open = Math.abs(x) <= 3 && y >= 0 && y <= 3 && z >= -3 && z <= 4
+                    || (scene == Scene.OPEN ? x >= 0 && x <= ACROSS + 1 && y >= 0 && y <= 2 && Math.abs(z) <= 1
+                            : Math.abs(x - ACROSS) <= 1 && y >= OVER && y <= OVER + 2 && Math.abs(z) <= 1);
+            world.setBlockState(portal.add(x, y, z), (shell ? Blocks.BEDROCK : open ? Blocks.AIR : Blocks.NETHERRACK).getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+        }
+    }
+}

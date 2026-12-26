@@ -1280,11 +1280,11 @@ final class StrongholdLeg {
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
             case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> reentryHeld(step, p, body, policy).or(() -> crossingFood(step, s, p, body, policy)).or(() -> enterPortal(body, policy));
-            case FIND_FORTRESS -> turnBack(body, policy).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
+            case FIND_FORTRESS -> pickaxeInTheNether(body, policy).or(() -> turnBack(body, policy)).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
-            case SEEK_BLAZE -> seekBlaze(body);
+            case SEEK_BLAZE -> pickaxeInTheNether(body, policy).or(() -> seekBlaze(body));
             case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
-            case SEEK_ENDERMAN -> seekEnderman(body);
+            case SEEK_ENDERMAN -> pickaxeInTheNether(body, policy).or(() -> seekEnderman(body));
             case THROW_EYE -> throwEye(body);
             case TRAVEL_TO_STRONGHOLD -> travel(body);
             case DIG_TO_STRONGHOLD -> descend(body);
@@ -2267,7 +2267,9 @@ final class StrongholdLeg {
             woodFor = null;
         }
         // No pickaxe, and one in its pack in pieces: made before any walk, made way or climb (F-25c4fz).
-        Optional<PortalRunCampaign.Task> pickaxe = pickaxeFirst(body, policy);
+        // In the Nether too, but badly hurt only once its walk home is refused: with the way open, it is home sooner (F-25c6n24).
+        Optional<PortalRunCampaign.Task> pickaxe = overworld(player) ? pickaxeFirst(body, policy)
+                : player.getHealth() >= BADLY_HURT || campaign.homeWalkRefused() ? pickaxeInTheNether(body, policy) : Optional.empty();
         if (pickaxe.isPresent()) return pickaxe;
         // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
         // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
@@ -2900,6 +2902,20 @@ final class StrongholdLeg {
         }
     }
 
+    /** Under this it goes home by an open walk before it makes a pickaxe in the Nether (F-25c6n24): as the fight's own "badly hurt". */
+    private static final float BADLY_HURT = 6;
+
+    /**
+     * In the Nether with no pickaxe held and a stone one's makings in its pack: made there as on its way to its portal in the Overworld
+     * ({@link #pickaxeFirst}, F-25c6n24), as soon as it looks for its fortress, for blazes or for endermen, or goes home. Every way it
+     * makes there goes through netherrack, which a way may not dig without one; the climb digs by hand, and only up. In main-t73's ten
+     * games 172 of the 242 minutes stuck in the Nether with no pickaxe had the makings in the bag, 606 Kindred's 96 in one stay among
+     * them, 25 blocks from its portal.
+     */
+    private Optional<PortalRunCampaign.Task> pickaxeInTheNether(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        return nether(body.entity()) ? pickaxeFirst(body, policy) : Optional.empty();
+    }
+
     /** How near a mob after it keeps it from making its pickaxe (F-25c4fz), and how long it goes on asking for its table back. */
     private static final double PICKAXE_MOB_NEAR = 16;
     private static final int PICKAXE_TABLE_BACK = 200;
@@ -2918,7 +2934,7 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> pickaxeFirst(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         long now = campaign.lastTick();
-        if (!overworld(player) || !player.isOnGround() || player.isTouchingWater()) return Optional.empty();
+        if (!overworld(player) && !nether(player) || !player.isOnGround() || player.isTouchingWater()) return Optional.empty();
         if (pickaxeUses(player) > 0) {
             pickaxeTableSaid = false;
             if (pickaxeFirstAt < 0) return Optional.empty();
@@ -2948,8 +2964,9 @@ final class StrongholdLeg {
                     player.getName().getString(), next.map(PortalRunCampaign.Task::label).orElse("nothing"), player.getBlockPos().toShortString());
         }
         if (make.isPresent()) {
-            if (pickaxeFirstAt < 0) KindredMod.LOGGER.info("{} makes a pickaxe before going on to its portal: none held, {} cobblestone, {} sticks, {} planks, {} logs{} in its pack, at {} (F-25c4fz)",
-                    player.getName().getString(), cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString());
+            if (pickaxeFirstAt < 0) KindredMod.LOGGER.info("{} makes a pickaxe {}: none held, {} cobblestone, {} sticks, {} planks, {} logs{} in its pack, at {} ({})",
+                    player.getName().getString(), overworld(player) ? "before going on to its portal" : "in the Nether", cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString(),
+                    overworld(player) ? "F-25c4fz" : "F-25c6n24");
             pickaxeFirstAt = now;
         }
         return make;
