@@ -1,0 +1,83 @@
+# Throwaway (F-27a21): the three staged cases of the replay judge, 40 times each, at 89db485f4. Never merged.
+name: F-27a21 no-step reps
+on:
+  push:
+    branches: [claude/ci-speed-1226-no-step-reps]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 89db485f452fbaabf8b6d11bf9a54a9359b66a9d
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Run
+        run: |
+          set -u
+          python3 - <<'PY'
+          import json
+          p = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d = json.load(open(p))
+          d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.NativeReplayOutGameTests']
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 20); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            echo "RUN $i" | tee -a out/results.txt
+            grep -a -oE "Replay out fixture [A-Z_]+: out [0-9]+ ticks, [0-9]+ with no step; before: [a-z]+, now: [a-z]+" out/run-$i.log | tee -a out/results.txt || true
+            python3 - <<'PY' | tee -a out/results.txt
+          import xml.etree.ElementTree as ET
+          try: cases = list(ET.parse('companion-server-adapter/build/gametest-results.xml').getroot().iter('testcase'))
+          except Exception as e: cases = []; print('NO RESULT', e)
+          for c in cases:
+              bad = [k.get('message') for k in c if k.tag in ('failure', 'error')]
+              print('CASE', c.attrib['name'].split('.')[-1], 'failed: ' + (bad[0] or '')[:300] if bad else 'pass')
+          PY
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reps-${{ matrix.part }}
+          path: out/
+          retention-days: 14
+  count:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Count, and fail below 40 of 40 each
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, re
+          from pathlib import Path
+          text = '\n'.join(f.read_text() for f in sorted(Path('got').glob('*/results.txt')))
+          want = ('standingwithnostepsixteenblocksoffisnotout', 'workingsixteenblocksoffisout', 'waitingfordaylightsixteenblocksoffisout')
+          n = collections.Counter(re.findall(r'^CASE (\S+) pass$', text, flags=re.M))
+          print('Runs: %d\n\n| Case | Passed of 40 |\n| --- | --- |' % len(re.findall(r'^RUN ', text, flags=re.M)))
+          for w in want: print('| %s | %d |' % (w, n[w]))
+          print('\nVerdicts: ' + str(dict(collections.Counter(re.findall(r'fixture ([A-Z_]+: .*?)before', re.sub(r'out \d+ ticks, \d+ with no step; ', '', text)) and re.findall(r'fixture ([A-Z_]+): .*?(before: \w+, now: \w+)', text)))))
+          for line in re.findall(r'^(?:CASE \S+ failed.*|NO RESULT.*)$', text, flags=re.M): print('- ' + line)
+          bad = [w for w in want if n[w] != 40]
+          print('\nBelow its bar: ' + ('; '.join(bad) or 'none'))
+          Path('bad').write_text('\n'.join(bad))
+          PY
+          test ! -s bad
