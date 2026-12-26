@@ -275,9 +275,10 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     }
                     String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + ", in the corner " + ticks[1] + " ticks)";
                     boolean along = open(context, first.north()) || open(context, first.north().up()) || open(context, first.south()) || open(context, first.south().up());
+                    boolean told = failed[0] != null;
                     if (failed[0] == null && along) failed[0] = "Dug along the edge, toward the side that stood open" + at;
                     if (failed[0] == null && t > CLOSED_STONE) failed[0] = (ticks[1] < HELD ? "NOT TESTED, never in the corner: n" : "N") + "ot closed in within " + CLOSED_STONE + " ticks" + at;
-                    if (failed[0] != null) KindredMod.LOGGER.info("Closed shelter ({}): failed: {}", name, failed[0]);
+                    if (failed[0] != null && !told) KindredMod.LOGGER.info("Closed shelter ({}): failed: {}", name, failed[0]);
                     context.assertTrue(failed[0] == null, failed[0]);
                     context.assertTrue(ticks[1] >= HELD && feet.equals(first.east()) && closed(context, feet, Ground.STONE), "Watching: " + t);
                     KindredMod.LOGGER.info("Closed shelter ({}): passed, closed in{}", name, at);
