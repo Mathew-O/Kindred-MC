@@ -13,6 +13,7 @@
       "dev.kindred.fabric.CompanionGameTests",
       "dev.kindred.fabric.PlayerArchitectureGameTests",
       "dev.kindred.fabric.NativeCapabilitiesGameTests",
+      "dev.kindred.fabric.NativeServerStateGameTests",
       "dev.kindred.fabric.NativeTaggedWoodGameTests",
       "dev.kindred.fabric.NativeRefusedWallGameTests",
       "dev.kindred.fabric.NativePitFootGameTests",
