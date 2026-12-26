@@ -12806,7 +12806,7 @@ final class PortalRunCampaign {
         if (waitedInVain.keySet().stream().anyMatch(but -> anotherInSight(player, but))) anotherSeenAt = lastTick;
     }
 
-    private long backsOutSaidAt = Long.MIN_VALUE / 2, heldInSaidAt = Long.MIN_VALUE / 2;
+    private long backsOutSaidAt = Long.MIN_VALUE / 2, heldInSaidAt = Long.MIN_VALUE / 2, backInSaidAt = Long.MIN_VALUE / 2;
 
     /**
      * Whether a back-off to within {@code range} of {@code end} takes the player out past the mouth of the dig it stands by, with only mobs
@@ -15950,7 +15950,15 @@ final class PortalRunCampaign {
             if (holedUpSince < 0) holedUpSince = lastTick;
             // A step out of its own dig, back into it first: shut in from there, or it shuts its dig behind it and stands before the wall (F-25c6k35).
             BlockPos dig = digBehind(player);
-            if (dig != null && !dig.equals(feet) && !blocked(dig) && !nearerToDig(player, dig)) return Optional.of(go(dig, 0.3, true, "Hole up: back into the passage"));
+            // Only from a mob on foot: with a shooter after it those steps are in its line of fire.
+            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !blocked(dig) && !nearerToDig(player, dig)) {
+                if (lastTick - backInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+                    KindredMod.LOGGER.info("F-25c6k35: {} goes back into its dig at {} before it shuts itself in, {} step(s), health {} (tick {})", player.getName().getString(), dig.toShortString(), stepsBackTo(dig),
+                            String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+                }
+                backInSaidAt = lastTick;
+                return Optional.of(go(dig, 0.3, true, "Hole up: back into the passage"));
+            }
             if (sealable(open)) {
                 // Walled in a minute with it still about, as by a spawner's stream: it digs away from it on its own level, the
                 // cells toward it sealed behind it and the way on left open. Waiting for it to go, Kindred stood walled in

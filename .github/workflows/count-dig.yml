@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   MAIN: "f6215e0144334063ab3d8d9d8eda0d0c27292da0"
-  BRANCH: "272620a07355a2f23b4a6bffadeb37cb140ed44a"
+  BRANCH: "ce1455ce894cb9f8af8f7d6897dbb3043a2f307a"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [branch, main]
+        side: [branch]
         part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
