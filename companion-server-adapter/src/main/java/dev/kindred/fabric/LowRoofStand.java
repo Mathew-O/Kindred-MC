@@ -112,7 +112,8 @@ final class LowRoofStand {
         if (id.equals(aside) && tick < asideUntil) return LowRoof.Why.NOT;
         // Once under it, it stays till the enderman is dead or gone: healed past ten there, it does not step out to it.
         calledAt = tick;
-        if (why == LowRoof.Why.LOSING && mob != null) return LowRoof.Why.LOSING;
+        // Nor does the one it wants a pearl of slip its mind for the roof between them.
+        if (why != LowRoof.Why.NOT && mob != null) return why;
         // Only one that comes near is met so: far off, it is not yet losing to it.
         if (mob != null && why == LowRoof.Why.NOT && wanted == null && player.squaredDistanceTo(mob) > 16 * 16) return LowRoof.Why.NOT;
         return LowRoof.why(mob != null, player.getHealth(), lastBlow, mob == null ? wanted.getHealth() : NativePlayerBody.believedHealth(player, mob), landed, wanted != null);
@@ -177,7 +178,9 @@ final class LowRoofStand {
         }
         boolean overhead = cells.contains(feet.up(2));
         for (BlockPos cell : cells) {
-            if (ground.occupied(cell)) continue; // The enderman's own head is in it: struck back out of it first.
+            // The enderman in it, or a step from it: knocked back first. A block that finds it back there is refused, and the cell then
+            // passed over for minutes as one that can't be built in.
+            if (ground.occupied(cell) || !cell.equals(feet.up(2)) && near(player, cell)) continue;
             var place = ground.place(cell, ROOF + (cell.equals(feet.up(2)) ? "its head" : "the cell beside it") + " at " + cell.toShortString());
             if (place.isPresent()) {
                 if (blocks++ == 0 && !ground.holdsLasting()) KindredMod.LOGGER.info("F-25c6i17a: {} has no stone kind for its roof: of what it has, which an enderman can carry off", player.getName().getString());
@@ -195,6 +198,7 @@ final class LowRoofStand {
         args.put("roof", "true");
         args.put("pearl", "true");
         if (mob.getTarget() != player) args.put("draw", "true");
+        else if (!cells.isEmpty()) args.put("push", "true"); // It stands in a cell still open: every blow it landed, STAGED, came as it stepped back into one.
         return Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT));
     }
 
@@ -204,11 +208,16 @@ final class LowRoofStand {
         return mob != null && player.squaredDistanceTo(mob) <= 4 * 4;
     }
 
+    /** Whether an enderman stands so near {@code cell}'s column that it is in it before a block is. */
+    private static boolean near(ServerPlayerEntity player, BlockPos cell) {
+        return !player.getServerWorld().getEntitiesByClass(EndermanEntity.class, new net.minecraft.util.math.Box(cell).expand(0.25, 3, 0.25), MobEntity::isAlive).isEmpty();
+    }
+
     /** Whether a block its roof still wants can go in now: the fight from under it is stopped for that. */
     private boolean gap(ServerPlayerEntity player, Ground ground) {
         if (why == LowRoof.Why.NOT) return false;
         for (BlockPos cell : wanted(player.getBlockPos(), ground, player.getServerWorld())) {
-            if (!ground.occupied(cell) && ground.place(cell, ROOF).isPresent()) return true;
+            if (!ground.occupied(cell) && !near(player, cell) && ground.place(cell, ROOF).isPresent()) return true;
         }
         return false;
     }
@@ -226,7 +235,8 @@ final class LowRoofStand {
     /** Why the fight from under its roof should stop, or null: a gap that can be shut now, or the stand no longer called for. */
     String stopsFight(ServerPlayerEntity player, EndermanEntity wanted, Ground ground) {
         if (why(player, wanted) == LowRoof.Why.NOT) return "No longer under its low roof for an enderman";
-        return gap(player, ground) ? "A gap in its low roof; shut it first" : null;
+        if (gap(player, ground)) return "A gap in its low roof; shut it first";
+        return null;
     }
 
     private void aside(ServerPlayerEntity player, EndermanEntity mob, String reason, long tick) {

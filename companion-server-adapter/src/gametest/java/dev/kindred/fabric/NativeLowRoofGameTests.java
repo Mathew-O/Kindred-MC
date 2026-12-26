@@ -107,7 +107,14 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                             mob[0].setTarget(player);
                         }
                         float now = player.getHealth();
-                        if (now < last[0] - 1) { blows[0]++;  }
+                        if (now < last[0] - 1) {
+                            blows[0]++;
+                            var w = context.getWorld();
+                            StringBuilder roof = new StringBuilder();
+                            for (int x = -2; x <= 2; x++) roof.append(w.getBlockState(origin[0].add(x, 2, 0)).isAir() ? '.' : '#');
+                            KindredMod.LOGGER.info("LOWROOF BLOW {} at tick {}: player {} {}, enderman {} off along, {} up; roof -2..2 {}; {}", name, ticks[0], String.format("%.2f", player.getX() - origin[0].getX() - 0.5), String.format("%.2f", player.getY() - origin[0].getY()),
+                                    String.format("%.2f", mob[0].getX() - player.getX()), String.format("%.2f", mob[0].getY() - player.getY()), roof, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        }
                         last[0] = now;
                         lowest[0] = Math.min(lowest[0], now);
                         if (killedAt[0] < 0 && !mob[0].isAlive()) killedAt[0] = ticks[0];

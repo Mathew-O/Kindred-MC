@@ -160,10 +160,13 @@ final class NativeFightAction extends NativeRecordedAction {
 
     /** Whether it stays where it stands, under its low roof (F-25c6i17a), and whether it draws the enderman there with a look. */
     private boolean stays, draws;
+    /** Whether it only knocks the enderman back out of a cell its roof still wants, at once and with what is in hand: a sword drawn first costs a swing. */
+    private boolean pushes;
 
     /** This fight with an enderman, from under a low roof: no step taken, struck where it is seen; {@code draws}, looked in the eye until it comes. */
-    NativeFightAction underRoof(boolean stays, boolean draws) {
+    NativeFightAction underRoof(boolean stays, boolean draws, boolean pushes) {
         this.stays = stays;
+        this.pushes = pushes;
         this.draws = draws;
         return this;
     }
@@ -212,7 +215,7 @@ final class NativeFightAction extends NativeRecordedAction {
             // fights with its pickaxe. In the long run on a286cc8 Kindred, its last torch just placed, fought a zombie with
             // the empty hand left selected: nine critical punches did not kill it, and the zombie went on to (F-25c4r).
             int strikeWith = slot >= 0 ? slot : Weapons.hardestInHotbar(player);
-            if (strikeWith >= 0 && strikeWith < 9) body.selectHotbar(issuedLease, strikeWith);
+            if (strikeWith >= 0 && strikeWith < 9 && !pushes) body.selectHotbar(issuedLease, strikeWith);
         }
         if (admission.phase() != ActionAdmission.Phase.ISSUED || !fighting) return waiting();
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
@@ -607,7 +610,7 @@ final class NativeFightAction extends NativeRecordedAction {
             return body.tilt(issuedLease, (float) -Math.toDegrees(Math.atan2(enderman.getEyeY() - player.getEyeY(), across)));
         }
         decision = "wait under its roof";
-        if (ready && body.strikeSeenPart(issuedLease, enderman, slot)) {
+        if (ready && body.strikeSeenPart(issuedLease, enderman, pushes ? -1 : slot)) {
             decision = "strike from under its roof";
             hits++;
             var source = enderman.getRecentDamageSource();
@@ -615,6 +618,8 @@ final class NativeFightAction extends NativeRecordedAction {
             touched |= landed;
             events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(enderman));
             if (landed && !enderman.isAlive()) events.add("killed target=" + shortId(enderman));
+            // One blow and done: the cell it is knocked out of is free for a moment only, and a fight stopped for the block was too late for it.
+            if (pushes) settle("Knocked back out of the way of its roof", true);
             return true;
         }
         return body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));

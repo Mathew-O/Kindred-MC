@@ -2279,7 +2279,7 @@ final class PlayerRuntime {
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
                         .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")))
-                        .underRoof("true".equals(arguments.get("roof")), "true".equals(arguments.get("draw")));
+                        .underRoof("true".equals(arguments.get("roof")), "true".equals(arguments.get("draw")), "true".equals(arguments.get("push")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
