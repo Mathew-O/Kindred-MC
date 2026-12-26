@@ -67,7 +67,7 @@ final class LowRoofStand {
     private long asideUntil = Long.MIN_VALUE, headwayAt, begunAt, drawnFrom, seenAt, saidAt = Long.MIN_VALUE / 2;
     /** Where something other than an enderman or a cube hurt it under its roof: none again within two blocks of there. */
     private BlockPos hurtAt;
-    /** Its enderman's death, by its own blow or before its eyes. */
+    /** Its enderman's death, as the player saw it. */
     private boolean foeDead;
     private String name = "";
     private LowRoof.Why why = LowRoof.Why.NOT;
@@ -111,9 +111,9 @@ final class LowRoofStand {
         }
         health = now;
         if (hurtAt != null && !hurtAt.isWithinDistance(SupportLevel.standsIn(player), 2)) hurtAt = null;
-        // Dead as it saw it: by its own blow, or before its eyes. One out of its sight may be anything.
+        // Dead as it saw it, whole or in part, as one struck from under its roof is. One out of its sight may be anything.
         if (foe != null && player.getServerWorld().getEntity(foe) instanceof EndermanEntity mob && !mob.isAlive()
-                && (mob.getPrimeAdversary() == player || player.canSee(mob) || NativePlayerBody.seenPart(player, mob) != null)) foeDead = true;
+                && (player.canSee(mob) || NativePlayerBody.seenPart(player, mob) != null)) foeDead = true;
         var mob = after(player);
         if (mob == null) return;
         double believed = NativePlayerBody.believedHealth(player, mob);

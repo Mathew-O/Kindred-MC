@@ -168,6 +168,15 @@ STAGED, easy, five plays a case on one machine, the shield waited out; not the c
 - **Mended on the way:** knocked up by a blow the player wasn't "on the ground" when asked, so its other plans broke its own roof. It now strikes back from where it is.
 - **Once, from 13 health,** the enderman stood 7.6 blocks off for 400 ticks and never came. Not explained.
 
+**The bars, written before the count and before main has played any of these with the fair start:**
+
+- **The rule, 40 plays a case:** killed in at least 36, dead in none: passage from 5, 9 and 13, cave room, soul sand, pearl. The nearly dead enderman at the same bar, as a guard.
+- **Its guards, 40 of 40:** piglin beside it, skeleton in sight, three blocks, hurt under its roof by something else, a fight it wins.
+- **Main, 10 plays a case:** it fails (not killed, or the player dead) in at least 7 in the six cases of the rule. Does it better in one, that case shows nothing for the rule and counts as a guard; it isn't restaged.
+- **The scene 606-kindred-176897, a guard:** 40 plays a side against F-25c6i17; stopped if deaths of any kind, or by an enderman, are more at one-sided p of 0.10 or less.
+- **Counted beside them:** the ticks spent under roofs, all plays together, and each blow of a cube or slime under one. An enderman that stands off for 400 ticks is read.
+- A case joins CI only at 40 of 40.
+
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.
