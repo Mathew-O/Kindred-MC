@@ -245,6 +245,14 @@
    31,
    19
   ],
+  "nativemagmacubetrialgametests.abigmagmacubecomesatfullhealth": [
+   31,
+   19
+  ],
+  "nativemagmacubetrialgametests.abigmagmacubecomesattenhealth": [
+   31,
+   19
+  ],
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": [
    31,
    19
@@ -2657,6 +2665,8 @@
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativemagmacubetrialgametests.abigmagmacubecomesatfullhealth": "F-25c6p13 trial: the blaze-world-cover hall, as F-25c6p9's span",
+  "nativemagmacubetrialgametests.abigmagmacubecomesattenhealth": "F-25c6p13 trial: the blaze-world-cover hall, as F-25c6p9's span",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
@@ -2744,6 +2754,8 @@
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout",
+  "nativemagmacubetrialgametests.abigmagmacubecomesatfullhealth",
+  "nativemagmacubetrialgametests.abigmagmacubecomesattenhealth",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore",

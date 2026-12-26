@@ -158,6 +158,15 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean pearl, pearlTold;
 
     /** This fight, for the pearl of an enderman it hunts. */
+    /** TRIAL ONLY (F-25c6p13): the arm under trial, by KINDRED_P13_TRIAL (S0, S, B, SB), else main as it is. */
+    static final String P13_TRIAL = System.getenv().getOrDefault("KINDRED_P13_TRIAL", "");
+
+    /** TRIAL ONLY (F-25c6p13 S): a slime or magma cube within 5 of the player, off the ground and after it. */
+    private static boolean cubeInTheAir(net.minecraft.server.network.ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.SlimeEntity.class, player.getBoundingBox().expand(5, 4, 5),
+                cube -> cube.isAlive() && !cube.isOnGround() && cube.getTarget() == player).isEmpty();
+    }
+
     NativeFightAction forPearl(boolean pearl) {
         this.pearl = pearl;
         return this;
@@ -246,6 +255,13 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
+        } else if (("S".equals(P13_TRIAL) || "SB".equals(P13_TRIAL)) && target instanceof net.minecraft.entity.mob.SlimeEntity
+                && player.getOffHandStack().isOf(Items.SHIELD) && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
+                && cubeInTheAir(player)) {
+            // TRIAL ONLY (F-25c6p13 S): a cube within reach of its hop is in the air: the shield up, facing it, until it lands.
+            guard(true);
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            decision = "the shield up, a cube in the air";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
@@ -565,7 +581,9 @@ final class NativeFightAction extends NativeRecordedAction {
         // recovers, down for each swing, as a player fights; no jump for a critical, which needs it down. In the kept
         // replay kindred-43985-707, three zombies on Kindred in a dead end, its shield never once came up (F-25c4db).
         boolean shielding = player.getOffHandStack().isOf(Items.SHIELD) && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
-                && !(target instanceof CreeperEntity) && target instanceof net.minecraft.entity.mob.HostileEntity;
+                && !(target instanceof CreeperEntity) && (target instanceof net.minecraft.entity.mob.HostileEntity
+                        // TRIAL ONLY (F-25c6p13 S0): widened to every Monster, slimes and magma cubes too.
+                        || "S0".equals(P13_TRIAL) && target instanceof net.minecraft.entity.mob.Monster);
         boolean jumping = jumps(player, target) && !target.isBlocking() && !shielding;
         boolean airborne = !player.isOnGround();
         boolean behindSafe = safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);

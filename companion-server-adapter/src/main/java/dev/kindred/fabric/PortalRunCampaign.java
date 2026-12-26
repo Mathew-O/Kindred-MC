@@ -3895,6 +3895,12 @@ final class PortalRunCampaign {
         // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
         // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
         // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
+        // TRIAL ONLY (F-25c6p13 B, and SB under 8 health): shut in whole from a magma cube.
+        Optional<Task> p13 = p13Shut(body);
+        if (p13.isPresent()) {
+            progress = stageLabel(stage) + ": " + p13.get().label();
+            return p13;
+        }
         Optional<Task> fromHoglin = hoglinUnderFire(body);
         if (fromHoglin.isPresent()) {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
@@ -14175,6 +14181,113 @@ final class PortalRunCampaign {
     private net.minecraft.entity.mob.MobEntity hoglinNear(ServerPlayerEntity player) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16),
                         mob -> Threats.tosses(mob) && mob.isAlive() && player.canSee(mob) && !leftBe(player, mob))
+                .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    // ------------------------------------------------------------------ F-25c6p13's trial (TRIAL ONLY, never for merge): B, shut in whole from a magma cube
+
+    /** Shut in, it stays this long after the last tick a shooter after it saw it (a piglin's anger, ANGRY_AT, is 600). */
+    static final long P13_QUIET = 600;
+    static final String P13_SHUT = "Hole up from the cube";
+    private BlockPos p13Feet, p13OpenHead, p13OpenFoot;
+    private final List<BlockPos> p13Cells = new java.util.ArrayList<>();
+    private long p13Seen = Long.MIN_VALUE, p13DoneAt = -1;
+    private Vec3d p13ShooterAt;
+
+    /** The cells a whole shut-in sets: beside its feet and head on every side, and over its head. */
+    private static List<BlockPos> p13CellsFor(ServerWorld world, BlockPos feet) {
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (Direction direction : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
+            cells.add(feet.offset(direction).toImmutable());
+            cells.add(feet.up().offset(direction).toImmutable());
+        }
+        cells.add(feet.up(2).toImmutable());
+        return cells;
+    }
+
+    private static boolean p13SeenBy(ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(24, 12, 24),
+                mob -> mob.isAlive() && mob instanceof net.minecraft.entity.mob.SlimeEntity && mob.getTarget() == player && mob.canSee(player), player, "p13 seen").isEmpty();
+    }
+
+    /** A: under six health with a shooter after it in sight, its own blocks on every side and over its head; out once quiet. */
+    private Optional<Task> p13Shut(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        String name = player.getName().getString();
+        if (p13OpenHead != null) {
+            if (!passable(world, p13OpenHead)) return Optional.of(clearAt(p13OpenHead, P13_SHUT + ": open " + p13OpenHead.toShortString()));
+            p13OpenHead = null;
+        }
+        if (p13OpenFoot != null) {
+            if (!passable(world, p13OpenFoot)) return Optional.of(clearAt(p13OpenFoot, P13_SHUT + ": open " + p13OpenFoot.toShortString()));
+            p13OpenFoot = null;
+            KindredMod.LOGGER.info("{} P13 TRIAL B: out at {} (tick {})", name, feet.toShortString(), lastTick);
+            return Optional.empty();
+        }
+        if (p13Feet != null) {
+            if (!sameColumn(feet, p13Feet)) {
+                KindredMod.LOGGER.info("{} P13 TRIAL B: no longer where it shut itself in (tick {})", name, lastTick);
+                p13Feet = null;
+                return Optional.empty();
+            }
+            if (p13SeenBy(player)) p13Seen = lastTick;
+            var cube = p13Cube(player);
+            if (cube != null) p13ShooterAt = cube.getPos();
+            boolean open = false, inItsOwnWay = false;
+            for (BlockPos cell : p13CellsFor(world, p13Feet)) {
+                if (!opening(world, cell)) continue;
+                open = true;
+                if (occupied(world, cell)) {
+                    inItsOwnWay |= player.getBoundingBox().intersects(new Box(cell));
+                    continue;
+                }
+                Optional<Task> place = placeBlock(body, cell, P13_SHUT + ": set " + cell.toShortString());
+                if (place.isPresent()) {
+                    if (!p13Cells.contains(cell)) p13Cells.add(cell.toImmutable());
+                    return place;
+                }
+            }
+            if (open && inItsOwnWay) return Optional.of(intoTheMiddle(p13Feet, P13_SHUT + ": to the middle of its cell"));
+            if (!open && p13DoneAt < 0) {
+                p13DoneAt = lastTick;
+                KindredMod.LOGGER.info("{} P13 TRIAL B: shut in whole at {} (tick {})", name, p13Feet.toShortString(), lastTick);
+            }
+            if (p13DoneAt >= 0 && lastTick - Math.max(p13DoneAt, p13Seen) >= P13_QUIET) {
+                Vec3d away = p13ShooterAt;
+                BlockPos side = p13Cells.stream().filter(cell -> cell.getY() == p13Feet.getY() && p13Cells.contains(cell.up()))
+                        .max(java.util.Comparator.comparingDouble((BlockPos cell) -> away == null ? 0 : away.squaredDistanceTo(Vec3d.ofCenter(cell)))).orElse(null);
+                KindredMod.LOGGER.info("{} P13 TRIAL B: quiet {} ticks; {} (tick {})", name, P13_QUIET,
+                        side == null ? "nothing of its own to open" : "opens its side at " + side.toShortString(), lastTick);
+                p13Feet = null;
+                p13Cells.clear();
+                p13DoneAt = -1;
+                if (side == null) return Optional.empty();
+                p13OpenHead = side.up();
+                p13OpenFoot = side;
+                return p13Shut(body);
+            }
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), P13_SHUT + ": wait it out"));
+        }
+        var cube = p13Cube(player);
+        boolean fallBack = "SB".equals(NativeFightAction.P13_TRIAL) && player.getHealth() < 8;
+        if (!"B".equals(NativeFightAction.P13_TRIAL) && !fallBack) return Optional.empty();
+        if (cube == null || player.distanceTo(cube) < 4 || !player.isOnGround() || sealingBlocks(player) < 9) return Optional.empty();
+        p13Feet = feet.toImmutable();
+        p13Cells.clear();
+        p13DoneAt = -1;
+        p13Seen = lastTick;
+        KindredMod.LOGGER.info("{} P13 TRIAL B: shuts itself in at {}, {} health (tick {})", name, feet.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        return p13Shut(body);
+    }
+
+
+    /** TRIAL ONLY (F-25c6p13): the nearest magma cube or slime after the player within 16. */
+    private static MobEntity p13Cube(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && mob instanceof net.minecraft.entity.mob.SlimeEntity && mob.getTarget() == player, player, "p13 cube")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
