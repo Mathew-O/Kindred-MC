@@ -4788,10 +4788,15 @@ final class PortalRunCampaign {
     private boolean downDug;
     /** Whether it was begun with nothing else its plan offered, and so goes before the plan until it ends (F-25c6k32). */
     private boolean downHeld;
+    /** Whether it was begun in a tree: then it is over on the first block that is none of the tree's, however low the ground it saw. */
+    private boolean downTree;
     private static final String DOWN_FOR_A_WAY = "Climb down to find another way";
     private static final int DOWN_ONTO = 200;
     /** Where a way down gave out or found nothing, and when: not asked for again from about there for a while (F-25c6k32). */
     private BlockPos downNone;
+    /** Where its line for a jump down was last said, and when: once a spell. */
+    private BlockPos downSaid;
+    private long downSaidTick;
     private long downNoneTick;
     /** The least height it must stand over the ground it sees beside it, and how long one way down may take (F-25c6k32). */
     static final int DOWN_LEAST = 3;
@@ -4811,7 +4816,7 @@ final class PortalRunCampaign {
     private static boolean inTree(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        if (!RoamingEdits.treeBlock(world.getBlockState(feet.down()))) return false;
+        if (!RoamingEdits.treeBlock(world.getBlockState(feet.down())) || !ownLeavesNear(world, feet)) return false;
         for (int up = 1; up <= TREE_OVER; up++) {
             BlockPos at = feet.up(up);
             if (world.isSkyVisible(at)) return true;
@@ -4823,6 +4828,36 @@ final class PortalRunCampaign {
 
     private static final int TREE_OVER = 32;
 
+    /** A tree's own leaves, none a player set, within {@value #LEAVES_NEAR} of it: logs with none are a roof or a post, no tree (F-25c6k32). */
+    private static boolean ownLeavesNear(ServerWorld world, BlockPos feet) {
+        for (BlockPos at : BlockPos.iterate(feet.add(-LEAVES_NEAR, -LEAVES_NEAR, -LEAVES_NEAR), feet.add(LEAVES_NEAR, LEAVES_NEAR, LEAVES_NEAR))) {
+            BlockState state = world.getBlockState(at);
+            if (state.isIn(BlockTags.LEAVES) && RoamingEdits.treeBlock(state)) return true;
+        }
+        return false;
+    }
+
+    private static final int LEAVES_NEAR = 4;
+
+    /**
+     * A build about the column under {@code top}, its own, a team's or anyone's: a crafted block within {@value #BUILD_NEAR} across and from
+     * two over it to {@value #BUILD_UNDER} under. Outside a faction's land no rule keeps a build's blocks from being dug, so none is dug
+     * here. A table, furnace, chest or torch is no sign of one: a player sets those down up a tree or a pillar too (F-25c6k32).
+     */
+    private static boolean buildAbout(ServerWorld world, BlockPos top) {
+        for (BlockPos at : BlockPos.iterate(top.add(-BUILD_NEAR, -BUILD_UNDER, -BUILD_NEAR), top.add(BUILD_NEAR, 2, BUILD_NEAR))) {
+            BlockState state = world.getBlockState(at);
+            if (state.isAir()) continue;
+            if (state.isIn(BlockTags.PLANKS) || state.isIn(BlockTags.STAIRS) || state.isIn(BlockTags.SLABS) || state.isIn(BlockTags.WALLS) || state.isIn(BlockTags.FENCES)
+                    || state.isIn(BlockTags.FENCE_GATES) || state.isIn(BlockTags.DOORS) || state.isIn(BlockTags.TRAPDOORS) || state.isIn(BlockTags.WOOL)
+                    || state.isIn(BlockTags.IMPERMEABLE) || state.isIn(BlockTags.STONE_BRICKS) || state.isOf(Blocks.BRICKS) || state.isOf(Blocks.GLASS_PANE)
+                    || state.isOf(Blocks.LADDER) || RoamingEdits.stripped(state)) return true;
+        }
+        return false;
+    }
+
+    private static final int BUILD_NEAR = 4, BUILD_UNDER = 8;
+
     /** A way down begun by {@link #wayDown} is still under way. */
     boolean goingDown() { return downBy != null; }
 
@@ -4831,7 +4866,8 @@ final class PortalRunCampaign {
      * can afford off the edge ({@link #jumpDown}, its limits as they are), else the block it stands on dug out, a step at a time.
      * The caller says why it wants down ({@code label}); whether it is up high is judged here. Only where it sees ground at least
      * {@value #DOWN_LEAST} lower beside it: from a tree's leaves or logs on any side, from other ground on three sides of four,
-     * so that a player beside a ravine digs no hole into its hill. Never below the ground it saw, never beside lava, only
+     * so that a player beside a ravine digs no hole into its hill; begun in a tree it ends at the tree's foot. Never by a build
+     * ({@link #buildAbout}). Never below the ground it saw, never beside lava, only
      * natural blocks, and only onto one it lands on a step down. On flat ground it gives nothing.
      */
     Optional<Task> wayDown(NativePlayerBody body, String label) {
@@ -4841,6 +4877,7 @@ final class PortalRunCampaign {
         if (downBy != null) {
             boolean beside = feet.getX() != downBy.getX() || feet.getZ() != downBy.getZ();
             String over = beside && (downDug || lastTick - downSince > DOWN_ONTO) ? "off its column"
+                    : !beside && downTree && player.isOnGround() && !passable(world, feet.down()) && !RoamingEdits.treeBlock(world.getBlockState(feet.down())) ? "at the tree's foot"
                     : !beside && feet.getY() <= downTo ? "as low as the ground it saw" : lastTick - downSince > DOWN_FOR ? "too long" : null;
             if (over != null) {
                 endWayDown(player, over);
@@ -4863,11 +4900,15 @@ final class PortalRunCampaign {
                 return Optional.empty();
             }
             // On an overhang, a step it laid out over the air, there is no digging down: onto the column beside it first.
-            Optional<BlockPos> column = columnDown(world, feet, low.getAsInt());
+            Optional<BlockPos> column = columnDown(world, feet, low.getAsInt(), inTree(player));
             Optional<Task> jump = jumpDown(player);
             if (jump.isPresent()) {
-                KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: {} - {}", player.getName().getString(), feet.toShortString(),
-                        low.getAsInt(), label, jump.get().label());
+                if (downSaid == null || lastTick - downSaidTick > STRANDED_FOR || downSaid.getSquaredDistance(feet) > 8 * 8) {
+                    downSaid = feet;
+                    downSaidTick = lastTick;
+                    KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: {} - {}", player.getName().getString(), feet.toShortString(),
+                            low.getAsInt(), label, jump.get().label());
+                }
                 return jump;
             }
             if (column.isEmpty()) {
@@ -4881,6 +4922,7 @@ final class PortalRunCampaign {
             downTo = low.getAsInt();
             downSince = lastTick;
             downDug = false;
+            downTree = inTree(player);
             KindredMod.LOGGER.info("{} F-25c6k32: up high at {}, ground seen down to {}: {} - down the column at {}, {} under it", player.getName().getString(),
                     feet.toShortString(), downTo, label, downBy.toShortString(), Registries.BLOCK.getId(world.getBlockState(downBy.down()).getBlock()).getPath());
             if (!downBy.equals(feet)) {
@@ -4888,8 +4930,10 @@ final class PortalRunCampaign {
             }
         }
         BlockPos under = feet.down();
+        Task dig = new Task("native_break", coords(under, Map.of("collect", "false", "underfoot", "true")), label + ": down a block");
+        // Its own dig refused, not the block: a log its walks could not reach is set aside as one to gather, and is under its feet all the same.
         String denial = RoamingEdits.breakDenial(player, under, policy, false, true);
-        String refused = !naturalUnderfoot(world, under) ? "no natural block" : blocked(under) ? "set aside" : eyeDistance(player, under) > REACH ? "out of reach"
+        String refused = !naturalUnderfoot(world, under, downTree) ? "no natural block" : setAside(dig) ? "set aside" : eyeDistance(player, under) > REACH ? "out of reach"
                 : !body.miningEligible(under) ? "not its to mine" : lavaAround(world, under, 2) ? "lava by it" : denial;
         if (refused != null) {
             // Low enough now, or at its column's end: the fall, asked for until it has gone over; off the column it ends.
@@ -4907,19 +4951,20 @@ final class PortalRunCampaign {
             if (!setAside(middle)) return Optional.of(middle);
         }
         downDug = true;
-        return Optional.of(new Task("native_break", coords(under, Map.of("collect", "false", "underfoot", "true")), label + ": down a block"));
+        return Optional.of(dig);
     }
 
     /**
      * The nearest place to stand within {@value #COLUMN_NEAR} blocks, its own first, on a column of natural blocks unbroken for
      * {@value #DOWN_LEAST} or more under it, or down to {@code to}: a pillar or a trunk whose side it stands beside.
      */
-    private Optional<BlockPos> columnDown(ServerWorld world, BlockPos feet, int to) {
+    private Optional<BlockPos> columnDown(ServerWorld world, BlockPos feet, int to, boolean tree) {
+        if (buildAbout(world, feet)) return Optional.empty();
         var navigator = new NativeNavigator(world);
         for (BlockPos at : BlockPos.iterateOutwards(feet, COLUMN_NEAR, 2, COLUMN_NEAR)) {
-            if (!at.equals(feet) && (!navigator.standable(at) || blocked(at.down()))) continue;
+            if (!at.equals(feet) && !navigator.standable(at)) continue;
             int deep = 0;
-            while (deep < DOWN_LEAST && at.getY() - deep > to && naturalUnderfoot(world, at.down(deep + 1))) deep++;
+            while (deep < DOWN_LEAST && at.getY() - deep > to && naturalUnderfoot(world, at.down(deep + 1), tree)) deep++;
             // The last of them lands on the next: one block more under it, or the ground it goes to.
             if (deep > 0 && (at.getY() - deep <= to || deep >= DOWN_LEAST) && !passable(world, at.down(deep + 1))) return Optional.of(at.toImmutable());
         }
@@ -4935,16 +4980,22 @@ final class PortalRunCampaign {
     private void endWayDown(ServerPlayerEntity player, String why) {
         KindredMod.LOGGER.info("{} F-25c6k32: its way down ends at {}, from {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
                 downBy.toShortString(), why);
+        // Got down: not stranded any more, nor its climb held, or it would be walked back up (as F-22c90's notch).
+        if (downBy.getY() - player.getBlockY() >= DOWN_LEAST) {
+            strandedWalks = 0;
+            strandedAt = null;
+            surfaceClimbTick = Long.MIN_VALUE / 2;
+        }
         downBy = null;
         downHeld = false;
         downNone = player.getBlockPos().toImmutable();
         downNoneTick = lastTick;
     }
 
-    /** A tree's own leaves, a log, or the ground's natural stone and soil: nothing a player crafts, plants or keeps things in. */
-    private static boolean naturalUnderfoot(ServerWorld world, BlockPos pos) {
+    /** A tree's own leaves or a log, begun in that {@code tree}, or the ground's natural stone and soil: nothing a player crafts, plants or keeps things in. */
+    private static boolean naturalUnderfoot(ServerWorld world, BlockPos pos, boolean tree) {
         BlockState state = world.getBlockState(pos);
-        return RoamingEdits.treeBlock(state) || state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(BlockTags.DIRT) || state.isIn(BlockTags.SAND)
+        return tree && RoamingEdits.treeBlock(state) || state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(BlockTags.DIRT) || state.isIn(BlockTags.SAND)
                 || state.isOf(Blocks.GRAVEL) || state.isIn(BlockTags.SNOW) || state.isIn(BlockTags.TERRACOTTA) || state.isOf(Blocks.SANDSTONE);
     }
 

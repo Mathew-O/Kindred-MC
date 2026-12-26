@@ -110,10 +110,15 @@ final class RoamingEdits {
                 new net.minecraft.util.math.Box(ore).expand(16.0 + 5.0), net.minecraft.entity.LivingEntity::isAlive).isEmpty();
     }
 
-    /** A tree's own leaves (not ones a player set) or a log: one lands on the next as on ground, going down a tree (F-25c6k32). */
+    /** A tree's own leaves (not ones a player set) or a log with its bark: one lands on the next as on ground, going down a tree (F-25c6k32). */
     static boolean treeBlock(BlockState state) {
         return state.isIn(BlockTags.LEAVES) && state.contains(net.minecraft.state.property.Properties.PERSISTENT) && !state.get(net.minecraft.state.property.Properties.PERSISTENT)
-                || state.isIn(BlockTags.LOGS);
+                || state.isIn(BlockTags.LOGS) && !stripped(state);
+    }
+
+    /** A log or wood with its bark taken off: only a player's axe makes one. */
+    static boolean stripped(BlockState state) {
+        return state.isIn(BlockTags.LOGS) && net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath().startsWith("stripped_");
     }
 
     /** Solid ground a step down to land on: a full top face, nothing burning or flowing about it. */
