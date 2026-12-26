@@ -104,10 +104,12 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
         BlockPos[] portal = new BlockPos[1];
         String[] burnt = new String[1], in = new String[1];
         boolean[] hurt = new boolean[1];
+        long[] free = {-1};
         context.runAtEveryTick(() -> {
             if (at[0] < 0 || f.player() == null) return;
             var player = f.player();
             if (burnt[0] == null && (player.isOnFire() || player.isInLava())) burnt[0] = "at " + player.getPos() + " after " + (context.getTick() - at[0]);
+            if (free[0] < 0 && !player.hasPortalCooldown()) free[0] = context.getTick() - at[0];
             if (in[0] == null && player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)) in[0] = "after " + (context.getTick() - at[0]);
         });
         context.createTimedTaskRunner()
@@ -177,7 +179,7 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
                                 + player.getBlockPos().subtract(portal[0]).toShortString() + " from its portal's west cell") + ", blocks set " + laid + ": " + now);
                         context.assertTrue(home, "Home through its portal");
                     }
-                    KindredMod.LOGGER.info("Portal walk in {}: {} {} ticks after, health {}, blocks set {}: {}", name, home ? "home" : "out of it still", since, player.getHealth(), laid, now);
+                    KindredMod.LOGGER.info("Portal walk in {}: {} {} ticks after, its portal's cooldown out after {}, health {}, blocks set {}: {}", name, home ? "home" : "out of it still", since, free[0], player.getHealth(), laid, now);
                     context.assertTrue(player.getHealth() >= health, "Unhurt: " + player.getHealth());
                     context.assertTrue(laid == Math.max(0, set), "Blocks set: " + laid + ", not " + set);
                     at[0] = -1;
