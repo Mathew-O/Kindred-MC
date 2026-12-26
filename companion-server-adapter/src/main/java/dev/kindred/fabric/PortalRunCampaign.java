@@ -14494,6 +14494,7 @@ final class PortalRunCampaign {
     }
 
     String stopFor(ServerPlayerEntity player, Task running) {
+        noteStairGround(player, running);
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // A step on toward the fortress or its blazes, under way when a piglin comes into its sight and no gold is worn
         // (F-25c6p1): stopped, as F-25c6p holds the next. That very task only, by the step it was given for: never a retreat,
@@ -14616,7 +14617,44 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
+        if (landsItsStairFirst(player, running)) return null;
         return FIGHT_BACK_FIRST;
+    }
+
+    /** The longest a fight waits for the landing of a stair's jump: the step's own time in the air (F-25c6l2a). */
+    static final int STAIR_LANDING = NativeStairAction.AIR_TICKS;
+    /** Where it last stood on the ground on the stair under way: the tick and the height; and whether this jump's wait was said (F-25c6l2a). */
+    private long stairGroundAt = -1_000_000;
+    private double stairGroundY;
+    private boolean stairWaitSaid;
+
+    /** Each tick of a task: where a stair's jump began, for {@link #landsItsStairFirst}. */
+    private void noteStairGround(ServerPlayerEntity player, Task running) {
+        // Asked of another task in between, as the next step is chosen, it keeps what it noted: that ages by itself.
+        if (running != null && "native_stair".equals(running.skill()) && player.isOnGround()) {
+            stairGroundAt = player.getServerWorld().getServer().getTicks();
+            stairGroundY = player.getY();
+            stairWaitSaid = false;
+        }
+    }
+
+    /**
+     * In the air on its own stair's step a player comes down on it before it turns to a mob: cut there, the step's block is not set and it falls past its stair (F-25c6l2a;
+     * twice in 36 of s1-fortress-4's runs, 9 and 10 down). Landing, not falling: not a tick past the step's own time in the air, nor once it is below the block it jumped
+     * from. A creeper with its fuse lit cuts at once, as every other stop does: this holds back the turn to fight only.
+     */
+    private boolean landsItsStairFirst(ServerPlayerEntity player, Task running) {
+        long now = player.getServerWorld().getServer().getTicks();
+        if (!"native_stair".equals(running.skill()) || player.isOnGround() || now - stairGroundAt > STAIR_LANDING
+                || player.getY() < stairGroundY - 0.05) return false;
+        var lit = creeperAfter(player);
+        if (lit != null && lit.getFuseSpeed() > 0) return false;
+        if (!stairWaitSaid) {
+            stairWaitSaid = true;
+            KindredMod.LOGGER.info("{} lands its stair's step before it fights, {} up from where it jumped (F-25c6l2a)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.2f", player.getY() - stairGroundY));
+        }
+        return true;
     }
 
     /** Whether the cell it withdraws to has a way clear of the nearest blaze it sees (F-25c6i3f4); false with none in sight. */

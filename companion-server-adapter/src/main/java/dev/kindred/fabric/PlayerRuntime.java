@@ -1992,6 +1992,12 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** For fixtures: the skill under way, or empty with none (F-25c6l2a). */
+    String runningSkillForTest(UUID id) {
+        Entry entry = entries.get(id);
+        return entry == null || entry.runner == null || !runnerBusy(entry) || entry.skillId == null ? "" : entry.skillId;
+    }
+
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
