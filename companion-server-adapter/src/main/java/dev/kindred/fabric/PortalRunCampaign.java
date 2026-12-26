@@ -9792,21 +9792,30 @@ final class PortalRunCampaign {
 
     // ------------------------------------------------------------------ water, obsidian, flint
 
+    /**
+     * The water {@link #fillWater} leaves for daylight as {@code player} stands now: below ground at night, water under the open
+     * sky (see daylightBelow); by day, or on the surface, none. Asked by the needs' "at hand" too, so the two agree (F-25c4fe).
+     */
+    Predicate<BlockPos> waterLeftForDaylight(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        boolean below = underground(player) && night(world);
+        return water -> below && world.isSkyVisible(water.up());
+    }
+
     private Optional<Task> fillWater(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        // At night below ground, only water down there too: water under the sky waits for daylight (see daylightBelow).
-        boolean below = underground(player) && night(world);
+        var later = waterLeftForDaylight(player);
         // Water in reach is filled from where it stands, whatever became of a walk to it: a walk refused before its tunnel's
         // floor was dug had set a cave's pool aside, and its tunnel went on past the pool beside it (F-35o).
         var inReach = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !generatorCell(p) && mayWork(player, p)
-                && eyeDistance(player, p) <= 4.0 && !(below && world.isSkyVisible(p.up())));
+                && eyeDistance(player, p) <= 4.0 && !later.test(p));
         if (inReach.isPresent()) {
             return Optional.of(new Task("native_bucket", coords(inReach.get(), Map.of("mode", "fill")), "Fill a bucket at " + inReach.get().toShortString()));
         }
         var source = knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> !blocked(p) && !unreachable(p) && !generatorCell(p) && mayWork(player, p)
-                && p.getSquaredDistance(feet) < 64 * 64 && !(below && world.isSkyVisible(p.up())));
+                && p.getSquaredDistance(feet) < 64 * 64 && !later.test(p));
         if (source.isEmpty()) return Optional.empty();
         BlockPos water = source.get();
         if (eyeDistance(player, water) <= 4.0) {

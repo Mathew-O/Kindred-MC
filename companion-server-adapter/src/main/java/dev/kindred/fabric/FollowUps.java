@@ -469,8 +469,13 @@ final class FollowUps {
                     else goldNotOffered(player, world, feet, near);
                 }
                 case "WATER_BUCKET" -> {
-                    if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
-                            b -> b.getSquaredDistance(feet) <= 16 * 16).isPresent()) at.add(Need.WATER_BUCKET);
+                    // Not water its fetch leaves for daylight (F-25c4fe): a lake over its tunnel at night came ahead of a pickaxe
+                    // it had all it needed for, and could not be filled from.
+                    if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0) {
+                        var later = campaign.waterLeftForDaylight(player);
+                        if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
+                                b -> b.getSquaredDistance(feet) <= 16 * 16 && !later.test(b)).isPresent()) at.add(Need.WATER_BUCKET);
+                    }
                 }
                 default -> { }
             }
