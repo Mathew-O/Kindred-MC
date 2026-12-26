@@ -339,6 +339,53 @@ public final class ReplayGameTests implements FabricGameTest {
         return "R" + Integer.toHexString(key & 0xfffffff) + "_" + run;
     }
 
+    /**
+     * Whether a stuck player got out by leaving the {@value #ROUND} blocks round where it was caught (F-27a, F-27a21): to the
+     * budget's end it has been out of them for half the budget, not counting the ticks it stood out there with no step to take.
+     * Seventeen of eighteen passes of two scenes were a player at the box's wall, waiting for a feasible step to the end.
+     *
+     * <p>It passes nothing that being out for half the budget did not pass: what is taken off is never less than nothing.
+     */
+    static final class Out {
+        static final double ROUND = 8;
+        private final Vec3d from;
+        private long since = -1, noStep;
+
+        Out(Vec3d from) { this.from = from; }
+
+        /** Once a tick: where it stands, and whether it has no step ({@link #withoutStep}). Back within the blocks, both begin anew. */
+        void tick(Vec3d at, long tick, boolean withoutStep) {
+            if (at.distanceTo(from) <= ROUND) {
+                since = -1;
+                noStep = 0;
+                return;
+            }
+            if (since < 0) since = tick;
+            else if (withoutStep) noStep++;
+        }
+
+        /** How long it has now been out without a break; 0 when it is not. */
+        long ticks(long tick) { return since < 0 ? 0 : tick - since; }
+
+        /** How many of those it stood with no step. */
+        long noStep() { return noStep; }
+
+        boolean passes(long tick, int budget) { return since >= 0 && ticks(tick) - noStep >= budget / 2; }
+    }
+
+    /** A skill's runner at work; its other states are of one that has ended, or of none begun. */
+    private static final java.util.Set<String> STEP_UNDER_WAY = java.util.Set.of("RUNNING", "PAUSING", "PAUSED", "COMPLETING");
+
+    /**
+     * Whether a player stands with nothing to do (F-27a21): its goal's own state is "waiting for a feasible step" and no skill is under way.
+     * A rest, a wait for daylight, a meal or a fight is a skill, or has words of its own, and is not this.
+     */
+    static boolean withoutStep(PlayerRuntime runtime, UUID id) {
+        var campaign = runtime.campaignForTest(id);
+        return campaign != null && campaign.progress() != null && campaign.progress().contains(PortalRunCampaign.WAITING_FOR_A_STEP)
+                && !STEP_UNDER_WAY.contains(runtime.nativeTaskForTest(id)[1]);
+    }
+
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
         var testWorld = context.getWorld();
@@ -398,13 +445,14 @@ public final class ReplayGameTests implements FabricGameTest {
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
-        // leaving the 8 blocks round where it was caught and staying out for the budget's second half. Moving alone was not
+        // leaving the 8 blocks round where it was caught and staying out for half the budget, to its end, ticks with no step at
+        // all not counted (Out, F-27a21). Moving alone was not
         // out: a loop walking between two places ("to the wall", "back the way it came") moved it 8 blocks and passed.
         boolean spell = "spell".equals(state.get("kind").getAsString());
         // A waking kept as it respawned (F-27a4): it passes as a death's scene does, alive at its budget's end; whether its
         // armour is back on by then is reported beside the pass, not part of it.
         boolean waking = "respawn".equals(state.get("kind").getAsString());
-        long[] outSince = {-1};
+        Out[] spellOut = new Out[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
                     context.assertTrue(runtime.isReady(), "Ready");
@@ -503,19 +551,21 @@ public final class ReplayGameTests implements FabricGameTest {
                             runtime.stop();
                             return;
                         }
-                        boolean out = body.getPos().distanceTo(from[0]) > 8;
-                        if (!out) outSince[0] = -1;
-                        else if (outSince[0] < 0) outSince[0] = context.getTick();
+                        if (spellOut[0] == null) spellOut[0] = new Out(from[0]);
+                        spellOut[0].tick(body.getPos(), context.getTick(), withoutStep(runtime, id[0]));
                     }
                     context.assertTrue(context.getTick() - began[0] >= ticks, "Still running");
                     if (spell) {
-                        if (outSince[0] >= 0 && context.getTick() - outSince[0] >= ticks / 2) {
-                            KindredMod.LOGGER.info("Replay {} of {}: out of its stuck spell, out of its 8 blocks for the last {} ticks", run, name, context.getTick() - outSince[0]);
+                        var out = spellOut[0];
+                        if (out.passes(context.getTick(), ticks)) {
+                            KindredMod.LOGGER.info("Replay {} of {}: out of its stuck spell, out of its 8 blocks for the last {} ticks, {} of them with no step", run, name,
+                                    out.ticks(context.getTick()), out.noStep());
                             runtime.stop();
                             return;
                         }
                         throw new net.minecraft.test.GameTestException("Replay " + run + ": still in its stuck spell after " + ticks + " ticks"
-                                + (outSince[0] >= 0 ? " (out of its 8 blocks only for the last " + (context.getTick() - outSince[0]) + ")" : ""));
+                                + (out.ticks(context.getTick()) > 0 ? " (out of its 8 blocks only for the last " + out.ticks(context.getTick())
+                                        + (out.noStep() > 0 ? ", " + out.noStep() + " of them with no step" : "") + ")" : ""));
                     }
                     if (stuck) {
                         context.assertTrue(body.getPos().distanceTo(from[0]) > 8 || completed[0] > 0, "Replay " + run + ": stuck where it was");
