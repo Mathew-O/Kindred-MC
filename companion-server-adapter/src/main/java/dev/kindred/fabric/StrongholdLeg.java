@@ -350,6 +350,35 @@ final class StrongholdLeg {
             campaign.knowledge().nearest(world, WorldKnowledge.Kind.END_PORTAL_FRAME, feet, p -> true).ifPresent(p -> endPortal = p);
         }
         if (!known.equals(java.util.Arrays.asList(overworldPortal, netherPortal, fortress, endPortal))) memoryRevision++;
+        tellPortalOut(player);
+    }
+
+    /** How near its portal it looks whether it is lit; and the portal it last found unlit, said once until it is lit again. */
+    static final int PORTAL_LOOK = 32;
+    private BlockPos portalOut;
+
+    /**
+     * Log only (F-25c6i13): where a player first sees that the portal it remembers here is out, and the monsters it sees about.
+     * A ghast's fireball puts one out, and no console said so.
+     */
+    private void tellPortalOut(ServerPlayerEntity player) {
+        BlockPos portal = overworld(player) ? overworldPortal : nether(player) && !netherPortalGuessed ? netherPortal : null;
+        if (portal == null || player.age % 10 != 0 || !portal.isWithinDistance(player.getBlockPos(), PORTAL_LOOK)) return;
+        var world = player.getServerWorld();
+        if (world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
+            if (portal.equals(portalOut)) portalOut = null;
+            return;
+        }
+        if (portal.equals(portalOut) || !PortalRunCampaign.portalSeenGone(player, portal)) return;
+        portalOut = portal;
+        String about = world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(PORTAL_LOOK),
+                        mob -> mob.isAlive() && mob.getType().getSpawnGroup() == net.minecraft.entity.SpawnGroup.MONSTER && player.canSee(mob)).stream()
+                .sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).limit(3)
+                .map(mob -> net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath() + " " + Math.round(player.distanceTo(mob)) + " off")
+                .collect(java.util.stream.Collectors.joining(", "));
+        KindredMod.LOGGER.info("F-25c6i13: {} finds its portal at {} in {} unlit, from {} ({} health); it sees {}", player.getName().getString(),
+                portal.toShortString(), world.getRegistryKey().getValue().getPath(), player.getBlockPos().toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), about.isEmpty() ? "nothing about" : about);
     }
 
     // ------------------------------------------------------------------ what outlasts a restart

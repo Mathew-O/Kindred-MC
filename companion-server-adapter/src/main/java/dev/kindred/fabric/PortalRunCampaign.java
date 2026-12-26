@@ -1535,6 +1535,7 @@ final class PortalRunCampaign {
         // way back for what it had dropped before).
         boolean again = dropSite != null && tick <= dropSiteUntil;
         if (again && !burned) event("leaves what it dropped at " + pos.toShortString().replace(",", "") + ": it died again before it had its things back");
+        forgetGhast(); // A spell of the life that ended (F-25c6i13).
         dropSite = burned || again ? null : pos.toImmutable();
         dropSiteUntil = tick + 5_000;
         dropsGuarded = killedByMob;
@@ -3679,6 +3680,13 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
         }
+        // Before a ghast, hurt enough to rest: out of its sight first (F-25c6i13).
+        Optional<Task> fromGhast = outOfGhastsSight(body, player.getHealth() < (ghastRest(player) ? HURT_SPELL_END : 10)
+                && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0));
+        if (fromGhast.isPresent()) {
+            progress = stageLabel(stage) + ": out of a ghast's sight - " + fromGhast.get().label();
+            return fromGhast;
+        }
         Optional<Task> defense = defend(body);
         if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
@@ -3790,7 +3798,8 @@ final class PortalRunCampaign {
         // to close in, cut short by the fight (in main's corpus gate a fifth of the rests were followed within five seconds by
         // a fight or a back-off; F-22c104a's second-zombie deaths came so). It goes on with its work instead, as the hole-up
         // does in the open (F-25c4dh); the fight and the back-off are as before. Walled in, it rests as before.
-        boolean healHere = player.getHealth() < (recovering ? 18 : 10) && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0);
+        // With a ghast about it rests on to sixteen, not back out in front of it at ten (F-25c6i13).
+        boolean healHere = player.getHealth() < (recovering ? 18 : ghastRest(player) ? HURT_SPELL_END : 10) && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0);
         if (healHere && huntedOnFootWithin(player, 16) && (!underground(player) || openings(player.getServerWorld(), player.getBlockPos()).size() > 4)) {
             if (!healSkipped) {
                 healSkipped = true;
@@ -11560,6 +11569,9 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
             if (wall.isPresent()) return wall;
+            // No block to be put up and the blaze sees it: out of its sight, not a rest in the open called cover (F-25c6i13).
+            Optional<Task> hidden = roundTheCorner(player, blaze);
+            if (hidden.isPresent()) return hidden;
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
@@ -11791,7 +11803,7 @@ final class PortalRunCampaign {
      * Whether it sees that the portal it remembers is gone: a sight line from its eyes (portal blocks stopping it) reaches the
      * cell and finds no portal there. A cell it cannot see keeps its memory.
      */
-    private static boolean portalSeenGone(ServerPlayerEntity player, BlockPos portal) {
+    static boolean portalSeenGone(ServerPlayerEntity player, BlockPos portal) {
         var world = player.getServerWorld();
         var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(portal),
                 net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
@@ -11831,6 +11843,196 @@ final class PortalRunCampaign {
     }
 
     /**
+     * To a cell out of {@code shooter}'s sight, by F-25c6i3c's own search, while the shooter sees the player (F-25c6i13);
+     * empty with none. One found is kept while it is still out of the shooter's sight, so it does not turn between two.
+     */
+    private Optional<Task> roundTheCorner(ServerPlayerEntity player, MobEntity shooter) {
+        if (!player.canSee(shooter)) return Optional.empty();
+        Vec3d eye = shooter.getEyePos();
+        BlockPos feet = player.getBlockPos();
+        // Never asked of a cell far off or in another world, whose ground the asking could load.
+        if (cornerTo != null && (cornerWorld != player.getServerWorld().getRegistryKey() || !cornerTo.isWithinDistance(feet, WITHDRAW_REACH + 1))) cornerTo = null;
+        boolean first = cornerTo == null;
+        if (cornerTo == null || feet.equals(cornerTo) || !hidden(player, eye, cornerTo)) {
+            // None from this cell: not looked for again from it for a second, however the shooter moves.
+            if (feet.equals(noCornerFrom) && lastTick - noCornerAt < CORNER_LOOK_EVERY) return Optional.empty();
+            // A ghast drifts: first a cell its drift does not lay open again, and with none, the nearest hidden from it now.
+            cornerTo = shooter instanceof net.minecraft.entity.mob.GhastEntity ? outOfDrift(player, eye) : lookForCover(player, eye);
+            cornerWorld = player.getServerWorld().getRegistryKey();
+            noCornerFrom = cornerTo == null ? feet.toImmutable() : null;
+            noCornerAt = lastTick;
+        }
+        if (cornerTo == null) return Optional.empty();
+        String kind = Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
+        if (first || lastTick - cornerToldAt >= 20) {
+            cornerToldAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6i13: {} no cover to be put up; out of the {}'s sight to {} ({} health)", player.getName().getString(), kind,
+                    cornerTo.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        return Optional.of(goWary(cornerTo, 0.5, true, "Withdraw out of the " + kind + "'s sight", ""));
+    }
+
+    /**
+     * Ticks after a ghast last saw it hurt for which it rests on, thirty seconds: on a full stomach it heals one health in
+     * four seconds, so ten would send it out at twelve. And the longest it rests on past ten health for one in all.
+     */
+    static final int GHAST_ABOUT = 600, GHAST_REST_MOST = 900;
+    /** The spell before a ghast over, and the corner it went to with it: at a death, and in another world. */
+    private void forgetGhast() {
+        cornerTo = null;
+        ghastSeenAt = ghastRestSince = Long.MIN_VALUE / 2;
+        if (ghastRestTold) KindredMod.LOGGER.info("F-25c6i13: {} ends that rest: a death, or another world", ghastRestName);
+        ghastHidFrom = ghastTold = ghastRestTold = inPortalTold = false;
+    }
+
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> ghastWorld;
+    /** Whether it is out of the ghast's sight or on its way there: not in the open with nowhere to go. */
+    private boolean ghastHidFrom;
+    /** Whether this spell's line has been said; and whether that of a rest come to with no step of its own has, its end not yet. */
+    private boolean ghastTold, ghastRestTold;
+    /** Where it stood when a ghast last saw it hurt; for that line only. */
+    private BlockPos ghastSeenFrom;
+    private String ghastRestName;
+    /** When a ghast last saw it hurt, and since when that has been so without a break of {@link #GHAST_ABOUT}. */
+    private long ghastSeenAt = Long.MIN_VALUE / 2, ghastRestSince = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether it rests on to sixteen health for a ghast about (F-25c6i13): one saw it hurt in the last {@value #GHAST_ABOUT}
+     * ticks, none sees it now or it still hides from the one that does, and no longer than {@value #GHAST_REST_MOST} in all,
+     * so it is no new way to stand still. Going on at ten, it walked back out in front of the same ghast.
+     */
+    private boolean ghastRest(ServerPlayerEntity player) {
+        // Through a portal, that ghast is left behind.
+        if (ghastHidFrom && ghastWorld != player.getServerWorld().getRegistryKey()) forgetGhast();
+        // In a lit portal it rests no longer than today either: it goes through only once the rest is over.
+        if (!player.isAlive() || !ghastHidFrom || lastTick - ghastSeenAt > GHAST_ABOUT || lastTick - ghastRestSince > GHAST_REST_MOST) return false;
+        if (!inPortal(player)) return true;
+        tellInPortal(player);
+        return false;
+    }
+
+    /** Whether this spell's line of a ghast about while it stands in its portal has been said. */
+    private boolean inPortalTold;
+
+    private void tellInPortal(ServerPlayerEntity player) {
+        if (inPortalTold) return;
+        inPortalTold = true;
+        KindredMod.LOGGER.info("F-25c6i13: {} in its portal ({} health) with a ghast about: not boxed in there, and no longer rest than to 10",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+    }
+
+    /** The cell {@link #roundTheCorner} goes to; or null. */
+    private BlockPos cornerTo;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> cornerWorld;
+    /** Where it last found no such cell, and when: not looked for again from there for {@link #CORNER_LOOK_EVERY} ticks. */
+    private BlockPos noCornerFrom;
+    private long noCornerAt = Long.MIN_VALUE / 2;
+    static final int CORNER_LOOK_EVERY = 20;
+    private long cornerToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Hurt enough to rest with a ghast that sees it (F-25c6i13): out of its sight first, behind a block of its own or round a
+     * corner, and only then the rest. A ghast in the air is not fought, so its cover does not wait for six health as cover
+     * from a shooter it could fight does. With neither to be had, as before. e40c13's 303 Echo rested in front of one from
+     * 9.5 health and burned to death.
+     */
+    private Optional<Task> outOfGhastsSight(NativePlayerBody body, boolean heals) {
+        var player = body.entity();
+        if (!heals) {
+            if (ghastRestTold) {
+                ghastRestTold = false;
+                KindredMod.LOGGER.info("F-25c6i13: {} ends that rest ({} health, food {}): {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                        player.getHungerManager().getFoodLevel(), player.getHealth() >= HURT_SPELL_END ? "healed" : lastTick - ghastRestSince > GHAST_REST_MOST ? "its longest"
+                                : lastTick - ghastSeenAt > GHAST_ABOUT ? "no ghast has seen it for a while" : "nothing to heal on, or in its portal");
+            }
+            return Optional.empty();
+        }
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var ghast = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.GhastEntity.class, player.getBoundingBox().expand(range, range / 2, range),
+                        mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (onFootInReach(player) != null) return Optional.empty();
+        // In a lit portal that will take it, through it is the way out of the ghast's sight; meanwhile a block toward the ghast,
+        // whose fireball puts a portal out.
+        if (inPortal(player) && !player.hasPortalCooldown()) {
+            if (ghast != null) tellInPortal(player);
+            return ghast == null ? Optional.empty() : cover(body, ghast);
+        }
+        if (ghast == null) {
+            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && ghastWorld == player.getServerWorld().getRegistryKey()) {
+                ghastHidFrom = true; // Out of its sight, whichever way.
+                // Log only: what it was seen hurt with nowhere to go says no line of its own, yet from here it rests to sixteen.
+                if (!ghastTold) {
+                    ghastRestTold = true;
+                    ghastRestName = player.getName().getString();
+                    KindredMod.LOGGER.info("F-25c6i13: {} seen hurt by a ghast with nowhere to go, out of its sight {} ticks later without a step of its own, {} ({} health): rests on to {}",
+                            player.getName().getString(), lastTick - ghastSeenAt, player.getBlockPos().equals(ghastSeenFrom) ? "the ghast gone from where it saw it" : "gone from where it was seen",
+                            String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), Math.round(HURT_SPELL_END));
+                }
+            }
+            return ghastRest(player) ? boxIn(body, null) : Optional.empty();
+        }
+        if (lastTick - ghastSeenAt > GHAST_ABOUT) {
+            ghastRestSince = lastTick;
+            ghastTold = inPortalTold = false;
+        }
+        ghastSeenAt = lastTick;
+        ghastSeenFrom = player.getBlockPos().toImmutable();
+        ghastWorld = player.getServerWorld().getRegistryKey();
+        Optional<Task> step = cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
+        // In the open with nowhere to go, it rests no longer than it does today. In its box but for a gap no block will go in
+        // just now (the ghast is in it), it stays: it went out by it at ten health, in front of the ghast, and died (2 of 12).
+        ghastHidFrom = step.isPresent() || inBox(player);
+        if (step.isPresent() && !ghastTold) {
+            // Once a spell, at its first step: what a gate reads it by.
+            ghastTold = true;
+            KindredMod.LOGGER.info("F-25c6i13: {} hurt ({} health) with a ghast that sees it {} off: out of its sight, {}, and rests there to {}",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    Math.round(player.distanceTo(ghast)), step.get().label(), Math.round(HURT_SPELL_END));
+        }
+        return step;
+    }
+
+    /** Any part of it in a portal block. */
+    private static boolean inPortal(ServerPlayerEntity player) {
+        return BlockPos.stream(player.getBoundingBox()).anyMatch(cell -> player.getServerWorld().getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL));
+    }
+
+    /**
+     * In its box, no more than {@link #BOX_GAPS} ways in still open, and a block in hand for each of them (F-25c6i13): the end
+     * of a one-wide tunnel has two ways in as well, and with nothing to close them it is no box but the ghast's plain sight.
+     */
+    private boolean inBox(ServerPlayerEntity player) {
+        var open = openings(player.getServerWorld(), player.getBlockPos());
+        return open.size() <= BOX_GAPS && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
+    }
+
+    /** The ways in still open, of nine, with which it counts as in its box; and the ticks after which a refused one is tried again. */
+    static final int BOX_GAPS = 2, GAP_AGAIN = 10;
+
+    /**
+     * With blocks and a ghast about, every way in to where it stands closed, one at a time, those toward the ghast first
+     * (F-25c6i13): a ghast flies round one block, and over it. Empty once closed, off the ground, or with no block to put.
+     */
+    private Optional<Task> boxIn(NativePlayerBody body, MobEntity ghast) {
+        var player = body.entity();
+        // Never in a portal: the frame's other cell and the way out are ways in to where it stands, and closed, it is shut out
+        // of its own portal (e40c13's 202 Kindred, 158 minutes, F-25c6j7a). It steps off first.
+        if (!player.isOnGround() || inPortal(player)) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        Vec3d toward = ghast == null ? Vec3d.ZERO : ghast.getEyePos().subtract(player.getEyePos()).normalize();
+        for (BlockPos cell : openings(world, feet).stream().sorted(java.util.Comparator.comparingDouble(
+                c -> -Vec3d.ofCenter(c).subtract(player.getEyePos()).dotProduct(toward))).toList()) {
+            Long refused = coverRefused.get(cell.asLong());
+            if (refused != null && lastTick - refused < GAP_AGAIN || occupied(world, cell) || new Box(cell).intersects(player.getBoundingBox())) continue;
+            Optional<Task> place = placeBlock(body, cell, "Take cover from ghast");
+            if (place.isPresent()) return place;
+        }
+        return Optional.empty();
+    }
+
+    /**
      * The nearest cell within {@value #WITHDRAW_REACH} (three up or down) it sees standable, the cell and the one over it
      * seen open from its eyes, from which eyes at {@code blazeEye} have no line ({@link #outOfSight(ServerPlayerEntity, Vec3d,
      * BlockPos)}); at most {@value #WITHDRAW_TRIES} cells tried, nearest first.
@@ -11843,16 +12045,51 @@ final class PortalRunCampaign {
     }
 
     /**
+     * How far to either side a ghast may drift while the player gets out of its sight and rests there (F-25c6i13). The
+     * nearest cell hidden from where it is now lies at the edge of the wall's shadow: a ghast that drifted saw it there, and it
+     * went after the shadow a cell at a time, in sight for up to 110 ticks of 117.
+     */
+    static final double DRIFT = 6;
+
+    /**
+     * As {@link #outOfSight(ServerPlayerEntity, Vec3d)}, the nearest cell hidden too from {@link #DRIFT} to either side of the
+     * ghast; with none, the nearest hidden from it where it is. One look for both, its time said.
+     */
+    private BlockPos outOfDrift(ServerPlayerEntity player, Vec3d eye) {
+        long began = System.nanoTime();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        Vec3d line = player.getEyePos().subtract(eye);
+        Vec3d side = new Vec3d(-line.z, 0, line.x).normalize().multiply(DRIFT);
+        BlockPos[] now = {null};
+        var walls = new HashMap<Long, Boolean>();
+        BlockPos cell = WithdrawSearch.first(WithdrawOffsets.round(feet), at -> standable(world, at), at -> {
+            if (withdrawSeenFrom.contains(at.asLong()) || !seenOpenFrom(player, at) || !seenOpenFrom(player, at.up()) || !hidden(player, eye, at, walls)) return false;
+            if (now[0] == null) now[0] = at.toImmutable();
+            return hidden(player, eye.add(side), at, walls) && hidden(player, eye.subtract(side), at, walls);
+        });
+        BlockPos to = cell != null ? cell : now[0];
+        KindredMod.LOGGER.info("F-25c6i13: {} looks for ground out of the ghast's sight: {}, {} us", player.getName().getString(),
+                to == null ? "none" : to.toShortString() + (cell != null ? ", hidden if it drifts" : ", hidden from where it is"), (System.nanoTime() - began) / 1000);
+        return to;
+    }
+
+    /**
      * Whether a player standing at {@code cell} is hidden from eyes at {@code blazeEye} (F-25c6i3c): the lines to its eyes at
      * each corner of its body ({@value #BODY_HALF} either side) all meet a wall ({@link #outOfSight(ServerPlayerEntity, Vec3d,
      * Vec3d)}). One line, to the cell's middle, grazed a wall's corner while its body stood in the blaze's sight, and it was
      * fireballed there (5 of 10 on the first build).
      */
     private boolean hidden(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        return hidden(player, blazeEye, cell, new HashMap<>());
+    }
+
+    /** As {@link #hidden(ServerPlayerEntity, Vec3d, BlockPos)}; {@code walls} keeps, for one look, which blocks it has seen. */
+    private boolean hidden(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell, Map<Long, Boolean> walls) {
         double y = cell.getY() + player.getStandingEyeHeight();
         for (double dx : new double[] {-BODY_HALF, BODY_HALF})
             for (double dz : new double[] {-BODY_HALF, BODY_HALF})
-                if (!outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5 + dx, y, cell.getZ() + 0.5 + dz))) return false;
+                if (!outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5 + dx, y, cell.getZ() + 0.5 + dz), walls)) return false;
         return true;
     }
 
@@ -11870,19 +12107,20 @@ final class PortalRunCampaign {
      * out of the blaze's sight.
      */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
-        return outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5));
+        return outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5), new HashMap<>());
     }
 
-    /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point. */
-    private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to) {
+    /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point; {@code walls} as {@link #hidden} keeps it. */
+    private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to, Map<Long, Boolean> walls) {
         var world = player.getServerWorld();
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         BlockPos wall = hit.getBlockPos();
         if (ownCover.containsKey(wall.asLong())) return false;
-        if (sees(player, player.getEyePos(), wall)) return true;
-        return knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent();
+        // Asked once a block in a look: what it remembers took ten milliseconds and more, asked for every line (F-25c6i13).
+        return walls.computeIfAbsent(wall.asLong(), at -> sees(player, player.getEyePos(), wall)
+                || knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent());
     }
 
     /**
@@ -12570,6 +12808,19 @@ final class PortalRunCampaign {
         return at != null && lastTick - at < COVER_REFUSED_FOR;
     }
 
+    /** The slot of a block it could put into {@code cell}, or -1. */
+    private int slotFor(ServerPlayerEntity player, BlockPos cell) {
+        var inventory = player.getInventory();
+        int slot = wayBlockSlot(inventory);
+        // With none of those, sand or gravel into a cell over solid ground, where it rests: a desert dug by hand gives nothing
+        // else, and its night shelter was left open (in the live run on `91c1290` Kindred, its staircase unsealed, was killed
+        // by a husk come down it; F-25c4aq). Never over an open cell, which it would fall through, onto the player below.
+        if (slot < 0 && !passable(player.getServerWorld(), cell.down())) {
+            for (int s = 0; s < 36 && slot < 0; s++) if (RESTING.contains(inventory.getStack(s).getItem())) slot = s;
+        }
+        return slot;
+    }
+
     /**
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
      * that is not the player's own space.
@@ -12582,14 +12833,7 @@ final class PortalRunCampaign {
         // seal, and the territory guard refused each block put there (in RUNNER 2's `factions-e40a16seeds-d5057a4`, on 505,
         // 29 refused seals of a shelter in the hub). Its other openings, outside them, are sealed as before.
         if (blocked(cell) || eyeDistance(player, cell) > 5.0 || !mayWork(player, cell)) return Optional.empty();
-        var inventory = player.getInventory();
-        int slot = wayBlockSlot(inventory);
-        // With none of those, sand or gravel into a cell over solid ground, where it rests: a desert dug by hand gives nothing
-        // else, and its night shelter was left open (in the live run on `91c1290` Kindred, its staircase unsealed, was killed
-        // by a husk come down it; F-25c4aq). Never over an open cell, which it would fall through, onto the player below.
-        if (slot < 0 && !passable(world, cell.down())) {
-            for (int s = 0; s < 36 && slot < 0; s++) if (RESTING.contains(inventory.getStack(s).getItem())) slot = s;
-        }
+        int slot = slotFor(player, cell);
         if (slot < 0) return Optional.empty();
         // The swap named for what the block is for: a block readied to take cover or hole up is that step, which a mob on
         // it does not stop, as the weapon taken to hand is not (F-25c4cv). Readied under the one name, it was stopped "A
@@ -14493,8 +14737,28 @@ final class PortalRunCampaign {
         return inReach && armed(player) && (player.getHealth() >= 6 || finishable(player, 5.0) != null);
     }
 
+    /** At most one rest ended for a ghast in so many ticks: one drifting over a wall's edge would have it up and down all fight. */
+    static final int REST_ENDS_EVERY = 40;
+    private long restEndedAt = Long.MIN_VALUE / 2;
+    static final String GHAST_SEES_IT = "A ghast sees it; out of its sight first";
+
+    /** A step out of a ghast's sight, by its label ({@link #outOfGhastsSight}). */
+    private static boolean fromGhast(String label) {
+        return label.startsWith("Withdraw out of the ghast's sight") || label.startsWith("Take cover from ghast");
+    }
+
     String stopFor(ServerPlayerEntity player, Task running) {
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
+        // Seen again by a ghast while it rests, round a corner or through a gap in its box, and its latest step is out of that
+        // ghast's sight: the rest ends for it now (F-25c6i13). Before, it ran on until the next fireball's fire ended it.
+        if (running != null && running.label().equals("Rest to heal") && lastGiven != null && fromGhast(lastGiven.label())
+                && lastTick - ghastSeenAt <= GHAST_ABOUT && ghastWorld == player.getServerWorld().getRegistryKey()
+                && lastTick - restEndedAt >= REST_ENDS_EVERY) {
+            restEndedAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6i13: {} ends its rest for: {} ({} health)", player.getName().getString(), lastGiven.label(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            return GHAST_SEES_IT;
+        }
         // A step on toward the fortress or its blazes, under way when a piglin comes into its sight and no gold is worn
         // (F-25c6p1): stopped, as F-25c6p holds the next. That very task only, by the step it was given for: never a retreat,
         // a way home, cover, eating or a fight back. In e40c11's seed 202 Sol's walk on, set out a moment before F-25c6p's
