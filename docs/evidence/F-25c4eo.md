@@ -367,6 +367,25 @@ fault and is read, not run again as a known one.
   of six looped (479 to 749 ticks). It is F-35c2's.
 - 707's shaft at 24,000 ticks on `375d9a5f`, these changes as on `7cf60103` in it: 6 of 6 through the portal. No set without them, so it does not show their share.
 
+## The gate's five deaths near a line of these changes, read (2026-12-23)
+
+From gate 51281569594's six whole runs. The lead read them by hand with `paired.py` before its last stage: 392 failures against main's 384, p 0.31, no kind of death over a threshold.
+
+- `31102026-kindred-22521` dies 3 of 3 on both sides, `707-sol-10569` 1 of 3 on both. Not of these changes.
+- **`31102026-kindred-17463`:** slain by a spider 3 of 3 with the changes, 1 of 3 on main, with 2 health, no weapon, in the water as it begins. **Two of its three deaths came within 200 ticks of an F-25c4ep line** (127 and 4), and
+  main has no such line, so by the ten-second rule it had to be read. In all three it was ashore 3 to 6 seconds in, about as on main. One death was in its half-dug shelter; two came some 700 and 900 ticks in, on a second trip into
+  the water, driven back in by a husk and the spider.
+
+That scene alone, ten a side, on one machine (a look, not the gate's verdict):
+
+| Build | Slain | in its first 200 ticks | within 200 ticks of an F-25c4ep line |
+| --- | --- | --- | --- |
+| main `8fbcdc30` | 6 of 10 | 4 | none in main |
+| `7cf60103` | 3 of 10 | 1 | 1 |
+| `e5cb76f1` | 4 of 10 | 1 | 2 |
+
+**The lead's ruling: no fault of #929's, and it does not hold the gate;** the gate's own ten a side still have their say. The mob's turn stays as it is.
+
 ## The gate failed: held down in a pocket until it drowned (2026-12-23)
 
 Gate 51281569594 on `7cf60103` against main `8fbcdc30`: **stopped by one scene,** `e40a20-79a9aad-404-kindred-99080`, 10 of 10 failed alone against main's 0 of 10, and 3 of 3 against 0 of 3 in the whole runs. All else level: all scenes p 0.31, drowned 11 against

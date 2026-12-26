@@ -1097,6 +1097,10 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
+            if ("native_place".equals(task.skill())) ledgeUse.put();
+            else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
+        }
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
@@ -1427,6 +1431,7 @@ final class PortalRunCampaign {
         // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
         // not set aside (F-25c4eo).
         if (task.label().startsWith(STAND_IN_WATER_LABEL) && "native_place".equals(task.skill()) && ++outStandTries < OUT_STAND_TRIES) return;
+        if (task.label().startsWith(LEDGE_LABEL) && ledgeUse.failed()) return;
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
@@ -4530,6 +4535,11 @@ final class PortalRunCampaign {
             return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
         }
         if (atTheEdge(player)) return heldAtTheEdge(player);
+        // A ledge a block too high over the water: up to it by a block of its own, before anything is dug from the water (F-25c4fl).
+        if (!player.isOnGround()) {
+            Optional<Task> up = upToTheLedge(body);
+            if (up.isPresent()) return up;
+        }
         // After a walk out refused from here, the last there was to ask for: a block to stand on first (F-25c4eo).
         if (walksOut.noneLeft(cell(feet), lastTick)) return outWithoutAWalk(body, above);
         return climb(body, "Climb out of the water");
@@ -4647,6 +4657,10 @@ final class PortalRunCampaign {
                 return tread("1", STAND_IN_WATER_LABEL + ": head up first");
             }
         }
+        if (afloat) {
+            Optional<Task> up = upToTheLedge(body);
+            if (up.isPresent()) return up;
+        }
         // By hand only with the breath to go on: its head out, or half its breath left.
         if (!player.isSubmergedInWater() || player.getAir() > player.getMaxAir() / 2) {
             if (outDig != null) return Optional.of(clearAt(outDig, "Climb out of the water: clear " + outDig.toShortString() + " by hand"));
@@ -4670,6 +4684,136 @@ final class PortalRunCampaign {
         return tread("1", AFLOAT_LABEL);
     }
 
+    static final String LEDGE_LABEL = "Get out of the water: a block to reach the ledge";
+    private static final String LEDGE_ASIDE = ": aside first";
+    /** What it has spent on a ledge since it last stood dry, and what it has said of one. */
+    private final dev.kindred.core.route.LedgeStep.Use ledgeUse = new dev.kindred.core.route.LedgeStep.Use();
+    private boolean ledgeSaid, ledgeBareSaid, ledgeOverSaid;
+    /** The cells and the faces of blocks it has seen about it this time in the water: it bobs, and they go in and out of its sight. */
+    private final Set<Long> ledgeCells = new HashSet<>();
+    private final Set<Face> ledgeFaces = new HashSet<>();
+    private record Face(BlockPos block, Direction side) { }
+
+    /**
+     * Afloat beside a ledge one block too high to swim up onto (F-25c4fl): a block of its own into the water's top cell beside it, or two
+     * where the first needs one to go against, and up. On world 202 Echo waited in an air pocket to the end of its watch, an open tunnel's
+     * floor two blocks over the water, seven logs in its bag: a log was no block to stand on, and it asked of the one cell under its feet.
+     * Only what it sees or touches: the ledge and the cells over it, and the face a block goes against.
+     */
+    private Optional<Task> upToTheLedge(NativePlayerBody body) {
+        var player = body.entity();
+        if (ledgeUse.ended()) return noFurtherUp(player);
+        if (player.isSubmergedInWater()) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos top = player.getBlockPos();
+        while (top.getY() > player.getBlockY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
+        while (world.getFluidState(top.up()).isIn(FluidTags.WATER)) top = top.up();
+        var ground = new dev.kindred.core.route.LedgeStep.Ground() {
+            @Override public boolean water(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getFluidState(at).isIn(FluidTags.WATER) && world.getBlockState(at).isReplaceable() && !blocked(at) && mayWork(player, at) && known(at);
+            }
+            @Override public boolean open(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getFluidState(at).isEmpty() && passable(world, at) && known(at);
+            }
+            // Its top is known by the cell over it, asked about beside it.
+            @Override public boolean floor(Cell cell) {
+                BlockPos at = pos(cell);
+                return world.getBlockState(at).isSideSolidFullSquare(world, at, Direction.UP);
+            }
+            @Override public Optional<Side> against(Cell cell) {
+                for (Side side : Side.values()) {
+                    BlockPos support = pos(cell).offset(direction(side));
+                    Direction face = direction(side).getOpposite();
+                    if (seesFace(player, support, face)) ledgeFaces.add(new Face(support.toImmutable(), face));
+                    else if (!ledgeFaces.contains(new Face(support, face)) || !world.getBlockState(support).isSideSolidFullSquare(world, support, face)) continue;
+                    return Optional.of(side);
+                }
+                return Optional.empty();
+            }
+            private boolean known(BlockPos at) {
+                if (ledgeCells.contains(at.asLong())) return true;
+                boolean seen = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(at)) || seenOpenFrom(player, at);
+                if (seen) ledgeCells.add(at.asLong());
+                return seen;
+            }
+        };
+        Cell at = cell(top);
+        var ledge = dev.kindred.core.route.LedgeStep.ready(ground, at);
+        if (ledge.isPresent()) {
+            walksOut.forget(); // A way out by a walk again, by its own block.
+            return Optional.of(go(pos(ledge.get()), 0.8, false, LEDGE_LABEL + ": up onto it"));
+        }
+        // Only now: a last block that made the step is no reason not to go up it.
+        if (ledgeUse.spent()) return noFurtherUp(player);
+        var step = dev.kindred.core.route.LedgeStep.next(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
+        if (step.isEmpty()) return Optional.empty();
+        BlockPos put = pos(step.get().put());
+        int slot = standSlot(player);
+        if (slot < 0) {
+            if (!ledgeBareSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} nothing to stand on: a ledge at {} one block too high, and no stone, dirt, planks or logs to spend",
+                    player.getName().getString(), player.getBlockPos().toShortString(), pos(step.get().ledge()).toShortString());
+            ledgeBareSaid = true;
+            return Optional.empty();
+        }
+        if (!ledgeSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} a ledge at {} one block too high: puts {} down to stand on at {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), pos(step.get().ledge()).toShortString(),
+                net.minecraft.registry.Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).getPath(), pos(step.get().stand()).toShortString());
+        ledgeSaid = true;
+        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, LEDGE_LABEL + ": ready a block"));
+        if (player.getBoundingBox().intersects(new net.minecraft.util.math.Box(put))) {
+            // Its own body where the block goes: over to the next open water first.
+            for (Direction way : Direction.Type.HORIZONTAL) {
+                BlockPos aside = put.offset(way);
+                if (ground.water(cell(aside)) && ground.open(cell(aside.up()))) return Optional.of(go(aside, 0.3, false, LEDGE_LABEL + LEDGE_ASIDE));
+            }
+            return Optional.empty();
+        }
+        return Optional.of(new Task("native_place", coords(put, Map.of("side", direction(step.get().against()).getOpposite().asString(), "slot", String.valueOf(slot))),
+                LEDGE_LABEL + " at " + put.toShortString()));
+    }
+
+    private Optional<Task> noFurtherUp(ServerPlayerEntity player) {
+        if (!ledgeOverSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} no further up to the ledge: {}; not tried again until it has stood dry", player.getName().getString(),
+                player.getBlockPos().toShortString(), ledgeUse);
+        ledgeOverSaid = true;
+        return Optional.empty();
+    }
+
+    /** Whether it sees and reaches the {@code face} of the solid block at {@code support}, water between or not. */
+    private static boolean seesFace(ServerPlayerEntity player, BlockPos support, Direction face) {
+        var world = player.getServerWorld();
+        if (!world.getBlockState(support).isSideSolidFullSquare(world, support, face)) return false;
+        Vec3d middle = Vec3d.ofCenter(support).add(Vec3d.of(face.getVector()).multiply(0.5));
+        if (player.getEyePos().distanceTo(middle) > 4.5) return false;
+        // Just inside the face, so that the look ends on it.
+        var hit = world.raycast(new RaycastContext(player.getEyePos(), middle.subtract(Vec3d.of(face.getVector()).multiply(0.05)), RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(support) && hit.getSide() == face;
+    }
+
+    /**
+     * The slot of a block it may stand on to get out of the water: stone, dirt and the like, then planks, then logs. Never its table; its
+     * last log only with its health or its air going (F-25c4fl). None, -1.
+     */
+    private int standSlot(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        int way = wayBlockSlot(inventory);
+        if (way >= 0) return way;
+        int planks = -1, log = -1, logs = 0;
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isIn(ItemTags.PLANKS) && planks < 0 && !spendNever.test(stack.getItem())) planks = s;
+            if (stack.isIn(ItemTags.LOGS)) {
+                logs += stack.getCount();
+                if (log < 0 && !spendNever.test(stack.getItem())) log = s;
+            }
+        }
+        if (planks >= 0) return planks;
+        return logs > 1 || player.getHealth() < 6 || player.getAir() < player.getMaxAir() / 2 ? log : -1;
+    }
+
     /** The block of its step out it digs at; how often its block to stand on was refused since it last stood dry (F-25c4eo). */
     private BlockPos outDig;
     private int outStandTries;
@@ -4689,6 +4833,10 @@ final class PortalRunCampaign {
         outDig = null;
         outStandTries = 0;
         afloatSaid = null;
+        ledgeUse.clear();
+        ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
+        ledgeCells.clear();
+        ledgeFaces.clear();
     }
 
     /**

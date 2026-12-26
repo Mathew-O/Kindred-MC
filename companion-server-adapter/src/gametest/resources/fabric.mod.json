@@ -112,6 +112,7 @@
       "dev.kindred.fabric.NativeOpenFallGameTests",
       "dev.kindred.fabric.NativePoolGameTests",
       "dev.kindred.fabric.NativeShelterPoolGameTests",
+      "dev.kindred.fabric.NativeLedgeStepGameTests",
       "dev.kindred.fabric.NativeLowTunnelGameTests",
       "dev.kindred.fabric.NativeUnderAlreadyGameTests",
       "dev.kindred.fabric.NativeSeenAirGameTests",
