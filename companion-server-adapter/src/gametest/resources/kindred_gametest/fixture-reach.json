@@ -68,6 +68,14 @@
    60,
    60
   ],
+  "nativeblazerhythmgametests.aflamebetweenthemisgoneround": [
+   60,
+   60
+  ],
+  "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": [
+   60,
+   60
+  ],
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": [
    69,
    69
@@ -2569,6 +2577,8 @@
   "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.twoblazesarefoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.aflamebetweenthemisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

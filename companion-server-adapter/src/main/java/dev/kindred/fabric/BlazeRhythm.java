@@ -15,6 +15,9 @@ final class BlazeRhythm {
     static final int GIVEN_UP = 160;
     private static final int SHOT_BEFORE_DARK = 6, LANDED = 4;
 
+    /** After a shot is seen, how long another of the same round may still come, or this one land. */
+    static final int BETWEEN = 12;
+    private long shotAt = Long.MIN_VALUE / 2;
     private long seenAt = Long.MIN_VALUE / 2, litAt = Long.MIN_VALUE / 2, darkAt = Long.MIN_VALUE / 2;
     private boolean aflame, dawn;
     private double darkOff;
@@ -33,9 +36,15 @@ final class BlazeRhythm {
         seenAt = now;
     }
 
-    /** Whether the shield is due: its shots may be next, or the last one still in the air. */
+    /** A small fireball seen in the air at {@code now}. */
+    void shot(long now) { shotAt = now; }
+
+    /**
+     * Whether the shield is due: its shots may be next, or the last one still in the air. Met already alight, how far its round has gone is not known: then only
+     * from the first shot seen. A shot takes eight ticks over three blocks, a shield five to guard; waited out from the start, a fight was 75 ticks longer.
+     */
     boolean due(long now) {
-        if (aflame) return now - litAt <= GIVEN_UP && (!dawn || now - litAt >= LATE);
+        if (aflame) return now - litAt <= GIVEN_UP && (now - shotAt <= BETWEEN || dawn && now - litAt >= LATE);
         return now - darkAt <= inTheAir(darkOff);
     }
 

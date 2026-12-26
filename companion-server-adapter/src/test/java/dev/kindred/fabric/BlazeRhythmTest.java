@@ -20,8 +20,13 @@ class BlazeRhythmTest {
     }
 
     @Test
-    void litAsItIsFirstSeenTheyMayBeNow() {
-        assertTrue(seen(0, 1000, 0, 5).due(0));
+    void litAsItIsFirstSeenOnlyAShotTells() {
+        var rhythm = seen(0, 1000, 70, 5);
+        assertFalse(rhythm.due(70), "how far its round has gone is not known");
+        rhythm.shot(70);
+        assertTrue(rhythm.due(70));
+        assertTrue(rhythm.due(76), "the next of its round is six ticks on");
+        assertFalse(rhythm.due(70 + BlazeRhythm.BETWEEN + 1));
     }
 
     @Test
