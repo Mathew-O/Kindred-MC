@@ -14248,6 +14248,7 @@ final class PlayerRuntime {
                             item -> item.getStack().isOf(Items.MINECART));
                     // Its own count of walks to the cart's item (F-22c98b): counted on the door's tries, a few walks here left
                     // DOOR_BACK past its three before it tried once, and the hall's door was left out.
+                    if (!lying.isEmpty()) KindredMod.LOGGER.info("PROBE cart item at {} vel {}, walk {}, failed {}, Hal at {}", lying.getFirst().getPos(), lying.getFirst().getVelocity(), b.cartPickWalks, b.failed, player.getPos());
                     if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
                     b.phase = Bring.Phase.TIDY;
                     return bringCandidates(entry, body);
@@ -14263,6 +14264,7 @@ final class PlayerRuntime {
                     }
                     return List.of(goNear(task, cart.getBlockPos()));
                 }
+                KindredMod.LOGGER.info("PROBE cart broken at {} vel {}", cart.getPos(), cart.getVelocity());
                 return List.of(new NativeTaskCandidate(bringTask(entry, "undo cart"), "native_cart", Map.of("mode", "break", "target", cart.getUuid().toString())));
             }
             case TIDY -> {

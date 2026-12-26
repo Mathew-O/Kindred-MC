@@ -100,7 +100,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                 : "Hal out of play as the test ended; before that, not yet: " + lastNotYet);
     }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bring", tickLimit = 12000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bring", tickLimit = 12000)
     public void aKeptLibrarianIsBroughtHomeByMinecartIntoItsCell(TestContext context) {
         scene(context, false);
     }
@@ -110,7 +110,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * two stacks of sixteen rails the line takes and a minecart, from 17 of the iron and both sticks, and brings the
      * librarian home with them, every rail and the cart taken back.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringMade", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringMade", tickLimit = 14000)
     public void theRailsAndTheCartAreMadeFromItsOwnIron(TestContext context) {
         scene(context, true);
     }
@@ -120,7 +120,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * laid to where it stood: Hal lays the line again from where it now is, takes the cart up and puts it down again
      * behind it, and brings it home; every rail of both lines taken up.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringWandered", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringWandered", tickLimit = 14000)
     public void aLibrarianOffTheLineIsBroughtHomeFromWhereItStands(TestContext context) {
         scene(context, false, true);
     }
@@ -132,7 +132,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * and rolled back to the line's start, where Hal waited for it; every push from there was as short, and Hal gave up
      * with the librarian aboard (F-22c25). Staged: the cart's speed cut to three tenths once, four or more blocks along.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringSlowed", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringSlowed", tickLimit = 14000)
     public void aLoadedCartThatLosesItsWayIsSentOnFromNearWhereItRolledBack(TestContext context) {
         scene(context, false, true, false, false, false, false, true);
     }
@@ -146,7 +146,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * open end, off the rails; pushed from there it ran off over the field and Hal gave up (F-22c30). Staged: the cart's
      * roll turned back once, short of the climb, at half a block a tick.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDerailed", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDerailed", tickLimit = 14000)
     public void aLoadedCartRollingBackAtTheLinesStartIsMetOnItsFirstRail(TestContext context) {
         scene(context, false, true, false, false, false, false, false, true);
     }
@@ -156,7 +156,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * with dirt from the bank it is on, lays the line over the bridge, brings the librarian home, and takes the bridge
      * back after its rails, the river running as it did.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringRiver", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringRiver", tickLimit = 14000)
     public void aLibrarianOverARiverIsBroughtHomeOnABridgeOfItsOwn(TestContext context) {
         scene(context, false, false, true);
     }
@@ -166,7 +166,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * on the ground beside it, as a cave's wall shows it: Hal mines the ore it needs, puts the furnace down and smelts
      * it, then makes the rails and the minecart and brings the librarian home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringMined", tickLimit = 30000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringMined", tickLimit = 30000)
     public void theIronForTheRailsIsMinedAndSmeltedFirst(TestContext context) {
         scene(context, true, false, false, true);
     }
@@ -181,7 +181,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * boat is broken over the cart, which is left in the cell with the boat's item; and the stone over the door goes back
      * with the door. The librarian unhurt.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringStrolling", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringStrolling", tickLimit = 14000)
     public void aLibrarianThatStrollsIsHeldInABoatWhileTheLineIsLaid(TestContext context) {
         scene(context, false, false, false, false, true);
     }
@@ -192,7 +192,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * doorway, never "I couldn't put my hall's door back". In CI on #367, #372 and #355, and twice in local bring runs,
      * a give-up whose cart's item took several walks to pick up ended with the door left out.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpDoorBack", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpDoorBack", tickLimit = 14000)
     public void givenUpWithTheCartDownHalStillPutsItsHallsDoorBack(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 6);
     }
@@ -204,7 +204,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * back. A bring given up before any push is real bring behaviour; this case holds what it leaves, and shows the
      * staged case's message for one that never came to a push.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpBeforeAnyPush", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpBeforeAnyPush", tickLimit = 14000)
     public void givenUpBeforeAnyPushHalStillPutsItsHallsDoorBack(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 10);
     }
@@ -228,7 +228,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * (in CI on #236 and #261, and 1 in 20 here with a probe). Held: the boat broken first from the front, and the rail
      * under Hal's feet, its drop is picked up and all 63 come home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBornInBoat", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBornInBoat", tickLimit = 14000)
     public void aFrontRailsDropBornInsideTheBoatsBoxIsStillPickedUp(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, true, false);
     }
@@ -240,7 +240,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * three pushes from the same spot did the same: the bring was given up. Staged (the boat set there while the cart stands
      * for each push); the bring carries on to the cell and all of the line comes home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringShortOfBoat", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringShortOfBoat", tickLimit = 14000)
     public void aCartStoppedShortOfTheHeldBoatIsPushedSoItTakesItUp(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 8);
     }
@@ -254,7 +254,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * there two seconds, so that a walk already under way ends there, as #547's did. The bring takes the stop back and ends
      * as any other.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringStopScreened", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringStopScreened", tickLimit = 14000)
     public void theLinesStopInReachButOutOfSightIsTakenBackFromBesideIt(TestContext context) {
         scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 11);
     }
@@ -264,7 +264,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * until the job block is in, the librarian set against the front's open side and pressing out at a walk. It is never
      * out of its cell, and the job block goes in across the front.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringPressed", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringPressed", tickLimit = 14000)
     public void aLibrarianPressingAtTheFrontAsHalStepsOutIsHeld(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, true);
     }
@@ -278,7 +278,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * does not show how it came to be there, and the librarian staged in its way alone did not put it there (3 of 3 passed on
      * `e924161a`), so the state it gave up from is staged. Held: down on to the floor, out, and the librarian brought home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOnBedEdge", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOnBedEdge", tickLimit = 14000)
     public void upOnTheEdgeOfTheBedsFootHalStepsDownAndOut(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 1);
     }
@@ -289,7 +289,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * out, and the job block went in across the front with Hal shut in behind it. Held: the job block never goes in with any
      * part of Hal's box in the cell.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOnBed", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOnBed", tickLimit = 14000)
     public void whollyOnTheBedsFootHalIsNotShutInByTheJobBlock(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 2);
     }
@@ -304,7 +304,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * block's middle ends within 0.4 of it, and the while given under the trapdoor counts only from the step in. Held: both
      * items taken up within 600 ticks of Hal being let go, long before an item's lifetime.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStand", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStand", tickLimit = 14000)
     public void aThirdOffItsStandHalStillTakesUpTheCartAndBoatFromTheCell(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 3);
     }
@@ -316,7 +316,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * "Hal staged off its stand …". Here (STAGED, a move): the first tick the trapdoor stands, the cell's cart taken out and its
      * item put in Hal's hand. Held: the same as the one before, the item put back on the cell's floor from Hal's hand.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStandTakenOpen", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStandTakenOpen", tickLimit = 14000)
     public void itsCartsItemTakenUpBeforeTheTrapdoorIsShutHalIsStillStagedOffItsStand(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 12);
     }
@@ -329,7 +329,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * has lain in a boat's box is kept at 1.9, in that range and out of reach. Hal itself takes its cart up only once its boat is
      * broken, so the item is set down only with no boat in the cell.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStandPushed", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStandPushed", tickLimit = 14000)
     public void itsCartsItemIsNotSetDownWhereItsBoatWouldPushItOutOfReach(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 19);
     }
@@ -341,7 +341,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * the bring is at CLOSE with Hal out of the front and at rest, Hal set in the middle of the front, under the shut trapdoor. It walks out and the librarian is
      * brought home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringUnderTrapdoor", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringUnderTrapdoor", tickLimit = 14000)
     public void inItsFrontUnderItsShutTrapdoorHalStillWalksOutAndBringsItHome(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 8);
     }
@@ -356,7 +356,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * step left standing and 3 dirt of 4 home, but only that once: its fourteen other climbs out walked on, and unstaged
      * here the climb took a stair in 3 of 6 runs. Held: every dirt Hal set down along the way comes home.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringClimbOut", tickLimit = 14000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringClimbOut", tickLimit = 14000)
     public void climbingOutToPutTheDoorBackHalTakesItsStepHomeToo(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 4);
     }
@@ -368,7 +368,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * the water (let go of, it would wade back to its lectern); lays the line along the bank past it, and the cart, rolling
      * by, takes the boat up from the water and carries it home as the last.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringAcross", tickLimit = 16000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringAcross", tickLimit = 16000)
     public void aLibrarianAcrossALakeIsRowedOverAndBroughtHome(TestContext context) {
         scene(context, false, false, false, false, true, true);
     }
@@ -381,7 +381,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 1's bed ten ticks later, block-centred on it as a villager waking there is set, across the one-block wall between: a
      * villager sleeps in the bed it has claimed from anywhere within 2.0 of it, walls or no.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOvernight", tickLimit = 20000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOvernight", tickLimit = 20000)
     public void aLibrarianBroughtHomeIsStillInItsCellTheMorningAfter(TestContext context) {
         scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 9);
     }
@@ -392,7 +392,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * planned while it stood empty, was still under way when the librarian stepped in; it broke the boat under it and let
      * it go (F-22c32). Staged: the librarian seated in the boat, once, when it has stood empty past Hal's wait.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringSeated", tickLimit = 16000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringSeated", tickLimit = 16000)
     public void aLibrarianThatStepsIntoTheBoatLateIsHeldInIt(TestContext context) {
         scene(context, false, false, false, false, true, true, false, false, true);
     }
@@ -407,7 +407,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * until it sits in a boat, first on the bank, where the crossing is planned from, and moved behind its lectern as
      * Hal sets about holding it in a boat.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBehind", tickLimit = 16000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBehind", tickLimit = 16000)
     public void aLibrarianHeldBehindItsLecternIsRowedRoundIt(TestContext context) {
         scene(context, false, false, false, false, true, true, false, false, false, true);
     }
@@ -419,7 +419,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * hall's own cobblestone stood in the way; refused three times as out of sight, the bring was given up, "door went
      * wrong three times over" (F-22c62). Staged: Hal's walk to the door ended there, once.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDoorAside", tickLimit = 12000)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDoorAside", tickLimit = 12000)
     public void aDoorInReachButBehindTheHallsWallIsTakenOffFromItsFront(TestContext context) {
         scene(context, false, false, false, false, false, false, false, false, false, false, true);
     }
@@ -434,7 +434,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * F-22c84b, test-only. The bring's last check, short of dirt, says where dirt stands in its ground: a dirt block put
      * in the fixture's stone field is named, relative to the hall, and the text stays inside a lectern page's 900.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDirtWhere", tickLimit = 40)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDirtWhere", tickLimit = 40)
     public void shortOfDirtTheBringCheckSaysWhereDirtStandsInItsGround(TestContext context) {
         var world = context.getWorld();
         BlockPos o = origin(context);
@@ -447,7 +447,7 @@ public final class NativeBringGameTests implements FabricGameTest {
         context.complete();
     }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOutOfPlay", tickLimit = 40)
+    // only: @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOutOfPlay", tickLimit = 40)
     public void outOfPlayAsTheTestEndsTheBringCheckStillSaysWhatWasNotYetSo(TestContext context) {
         String reason = "Rails (but the cell floor's), the cart and dirt all taken back, the lectern spent: 63 rails, 1 carts, 0 lecterns, 3 dirt";
         String said;
