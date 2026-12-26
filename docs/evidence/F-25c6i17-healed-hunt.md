@@ -177,6 +177,28 @@ STAGED, easy, five plays a case on one machine, the shield waited out; not the c
 - **Counted beside them:** the ticks spent under roofs, all plays together, and each blow of a cube or slime under one. An enderman that stands off for 400 ticks is read.
 - A case joins CI only at 40 of 40.
 
+### The count (2026-12-26, Actions run 51941010093): every bar met
+
+Code 480b8f699, main 624e3df2d, F-25c6i17 at 128d99ffa. After it only comments and docs changed.
+
+| Case, STAGED | The rule, 40 plays: killed, dead | Main, 10 plays: killed, dead, failed |
+| --- | --- | --- |
+| Passage, 5 health | **40, 0** | 1, 9, 9 |
+| Passage, 9 health | **40, 0** | 2, 2, 8 |
+| Passage, 13 health | **40, 0** | 0, 3, 10 |
+| Cave room, 9 health | **40, 0** | 0, 10, 10 |
+| Soul sand, 9 health | **40, 0** | 0, 2, 10 |
+| Pearls stage, 13 health, two endermen | **40, 0** | 3, 3, 7 |
+| A nearly dead enderman, 9 health (guard) | **40, 0** | 3, 1, 7 |
+
+- **The five other guards: 40 of 40 each** (piglin, skeleton, three blocks, hurt by something else, a fight it wins). All twelve cases are at 40 of 40, so all join CI.
+- **The scene 606-kindred-176897, 40 plays a side:** dead of any kind 27 against 31 (more with the rule: p .89); **by an enderman none against 6.** Not stopped. It says nothing for fewer deaths of any kind.
+- **Time under roofs:** 28,547 ticks in 278 stands of the staged cases, some 100 a stand; in the scene 2,363 in 29.
+- **Cubes under the roof:** four blows of two health in 40 plays; the enderman landed two there.
+- **One stand of 400 ticks with no blow,** in the scene: the enderman blinked 34 blocks off, came back to 9 and no nearer, three magma cubes between. The player stood there 510 ticks at 5.3 health, and then went on. In the staged cases none.
+
+**What kills in the scene has shifted, and was read:** nine died on hot magma with the rule, one without; in lava 7 against 9. As many fell into the pit of magma blocks beside the start on either side, 19 and 19, and four of the nine never had a roof. Down there the fight with a cube is given and called off for the hot floor every tick until the player is dead. That is F-25c6n15's (#995). Why more end on the floor and fewer in the lava isn't explained.
+
 ## F-25c6i17c
 
 What kills in the scene after the enderman is gone: low in the Nether and unable to heal, the player goes on with its search. Counted, and given a log line of its own; the row and its page are on #993.

@@ -23,8 +23,8 @@ import net.minecraft.util.math.BlockPos;
  * from under it. An enderman is nearly three blocks tall: it can't come in, and it strikes only what it sees, its eyes to the
  * player's, with the roof in between.
  *
- * Technical: F-25c6i17a and b ({@link LowRoof} says when). STAGED in a passage, 60 of 60 endermen killed for one blow in all, where 35 of 60
- * players died as it was. A block goes over the player's head, and over each of the eight cells beside it that an enderman fits
+ * Technical: F-25c6i17a and b ({@link LowRoof} says when). STAGED in a passage, 120 of 120
+ * endermen killed and no player dead. A block goes over the player's head, and over each of the eight cells beside it that an enderman fits
  * in, at the player's level or one below: one standing off a corner sees in past the block overhead. Nothing here is a wall: the
  * way stays open. An enderman does not forget a player it once saw, in no time and out of any sight, so waiting it out is no
  * way; it is struck. One player's state, asked on the server's thread.
@@ -208,7 +208,7 @@ final class LowRoofStand {
         }
         BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a): its own head is no cell for a roof.
         // Off its feet from a blow, in its stand: it stays and strikes back. Left to what else it had in mind it broke its own roof for a
-        // way up, or backed off to the passage's end, and the roof it left kept the enderman from ever coming near (STAGED, 1 of 30).
+        // way up, or backed off to the passage's end, and the roof it left kept the enderman from ever coming near.
         if (!player.isOnGround()) return why != LowRoof.Why.NOT && inReach(player, mob) ? Optional.of(strike(player, mob, true)) : Optional.empty();
         var cells = wanted(feet, ground, player.getServerWorld());
         if (why == LowRoof.Why.NOT) {
