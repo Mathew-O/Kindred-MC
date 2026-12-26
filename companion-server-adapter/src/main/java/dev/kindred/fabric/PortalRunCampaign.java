@@ -4178,6 +4178,15 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + steps.getFirst().why();
             return Optional.empty();
         }
+        // Begun because the plan had nothing up here, its way down is finished before the plan is asked again: the walk to its
+        // portal and the climb "to find another way" would take turns with it, each a step (F-25c6k32).
+        if (downHeld && goingDown()) {
+            Optional<Task> down = wayDown(body, DOWN_FOR_A_WAY);
+            if (down.isPresent()) {
+                progress = stageLabel(stage) + ": no way on from here - " + down.get().label();
+                return down;
+            }
+        }
         StringBuilder refusedSteps = new StringBuilder(); // F-25c4do: the stage's steps and why each gave nothing, for "waiting".
         for (PortalRunPlanner.Step step : steps) {
             if (night && step.action() == PortalRunPlanner.Action.HUNT && snapshot.edibleFood() > 0) { refused(refusedSteps, step, "night, food in hand"); continue; }
@@ -4211,6 +4220,13 @@ final class PortalRunCampaign {
             Optional<Task> wait = daylightBelow(body);
             progress = stageLabel(stage) + ": nothing to do before daylight - " + wait.get().label();
             return wait;
+        }
+        // Up in a tree with nothing its plan offers, or stranded on a pillar: down, whatever it was after (F-25c6k32).
+        Optional<Task> down = inTree(player) ? wayDown(body, DOWN_FOR_A_WAY) : downIfStranded(body, DOWN_FOR_A_WAY);
+        if (down.isPresent()) {
+            downHeld = goingDown();
+            progress = stageLabel(stage) + ": no way on from here - " + down.get().label();
+            return down;
         }
         // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
         // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
@@ -4770,6 +4786,9 @@ final class PortalRunCampaign {
     private long downSince;
     /** Whether it has begun to dig: once it has, off the column ends it; before, the walk onto it has {@value #DOWN_ONTO} ticks (F-25c6k32). */
     private boolean downDug;
+    /** Whether it was begun with nothing else its plan offered, and so goes before the plan until it ends (F-25c6k32). */
+    private boolean downHeld;
+    private static final String DOWN_FOR_A_WAY = "Climb down to find another way";
     private static final int DOWN_ONTO = 200;
     /** Where a way down gave out or found nothing, and when: not asked for again from about there for a while (F-25c6k32). */
     private BlockPos downNone;
@@ -4777,6 +4796,28 @@ final class PortalRunCampaign {
     /** The least height it must stand over the ground it sees beside it, and how long one way down may take (F-25c6k32). */
     static final int DOWN_LEAST = 3;
     private static final long DOWN_FOR = 2400, DOWN_AGAIN = 600;
+
+    /** {@link #wayDown} for a player whose walks are refused, or already on its way down. In a tree a held climb is no reason to stay up. */
+    private Optional<Task> downIfStranded(NativePlayerBody body, String label) {
+        var player = body.entity();
+        return goingDown() || stranded() && (inTree(player) || !climbHeld(player)) ? wayDown(body, label) : Optional.empty();
+    }
+
+    /** On a tree's leaves or a log, nothing but its wood, leaves and air between its head and the sky (F-25c6k32). */
+    private static boolean inTree(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (!RoamingEdits.treeBlock(world.getBlockState(feet.down()))) return false;
+        for (int up = 1; up <= TREE_OVER; up++) {
+            BlockPos at = feet.up(up);
+            if (world.isSkyVisible(at)) return true;
+            BlockState state = world.getBlockState(at);
+            if (state.blocksMovement() && !state.isIn(BlockTags.LEAVES) && !state.isIn(BlockTags.LOGS)) return false;
+        }
+        return false;
+    }
+
+    private static final int TREE_OVER = 32;
 
     /** A way down begun by {@link #wayDown} is still under way. */
     boolean goingDown() { return downBy != null; }
@@ -4809,7 +4850,8 @@ final class PortalRunCampaign {
             if (!player.isOnGround() || passable(world, feet.down())) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), label + ": down its column"));
         } else {
             if (downNone != null && downNone.getSquaredDistance(feet) <= 3 * 3 && lastTick - downNoneTick <= DOWN_AGAIN) return Optional.empty();
-            if (!player.isOnGround() || player.isTouchingWater() || !world.isSkyVisible(feet.up()) || underground(player) || inPit(player)) return Optional.empty();
+            if (!player.isOnGround() || player.isTouchingWater()) return Optional.empty();
+            if (!inTree(player) && (!world.isSkyVisible(feet.up()) || underground(player) || inPit(player))) return Optional.empty();
             var low = lowerGroundSeen(player);
             if (low.isEmpty()) {
                 downNone = feet;
@@ -4890,6 +4932,7 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("{} F-25c6k32: its way down ends at {}, from {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
                 downBy.toShortString(), why);
         downBy = null;
+        downHeld = false;
         downNone = player.getBlockPos().toImmutable();
         downNoneTick = lastTick;
     }
@@ -4908,7 +4951,7 @@ final class PortalRunCampaign {
     private java.util.OptionalInt lowerGroundSeen(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        boolean tree = RoamingEdits.treeBlock(world.getBlockState(feet.down()));
+        boolean tree = inTree(player);
         int sides = 0, lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
         for (Direction side : Direction.Type.HORIZONTAL) {
             var looks = WorldKnowledge.looksOverTheBrink(player, side.getOffsetX(), side.getOffsetZ(), DOWN_SIGHTS);
@@ -5457,7 +5500,7 @@ final class PortalRunCampaign {
             // day, then walk out and look. Not over the void: an island's animals are the ones on it. Not at night, when
             // the route's own steps leave it for daylight: for the End goal's food at its gate, it went up out of the
             // night's shelter to look and was dug in again (F-25c4bx).
-            case SEEK_FOOD -> floorStep(step.why()) ? foodFloor(step, s, body) : fish(body).or(() -> !groundBelow(player) || night(player.getServerWorld()) ? Optional.<Task>empty()
+            case SEEK_FOOD -> floorStep(step.why()) ? foodFloor(step, s, body) : fish(body).or(() -> downIfStranded(body, "Climb down to look for animals")).or(() -> !groundBelow(player) || night(player.getServerWorld()) ? Optional.<Task>empty()
                     : underground(player) || inPit(player) || climbHeld(player) ? wayUp(body, "Climb out to look for animals").map(this::heldClimb)
                     : explore(body, "animals"));
             // Advised wood first: a tree in sight, and nothing more; looking for one is the route's own step.
@@ -5467,7 +5510,7 @@ final class PortalRunCampaign {
             case GATHER_LOGS -> gather(body, WorldKnowledge.Kind.LOG, 64, "logs")
                     // Stranded up high under the open sky, down and not up: on a treetop or a pillar its climb went up a step and
                     // the walk home led down it again, for minutes at a time (F-25c6k32).
-                    .or(() -> goingDown() || stranded() && !climbHeld(player) ? wayDown(body, "Climb down for logs") : Optional.empty())
+                    .or(() -> downIfStranded(body, "Climb down for logs"))
                     // In a hole it cannot step out of, open to the sky, climbing too, and on up to the top once begun: out from
                     // under the desert's sand by its own shaft, with sand still coming down beside it, it walked from the foot
                     // of the shaft into a pocket under the sand and stayed there (F-25c4ao).
