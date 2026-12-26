@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: c38ffffbd324b26ad14d36a0c7e3b94a913ce3a4}
-          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: c38ffffbd324b26ad14d36a0c7e3b94a913ce3a4}
+          - {side: branch, part: p1, n: 20, classes: "NativeFlameBetweenGameTests", sha: ec96f1f112b5aaf78d67f35a282c408078b5f9a2}
+          - {side: branch, part: p2, n: 20, classes: "NativeFlameBetweenGameTests", sha: ec96f1f112b5aaf78d67f35a282c408078b5f9a2}
     steps:
       - uses: actions/checkout@v4
         with:
