@@ -240,6 +240,30 @@
    82,
    81
   ],
+  "nativenethercoveragegametests.afortressdownthearmitsturnsnevertakeisseenwithinthewatch": [
+   533,
+   239
+  ],
+  "nativenethercoveragegametests.anarmwithrockbehinditisnottakenagainovertheopenarmithasnotwalked": [
+   533,
+   239
+  ],
+  "nativenethercoveragegametests.sealedintwospellswithnothingnewseenitturnsback": [
+   53,
+   32
+  ],
+  "nativenethercoveragegametests.turnedbackbyitsclockitcrosseshomeandisheldthereforawhile": [
+   48,
+   48
+  ],
+  "nativenethercoveragegametests.withitswayhomeonlyguesseditdoesnotturnback": [
+   53,
+   32
+  ],
+  "nativenethercoveragegametests.withlittlefoodinthebagthesearchgoeson": [
+   128,
+   128
+  ],
   "nativenethergametests.vanillaportalentrypersistsdimensionandexactnativestateacrossruntimerestart": [
    8,
    7
@@ -267,6 +291,14 @@
   "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": [
    57,
    58
+  ],
+  "nativenethersearchloopgametests.onopengroundthesearchkeepsoneheadingandgainsground": [
+   448,
+   388
+  ],
+  "nativenethersearchloopgametests.onseed606sgroundatthelavaseasflooritgainsgroundoritsstalliscounted": [
+   88,
+   32
   ],
   "nativepiglingoldfirstgametests.carryingfiveingotsitstillmakesandwearsthehelmet": [
    43,
@@ -312,9 +344,37 @@
    8,
    7
   ],
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": [
+   14,
+   20
+  ],
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": [
+   11,
+   20
+  ],
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": [
+   12,
+   20
+  ],
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": [
+   12,
+   20
+  ],
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": [
+   11,
+   20
+  ],
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": [
+   12,
+   20
+  ],
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
    47,
    22
+  ],
+  "nativeseenoutledgegametests.onaledgeoveralavaseaittakesthewayoffanddoesnotturnthereandback": [
+   277,
+   73
   ],
   "nativestaleretrygametests.acellrefusedsoeverytimeisnottriedwithoutend": [
    32,
@@ -339,6 +399,34 @@
   "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": [
    27,
    11
+  ],
+  "nativerodshomegametests.badlyhurtwitharodthenhealeditstillgoeshome": [
+   32,
+   32
+  ],
+  "nativerodshomegametests.badlyhurtwithnorodthenhealeditstaysasbefore": [
+   32,
+   32
+  ],
+  "nativerodshomegametests.healthywitharoditstaysformore": [
+   32,
+   32
+  ],
+  "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": [
+   32,
+   32
+  ],
+  "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": [
+   40,
+   40
+  ],
+  "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": [
+   40,
+   40
+  ],
+  "nativesoulstandgametests.onopensoulsanditmakesitswayup": [
+   40,
+   40
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -2394,6 +2482,12 @@
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenethercoveragegametests.afortressdownthearmitsturnsnevertakeisseenwithinthewatch": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its cross of arms stands 294 east of the stand, 231 each way: 525 east, 231 north and south",
+  "nativenethercoveragegametests.anarmwithrockbehinditisnottakenagainovertheopenarmithasnotwalked": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its cross of arms stands 294 east of the stand, 231 each way: 525 east, 231 north and south",
+  "nativenethercoveragegametests.sealedintwospellswithnothingnewseenitturnsback": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its sealed room, built after it is through, ends 45 east of the stand; north and south the crossing's least is 32 (F-22c151c)",
+  "nativenethercoveragegametests.turnedbackbyitsclockitcrosseshomeandisheldthereforawhile": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its open ground is 40 each way",
+  "nativenethercoveragegametests.withitswayhomeonlyguesseditdoesnotturnback": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. CLOCK's sealed room, ending 45 east of the stand",
+  "nativenethercoveragegametests.withlittlefoodinthebagthesearchgoeson": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its open ground is 120 each way",
   "nativenethergametests.vanillaportalentrypersistsdimensionandexactnativestateacrossruntimerestart": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenetherhomegametests.afterarestartfarfromitsportalitstillgoeshomethroughit": "A Nether hall laid from where its portal came out, 64 blocks and more east (F-31k): it must start past the 47 blocks within which a player knows any portal for being there. Alone in its batch",
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
@@ -2401,6 +2495,8 @@
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativenetherlavaexploregametests.exploringalongacausewayoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenethersearchloopgametests.onopengroundthesearchkeepsoneheadingandgainsground": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its open ground is 440 east, 20 north, 380 south",
+  "nativenethersearchloopgametests.onseed606sgroundatthelavaseasflooritgainsgroundoritsstalliscounted": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Seed 606's box is 80 east, 20 north and south; the crossing's least is 32 (F-22c151c)",
   "nativepiglingoldfirstgametests.carryingfiveingotsitstillmakesandwearsthehelmet": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.carryingfouringotsitmakesandwearsgoldenboots": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.heldbypiglinsitremembersitgoesononcethememoryends": "F-25c6p2's REMEMBERED: F-25c6p's own sealed hall, as its three cases keep it ([43, 12]); the wall it raises is inside the hall",
@@ -2414,19 +2510,33 @@
   "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
   "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
+  "nativeseenoutledgegametests.onaledgeoveralavaseaittakesthewayoffanddoesnotturnthereandback": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its hall is 269 east, 65 north",
   "nativestaleretrygametests.acellrefusedsoeverytimeisnottriedwithoutend": "#790 (F-25c4eg, main 94524236): its Nether hall covers its plot's image (anchored); measured in train 56's run 51071037800 (shard 1), where it was refused: kept the_nether 1815349, 80, -1661362 to 1815377, 94, -1661342 round the image 1815364..1815365 x -1661347..-1661346, west 15, east 12, north 15, south 4, so the span 27, 19; not padded.; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativestaleretrygametests.asealrefusedforapickupisputupagain": "#790 (F-25c4eg, main 94524236): its seal's ground one east and two south of its plot, from its placement line in train 56's run 51071037800: plot 14522455, -59, -13291115 to 14522462, -52, -13291108; kept 14522455, -60, -13291115 to 14522463, -53, -13291106; not padded.",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.onabottomslaboverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI"
+  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
+  "nativerodshomegametests.badlyhurtwitharodthenhealeditstillgoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativerodshomegametests.badlyhurtwithnorodthenhealeditstaysasbefore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativerodshomegametests.healthywitharoditstaysformore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image"
  },
  "runs": 12,
  "unanchored": [
@@ -2447,6 +2557,12 @@
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever",
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome",
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome",
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome",
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother",
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
+  "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
  ],
