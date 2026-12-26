@@ -40,6 +40,19 @@ Changed modules/files:
 
 Environment: Linux x64 cloud container, OpenJDK 21, the manifest's versions. Staged, as the fixture says.
 
+## The channel closed at its ends (2026-12-23, STRONGHOLD)
+
+The channel is twelve deep, but the stone at its two ends (x 19 and 29) went only three deep, so its water ran out under them to the floor of the
+test world (noted before in [F-22c110](F-22c110.md)). A player that swims down can leave the scene there: with #929's water rules
+(`7cf60103`) it did so in 7 of 12 runs of the class, and the check, which wants it on the near bank, failed. The two ends are now stone as deep as
+the water. No assertion is changed.
+
+| Check | Result |
+| --- | --- |
+| main (`8fbcdc30`, then `3e5bfac1`), ends closed | 20 of 20 |
+| #929, ends closed (`7cf60103` x20, `bf278b49` x20, Actions 51306718985) | 40 of 40 |
+| main with this item's fix taken out, ends closed | fails 3 of 3: 10, 10 and 12 walks back |
+
 ## Remaining limitations and handoff
 
 - The place is set aside for a while (two minutes, longer each time), not for good; a sighting let go comes back if

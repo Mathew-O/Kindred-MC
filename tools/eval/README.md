@@ -78,6 +78,8 @@ operator guide.
   changes neither that figure nor its bar (which every card says is the three players' stuck minutes added together over the
   length of one game, so it can pass 100%): digging by hand counts as progress there, so a player can spend an hour on its way
   up with a bare hand and score nothing. Its rule is in the script's head; [how it was checked](../../docs/evidence/eval/no-pickaxe.md).
+- **Which change in hand would have spoken at each death.** `deaths_by_change.py DIR [--csv OUT]` reads a batch's consoles and marks, for each death, the changes
+  whose own condition held before it; its rules are in its head, two batches read with it [here](../../docs/evidence/eval/deaths-by-change/README.md).
 - **The stuck minutes the official figure misses (E-40, F-25c4es).** `missed_stuck.py <run dir> <seeds,comma> [stays.json]` finds the
   stays in which a player repeats one step for hours and is not counted as stuck: 20 game minutes or more in one place, one step at
   least 90% of it, under a tenth of it counted. It prints official, missed and the two together for each seed. The official figure is
