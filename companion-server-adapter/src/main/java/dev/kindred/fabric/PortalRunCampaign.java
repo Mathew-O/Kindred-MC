@@ -928,10 +928,28 @@ final class PortalRunCampaign {
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
                                                                  java.util.function.Supplier<Optional<Task>> spareStone) {
+        return makingsFor(body, policy, item, spare, spareStone, 0);
+    }
+
+    /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
+        return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
+    }
+
+    /**
+     * Whether logs wait for day where it is (F-25c4gg): night, and no deeper than where its climb for them stops till morning. Farther
+     * down that climb goes on by night (F-25c6k16a), so logs are a step it can do now.
+     */
+    boolean logsWaitForDay(ServerPlayerEntity player) {
+        return night(player.getServerWorld()) && !deepBelowSky(player);
+    }
+
+    private Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
+                                                                         java.util.function.Supplier<Optional<Task>> spareStone, int kept) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare, kept)
                 .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
                         .map(task -> Map.entry(step, task)));
     }

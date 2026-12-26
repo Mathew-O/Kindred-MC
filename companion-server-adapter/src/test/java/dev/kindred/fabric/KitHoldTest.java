@@ -185,4 +185,19 @@ class KitHoldTest {
         made.pass(0, 1, true, true, 0, 0);
         assertFalse(made.pass(STALL + 1, 1, true, false, 0, 0).kept());
     }
+
+    @Test
+    void theFirmClockStandsWhileTheShieldIsPassedOverForWantOfDay() {
+        var hold = new KitHold(STALL);
+        hold.pass(0, 1, true, true, 0, 0);
+        hold.pass(1000, 1, true, true, 0, 0);
+        hold.passOver();
+        // A night of it, asked again at each pass: none of it counts.
+        for (long t = 1100; t <= 11_000; t += 100) {
+            assertFalse(hold.pass(t, 1, true, true, 0, 0).deadline());
+            if (t < 11_000) hold.passOver();
+        }
+        assertFalse(hold.pass(10_000 + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline(), "ten thousand ticks passed over");
+        assertTrue(hold.pass(10_001 + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline(), "and then its deadline");
+    }
 }
