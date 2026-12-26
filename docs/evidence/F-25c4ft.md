@@ -84,3 +84,10 @@ No wall was opened twice in any run. SHELTER and the rest are guards: they pass 
 ## The classes, ×3, on `66268cf11` (2026-12-23)
 
 **192 of 192 in each of the three rounds.** No wall of its own was opened in any, nor opened twice, so they show that it breaks nothing and not that it works. What shows that is the staged cases.
+
+## The paired gate (51420597224, 2026-12-24): passes
+
+**`ae7a8cca8` against F-25c4fp's head `8443cc773`,** six runs a side, 498 scenes. **F-25c4fp is in both sides,** so this branch cannot land before it. 137.8 failing scenes a run here, 137.2 there, p = 0.442; no kind and no scene over its bar.
+
+- **A wall opened 20 times, none twice** within 1,200 ticks and 8 blocks.
+- **Two deaths within 1,200 ticks of one, named:** both `e40c1-eed2dc5-101-sol-13531`, whole runs 1 and 2, shot by a skeleton some 210 ticks after it opened its wall. Played alone, that scene failed 3 of 10 on each side.
