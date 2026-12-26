@@ -79,11 +79,12 @@ final class LowRoofStand {
     /** What each blow takes, either way, read every tick from the health of the two: as a player sees it. */
     void watch(ServerPlayerEntity player) {
         float now = player.getHealth();
+        // The last thing that hurt it, not the hurt flash: one struck before its own turn in the tick has that a tick on already.
         var source = player.getRecentDamageSource();
-        if (health >= 0 && now < health && source != null && source.getAttacker() instanceof EndermanEntity && player.hurtTime == player.maxHurtTime) {
+        if (health >= 0 && now < health && source != null && source.getAttacker() instanceof EndermanEntity) {
             lastBlow = health - now;
             if (why != LowRoof.Why.NOT) blowsTaken++;
-        } else if (health >= 0 && now < health && why != LowRoof.Why.NOT && source != null && source.getAttacker() instanceof SlimeEntity && player.hurtTime == player.maxHurtTime) {
+        } else if (health >= 0 && now < health && why != LowRoof.Why.NOT && source != null && source.getAttacker() instanceof SlimeEntity) {
             KindredMod.LOGGER.info("F-25c6i17a: {} struck under its roof by a {}: {}", player.getName().getString(),
                     net.minecraft.registry.Registries.ENTITY_TYPE.getId(source.getAttacker().getType()).getPath(), one(health - now));
         }
@@ -156,7 +157,10 @@ final class LowRoofStand {
             return Optional.empty();
         }
         BlockPos feet = player.getBlockPos();
-        if (!player.isOnGround() || !player.getServerWorld().getFluidState(feet).isEmpty()) return Optional.empty();
+        if (!player.getServerWorld().getFluidState(feet).isEmpty()) return Optional.empty();
+        // Off its feet from a blow, in its stand: it stays and strikes back. Left to what else it had in mind it broke its own roof for a
+        // way up, or backed off to the passage's end, and the roof it left kept the enderman from ever coming near (STAGED, 1 of 30).
+        if (!player.isOnGround()) return why != LowRoof.Why.NOT && inReach(player, mob) ? Optional.of(strike(player, mob, true)) : Optional.empty();
         var cells = wanted(feet, ground, player.getServerWorld());
         if (why == LowRoof.Why.NOT) {
             if (cells.size() > MOST) {
@@ -191,15 +195,26 @@ final class LowRoofStand {
                 return Optional.empty();
             }
         }
-        if (overhead) return Optional.empty();
+        // The enderman stands where the block over its head goes: struck out of there, and no step taken.
+        if (overhead) return inReach(player, mob) ? Optional.of(strike(player, mob, true)) : Optional.empty();
         if (player.squaredDistanceTo(mob) > (mob.getTarget() == player ? 16 * 16 : DRAWN * DRAWN)) return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), WAIT));
-        var strike = PortalRunCampaign.strike(player, mob, FIGHT);
-        var args = new java.util.HashMap<>(strike.args());
+        // In a cell still open: every blow it landed, STAGED, came as it stepped back into one.
+        return Optional.of(strike(player, mob, !cells.isEmpty()));
+    }
+
+    /** After the player and near enough to be struck. */
+    private static boolean inReach(ServerPlayerEntity player, EndermanEntity mob) {
+        return mob.getTarget() == player && player.squaredDistanceTo(mob) <= 4 * 4;
+    }
+
+    /** The strike from where it stands: one blow that knocks the enderman back ({@code push}), or till it is dead; one not after it yet is looked at till it comes. */
+    private static PortalRunCampaign.Task strike(ServerPlayerEntity player, EndermanEntity mob, boolean push) {
+        var args = new java.util.HashMap<>(PortalRunCampaign.strike(player, mob, FIGHT).args());
         args.put("roof", "true");
         args.put("pearl", "true");
         if (mob.getTarget() != player) args.put("draw", "true");
-        else if (!cells.isEmpty()) args.put("push", "true"); // It stands in a cell still open: every blow it landed, STAGED, came as it stepped back into one.
-        return Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT));
+        else if (push) args.put("push", "true");
+        return new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT);
     }
 
     /** Whether the wait under its roof ends: the enderman is back, near enough to be struck. */

@@ -232,6 +232,7 @@
       "dev.kindred.fabric.NativeHurtPearlGameTests",
       "dev.kindred.fabric.NativeHealedHuntGameTests",
       "dev.kindred.fabric.NativeLowRoofGameTests",
+      "dev.kindred.fabric.NativeLowRoofElseGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",
       "dev.kindred.fabric.NativeMarketHistoryGameTests",

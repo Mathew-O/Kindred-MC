@@ -33,6 +33,10 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoof13", tickLimit = 2600)
     public void fromThirteenItKillsTheEndermanAndLives(TestContext context) { run(context, "Roofen", 13); }
 
+    private static String at(net.minecraft.entity.Entity e, BlockPos o) {
+        return String.format("%.1f/%.1f/%.1f", e.getX() - o.getX() - 0.5, e.getY() - o.getY(), e.getZ() - o.getZ() - 0.5);
+    }
+
     private static void run(TestContext context, String name, float health) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
@@ -115,6 +119,9 @@ public final class NativeLowRoofGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("LOWROOF BLOW {} at tick {}: player {} {}, enderman {} off along, {} up; roof -2..2 {}; {}", name, ticks[0], String.format("%.2f", player.getX() - origin[0].getX() - 0.5), String.format("%.2f", player.getY() - origin[0].getY()),
                                     String.format("%.2f", mob[0].getX() - player.getX()), String.format("%.2f", mob[0].getY() - player.getY()), roof, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         }
+                        if (ticks[0] % 40 == 0 && mob[0].isAlive()) KindredMod.LOGGER.info("LOWROOF AT {} tick {}: player {}, enderman {} {} (health {}), after it {}, sees it {}, stared at {}, its way {}", name, ticks[0],
+                                at(player, origin[0]), at(mob[0], origin[0]), String.format("%.1f off", mob[0].distanceTo(player)), mob[0].getHealth(), mob[0].getTarget() == player, mob[0].canSee(player), mob[0].isProvoked(),
+                                mob[0].getNavigation().isIdle() ? "none" : mob[0].getNavigation().getCurrentPath().getTarget().subtract(origin[0]).toShortString());
                         last[0] = now;
                         lowest[0] = Math.min(lowest[0], now);
                         if (killedAt[0] < 0 && !mob[0].isAlive()) killedAt[0] = ticks[0];
