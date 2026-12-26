@@ -40,6 +40,7 @@ import java.util.List;
  * <li>Noblaze, the guard: Pillar with no blaze. On the deck within the time; main and the change 20 of 20 each, none of the change's longer than main's slowest and a tenth.</li>
  * <li>Farside, only printed: Pillar with the block on the far side alone. The health it lost beside Pillar's.</li>
  * <li>Walkup, only printed: Ahead, a wither skeleton set on its bridge's start as the last shot lands, its wall still up.</li>
+ * <li>Hurt, only printed: Bridge, the player set to five health as the last shot lands.</li>
  * <li>Twosides, only printed: a second blaze {@value #OTHER} west.</li>
  * </ul>
  */
@@ -68,6 +69,9 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockWalkup", tickLimit = 6000)
     public void withAMobWalkingUpAsTheShotsEndWhatItDoesIsTold(TestContext context) { run(context, "Walkup", 0, 1, 2, true, true, true); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockHurt", tickLimit = 6000)
+    public void badlyHurtAsTheShotsEndWhatItDoesIsTold(TestContext context) { run(context, "Hurt", 0, 1, 2, true, false, false); }
+
     private static void run(TestContext context, String name, int low, int blazes, int toward, boolean told, boolean ahead, boolean walkup) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
@@ -75,7 +79,7 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
         net.minecraft.entity.mob.WitherSkeletonEntity[] walker = {null};
         StringBuilder walked = new StringBuilder();
         float[] lost = {0}, was = {20};
-        boolean[] lava = {false}, died = {false}, said = {false};
+        boolean[] lava = {false}, died = {false}, said = {false}, hurt = {false};
         List<BlazeEntity> held = new ArrayList<>();
         java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
         String[] last = {""};
@@ -144,6 +148,11 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                         }
                         if (lit) alight[0]++;
                         darkFor[0] = lit ? 0 : darkFor[0] + 1;
+                        if ("Hurt".equals(name) && !hurt[0] && alight[0] > 20 && darkFor[0] == KnockBrace.flight(OFF - 3)) {
+                            hurt[0] = true;
+                            pl.setHealth(5);
+                            was[0] = 5;
+                        }
                         if (walkup && walker[0] == null && alight[0] > 20 && darkFor[0] == KnockBrace.flight(OFF - 3) && pl.isOnGround()) {
                             walker[0] = EntityType.WITHER_SKELETON.create(world);
                             walker[0].refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, -90, 0);

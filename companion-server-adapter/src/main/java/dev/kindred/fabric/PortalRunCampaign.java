@@ -11655,6 +11655,7 @@ final class PortalRunCampaign {
     private Optional<Task> bridgeOn(ServerPlayerEntity player, BlockPos feet) {
         Task was = bridgeStopped;
         bridgeStopped = null;
+        if (hurtSpell(player)) return Optional.empty(); // Badly hurt: what it does next is F-25c6i3's to say, not on toward the blaze.
         BlockPos from = was == null ? null : position(was.args());
         Direction dir = was == null ? null : Direction.byName(was.args().get("dir"));
         if (from == null || dir == null || from.getY() != feet.getY()) return Optional.empty();
