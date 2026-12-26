@@ -419,6 +419,7 @@
       "dev.kindred.fabric.NativeEdgeFightAirborneGameTests",
       "dev.kindred.fabric.NativeEdgeFightControlGameTests",
       "dev.kindred.fabric.NativeLavaSideWalkGameTests",
+      "dev.kindred.fabric.NativeGapJumpGameTests",
       "dev.kindred.fabric.NativeSoulShoreWalkGameTests",
       "dev.kindred.fabric.NativeSoulStandGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
