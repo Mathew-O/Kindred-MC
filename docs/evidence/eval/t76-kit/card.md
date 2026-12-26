@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | **main-t76** | main `4e10996418f28af9a50eee8737a68582dcbfdc10` (train 76), as it is |
-| **kit-t76** | the same main with a hook for this trial only (FACTIONS A, F-25c4gl): a player that wakes after a death gets 5 cooked beef, a stone sword and a stone pickaxe, one log line each time. Branch and commit: ? |
+| **kit-t76** | the same main with a hook for this trial only (FACTIONS A, F-25c4gl): a player that wakes after a death gets 5 cooked beef, a stone sword and a stone pickaxe, one log line each time. `6850e1dd9861daa2b0ce298ad4f8cc4fb57e019f` on `claude/f25c4gl-wake-kit-trial-1226`: 17 lines in `PlayerRuntime` and nothing else, checked by diff. Never merged |
 | Both | the ten ladder seeds, `goal=dragon; ticks=288000; cap=24`, no key, GitHub's runners. main-t76 first |
 
 **The mark, over the ten seeds. Either one is enough:**
