@@ -17,9 +17,12 @@ import causes as C  # noqa: E402
 import death_count  # noqa: E402
 
 ID = re.compile(r'\b((?:F|E|M)-\d+[a-z]?\d*(?:[a-z]+\d*)*)\b')
-# Lines that tell what was seen or asked and not what a rule did.
-LOG_ONLY = re.compile(r'\bentry\b|\(diagnostic\)|asked again at tick|food floor: \d+ of|food in the bag|walk toward|route toward|record written|fight log sees|'
-                      r'leaves \d+ \S+ lying|kept as|hurt fast|steps through the portal|leg (?:made no|still without|waiting)|thinking at tick|passed over')
+# Lines that tell what was seen or asked and not what a rule did. Each is written out so narrowly that a rule's own act in the same words is still counted: "walk toward" alone
+# once hid F-25c6n11's 14,321 lines (the lead, 2026-12-26). `left_out` on the page gives what this leaves out, by row.
+LOG_ONLY = re.compile(r'\bentry: |asked again at tick|food in the bag|: stuck count \d+ at |record written through|fight log sees|leaves \d+ \S+ lying|kept as|hurt fast|'
+                      r'steps through the portal|leg (?:made no|still without|waiting)|thinking at tick')
+# The food floor's line is a log of its own row and names the row that held it back (F-25c6j1's crossing), which did act.
+FLOOR = re.compile(r'food floor: \d+ of'), 'F-25c4ea'
 
 
 def stage(record, name):
@@ -27,7 +30,7 @@ def stage(record, name):
 
 
 def read(run):
-    out = {'games': {}, 'kinds': Counter(), 'lines': Counter(), 'seen': Counter(), 'causes': Counter()}
+    out = {'games': {}, 'kinds': Counter(), 'lines': Counter(), 'seen': Counter(), 'left_out': Counter(), 'causes': Counter()}
     circles = ROOT / 'tools/stuck/circles.py'
     circles = circles if circles.exists() else HERE / 'circles.py'
     for folder in sorted(p for p in run.iterdir() if (p / 'eval-result.json').exists()):
@@ -39,8 +42,10 @@ def read(run):
             m = re.search(r'INFO\]:? \w+ died at \S+ \S+ \S+ (.*?) \(tick', line)
             if m:
                 deaths.append(death_count.kind(m[1]))
-            if not LOG_ONLY.search(line):
-                ids.update(set(ID.findall(line)))
+            named = set(ID.findall(line))
+            log = named if LOG_ONLY.search(line) else named & {FLOOR[1]} if FLOOR[0].search(line) else set()
+            ids.update(named - log)
+            out['left_out'].update(log)
         out['kinds'].update(deaths)
         out['lines'].update(ids)
         out['seen'].update(set(ids))
@@ -86,6 +91,7 @@ def main():
     names = sorted(now['lines'], key=lambda k: (any(b['lines'].get(k) for b in beside), k))
     print('\n**Lines of rows that acted** (lines, and games in brackets; those not in the others first; lines that only tell what was seen are left out):\n')
     print('; '.join('%s %d (%d)%s' % (k, now['lines'][k], now['seen'][k], '' if any(b['lines'].get(k) for b in beside) or not beside else ' **new**') for k in names))
+    print('\n**Left out as only telling what was seen,** lines by row: ' + ', '.join('%s %d' % x for x in now['left_out'].most_common()))
     print('\n| Seed | ' + ' | '.join('%s: stuck, deaths' % b['name'] for b in all_) + ' |\n|' + ' --- |' * (len(all_) + 1))
     for s in now['games']:
         print('| %s | %s |' % (s, each(lambda b: '%.0f, %d' % (stuck(b['games'][s]), b['games'][s]['deaths']) if s in b['games'] else '')))
