@@ -121,3 +121,21 @@ A step of its own plan was done 1,088 to 1,106 ticks in. No case made a second e
 - **The stone ledge** (its own bar was 19 of 20): shot dead by its penned skeleton at tick 512, before any early move. On CI it fails 4 of 113 plays, on four branches without this change (CI GREEN's count).
 - **The ledge with its old cell set aside:** not closed in within 900 ticks. No early move and no line of this change in that run. On CI 0 of 113. **So it is compared, 10 runs of the class a side, before it is called not this change's.** The class has since become a row of its own, F-22c186.
 
+
+## The paired gate stops it (51394980720, 2026-12-24), and what its two scenes show
+
+`8443cc773` against main `125f8881f`, three runs a side: 136.0 failing scenes a run here, 140.0 there, p = 0.815, no kind of death over. **Stopped by two scenes played alone:** `diag-holepit-079bdc2-202-kindred-74540`, 10 failed against 0, and `e40a20-79a9aad-707-echo-80020`, 9 against 2.
+
+**Both sides of both scenes read, all 40 plays.** In each the player branch mines for lava at Y -54 until it comes to the wall of the replay's box, 16 blocks off, where there is nothing it may dig and its plan has no step.
+
+| Scene | Main's passes | This change |
+|---|---|---|
+| 202 Kindred | 10. **9 end standing at the wall with no step,** for 400 to 1,320 ticks, to the end; 1 at work | moved off the wall in 10 of 10, at tick 2,521 to 3,136; within 8 of its start again 65 to 140 ticks later, at work to the end |
+| 707 Echo | 8, **all 8 standing at the wall with no step** for some 1,540 ticks to the end | moved on in 10 of 10; in 9 its mine brings it within 8 of its start by tick 3,826 to 4,029; 1 passed |
+
+**A replay of a stuck spell passes** when its goal gains something, or when the player is more than 8 blocks from its start for the last 1,800 ticks (`ReplayGameTests`, F-27a). Standing still at the wall is 16 off, so it passes; working on, past where it began, does not. **So the change does there what the row is for, and is failed for it.** A live
+game has no such wall.
+
+**The excess is this change's all the same:** it acted in every one of the 19 failed plays, so the alarm is not cleared by the rule as it stands. What is to change, the change or the judge, is the lead's to say; nothing has been changed.
+
+Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 failed against 6 (p = 0.15), of the same shape in part; `e40a14-80b7150-101-echo-75842`, acted in 5, none of them failed, 5 against 8.
