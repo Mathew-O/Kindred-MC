@@ -216,6 +216,9 @@ script, `STUCK_RULES` and `DEATH_RULES`, tested by `python3 -m unittest discover
 
 ## Rescue recipes (F-29d)
 
+Each run keeps its fights as the game recorded them, tick by tick, in `encounters.tar.gz` beside its console (F-27a16): `<player's id>/<fight>.jsonl`, the newest
+fifty a player, which is all the game keeps; `usercache.json` has whose id it is.
+
 Each run keeps its server's rescue recipes beside its result (`rescue-recipes.json`), with its `stuck` replays under
 `replays/`. `--recipes <run folder>` starts each seed's world with the file that seed kept in that folder, and
 `--recipes <file>` starts every world with one file: the way to measure a second run with the recipes carried over.

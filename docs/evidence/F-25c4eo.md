@@ -367,6 +367,80 @@ fault and is read, not run again as a known one.
   of six looped (479 to 749 ticks). It is F-35c2's.
 - 707's shaft at 24,000 ticks on `375d9a5f`, these changes as on `7cf60103` in it: 6 of 6 through the portal. No set without them, so it does not show their share.
 
+## The gate failed: held down in a pocket until it drowned (2026-12-23)
+
+Gate 51281569594 on `7cf60103` against main `8fbcdc30`: **stopped by one scene,** `e40a20-79a9aad-404-kindred-99080`, 10 of 10 failed alone against main's 0 of 10, and 3 of 3 against 0 of 3 in the whole runs. All else level: all scenes p 0.31, drowned 11 against
+15. `e5cb76f1` fails it too: 5 of 5 played alone here, and 6 of 6 whole runs of LOOPS's gate 51359312506, which also hold #936.
+
+**What happens,** each step logged with its place, its speed and what it touched. The player clears its portal frame's place in rock; water comes in; it steps into the pocket it has cleared, on by a way two high and no more.
+
+1. The current presses it north, its walk goes west: it is pinned on the corner of a block between. The same on main, in the same place, as long.
+2. **On main it swims up as it pushes:** 0.2 of a block higher, its head is out, its breath stays at 300. **With these changes it keeps to the low way,** on the floor, its head under. The walk gives up after some 200 ticks, with 84 ticks of breath left.
+3. Under water with its breath under half counts as a danger, so main's own hazard retreat takes the body from its goal: a step west, onto the same corner. It has no end of its own. "Up for air" is planned, and never gets the body. It drowns with air one block north.
+   On main its head is out, so no retreat begins, and it steps aside.
+
+So "up for air" was not too weak, nor the air out of reach: another task held the body. That its air is said to be "out of reach" one block off comes of the time a swim for air is given, which runs from when it is planned, though the walk still had the body.
+Main's retreat without an end under water is noted for a row of its own; nothing here needs it once the head is out.
+
+**The mend** (`NativeGoToSkill.upForBreath`). A walk held to a low way, that has got nowhere there once (a stuck count), its head under and its breath down to 200 ticks, with air over it in that very place, swims up for that air until its breath is at 280 or it is a waypoint on.
+A swim for air keeps to the low way. It logs a line each time: "gets nowhere on the low way, its breath N: up for the air over it".
+
+- **Air over it** means its eyes come out of the water, straight up: the game's own test for a head under water is the eyes' height against the water's, nothing taken off (`Entity.isSubmergedIn`, 1.21.1). Under a block a body 1.8 tall has its eyes at 0.82 of the cell:
+  flowing water of level 7 stands at 0.78 and leaves room, still water at 0.89 leaves none.
+- **It has an end.** Its head not out in 40 ticks, it takes the low way again and does not let go a second time at that waypoint. No case stages this: with the test above right, none was found where it is needed.
+
+The first form (`19794bec`) took any water under 0.95 of its cell for room, still water under rock too, and held to it without an end: found by the lead reading it, its count 51398075583 stopped before it was read.
+
+**"Waits with its head out"** was said from the air cell beside the pocket, not in it, in the plays read; whether its head was out was not logged for that moment.
+
+Two blunter forms were tried and dropped: letting go at every other stuck count failed the 404 shaft case (it gets through there with its head out), and letting go on a swim for air failed the one under a sill.
+
+### Criteria, written before any counted play
+
+1. **HELD DOWN** (STAGED: the pocket's ground as it was when it stepped in, water and all; its breath never gone and alive 1,000 ticks on): `e5cb76f1` fails 10 of 10, the mend 40 of 40, the line said in each.
+   **STILL ROOF** (STAGED: a flooded passage two high with one place in it three high, rock over all of it, the water still; held there for a stuck count and let go with 200 ticks of breath): `19794bec` fails 10 of 10, up against the roof over 60 ticks; the mend 40 of 40,
+   under it 60 ticks at most and its head out within 250.
+2. **The gate's scene alone:** `e5cb76f1` x10; the mend x20, drowned in none, and failed in no more than 3. Main failed 0 of 10 in the gate and 1 of 12 in two other gates' whole runs. Each failure is read.
+3. TOO LONG and ROUND THE CORNER 40 of 40. The pool class and air first x20, at least 19. The flooded cave x20, at least 19, no spot over its bar.
+4. The classes x3. The new line is reported for every class it is said in.
+5. Then one new gate, on the new head.
+
+### Counted on `ddd7a8ea` (51400758048): met but for one case's staging
+
+| Criterion | Result |
+| --- | --- |
+| HELD DOWN | before 0 of 10, the mend **40 of 40**, the line said in each: met |
+| STILL ROOF | the first form 0 of 10, the mend **39 of 40: not met** |
+| The gate's scene alone | `e5cb76f1` drowned 10 of 10; the mend **20 of 20 passed**: met |
+| TOO LONG, ROUND THE CORNER x40; air first and the flooded cave x20 | 80 of 80; 160 of 160, no spot over its bar: met |
+| The classes x3 | 1,045 of 1,047: not met. Both the staircase test, which went for another class's logs (F-22c188) |
+| "Its head not out in 40 ticks" | never said |
+
+**The one play of STILL ROOF never came to the staged place.** Floating in its pocket of air, it got nowhere on three walks, 600 ticks, before it had dipped into the passage; the case ran out of time. The same once in ten on F-25c4fl's merged head, where it set out late. No line of the mend is in either: it had
+not begun to be asked. So the staging is mended: the player is put down from its pocket and two blocks in, as in the other cases, and swims on by itself. **The case is counted again from zero, first form x10 and the mend x40; the rest stands** (the lead). Its limits, 60 ticks under the roof and 250 for the head, were
+set before any counted play, in place of 150 for the head alone: the player goes on, turns back by its rule and swims home, which takes some 130.
+
+Not mended here: that a player floating over a way a block lower can bob there for hundreds of ticks. Seen twice, its head out both times.
+
+## It hung a block over a level way: mended, and all counted again from zero (2026-12-26)
+
+Found in F-25c4fw's second count, which stands on these changes: three of forty plays of a case on 505 Sol's ground drowned, each some 300 ticks in one cell with the way going on beside it. The body logged every five ticks: on a level leg deep under water it hangs 0.97 to 1.03 blocks over its way.
+At a whole block over, the dive of this page takes it down; a hair less, its head is under, so it swims up. It hovers on that edge, and a waypoint a block down never counts as reached. **The dive is this change's; main has none.** By the look of it that is also the bob behind three earlier drownings of 505 Sol in
+F-25c4fw's plays; only this case was logged.
+
+**The mend** (`NativeGoToSkill.steer`, `sinksTo`): its head under, the way ahead under too, more than 0.3 of a block over it, and its breath for it: it sinks to the way, and does not swim up. It is in this change and not in F-25c4fw, so that main never has the dive without it (the lead).
+
+### Criteria, written before any counted play
+
+All of the count above from zero, on a head with main `69a580f0` in it. So nothing is played again after the merge.
+
+1. **LEVEL LEG** (STAGED on 505 Sol's own ground, from a pocket of air down a shaft, along a level leg deep under and round a bend): out beyond the bend within 250 ticks. `d642bf7f` fails at least 7 of 10, the mend 40 of 40.
+2. HELD DOWN: `e5cb76f1` fails 10 of 10, the mend 40 of 40, its line said in each. STILL ROOF in its new staging: the first form fails at least 7 of 10, the mend 40 of 40. The rest of the pool class 40 of 40 beside them.
+3. The gate's scene alone: `e5cb76f1` x10; the mend x20, none drowned and at most 3 failed.
+4. TOO LONG and ROUND THE CORNER 40 of 40; air first x20, at least 19; the flooded cave x20, at least 19, no spot over its bar.
+5. The classes x3.
+6. Then one new gate against main.
+
 ## Remaining
 
-One gate: 51281569594 on `7cf60103`, which stands for the turn-back rule by the four scenes above.
+The count above, and a new gate.

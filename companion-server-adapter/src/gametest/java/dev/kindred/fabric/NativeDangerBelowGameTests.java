@@ -63,10 +63,29 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
         run(context, "Nomark", 0, List.of(), 0, false);
     }
 
+    /** How far down it is, on its way back toward its portal, as the second mark is set; and how near the portal the first cases are to come down. */
+    private static final int BACK_AT = 16, NEAR = 10;
+
+    /**
+     * In plain terms: gone aside from one danger and on its way back toward its portal, a player meets another, and goes aside again.
+     *
+     * Technical: F-25c6k20a's guard. STAGED: {@link #byAMobMetBesideItItStillGetsDown}, and a second mark beside it once it is {@value #BACK_AT}
+     * down, past the first. Aside a second time, the most a dig allows, and at the portal's level alive.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dangerBelowAgain", tickLimit = WATCH + 200)
+    public void aSecondDangerOnItsWayBackSendsItAsideAgain(TestContext context) {
+        run(context, "Backmark", 5, List.of(new BlockPos(3, 0, 0)), 6_000, false, true);
+    }
+
     private static void run(TestContext context, String name, int after, List<BlockPos> marks, long ticksMarked, boolean cave) {
+        run(context, name, after, marks, ticksMarked, cave, false);
+    }
+
+    private static void run(TestContext context, String name, int after, List<BlockPos> marks, long ticksMarked, boolean cave, boolean again) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] origin = new BlockPos[1];
-        int[] ticks = new int[1], deaths = new int[1];
+        int[] ticks = new int[1], deaths = new int[1], asides = new int[1];
+        boolean[] twice = new boolean[1];
         boolean[] dead = new boolean[1];
         boolean[] marked = new boolean[1], opened = new boolean[1], said = new boolean[1];
         MobEntity[] mobs = new MobEntity[cave ? 4 : 0];
@@ -118,6 +137,11 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
                         BlockPos from = player.getBlockPos().withY(origin[0].getY() + at.getY());
                         for (BlockPos mark : marks) f.runtime.campaignForTest(f.id).markDangerForTest(from.add(mark), ticksMarked);
                     }
+                    asides[0] = Math.max(asides[0], f.runtime.campaignForTest(f.id).stronghold().dangerAsidesForTest());
+                    if (again && marked[0] && !twice[0] && !through && at.getY() <= -BACK_AT) {
+                        twice[0] = true;
+                        for (BlockPos mark : marks) f.runtime.campaignForTest(f.id).markDangerForTest(player.getBlockPos().add(mark), ticksMarked);
+                    }
                     if (player.isDead() && !dead[0]) deaths[0]++;
                     dead[0] = player.isDead();
                     if (cave && !opened[0] && !through) for (BlockPos p : BlockPos.iterate(-10, -41, -10, 10, -35, 10)) {
@@ -129,11 +153,16 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
                     context.assertTrue(ticks[0] <= WATCH && (through || at.getY() <= -UNDER + 1), "At the portal's level in " + WATCH + " ticks: at " + at.toShortString() + "; " + trace);
                 })
                 .createAndAdd(() -> {
-                    if (!said[0]) KindredMod.LOGGER.info("DANGER {} at the portal's level in {} ticks, at {}, deaths {}, cave opened {}", name, ticks[0],
-                            f.player().getBlockPos().subtract(origin[0]).toShortString(), deaths[0], opened[0]);
+                    if (!said[0]) KindredMod.LOGGER.info("DANGER {} at the portal's level in {} ticks, at {}, deaths {}, cave opened {}, asides {}", name, ticks[0],
+                            f.player().getBlockPos().subtract(origin[0]).toShortString(), deaths[0], opened[0], asides[0]);
                     said[0] = true;
                     context.assertTrue(deaths[0] == 0, "Lived: deaths " + deaths[0]);
                     context.assertTrue(!opened[0], "The cave of mobs not opened");
+                    context.assertTrue(!again || asides[0] == 2, "Aside from the second danger too: " + asides[0] + " asides");
+                    BlockPos end = f.player().getBlockPos().subtract(origin[0]);
+                    // Aside once, it is back by the portal's column on its way down and not at the bottom (F-25c6k20a).
+                    context.assertTrue(marks.isEmpty() || again || f.player().getServerWorld().getRegistryKey() == World.NETHER || Math.hypot(end.getX() - 1, end.getZ()) <= NEAR,
+                            "Down within " + NEAR + " of its portal: at " + end.toShortString());
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
