@@ -315,7 +315,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (!(target instanceof net.minecraft.entity.mob.BlazeEntity)) return false;
         long now = player.getServerWorld().getTime();
         if (visible) rhythm.saw(now, target.isOnFire(), distance);
-        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(REACH), player::canSee).isEmpty()) rhythm.shot(now);
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(SHOT_NEAR), player::canSee).isEmpty()) rhythm.shot(now);
         var shield = player.getOffHandStack();
         if (!rhythm.due(now) || !shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
                 || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
@@ -329,6 +329,8 @@ final class NativeFightAction extends NativeRecordedAction {
         shotsTold = true;
         return true;
     }
+    /** How far off a fireball in the air brings the shield up: it takes seven ticks and more over that, a shield five to guard. */
+    private static final int SHOT_NEAR = 10;
     /** Points a shield has at least: three fireballs of five wear it by six each. */
     static final int SHIELD_LEFT = 18;
 
@@ -546,17 +548,15 @@ final class NativeFightAction extends NativeRecordedAction {
         edge.look(player.distanceTo(target), target.isOnGround() && !shoots && !blaze, target.getX(), target.getZ());
         if (navigator.safeHeading(player, yaw)) {
             unsafe = 0;
-            // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
-            // do: arrows stop at the shield, and the rest of the way is covered at full pace.
-            if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
-            guard(guardTicks-- > 0);
+            guardClosingIn(target, visible);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
         } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
-            guard(false);
+            guardClosingIn(target, visible);
             moved = body.move(issuedLease, 1.0f, 0, false, false, round);
             decision = "round the fire";
         } else {
+            tellBack(player, navigator, target, yaw);
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
             moved = flee(navigator, target);
@@ -574,14 +574,23 @@ final class NativeFightAction extends NativeRecordedAction {
         return moved;
     }
 
+    /**
+     * Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players do: arrows stop at the shield, and the rest of the way is covered at
+     * full pace.
+     */
+    private void guardClosingIn(LivingEntity target, boolean visible) {
+        if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
+        guard(guardTicks-- > 0);
+    }
+
     /** The side it last went round a fire, 1 or -1, and when: one way round it, not to and fro. */
     private int fireSide = 1;
     private long fireSideAt = Long.MIN_VALUE / 2;
     private boolean fireTold;
 
     /**
-     * The heading past a fire on the ground between it and its foe (F-25c6i15), the least turn first, or null with none clear of it. A shot a shield stops lights the
-     * floor as a miss does, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
+     * The heading past a fire on the ground between it and its foe (F-25c6i20), the least turn first, or null with none clear of it. A blaze's shots light the
+     * floor, on netherrack for good, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
      */
     private Float roundTheFire(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float yaw) {
         long now = player.getServerWorld().getTime();
@@ -592,7 +601,7 @@ final class NativeFightAction extends NativeRecordedAction {
             if (!navigator.safeHeading(player, heading) || !open(player, heading) || inFire(player, player.getBoundingBox().offset(sx * 0.3, 0, sz * 0.3))) continue;
             fireSide = side;
             fireSideAt = now;
-            if (!fireTold) KindredMod.LOGGER.info("F-25c6i15: {} goes round a fire between it and its foe", player.getName().getString());
+            if (!fireTold) KindredMod.LOGGER.info("F-25c6i20: {} goes round a fire between it and its foe", player.getName().getString());
             fireTold = true;
             return heading;
         }
@@ -601,6 +610,16 @@ final class NativeFightAction extends NativeRecordedAction {
 
     private static boolean inFire(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.Box box) {
         return net.minecraft.util.math.BlockPos.stream(box.contract(0.01)).anyMatch(at -> player.getServerWorld().getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.FIRE));
+    }
+
+    private boolean backTold;
+
+    /** What lay ahead as it first stepped back in this fight, for the record: an edge, lava or a fire with no way round (F-25c6i20). */
+    private void tellBack(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, LivingEntity target, float yaw) {
+        if (backTold) return;
+        backTold = true;
+        KindredMod.LOGGER.info("F-25c6i20: {} steps back, the {} {} off, ahead {}", player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)), navigator.headingRefusal(player, yaw));
     }
 
     /**

@@ -1920,6 +1920,7 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return reject(source, "Native player unavailable.");
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
         entry.campaign.observe(entry.nativeBody.entity());
+        entry.nativeBody.swumUnder(entry.campaign.swumUnder());
         var task = entry.campaign.buildRoute(entry.nativeBody, edits, target, pos -> pos.equals(target), "Route");
         if (task.isEmpty()) return 0;
         return nativeTask(source, id, task.get().skill(), task.get().args());
@@ -2818,7 +2819,7 @@ final class PlayerRuntime {
                     || ("native_ignite_portal".equals(entry.skillId) && (intent == NativePlayerBody.Intent.IGNITE_PORTAL || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_organize_chest".equals(entry.skillId) && intent == NativePlayerBody.Intent.CHEST_ORGANIZE)
                     || (("native_toss".equals(entry.skillId) || "native_discard".equals(entry.skillId)) && intent == NativePlayerBody.Intent.TOSS)
-                    || ("native_wait".equals(entry.skillId) && intent == NativePlayerBody.Intent.LOOK))
+                    || ("native_wait".equals(entry.skillId) && (intent == NativePlayerBody.Intent.LOOK || intent == NativePlayerBody.Intent.MOVE)))
                 && NativePlayerSkills.permits(entry.nativeTask, intent, target)
                 && territoryPermits(entry, intent, target)
                 && entry.activity != null && entry.activity.paid();
@@ -3064,6 +3065,9 @@ final class PlayerRuntime {
                         || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
     }
 
+    /** How far a floor that does not burn is looked for from a hot one (F-25c6n15), and how many positions the look takes. */
+    static final int HOT_FLOOR_REACH = 16, HOT_FLOOR_NODES = 600;
+
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
     static final int ALIGHT_MARGIN = 2;
 
@@ -3097,6 +3101,18 @@ final class PlayerRuntime {
      * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
      * it died, twice.
      */
+    /**
+     * A fire in the cell at its feet and none of the other hazards {@link #isHazardousSituation(ServerPlayerEntity, boolean)} knows: no lava, no hot floor, not short of
+     * air (F-25c6i20).
+     */
+    static boolean flameAtFeetOnly(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var support = world.getBlockState(supportOf(player));
+        return world.getBlockState(player.getBlockPos()).isIn(BlockTags.FIRE) && !player.isInLava()
+                && !(player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2)
+                && !support.isOf(Blocks.MAGMA_BLOCK) && !support.isOf(Blocks.CACTUS) && !support.isOf(Blocks.LAVA);
+    }
+
     private static boolean inFire(ServerPlayerEntity player) {
         return fireTouching(player) != null;
     }
@@ -3108,6 +3124,26 @@ final class PlayerRuntime {
         if (world.getBlockState(feet).isIn(BlockTags.FIRE)) return feet;
         return BlockPos.stream(player.getBoundingBox().contract(1.0E-5)).filter(cell -> world.getBlockState(cell).isIn(BlockTags.FIRE)).map(BlockPos::toImmutable)
                 .min(java.util.Comparator.comparingDouble(cell -> cell.toCenterPos().squaredDistanceTo(player.getPos()))).orElse(null);
+    }
+
+    /**
+     * On a hot floor and nothing worse (F-25c6n15): magma under it, stood on or just jumped from, not alight, with nothing at its feet that burns or hurts. Crouched, magma does a player no harm
+     * ({@code MagmaBlock#onSteppedOn} passes over one that sneaks).
+     */
+    static boolean hotFloorOnly(ServerPlayerEntity player) {
+        if (player.isOnFire() || !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.MAGMA_BLOCK)) return false;
+        var world = player.getServerWorld();
+        var feet = world.getBlockState(player.getBlockPos());
+        return !player.isInLava() && !feet.isIn(BlockTags.FIRE) && !feet.isOf(Blocks.LAVA) && !feet.isOf(Blocks.SWEET_BERRY_BUSH) && !feet.isOf(Blocks.POWDER_SNOW)
+                && !world.getFluidState(player.getBlockPos()).isIn(FluidTags.LAVA) && !(player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2);
+    }
+
+    /** On a hot floor, none of the eight cells beside it one the hazard retreat may step to (F-25c6n15). */
+    static boolean hotFloorHeld(ServerPlayerEntity player) {
+        if (!hotFloorOnly(player)) return false;
+        BlockPos feet = player.getBlockPos();
+        for (Direction side : Direction.Type.HORIZONTAL) if (retreatRefusal(player, feet.offset(side)) == null) return false;
+        return diagonalRetreat(player, feet) == null;
     }
 
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
@@ -3217,6 +3253,16 @@ final class PlayerRuntime {
             if (world.isSpaceEmpty(player, box)) return null;
         }
         return "no way past the corner";
+    }
+
+    /** The way of the one step out of a hazard at or under its feet, the four sides first, then a corner; null with none (F-25c6i20 took it out of its caller). */
+    private static String retreatDirection(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        String[] dirs = new String[]{"north", "south", "east", "west"};
+        BlockPos[] adj = new BlockPos[]{feet.north(), feet.south(), feet.east(), feet.west()};
+        for (int d = 0; d < 4; d++) if (retreatRefusal(player, adj[d]) == null) return dirs[d];
+        // A corner's cell only out of lava: in lava, F-25c6a's escape makes for dry ground as before.
+        return player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA) ? null : diagonalRetreat(player, feet);
     }
 
     /** The first corner's cell the hazard retreat may step to from {@code feet}, or null. */
@@ -4255,15 +4301,7 @@ final class PlayerRuntime {
             return candidates;
         }
         if (isHazardousSituation(player) && !alightAlone) {
-            String[] dirs = new String[]{"north", "south", "east", "west"};
-            BlockPos[] adj = new BlockPos[]{feetPos.north(), feetPos.south(), feetPos.east(), feetPos.west()};
-            int pick = -1;
-            for (int d = 0; d < 4; d++) {
-                if (retreatRefusal(player, adj[d]) == null) { pick = d; break; }
-            }
-            // A corner's cell only out of lava: in lava, F-25c6a's escape below makes for dry ground as before.
-            boolean inLava = player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA);
-            String direction = pick >= 0 ? dirs[pick] : inLava ? null : diagonalRetreat(player, feetPos);
+            String direction = retreatDirection(player);
             if (direction != null) {
 
                 // Found a safe retreat direction
@@ -4272,12 +4310,34 @@ final class PlayerRuntime {
                         dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                 candidates.add(new NativeTaskCandidate(candidate, "native_retreat", Map.of("direction", direction, "blocks", "1")));
             }
+            // On magma and nothing worse, no cell of the eight to step to (F-25c6n15): crouched (the body's own), where the floor does it no harm, and walked off to the
+            // nearest floor that does not burn. In e40c14's 101 Kindred stood on it with every task cancelled for the hazard, 41 of them, until it was dead.
+            entry.hotFloorNoWay = false;
+            if (direction == null && hotFloorHeld(player)) {
+                var way = new NativeNavigator(world).overHotFloor();
+                var cool = way.nearestReachableDryStand(feetPos, HOT_FLOOR_NODES, HOT_FLOOR_REACH, way::coolStand);
+                entry.hotFloorNoWay = cool.isEmpty();
+                if (cool.isPresent()) {
+                    BlockPos to = cool.get();
+                    UUID taskId = UUID.nameUUIDFromBytes(("off_hot_floor:" + entry.data.id() + ":" + to.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                            dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                    entry.hotFloorTaskId = taskId;
+                    candidates.add(new NativeTaskCandidate(candidate, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
+                            "z", String.valueOf(to.getZ()), "range", "0.5", "off_hot_floor", "true")));
+                }
+                if (server.getTicks() - entry.hotFloorToldAt >= 20) {
+                    entry.hotFloorToldAt = server.getTicks();
+                    KindredMod.LOGGER.info("{} on magma at {}, no cell beside it to step to: crouches, {} (F-25c6n15)", entry.data.displayName(), feetPos.toShortString(),
+                            cool.map(to -> "and walks off it to " + to.toShortString()).orElse("no way off it found"));
+                }
+            }
             // In fire, not lava, with no cell of the eight to step to (F-25c6g): the fire at its feet put out, as a player
             // punches it out. e40c5's 31102026 Echo stood 423 ticks in fire atop a one-wide nether_wart_block column, every
             // cell refused for "floor air not a full top" and 140 tasks cancelled with nothing in their place; staged, a
             // body that could be hurt burned to death there with #492's corner cells in.
             // In the edge of a fire there is none at its feet: the one its side reaches into, one after another (F-25c6n5d).
-            BlockPos fireCell = direction == null && !inLava && mayEdit ? fireTouching(player) : null;
+            BlockPos fireCell = direction == null && !player.isInLava() && !world.getFluidState(feetPos).isIn(FluidTags.LAVA) && mayEdit ? fireTouching(player) : null;
             if (fireCell != null) {
                 UUID taskId = UUID.nameUUIDFromBytes(("fire_at_feet:" + entry.data.id() + ":" + fireCell.asLong() + ":" + server.getTicks() / 40)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -5905,8 +5965,11 @@ final class PlayerRuntime {
             entry.campaignTasks.put(id, t);
         }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
+        // A flame at its feet and a cell beside it to step to: out of it first, and then the fight (F-25c6i20). Ranked alike, the fight cut for the flame was kept as the task
+        // at hand, given and cut again every other tick, and the player stood in the fire until it was dead, all eight cells round it free.
+        boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
-                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
+                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame ? 90.0 : urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
@@ -5963,7 +6026,7 @@ final class PlayerRuntime {
             if ("native_bridge".equals(task.skill())) entry.campaign.bridgeEnded(completed ? Map.of() : entry.runner.lastProgress());
             // Cut short for its safety, a hazard's retreat or a fall to break: the campaign told so in so many words, not by the
             // reason's text (F-25c4dm2).
-            if (!completed && entry.hazardInterrupted) entry.campaign.cutForSafety(task);
+            if (!completed && entry.hazardInterrupted) entry.campaign.cutForSafety(task, entry.cutByFlame);
             entry.campaign.taskFinished(task, completed, server.getTicks(), completed ? "" : entry.runner.reason().orElse(""));
         }
         entry.routineRefreshPending = true;
@@ -8665,6 +8728,7 @@ final class PlayerRuntime {
                 var campaign = entry.campaign;
                 body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
+                body.swumUnder(entry.campaign.swumUnder());
             }
         }
 
@@ -8755,6 +8819,8 @@ final class PlayerRuntime {
                         && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(fireTouching(body.entity()))
                         && body.entity().getServerWorld().getBlockState(entry.fireAtFeetCell).isIn(BlockTags.FIRE)
                         && !body.entity().isInLava();
+        // Nor the walk off a hot floor that has no cell beside it to step to, crouched; nor, with no way off it, whatever it does there (F-25c6n15).
+        boolean offHotFloor = (entry.hotFloorNoWay || entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)) && hotFloorHeld(body.entity());
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
         // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
@@ -8784,7 +8850,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut && !offHotFloor
                 || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
@@ -8794,6 +8860,11 @@ final class PlayerRuntime {
             }
             entry.hazardSpellCancels++;
             entry.hazardInterrupted = true;
+            entry.cutByFlame = !(creeperThreat && !handlingCreeper) && !breakFall && flameAtFeetOnly(body.entity());
+            if (entry.cutByFlame && "native_fight".equals(entry.skillId) && server.getTicks() - entry.flameCutToldAt > FlameCuts.OVER)
+                KindredMod.LOGGER.info("F-25c6i20: {} has its fight cut short for a flame at its feet: {}", entry.data.displayName(),
+                        retreatDirection(body.entity()) == null ? "no cell beside it to step to" : "out of it first, then the fight");
+            if (entry.cutByFlame) entry.flameCutToldAt = server.getTicks();
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort(breakFall && !isHazardousSituation(body.entity()) ? "Falling: the fall to be broken with water"
                     : "Hazard/threat detected: urgent retreat required");
@@ -21818,6 +21889,10 @@ final class PlayerRuntime {
         /** F-25c6g's task putting out the fire at its feet, which the hazard interrupt lets run while that fire is there. */
         private UUID fireAtFeetTaskId;
         private BlockPos fireAtFeetCell;
+        /** F-25c6n15's walk off a hot floor, which the hazard interrupt lets run; whether its last look found no way off; when its line was last said. */
+        private UUID hotFloorTaskId;
+        private boolean hotFloorNoWay;
+        private long hotFloorToldAt = Long.MIN_VALUE / 2;
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */
         private boolean hazardSpellLogged;
         private long hazardSpellTick;
@@ -22097,6 +22172,9 @@ final class PlayerRuntime {
         private boolean metadataFault;
         private boolean reconciliationBlocked;
         private boolean hazardInterrupted;
+        /** Whether what last cut its task short was a flame at its feet and nothing else (F-25c6i20). */
+        private boolean cutByFlame;
+        private long flameCutToldAt = Long.MIN_VALUE / 2;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
         private long lastBusyTick = -1;

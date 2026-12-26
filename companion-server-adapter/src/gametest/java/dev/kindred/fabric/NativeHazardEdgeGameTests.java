@@ -33,6 +33,7 @@ import java.util.function.BiConsumer;
  * closed netherrack room, the player set by a fixture teleport, a goal running so a task is in hand.
  */
 public final class NativeHazardEdgeGameTests implements FabricGameTest {
+    static final int HOT_WATCH = 600;
 
     /** What a test stages: the fixture, the Nether, the player's feet cell, its hazard spell lines, and the runner to add to. */
     private record Stage(NativePaidSkillsGameTests.Fixture f, ServerWorld nether, BlockPos feet, List<String> lines, TimedTaskRunner runner) { }
@@ -166,7 +167,7 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
     }
 
     /**
-     * A corner's cell free but walled off: the player on magma (the hazard, sneaking or not, its health kept up), its
+     * A corner's cell free but walled off: the player in a sweet berry bush on dirt (the hazard, its health kept up; magma until F-25c6n15), its
      * four sides walled two high, the south-east corner's cell open with a netherrack floor, so the only way there is
      * between the east and south walls, which a body cannot pass. It is not sent through: the line says "southeast no
      * way past the corner", and it is never in that cell.
@@ -174,7 +175,8 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hazardEdgeGap", tickLimit = 1400)
     public void aCornersCellBetweenTwoWallsIsNeverSteppedToThroughTheGap(TestContext context) {
         BiConsumer<ServerWorld, BlockPos> ground = (nether, feet) -> {
-            nether.setBlockState(feet.down(), Blocks.MAGMA_BLOCK.getDefaultState());
+            nether.setBlockState(feet.down(), Blocks.DIRT.getDefaultState());
+            nether.setBlockState(feet, Blocks.SWEET_BERRY_BUSH.getDefaultState());
             for (int[] c : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {-1, -1}, {1, -1}, {-1, 1}}) {
                 nether.setBlockState(feet.add(c[0], 0, c[1]), Blocks.NETHERRACK.getDefaultState());
                 nether.setBlockState(feet.add(c[0], 1, c[1]), Blocks.NETHERRACK.getDefaultState());
@@ -183,19 +185,56 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
         var s = stage(context, "Gapped", ground, 0.5, 0.5);
         BlockPos corner = s.feet().add(1, 0, 1);
         int[] watched = {0};
-        boolean[] through = {false};
+        boolean[] through = {false}, bushGone = {false};
         s.runner()
                 .createAndAdd(() -> {
                     var player = s.f().player();
                     s.f().player().setHealth(20);
                     through[0] |= player.getBlockPos().equals(corner);
+                    bushGone[0] |= !s.nether().getBlockState(s.feet()).isOf(Blocks.SWEET_BERRY_BUSH);
                     context.assertTrue(++watched[0] >= 200, "Watching: " + watched[0] + " ticks");
                 })
                 .createAndAdd(() -> {
+                    context.assertTrue(!bushGone[0], "STAGING ERROR: the bush did not stand");
                     context.assertTrue(!through[0], "Never through the gap into the corner's cell");
                     context.assertTrue(s.lines().stream().anyMatch(l -> l.contains("southeast no way past the corner")),
                             "The corner refused for want of a way past: " + s.lines());
                 });
+        finish(context, s);
+    }
+
+    /**
+     * The same ground with magma for the hazard, as F-25c6d had it (F-25c6n15), its health not kept up: over {@value #HOT_WATCH} ticks it is never in the corner's cell in the
+     * first 200, nor later while both walls beside the gap stand, and it is alive at the end.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hazardEdgeHotGap", tickLimit = 1400)
+    public void onMagmaTooACornersCellBetweenTwoWallsIsNeverSteppedToThroughTheGap(TestContext context) {
+        BiConsumer<ServerWorld, BlockPos> ground = (nether, feet) -> {
+            nether.setBlockState(feet.down(), Blocks.MAGMA_BLOCK.getDefaultState());
+            for (int[] c : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {-1, -1}, {1, -1}, {-1, 1}}) {
+                nether.setBlockState(feet.add(c[0], 0, c[1]), Blocks.NETHERRACK.getDefaultState());
+                nether.setBlockState(feet.add(c[0], 1, c[1]), Blocks.NETHERRACK.getDefaultState());
+            }
+        };
+        var s = stage(context, "Hotgap", ground, 0.5, 0.5);
+        BlockPos corner = s.feet().add(1, 0, 1), east = s.feet().add(1, 0, 0), south = s.feet().add(0, 0, 1);
+        int[] watched = {0};
+        String[] end = {null};
+        s.runner()
+                .createAndAdd(() -> {
+                    var player = s.f().player();
+                    if (end[0] == null) {
+                        ++watched[0];
+                        boolean walls = !s.nether().getBlockState(east).isAir() && !s.nether().getBlockState(south).isAir();
+                        if (!player.isAlive()) end[0] = "Died at tick " + watched[0];
+                        else if (player.getBlockPos().equals(corner) && (watched[0] <= 200 || walls)) end[0] = "Through the gap into the corner's cell at tick " + watched[0];
+                        else if (watched[0] >= HOT_WATCH) end[0] = "";
+                        if (end[0] != null) KindredMod.LOGGER.info("Hot gap: {}; health {}, at {}, {} hazard line(s)", end[0].isEmpty() ? "passed" : end[0],
+                                player.getHealth(), player.getBlockPos().toShortString(), s.lines().size());
+                    }
+                    context.assertTrue(end[0] != null, "Watching: " + watched[0] + " ticks");
+                })
+                .createAndAdd(() -> context.assertTrue(end[0].isEmpty(), end[0]));
         finish(context, s);
     }
 }
