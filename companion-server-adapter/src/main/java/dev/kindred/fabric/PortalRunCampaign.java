@@ -12806,12 +12806,35 @@ final class PortalRunCampaign {
         if (waitedInVain.keySet().stream().anyMatch(but -> anotherInSight(player, but))) anotherSeenAt = lastTick;
     }
 
-    private long backsOutSaidAt = Long.MIN_VALUE / 2;
+    private long backsOutSaidAt = Long.MIN_VALUE / 2, heldInSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether a back-off to within {@code range} of {@code end} takes the player out past the mouth of the dig it stands by, with only mobs
+     * on foot after it: not given (F-25c6k35). It shuts itself in, or fights at the mouth. In the second count one death in 40 came so.
+     */
+    private boolean leavesItsDig(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos end, int range) {
+        BlockPos dig = digBehind(player);
+        if (dig == null || !hunters.stream().allMatch(mob -> letsCome(mob) && !(mob instanceof CreeperEntity) && !(mob instanceof net.minecraft.entity.mob.WardenEntity)) || !leadsOut(player, end, range)) return false;
+        if (lastTick - heldInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} doesn't back off out of its dig at {}, to {}: {} after it, health {} (tick {})", player.getName().getString(), dig.toShortString(),
+                    end.toShortString(), hunters.size(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        heldInSaidAt = lastTick;
+        return true;
+    }
+
+    /** Whether the walk to within {@code range} of {@code end}, as far as it goes, comes out where more than four ways are open: no passage any more. */
+    private static boolean leadsOut(ServerPlayerEntity player, BlockPos end, int range) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= range * range, LAVA_WAY_NODES, 24).nodes().stream()
+                .anyMatch(at -> !at.equals(feet) && openings(world, at).size() > 4);
+    }
 
     /** Log only, once a spell: a back-off that leads the player away from the dig it stands by (F-25c6k35), out among the others. To be counted, not a rule. */
     private void sayBacksOutOfItsDig(ServerPlayerEntity player, Task backOff) {
         BlockPos dig = digBehind(player), to = position(backOff.args());
-        if (dig == null || to == null || to.getSquaredDistance(dig) <= dev.kindred.core.survival.FightsFromDig.BACK * dev.kindred.core.survival.FightsFromDig.BACK) return;
+        if (dig == null || to == null || !leadsOut(player, to, 3)) return;
         if (lastTick - backsOutSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
             KindredMod.LOGGER.info("F-25c6k35: {} backs off out of its dig at {}, to {}, {} blocks from it: {} after it, health {} (tick {})", player.getName().getString(), dig.toShortString(),
                     to.toShortString(), Math.round(Math.sqrt(to.getSquaredDistance(dig))), hunters(player), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
@@ -13841,7 +13864,7 @@ final class PortalRunCampaign {
                 && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+            if (meleeClose && lavaSeenBy(player, back.get(), name) || leavesItsDig(player, hunters, back.get(), 1)) return Optional.empty();
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -13862,7 +13885,7 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
+        if (meleeClose && lavaSeenBy(player, target, name) || leavesItsDig(player, hunters, target, turned ? 1 : 3)) return Optional.empty();
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
@@ -15925,6 +15948,9 @@ final class PortalRunCampaign {
         if (danger != null) {
             markDanger(danger.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
             if (holedUpSince < 0) holedUpSince = lastTick;
+            // A step out of its own dig, back into it first: shut in from there, or it shuts its dig behind it and stands before the wall (F-25c6k35).
+            BlockPos dig = digBehind(player);
+            if (dig != null && !dig.equals(feet) && !blocked(dig) && !nearerToDig(player, dig)) return Optional.of(go(dig, 0.3, true, "Hole up: back into the passage"));
             if (sealable(open)) {
                 // Walled in a minute with it still about, as by a spawner's stream: it digs away from it on its own level, the
                 // cells toward it sealed behind it and the way on left open. Waiting for it to go, Kindred stood walled in
@@ -15938,8 +15964,8 @@ final class PortalRunCampaign {
                     if (place.isPresent()) return place;
                 }
                 if (away) {
-                    Optional<Task> dig = digAwayFrom(body, danger);
-                    if (dig.isPresent()) return dig;
+                    Optional<Task> on = digAwayFrom(body, danger);
+                    if (on.isPresent()) return on;
                 }
                 if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait behind the wall"));
             }
