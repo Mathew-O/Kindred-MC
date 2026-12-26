@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), claude/f25c6i17-healed-hunt-1223, at the lead's word; the find, the scene and the first figures are Claude's (RUNNER 2), in `F-25c6i17.md` on #972.
 Build: on main `69a580f09` (train 71).
-Status: **in progress.** The lead read the code on 2026-12-26 and approved the count; it runs on Actions, on `claude/f25c6i17-count-1226`.
+Status: **in progress. Counted on 2026-12-26: two bars missed,** for the lead to rule on; no gate yet.
 
 ## In short
 
@@ -66,6 +66,26 @@ In the 120 plays with two endermen, by the health at which the plan began the ne
 
 A player with no food at 13 health waits for its hunt until it finds some. Right for a day, wrong for ever. **Of the meetings held off, how many were never begun later, and for want of what.** More than half, or fewer pearls a game than e40c14, and the row reopens.
 
+## The count (2026-12-26, Actions run 51882731322)
+
+`f2b552f55` against main `69a580f09`, main played with the branch's own cases and none of its code.
+
+| Case | Branch | Main | Bar |
+| --- | --- | --- | --- |
+| Huntheals, Huntunfed | 40 of 40 each | 0 of 40 each | met |
+| Hunttwoa (from 16) | 40 of 40 | 3 of 40 | met |
+| **Hunttwob (from 20)** | 40 of 40 | **20 of 40** | **missed: main was to fail 7 in 10, and failed 5 in 10** |
+| Huntwella, Huntwellb, Huntgoing | 40 of 40 each | 40 of 40 each | met |
+| Two endermen, plays gone badly | **4 of 80** | **28 of 80** | met, p 0.000001 |
+| The scene: hunts begun under 16 | 0 | 44 | met |
+| **The scene: killed by an enderman** | **4 of 20** | **7 of 20** | **missed: p 0.24, the bar was 0.05** |
+| The scene: deaths of any kind | 16 of 20 | 16 of 20 | met: not more |
+| 39 fight and pearl classes, three times (one machine) | 111 of 111 each | - | met |
+
+- **Hunttwob:** from full health a player on main often still has 16 left after the first enderman, so half its plays never put the question.
+- **The scene:** main itself killed 7 of 20 by enderman here, where it was 13 of 20 on `4dfc95039`, before train 71. **The four on the branch were read.** In three the hunt was begun healed, at 16.7, among four to six cubes; it was hit from 16.7 to 5.3, broke off, was refused every way off or was caught on it, and in two of them "fight back" was then given and cancelled until it was dead. In the fourth no hunt was begun: it was struck at 15.7. **What kills there now is the fight turned bad, F-25c6i17a.**
+- **The price, in the two cases with two endermen:** the second one was killed in 23 of 80 plays, on main in 68. Held off in 56 meetings, the hunt was begun after all within the 1,000 ticks in **2**. Those cases are in the Pearls stage, where the next step is to look for endermen, and it walks away from the one it left. In the scene, in the Fortress stage, 14 of 20 were begun after all. None of the 76 hunts of e40c13 and e40c14 was in the Pearls stage.
+
 ## So far, uncounted
 
 - On the branch: each case met in every play (3 or more), with the hurt-pearl, enderman-fight and stronghold classes beside it three times over, 16 of 16 each time.
@@ -76,4 +96,5 @@ A player with no food at 13 health waits for its hunt until it finds some. Right
 ## Remaining limitations and handoff
 
 - A fight that turns bad (broken off under six, walked away from, blinked after) is F-25c6i17a, after this one's figures and only if enough such fights are left.
+- **Open: the Pearls stage loses the enderman it leaves** (the price above).
 - Not tested: hard and normal; a second enderman that attacks by itself while the player heals beside it, but for what the two cases show.
