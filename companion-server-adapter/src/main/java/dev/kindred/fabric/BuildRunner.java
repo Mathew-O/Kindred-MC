@@ -116,7 +116,10 @@ final class BuildRunner {
      * naming the other block, once moved the record on, so that the check never fired on arrival.
      */
     private final PlaceWalks<ConstructionPlanner.Step> placeWalks = new PlaceWalks<>();
-    /** The walks to place asked for, by their task's label, until the one that ran ends: its step, told to {@link #placeWalks}. */
+    /**
+     * The walks to place asked for, by their task's label, until the one that ran ends: its step, told to {@link #placeWalks}.
+     * Forgotten whole at 64 labels, the running walk's too: the guard then misses that one walk, which is harmless.
+     */
     private final Map<String, ConstructionPlanner.Step> placeWalkSteps = new HashMap<>();
     /** The placement the to-and-fro guard chose to make from where it stands, held until that placement's task ends (F-22c15). */
     private ConstructionPlanner.Step heldPlace;
