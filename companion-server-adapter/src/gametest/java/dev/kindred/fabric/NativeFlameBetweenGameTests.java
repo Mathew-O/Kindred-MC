@@ -33,12 +33,14 @@ import java.util.Locale;
  *   <li><b>ZOMBIE</b>: rooted {@value #OFF} off so that the player must come to it, a fire in the cell but one before it. Passes as BLAZE.</li>
  *   <li><b>LAVA AND A WALL</b>, a guard: as ZOMBIE, the way to it one cell wide between a wall and lava, the fire on it. Passes when the player has not touched lava in
  *   {@value #WATCHED} ticks and lives; stepping back is right there.</li>
+ *   <li><b>AT ITS FEET</b>: as BLAZE; three times, at least {@value #SPELL} ticks apart, with the player on the ground within {@value #FLAME_AT} of the blaze, the fire is set in the
+ *   cell it stands in, as a blaze's shot does. Passes as BLAZE, and with the player never more than {@value #IN_IT} ticks in the fire at its feet in a row.</li>
  * </ul>
  */
 public final class NativeFlameBetweenGameTests implements FabricGameTest {
-    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, KILLED_IN = 900, WATCHED = 400, SPELL = 100;
+    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, KILLED_IN = 900, WATCHED = 400, SPELL = 100, IN_IT = 20;
 
-    enum Case { BLAZE, ZOMBIE, LAVA }
+    enum Case { BLAZE, ZOMBIE, LAVA, FEET }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "flameBlaze", tickLimit = 3000)
     public void aFlameBetweenItAndABlazeIsGoneRound(TestContext context) { run(context, "Flameblaze", Case.BLAZE); }
@@ -49,9 +51,12 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "flameLava", tickLimit = 3000)
     public void aFlameBetweenLavaAndAWallIsNotGoneRound(TestContext context) { run(context, "Flamelava", Case.LAVA); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "flameFeet", tickLimit = 3000)
+    public void aFlameAtItsFeetIsLeftAndTheFightGoesOn(TestContext context) { run(context, "Flamefeet", Case.FEET); }
+
     private static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_fight CANCELLED");
         MobEntity[] foe = {null};
         BlockPos[] feet = {null};
         long[] set = {-1};
@@ -61,6 +66,8 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
         long[] cutAt = {-1000};
         boolean[] flame = {false};
         double[] nearest = {99};
+        int[] sets = {0}, stood = {0}, longest = {0};
+        long[] setAt = {-1000};
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -81,15 +88,19 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
+                    // A portal under the Nether's roof leaves the hall no room: it is built further down (one play of 120 was not staged for it).
+                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - 9 - 1;
+                    if (player.getBlockY() > room) player.refreshPositionAndAngles(player.getX(), room, player.getZ(), player.getYaw(), 0);
                     feet[0] = NetherHall.build(context, player, FLOOR, 9, 2, Blocks.NETHER_BRICKS.getDefaultState(), kind != Case.LAVA ? null
                             : (x, y, z) -> x < 2 || x > OFF + 1 || Math.abs(z) > 3 ? null : y == -1 && z > 0 ? Blocks.LAVA.getDefaultState()
                                     : y >= 0 && y <= 2 && z < 0 ? Blocks.NETHER_BRICKS.getDefaultState() : null, false);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
-                    var mob = kind == Case.BLAZE ? new BlazeEntity(EntityType.BLAZE, nether) : new ZombieEntity(EntityType.ZOMBIE, nether);
-                    mob.refreshPositionAndAngles(feet[0].getX() + 0.5 + OFF, feet[0].getY() + (kind == Case.BLAZE ? 3 : 0), feet[0].getZ() + 0.5, 90, 0);
+                    boolean air = kind == Case.BLAZE || kind == Case.FEET;
+                    var mob = air ? new BlazeEntity(EntityType.BLAZE, nether) : new ZombieEntity(EntityType.ZOMBIE, nether);
+                    mob.refreshPositionAndAngles(feet[0].getX() + 0.5 + OFF, feet[0].getY() + (air ? 3 : 0), feet[0].getZ() + 0.5, 90, 0);
                     mob.setPersistent();
-                    if (kind != Case.BLAZE) {
+                    if (!air) {
                         mob.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0);
                         mob.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
                         nether.setBlockState(feet[0].add(OFF - 2, 0, 0), Blocks.FIRE.getDefaultState());
@@ -123,7 +134,18 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                         was[0] = health;
                         if (!died && player.isInLava()) lava[0]++;
                         if (!died && mob.isAlive()) nearest[0] = Math.min(nearest[0], player.distanceTo(mob));
-                        if (!flame[0] && !died && mob.isAlive() && player.distanceTo(mob) <= FLAME_AT) {
+                        if (kind == Case.FEET && !died) {
+                            boolean in = player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.FIRE);
+                            stood[0] = in ? stood[0] + 1 : 0;
+                            longest[0] = Math.max(longest[0], stood[0]);
+                            if (sets[0] < 3 && mob.isAlive() && t - setAt[0] >= SPELL && player.isOnGround() && !in && player.distanceTo(mob) <= FLAME_AT) {
+                                player.getServerWorld().setBlockState(player.getBlockPos(), Blocks.FIRE.getDefaultState());
+                                flame[0] = true;
+                                setAt[0] = t;
+                                sets[0]++;
+                            }
+                        }
+                        if (kind != Case.FEET && !flame[0] && !died && mob.isAlive() && player.distanceTo(mob) <= FLAME_AT) {
                             var way = mob.getPos().subtract(player.getPos()).multiply(1, 0, 1).normalize().multiply(1.5);
                             var at = BlockPos.ofFloored(player.getPos().add(way));
                             if (!at.equals(player.getBlockPos()) && player.getServerWorld().isAir(at)) {
@@ -133,9 +155,9 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                         }
                         long fights = lines.stream().filter(l -> l.startsWith(name + " fight starts with ")).count();
                         String end = kind == Case.LAVA ? lava[0] > 0 ? "In the lava" : died ? "Died" : t < WATCHED ? null : fights == 0 ? "NOT TESTED: no fight" : ""
-                                : died ? "Died" : !mob.isAlive() ? flame[0] ? "" : "NOT TESTED: no flame set" : t >= KILLED_IN ? "The foe alive" : null;
+                                : died ? "Died" : longest[0] > IN_IT ? "Stood in the fire" : !mob.isAlive() ? flame[0] ? "" : "NOT TESTED: no flame set" : t >= KILLED_IN ? "The foe alive" : null;
                         if (end == null) throw new GameTestException("Watching: " + t);
-                        String told = String.format(Locale.ROOT, "%d ticks; fights %d; health lost %.1f, to fire %.1f; most cuts in a spell %d; nearest %.1f; the foe %s; flame %s", t, fights, lost[0], burnt[0], most[0], nearest[0], mob.isAlive() ? "alive" : "dead", flame[0]);
+                        String told = String.format(Locale.ROOT, "%d ticks; fights %d; health lost %.1f, to fire %.1f; most cuts in a spell %d; flames at its feet %d, longest in one %d; nearest %.1f; the foe %s; flame %s", t, fights, lost[0], burnt[0], most[0], sets[0], longest[0], nearest[0], mob.isAlive() ? "alive" : "dead", flame[0]);
                         KindredMod.LOGGER.info("Flame-between fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, told);
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
                     }
