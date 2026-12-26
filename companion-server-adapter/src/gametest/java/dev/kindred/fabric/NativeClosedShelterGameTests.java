@@ -105,7 +105,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         player.getInventory().clear();
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
         if (ground.blocks() > 0) player.getInventory().setStack(0, new ItemStack(Items.DIRT, ground.blocks()));
-        player.setHealth(20);
+        player.setHealth(ground == Ground.AIMED ? 14 : 20); // Aimed: two arrows short of well, STAGED.
         player.getHungerManager().setFoodLevel(20);
         world.setWeather(12_000, 0, false, false);
         world.setTimeOfDay(FROM);
@@ -306,7 +306,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     /**
      * In plain terms: with blocks to hand and every arrow on the mark, it puts blocks in the arrows' way and lives.
      *
-     * Technical: F-22c197, Aimed. As Blocks, the arrows STAGED ({@link #aim}).
+     * Technical: F-22c197, Aimed. As Blocks, the arrows STAGED ({@link #aim}), and its health 14 to begin with.
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterAimed", tickLimit = 6_600)
     public void withEveryArrowOnTheMarkItWallsTheLineFirst(TestContext context) {
