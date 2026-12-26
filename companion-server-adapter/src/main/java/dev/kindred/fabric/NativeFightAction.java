@@ -163,6 +163,14 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** The fight behind the shield (F-25c6p11): at an edge it cannot cross, it stands facing the shot with its shield up. */
+    private boolean behindShield;
+
+    NativeFightAction behindShield(boolean behindShield) {
+        this.behindShield = behindShield;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -485,6 +493,17 @@ final class NativeFightAction extends NativeRecordedAction {
         return null;
     }
 
+    /**
+     * A shot due from {@code shooter} (F-25c6p11), the one guard of both of {@link #closeIn}'s branches: its crossbow seen
+     * loaded, its bow seen drawn, or a bolt or arrow of its still flying.
+     */
+    private static boolean shotDue(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity shooter, boolean visible) {
+        var crossbow = crossbow(shooter);
+        boolean loaded = crossbow != null && net.minecraft.item.CrossbowItem.isCharged(crossbow);
+        boolean drawn = crossbow == null && shooter instanceof RangedAttackMob && shooter.isUsingItem();
+        return visible && (loaded || drawn) || boltInFlight(player, shooter);
+    }
+
     /** A bolt or arrow of {@code shooter}'s still flying within 24 of the player (F-25c6p11): one stuck in the ground has stopped. */
     private static boolean boltInFlight(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity shooter) {
         return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.PersistentProjectileEntity.class,
@@ -505,7 +524,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 // sprint; from the tick it is seen loaded until its bolt has gone the shield is up; no moment after, the next
                 // bolt being at least 45 ticks off. Up the whole time, as for a bow, it closed at a fifth of its pace and never
                 // reached the piglin (in the trial's look, up 838 ticks of 901, the piglin loading 400 and loaded 468).
-                boolean due = visible && net.minecraft.item.CrossbowItem.isCharged(crossbow) || boltInFlight(player, target);
+                boolean due = shotDue(player, target, visible);
                 guardTicks = 0;
                 guard(due);
                 sprint = !due;
@@ -517,6 +536,14 @@ final class NativeFightAction extends NativeRecordedAction {
             }
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), sprint, yaw);
+        } else if (behindShield && shotDue(player, target, visible)) {
+            // The fight behind the shield (F-25c6p11), at an edge it cannot cross with a shot due: it stands facing the shooter,
+            // its shield up, and steps back only in between. Backing off turns its back, and a shield covers the front only:
+            // on the lava trench's staging the player stood at the bank unshielded and was shot, 7 of 20.
+            guardTicks = 0;
+            guard(true);
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            decision = "behind its shield at the edge";
         } else {
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.

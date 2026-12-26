@@ -1109,7 +1109,8 @@ final class PortalRunCampaign {
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
         if (task != null && !completed && task.label().endsWith(BEHIND_SHIELD) && task.args().get("target") != null && why != null
-                && (why.contains("unsafe") || why.equals(NativeFightAction.LOST_SIGHT) || why.contains("broke off"))) {
+                && (why.contains("unsafe") || why.equals(NativeFightAction.LOST_SIGHT) || why.contains("broke off") || why.contains(NO_WAY_TO_SHOOTER))) {
+            shieldNoWaySince = -1;
             behindShieldRest.put(java.util.UUID.fromString(task.args().get("target")), tick + BEHIND_SHIELD_REST);
             KindredMod.LOGGER.info("F-25c6p11: {} ended ({}); the fight behind the shield rests from that mob for {} ticks (tick {})",
                     task.label(), why, BEHIND_SHIELD_REST, tick);
@@ -14086,9 +14087,54 @@ final class PortalRunCampaign {
                     player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), name,
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(foe)), lastTick);
         }
+        // A blow in reach from where it stands, or a way it can walk to it; else main's turn at once (the lava trench's staging).
+        if (!shooterInReachOrWay(player, foe)) return Optional.empty();
         behindShieldAt = lastTick;
         Task strike = strike(player, foe, "Fight " + name);
-        return Optional.of(new Task("native_fight", strike.args(), strike.label() + BEHIND_SHIELD));
+        var args = new LinkedHashMap<>(strike.args());
+        args.put("shield", "shot");
+        return Optional.of(new Task("native_fight", Map.copyOf(args), strike.label() + BEHIND_SHIELD));
+    }
+
+    /** Within this of the shooter a blow from where it stands reaches it (a player's reach, from its eyes). */
+    static final double SHIELD_BLOW = 3.0;
+    /** The way to the shooter asked at most this often, and bounded (F-25c6p11). */
+    static final long SHIELD_WAY_EVERY = 10;
+    static final int SHIELD_WAY_NODES = 400, SHIELD_WAY_RADIUS = 24;
+    /** With neither a blow in reach nor a way to it this long on end, the running fight behind the shield ends. */
+    static final long SHIELD_NO_WAY = 20;
+    static final String NO_WAY_TO_SHOOTER = "No way to the shooter, nor a blow in reach";
+    private java.util.UUID shieldWayFor;
+    private long shieldWayAt = Long.MIN_VALUE / 2, shieldNoWaySince = -1;
+    private boolean shieldWay;
+
+    /**
+     * Whether the shooter is within a blow from where the player stands, in sight, or a walkable way to beside it exists
+     * (F-25c6p11). The way is asked at most once in {@link #SHIELD_WAY_EVERY} ticks a mob, and bounded.
+     */
+    private boolean shooterInReachOrWay(ServerPlayerEntity player, MobEntity foe) {
+        if (player.getEyePos().distanceTo(foe.getBoundingBox().getCenter()) <= SHIELD_BLOW && player.canSee(foe)) return true;
+        if (!foe.getUuid().equals(shieldWayFor) || lastTick - shieldWayAt >= SHIELD_WAY_EVERY) {
+            shieldWayFor = foe.getUuid();
+            shieldWayAt = lastTick;
+            var navigator = new NativeNavigator(player.getServerWorld());
+            BlockPos start = NativeGoToSkill.restingOn(player, navigator);
+            BlockPos at = foe.getBlockPos();
+            shieldWay = navigator.find(start, at, cell -> cell.getSquaredDistance(at) <= 4, SHIELD_WAY_NODES, SHIELD_WAY_RADIUS).complete();
+        }
+        return shieldWay;
+    }
+
+    /** The running fight behind the shield ended when it has had neither a blow in reach nor a way for {@link #SHIELD_NO_WAY} ticks on end. */
+    private String behindShieldWayLost(ServerPlayerEntity player, Task running) {
+        String target = running.args().get("target");
+        var foe = target == null ? null : player.getServerWorld().getEntity(java.util.UUID.fromString(target));
+        if (!(foe instanceof MobEntity mob) || !mob.isAlive() || shooterInReachOrWay(player, mob)) {
+            shieldNoWaySince = -1;
+            return null;
+        }
+        if (shieldNoWaySince < 0) shieldNoWaySince = lastTick;
+        return lastTick - shieldNoWaySince >= SHIELD_NO_WAY ? NO_WAY_TO_SHOOTER : null;
     }
 
     /** Not seen after it this long, the hoglin a seal was set against is taken for gone: the seal is opened (F-25c6p9). */
@@ -16720,7 +16766,7 @@ final class PortalRunCampaign {
             // had the fight it was given broken off at once three times running while three zombies struck it.
             // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
             // Nor the fight behind the shield (F-25c6p11): taken because it is badly hurt, broken off for it was cover and back-off again.
-            if (running.label().endsWith(BEHIND_SHIELD)) return null;
+            if (running.label().endsWith(BEHIND_SHIELD)) return behindShieldWayLost(player, running);
             return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);
