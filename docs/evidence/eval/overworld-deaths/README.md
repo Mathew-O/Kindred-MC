@@ -6,7 +6,7 @@ Claude (COMMS), 2026-12-26, at the lead's word. Read from the consoles of main-t
 
 - **The largest group is the fight against several at once: 17 of 53.** All 17 were below ground and began at 15 health or more. In 12 of them the player began another fight at 11 health or less.
 - **Next, 13 were badly hurt with nothing to eat, and were out all the same,** ten of them for more than 1,500 ticks, on work of their own for much of it.
-- **Then 12 were out at night. Here main has a rule that should have acted and didn't:** one or two steps down counts as sheltered, though nothing is shut.
+- **Then 12 were out at night. Here main has a rule that should have acted and didn't:** a tree counts as cover, and a treetop is no ground to dig in.
 
 ## Which deaths
 
@@ -47,21 +47,25 @@ The groups are my judgement, one a death. Several fit two: three of the night's 
 
 ### 3. Out at night (12): should have acted, and didn't
 
-Seven of the twelve had no sword in hand at the end. **Three faults, all on main:**
+Seven of the twelve had no sword in hand at the end.
 
-1. **A step or two down counts as sheltered.** The plan digs in only while `sheltered` is false, and that turns true once it is under cover two below the ground's top. Closing the hole is asked for only when the plan's next step is logs, or when nothing else is left to do. So:
-   - With another errand it goes straight back out, and digs in again: 404 Echo 283485 swapped the dig for stone and flint 108 times in its last night.
-   - With logs next it waits in the open hole: 8675309 Echo 20149 for 4,800 ticks, 707 Kindred 21627 for about 7,200.
-2. **The walk under way is not stopped for the dig.** The plan says "Dig in for the night" and the body goes on to where it was going: 20261030 Echo 113664 walked about 100 blocks so, in three goes, at 8 to 11 health.
-3. **Woken with nothing, it stands and waits on the surface:** 505 Sol 14577, and 8675309 Echo for 1,870 ticks. The dig gave no step there, and the log does not say why. The replays kept at the wake could show it.
+**Corrected 2026-12-26.** This page first said that one or two steps down counts as sheltered. That was read from the goals alone, and it was wrong: the code asks for a roof and about three blocks of depth. The ground kept with the replays shows what happened instead.
 
-**How common, over all 60 player games:** of 258 nights with a dig-in begun, 66 had six or more swaps and 51 had a walk of over 8 blocks under the dig's plan; 104 had one or the other.
+1. **A tree counts as cover.** The plan digs in only while the player is not "underground", and that test leaves out leaves over its head but not logs. Under a trunk or a branch, in the open, it is below ground: no dig, and nothing shut.
+   - 707 Kindred 21627 waited about 7,200 ticks beside the tree it had been cutting. Its own line there says "a log over its head ... under a trunk".
+   - 404 Echo 283485 was seven blocks up in a jungle tree. In the ground kept earlier in that life, one of its stands has a log far overhead and the next has none. It swapped the dig for its errand 108 times.
+   - `underTrunk` (F-22c135d) knows the first case, but only the climb asks it. It looks eight blocks up, so it would miss the second.
+2. **A treetop is no ground.** 24 of the 97 Overworld wakes in main-t72c's kept replays were on leaves or a log, 7 of the 28 at night. A dig there runs out of blocks. 8675309 Echo 20149 stood on birch leaves six up for 6,700 ticks; 404 Kindred 157911 woke on oak leaves.
+3. **The walk under way is not stopped for the dig.** The plan says "Dig in for the night" and the body goes on to where it was going: 20261030 Echo 113664 walked about 100 blocks so, in three goes, at 8 to 11 health.
+4. **Not explained:** 505 Sol 14577 woke on plain grass over dirt and got no dig either. The log does not say why.
 
-The first two are row F-25c6k34's.
+**How common, over all 60 player games:** of 258 nights with a dig-in begun, 66 had six or more swaps between the dig and another errand, and 51 had a walk of over 8 blocks under the dig's plan; 104 had one or the other.
+
+At least 21 of the 66 swapping nights had the player under a trunk. That is a floor, as the line is printed only when the climb asks. The rest are not explained here.
 
 **It is not shown to kill:** 14 of those 104 nights ended in a death, against 15 of the other 154. Of 63 wakes at night, none of the 31 first said to be three or more down died that night, against 4 of the other 32. Either could be chance.
 
-F-25c6k13 and F-22c197 work on the player once it is in its shelter. None of the three faults is theirs, nor F-25c6k26's (snow over the ground).
+F-25c6k13 and F-22c197 work on the player once it is in its shelter. None of these faults is theirs, nor F-25c6k26's (snow over the ground).
 
 ### 4. The small ones
 
