@@ -49,3 +49,15 @@ One line under F-25c4fe, once a spell (a gap of 600 ticks ends one), when it act
 LAKE, POOL and DAY 40 of 40 each, as a case joins CI only at that; then the short gate on the same head.
 
 **The lake's rim gets no row.** The lead counted "Fill a bucket at" in two sets of ten games: three that did not complete, against more than 400 bucket uses that did.
+
+## The count: met
+
+Forty plays on the committed head `406c8ac50`, from zero.
+
+| Case | Without the change (10 plays) | With it (40 plays) |
+|---|---|---|
+| LAKE | red 10 of 10 | **40 of 40**, the second pickaxe at ticks 33 to 38 |
+| POOL | 10 of 10 | 40 of 40, the bucket filled at ticks 26 to 30 |
+| DAY | 10 of 10 | 40 of 40, gone for the lake at ticks 3 to 6 |
+
+The change's line is in every play once, for LAKE's player; none for the other two. The water known was the scene's own in every play.
