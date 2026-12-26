@@ -19,7 +19,7 @@ import net.minecraft.util.math.Vec3d;
  * of sitting till morning. By day, hurt, or with a bed, it does as before, and the shield's one iron is never spent on it.
  *
  * Technical: F-25c4gg, STAGED: killed with nothing held, respawned on the plot, then given the case's pack; its lit portal nine off,
- * no tree, no hostile near. The iron of the cave is in its end wall, its mouth 14 off, a step down a block, and known. The cases and
+ * no tree, no hostile near. The iron of the cave is in its end wall, two deep, its mouth 14 off, a step down a block, and known. The cases and
  * the bars are in its evidence.
  */
 public final class NativeKitOrderGameTests implements FabricGameTest {
@@ -49,7 +49,7 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
 
     private static java.util.List<BlockPos> iron(BlockPos o) {
         var ore = new java.util.ArrayList<BlockPos>();
-        for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) ore.add(o.add(-MOUTH - 13, -10 + y, z));
+        for (int in = 0; in < 2; in++) for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) ore.add(o.add(-MOUTH - 13 - in, -10 + y, z));
         return ore;
     }
 
@@ -87,6 +87,16 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
         if (scene == Scene.HURT) held.setStack(3, ItemStack.EMPTY);
     }
 
+    /** What of the shield's iron lies in the furnace by it. */
+    private static int smelted(ServerPlayerEntity player) {
+        int found = 0;
+        for (BlockPos cell : BlockPos.iterate(player.getBlockPos().add(-5, -3, -5), player.getBlockPos().add(5, 3, 5))) {
+            if (player.getServerWorld().getBlockEntity(cell) instanceof net.minecraft.block.entity.FurnaceBlockEntity furnace)
+                for (int slot = 0; slot < furnace.size(); slot++) if (furnace.getStack(slot).isOf(Items.RAW_IRON) || furnace.getStack(slot).isOf(Items.IRON_INGOT)) found += furnace.getStack(slot).getCount();
+        }
+        return found;
+    }
+
     private static boolean plate(ServerPlayerEntity player) {
         return player.getInventory().count(Items.IRON_CHESTPLATE) > 0 || player.getInventory().getArmorStack(2).isOf(Items.IRON_CHESTPLATE);
     }
@@ -95,7 +105,7 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 1_000);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40));
         long from = scene == Scene.DAYTIME ? DAY : NIGHT;
-        int[] n = {0}, waited = {0}, made = {-1}, slept = {-1}, lines = {0}, most = {0};
+        int[] n = {0}, waited = {0}, open = {0}, dug = {-1}, made = {-1}, slept = {-1}, lines = {0}, most = {0};
         String[] last = {""}, failed = {null};
         StringBuilder trail = new StringBuilder();
         ServerPlayerEntity[] dead = {null};
@@ -154,11 +164,16 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
                     String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
                     String at = player.getBlockPos().subtract(o).toShortString().replace(" ", "");
                     if (!progress.equals(last[0])) {
+                        boolean fresh = !progress.contains("Dig in for the night") || !last[0].contains("Dig in for the night");
                         last[0] = progress;
-                        if (trail.length() < 2_600) trail.append(' ').append(t).append(" @").append(at).append(' ').append(progress).append(';');
+                        if (fresh && trail.length() < 2_600) trail.append(' ').append(t).append(" @").append(at).append(' ').append(progress).append(';');
                     }
                     var held = player.getInventory();
                     if (last[0].contains("aylight")) waited[0]++;
+                    // Out under the open sky by night, once it had a roof over it tonight.
+                    boolean sky = world.isSkyVisible(player.getBlockPos().up());
+                    if (dug[0] < 0 && !sky && t > 40) dug[0] = t;
+                    if (dug[0] >= 0 && sky) open[0]++;
                     if (slept[0] < 0 && player.isSleeping()) slept[0] = t;
                     if (made[0] < 0 && plate(player)) made[0] = t;
                     most[0] = Math.max(most[0], held.count(Items.RAW_IRON) + held.count(Items.IRON_INGOT));
@@ -172,14 +187,14 @@ public final class NativeKitOrderGameTests implements FabricGameTest {
                     context.assertTrue(done || t >= watch, "Watching: " + t);
                     int iron = held.count(Items.IRON_INGOT) + held.count(Items.RAW_IRON);
                     if (failed[0] == null) failed[0] = switch (scene) {
-                        case PACK -> made[0] < 0 ? "No chestplate in " + watch + " ticks of night" : null;
+                        case PACK -> made[0] < 0 ? "No chestplate in " + watch + " ticks of night" : iron + smelted(player) < 1 ? "No iron left for its shield" : null;
                         case CAVE -> most[0] < IRON ? "No more than " + most[0] + " iron by dawn" : null;
                         case BED -> slept[0] < 0 ? "Not asleep in " + watch + " ticks" : made[0] >= 0 ? "A chestplate before it slept" : null;
                         case DAYTIME, HURT -> made[0] >= 0 ? "A chestplate made" : lines[0] > 0 ? "Its shield passed over" : null;
                         case EIGHT -> made[0] >= 0 ? "A chestplate made with the shield's iron" : null;
                     };
-                    KindredMod.LOGGER.info("Kit order ({}): {}; {} ticks, a chestplate at {}, iron in the pack {} (most {}), waited for daylight in {}, asleep at {}, its line {} time(s), health {}; steps:{}", name,
-                            failed[0] == null ? "passed" : "failed: " + failed[0], t, made[0], iron, most[0], waited[0], slept[0], lines[0], Math.round(player.getHealth()), trail);
+                    KindredMod.LOGGER.info("Kit order ({}): {}; {} ticks, a chestplate at {}, iron in the pack {} (most {}), waited for daylight in {}, a roof over it from {} and out under the sky after that in {}, asleep at {}, its line {} time(s), health {}; steps:{}", name,
+                            failed[0] == null ? "passed" : "failed: " + failed[0], t, made[0], iron, most[0], waited[0], dug[0], open[0], slept[0], lines[0], Math.round(player.getHealth()), trail);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
