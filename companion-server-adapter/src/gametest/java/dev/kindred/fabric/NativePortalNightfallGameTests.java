@@ -183,6 +183,15 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(open ? 1000 : NIGHT);
                     if (open) openGround(context, HALF);
+                    // The scene's portal is in its plot, which nothing clears: put out as the case ends, or it stands lit for the next (F-22c185).
+                    else FixtureGround.whenDone(context, () -> {
+                        for (BlockPos cell : BlockPos.iterate(frame.add(-4, 0, -4), frame.add(4, 6, 4))) {
+                            if (context.getWorld().getBlockState(cell).isOf(Blocks.NETHER_PORTAL)) {
+                                context.getWorld().setBlockState(cell, Blocks.AIR.getDefaultState(),
+                                        net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+                            }
+                        }
+                    });
                     context.assertTrue(context.getWorld().getBlockState(site.at(1, 1)).isOf(Blocks.NETHER_PORTAL), "Its portal stands lit in the scene");
                     var player = f.player();
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
