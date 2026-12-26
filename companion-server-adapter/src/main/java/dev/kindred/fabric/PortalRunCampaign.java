@@ -4843,6 +4843,7 @@ final class PortalRunCampaign {
      * A build about the column under {@code top}, its own, a team's or anyone's: a crafted block within {@value #BUILD_NEAR} across and from
      * two over it to {@value #BUILD_UNDER} under. Outside a faction's land no rule keeps a build's blocks from being dug, so none is dug
      * here. A table, furnace, chest or torch is no sign of one: a player sets those down up a tree or a pillar too (F-25c6k32).
+     * It only ever forbids, so what it reads through the ground is no knowledge the player acts on.
      */
     private static boolean buildAbout(ServerWorld world, BlockPos top) {
         for (BlockPos at : BlockPos.iterate(top.add(-BUILD_NEAR, -BUILD_UNDER, -BUILD_NEAR), top.add(BUILD_NEAR, 2, BUILD_NEAR))) {
