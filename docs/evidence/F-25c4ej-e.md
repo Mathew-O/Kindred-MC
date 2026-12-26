@@ -119,4 +119,17 @@ Two assertions, both asked from all four headings a player may start at (the lea
 
 **The bar, before any count:** both classes 40 of 40, and `NativeLifeLookGameTests` 20 of 20, since its climb is the one this must not end early. One gate beside it.
 
+**The count: met, the second time for one case** (`cc06fdb2d`).
+
+| | Plays | Passed |
+|---|---|---|
+| The well fed case; EATS | 40 each | 40 each |
+| The other cases of both classes but Forager | 40 each | 40 each |
+| `NativeLifeLookGameTests`, six cases | 20 each | 20 each |
+| Forager, first (run 51918450830) | 40 | **39** |
+| Forager on main, `69a580f09` (run 51923564491) | 100 | 99 |
+| Forager, from zero (run 51927079682) | 40 | 40 |
+
+In its one failure here Forager killed its cow, picked up only the leather, left the beef and crossed hungry; no line of this mend came. Main's one failure is of another kind: it ate the beef, dug about for more animals and never crossed. So main cleared nothing, and the case was counted again from zero (the lead's rule, set before main was played). Both are under one in 50, so neither has a row.
+
 **Not mended:** the same to and fro is open to main's other climbs, which end by their own clocks or the stuck watchdog. Nothing here says how often it comes in a real game.
