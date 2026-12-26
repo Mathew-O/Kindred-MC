@@ -389,6 +389,118 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: a bug in what the game notes of a player's death does not leave it dead for good: it respawns as any
+     * player does, its things lie where it fell, and nothing is doubled.
+     *
+     * Technical: F-31m (the lead's last point). STAGED: 10 cobblestone, 3 bread, a stone sword; armed; a fault thrown in its
+     * death's bookkeeping (before `recordDeath`); killed. Passes if the fault is counted once as its turn's, it respawns
+     * (alive again, not held), of each item it holds plus what lies near where it fell is what it had, and it finishes a
+     * next task.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 900)
+    public void aFaultInItsDeathsBookkeepingStillLetsItRespawn(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context);
+        String[][] verdict = {null};
+        net.minecraft.util.math.Vec3d[] fell = {null};
+        ServerPlayerEntity[] dead = {null};
+        net.minecraft.item.Item[] kinds = {Items.COBBLESTONE, Items.BREAD, Items.STONE_SWORD};
+        int[] had = {10, 3, 1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "FaultDeath"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var player = dead[0] = f.player();
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    player.getInventory().setStack(1, new ItemStack(Items.BREAD, 3));
+                    player.getInventory().setStack(4, new ItemStack(Items.COBBLESTONE, 10));
+                    context.assertTrue(f.runtime.armTurnCatchForFixtures(f.id), "Armed");
+                    context.assertTrue(f.runtime.faultInDeathForFixtures(f.id), "Staged");
+                    fell[0] = player.getPos();
+                    player.kill();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.assertTrue(player != null && player != dead[0] && player.isAlive(), "Not yet respawned");
+                })
+                .createAndAdd(() -> kept(context, verdict, 0, () -> {
+                    var player = f.player();
+                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(8);
+                    var drops = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, near, e -> true);
+                    StringBuilder seen = new StringBuilder();
+                    String wrong = null;
+                    for (int i = 0; i < kinds.length; i++) {
+                        var kind = kinds[i];
+                        int held = player.getInventory().count(kind);
+                        int lying = drops.stream().filter(e -> e.getStack().isOf(kind)).mapToInt(e -> e.getStack().getCount()).sum();
+                        seen.append(kind).append(' ').append(held).append('+').append(lying).append(' ');
+                        if (held + lying != had[i] && wrong == null) wrong = kind + ": held " + held + ", lying where it fell " + lying + ", had " + had[i];
+                    }
+                    KindredMod.LOGGER.info("F-31m fixture: a fault in its death's bookkeeping: respawned, faults {}, held {}: {}",
+                            f.runtime.turnFaultsForFixtures(f.id), f.runtime.reconciliationBlockedForFixtures(f.id), seen);
+                    if (wrong != null) return wrong;
+                    if (f.runtime.turnFaultsForFixtures(f.id) != 1) return "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
+                    if (f.runtime.reconciliationBlockedForFixtures(f.id)) return "Held for reconciliation";
+                    return f.runtime.nativeSkill(f.source, f.id, "native_wait", 1) == 1 ? null : "A next task refused: " + f.runtime.nativeLastResult(f.id);
+                }))
+                .createAndAdd(() -> {
+                    var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
+                    context.assertTrue(activity.phase().equals("IDLE") && String.valueOf(activity.work()).startsWith("Completed native_wait"),
+                            "The next task not done: " + activity.phase() + " " + activity.work());
+                })
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: a bug in what the game notes of a player being hurt does not stop the hurt: the damage lands, and the
+     * player plays on.
+     *
+     * Technical: F-31m (the lead's last point). STAGED: 40 ticks in the game; armed; a fault thrown in its harm hook; 4 points of out-of-world damage (no armour, no
+     * join protection).
+     * Passes if its health fell by 4, the fault is counted once as its turn's, it is not held, and it finishes a next task.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "turnFault", tickLimit = 600)
+    public void aFaultInItsHarmHookLetsTheDamageLand(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context);
+        String[][] verdict = {null};
+        float[] health = {-1};
+        long[] in = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "FaultHarm"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> in[0] = context.getWorld().getTime())
+                .createAndAdd(() -> context.assertTrue(context.getWorld().getTime() - in[0] >= 40, "Settling in"))
+                .createAndAdd(() -> kept(context, verdict, 0, () -> {
+                    var player = f.player();
+                    player.setHealth(20);
+                    player.timeUntilRegen = 0;
+                    if (!f.runtime.armTurnCatchForFixtures(f.id) || !f.runtime.faultInHookForFixtures(f.id)) return "Not staged";
+                    boolean took = player.damage(context.getWorld().getDamageSources().outOfWorld(), 4);
+                    health[0] = player.getHealth();
+                    KindredMod.LOGGER.info("F-31m fixture: a fault in its harm hook: took {}, health {}, faults {}, held {}", took, health[0],
+                            f.runtime.turnFaultsForFixtures(f.id), f.runtime.reconciliationBlockedForFixtures(f.id));
+                    if (!took || health[0] != 16) return "The damage did not land: took " + took + ", health " + health[0];
+                    if (f.runtime.turnFaultsForFixtures(f.id) != 1) return "Faults caught: " + f.runtime.turnFaultsForFixtures(f.id);
+                    if (f.runtime.reconciliationBlockedForFixtures(f.id)) return "Held for reconciliation";
+                    return f.runtime.nativeSkill(f.source, f.id, "native_wait", 1) == 1 ? null : "A next task refused: " + f.runtime.nativeLastResult(f.id);
+                }))
+                .createAndAdd(() -> {
+                    var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
+                    context.assertTrue(activity.phase().equals("IDLE") && String.valueOf(activity.work()).startsWith("Completed native_wait"),
+                            "The next task not done: " + activity.phase() + " " + activity.work());
+                })
+                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private static void place(TestContext context, int turns, boolean afterStep) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = {null};
