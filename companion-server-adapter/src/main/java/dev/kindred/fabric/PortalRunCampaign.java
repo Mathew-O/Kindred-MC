@@ -4162,6 +4162,7 @@ final class PortalRunCampaign {
                 return held;
             }
         }
+        if (legActive) stronghold.nothingToClimb(); // Nothing to climb either: its walk is asked afresh (F-25c4fm).
         progress = stageLabel(stage) + WAITING_FOR_A_STEP;
         long spellStart = tick - stuckClock;
         if (stuckSpells != waitingLoggedFor) {

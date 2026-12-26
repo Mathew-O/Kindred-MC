@@ -1,0 +1,142 @@
+package dev.kindred.core.route;
+
+/**
+ * In plain terms: on the way to a portal, whether to walk, to make a way, or to climb for another one, held to until that has had
+ * its turn, rather than changed each time the question is asked.
+ *
+ * Technical: F-25c4fm. Before it, one mark was set by an ask that named the walk and cleared by the next, whatever had become of
+ * the walk, so the asks went walk, made way, walk, made way every few ticks, and the climb took the turn of whichever had nothing
+ * to give: one dig up and one along, by turns. Here only a step's end moves anything: {@link #ended}. A step cut off (a fight, a
+ * meal, a hazard) has not ended and is given again.
+ *
+ * Pure: distances, cells and ticks only. The walk is judged once, as it ends: refused, or no nearer by {@link #NEARER} than when it
+ * was first given. Then the made way has the turn, and after {@link #ROUNDS} rounds of it no nearer (a round ends as a step that moves the
+ * player ends; a dig alone does not) the climb. With no pickaxe the climb has it at once, where the caller says so. The walk is
+ * asked again {@link #AWAY} blocks from where it was refused, out under the sky, with a pickaxe since, or after a round of the made way
+ * that cut ground; never for the climb's own cuts, or it would open again at each block the climb clears.
+ */
+public final class WalkOrClimb {
+    /** What has the turn. */
+    public enum Turn { WALK, MADE, CLIMB }
+
+    /** How a step ended: done, refused outright, or cut off by something else. */
+    public enum End { DONE, REFUSED, CUT }
+
+    /** A walk or a round of the made way is nearer by this or more, or it gained nothing: the walk's own margin before this. */
+    public static final double NEARER = 2;
+    /** Rounds of the made way no nearer before the climb has the turn. */
+    public static final int ROUNDS = 2;
+    /** Blocks from the refusal at which the walk is asked again. A choice: the logs give no figure (F-25c4fm's page). */
+    public static final int AWAY = 8;
+
+    private Turn turn = Turn.WALK;
+    /** How far off it was as the walk was first given, or -1; and as the made way's last gain was made. */
+    private double walkFrom = -1, madeFrom = -1;
+    private int rounds;
+    private Cell refusedAt;
+    private boolean refusedCovered, refusedBare, cut;
+    private String why = "";
+
+    /**
+     * Whose turn it is, from {@code feet}, {@code off} from the portal; {@code bare} with no pickaxe held; {@code climbFirst} where
+     * a refused walk goes to the climb at once with none (the Overworld).
+     */
+    public Turn ask(Cell feet, double off, boolean covered, boolean bare, boolean climbFirst) {
+        if (turn != Turn.WALK && refusedAt != null) {
+            if (refusedBare && !bare) walkAgain("a pickaxe since");
+            else if (turn == Turn.CLIMB && refusedCovered && !covered) walkAgain("out under the sky");
+            else if (turn == Turn.CLIMB && away(feet)) walkAgain(AWAY + " blocks from where it was refused");
+        }
+        if (turn == Turn.MADE && bare && climbFirst) climb("no pickaxe");
+        if (turn == Turn.WALK && walkFrom < 0) walkFrom = off;
+        if (turn == Turn.MADE && madeFrom < 0) madeFrom = off;
+        return turn;
+    }
+
+    /** The walk cannot be given at all now (set aside after refusals): its turn is over as if refused. */
+    public void walkRefused(Cell feet, boolean covered, boolean bare) {
+        if (turn == Turn.WALK) refused(feet, covered, bare, "the walk refused");
+    }
+
+    /** A step of {@code whose} turn ended at {@code feet}, {@code off} from the portal; {@code dug} when it broke or placed a block, {@code moved} when it took the player on. */
+    public void ended(Turn whose, End end, Cell feet, double off, boolean covered, boolean bare, boolean dug, boolean moved) {
+        if (end == End.CUT || whose != turn) return;
+        if (whose == Turn.WALK) {
+            if (end == End.REFUSED) refused(feet, covered, bare, "the walk refused");
+            else if (off > walkFrom - NEARER) refused(feet, covered, bare, "the walk no nearer");
+            else walkFrom = -1; // Nearer: the next leg is judged from here.
+        } else if (whose == Turn.MADE) {
+            cut |= dug && end == End.DONE;
+            if (end == End.DONE && !moved) return;
+            if (off <= madeFrom - NEARER) {
+                madeFrom = off;
+                rounds = 0;
+            } else if (++rounds >= ROUNDS) {
+                climb("the made way no nearer " + ROUNDS + " times");
+                return;
+            }
+            if (cut && end == End.DONE) {
+                int kept = rounds;
+                double from = madeFrom;
+                walkAgain("ground its made way has cut");
+                rounds = kept;
+                madeFrom = from;
+            }
+        }
+    }
+
+    /** The made way has no step to give from here: the climb's turn. */
+    public void nothingMade() {
+        if (turn == Turn.MADE) climb("no way to be made");
+    }
+
+    /** The climb has nothing to give either: everything is asked afresh, so that it never stands with no step. */
+    public void nothingToClimb() {
+        if (turn == Turn.CLIMB) walkAgain("nothing to climb");
+    }
+
+    /** Another portal, or there: all of it forgotten. */
+    public void reset() {
+        turn = Turn.WALK;
+        walkFrom = madeFrom = -1;
+        rounds = 0;
+        refusedAt = null;
+        cut = false;
+        why = "";
+    }
+
+    public Turn turn() { return turn; }
+
+    /** Whether the made way has had a round, or its turn, without getting nearer: what a dig down to the portal waits for. */
+    public boolean madeWayFutile() { return turn == Turn.CLIMB || rounds > 0; }
+
+    /** Why it has the turn, for its line. */
+    public String why() { return why; }
+
+    private void refused(Cell feet, boolean covered, boolean bare, String reason) {
+        refusedAt = feet;
+        refusedCovered = covered;
+        refusedBare = bare;
+        cut = false;
+        turn = Turn.MADE;
+        walkFrom = -1;
+        why = reason;
+    }
+
+    private void climb(String reason) {
+        turn = Turn.CLIMB;
+        why = why.isEmpty() ? reason : why + ", " + reason;
+        rounds = 0;
+        madeFrom = -1;
+    }
+
+    private void walkAgain(String reason) {
+        reset();
+        why = reason;
+    }
+
+    private boolean away(Cell feet) {
+        long x = feet.x() - refusedAt.x(), y = feet.y() - refusedAt.y(), z = feet.z() - refusedAt.z();
+        return x * x + y * y + z * z >= (long) AWAY * AWAY;
+    }
+}

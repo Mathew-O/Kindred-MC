@@ -5912,6 +5912,8 @@ final class PlayerRuntime {
             // Cut short for its safety, a hazard's retreat or a fall to break: the campaign told so in so many words, not by the
             // reason's text (F-25c4dm2).
             if (!completed && entry.hazardInterrupted) entry.campaign.cutForSafety(task);
+            entry.campaign.stronghold().portalStepEnded(entry.nativeBody, task, completed ? dev.kindred.core.route.WalkOrClimb.End.DONE
+                    : state == SkillRunner.State.BLOCKED && !entry.hazardInterrupted ? dev.kindred.core.route.WalkOrClimb.End.REFUSED : dev.kindred.core.route.WalkOrClimb.End.CUT);
             entry.campaign.taskFinished(task, completed, server.getTicks(), completed ? "" : entry.runner.reason().orElse(""));
         }
         entry.routineRefreshPending = true;

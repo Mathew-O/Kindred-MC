@@ -1403,8 +1403,12 @@ final class StrongholdLeg {
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
     static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
-    /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
-    private double portalWalkFrom = -1;
+    /** Whether the walk, the made way or the climb has the turn on the way to the portal: moved as a step ends, never by asking (F-25c4fm). */
+    private final dev.kindred.core.route.WalkOrClimb turns = new dev.kindred.core.route.WalkOrClimb();
+    /** The step last given in one of those turns, and whose it was. */
+    private PortalRunCampaign.Task turnStep;
+    private dev.kindred.core.route.WalkOrClimb.Turn turnStepOf;
+    private dev.kindred.core.route.WalkOrClimb.Turn turnSaid = dev.kindred.core.route.WalkOrClimb.Turn.WALK;
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
     /**
@@ -1424,8 +1428,6 @@ final class StrongholdLeg {
      * all forgotten, so nothing learned toward one portal acts toward another.
      */
     private BlockPos approachPortal;
-    /** How far off the portal was when a way to it was last made, or -1: the next made way that gains nothing is futile (F-25c6k). */
-    private double madeWayFrom = -1;
     /** The portal it is digging down to, or null when it is not (F-25c6k); with the dimension and where it began. */
     private BlockPos descentPortal;
     private net.minecraft.registry.RegistryKey<World> descentDimension;
@@ -2188,8 +2190,7 @@ final class StrongholdLeg {
         if (!portal.equals(approachPortal)) {
             if (descentPortal != null) endPortalDescent(player, feet, "left the descent: its portal is now " + portal.toShortString());
             approachPortal = portal;
-            portalWalkFrom = -1;
-            madeWayFrom = -1;
+            turnsOver();
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             descentRefusals = 0;
@@ -2317,8 +2318,7 @@ final class StrongholdLeg {
         if (off <= PORTAL_NEAR || makingWayInto && off <= WAY_INTO_KEPT || campaign.dugInForTheNight(player)) {
             // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
-            portalWalkFrom = -1;
-            madeWayFrom = -1;
+            turnsOver();
             // Refused the walk in from beside it, time and again (F-25c6j7): a way made into it, by the same steps and bound as
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
             // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
@@ -2445,25 +2445,29 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
         }
-        boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
-        portalWalkFrom = -1;
         // Far below and off to the side, and no nearer it for a while, it makes for the portal's column at its own height, and
         // digs down once it is by it (F-25c6k5). A leg on the straight line down to the portal ends inside rock, where no way is walked to: on
         // e40c12's 20261030 the portal was 90 down and 140 across from the flooded cave two of its players were held in,
         // and each walk there took them back down into the water they had just climbed out of, for the rest of the run.
         BlockPos aim = aimAtHeight(player, portal, feet, off, below, across);
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
-        if (!stalled) {
-            portalWalkFrom = off;
-            return Optional.of(PortalRunCampaign.go(toward, 2, true, TO_PORTAL));
+        // The walk till it is refused or ends no nearer; then the made way; then the climb for another way. Whose turn it is moves
+        // as a step ends, never for being asked (F-25c4fm).
+        boolean bare = pickaxeUses(player) <= 0, covered = PortalRunCampaign.underground(player);
+        var at = NativeNavigator.cell(feet);
+        var turn = turns.ask(at, off, covered, bare, overworld(player));
+        if (turn == dev.kindred.core.route.WalkOrClimb.Turn.WALK) {
+            PortalRunCampaign.Task walk = PortalRunCampaign.go(toward, 2, true, TO_PORTAL);
+            if (!campaign.setAside(walk)) return Optional.of(inTurn(walk, turn));
+            turns.walkRefused(at, covered, bare);
+            turn = turns.ask(at, off, covered, bare, overworld(player));
         }
         // A way to it made last time gained nothing, and the portal is far below, under it: no way made walks or digs down
         // (the route planner digs only across and climbs), so it digs down to it. On e40c8's 8675309 Echo and 606 Sol
         // stood over their portals 97 down for the rest of the run, the walk ending where they stood and every made way
         // a partial plan of the 2,500 positions that only walked (14,857 and 11,881 "Walk to the portal" goal lines).
         // In the Overworld only: a dig down toward a portal over the Nether's lava lakes wants its own evidence first.
-        boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
-        madeWayFrom = off;
+        boolean wayFutile = turns.madeWayFutile();
         // At its level some way off, down stairs of its own from before (a death since), and neither walk nor made way any nearer:
         // straight across, as from the foot of its way down (F-25c6k24). Only to a portal it has met water over.
         if (wayFutile && overworld(player) && farAcross == null && portal.equals(farPortal) && Math.abs(below) < PORTAL_FAR_BELOW && pickaxeUses(player) > 0) {
@@ -2500,6 +2504,11 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             if (down.isPresent()) return down;
         }
+        if (turn == dev.kindred.core.route.WalkOrClimb.Turn.CLIMB) {
+            sayTurn(player, turn);
+            // With no pickaxe: up to where the wood for one is, and that wood; the plan's own climb with none of that to do.
+            return bare && overworld(player) ? campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> !campaign.setAside(task)) : Optional.empty();
+        }
         BlockPos leg = toward;
         Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
         // No way on across at its level, and in water: that is where the water is too, and this start has failed (F-25c6k24).
@@ -2508,7 +2517,48 @@ final class StrongholdLeg {
             backUpFirst(farTop);
             waterMet(player, portal, feet, true);
         }
-        return made;
+        if (made.isEmpty() && !PortalRunCampaign.inTheAir(player) || made.isPresent() && campaign.setAside(made.get())) {
+            turns.nothingMade();
+            sayTurn(player, turns.turn());
+            return Optional.empty(); // The climb's turn, in the same pass.
+        }
+        if (made.isPresent()) sayTurn(player, turn);
+        return made.map(task -> inTurn(task, dev.kindred.core.route.WalkOrClimb.Turn.MADE));
+    }
+
+    private PortalRunCampaign.Task inTurn(PortalRunCampaign.Task task, dev.kindred.core.route.WalkOrClimb.Turn turn) {
+        turnStep = task;
+        turnStepOf = turn;
+        return task;
+    }
+
+    /** Another portal, or within reach of this one: the turns begin again (F-25c4fm). */
+    private void turnsOver() {
+        turns.reset();
+        turnStep = null;
+        turnSaid = dev.kindred.core.route.WalkOrClimb.Turn.WALK;
+    }
+
+    /** {@code task} ended so: told by the runtime for every task; only a step of the way to the portal moves its turns (F-25c4fm). */
+    void portalStepEnded(NativePlayerBody body, PortalRunCampaign.Task task, dev.kindred.core.route.WalkOrClimb.End end) {
+        if (task == null || turnStep == null || !task.equals(turnStep) || approachPortal == null || body == null || body.entity() == null) return;
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        String skill = task.skill();
+        boolean on = "native_goto".equals(skill) || "native_bridge".equals(skill) || "native_pillar".equals(skill);
+        turns.ended(turnStepOf, end, NativeNavigator.cell(feet), Math.sqrt(feet.getSquaredDistance(approachPortal)), PortalRunCampaign.underground(player),
+                pickaxeUses(player) <= 0, !"native_goto".equals(skill), on);
+    }
+
+    /** Nothing to climb either: the walk is asked afresh (F-25c4fm). */
+    void nothingToClimb() { turns.nothingToClimb(); }
+
+    /** Its line as the made way or the climb takes the turn (F-25c4fm). */
+    private void sayTurn(ServerPlayerEntity player, dev.kindred.core.route.WalkOrClimb.Turn turn) {
+        if (turn == turnSaid) return;
+        turnSaid = turn;
+        KindredMod.LOGGER.info("{} on its way to its portal at {}: {} has the turn, {} (F-25c4fm)", player.getName().getString(), player.getBlockPos().toShortString(),
+                turn == dev.kindred.core.route.WalkOrClimb.Turn.CLIMB ? "the climb for another way" : "a made way", turns.why());
     }
 
     /**
@@ -2967,7 +3017,7 @@ final class StrongholdLeg {
         descentStart = feet;
         descentWho = player.getName().getString();
         descentFromDry = false;
-        madeWayFrom = -1;
+        turnsOver();
         KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
                 player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
                 String.format(java.util.Locale.ROOT, "%.1f", across));
