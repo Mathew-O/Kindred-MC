@@ -1293,6 +1293,7 @@ final class PortalRunCampaign {
                 retraceLowerUntil = tick + 600;
             }
             retraceChosenAt = null; // The run of offers ends with the walk.
+            noGainWalk = false; // And the one walk that gained nothing (F-22c207).
         }
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith("Seal the shelter at")
                 && position(task.args()) != null) {
@@ -8693,15 +8694,31 @@ final class PortalRunCampaign {
         // floor, ended there, gave the stair one step, and was walked again from that, until something else came up.
         if (wayBackGains(world)) return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
         Optional<Task> up = climb(body, label);
-        if ((walkBack || up.isEmpty()) && lastTick - noGainSaidAt > NO_GAIN_SPELL) KindredMod.LOGGER.info("{} walks no way back from {}: nothing on it is higher, nor under more sky; its stair: {} (F-22c207)",
-                player.getName().getString(), lastFeet.toShortString(), up.map(Task::label).orElse("none to be had"));
-        if (walkBack || up.isEmpty()) noGainSaidAt = lastTick;
+        // No stair to be had here either, lava beside every step of it say: one walk back along the level, where there may be one.
+        if (up.isEmpty() && (noGainWalk || lastTick - noGainWalkAt >= NO_GAIN_WALKS)) {
+            Optional<Task> back = retrace(body, label);
+            if (back.isPresent() && !noGainWalk) {
+                noGainWalk = true;
+                noGainWalkAt = lastTick;
+            }
+            return back;
+        }
+        // Said only where main would have walked: first, or with no stair (the ladder counts this line).
+        if ((walkBack || up.isEmpty()) && retraceGiven(world)) {
+            if (lastTick - noGainSaidAt > NO_GAIN_SPELL) KindredMod.LOGGER.info("{} walks no way back from {}: nothing on it is higher, nor under more sky; its stair: {} (F-22c207)",
+                    player.getName().getString(), lastFeet.toShortString(), up.map(Task::label).orElse("none to be had"));
+            noGainSaidAt = lastTick;
+        }
         return up;
     }
 
     /** When a way back that gains nothing was last let be, and how long after that the next is a new spell's (F-22c207, log only). */
     private long noGainSaidAt = Long.MIN_VALUE / 2;
     private static final int NO_GAIN_SPELL = 200;
+    /** Whether the one walk back that gains nothing is under way, when it was last begun, and how long till the next (F-22c207). */
+    private boolean noGainWalk;
+    private long noGainWalkAt = Long.MIN_VALUE / 2;
+    private static final int NO_GAIN_WALKS = 600;
 
     /**
      * Whether its way in, walked back, takes it anywhere better (F-22c207): some cell of it, from where it stands back to its start,
@@ -8711,10 +8728,10 @@ final class PortalRunCampaign {
     private boolean wayBackGains(ServerWorld world) {
         if (trail.size() >= TRAIL_LENGTH) return true;
         boolean sky = world.isSkyVisible(lastFeet.up());
-        int left = nearestOnTrail();
+        int i = 0, here = nearestOnTrail(), from = trail.size() - trailHere; // This dimension's cells only: no walk leads to the others.
         for (BlockPos cell : trail) {
-            if (left-- <= 0) return false;
-            if (cell.getY() > lastFeet.getY() || !sky && world.isSkyVisible(cell.up())) return true;
+            if (i >= here) return false;
+            if (i++ >= from && (cell.getY() > lastFeet.getY() || !sky && world.isSkyVisible(cell.up()))) return true;
         }
         return false;
     }
@@ -9188,6 +9205,7 @@ final class PortalRunCampaign {
         lastFeet = feet.toImmutable();
         trail.clear();
         for (BlockPos cell : way) trail.addLast(cell.toImmutable());
+        trailHere = trail.size(); // All of it in the dimension it stands in.
         var cells = new java.util.ArrayList<Cell>();
         for (BlockPos at : way) cells.add(cell(at));
         waysIn.put(net.minecraft.world.World.OVERWORLD, cells); // The fixtures' world (F-25c6k16).
@@ -9234,16 +9252,28 @@ final class PortalRunCampaign {
             retraceDone = false;
             if (retraceFrom != null && retraceFrom.getManhattanDistance(lastFeet) <= 1) retraceStalledUntil = lastTick + 600;
         }
+        BlockPos target = retraceTarget(world);
+        if (target == null) return Optional.empty();
+        // Where its run of offers began (F-25c4at2): an offer again before the walk ends, as the plan looks again while it
+        // walks, is the same walk, and does not move where it began.
+        if (retraceChosenAt == null || lastTick - retraceOfferedAt > RETRACE_RUN_GAP) retraceChosenAt = lastFeet;
+        retraceOfferedAt = lastTick;
+        retraceLastOffer = lastFeet; // F-25c4at1's "chosen at", for the line at the walk's end (F-25c4at2).
+        return Optional.of(go(target, 0.8, true, label + ": back the way it came"));
+    }
+
+    /** The cell its next leg of the walk back goes to, or null: held back from here, or none. Changes nothing. */
+    private BlockPos retraceTarget(ServerWorld world) {
         // Only while it is still there: once it has climbed up or moved away, the way it came is worth a try again.
         if (lastTick < retraceStalledUntil && retraceFrom != null && retraceFrom.getManhattanDistance(lastFeet) <= 1
-                && lastFeet.getY() <= retraceFrom.getY()) return Optional.empty();
+                && lastFeet.getY() <= retraceFrom.getY()) return null;
         // A walk back that ended lower than it began (F-25c4at1) is held while it stands within three of where that walk
         // began, horizontally, and no higher: the climb's step up and its cut through have their turn. Not a threshold or
         // timeout loosened: the same while, the climb's own rule that the way back up never leads down, read from where
         // the walk ended.
         if (lastTick < retraceLowerUntil && retraceLowerFrom != null && lastFeet.getY() <= retraceLowerFrom.getY()
-                && horizontalSquared(retraceLowerFrom, lastFeet) <= 3 * 3) return Optional.empty();
-        if (trail.size() < 2) return Optional.empty();
+                && horizontalSquared(retraceLowerFrom, lastFeet) <= 3 * 3) return null;
+        if (trail.size() < 2) return null;
         int index = nearestOnTrail();
         var cells = new java.util.ArrayList<>(trail);
         BlockPos target = null;
@@ -9260,13 +9290,13 @@ final class PortalRunCampaign {
                 targetSky = sky;
             }
         }
-        if (target == null || target.getSquaredDistance(lastFeet) < 2) return Optional.empty();
-        // Where its run of offers began (F-25c4at2): an offer again before the walk ends, as the plan looks again while it
-        // walks, is the same walk, and does not move where it began.
-        if (retraceChosenAt == null || lastTick - retraceOfferedAt > RETRACE_RUN_GAP) retraceChosenAt = lastFeet;
-        retraceOfferedAt = lastTick;
-        retraceLastOffer = lastFeet; // F-25c4at1's "chosen at", for the line at the walk's end (F-25c4at2).
-        return Optional.of(go(target, 0.8, true, label + ": back the way it came"));
+        return target == null || target.getSquaredDistance(lastFeet) < 2 ? null : target;
+    }
+
+    /** Whether {@link #retrace} would give a walk now. Changes nothing (F-22c207, for its line). */
+    private boolean retraceGiven(ServerWorld world) {
+        if (retraceBarred || climbingByNight || retraceDone && retraceFrom != null && retraceFrom.getManhattanDistance(lastFeet) <= 1) return false;
+        return retraceTarget(world) != null;
     }
 
     /**

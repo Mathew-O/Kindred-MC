@@ -141,7 +141,7 @@ All 36, by the kept moment of each death.
 | 3,500 | 11,500 | 0 | 0 | 19,720 | 0 | 0 |
 | 4,000 to 12,000 | 193,350 | 3 | 1.1 | 357,860 | 10 | 2.0 |
 
-  In 404 the first 500 are the worst, but 1,500 to 3,000 (8 deaths, 16.9 an hour) are no better than 0 to 1,500 (6, 14.1); it falls off after about 3,000. In the other nine seeds the first 1,500 are like the rest of the day, 2.3 an hour against 2.0. 404's 14 are from 9 mornings. The deaths are all 36, whatever their health.
+  In 404 the first 500 are the worst, but 1,500 to 3,000 (8 deaths, 16.9 an hour) are no better than 0 to 1,500 (6, 14.1); it falls off after about 3,000. In the other nine seeds the first 1,500 are like the rest of the day, 2.3 an hour against 2.0. 404's 14 are from 9 mornings. The deaths are all 36, whatever their health; three are later than the table: 404 Sol 276169 at 12,169, 707 Sol 60078 at 12,078, and 404 Sol 143995 at 23,995, five ticks before first light.
 - **Health as the search began:** 0.3 to 10.8, the median 4.5, for the 34 where it is known.
 
 ## What this can't tell

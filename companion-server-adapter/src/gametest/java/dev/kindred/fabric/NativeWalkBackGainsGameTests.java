@@ -22,11 +22,12 @@ import net.minecraft.util.math.Vec3d;
  * pickaxe held, and its way up asked once as the climb asks it. FLOOR: a pit {@value #PIT} deep under the open sky, its way in along
  * the pit's floor and no higher anywhere. Main walks it back; here the stair. DIP, a guard: its way back goes three down and then ten up to
  * the open sky. LONG, a guard: {@value #LEVEL} along the level, farther than one leg goes, and then {@value #RISE} up. Both walked, as on
- * main. YARD: the ground of {@link NativeRodsHomeGameTests}' hungry case with no cow, the goal playing itself: walks back the way it
+ * main. HEMMED, a guard: a level tunnel, lava behind the walls at its end so that no stair can be begun there, and none {@value #HEMMED} back;
+ * hurt with nothing to eat, so that it asks for a way up at once; the goal playing itself, it gets out under the sky. YARD: the ground of {@link NativeRodsHomeGameTests}' hungry case with no cow, the goal playing itself: walks back the way it
  * came, counted for {@value #WATCH} ticks.
  */
 public final class NativeWalkBackGainsGameTests implements FabricGameTest {
-    static final int PIT = 6, LEVEL = 22, RISE = 16, WATCH = 300;
+    static final int PIT = 6, LEVEL = 22, RISE = 16, WATCH = 300, HEMMED = 10, OUT_BY = 2400;
     /** Walks back in {@value #WATCH} ticks that are still no turning. */
     static final int FEW = 2;
     private static final String BACK = ": back the way it came";
@@ -99,6 +100,64 @@ public final class NativeWalkBackGainsGameTests implements FabricGameTest {
                     context.assertTrue(label.endsWith(BACK) == back, (back ? "The walk back" : "Its stair, not a walk along the same floor") + ": " + label);
                     f.runtime.stop();
                 })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkBackHemmed", tickLimit = 3000)
+    public void withNoStairToBeHadItWalksAlongTheLevelToWhereThereIsOne(TestContext context) {
+        String name = "Hemmed";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2900);
+        AtomicInteger walks = count(context, name);
+        BlockPos zero = context.getAbsolutePos(new BlockPos(20, 12, 40));
+        List<BlockPos> way = new ArrayList<>();
+        for (int x = 0; x <= HEMMED + 4; x++) way.add(zero.east(x));
+        BlockPos feet = way.getLast();
+        long[] at = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos low = zero.add(-12, -7, -12), high = zero.add(HEMMED + 16, 7, 12);
+                    FixtureGround.keep(context, low, high.up(6));
+                    for (BlockPos cell : BlockPos.iterate(low, high.up(6))) world.setBlockState(cell, (cell.getY() <= high.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                    for (BlockPos cell : way) for (int y = 0; y < 3; y++) world.setBlockState(cell.up(y), Blocks.AIR.getDefaultState());
+                    // STAGED: lava two off to either side, level with the step up and the head over it, along the last cells, and past the end.
+                    for (int x = HEMMED - 3; x <= HEMMED + 6; x++) for (int side : new int[] {-2, 2}) for (int y = 1; y <= 2; y++)
+                        world.setBlockState(zero.add(x, y, side), Blocks.LAVA.getDefaultState());
+                    for (int y = 1; y <= 2; y++) world.setBlockState(feet.add(2, y, 0), Blocks.LAVA.getDefaultState());
+                    world.setTimeOfDay(1_000);
+                    at[0] = context.getTick();
+                })
+                .createAndAdd(() -> context.assertTrue(context.getTick() - at[0] >= NativeWayUpDepthGameTests.SETTLE, "The light settling"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.getInventory().setStack(0, new ItemStack(Items.IRON_PICKAXE));
+                    player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, -90, 10);
+                    player.setVelocity(Vec3d.ZERO);
+                    // STAGED: hurt with nothing to eat, so that the way up is the first thing it asks for.
+                    player.setHealth(9);
+                    player.getHungerManager().setFoodLevel(10);
+                    player.getHungerManager().setSaturationLevel(0);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).wayInForTest(feet, way);
+                    at[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1_000);
+                    var player = f.player();
+                    long t = context.getTick() - at[0];
+                    context.assertTrue(player != null && player.isAlive(), "Alive");
+                    context.assertTrue(player.isOnGround() && context.getWorld().isSkyVisible(player.getBlockPos().up()), "Out under the sky by " + OUT_BY + ": " + t + " ticks in, "
+                            + player.getBlockPos().subtract(zero).toShortString() + ", " + walks.get() + " walks back; " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    context.assertTrue(t <= OUT_BY, "Out only after " + t + " ticks");
+                    KindredMod.LOGGER.info("Walk back fixture (HEMMED): out after {} ticks at {}, {} walks back", t, player.getBlockPos().subtract(zero).toShortString(), walks.get());
+                })
+                .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
