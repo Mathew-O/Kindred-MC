@@ -66,6 +66,37 @@ public final class NativeFixtureGroundGameTests implements FabricGameTest {
     }
 
     /**
+     * STAGED (F-22c185): a portal an earlier test left lit, sixteen past this test's plot, is taken away before a crossing and put
+     * back after it, and is not taken for ground of this test's own, past its recorded reach. As train 70's shard 3 had it: the bedded
+     * nightfall case's portal, still lit in its scene as the crossing class's next case began.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, skyAccess = true, batchId = "fixtureGroundStray", tickLimit = 200)
+    public void aPortalLeftByAnEarlierTestIsTakenAwayAndPutBackAndIsNoGroundOfThisTests(TestContext context) {
+        var world = context.getWorld();
+        BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN).up(10);
+        BlockPos low = o.add(-16, 0, 0);
+        var lit = Blocks.NETHER_PORTAL.getDefaultState();
+        int flags = net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS;
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> {
+                    world.setBlockState(low.down(), Blocks.OBSIDIAN.getDefaultState());
+                    for (int up = 0; up <= 2; up++) world.setBlockState(low.up(up), lit, flags);
+                })
+                .createAndAdd(() -> {
+                    int taken = FixtureGround.otherPortalsCleared(context, world, o, 24);
+                    // However this test ends, none of it is left for the next.
+                    FixtureGround.whenDone(context, () -> {
+                        for (int up = -1; up <= 2; up++) world.setBlockState(low.up(up), Blocks.AIR.getDefaultState(), flags);
+                    });
+                    context.assertTrue(taken >= 3, "The earlier test's portal taken away: " + taken + " blocks");
+                    for (int up = 0; up <= 2; up++) context.assertTrue(world.isAir(low.up(up)), "No portal at " + up + " up while this test runs");
+                    FixtureGround.restore(context);
+                    for (int up = 0; up <= 2; up++) context.assertTrue(world.getBlockState(low.up(up)).isOf(Blocks.NETHER_PORTAL), "The portal put back at " + up + " up");
+                })
+                .completeIfSuccessful();
+    }
+
+    /**
      * The cells holding a fluid round the box, out to the shell and down to the world's floor, but {@code but}: when
      * {@code reading}, each added to {@code already}; otherwise those not in {@code already} counted.
      */
