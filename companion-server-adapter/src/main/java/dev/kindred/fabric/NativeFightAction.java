@@ -483,7 +483,7 @@ final class NativeFightAction extends NativeRecordedAction {
         decision = visible ? "close in" : "close in out of sight";
         boolean blaze = target instanceof net.minecraft.entity.mob.BlazeEntity;
         // One that shoots, but for a blaze, keeps the count it had (F-25c4er): twenty ticks are too few to tell whether its arrows land, and one whose
-        // arrows land is never let be.
+        // arrows land is never let be. So does a fire on the ground, for any foe: the blaze's own fireballs light the floor, and it is no edge.
         boolean shoots = Threats.ranged(target) && !blaze;
         // A mob on foot that has moved on is on its way round to the player (F-25c6i18).
         edge.look(player.distanceTo(target), target.isOnGround() && !shoots && !blaze, target.getX(), target.getZ());
@@ -502,7 +502,7 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = "back from the edge";
             // Every tick at the edge counts, though a step back makes the way ahead safe again: begun afresh with each such step, the count ended
             // none of 192 blaze fights, and players stepped to and fro in the blaze's fire till the fight's own 15 seconds ran out (F-25c6i18).
-            if (shoots) {
+            if (shoots || navigator.fireAhead(player, yaw)) {
                 if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
             } else if (edge.stands(player.distanceTo(target), target.getX(), target.getZ())) {
                 KindredMod.LOGGER.info("F-25c6i18: {} gives up its fight with the {} {} off: {} ticks at an edge, and no nearer", player.getName().getString(),

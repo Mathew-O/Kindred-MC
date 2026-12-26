@@ -1093,6 +1093,8 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        // Its walk round to a blaze cut short because it burns (F-25c6i18): no refusal, it is on its way still; the fire is out in seconds.
+        boolean roundCut = task != null && !completed && task.label().startsWith(GO_ROUND) && task.equals(cutForSafety);
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
@@ -1232,7 +1234,7 @@ final class PortalRunCampaign {
             cutAdvances = 0;
         }
         if (task != null && task.label().endsWith(OWN_WAY_BACK) && !"native_wait".equals(task.skill())) wayBackLegEnded("native_break".equals(task.skill()));
-        if (task != null && !completed && task.label().startsWith(GO_ROUND)) wayRound = null; // No way after all: its foe is left alone (F-25c6i18).
+        if (task != null && !completed && task.label().startsWith(GO_ROUND) && !roundCut) wayRound = null; // No way after all: its foe is left alone (F-25c6i18).
         if (task != null && completed && "native_goto".equals(task.skill()) && task.label().endsWith(": back the way it came")) {
             retraceDone = true;
             retraceFrom = lastFeet; // Where it stood when the walk was chosen.
@@ -1381,7 +1383,7 @@ final class PortalRunCampaign {
             walkUpsFrom.clear();
             walkUpBoundSaid.clear();
         }
-        if (completed || task == null) return;
+        if (completed || task == null || roundCut) return;
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
@@ -3865,7 +3867,17 @@ final class PortalRunCampaign {
         // does in the open (F-25c4dh); the fight and the back-off are as before. Walled in, it rests as before.
         // With a ghast about it rests on to sixteen, not back out in front of it at ten (F-25c6i13).
         boolean healHere = player.getHealth() < (recovering ? 18 : ghastRest(player) ? HURT_SPELL_END : 10) && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0);
-        if (healHere && huntedOnFootWithin(player, 16) && (!underground(player) || openings(player.getServerWorld(), player.getBlockPos()).size() > 4)) {
+        // Nor in the sight of a blaze it leaves alone across an edge (F-25c6i18): that one is no threat to the fight, and its fire hits all the same. Two in
+        // forty died within 900 ticks of letting one be, one of them after a rest in its fire.
+        boolean inItsFire = healHere && inALeftBlazesSight(player);
+        if (inItsFire) {
+            if (!healInFireSaid) KindredMod.LOGGER.info("F-25c6i18: {} hurt in the sight of a blaze it leaves alone: no rest to heal there, on with its work (health {}, tick {})",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+            healInFireSaid = true;
+        } else healInFireSaid = false;
+        if (inItsFire) {
+            healSkipped = false;
+        } else if (healHere && huntedOnFootWithin(player, 16) && (!underground(player) || openings(player.getServerWorld(), player.getBlockPos()).size() > 4)) {
             if (!healSkipped) {
                 healSkipped = true;
                 KindredMod.LOGGER.info("{} hurt with a mob on foot after it in the open: no rest to heal, on with its work (health {})",
@@ -13094,6 +13106,16 @@ final class PortalRunCampaign {
 
     /** As healthy as a fight wants it; under this the blaze's own rules have it. */
     private static final float ROUND_HEALTH = 10;
+
+    private boolean healInFireSaid;
+
+    /** Whether a blaze it leaves alone across an edge sees it, and so it the blaze (F-25c6i18). */
+    private boolean inALeftBlazesSight(ServerPlayerEntity player) {
+        for (var id : List.copyOf(acrossAnEdge)) {
+            if (player.getServerWorld().getEntity(id) instanceof MobEntity mob && mob.isAlive() && player.canSee(mob) && leftForAnEdge(player, mob)) return true;
+        }
+        return false;
+    }
 
     /** Whether {@code mob} was given up for the edge between them and is left alone still (F-25c6i18). */
     boolean leftForAnEdge(ServerPlayerEntity player, MobEntity mob) {
