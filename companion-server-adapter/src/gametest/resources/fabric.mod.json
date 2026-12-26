@@ -205,6 +205,7 @@
       "dev.kindred.fabric.NativeFallGameTests",
       "dev.kindred.fabric.NativeClutchPoolGameTests",
       "dev.kindred.fabric.NativeBuildGameTests",
+      "dev.kindred.fabric.NativeBuildAskedMidWalkGameTests",
       "dev.kindred.fabric.NativeGoldGameTests",
       "dev.kindred.fabric.NativeStairCornerGameTests",
       "dev.kindred.fabric.NativeStairGameTests",
