@@ -1,5 +1,6 @@
 package dev.kindred.core.survival;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,14 @@ class FightsFromDigTest {
         assertFalse(FightsFromDig.keeps(3.4, 3.1, false), "further out already, and the step is a way back");
         assertTrue(FightsFromDig.keeps(3.1, 3.4, false));
         assertTrue(FightsFromDig.keeps(0, 0.5, true), "nor down a drop, however near");
+    }
+
+    @Test
+    void looksAboutOnceASecondOnWhateverTickItIsAsked() {
+        int looks = 0;
+        long last = Long.MIN_VALUE / 2;
+        for (long tick = 1005; tick < 1205; tick += 10) if (FightsFromDig.looksAgain(last, tick)) { last = tick; looks++; } // Asked at 5 and 15 past, never at a twentieth.
+        assertEquals(10, looks);
     }
 
     @Test
