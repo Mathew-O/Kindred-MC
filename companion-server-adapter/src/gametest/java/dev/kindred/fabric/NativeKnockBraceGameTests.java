@@ -39,6 +39,7 @@ import java.util.List;
  * <li>Ahead, a guard: Bridge, east to the deck's end, the blaze straight ahead over the deck. The same pass; the change 20 of 20. Five plays printed first.</li>
  * <li>Noblaze, the guard: Pillar with no blaze. On the deck within the time; main and the change 20 of 20 each, none of the change's longer than main's slowest and a tenth.</li>
  * <li>Farside, only printed: Pillar with the block on the far side alone. The health it lost beside Pillar's.</li>
+ * <li>Walkup, only printed: Ahead, a wither skeleton set on its bridge's start as the last shot lands, its wall still up.</li>
  * <li>Twosides, only printed: a second blaze {@value #OTHER} west.</li>
  * </ul>
  */
@@ -47,27 +48,32 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
     private static final int WEST = 12, EAST = 57, TOP = 2, AT = 18, MIN_X = -9, MAX_X = 60, MIN_Y = -DOWN - 4, MAX_Y = 13, SIDE = 16;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockPillar", tickLimit = 6000)
-    public void onItsPillarABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Pillar", LOW, 1, 2, false, false); }
+    public void onItsPillarABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Pillar", LOW, 1, 2, false, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockBridge", tickLimit = 6000)
-    public void onItsBridgeABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Bridge", 0, 1, 2, false, false); }
+    public void onItsBridgeABlazeDoesNotThrowItIntoTheLava(TestContext context) { run(context, "Bridge", 0, 1, 2, false, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockNoBlaze", tickLimit = 6000)
-    public void withNoBlazeItGoesUpAsBefore(TestContext context) { run(context, "Noblaze", LOW, 0, 2, false, false); }
+    public void withNoBlazeItGoesUpAsBefore(TestContext context) { run(context, "Noblaze", LOW, 0, 2, false, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockFarSide", tickLimit = 6000)
-    public void withTheFarBlockAloneItsHealthIsTold(TestContext context) { run(context, "Farside", LOW, 1, 0, true, false); }
+    public void withTheFarBlockAloneItsHealthIsTold(TestContext context) { run(context, "Farside", LOW, 1, 0, true, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockTwoSides", tickLimit = 6000)
-    public void betweenTwoBlazesWhatItDoesIsTold(TestContext context) { run(context, "Twosides", LOW, 2, 2, true, false); }
+    public void betweenTwoBlazesWhatItDoesIsTold(TestContext context) { run(context, "Twosides", LOW, 2, 2, true, false, false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockAhead", tickLimit = 6000)
-    public void withTheBlazeAheadOfItsBridgeItGetsAcross(TestContext context) { run(context, "Ahead", 0, 1, 2, false, true); }
+    public void withTheBlazeAheadOfItsBridgeItGetsAcross(TestContext context) { run(context, "Ahead", 0, 1, 2, false, true, false); }
 
-    private static void run(TestContext context, String name, int low, int blazes, int toward, boolean told, boolean ahead) {
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "knockWalkup", tickLimit = 6000)
+    public void withAMobWalkingUpAsTheShotsEndWhatItDoesIsTold(TestContext context) { run(context, "Walkup", 0, 1, 2, true, true, true); }
+
+    private static void run(TestContext context, String name, int low, int blazes, int toward, boolean told, boolean ahead, boolean walkup) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
-        int[] ticks = {0}, spent = {0}, up = {-1}, hits = {0}, shots = {0}, alight = {0};
+        int[] ticks = {0}, spent = {0}, up = {-1}, hits = {0}, shots = {0}, alight = {0}, darkFor = {0};
+        net.minecraft.entity.mob.WitherSkeletonEntity[] walker = {null};
+        StringBuilder walked = new StringBuilder();
         float[] lost = {0}, was = {20};
         boolean[] lava = {false}, died = {false}, said = {false};
         List<BlazeEntity> held = new ArrayList<>();
@@ -89,6 +95,7 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                     NativeFortressWalkGameTests.portal(context, nether, built);
                     FixtureGround.whenDone(context, () -> {
                         held.forEach(BlazeEntity::discard);
+                        if (walker[0] != null) walker[0].discard();
                         stand(nether, built, false, low, ahead);
                     });
                     context.getWorld().setTimeOfDay(1000);
@@ -136,12 +143,23 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                             pl.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                         }
                         if (lit) alight[0]++;
+                        darkFor[0] = lit ? 0 : darkFor[0] + 1;
+                        if (walkup && walker[0] == null && alight[0] > 20 && darkFor[0] == KnockBrace.flight(OFF - 3) && pl.isOnGround()) {
+                            walker[0] = EntityType.WITHER_SKELETON.create(world);
+                            walker[0].refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, -90, 0);
+                            walker[0].equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_SWORD));
+                            walker[0].setPersistent();
+                            walker[0].setTarget(pl);
+                            world.spawnEntity(walker[0]);
+                        }
+                        if (walker[0] != null && walked.length() < 1500 && ticks[0] % 5 == 0) walked.append(String.format(java.util.Locale.ROOT, "%d %s %.1f off, hp %.0f v %.0f; ", ticks[0],
+                                walker[0].isAlive() ? "it" : "it dead", walker[0].distanceTo(pl), pl.getHealth(), walker[0].getHealth()));
                         ticks[0]++;
                         for (int i = 0; i < held.size(); i++) {
                             held.get(i).setPosition(at[i].getX() + 0.5, at[i].getY(), at[i].getZ() + 0.5);
                             held.get(i).setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                         }
-                        if (ticks[0] % 20 == 0) world.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(70, 40, 40), e -> !held.contains(e)).forEach(MobEntity::discard);
+                        if (ticks[0] % 20 == 0) world.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(70, 40, 40), e -> !held.contains(e) && e != walker[0]).forEach(MobEntity::discard);
                         for (var ball : world.getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, new Box(p[0]).expand(70, 40, 40), e -> true)) if (seen.add(ball.getUuid())) shots[0]++;
                         if (pl.getHealth() < was[0]) lost[0] += was[0] - pl.getHealth();
                         if (pl.getHealth() < was[0] - 2) hits[0]++;
@@ -165,6 +183,7 @@ public final class NativeKnockBraceGameTests implements FabricGameTest {
                         said[0] = true;
                         KindredMod.LOGGER.info("Knock brace ({}): {}", name, result);
                         KindredMod.LOGGER.info("Knock brace ({}) steps: {}", name, steps);
+                        if (walkup) KindredMod.LOGGER.info("Knock brace ({}) walker: {}", name, walked);
                     }
                     context.assertTrue(told || blazes == 0 || alight[0] > 0, GameTestMessages.cap(name + " not tested, no blaze alight: " + result));
                     context.assertTrue(told || !lava[0] && !died[0] && up[0] >= 0, GameTestMessages.cap(name + " " + result + ": " + steps));

@@ -212,6 +212,10 @@
    70,
    32
   ],
+  "nativeknockbracegametests.withamobwalkingupastheshotsendwhatitdoesistold": [
+   70,
+   32
+  ],
   "nativeknockbracegametests.withnoblazeitgoesupasbefore": [
    70,
    32
@@ -2467,6 +2471,7 @@
   "nativeknockbracegametests.onitsbridgeablazedoesnotthrowitintothelava": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativeknockbracegametests.onitspillarablazedoesnotthrowitintothelava": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativeknockbracegametests.withtheblazeaheadofitsbridgeitgetsacross": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
+  "nativeknockbracegametests.withamobwalkingupastheshotsendwhatitdoesistold": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativeknockbracegametests.withnoblazeitgoesupasbefore": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativeknockbracegametests.withthefarblockaloneitshealthistold": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

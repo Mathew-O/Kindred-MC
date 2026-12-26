@@ -1277,6 +1277,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4eb: {} cover refused at {} ({}); passed over {} ticks", who, refusedAt.toShortString(), why, COVER_REFUSED_FOR);
         }
         // Its own cover from a mob: kept from its digs while a mob is about (F-25c4cy).
+        if (task != null) burntCutsOver();
         if (completed && braceStep(task) && "native_place".equals(task.skill())) {
             bracedBlocks++;
             if (position(task.args()) != null) bracedCells.add(position(task.args()).toImmutable());
@@ -11607,9 +11608,27 @@ final class PortalRunCampaign {
     /** Whether a blaze's shots were due within the time one burns, so that its burning is from one (F-25c6n19). */
     boolean burnsFromABlaze() { return lastTick - shotsDueAt <= 120; }
 
+    /** The step last cut short for burning from a blaze's shot, and how often in a row: said as the row ends, and each ten, as nothing else ends one (F-25c6n19). */
+    private String burntStep;
+    private int burntCuts;
+
+    void cutBurning(Task task) {
+        if (!task.label().equals(burntStep)) {
+            burntCutsOver();
+            burntStep = task.label();
+        }
+        if (++burntCuts % 10 == 0) KindredMod.LOGGER.info("F-25c6n19: {} has \"{}\" cut short {} times in a row, burning from a blaze's shot", forgetsAs, burntStep, burntCuts);
+    }
+
+    private void burntCutsOver() {
+        if (burntCuts > 1) KindredMod.LOGGER.info("F-25c6n19: {} had \"{}\" cut short {} times in a row, burning from a blaze's shot; over", forgetsAs, burntStep, burntCuts);
+        burntStep = null;
+        burntCuts = 0;
+    }
+
     /** The shots over, its own wall across the bridge it is on: down again, the head's block first. Left up, it hid the deck, and it went looking elsewhere. */
     private Optional<Task> unwall(ServerPlayerEntity player) {
-        if (bracedCells.isEmpty() || brace.shotsDue() || !player.isOnGround()) return Optional.empty();
+        if (bracedCells.isEmpty() || brace.shotsDue() || !player.isOnGround() || melee(player)) return Optional.empty(); // A mob after it first, the wall after.
         BlockPos feet = heldUpAt(player), from = bridgeRun == null ? null : position(bridgeRun.args());
         Direction dir = bridgeRun == null ? null : Direction.byName(bridgeRun.args().get("dir"));
         if (from != null && dir != null && from.getY() == feet.getY()) {

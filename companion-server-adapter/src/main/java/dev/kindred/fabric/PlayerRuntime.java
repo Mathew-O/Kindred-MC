@@ -3052,6 +3052,15 @@ final class PlayerRuntime {
         return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false) && !inFire(player);
     }
 
+    /** Alight and nothing more, and no meal to stop for: its health outlasts the fire, or it has nothing in its hotbar to eat (F-25c6n19, by F-25c6n5's rule). */
+    private static boolean goesOnAlight(ServerPlayerEntity player) {
+        if (!alightOnly(player)) return false;
+        if (player.getHealth() > (player.getFireTicks() + 19) / 20 + ALIGHT_MARGIN) return true;
+        boolean canEat = player.canConsume(false);
+        for (int slot = 0; slot < 9; slot++) if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) return false;
+        return true;
+    }
+
     /**
      * Whether its body is in a fire's cell, its feet's own or one its side reaches into, as vanilla asks before it burns one
      * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
@@ -5898,6 +5907,7 @@ final class PlayerRuntime {
             // Cut short only for its burning from a blaze's shot: no verdict on the step. Three such cuts in the 100 ticks one burns had its way up
             // set aside for 1,200 ticks, on its own pillar with the blaze shooting (F-25c6n19).
             if ("native_bridge".equals(task.skill())) entry.campaign.bridgeEnded(entry.runner.lastProgress());
+            entry.campaign.cutBurning(task);
             entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null) {
             boolean completed = state == SkillRunner.State.COMPLETED;
@@ -8709,7 +8719,9 @@ final class PlayerRuntime {
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
                 && shooterSeen(body.entity())
                 // Nor its block against being thrown off by the next shot (F-25c6n19).
-                || entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith(PortalRunCampaign.BRACE) && alightOnly(body.entity());
+                || entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith(PortalRunCampaign.BRACE) && alightOnly(body.entity())
+                // Nor any step of its way, alight from a blaze's shot: cut every third tick of the 100 one burns, it stood in the blaze's sight (F-25c6n19).
+                || entry.activeCampaignTask != null && entry.campaign != null && entry.campaign.burnsFromABlaze() && goesOnAlight(body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
