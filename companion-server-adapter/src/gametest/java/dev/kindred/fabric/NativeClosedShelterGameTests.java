@@ -54,8 +54,10 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     private static final double NEAR = 8;
     private static final long FROM = 18_000, DAWN = 23_460;
 
-    private enum Ground { DIRT, STONE, BLOCKS, REFUSED, CAVE, HOLE;
+    private enum Ground { DIRT, STONE, BLOCKS, REFUSED, CAVE, HOLE, AIMED, FEW;
         boolean unseen() { return this == CAVE || this == HOLE; }
+        /** The dirt it holds. */
+        int blocks() { return this == BLOCKS || this == REFUSED || this == AIMED ? 16 : this == FEW ? 5 : 0; }
     }
 
     private static boolean open(TestContext context, BlockPos cell) {
@@ -102,8 +104,8 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         var player = f.player();
         player.getInventory().clear();
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-        if (ground == Ground.BLOCKS || ground == Ground.REFUSED) player.getInventory().setStack(0, new ItemStack(Items.DIRT, 16));
-        player.setHealth(20);
+        if (ground.blocks() > 0) player.getInventory().setStack(0, new ItemStack(Items.DIRT, ground.blocks()));
+        player.setHealth(ground == Ground.AIMED ? 14 : 20); // Aimed: two arrows short of well, STAGED.
         player.getHungerManager().setFoodLevel(20);
         world.setWeather(12_000, 0, false, false);
         world.setTimeOfDay(FROM);
@@ -114,10 +116,20 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
     }
 
+    /** STAGED: each arrow the skeleton has just loosed flies straight and level at the player's eyes: with a clear line, it hits. */
+    private static void aim(TestContext context, SkeletonEntity skeleton, net.minecraft.server.network.ServerPlayerEntity player) {
+        for (var arrow : context.getWorld().getEntitiesByClass(net.minecraft.entity.projectile.PersistentProjectileEntity.class, skeleton.getBoundingBox().expand(4),
+                arrow -> arrow.getOwner() == skeleton && arrow.age <= 1)) {
+            arrow.setNoGravity(true);
+            arrow.setVelocity(player.getEyePos().subtract(0, 0.1, 0).subtract(arrow.getPos()).normalize().multiply(1.6));
+            arrow.velocityModified = true;
+        }
+    }
+
     private static void night(TestContext context, String name, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
-        int limit = ground == Ground.STONE || ground.unseen() ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
+        int limit = ground == Ground.STONE || ground.unseen() ? CLOSED_STONE : ground.blocks() > 0 ? CLOSED_BLOCKS : CLOSED;
         int[] ticks = new int[3];
         String[] failed = new String[1];
         SkeletonEntity[] skeleton = new SkeletonEntity[1];
@@ -142,6 +154,8 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     int t = ticks[0]++;
                     context.getWorld().setTimeOfDay(FROM + t);
                     var player = f.player();
+                    if (ground == Ground.AIMED && player != null) aim(context, skeleton[0], player);
+                    if (ground == Ground.FEW && player != null && player.isAlive()) player.setHealth(20);
                     if (failed[0] == null) {
                         BlockPos feet = player == null ? o : player.getBlockPos();
                         String at = " (tick " + t + ", at " + feet.subtract(o).toShortString() + ", health " + (player == null ? "?" : Math.round(player.getHealth()))
@@ -287,5 +301,25 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: with blocks to hand and every arrow on the mark, it puts blocks in the arrows' way and lives.
+     *
+     * Technical: F-22c197, Aimed. As Blocks, the arrows STAGED ({@link #aim}), and its health 14 to begin with.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterAimed", tickLimit = 6_600)
+    public void withEveryArrowOnTheMarkItWallsTheLineFirst(TestContext context) {
+        night(context, "Aimedledge", Ground.AIMED);
+    }
+
+    /**
+     * In plain terms: with only enough blocks to shut itself in, it keeps them for that.
+     *
+     * Technical: F-22c197, Few. As Blocks with 5 dirt, its health STAGED: put back to full each tick, so only the blocks decide.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterFew", tickLimit = 6_600)
+    public void withFewBlocksItKeepsThemToShutItselfIn(TestContext context) {
+        night(context, "Fewledge", Ground.FEW);
     }
 }
