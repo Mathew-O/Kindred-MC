@@ -102,6 +102,8 @@ With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTe
 **Which of its three places had a line when the gate was played:** two. The block after the landing not taken though nearer, and no hop off a wall. The third, a landing not passed while in the air short of its middle, was silent. It has a line since, once a walk, log only (the lead's reading). In the fixtures it speaks in Canopy, Cornertwo and,
 alone, in Cornerone.
 
+**Scene 112700 again, on Actions (2026-12-26, `c354f5dd8`, train 71 in):** ten plays, none of its lines, 6 failed. That didn't settle it: a fourth place says nothing, the landing itself nearer and not yet taken. So ten more (run 51886669032), with two lines added in the run alone, never pushed as code: that place's, and one for any route with a gap jump ahead, without which no part of the rule can act. 7 failed. In nine of the ten no route had such a jump, six of the seven failures among them; in the tenth one had, and none of the four places acted. The scene's failures are not this change's.
+
 ## Limits
 
 - The hop allowed again after 20 ticks has no staged case: no wall was found that holds a walk so.
