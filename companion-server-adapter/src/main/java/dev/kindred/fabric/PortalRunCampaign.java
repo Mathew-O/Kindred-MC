@@ -1045,6 +1045,8 @@ final class PortalRunCampaign {
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);
+        if (player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER) brace.look(player, player.getServerWorld().getServer().getTicks());
+        braceOver(player);
     }
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
@@ -1273,6 +1275,8 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4eb: {} cover refused at {} ({}); passed over {} ticks", who, refusedAt.toShortString(), why, COVER_REFUSED_FOR);
         }
         // Its own cover from a mob: kept from its digs while a mob is about (F-25c4cy).
+        if (completed && braceStep(task) && "native_place".equals(task.skill())) bracedBlocks++;
+        else if (braceStep(task) && "native_place".equals(task.skill()) && position(task.args()) != null) coverRefused.put(position(task.args()).asLong(), lastTick);
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith("Take cover from")
                 && position(task.args()) != null) {
             if (ownCover.size() > 32) ownCover.clear();
@@ -3616,6 +3620,13 @@ final class PortalRunCampaign {
             }
             progress = stageLabel(stage) + ": out of the boat";
             return Optional.of(new Task("native_boat", Map.of("mode", "land"), "Out of the boat and take it back"));
+        }
+        // A blaze alight in its sight, and on a pillar, a bridge or an edge its shot would throw it off: a block at its feet on the side
+        // away from the blaze, and the burst waited out behind it, before any other step (F-25c6n19).
+        Optional<Task> braced = brace(body);
+        if (braced.isPresent()) {
+            progress = stageLabel(stage) + ": " + braced.get().label();
+            return braced;
         }
         // Not while a mob attacks: the drop is refused until it has fought back, and asked for again and again it kept the
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
@@ -11566,6 +11577,133 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
     }
 
+    static final String BRACE = "Brace against blaze";
+    /** Why a step is stopped to brace, and why the wait behind its block ends (F-25c6n19). */
+    static final String BRACE_STOP = "A blaze alight, and an edge behind it: braced first", BRACE_OVER = "The blaze's shots are over";
+    /** Nearer than this a blaze is fought or got away from, as before. */
+    private static final double BRACE_FROM = 8;
+
+    private final KnockBrace brace = new KnockBrace();
+    /** Where it is braced or bracing now, its health as it began, its blocks set, and whether its cells have been told. */
+    private BlockPos bracedAt;
+    private float bracedHealth;
+    private int bracedBlocks;
+    private long braceMiddleAt = Long.MIN_VALUE / 2, braceLeftSaid = Long.MIN_VALUE / 2;
+
+    /** Fixtures only: how many blocks it puts on the blaze's side; both in play. */
+    int braceTowardForTest = 2;
+
+    private static boolean braceStep(Task task) { return task != null && task.label().startsWith(BRACE); }
+
+    /** A mob on foot in reach, or a creeper after it: that comes before a blaze's shots. */
+    private boolean melee(ServerPlayerEntity player) { return onFootInReach(player) != null || creeperAfter(player) != null; }
+
+    /** The cell over the block that holds it up: crouched out over an edge, not the open cell its middle is in. */
+    private static BlockPos heldUpAt(ServerPlayerEntity player) {
+        BlockPos under = PlayerRuntime.supportOf(player), stands = SupportLevel.standsIn(player);
+        return new BlockPos(under.getX(), stands.getY(), under.getZ());
+    }
+
+    /** The cells to fill at {@code feet} so that no shot due throws it off, and how many blocks they take; or why it goes on instead. */
+    private record BracePlan(BlockPos feet, List<BlockPos> cells, int blocks, String not) { }
+
+    /** Null with no blaze's shots due, none that would throw it off an edge from here, or something nearer to see to. */
+    private BracePlan bracePlan(ServerPlayerEntity player) {
+        if (!brace.shotsDue() || player.getServerWorld().getRegistryKey() != net.minecraft.world.World.NETHER || !player.isOnGround() || brace.nearest() < BRACE_FROM
+                || brace.goesOn(heldUpAt(player), player.getServerWorld().getServer().getTicks()) || melee(player)) return null;
+        BlockPos feet = heldUpAt(player);
+        boolean here = feet.equals(bracedAt);
+        if (!here && (!brace.timeTo(player.getServerWorld().getServer().getTicks()) || !brace.overAnEdge(player))) return null;
+        var cells = brace.holds(player, feet);
+        if (cells == null) return new BracePlan(feet, List.of(), 0, "no block beside it would hold it");
+        var world = player.getServerWorld();
+        int blocks = 0;
+        for (BlockPos cell : cells) blocks += opening(world, cell.down()) ? 2 : 1;
+        int onward = stronghold.blocksOnward(player);
+        if (blocks > 0 && wayBlocks(player) - blocks < onward) return new BracePlan(feet, cells, blocks, blocks + " of its " + wayBlocks(player) + " blocks, " + onward + " needed for its way on");
+        return new BracePlan(feet, cells, blocks, null);
+    }
+
+    /**
+     * On its own pillar or bridge, or by an edge, with a blaze alight in its sight whose shot would throw it into lava or down too far
+     * (F-25c6n19): to the middle of its block, a block at its feet's height on the side away from the blaze, then one on the blaze's side if
+     * it has it to spare, and there until the last shot has landed. A shield does not hold it: a shot it stops throws it as far.
+     */
+    private Optional<Task> brace(NativePlayerBody body) {
+        var player = body.entity();
+        var plan = bracePlan(player);
+        if (plan == null) return Optional.empty();
+        long now = player.getServerWorld().getServer().getTicks();
+        String who = player.getName().getString();
+        if (plan.not() != null) {
+            if (now - braceLeftSaid >= KnockBrace.GO_ON) {
+                braceLeftSaid = now;
+                KindredMod.LOGGER.info("F-25c6n19: {} does not brace at {}: {}", who, plan.feet().toShortString(), plan.not());
+            }
+            return Optional.empty();
+        }
+        if (brace.waitedEnough(plan.feet(), now)) {
+            KindredMod.LOGGER.info("F-25c6n19: {} goes on at {} with a blaze alight: {} rounds waited out there", who, plan.feet().toShortString(), KnockBrace.BURSTS);
+            return Optional.empty();
+        }
+        if (!plan.feet().equals(bracedAt)) {
+            bracedAt = plan.feet();
+            bracedHealth = player.getHealth();
+            bracedBlocks = 0;
+            KindredMod.LOGGER.info("F-25c6n19: {} braces at {}, a blaze alight {} off: {} ({} health, {} blocks)", who, bracedAt.toShortString(),
+                    Math.round(brace.nearest()), plan.cells().isEmpty() ? "held there already" : "a block at " + plan.cells().stream().map(BlockPos::toShortString).collect(java.util.stream.Collectors.joining(" and ")),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), wayBlocks(player));
+        }
+        double off = Math.max(Math.abs(player.getX() - bracedAt.getX() - 0.5), Math.abs(player.getZ() - bracedAt.getZ() - 0.5));
+        if (off <= 0.19) braceMiddleAt = Long.MIN_VALUE / 2;
+        else if (braceMiddleAt < 0) braceMiddleAt = now;
+        if (off > 0.19 && now - braceMiddleAt < 20) {
+            return Optional.of(new Task("native_goto", coords(bracedAt, Map.of("range", "0", "centre_within", String.valueOf(MIDDLE))), BRACE + ": to the middle"));
+        }
+        for (BlockPos cell : plan.cells()) {
+            Optional<Task> set = braceBlock(body, cell);
+            if (set.isPresent()) return set;
+        }
+        // Held now: two on the blaze's side too, at its feet and its head, where the shots would come, if its way on leaves it the blocks.
+        BlockPos toward = plan.cells().isEmpty() ? brace.toward(player, bracedAt) : null;
+        if (toward != null) {
+            var world = player.getServerWorld();
+            for (BlockPos cell : List.of(toward, toward.up()).subList(0, braceTowardForTest)) {
+                if (!opening(world, cell) || refusedForCover(cell)) continue;
+                int takes = cell == toward && opening(world, toward.down()) ? 2 : 1;
+                if (wayBlocks(player) - takes < stronghold.blocksOnward(player)) break;
+                Optional<Task> set = braceBlock(body, cell);
+                if (set.isPresent()) return set;
+                break;
+            }
+        }
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), BRACE + ": till its shots are over"));
+    }
+
+    /** A block into {@code cell} beside it, or first the one under it, set against its own pillar's or bridge's side. */
+    private Optional<Task> braceBlock(NativePlayerBody body, BlockPos cell) {
+        Optional<Task> set = placeBlock(body, cell, BRACE);
+        return set.isPresent() || !opening(body.entity().getServerWorld(), cell.down()) ? set : placeBlock(body, cell.down(), BRACE);
+    }
+
+    /** Whether the step under way gives way to bracing: only for one it can carry out, and never a jump or a block half set. */
+    private boolean braceStops(ServerPlayerEntity player, Task running) {
+        if (running == null || defenceStep(running) || !BRACE_STOPS.contains(running.skill())) return false;
+        var plan = bracePlan(player);
+        return plan != null && plan.not() == null;
+    }
+
+    private static final java.util.Set<String> BRACE_STOPS = java.util.Set.of("native_goto", "native_bridge", "native_wait");
+
+    /** The burst over, or it stands elsewhere: said once, with what it lost there. */
+    private void braceOver(ServerPlayerEntity player) {
+        if (bracedAt == null || brace.shotsDue() && player.isAlive() && heldUpAt(player).isWithinDistance(bracedAt, 1.5)) return;
+        KindredMod.LOGGER.info("F-25c6n19: {} {} at {}, {} blocks set, {} health lost ({} left)", player.getName().getString(),
+                !player.isAlive() ? "died" : player.getBlockPos().isWithinDistance(bracedAt, 1.5) ? "held on" : "is off its block", bracedAt.toShortString(), bracedBlocks,
+                String.format(java.util.Locale.ROOT, "%.1f", bracedHealth - player.getHealth()), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        bracedAt = null;
+    }
+
     /**
      * Hurt and unfed, with a blaze in reach and no other mob on foot (F-25c6i3f4): to the nearest cell out of its sight
      * ({@link #hidden}, by what it has seen) whose way keeps clear of it ({@link BlazeClearWay}), over cells it sees open. Empty
@@ -14384,7 +14522,9 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
+        if (braceStep(running) && !melee(body.entity())) return brace.shotsDue() ? null : BRACE_OVER;
         String stop = stopFor(body.entity(), running);
+        if (stop == null && braceStops(body.entity(), running)) return BRACE_STOP;
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
@@ -14638,7 +14778,7 @@ final class PortalRunCampaign {
     /** A step of the goal's defence or escape, which the blaze walk stop never ends (F-25c6i3f3). */
     private static boolean defenceStep(Task task) {
         String label = task.label();
-        return combatTask(task) || urgentTask(task) || label.startsWith("Get out of the water") || label.equals(WEAPON_TO_HAND)
+        return braceStep(task) || combatTask(task) || urgentTask(task) || label.startsWith("Get out of the water") || label.equals(WEAPON_TO_HAND)
                 || label.startsWith("Seal the shelter") || label.startsWith("Dig in");
     }
 

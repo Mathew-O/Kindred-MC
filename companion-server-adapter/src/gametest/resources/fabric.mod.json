@@ -371,6 +371,7 @@
       "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressLeashGameTests",
       "dev.kindred.fabric.NativeFortressBelowGameTests",
+      "dev.kindred.fabric.NativeKnockBraceGameTests",
       "dev.kindred.fabric.NativeFortressWalkGameTests",
       "dev.kindred.fabric.NativeBlazeSeekSeenGameTests",
       "dev.kindred.fabric.NativeStairLandingGameTests",

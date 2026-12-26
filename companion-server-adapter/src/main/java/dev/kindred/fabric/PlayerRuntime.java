@@ -8701,7 +8701,9 @@ final class PlayerRuntime {
         // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+                && shooterSeen(body.entity())
+                // Nor its block against being thrown off by the next shot (F-25c6n19).
+                || entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith(PortalRunCampaign.BRACE) && alightOnly(body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to

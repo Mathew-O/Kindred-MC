@@ -196,6 +196,26 @@
    21,
    17
   ],
+  "nativeknockbracegametests.betweentwoblazeswhatitdoesistold": [
+   70,
+   32
+  ],
+  "nativeknockbracegametests.onitsbridgeablazedoesnotthrowitintothelava": [
+   70,
+   32
+  ],
+  "nativeknockbracegametests.onitspillarablazedoesnotthrowitintothelava": [
+   70,
+   32
+  ],
+  "nativeknockbracegametests.withnoblazeitgoesupasbefore": [
+   70,
+   32
+  ],
+  "nativeknockbracegametests.withthefarblockaloneitshealthistold": [
+   70,
+   32
+  ],
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": [
    81,
    82
@@ -2439,6 +2459,11 @@
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",
   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeknockbracegametests.betweentwoblazeswhatitdoesistold": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
+  "nativeknockbracegametests.onitsbridgeablazedoesnotthrowitintothelava": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
+  "nativeknockbracegametests.onitspillarablazedoesnotthrowitintothelava": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
+  "nativeknockbracegametests.withnoblazeitgoesupasbefore": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
+  "nativeknockbracegametests.withthefarblockaloneitshealthistold": "F-25c6n19: Nether stand for a pre-staged crossing, 70 by 32: x -9 to 60, z -16 to 16 round where it comes out",
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
