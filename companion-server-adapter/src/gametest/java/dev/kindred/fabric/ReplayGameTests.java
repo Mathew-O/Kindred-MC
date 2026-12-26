@@ -149,7 +149,7 @@ public final class ReplayGameTests implements FabricGameTest {
                 String id = file.getFileName().toString().replace(".json", "");
                 JsonObject replay = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
                 int ticks = replay.has("ticks") ? replay.get("ticks").getAsInt() : 1200;
-                for (int n = 1; n <= 3; n++) {
+                for (int n = 1; n <= 5; n++) {
                     int run = n;
                     tests.add(new TestFunction("replay_" + id, "replaygametests." + id + "_" + n, "kindred_gametest:replays/" + id,
                             BlockRotation.NONE, ticks + 600, 0L, true, false, 1, 1, true, context -> play(context, replay, id, run, ticks)));
