@@ -20,6 +20,8 @@ import net.minecraft.util.math.Vec3d;
  * <li>Echo: out on dry ground within 1,200 ticks. The change 40 of 40; the head before it (ebdc49817) reported beside it.</li>
  * <li>Tall: a fall further than a breath. For 3,000 ticks, by when its walks out have been given up and asked for again, it keeps to the fall's top with its breath never under 100, or it is out on dry ground before. The change 40 of 40.</li>
  * <li>Lake: out on dry ground within 1,200 ticks. The change 40 of 40; main (624e3df2d) reported beside it.</li>
+ * <li>Aside (added before the fix it is for, the lead's): a tread begun with the body's middle already over the side, for four seconds. Still in the
+ * fall's water at the end, within 0.3 of its middle. The fix 40 of 40.</li>
  * </ul>
  */
 public final class NativeOpenFallGameTests implements FabricGameTest {
@@ -59,6 +61,50 @@ public final class NativeOpenFallGameTests implements FabricGameTest {
     @GameTest(templateName = "kindred_gametest:lakein-8675309", batchId = "openFallLake", tickLimit = 2400)
     public void withTheLakeLetIntoItsTunnelItGetsOut(TestContext context) {
         run(context, "Lake", new BlockPos(18, 8, 10), false);
+    }
+
+    /**
+     * STAGED: Echo's top again, the player 0.55 off the fall's middle toward the open side: its middle is over the drop, its body still in
+     * the water. The wait afloat is given alone, no plan running.
+     */
+    @GameTest(templateName = "kindred_gametest:openfall-8675309", batchId = "openFallAside", tickLimit = 1200)
+    public void carriedPastTheSideItTreadsBackIntoItsWater(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
+        BlockPos o = context.getAbsolutePos(new BlockPos(17, 53, 7));
+        int[] n = {0};
+        double[] least = {Double.MAX_VALUE};
+        String[] wrong = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "AsideFall"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> f.runtime.nativeLifecycle(f.source, "resume", f.id))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && !context.getWorld().getFluidState(o).isEmpty() && context.getTick() > 200, "Standing, the fall down"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() - 0.05, o.getY(), o.getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.setHealth(20);
+                    player.setAir(player.getMaxAir());
+                    player.fallDistance = 0;
+                    f.runtime.nativeTaskForFixtures(f.source, f.id, "native_wait", java.util.Map.of("seconds", "4", "tread", "true"));
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    n[0]++;
+                    least[0] = Math.min(least[0], player.getY() - o.getY());
+                    String state = f.runtime.nativeTaskForTest(f.id)[1];
+                    double off = Math.hypot(player.getX() - o.getX() - 0.5, player.getZ() - o.getZ() - 0.5);
+                    String at = String.format(java.util.Locale.ROOT, "%.2f off its middle, lowest %.2f, %d ticks, %s", off, least[0], n[0], state);
+                    if (wrong[0] == null && (player.isDead() || least[0] < -DROP || "BLOCKED".equals(state))) wrong[0] = "Over the edge or given up: " + at;
+                    context.assertTrue(wrong[0] == null, wrong[0]);
+                    context.assertTrue(n[0] >= 70 && player.isTouchingWater() && off <= 0.3, "Not held: " + at);
+                    KindredMod.LOGGER.info("F-25c4eo OpenFall Aside: held, {}", at);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
     }
 
     private static void run(TestContext context, String name, BlockPos start, boolean mayStay) {
