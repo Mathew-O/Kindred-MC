@@ -1108,6 +1108,10 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        // A fight cut short for a flame at its feet and nothing worse (F-25c6i20): no verdict on the fight, twenty times a spell. Thrown into a flame, it had its fight cut
+        // three times in as many ticks, which set the fight aside for a minute with the blaze still shooting. Short of air or on a hot floor it is set aside as ever.
+        boolean fightCut = task != null && !completed && "native_fight".equals(task.skill()) && task.equals(cutForSafety) && cutByFlame && flameCuts.letOff(tick);
+        if (fightCut && flameCuts.cuts() == 1) KindredMod.LOGGER.info("F-25c6i20: {} has a fight cut short for a flame at its feet, and takes it up again", who);
         if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
@@ -1416,7 +1420,7 @@ final class PortalRunCampaign {
             walkUpsFrom.clear();
             walkUpBoundSaid.clear();
         }
-        if (completed || task == null) return;
+        if (completed || task == null || fightCut) return;
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
@@ -7888,9 +7892,13 @@ final class PortalRunCampaign {
     private Task cutForSafety;
 
     /** The runtime's word that {@code task} was cut short for the body's own safety: told before the task's end (F-25c4dm2). */
-    void cutForSafety(Task task) {
+    void cutForSafety(Task task, boolean byFlame) {
         cutForSafety = task;
+        cutByFlame = byFlame;
     }
+    /** Whether that was for a flame at its feet alone, and how many fights were (F-25c6i20). */
+    private boolean cutByFlame;
+    private final FlameCuts flameCuts = new FlameCuts();
     /** Told sites set aside for the rest of the run, by the four-block column of each. */
     private final Set<Long> toldLavaAside = new HashSet<>();
     private String who = "";
