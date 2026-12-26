@@ -80,7 +80,7 @@ final class NativePlayerSkills {
                     Duration.ofSeconds(8), Duration.ofSeconds(6), 0);
             case "native_pearl" -> new SkillDescriptor(id, Set.of("slot", "yaw", "pitch"), Set.of("x", "y", "z"), Set.of(), Set.of(),
                     Duration.ofSeconds(12), Duration.ofSeconds(9), 0);
-            case "native_step_in" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("lean"), Set.of("move"), Set.of(),
+            case "native_step_in" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("lean", "within"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(6), Duration.ofSeconds(2), 0);
             case "native_dragon" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "x", "y", "z"), Set.of(), Set.of(),
                     Duration.ofSeconds(25), Duration.ofSeconds(10), 0);
@@ -235,7 +235,8 @@ final class NativePlayerSkills {
         if (id.equals("native_step_in")) {
             return new NativeStepInSkill(body, lease,
                     new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
-                    arguments.containsKey("lean") ? net.minecraft.util.math.Direction.byName(arguments.get("lean")) : null);
+                    arguments.containsKey("lean") ? net.minecraft.util.math.Direction.byName(arguments.get("lean")) : null,
+                    Boolean.parseBoolean(arguments.getOrDefault("within", "false")));
         }
         if (id.equals("native_push")) {
             return new NativePushSkill(body, lease, UUID.fromString(arguments.get("target")), Integer.parseInt(arguments.getOrDefault("seconds", "10")),

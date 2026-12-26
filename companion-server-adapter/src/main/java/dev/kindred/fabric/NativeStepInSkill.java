@@ -25,6 +25,9 @@ import java.util.function.Supplier;
  * <p>With a side to lean to (F-25c6k3m), the player already in the portal block shifts to that side of it and stays in it:
  * a portal's sheet has an outline, so from its middle nothing past it can be aimed at, a human's crosshair included; off
  * the sheet, the wall on that side can be dug.
+ *
+ * <p>Within (F-25c6n26), the player already in a Nether portal goes to the middle of another cell of it on its level, slowly
+ * and never off the portal's own line: lava may lie along both sides of it.
  */
 final class NativeStepInSkill implements SkillBody {
     private static final int MAX_TICKS = 100;
@@ -34,13 +37,15 @@ final class NativeStepInSkill implements SkillBody {
     private final BlockPos target;
     private final String world;
     private final Direction lean;
+    private final boolean within;
     /** How far off the block's middle a lean goes: past the sheet (an eighth to each side), against a wall beside it. */
     static final double LEAN = 0.2;
     private int ticks;
 
     /** A step into the portal block at the target, refused unless it is a portal within a step's reach. */
-    NativeStepInSkill(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos target, Direction lean) {
+    NativeStepInSkill(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos target, Direction lean, boolean within) {
         this.lean = lean;
+        this.within = within;
         this.body = body;
         this.lease = lease;
         this.target = target.toImmutable();
@@ -50,6 +55,10 @@ final class NativeStepInSkill implements SkillBody {
         if (player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(target)) > 4.5) throw new IllegalArgumentException("The portal is out of a step's reach");
         if (lean != null && (!state.isOf(Blocks.NETHER_PORTAL) || lean.getAxis().isVertical() || !player.getBlockPos().equals(target))) {
             throw new IllegalArgumentException("Only in the portal block it stands in, to a side");
+        }
+        if (within && (lean != null || !state.isOf(Blocks.NETHER_PORTAL) || player.getBlockY() != target.getY()
+                || !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL))) {
+            throw new IllegalArgumentException("Only from one cell of a Nether portal to another on its level");
         }
         this.world = player.getWorld().getRegistryKey().getValue().toString();
     }
@@ -63,6 +72,7 @@ final class NativeStepInSkill implements SkillBody {
             return Step.completed(Map.of("through", "true"));
         }
         if (lean != null) return lean(player);
+        if (within) return within(player);
         if (++ticks > MAX_TICKS) {
             body.stopInputs();
             return Step.blocked("Did not go through the portal", true);
@@ -91,6 +101,23 @@ final class NativeStepInSkill implements SkillBody {
         }
         // Slowly, so it stops there with no wall to stop it.
         if (!body.move(lease.get(), 0.2f, 0, false, false, lean.asRotation())) {
+            body.stopInputs();
+            return Step.blocked("Movement authority denied", true);
+        }
+        return Step.running(Map.of("off", String.format(java.util.Locale.ROOT, "%.2f", off)), true);
+    }
+
+    private Step within(net.minecraft.server.network.ServerPlayerEntity player) {
+        double dx = target.getX() + 0.5 - player.getX(), dz = target.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
+        if (off < 0.15) {
+            body.stopInputs();
+            return Step.completed(Map.of("off", String.format(java.util.Locale.ROOT, "%.2f", off)));
+        }
+        if (++ticks > MAX_TICKS || !player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)) {
+            body.stopInputs();
+            return Step.blocked("Did not get to the portal's other cell", true);
+        }
+        if (!body.move(lease.get(), 0.2f, 0, false, false, (float) Math.toDegrees(Math.atan2(-dx, dz)))) {
             body.stopInputs();
             return Step.blocked("Movement authority denied", true);
         }
