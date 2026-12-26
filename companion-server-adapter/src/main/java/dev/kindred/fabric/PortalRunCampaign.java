@@ -12078,9 +12078,12 @@ final class PortalRunCampaign {
                 && player.canSee(mob), player, "another by its dig").isEmpty();
     }
 
-    /** Once a second while it has waited for one in vain: whether it sees another. */
+    private long lookedForAnotherAt = Long.MIN_VALUE / 2;
+
+    /** Once a second while it has waited for one in vain: whether it sees another. By the time since its last look: it decides every ten ticks, on an offset of its own. */
     private void lookForAnother(ServerPlayerEntity player) {
-        if (waitedInVain.isEmpty() || lastTick % 20 != 0) return;
+        if (waitedInVain.isEmpty() || !dev.kindred.core.survival.FightsFromDig.looksAgain(lookedForAnotherAt, lastTick)) return;
+        lookedForAnotherAt = lastTick;
         waitedInVain.values().removeIf(since -> lastTick - since > 12000);
         if (waitedInVain.keySet().stream().anyMatch(but -> anotherInSight(player, but))) anotherSeenAt = lastTick;
     }

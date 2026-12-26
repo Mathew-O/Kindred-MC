@@ -30,5 +30,8 @@ public final class FightsFromDig {
         return steps > 0 && steps <= BACK && off > KEPT && foe > ON_IT && !mobNearer;
     }
 
+    /** Whether it looks about for another mob again, a second after its last look or later, on whatever tick it is asked. */
+    public static boolean looksAgain(long lastLook, long now) { return now - lastLook >= 20; }
+
     private FightsFromDig() {}
 }
