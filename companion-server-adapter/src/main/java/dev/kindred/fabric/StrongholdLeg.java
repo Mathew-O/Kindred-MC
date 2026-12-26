@@ -2206,6 +2206,7 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> pastLava(NativePlayerBody body, BlockPos portal, BlockPos feet, PortalRunCampaign.Task walkIn) {
         var player = body.entity();
         var world = player.getServerWorld();
+        if (!world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) return Optional.empty(); // The one it remembers has gone out.
         var navigator = new NativeNavigator(world);
         boolean x = world.getBlockState(portal).get(net.minecraft.block.NetherPortalBlock.AXIS) == Direction.Axis.X;
         var cells = new java.util.ArrayList<BlockPos>(java.util.List.of(portal));
