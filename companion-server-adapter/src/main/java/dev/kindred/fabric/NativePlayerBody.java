@@ -119,6 +119,10 @@ final class NativePlayerBody implements BodyAdapter {
      * {@link #crouchWalk} holds it; every halt lets it go.
      */
     private boolean sneak;
+    /** Swimming down (F-25c4eo): the push down a sneaking player's client gives it in water, each tick while held. */
+    private boolean diving;
+    /** Vanilla's own push, {@code LivingEntity.knockDownwards}. */
+    private static final double DIVE_PUSH = 0.04;
     /** F-25c6n5c: the last steer was a crouch walk, which only {@code native_bridge} steers with. */
     private boolean crouchSteered;
     /**
@@ -570,11 +574,26 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
         });
     }
+
+    /**
+     * Held over the middle of {@code cell} against a current (F-25c4eo), its look left as it is: the walk keys as far as it is
+     * off it. Water pushes a body some seven tenths as hard as it swims, so it comes to rest about a tenth of a block off.
+     */
+    boolean holdOver(ActionLease lease, BlockPos cell, boolean jump) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
+        double pace = off < 1e-3 ? 0 : Math.min(1, off / HOLD_FULL) / off, turn = Math.toRadians(player.getYaw());
+        double ahead = -dx * Math.sin(turn) + dz * Math.cos(turn), aside = dx * Math.cos(turn) + dz * Math.sin(turn);
+        return move(lease, (float) Math.clamp(ahead * pace, -1, 1), (float) Math.clamp(aside * pace, -1, 1), jump, false, player.getYaw());
+    }
+
+    /** How far off the middle of its cell it swims back with its whole strength. */
+    private static final double HOLD_FULL = 0.15;
 
     /**
      * Walking with the sneak as an input of its own (E-71a), as a player bridging holds or lets go of the sneak key while
@@ -593,6 +612,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.jump = false;
             this.sprint = false;
             this.sneak = sneak;
+            diving = false;
             crouchSteered = true;
             player.setSneaking(sneak);
             player.setYaw(yaw);
@@ -617,6 +637,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            diving = false;
             crouchSteered = false;
             float turn = net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw());
             float step = Math.min(Math.abs(turn), Math.min(45f, Math.max(6f, Math.abs(turn) * 0.5f)));
@@ -626,6 +647,49 @@ final class NativePlayerBody implements BodyAdapter {
             player.setHeadYaw(player.getYaw());
         });
     }
+
+    /**
+     * As {@link #walk}, swimming down (F-25c4eo): the sneak key held in water. Vanilla's client pushes a sneaking player
+     * down a little each tick it is in water ({@code knockDownwards}); this body has no client, so {@link #beforeTick}
+     * gives that push. Out of the water it is a crouched walk and no more.
+     */
+    boolean dive(ActionLease lease, float forward, float yaw, float pitch) {
+        if (!walk(lease, forward, 0, false, false, yaw, pitch)) return false;
+        sneak = true;
+        diving = true;
+        return true;
+    }
+
+    /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
+    private int swumUnder;
+    int swumUnder() { return swumUnder; }
+    void swumUnder(int blocks) {
+        swumUnder = blocks;
+        if (blocks == 0) turning = false;
+    }
+
+    /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
+    private BlockPos tooLongTo, turnedAt;
+    void turnedBack(BlockPos air, BlockPos at) {
+        tooLongTo = air;
+        turnedAt = at;
+        turning = true;
+    }
+
+    /** On its way back to its last air, turned round under water, until its head is out. */
+    private boolean turning;
+    boolean turning() { return turning; }
+
+    /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
+    boolean tooLongUnder(BlockPos air) {
+        if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
+        return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
+    }
+    private static final int ELSEWHERE = 16;
+
+    /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
+    BlockPos tooLongTo() { return tooLongTo; }
+    void seesItsEnd() { tooLongTo = null; }
 
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {
@@ -2983,6 +3047,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (sneak) player.setSneaking(true);
         float pace = player.isUsingItem() ? 0.2f : sneak ? 0.3f : 1.0f;
         player.applyInput(forward * pace, sideways * pace);
+        if (diving && sneak && player.isTouchingWater()) player.setVelocity(player.getVelocity().add(0, -DIVE_PUSH, 0));
         player.setJumping(jump);
         player.setSprinting(sprint && !sneak && !player.isUsingItem() && player.getHungerManager().getFoodLevel() > 6);
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(rowLeft, rowRight, rowForward, false);
@@ -3047,7 +3112,7 @@ final class NativePlayerBody implements BodyAdapter {
             if (sneak || edgeHold) player.setSneaking(false);
             edgeHold = false;
         }
-        sneak = false;
+        sneak = diving = false;
         rowForward = rowLeft = rowRight = false;
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(false, false, false, false);
         player.applyInput(0, 0);
