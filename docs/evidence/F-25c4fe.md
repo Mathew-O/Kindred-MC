@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude (COMMS), `claude/f25c4fe-water-at-hand-1226`, at the lead's word; found under F-25c4fq
 Build: on main `624e3df2d` (train 72)
-Status: in progress; the criteria below committed before the case and the code
+Status: in progress; its count is met, its gate remains
 
 ## The fault
 
