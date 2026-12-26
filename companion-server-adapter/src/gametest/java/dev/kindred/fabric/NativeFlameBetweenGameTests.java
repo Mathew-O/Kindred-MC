@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.mob.BlazeEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.ZombieEntity;
@@ -35,7 +36,7 @@ import java.util.Locale;
  * </ul>
  */
 public final class NativeFlameBetweenGameTests implements FabricGameTest {
-    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, KILLED_IN = 900, WATCHED = 400;
+    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, KILLED_IN = 900, WATCHED = 400, SPELL = 100;
 
     enum Case { BLAZE, ZOMBIE, LAVA }
 
@@ -55,7 +56,9 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
         BlockPos[] feet = {null};
         long[] set = {-1};
         int[] lava = {0};
-        float[] was = {20}, lost = {0};
+        float[] was = {20}, lost = {0}, burnt = {0};
+        int[] cuts = {0}, most = {0}, seen = {0};
+        long[] cutAt = {-1000};
         boolean[] flame = {false};
         double[] nearest = {99};
         String[] verdict = {null};
@@ -105,7 +108,18 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                         long t = context.getTick() - set[0];
                         boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
                         float health = died ? 0 : player.getHealth();
-                        if (health < was[0]) lost[0] += was[0] - health;
+                        if (health < was[0]) {
+                            lost[0] += was[0] - health;
+                            var source = player.getRecentDamageSource();
+                            if (source != null && (source.isOf(DamageTypes.IN_FIRE) || source.isOf(DamageTypes.ON_FIRE))) burnt[0] += was[0] - health;
+                        }
+                        int all = (int) lines.stream().filter(l -> l.startsWith(name + " native_fight CANCELLED: Hazard/threat")).count();
+                        if (all > seen[0]) {
+                            cuts[0] = (t - cutAt[0] > SPELL ? 0 : cuts[0]) + all - seen[0];
+                            most[0] = Math.max(most[0], cuts[0]);
+                            cutAt[0] = t;
+                            seen[0] = all;
+                        }
                         was[0] = health;
                         if (!died && player.isInLava()) lava[0]++;
                         if (!died && mob.isAlive()) nearest[0] = Math.min(nearest[0], player.distanceTo(mob));
@@ -121,7 +135,7 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                         String end = kind == Case.LAVA ? lava[0] > 0 ? "In the lava" : died ? "Died" : t < WATCHED ? null : fights == 0 ? "NOT TESTED: no fight" : ""
                                 : died ? "Died" : !mob.isAlive() ? flame[0] ? "" : "NOT TESTED: no flame set" : t >= KILLED_IN ? "The foe alive" : null;
                         if (end == null) throw new GameTestException("Watching: " + t);
-                        String told = String.format(Locale.ROOT, "%d ticks; fights %d; health lost %.1f; nearest %.1f; the foe %s; flame %s", t, fights, lost[0], nearest[0], mob.isAlive() ? "alive" : "dead", flame[0]);
+                        String told = String.format(Locale.ROOT, "%d ticks; fights %d; health lost %.1f, to fire %.1f; most cuts in a spell %d; nearest %.1f; the foe %s; flame %s", t, fights, lost[0], burnt[0], most[0], nearest[0], mob.isAlive() ? "alive" : "dead", flame[0]);
                         KindredMod.LOGGER.info("Flame-between fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, told);
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
                     }
