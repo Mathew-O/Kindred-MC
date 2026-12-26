@@ -179,14 +179,19 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 .createAndAdd(() -> t.createOwned(context))
                 .createAndAdd(() -> two.makeSol(context))
                 .createAndAdd(() -> two.established(context))
+                // STAGED (F-22c194): of no faction yet, an update of Sol's has reached Echo this very tick, so the two are set apart in the tick of
+                // an update already sent. The updates go as a tick starts, the case's steps run later in it.
                 .createAndAdd(() -> {
-                    if (at[0] != 0) return;
+                    long now = context.getWorld().getServer().getTicks();
+                    var doing = two.echoKnows(context).best(two.sol, PeerLedger.Topic.DOING, now);
+                    context.assertTrue(doing.isPresent() && doing.get().source() == PeerLedger.Source.TEAM && doing.get().at() == now, "Staged: an update sent this tick: " + doing);
                     t.listen();
                     // Twenty blocks apart, out of each other's sight: what Echo knows of Sol can come only through the team.
                     Two.place(two.solBody, context, new Vec3d(1.5, 2, 1.5), 180);
                     Two.place(two.echoBody, context, new Vec3d(1.5, 2, 21.5), 0);
                     f.runtime.setFactionOf(id -> id.equals(two.sol) ? "oak" : id.equals(two.echo) ? oakOf[0].isEmpty() ? "birch" : "oak" : "");
-                    at[0] = context.getWorld().getServer().getTicks();
+                    // From the next tick on: this tick's own update went before they were apart (F-22c194).
+                    at[0] = context.getWorld().getServer().getTicks() + 1;
                     at[1] = f.runtime.wire().stateTold();
                 })
                 .createAndAdd(() -> {
