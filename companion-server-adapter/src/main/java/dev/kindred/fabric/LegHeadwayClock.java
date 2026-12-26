@@ -29,6 +29,10 @@ final class LegHeadwayClock {
     /** A spell was counted at this key and no headway made since: one spell a stall (slice e). */
     private boolean spent;
     private boolean spentLogged;
+    /** The further moves elsewhere this stall has had since its spell (F-25c4fu). */
+    private int movesAgain;
+    /** On one of those moves: still stuck time, though not time at the step (F-25c4fu). */
+    private boolean moving;
 
     /**
      * A pass at the step {@code key}, {@code off} from what it is getting to: a new key starts afresh, and a new best at
@@ -37,6 +41,7 @@ final class LegHeadwayClock {
      */
     void pass(String key, double off, boolean waiting) {
         this.elsewhere = false;
+        this.moving = false;
         if (key == null) {
             this.working = false;
             this.waiting = false;
@@ -50,11 +55,13 @@ final class LegHeadwayClock {
             this.waitLogged = false;
             this.spent = false;
             this.spentLogged = false;
+            this.movesAgain = 0;
         } else if (!waiting && off <= best - HEADWAY) {
             this.best = off;
             this.worked = 0;
             this.spent = false;
             this.spentLogged = false;
+            this.movesAgain = 0;
         }
         this.working = !waiting;
         this.waiting = waiting;
@@ -66,6 +73,7 @@ final class LegHeadwayClock {
      */
     long elapsed(long ticks) {
         if (ticks <= 0 || elsewhere) return 0;
+        if (moving) return ticks;
         if (working) worked += ticks;
         else if (waiting) waited += ticks;
         return working && spent ? ticks : 0;
@@ -99,6 +107,7 @@ final class LegHeadwayClock {
         best = Math.min(best, off);
         spent = true;
         spentLogged = false;
+        movesAgain = 0;
     }
 
     /** True once a stall, when a step spent by its spell has gone {@code bound} more ticks with no headway: logged, never counted. */
@@ -107,6 +116,28 @@ final class LegHeadwayClock {
         spentLogged = true;
         return true;
     }
+
+    /**
+     * True each time a step spent by its spell has gone {@code bound} more ticks of work with no headway: another move
+     * elsewhere is due, and no spell (F-25c4fu). The move itself pauses the clock, so its own time brings no next one nearer.
+     */
+    boolean moveAgain(long bound) {
+        if (!spent || !working || worked <= bound * (movesAgain + 1)) return false;
+        movesAgain++;
+        return true;
+    }
+
+    /**
+     * A pass on one of those further moves (F-25c4fu; the lead's): the clock stands, as on any move elsewhere, so its time brings no next
+     * move nearer, but it is latched time still. The stall is not over for it, and up to half of a long one would drop out of the stuck minutes.
+     */
+    void movingAgain() {
+        pass(null, 0, false);
+        moving = spent;
+    }
+
+    /** The further moves elsewhere this stall has had since its spell: each takes the next heading (F-25c4fu). */
+    int movesAgain() { return movesAgain; }
 
     boolean spent() { return spent; }
 
@@ -127,8 +158,10 @@ final class LegHeadwayClock {
         working = false;
         waiting = false;
         elsewhere = false;
+        moving = false;
         spent = false;
         spentLogged = false;
+        movesAgain = 0;
     }
 
     String key() { return key; }
