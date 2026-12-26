@@ -2064,9 +2064,11 @@ final class PortalRunCampaign {
             planned = daylightBelow(body);
             progress = stageLabel(stage) + ": nothing to do before daylight - " + planned.get().label();
         }
-        // Waiting for day with a bed in its pack, and nothing above said why: its plan did not come to the bed (F-25c4ge1).
-        if (planned.isPresent() && "Wait for daylight".equals(planned.get().label()) && bedKeptSaid.isEmpty()) {
-            bedKept(dweller, "its plan waits for day, the bed not asked for");
+        // Waiting for day a while with a bed in its pack: its bed's own step held back, or none asked for (F-25c4ge1).
+        if (planned.isEmpty() || !"Wait for daylight".equals(planned.get().label())) bedWaitFrom = -1;
+        else if (bedWaitFrom < 0) bedWaitFrom = tick;
+        else if (tick - bedWaitFrom >= BED_WAIT_SAID) {
+            bedKept(dweller, bedStepLabel != null ? "its step \"" + bedStepLabel + "\" is held back, and it waits for day" : bedKeptSaid.isEmpty() ? "it waits for day, no reason given" : "it waits for day");
         }
         // Its own shelter's seal from tonight is not its work's to break before daylight (F-25c4dl): it holds in it, its
         // way in closed, as above. The night in the bed it carries seals its pocket first and hands the night back when
@@ -4126,6 +4128,7 @@ final class PortalRunCampaign {
         // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
         boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
         Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
+        bedStepLabel = bedded.map(Task::label).orElse(null);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
             return bedded;
@@ -14908,6 +14911,10 @@ final class PortalRunCampaign {
     private int bedRoomDigsRefused;
     private static final int BED_ROOM_REFUSALS = 3;
     private static final String BED_ROOM_LABEL = "Room for its bed";
+    /** Its bed's step in the plan's last pass, null for none; since when it waits for day without a break, and after how long that is said (F-25c4ge1). */
+    private String bedStepLabel;
+    private long bedWaitFrom = -1;
+    private static final int BED_WAIT_SAID = 400;
     /** Why its bed stays in its pack tonight, each reason said once a night (F-25c4ge1). */
     private final Set<String> bedKeptSaid = new HashSet<>();
 
