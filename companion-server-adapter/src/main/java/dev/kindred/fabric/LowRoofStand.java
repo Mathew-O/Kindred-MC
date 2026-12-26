@@ -70,6 +70,8 @@ final class LowRoofStand {
     private long asideUntil = Long.MIN_VALUE, headwayAt, begunAt, drawnFrom, seenAt, saidAt = Long.MIN_VALUE / 2;
     /** Where something other than an enderman or a cube hurt it under its roof: none again within two blocks of there. */
     private BlockPos hurtAt;
+    /** The last such place, kept after it has left it: it goes along to no cell within two blocks of there (F-25c6i17d). */
+    private BlockPos hurtLast;
     /** Its enderman's death, as the player saw it. */
     private boolean foeDead;
     private String name = "";
@@ -108,7 +110,7 @@ final class LowRoofStand {
             } else if (standing && by instanceof SlimeEntity) {
                 KindredMod.LOGGER.info("F-25c6i17a: {} struck under its roof by a {}: {}", name, net.minecraft.registry.Registries.ENTITY_TYPE.getId(by.getType()).getPath(), one(health - now));
             } else if (standing) {
-                hurtAt = SupportLevel.standsIn(player);
+                hurtAt = hurtLast = SupportLevel.standsIn(player);
                 KindredMod.LOGGER.info("F-25c6i17a: {} hurt under its roof by {}: {}", name, source == null ? "no one" : source.getName(), one(health - now));
             }
         }
@@ -291,7 +293,7 @@ final class LowRoofStand {
     /**
      * The next cell along under its own roof toward an enderman that roof keeps out of reach (F-25c6i17d), or none. Knocked along and
      * roofed again, the player stood under a roof longer than its arm, the enderman at the end of it, and neither could strike. Only from
-     * under a whole roof onto a cell with as whole a one, on the level, and nearer to the enderman.
+     * under a whole roof onto a cell with as whole a one, on the level, and nearer to the enderman; none by where something else hurt it.
      */
     private Optional<BlockPos> along(ServerPlayerEntity player, EndermanEntity mob, List<BlockPos> cells, Ground ground) {
         var world = player.getServerWorld();
@@ -301,7 +303,7 @@ final class LowRoofStand {
         for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
             BlockPos cell = feet.offset(side);
             double there = Vec3d.ofBottomCenter(cell).squaredDistanceTo(mob.getPos());
-            if (there >= off || !ground.passable(cell) || !ground.passable(cell.up()) || ground.passable(cell.down()) || ground.occupied(cell) || !wanted(cell, ground, world).isEmpty()) continue;
+            if (there >= off || hurtLast != null && hurtLast.isWithinDistance(cell, 2) || !ground.passable(cell) || !ground.passable(cell.up()) || ground.passable(cell.down()) || ground.occupied(cell) || !wanted(cell, ground, world).isEmpty()) continue;
             off = there;
             best = cell;
         }
@@ -374,7 +376,7 @@ final class LowRoofStand {
     void clear() {
         ended("its death or a new goal", seenAt);
         foe = aside = null;
-        hurtAt = null;
+        hurtAt = hurtLast = null;
         foeDead = false;
         foeHealth = health = -1;
         lastBlow = 0;

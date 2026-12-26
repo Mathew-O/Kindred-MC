@@ -218,7 +218,7 @@ Set on 2026-12-26, before any such game. From its lines ("goes under a low roof"
 | Batch | Killed by an enderman | Deaths in all |
 | --- | --- | --- |
 | main-t72c (run 51928218500), ten games | 3 (404 Echo 129465, 606 Echo 130017, 606 Kindred 224248) | 98 |
-| main-t73 (run 51958795321), eight of ten games in | 0 | 88 |
+| main-t73 (run 51958795321), ten games | 2 (606 Sol 188760, 606 Kindred 220433) | 105 |
 
 ## F-25c6i17c
 
@@ -229,7 +229,7 @@ What kills in the scene after the enderman is gone: low in the Nether and unable
 **A roof longer than the player's arm keeps the enderman out of reach, and neither can strike (one play in some 190, above). Now the player goes along under it to where it reaches.**
 
 - **When:** under a whole roof with an enderman after it, 60 ticks with no blow landed, and no part of the enderman to be struck from where it stands.
-- **Where to:** the next cell on the level, nearer to the enderman, whose own roof is as whole: over that cell and over every cell beside it that an enderman fits in. No such cell, and it stays, as before.
+- **Where to:** the next cell on the level, nearer to the enderman, whose own roof is as whole: over that cell and over every cell beside it that an enderman fits in. No such cell, and it stays, as before. Never a cell within two blocks of where something else last hurt it (added after the first count, below).
 - **It says so:** "F-25c6i17d: ... goes along under its roof".
 
 **The bars, written before the count** (`NativeLowRoofAlongGameTests`, STAGED: the passage shut on one side, the roof up already over the player and three cells toward the enderman):
@@ -245,4 +245,20 @@ On its way along no cell it stands in may be less covered, read from the ground 
 
 **Known, and left (the lead's reading):** a walk of one cell that is refused, by fire beside it say, is given again until the 400 ticks are over, the fight stopped for it each time. Nothing is in reach then, so it costs nothing. If a play of the count shows it, that cell is set aside after its first refusal and the count starts again from zero.
 
-**So far, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
+**The first count missed one bar, and is void.** Actions run 51977963844, 40 plays with it and 10 of main with #1027:
+
+| Case | With it | Main with #1027 |
+| --- | --- | --- |
+| Alonger | 40 of 40, less covered in no tick | killed in 0 of 10 |
+| Holed | 40 of 40, never moved | 10 of 10 |
+| Eleven of the twelve cases of F-25c6i17a | 40 of 40 each | not played here |
+| **Harmed:** hurt under its roof by something else, it leaves it there | **5 of 40; the bar is 40** | not played here |
+
+- **Why:** the mend itself. Hurt by something else, the player leaves and roofs itself again three blocks on, and there the place that hurt it was forgotten. Sixty ticks later the new step took it back along to there: 108 to 196 ticks under a roof where it was hurt.
+- **Mended:** it remembers the last such place until its death or a new goal, and goes along to no cell within two blocks of it. The case and its bar are as they were.
+- **After it, one machine:** the three classes, 14 cases, pass in 5 of 5; Harmed 0 ticks under a roof there each time. It then stays out of reach of that enderman until the 400 ticks are over, as it does without the step.
+- **Counted again from zero,** all fourteen cases, at the same bars.
+
+No walk was refused in the first count.
+
+**Before the first count, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
