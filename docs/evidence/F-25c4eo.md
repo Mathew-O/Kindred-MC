@@ -367,6 +367,25 @@ fault and is read, not run again as a known one.
   of six looped (479 to 749 ticks). It is F-35c2's.
 - 707's shaft at 24,000 ticks on `375d9a5f`, these changes as on `7cf60103` in it: 6 of 6 through the portal. No set without them, so it does not show their share.
 
+## The gate's five deaths near a line of these changes, read (2026-12-23)
+
+From gate 51281569594's six whole runs. The lead read them by hand with `paired.py` before its last stage: 392 failures against main's 384, p 0.31, no kind of death over a threshold.
+
+- `31102026-kindred-22521` dies 3 of 3 on both sides, `707-sol-10569` 1 of 3 on both. Not of these changes.
+- **`31102026-kindred-17463`:** slain by a spider 3 of 3 with the changes, 1 of 3 on main, with 2 health, no weapon, in the water as it begins. **Two of its three deaths came within 200 ticks of an F-25c4ep line** (127 and 4), and
+  main has no such line, so by the ten-second rule it had to be read. In all three it was ashore 3 to 6 seconds in, about as on main. One death was in its half-dug shelter; two came some 700 and 900 ticks in, on a second trip into
+  the water, driven back in by a husk and the spider.
+
+That scene alone, ten a side, on one machine (a look, not the gate's verdict):
+
+| Build | Slain | in its first 200 ticks | within 200 ticks of an F-25c4ep line |
+| --- | --- | --- | --- |
+| main `8fbcdc30` | 6 of 10 | 4 | none in main |
+| `7cf60103` | 3 of 10 | 1 | 1 |
+| `e5cb76f1` | 4 of 10 | 1 | 2 |
+
+**The lead's ruling: no fault of #929's, and it does not hold the gate;** the gate's own ten a side still have their say. The mob's turn stays as it is.
+
 ## The gate failed: held down in a pocket until it drowned (2026-12-23)
 
 Gate 51281569594 on `7cf60103` against main `8fbcdc30`: **stopped by one scene,** `e40a20-79a9aad-404-kindred-99080`, 10 of 10 failed alone against main's 0 of 10, and 3 of 3 against 0 of 3 in the whole runs. All else level: all scenes p 0.31, drowned 11 against
@@ -441,6 +460,46 @@ All of the count above from zero, on a head with main `69a580f0` in it. So nothi
 5. The classes x3.
 6. Then one new gate against main.
 
-## Remaining
+### Counted from zero on `6f3b24b9`: every bar met (51887393812)
 
-The count above, and a new gate.
+| Criterion | Result |
+| --- | --- |
+| LEVEL LEG | `d642bf7f` 0 of 10, the mend **40 of 40** |
+| HELD DOWN | `e5cb76f1` 0 of 10, the mend **40 of 40**, its line said in each |
+| STILL ROOF, new staging | the first form 0 of 10, the mend **40 of 40** |
+| The rest of the pool class x40 | 200 of 200 |
+| The gate's scene alone | `e5cb76f1` drowned 10 of 10; the mend **20 of 20 passed** |
+| TOO LONG, ROUND THE CORNER x40; air first x20 | 80 of 80; 120 of 120 |
+| The flooded cave's class x20 | 39 of 40, no spot over its bar; the bar was at least 19 of 20 for each case |
+| The classes x3 | **1,053 of 1,053** |
+
+**The one red of the flooded cave is the circle** ([F-25c4fm](F-25c4fm.md)): by turns up for another way and on with making one, some 1,300 changes of step in 5,000 ticks, out of the water but for two of them, never above Y 40. This page set such a red down as a new fault, to be read: it is not the long climb, and no water rule is in it.
+The twenty took 2,542 ticks in the middle, against 2,234 on `ddd7a8ea` without main `69a580f0`: slower, but not past chance (one-sided p 0.13).
+
+### CI's red on `6f3b24b9`: the closed shelter, a dozen a side
+
+`gametests (1)` failed there on `NativeClosedShelterGameTests.withBlocksOnAnOpenLedgeItShutsItselfIn` (run 51886403789): the player shot by a skeleton before its first step in was dug. The class was then played twelve times on this branch and twelve on main `69a580f0`, by turns.
+
+| | Rounds clean | Health left in the stone ledge case |
+| --- | --- | --- |
+| This branch | **11 of 12** | 13 16 9 5 11 13 2 19 11 7 dead 9 |
+| Main | 12 of 12 | 13 19 12 3 10 0 9 19 15 10 5 9 |
+
+The red is another of the class's cases, `withNothingOnAStoneLedgeItDigsInUntilOneSideIsOpen`: shot by a skeleton two steps in. No water, and none of these changes' lines in any of the 24 logs.
+**The bar as written, "the branch no worse", is not met by 11 against 12.** The lead cleared it on the known rate: that case fell 4 times in 113 of CI's plays before this (F-22c186 and F-22c193, COMMS'), and on 2026-12-26 on #984 as well, which changes a test only.
+
+## Its gate: passed (51901488561, 2026-12-26)
+
+On `6f3b24b9` against main `69a580f0`, three runs a side: 127.7 failing scenes a run against 130.7 (p 0.753), no kind of death over its line, water 11 against 19, eleven scenes alone with none near 0.01.
+
+**Five deaths came within 200 ticks of one of this change's lines and were sent to be read.** In each of the five scenes the player dies on main too, in at least one run of three by the same kind of mob.
+
+| Scene | Here, by run | Main, by run |
+| --- | --- | --- |
+| `factions-e40a16seeds-b7b4bec-31102026-kindred-22521` | spider (8 ticks after a line), lived, lived | spider, spider, lived |
+| `factions-110-d5057a4-110-echo-154325` | creeper (54), lived, creeper (264) | zombie, creeper, lived |
+| `factions-110-d5057a4-110-sol-187246` | skeleton (40), skeleton (40), skeleton (no line) | skeleton, skeleton, zombie |
+| `e40c1-eed2dc5-505-sol-16709` | lived, skeleton (49), lived | lived, skeleton, lived |
+| `e40a22-d2389c9-202-kindred-48843` | skeleton (297), skeleton (178), zombie (15) | lived, zombie, skeleton |
+
+Only `sol-187246` died so twice, and main's player is shot there as often.

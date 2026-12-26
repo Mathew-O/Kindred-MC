@@ -36,10 +36,14 @@ public final class KeptClimb {
     private boolean began;
     private End ended;
     private Cell bottom;
+    /** The pit it is climbing out of: where the first of the climbs that followed one on another began. A ledge it climbs on from isn't its bottom. */
+    private Cell pit;
     private int far, highest;
     private long since, last, endedAt;
-    /** A jump refused since the last climb ended has been told. */
-    private boolean jumpTold;
+    /** Whether the last one ended with it up out of there, and not for want of a step. */
+    private boolean gotOut;
+    /** A jump, and a way, refused since the last climb ended has been told. */
+    private boolean jumpTold, wayTold;
 
     /** A step of it was given at {@code feet} for want of any way: begun there, if none is kept. */
     public void step(Cell feet, long now) {
@@ -49,6 +53,7 @@ public final class KeptClimb {
             far = UP;
             spent = false;
         }
+        if (!outOf(feet, now) || Math.abs(feet.x() - pit.x()) > MOST || Math.abs(feet.z() - pit.z()) > MOST) pit = feet; // Farther off it is another pit, however high it lies.
         bottom = feet;
         begin(feet, now);
     }
@@ -116,7 +121,8 @@ public final class KeptClimb {
     }
 
     private void end(End how) {
-        held = jumpTold = false;
+        held = jumpTold = wayTold = false;
+        gotOut = how == End.UP || how == End.OPEN;
         ended = how;
         endedAt = last;
     }
@@ -126,6 +132,24 @@ public final class KeptClimb {
 
     /** Whether {@code cell} is the bottom it climbed out of less than {@link #NO_JUMP} ticks ago: not jumped down to yet. */
     public boolean from(Cell cell, long now) { return atBottom(cell) && (held || now - endedAt < NO_JUMP); }
+
+    /** Whether at {@code feet} it is up out of the bottom it climbed from less than {@link #NO_JUMP} ticks ago: no way down into it is taken yet. */
+    public boolean outOf(Cell feet, long now) { return pit != null && !held && gotOut && now - endedAt < NO_JUMP && feet.y() > pit.y() + 1; }
+
+    /** Whether {@code cell} is down in there: within {@link #SAME} across of its bottom and no higher than one over it. */
+    public boolean into(Cell cell) {
+        return pit != null && cell.y() <= pit.y() + 1 && Math.abs(cell.x() - pit.x()) <= SAME && Math.abs(cell.z() - pit.z()) <= SAME;
+    }
+
+    /** The bottom of the pit it climbed out of, or null. */
+    public Cell pit() { return pit; }
+
+    /** Whether a way refused for that is still to be told: once a climb. */
+    public boolean tellWay() {
+        boolean was = !wayTold;
+        wayTold = true;
+        return was;
+    }
 
     /** Whether a jump refused for that is still to be told: once a climb. */
     public boolean tellJump() {
@@ -151,8 +175,8 @@ public final class KeptClimb {
     /** Another portal, a death: forgotten. */
     public void reset() {
         if (held) end(End.FORGOTTEN);
-        held = up = spent = false;
-        bottom = null;
+        held = up = spent = gotOut = false;
+        bottom = pit = null;
         far = 0;
     }
 }

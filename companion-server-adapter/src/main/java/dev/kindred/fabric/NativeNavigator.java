@@ -156,6 +156,14 @@ final class NativeNavigator {
         return this;
     }
 
+    /** As {@link Navigator#overHotFloor} (F-25c6n15). */
+    NativeNavigator overHotFloor() {
+        core.overHotFloor();
+        return this;
+    }
+
+    boolean coolStand(BlockPos feet) { return core.coolStand(cell(feet)); }
+
     /** Whether a cell with water over it is no way to take: a route its head stays out of the water on (F-25c4eo). */
     private boolean headOut;
     /** Where it starts from under water: straight up from there it may go. */

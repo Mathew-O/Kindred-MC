@@ -105,6 +105,71 @@ class KeptClimbTest {
         assertFalse(climb.tellJump(), "once a climb");
     }
 
+    @Test void upOutOfItNoWayBackDownIntoItForAWhile() {
+        var climb = new KeptClimb();
+        assertFalse(climb.outOf(at(54), 0), "none climbed");
+        assertFalse(climb.into(at(50)));
+        climb.step(at(50), 0);
+        assertFalse(climb.outOf(at(52), 10), "still climbing");
+        climb.holds(at(53), true, 20);
+        assertTrue(climb.outOf(at(53), 21));
+        assertFalse(climb.outOf(at(51), 21), "one over its bottom is in it");
+        assertTrue(climb.outOf(new Cell(40, 54, 9), 21), "wherever it has got to");
+        assertTrue(climb.into(at(50)));
+        assertTrue(climb.into(new Cell(4, 51, -4)));
+        assertTrue(climb.into(at(40)), "and deeper");
+        assertFalse(climb.into(at(52)));
+        assertFalse(climb.into(new Cell(5, 50, 0)));
+        assertTrue(climb.outOf(at(54), 20 + KeptClimb.NO_JUMP - 1));
+        assertFalse(climb.outOf(at(54), 20 + KeptClimb.NO_JUMP), "it may be the only way on");
+        assertTrue(climb.tellWay());
+        assertFalse(climb.tellWay(), "once a climb");
+        climb.reset();
+        assertFalse(climb.outOf(at(54), 30));
+        assertFalse(climb.into(at(50)));
+    }
+
+    @Test void climbingOnFromALedgeItsPitIsStillThePit() {
+        var climb = new KeptClimb();
+        climb.step(at(50), 0);
+        climb.holds(at(53), true, 20);
+        climb.step(at(53), 30);
+        climb.holds(at(54), true, 50);
+        assertTrue(climb.open(), "out a block on");
+        assertEquals(at(50), climb.pit());
+        assertTrue(climb.outOf(at(54), 51));
+        assertTrue(climb.into(at(50)));
+        assertFalse(climb.into(at(53)), "the ledge is not the pit");
+        climb.step(new Cell(30, 40, 0), 60);
+        assertEquals(new Cell(30, 40, 0), climb.pit(), "another pit, lower");
+        climb.holds(new Cell(30, 43, 0), true, 80);
+        climb.step(new Cell(30, 43, 0), 80 + KeptClimb.NO_JUMP);
+        assertEquals(new Cell(30, 43, 0), climb.pit(), "long after, a climb of its own");
+    }
+
+    @Test void intoAnotherPitFartherOffThatOneIsItsPitThoughItLiesHigher() {
+        var climb = new KeptClimb();
+        climb.step(at(40), 0);
+        climb.holds(at(43), true, 20);
+        climb.step(new Cell(KeptClimb.MOST, 43, 0), 30);
+        assertEquals(at(40), climb.pit(), "a chain of climbs goes no farther across than up");
+        climb.holds(new Cell(KeptClimb.MOST, 46, 0), true, 50);
+        var other = new Cell(KeptClimb.MOST + 1, 50, 0);
+        climb.step(other, 60);
+        assertEquals(other, climb.pit());
+        climb.holds(new Cell(KeptClimb.MOST + 1, 53, 0), true, 80);
+        assertTrue(climb.into(other), "so no way back down into this one");
+        assertTrue(climb.outOf(new Cell(KeptClimb.MOST + 1, 53, 0), 81));
+    }
+
+    @Test void refusedForWantOfAStepEveryWayIsStillOpenToIt() {
+        var climb = new KeptClimb();
+        climb.step(at(50), 0);
+        climb.holds(at(52), true, 20);
+        climb.refused();
+        assertFalse(climb.outOf(at(52), 21), "no step up to be had: the way down may be all there is");
+    }
+
     @Test void eachBeginningAndEndIsToldOnce() {
         var climb = new KeptClimb();
         climb.step(at(50), 0);
