@@ -1,0 +1,72 @@
+# F-25c4gg: by night, the part of Prepare that lies below ground
+
+Claude (COMMS), 2026-12-26, at the lead's word. An outline; no code, and nothing played for it. The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+
+## What there is to win
+
+At "End: Prepare" the thirty games wait 1,472 player minutes for daylight. In **584 of them, 128 waits in 25 games,** the player had made a stone pickaxe or better since its last death, and not yet both the shield and the iron chestplate ([gg.py](F-25c4gg-scripts/gg.py)).
+
+| Those 584 minutes | |
+| --- | --- |
+| Waiting above Y 60 | 478 |
+| between Y 30 and 60 | 106 |
+| Iron picked up since its last death: none | 102 |
+| 1 to 8 | 453 |
+| 9 or more, enough for both | 30 |
+| In the three seeds with next to no sheep (31102026, 404, 707) | 190 |
+
+So at most some 195 minutes in ten games. A pickaxe worn out since still counts as had.
+
+**The 567 minutes with no pickaxe at all** ([nopick.py](F-25c4gg-scripts/nopick.py)): in 25 the player had picked up wood for a pickaxe and a table since its death, in 4 for a pickaxe only, in 66 some but too little, and in 473 none. What it had used since is not taken off. **So there is next to nothing to do by night for these:** they need logs, by day.
+
+## What would be too dear, said beforehand
+
+Fights begun, and deaths, for each player hour of work in the Overworld ([below.py](F-25c4gg-scripts/below.py); below is under Y 50):
+
+| | Hours | Fights an hour | Deaths an hour |
+| --- | --- | --- | --- |
+| Work below, by day | 88.3 | 15.4 | 0.78 |
+| **Work below, by night** | 46.0 | **12.2** | **0.61** |
+| Work above, by day | 103.6 | 5.7 | 0.63 |
+| Work above, by night | 11.3 | 5.7 | 1.06 |
+| Shut in or digging in above, by night | 23.0 | 6.7 | 0.70 |
+
+- **Below, the night is no worse than the day:** more fights an hour by night in 12 games, fewer in 18.
+- **Against waiting,** which is what it would replace: twice the fights an hour, and no more deaths (28 in 46 hours, 16 in 23). These are not the same players in the same state, so it is a hint and no more.
+- **Too dear is therefore:** more deaths than the waiting it replaces. The bar is below.
+
+## Why it waits today
+
+- The portal's goal has this rule. By night with logs next, `PortalRunPlanner.withoutWood` gives "Mine iron ore while the night passes". It asks for a pickaxe that mines iron, and to be below ground already, not in a shelter dug that night.
+- Prepare has nothing of the kind. Its next need is logs or an animal, that waits for day, and so does the player.
+- 478 of the 584 minutes are above Y 60, in shelters most likely dug that night. So the rule as it stands would not reach them either: it must be allowed on down from the shelter.
+
+## Outline
+
+1. **When:** by night, at Prepare, the next need leads above ground (logs, food, wool), the player holds a stone pickaxe or better, and the kit still wants iron it has not got.
+2. **What:** the kit's own next step below, by the chain it has (`kitStep`: mine, smelt, make): down from where it is by its own stair, one wide, the way in above it shut behind it.
+3. **What the gate of F-25c6k36 taught:**
+   - **Room first.** It sets down its table and furnace, and makes what it can, before it shuts itself in.
+   - **What is under way and gains goes on.** A cast, a smelt or a mine with its way open is not stopped for the night. This rule only fills a wait: it acts where the player would otherwise stand and wait for day, and nowhere else.
+4. **Who does not:** under 10 health, or with no food in the bag and too hungry to heal: it stays shut in as now. 85 of the 584 minutes are known to be under 10; for 426 the log gives no health within 6,000 ticks.
+5. **The way back:** by day it goes on with what it needed above, up its own stair.
+6. **With a bed in the pack or a teammate asleep** the bed comes first, as now: the night ends for all.
+7. **Its line** when it goes down instead of waiting, once a night, and what it had by dawn.
+
+## Cases proposed (STAGED)
+
+| Case | Main, expected | With it |
+| --- | --- | --- |
+| Night, Prepare, dug in, a stone pickaxe, logs next, iron it knows twelve below | waits | iron in the pack before dawn, its way in shut |
+| The same with a table and furnace in the pack and raw iron | waits | a shield or chestplate's iron smelted by dawn |
+| The same at 8 health | waits | waits (guard) |
+| The same with no pickaxe | waits | waits (guard) |
+| The same with a bed | sleeps | sleeps (guard) |
+| By day, the same need | goes for logs | goes for logs (guard) |
+
+Bars as usual: red on main in 7 of 10, 40 of 40 with it, the neighbours 20 of 20, one paired gate. **And for "too dear":** in the gate, of the scenes where its line is spoken, no more deaths than main's in the same scenes beyond chance (p 0.05, one side).
+
+## Not known
+
+- Whether it knew any iron when it waited. With none known, it would branch-mine, which gains less.
+- What main does in these cases has not been looked at.
