@@ -215,6 +215,7 @@
       "dev.kindred.fabric.NativeDeepPortalGameTests",
       "dev.kindred.fabric.NativeSealedPortalGameTests",
       "dev.kindred.fabric.NativeMovesOnAgainGameTests",
+      "dev.kindred.fabric.NativeUnderSnowGameTests",
       "dev.kindred.fabric.NativeToolsFirstGameTests",
       "dev.kindred.fabric.NativeRoomForCraftGameTests",
       "dev.kindred.fabric.NativeDryStartGameTests",

@@ -7610,7 +7610,7 @@ final class PortalRunCampaign {
      * Every break is still a separate recorded action with the lava and support checks (F-35e: the core's {@code Digger}).
      */
     Optional<Task> digDown(NativePlayerBody body, int targetY, String label) {
-        return digger.digDown(dig(body), targetY, label);
+        return underCover(body, label, digger.digDown(dig(body), targetY, label));
     }
 
     /** The heading its staircases and tunnels dig along, to put back after a dig that turned it (F-25c6k). */
@@ -7628,11 +7628,37 @@ final class PortalRunCampaign {
         portalDig = true;
         passedOver = null;
         try {
-            return digDown(body, targetY, label);
+            Optional<Task> down = digDown(body, targetY, label);
+            return down.isPresent() ? down : brushedOff(body, label);
         } finally {
             portalDig = false;
         }
     }
+
+    /**
+     * No step down for want of a block it could break: the cover on the line to the first such block brushed off by hand, by the carried bed's rule
+     * ({@link #coverOnLine}), and the step dug once it is seen (F-25c6k24f). On ground under snow no other face of it shows: tenR6's Sol stood at two
+     * sound starts on 707, was refused all four sides at each, and both were spent.
+     */
+    private Optional<Task> brushedOff(NativePlayerBody body, String label) {
+        for (Cell cell : digger.unbroken()) {
+            BlockPos cover = coverOnLine(body, pos(cell));
+            // One that would not go, set aside as a cell of the dig's is: not asked for again, and the start given up as ever (the lead's review).
+            if (cover == null || blocked(cover)) continue;
+            String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
+            if (lastTick - brushedTick > BRUSH_SPELL) {
+                KindredMod.LOGGER.info("{} dig down to the portal: brushes the {} off at {}, which hides the ground at {} (F-25c6k24f)",
+                        body.entity().getName().getString(), what, cover.toShortString(), pos(cell).toShortString());
+            }
+            brushedTick = lastTick;
+            return Optional.of(clearAt(cover, label + ": brush off the " + what + " at " + cover.toShortString()));
+        }
+        return Optional.empty();
+    }
+
+    /** When it last brushed a cover off for its dig down to a portal; said once a spell of it (F-25c6k24f). */
+    private long brushedTick = Long.MIN_VALUE / 2;
+    private static final int BRUSH_SPELL = 200;
 
     /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */
     String digRefusal() {
@@ -7668,7 +7694,31 @@ final class PortalRunCampaign {
 
     /** As {@link #digDown(NativePlayerBody, int, String)}, digging only cells {@code allowed} lets it. */
     Optional<Task> digDown(NativePlayerBody body, int targetY, String label, Predicate<BlockPos> allowed) {
-        return digger.digDown(dig(body), targetY, label, cell -> allowed.test(pos(cell)));
+        return underCover(body, label, digger.digDown(dig(body), targetY, label, cell -> allowed.test(pos(cell))));
+    }
+
+    /** When each way down but the portal's was last refused, by its label: one spell of it while no {@link #BRUSH_SPELL} passes between (F-25c6k24f). */
+    private final Map<String, Long> refusedDown = new HashMap<>();
+
+    /**
+     * For the record only, nothing hangs on it (F-25c6k24f; the lead's): a dig down refused on all four sides where a cover hides a block it could else
+     * dig, said once a spell with the dig's own label. The dig down to a portal brushes the cover off instead; how often the others are lost to one no
+     * console could say, as they write no refusal. The look for a cover is made once a spell too. Gives {@code down} back as it came.
+     */
+    private Optional<Task> underCover(NativePlayerBody body, String label, Optional<Task> down) {
+        if (down.isPresent() || portalDig || digger.unbroken().isEmpty()) return down;
+        Long last = refusedDown.put(label, lastTick);
+        if (last != null && lastTick - last <= BRUSH_SPELL) return down;
+        var player = body.entity();
+        for (Cell cell : digger.unbroken()) {
+            BlockPos hidden = pos(cell), cover = coverOnLine(body, hidden);
+            var world = player.getServerWorld();
+            if (cover == null || NativeBreakAction.bestTool(body, world.getBlockState(hidden)) == -2 || RoamingEdits.breakDenial(player, hidden, policy, false) != null) continue;
+            KindredMod.LOGGER.info("F-25c6k24f: {} finds no way down at {} [{}]: the {} at {} hides the ground at {}", player.getName().getString(), player.getBlockPos().toShortString(), label,
+                    Registries.BLOCK.getId(world.getBlockState(cover).getBlock()).getPath().replace('_', ' '), cover.toShortString(), hidden.toShortString());
+            return down;
+        }
+        return down;
     }
 
     /**
