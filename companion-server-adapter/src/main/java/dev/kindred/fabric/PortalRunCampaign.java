@@ -6588,6 +6588,8 @@ final class PortalRunCampaign {
 
     /** Whose turn it is with its feet in a block and its head under water (F-25c4fv). */
     private final dev.kindred.core.survival.FeetHeld feetHeld = new dev.kindred.core.survival.FeetHeld();
+    /** Whether the block its feet are in could be dug now, as its swim is asked about (F-25c4fv). */
+    private boolean feetCanDig;
     static final String FEET_HELD_STOP = "Its feet held, its swim got it nowhere; dig them out first";
 
     /** Whether its feet are in a solid block with its head under water and its eyes clear. On the ground or not: a body trying to swim up is not. */
@@ -6607,7 +6609,8 @@ final class PortalRunCampaign {
         var player = body.entity();
         if (!feetHeldUnder(player)) return Optional.empty();
         feetHeld.held(tick, cell(player.getBlockPos()));
-        boolean digs = feetHeld.digs(tick);
+        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        boolean digs = feetHeld.digs(tick, breakableNow(body, feet));
         Optional<Task> up = digs ? Optional.empty() : surface(body);
         if (feetHeld.say(tick)) {
             KindredMod.LOGGER.info("F-25c4fv: {} at {} its feet held in {}, its head under water: {} (breath {})", player.getName().getString(), player.getBlockPos().toShortString(),
@@ -6615,13 +6618,13 @@ final class PortalRunCampaign {
                     up.map(Task::label).orElse("no way up to give, the dig"), player.getAir());
         }
         if (up.isPresent() || !digs) return up;
-        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
-        return breakableNow(body, feet) ? Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString())) : Optional.empty();
+        // A mob in its blow's reach is fought before the dig here too, or, with no fight to be had, told as dug on over (F-25c6k31).
+        return fightFeetHeld(body).or(() -> Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString())));
     }
 
     /** Whether the dig of its feet has its turn under water: neither the deep-water stop nor the drowning alarm ends it (F-25c4fv). */
     boolean digsFeetUnder(ServerPlayerEntity player, Task running, long tick) {
-        return running != null && running.label().startsWith(DIG_FEET_OUT) && feetHeldUnder(player) && feetHeld.digs(tick);
+        return running != null && running.label().startsWith(DIG_FEET_OUT) && feetHeldUnder(player) && feetHeld.turn(tick);
     }
 
     /** The label of the step that digs the block round its feet (F-25c4ew). */
@@ -16467,6 +16470,8 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
+        var held = body.entity();
+        feetCanDig = surfacing(running) && feetHeldUnder(held) && breakableNow(body, BlockPos.ofFloored(held.getX(), held.getY() + 0.2, held.getZ()));
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
@@ -16666,7 +16671,7 @@ final class PortalRunCampaign {
         if (running != null && feetHeldUnder(player)) {
             long now = player.getServer().getTicks();
             feetHeld.held(now, cell(player.getBlockPos()));
-            if (surfacing(running) && feetHeld.digs(now)) return FEET_HELD_STOP;
+            if (surfacing(running) && feetHeld.digs(now, feetCanDig)) return FEET_HELD_STOP;
             digsItsFeet = digsFeetUnder(player, running, now);
         }
         if (running != null && !digOutInWater && !digsItsFeet && !surfacing(running) && PlayerRuntime.inDeepWater(player)

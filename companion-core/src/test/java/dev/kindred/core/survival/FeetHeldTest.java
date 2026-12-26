@@ -14,16 +14,16 @@ class FeetHeldTest {
         var feet = new FeetHeld();
         for (long t = 100; t < 100 + FeetHeld.SWIM_TICKS; t++) {
             feet.held(t, HERE);
-            assertFalse(feet.digs(t), "the swim's turn at " + t);
+            assertFalse(feet.digs(t, true), "the swim's turn at " + t);
         }
         long from = 100 + FeetHeld.SWIM_TICKS;
         for (long t = from; t < from + FeetHeld.DIG_TICKS; t++) {
             feet.held(t, HERE);
-            assertTrue(feet.digs(t), "the dig's turn at " + t);
+            assertTrue(feet.digs(t, true), "the dig's turn at " + t);
         }
         for (long t = from + FeetHeld.DIG_TICKS; t < from + 600; t++) {
             feet.held(t, HERE);
-            assertFalse(feet.digs(t), "once, then the swim again");
+            assertFalse(feet.digs(t, true), "once, then the swim again");
         }
     }
 
@@ -32,7 +32,7 @@ class FeetHeldTest {
         var feet = new FeetHeld();
         for (long t = 0; t < 200; t++) {
             feet.held(t, t / 15 % 2 == 0 ? HERE : UP);
-            assertFalse(feet.digs(t));
+            assertFalse(feet.digs(t, true));
         }
     }
 
@@ -41,13 +41,30 @@ class FeetHeldTest {
         var feet = new FeetHeld();
         for (long t = 0; t < 300; t++) {
             feet.held(t, HERE);
-            feet.digs(t);
+            feet.digs(t, true);
         }
-        assertFalse(feet.digs(299));
+        assertFalse(feet.digs(299, true));
         long again = 300 + FeetHeld.OVER_TICKS;
-        assertFalse(feet.digs(again), "its feet not held");
+        assertFalse(feet.digs(again, true), "its feet not held");
         for (long t = again; t < again + FeetHeld.SWIM_TICKS; t++) feet.held(t, HERE);
         feet.held(again + FeetHeld.SWIM_TICKS, HERE);
-        assertTrue(feet.digs(again + FeetHeld.SWIM_TICKS));
+        assertTrue(feet.digs(again + FeetHeld.SWIM_TICKS, true));
+    }
+
+    @Test
+    void aDigItCannotBeGivenNeverHasTheTurn() {
+        var feet = new FeetHeld();
+        for (long t = 0; t < 400; t++) {
+            feet.held(t, HERE);
+            assertFalse(feet.digs(t, false), "the swim goes on at " + t);
+            assertFalse(feet.turn(t));
+        }
+        feet.held(400, HERE);
+        assertTrue(feet.digs(400, true), "and once it can be given, its turn is whole");
+        for (long t = 401; t < 400 + FeetHeld.DIG_TICKS; t++) {
+            feet.held(t, HERE);
+            assertFalse(feet.digs(t, false), "out of its line a moment: no dig to give at " + t);
+            assertTrue(feet.turn(t), "but the turn runs on");
+        }
     }
 }

@@ -29,14 +29,22 @@ public final class FeetHeld {
         since = tick;
     }
 
-    /** Whether the dig has the turn, begun now if the swim has got it nowhere and it has not dug in this spell. */
-    public boolean digs(long tick) {
-        if (cell == null || tick - heldAt > OVER_TICKS) return false;
+    /**
+     * Whether the dig has the turn and can be had ({@code can}: the block may be broken, with what it holds, from where it is now). Begun now
+     * if the swim has got it nowhere and it has not dug in this spell; never for a dig it can't be given, which would only cost it the swim.
+     */
+    public boolean digs(long tick, boolean can) {
+        if (!can || cell == null || tick - heldAt > OVER_TICKS) return false;
         if (!dug && tick - since >= SWIM_TICKS) {
             dug = true;
             digUntil = tick + DIG_TICKS;
         }
-        return tick < digUntil;
+        return turn(tick);
+    }
+
+    /** Whether the dig's turn, once begun, still runs. */
+    public boolean turn(long tick) {
+        return cell != null && tick - heldAt <= OVER_TICKS && tick < digUntil;
     }
 
     /** Whether this spell has said its line, once. */
