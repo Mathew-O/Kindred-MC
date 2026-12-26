@@ -2467,6 +2467,15 @@ final class StrongholdLeg {
         // stood over their portals 97 down for the rest of the run, the walk ending where they stood and every made way
         // a partial plan of the 2,500 positions that only walked (14,857 and 11,881 "Walk to the portal" goal lines).
         // In the Overworld only: a dig down toward a portal over the Nether's lava lakes wants its own evidence first.
+        return onward(body, policy, portal, feet, toward, off, below, across, turn);
+    }
+
+    /** What the walk leaves to do on the way to {@code portal}: straight across or down to it, a made way, or nothing, for the climb (F-25c4fm). */
+    private Optional<PortalRunCampaign.Task> onward(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, BlockPos toward, double off,
+                                                    int below, double across, dev.kindred.core.route.WalkOrClimb.Turn turn) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        boolean bare = pickaxeUses(player) <= 0;
         boolean wayFutile = turns.madeWayFutile();
         // At its level some way off, down stairs of its own from before (a death since), and neither walk nor made way any nearer:
         // straight across, as from the foot of its way down (F-25c6k24). Only to a portal it has met water over.
@@ -2519,8 +2528,8 @@ final class StrongholdLeg {
         }
         if (made.isEmpty() && !PortalRunCampaign.inTheAir(player) || made.isPresent() && campaign.setAside(made.get())) {
             turns.nothingMade();
-            sayTurn(player, turns.turn());
-            return Optional.empty(); // The climb's turn, in the same pass.
+            // The made way is futile now: the dig down to a portal under it is asked in the same pass, before the climb.
+            return onward(body, policy, portal, feet, toward, off, below, across, turns.turn());
         }
         if (made.isPresent()) sayTurn(player, turn);
         return made.map(task -> inTurn(task, dev.kindred.core.route.WalkOrClimb.Turn.MADE));
