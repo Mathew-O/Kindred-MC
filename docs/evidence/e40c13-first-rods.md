@@ -79,7 +79,14 @@ At its death three blazes at full health were 2.8 to 2.9 off. Its shield is not 
 
 **Known already, not new rules:** the fire alarm cancelling cover (reported from e40c10; an exemption was tried then and failed), and going in unarmoured and without a shield.
 
-**Not known:** what rule 1 costs. All four rods picked up so far were won under 16 health: Echo's at 8.2, Sol's three at 7.5. A rule that sends unfit players home may mean fewer rods picked up, and more carried home. That wants counting over the batch, visits at a fortress under 16 health and what they brought, before criteria.
+**What rule 1 would cost (read 2026-12-23): it is not built,** the lead agreeing. Fights with blazes in e40c12r and e40c13, by the health each was begun at; one player's starts under 600 ticks apart are one fight, rods are those picked up until 1,200 ticks after its last start, deaths within 2,400:
+
+| Health as it began | Fights | Rods | Deaths |
+|---|---|---|---|
+| Under 16 | 6 | 3 | 3 |
+| 16 or more | 8 | 1 | 3 (2 of them falls) |
+
+The hurt fights won no fewer rods, and one of the six was the player's own choice: the others were fighting back, which the rule would not stop. 14 fights, all on seed 303; e40c14 adds two and no rod.
 
 ## Limits
 

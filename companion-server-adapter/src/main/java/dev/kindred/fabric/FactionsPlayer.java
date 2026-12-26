@@ -235,7 +235,10 @@ final class FactionsPlayer {
         }
     }
 
-    /** Whether its hold on faction walks in the water was said this spell (F-22c152): once a spell, not every decision. */
+    /**
+     * Whether its hold on faction walks in the water is under way and said (F-22c152): said once a hold, not every decision;
+     * and the hold, once begun, stays till it stands on ground out of the water or its dry ground is gone (F-22c152a).
+     */
     boolean waterHeldSaid;
     /** Places set aside as open water it saw, for the fixtures. */
     int overWater;
