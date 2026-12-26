@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-22c196 counted. Never merged.
-name: MODES rods portal (F-22c196)
+# Throwaway (MODES): F-35i3 counted. Never merged.
+name: MODES walked off (F-35i3)
 on:
   push:
-    branches: [claude/movement-1226-rods-portal-count]
+    branches: [claude/movement-1226-walked-off-count]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: p1, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
-          - {side: branch, part: p2, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
-          - {side: branch, part: p3, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
-          - {side: branch, part: p4, n: 10, classes: "NativeRodsHomeGameTests", sha: a0244f13e1524031dc1de5bf7538c3eea74e6aab}
+          - {side: branch, part: p1, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
+          - {side: branch, part: p2, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
+          - {side: branch, part: p3, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
+          - {side: branch, part: p4, n: 10, classes: "NativeFactionBackOffGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
+          - {side: base, part: p1, n: 10, classes: "NativeFactionBackOffGameTests", sha: f69a80b99f9ad35390746f8522497c3cd203b2eb}
+          - {side: branch, part: own, n: 3, classes: "NativeLifeLookGameTests NativeFoodLookEndGameTests NativeFoodStockGameTests", sha: 0b496bd495ec86136079b6a0605b269442953c5f}
     steps:
       - uses: actions/checkout@v4
         with:
