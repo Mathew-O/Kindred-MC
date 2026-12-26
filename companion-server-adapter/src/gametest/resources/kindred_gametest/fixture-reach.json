@@ -273,6 +273,14 @@
    56,
    40
   ],
+  "nativenetherwayhomegametests.overasheetoflavaitdigsnoneinandkeepsnearitsportal": [
+   120,
+   40
+  ],
+  "nativenetherwayhomegametests.withlavabyitsstairitturnsanddigshome": [
+   56,
+   40
+  ],
   "nativenetherwayhomegametests.withnomakingsitspackisleftasitwas": [
    56,
    40
@@ -2682,6 +2690,8 @@
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": "F-25c6n24: open ground 32 by 17 under its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withatableandlogsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherwayhomegametests.overasheetoflavaitdigsnoneinandkeepsnearitsportal": "F-25c6n24: a block of netherrack 64 by 17 round its portal, a sheet of lava through it; the staged crossing also keeps any other portal it takes away",
+  "nativenetherwayhomegametests.withlavabyitsstairitturnsanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnomakingsitspackisleftasitwas": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.badlyhurtwithanopenwalkitjustwalkshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",

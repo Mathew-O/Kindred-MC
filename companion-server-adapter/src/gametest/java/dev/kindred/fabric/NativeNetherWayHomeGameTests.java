@@ -37,11 +37,24 @@ import java.util.List;
  *
  * <p>The guards: NONE, PICK's pocket and no sticks nor wood: its pack is as it was after {@value #WATCH} ticks. OPEN, badly hurt, the
  * makings held and an open walk home: it goes home by it, no pickaxe begun.
+ *
+ * <p>The dig down's own two. SHEET, PICK's pocket {@value #SHEET_OVER} above the portal and lava two thick under it, from end to end of the
+ * block, so that nothing gets home that way: after {@value #PICK_WITHIN} ticks it is alive, no lava is anywhere it was not, and by its own
+ * position it was never more than {@value #OFF} further across from the portal than where its dig down first began. SPRING, PICK's pocket with
+ * three lava sources, each alone in the rock by the straight stair down: it passes in the Overworld again within {@value #PICK_WITHIN} ticks.
  */
 public final class NativeNetherWayHomeGameTests implements FabricGameTest {
-    static final int ACROSS = 14, OVER = 6, UNDER = 12, PICK_WITHIN = 1500, UNDER_WITHIN = 900, WATCH = 600, HALL = 96, GONE = 20, OUT_BY = 400;
+    static final int ACROSS = 14, OVER = 6, UNDER = 12, PICK_WITHIN = 1500, UNDER_WITHIN = 900, WATCH = 600, HALL = 96, GONE = 20, OUT_BY = 400, SHEET_OVER = 10, SHEET_WEST = -40, OFF = 8;
+    /** SPRING's sources, from the portal: beside the stair from its dig's start, or on it. */
+    static final List<BlockPos> SPRINGS = List.of(new BlockPos(11, 4, 0), new BlockPos(9, 3, -2), new BlockPos(8, 2, 0));
 
-    enum Scene { PICK, TABLE, UNDER, NONE, OPEN }
+    enum Scene {
+        PICK, TABLE, UNDER, NONE, OPEN, SHEET, SPRING;
+        boolean planks() { return this == PICK || this == OPEN || this == SHEET || this == SPRING; }
+        int over() { return this == SHEET ? SHEET_OVER : OVER; }
+        int west() { return this == SHEET ? SHEET_WEST : -8; }
+        int high() { return over() + 5; }
+    }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomePick", tickLimit = 3600)
     public void withNoPickaxeAndItsMakingsItMakesOneAndDigsHome(TestContext context) { run(context, "Picker", Scene.PICK); }
@@ -57,6 +70,12 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeOpen", tickLimit = 3600)
     public void badlyHurtWithAnOpenWalkItJustWalksHome(TestContext context) { run(context, "Walker", Scene.OPEN); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeSheet", tickLimit = 3600)
+    public void overASheetOfLavaItDigsNoneInAndKeepsNearItsPortal(TestContext context) { run(context, "Sheeted", Scene.SHEET); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeSpring", tickLimit = 3600)
+    public void withLavaByItsStairItTurnsAndDigsHome(TestContext context) { run(context, "Springer", Scene.SPRING); }
 
     private static boolean food(ItemStack stack) { return stack.contains(net.minecraft.component.DataComponentTypes.FOOD); }
 
@@ -74,11 +93,12 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3500);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_goto BLOCKED", " makes ");
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_goto BLOCKED", " makes ", " digs down ", " gives up its dig ");
         BlockPos[] p = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] arrived = {-1}, hurt = {-1}, unseen = {-1}, set = {-1};
         List<?>[] given = new List<?>[1];
+        double[] off = {-1, 0, 0}; // Across from the portal: where its dig first began, the furthest since, the most aside of the line to it.
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -90,7 +110,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     var nether = context.getWorld().getServer().getWorld(World.NETHER);
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     BlockPos portal = p[0], hall = portal.add(HALL, 0, 0);
-                    FixtureGround.keep(context, nether, portal.add(-9, -UNDER - 3, -9), scene == Scene.UNDER ? hall.add(17, 12, 10) : portal.add(24, 12, 9));
+                    FixtureGround.keep(context, nether, portal.add(scene.west() - 1, -UNDER - 3, -9), scene == Scene.UNDER ? hall.add(17, 12, 10) : portal.add(24, scene.high() + 1, 9));
                     if (scene == Scene.UNDER) NativeBlazeWithdrawGameTests.hall(nether, hall, true);
                     ground(nether, portal, scene, true);
                     NativeFortressWalkGameTests.portal(context, nether, portal);
@@ -120,7 +140,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     context.assertTrue(player.getBlockPos().isWithinDistance(portal, 4), "Came out by its portal: at " + player.getBlockPos() + ", the portal at " + portal);
                     var inventory = player.getInventory();
                     for (int i = 0; i < inventory.size(); i++) if (food(inventory.getStack(i)) || scene != Scene.UNDER && inventory.getStack(i).isIn(ItemTags.PICKAXES)) inventory.setStack(i, ItemStack.EMPTY);
-                    if (scene == Scene.PICK || scene == Scene.OPEN) {
+                    if (scene.planks()) {
                         inventory.setStack(6, new ItemStack(Items.OAK_PLANKS, 5));
                         inventory.setStack(7, new ItemStack(Items.STICK, 28));
                     }
@@ -137,7 +157,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     hurt[0] = context.getTick();
                     given[0] = held(player);
                     if (scene != Scene.UNDER) {
-                        BlockPos at = scene == Scene.OPEN ? portal.add(ACROSS, 0, 0) : portal.add(ACROSS, OVER, 0);
+                        BlockPos at = scene == Scene.OPEN ? portal.add(ACROSS, 0, 0) : portal.add(ACROSS, scene.over(), 0);
                         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
                         lines.clear();
                         set[0] = context.getTick();
@@ -154,7 +174,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     blaze[0] = mob;
                 })
                 .createAndAdd(() -> {
-                    if (verdict[0] == null) verdict[0] = judge(context, f, name, scene, p[0], blaze[0], lines, given[0], hurt[0], unseen, set);
+                    if (verdict[0] == null) verdict[0] = judge(context, f, name, scene, p[0], blaze[0], lines, given[0], hurt[0], unseen, set, off);
                     if (verdict[0] == null) throw new GameTestException("Watching: " + (context.getTick() - hurt[0]));
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                     if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
@@ -166,7 +186,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
 
     /** Null while it is watched, empty when it did as meant, else what went wrong; set once. */
     private static String judge(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Scene scene, BlockPos portal, BlazeEntity blaze,
-                                List<String> lines, List<?> given, long hurt, long[] unseen, long[] set) {
+                                List<String> lines, List<?> given, long hurt, long[] unseen, long[] set, double[] off) {
         var player = f.player();
         long now = context.getTick();
         boolean dead = player == null || player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
@@ -187,17 +207,42 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
             long after = now - set[0];
             boolean home = !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD;
             boolean made = !held(player).equals(given) || lines.stream().anyMatch(l -> l.startsWith(name + " makes "));
+            if (!dead && !home) {
+                double across = Math.hypot(player.getX() - portal.getX() - 0.5, player.getZ() - portal.getZ() - 0.5);
+                if (off[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " digs down "))) off[0] = across;
+                if (off[0] >= 0) off[1] = Math.max(off[1], across);
+                off[2] = Math.max(off[2], Math.abs(player.getZ() - portal.getZ() - 0.5));
+            }
             if (dead) failure = "Died on its way home";
+            else if (scene == Scene.SHEET && home) failure = "STAGING ERROR: home through a sheet of lava";
+            else if (scene == Scene.SHEET && off[0] >= 0 && off[1] > off[0] + OFF + 0.5) failure = "Led off from its portal";
+            else if (scene == Scene.SHEET) {
+                if (after >= PICK_WITHIN) failure = strayLava(player.getServerWorld(), portal, scene) > 0 ? "Lava let in" : "";
+            }
             else if (scene == Scene.NONE) failure = home ? "STAGING ERROR: home through solid rock" : !held(player).equals(given) ? "Its pack changed" : after >= WATCH ? "" : null;
             else if (home) failure = scene == Scene.OPEN && made ? "A pickaxe begun with the walk open" : "";
             else if (after >= (scene == Scene.UNDER ? UNDER_WITHIN : scene == Scene.OPEN ? WATCH : PICK_WITHIN)) failure = "Not home";
         }
         if (failure == null) return null;
         String told = String.format(java.util.Locale.ROOT, "%s: %d ticks after, health %.1f, at %s from its portal, pickaxes, planks, sticks, logs, tables %s, given %s", name,
-                set[0] < 0 ? -1 : now - set[0], dead ? 0 : player.getHealth(), dead ? "-" : player.getBlockPos().subtract(portal).toShortString(), dead ? "-" : held(player), given);
+                set[0] < 0 ? -1 : now - set[0], dead ? 0 : player.getHealth(), dead ? "-" : player.getBlockPos().subtract(portal).toShortString(), dead ? "-" : held(player), given)
+                + String.format(java.util.Locale.ROOT, "; its dig began %.1f across, at most %.1f since, %.1f aside", off[0], off[1], off[2]);
         KindredMod.LOGGER.info("Nether way-home fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
         return failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at "))
                 .map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList()));
+    }
+
+    /** Whether lava is laid there, from the portal: SHEET's two layers, SPRING's sources. */
+    private static boolean lava(Scene scene, int x, int y, int z) {
+        return scene == Scene.SHEET ? y == OVER || y == OVER + 1 : scene == Scene.SPRING && SPRINGS.contains(new BlockPos(x, y, z));
+    }
+
+    /** Cells of the block with lava in them and none laid there. */
+    private static int strayLava(ServerWorld world, BlockPos portal, Scene scene) {
+        int stray = 0;
+        for (int x = scene.west() + 1; x < 23; x++) for (int y = -UNDER - 1; y < scene.high(); y++) for (int z = -7; z <= 7; z++)
+            if (!lava(scene, x, y, z) && world.getFluidState(portal.add(x, y, z)).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) stray++;
+        return stray;
     }
 
     /**
@@ -205,7 +250,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
      * a shelf of its own. The others: solid netherrack, a chamber round the portal, and PICK's pocket or OPEN's passage.
      */
     private static void ground(ServerWorld world, BlockPos portal, Scene scene, boolean build) {
-        int low = -UNDER - 2, high = 11, west = -8, east = 23, side = 8;
+        int low = -UNDER - 2, high = scene.high(), west = scene.west(), east = 23, side = 8;
         for (int x = (portal.getX() + west) >> 4; x <= (portal.getX() + east) >> 4; x++)
             for (int z = (portal.getZ() - side) >> 4; z <= (portal.getZ() + side) >> 4; z++) world.setChunkForced(x, z, build);
         if (!build) return;
@@ -214,8 +259,8 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
             if (scene == Scene.UNDER) open = y >= -UNDER && !(y == -1 && Math.abs(x) <= 2 && z >= -3 && z <= 4);
             else open = Math.abs(x) <= 3 && y >= 0 && y <= 3 && z >= -3 && z <= 4
                     || (scene == Scene.OPEN ? x >= 0 && x <= ACROSS + 1 && y >= 0 && y <= 2 && Math.abs(z) <= 1
-                            : Math.abs(x - ACROSS) <= 1 && y >= OVER && y <= OVER + 2 && Math.abs(z) <= 1);
-            world.setBlockState(portal.add(x, y, z), (shell ? Blocks.BEDROCK : open ? Blocks.AIR : Blocks.NETHERRACK).getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+                            : Math.abs(x - ACROSS) <= 1 && y >= scene.over() && y <= scene.over() + 2 && Math.abs(z) <= 1);
+            world.setBlockState(portal.add(x, y, z), (shell ? Blocks.BEDROCK : lava(scene, x, y, z) ? Blocks.LAVA : open ? Blocks.AIR : Blocks.NETHERRACK).getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
     }
 }
