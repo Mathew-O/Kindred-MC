@@ -166,3 +166,5 @@ Every bar met but one, the classes'.
 
 **Missed as written: 1,087 of 1,089.** At the lead's word its gate was sent on `cac35c4d` all the same (51902644058, the other side #929's head), F-22c188's change being to a test only; that change is merged into this branch after it, and the classes are run three times again. A red
 there that is not F-22c188's stops it.
+
+**The classes again, with F-22c188's test** (`33683924`, 51902700194): 363 of 363 three times, **1,089 of 1,089**.
