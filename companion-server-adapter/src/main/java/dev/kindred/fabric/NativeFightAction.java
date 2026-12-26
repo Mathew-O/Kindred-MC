@@ -166,7 +166,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private BlazeGuard blazes;
     private final Map<UUID, net.minecraft.util.math.Vec3d> stood = new HashMap<>();
     private int quiet;
-    private boolean holdTold, fireTold;
+    private boolean holdTold, fireTold, ballTold;
     private float heldHealth;
     /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
     static final int HOLD_TICKS = 400;
@@ -235,6 +235,22 @@ final class NativeFightAction extends NativeRecordedAction {
         }
         double dx = toward.x - player.getX(), dz = toward.z - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        // A shot from close over it passes its head and comes down on its far side, where the shield does not guard: it turns for that one as it
+        // comes, which it can see. All seven on record struck a player that faced the blaze.
+        float blazeYaw = yaw;
+        var ball = landsFrom(player);
+        if (ball != null) {
+            float to = (float) Math.toDegrees(Math.atan2(-(ball.x - player.getX()), ball.z - player.getZ()));
+            float apart = net.minecraft.util.math.MathHelper.wrapDegrees(to - yaw);
+            if (Math.abs(apart) > BALL_TURN) {
+                if (!ballTold) KindredMod.LOGGER.info("F-25c6i3k: {} turns its shield to a fireball coming down on its far side, {} from it, the blaze {}", player.getName().getString(),
+                        offset(ball.subtract(player.getPos())), offset(toward.subtract(player.getPos())));
+                ballTold = true;
+                // Halfway, so that the shield guards against the blaze's blow too, as it does to 90 degrees either side; to the shot itself only with
+                // the two all but opposite. Turned to the shot alone, it was struck in the back (one death of ten plays).
+                yaw = Math.abs(apart) < BALL_OPPOSITE ? yaw + apart / 2 : to;
+            }
+        }
         boolean moved;
         if (hurt && player.getHealth() < heldHealth) {
             // Struck all the same: where what struck it was, for the table of what a shield does not stop.
@@ -248,7 +264,7 @@ final class NativeFightAction extends NativeRecordedAction {
         // Out from under it backward, the shield still up: at a run with it down was tried, and shot and struck more.
         boolean over = facing != null && toward.y > player.getY() + 1.5 && Math.hypot(dx, dz) < OVERHEAD;
         // Its own cell alight, a shot that missed having lit it: out of that first, and not with the shield down (both of STRUCK's deaths).
-        var outOfIt = outOfTheFire(player, yaw + 180);
+        var outOfIt = outOfTheFire(player, blazeYaw + 180);
         if (outOfIt != null) {
             if (!fireTold) KindredMod.LOGGER.info("F-25c6i3k: {} steps out of the fire at its feet with its shield up, the blaze {} off ({} health)", player.getName().getString(),
                     String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(toward.squaredDistanceTo(player.getPos()))), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
@@ -257,9 +273,10 @@ final class NativeFightAction extends NativeRecordedAction {
             double angle = Math.toRadians(outOfIt - yaw);
             moved = body.move(issuedLease, (float) Math.cos(angle), (float) -Math.sin(angle), false, false, yaw);
             decision = "out of the fire at its feet behind the shield";
-        } else if (over && new NativeNavigator(world).safeHeading(player, yaw + 180)) {
+        } else if (over && new NativeNavigator(world).safeHeading(player, blazeYaw + 180)) {
             guard(true);
-            moved = body.move(issuedLease, -1, 0, false, false, yaw);
+            double angle = Math.toRadians(blazeYaw + 180 - yaw);
+            moved = body.move(issuedLease, (float) Math.cos(angle), (float) -Math.sin(angle), false, false, yaw);
             decision = "out from under the blaze behind the shield";
         } else if (offTheFire(player) instanceof net.minecraft.util.math.Vec3d off) {
             // A fireball stopped or missed lights the cell beside it, and its edge burns as it stands there: off it, still facing the blaze.
@@ -291,6 +308,34 @@ final class NativeFightAction extends NativeRecordedAction {
         for (float turn : new float[] {0, 45, -45, 90, -90}) if (navigator.safeHeading(player, away + turn) && open(player, away + turn)) return true;
         return false;
     }
+
+    /** How far off the blaze, in degrees, a fireball lands for the player to turn to it: a shield guards 90 to either side. */
+    private static final float BALL_TURN = 60, BALL_OPPOSITE = 170;
+
+    /**
+     * Where the small fireball it sees that is to hit it next, within {@value #BALL_TICKS} ticks, will be as it does; or null. By the pinned game's own flight:
+     * a tick's step, a hit within 0.3 of its body told from where the step began, then 0.1 more of speed and 0.95 of it kept.
+     */
+    private static net.minecraft.util.math.Vec3d landsFrom(net.minecraft.server.network.ServerPlayerEntity player) {
+        var box = player.getBoundingBox().expand(0.3);
+        net.minecraft.util.math.Vec3d from = null;
+        int soonest = BALL_TICKS;
+        for (var ball : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, box.expand(3), player::canSee)) {
+            var at = ball.getPos();
+            var step = ball.getVelocity();
+            for (int tick = 0; tick < soonest && step.lengthSquared() > 1.0E-6; tick++) {
+                if (box.contains(at) || box.raycast(at, at.add(step)).isPresent()) {
+                    soonest = tick;
+                    from = at;
+                    break;
+                }
+                at = at.add(step);
+                step = step.add(step.normalize().multiply(0.1)).multiply(0.95);
+            }
+        }
+        return from;
+    }
+    private static final int BALL_TICKS = 2;
 
     /**
      * The heading that has its body out of the fire in its own cell soonest, straight away from the blaze being {@code away}: toward it only
