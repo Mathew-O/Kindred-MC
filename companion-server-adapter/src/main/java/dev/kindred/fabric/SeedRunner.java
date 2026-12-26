@@ -20,7 +20,8 @@ import java.util.Optional;
  *
  * Technical: Seeds earned from grass (M-01a, the ranch's food earned in play). Each step is one task through the same
  * skills as any work: a walk to the nearest grass in sight, or a break of it within reach, its drops collected. Only
- * grass the player can see from its eyes is used; a tuft it could not break three times is passed over.
+ * grass the player can see from its eyes is used; a tuft it could not break, or walk to, three times is passed over. A break is
+ * counted as it ends, not as it is asked for (F-22c195): the next step is asked for about three times in one break.
  */
 final class SeedRunner {
     /** How far it looks for grass, and how far it reaches to break it. */
@@ -61,12 +62,20 @@ final class SeedRunner {
         }
         BlockPos at = grass.get();
         if (player.getEyePos().distanceTo(Vec3d.ofCenter(at)) <= REACH) {
-            tries.merge(at, 1, Integer::sum);
-            breaks++;
             return Optional.of(new PortalRunCampaign.Task("native_break",
                     Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ())), "Break grass for seeds"));
         }
         return Optional.of(PortalRunCampaign.go(at, 2.0, true, "To the grass for seeds"));
+    }
+
+    /**
+     * A step of it has ended, or was refused before it began. A break that ended broken counts toward the most it makes; one refused or
+     * broken off (a mob, a meal), and a walk that did not get there, only toward its tuft's three tries (F-22c195).
+     */
+    void finished(PortalRunCampaign.Task task, boolean completed) {
+        if (completed && task.skill().equals("native_break")) breaks++;
+        else if (!completed) tries.merge(new BlockPos(Integer.parseInt(task.args().get("x")), Integer.parseInt(task.args().get("y")),
+                Integer.parseInt(task.args().get("z"))), 1, Integer::sum);
     }
 
     /** Whether there is grass in sight to earn seeds from. */
