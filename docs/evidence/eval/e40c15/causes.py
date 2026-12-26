@@ -52,15 +52,22 @@ class Player:
                 self.pick.append((t, True))
             elif 'lesson: learned SPARE_PICKAXE' in x or (' goal at ' in x and 'by hand' in x):
                 self.pick.append((t, False))
-        self.packs = []
+        self.packs, self.waters = [], []
         for p in (folder / 'replays').glob('*/%s-*/replay.json' % name):
             j = json.loads(p.read_text(encoding='utf-8'))
             self.packs.append((j['tick'], any('pickaxe' in i['stack']['id'] for i in j['inventory'])))
+            self.waters.append((j['tick'], any(i['stack']['id'] == 'minecraft:water_bucket' for i in j['inventory'])))
 
     def ever_pick(self, t):
         """Whether it has had a pickaxe since its start or last death, broken since or not."""
         born = max([d for d in self.deaths if d <= t], default=0)
         return any(has and born <= at <= t for at, has in self.pick)
+
+    def bucket(self, t):
+        """A water bucket in its bag by the recording nearest to t in the same life, within 6,000 ticks; None when there is none."""
+        cuts = [d for d in self.deaths]
+        near = [(abs(at - t), has) for at, has in self.waters if abs(at - t) <= 6000 and not any(min(at, t) < d <= max(at, t) for d in cuts)]
+        return min(near)[1] if near else None
 
     def pick_state(self, t):
         return self.pick[bisect_right([p[0] for p in self.pick], t) - 1][1]

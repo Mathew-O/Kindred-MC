@@ -21,6 +21,8 @@ python3 "$root/tools/eval/water_minutes.py" "$out/gz" > "$out/water.txt" &      
 python3 -I "$root/tools/corpus/food_share.py" --floor "$out"/gz/*.gz > "$out/food-share.txt" &              # with --floor, as every mark was set
 python3 "$here/lookcut.py" "$run" "$seeds" > "$out/looks-cut.txt" &
 python3 "$root/docs/evidence/eval/e40c13-2fc0e75/prepare_recent.py" "$seeds" "$run" > "$out/prepare-recent.txt" &
+# LOOPS's circles (F-25c4fm) and one line a game: official, missed, and in a circle but in neither, which counts for the 24 minutes a game (the lead)
+python3 "$here/../after-train/page.py" "$run" e40c15 > "$out/page.txt" &
 # LOOPS's, from #993: only where the checkout has it. It says itself whether the lead's mark is met.
 low="$root/tools/eval/low_nether.py"
 [ -e "$low" ] && { python3 "$low" "$run"/* > "$out/low-nether.txt" & }
@@ -36,6 +38,7 @@ P
 fail=0
 for job in $(jobs -p); do wait "$job" || fail=1; done
 rm -r "$out/con" "$out/gz"
+head -13 "$out/page.txt"
 head -16 "$out/causes.txt"
 grep -A1 '^## ' "$out/counts.txt" | grep -v '^--' | cut -c1-300
 tail -n 1 "$out/food-share.txt"; tail -n 1 "$out/looks-cut.txt"; grep 'an hour' "$out/prepare-recent.txt"; cat "$out/food-trips.txt"; head -3 "$out/water.txt"

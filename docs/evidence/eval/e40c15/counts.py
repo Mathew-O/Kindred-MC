@@ -232,21 +232,40 @@ def main():
     row('Pearl hunts (F-25c6i17)', '%d of %d enderman fights; meetings a hunt opened, by health: %s; deaths by an enderman %d' % (hunts, all_f, {k: '%d meetings, %d met it, %d pearls, %d dead by it' % tuple(v) for k, v in bands.items()},
         sum('Enderman' in d['how'] for _, d in deaths)), r'F-25c6i11:|F-25c6i17', ['%s: %s, last %s, pearls %d%s, near %s' % (m['who'], m['path'], m['last'], m['pearls'], ', DEAD' if m['dead'] else '', m['mobs']) for m in meets])
 
-    held = Counter()
-    never = []
+    held, by_stage, never, unread = {}, defaultdict(Counter), [], 0
     for s in seeds:
-        for _, x in s.said(r'^F-25c6i17: '):
-            m = re.search(r'F-25c6i17: (\w+) pearl hunt (held off|begun after all|never begun, the meeting over): health ([\d.]+), food (\d+), meals (\d+), endermen in sight (\d+), at (\w+)', x)
+        for t, x in s.said(r'^F-25c6i17: '):
+            m = re.search(r'F-25c6i17: (\w+) pearl hunt (held off|begun after all|never begun, the meeting over): health ([\d.]+), food (\d+), meals (\d+), '
+                          r'endermen in sight (\d+), at (\w+)(?:; instead: .*?)? \(tick (\d+)\)$', x)
             if not m:
-                held['a line not read'] += 1
-                continue
-            if m[2] == 'held off':
-                held['held off'] += 1
+                unread += 1
+            elif m[2] == 'held off':
+                held[s.name, m[1]] = (m[7], int(m[8]))
+                by_stage[m[7]]['held off'] += 1
             else:
-                held[m[2]] += 1
+                stage_, since = held.pop((s.name, m[1]), (m[7], None))
+                soon = m[2] == 'begun after all' and since is not None and int(m[8]) - since <= 1000
+                by_stage[stage_]['begun within 1,000 ticks' if soon else m[2].split(',')[0]] += 1
                 if m[2].startswith('never'):
-                    never.append('%s %s: health %s, food %s, meals %s, endermen %s, at %s' % (s.name, *m.groups()[:1], *m.groups()[2:]))
-    row('F-25c6i17: hunts held off', '%s; with no second line %d' % (dict(held) or 'none', held['held off'] - held['begun after all'] - held['never begun, the meeting over']), r'F-25c6i17:', never)
+                    never.append('%s %s: health %s, food %s, meals %s, endermen %s, at %s' % (s.name, m[1], *m.groups()[2:7]))
+    row('F-25c6i17: hunts held off, by stage', '%s; with no second line %d%s. Mark: at FORTRESS half or more begun within 1,000 ticks; elsewhere counted' % (
+        {k: dict(v) for k, v in by_stage.items()} or 'none', sum(v['held off'] * 2 - sum(v.values()) for v in by_stage.values()), '; NOT READ %d' % unread if unread else ''), r'F-25c6i17:', never)
+
+    stood = []
+    for s in seeds:
+        for p in s.players.values():
+            until = -1
+            for t, x in p.lines:
+                m = re.search(r'no step down at (-?\d+), (-?\d+), (-?\d+) \((.*)\); aside through the rock, time (\d+) \(F-25c6k24\)', x)
+                if not m or int(m[5]) < 4 or m[4].count('a drop past the step') < 4 or t < until:
+                    continue
+                away = [g for g, at, _ in p.goals if g > t and max(abs(at[0] - int(m[1])), abs(at[2] - int(m[3]))) > 16]
+                until = min(away[:1] + [d for d in p.deaths if d > t][:1] + [c for c in p.crossed if c > t][:1] + [p.total])
+                stood.append(('%s %s %d' % (s.name, p.name, t), (until - t) / 1200, p.bucket(t)))
+    tell_b = {True: 'with a water bucket', False: 'without', None: 'bucket not known'}
+    row('F-25c6k24c: minutes by a hole with a drop on all four sides, its four steps aside spent', '%s (10 or more with a bucket: REFACTOR builds it). From the line until 16 across from it, a crossing or a death' % (
+        {tell_b[k]: round(sum(m for _, m, b in stood if b is k), 1) for k in (True, False, None)}), r'aside through the rock, time \d+ \(F-25c6k24\)',
+        ['%s: %.1f min, %s' % (w, m, tell_b[b]) for w, m, b in stood])
     alight = [(s, d) for s, d in deaths if re.search(r'burned to|went up in flames|walked into fire', d['how'])]
     row('F-25c6n5d: deaths alight', '%d by the death\'s words; at a fire\'s edge is read by hand' % len(alight), r'\(F-25c6n5d\)', [tell(s, d) for s, d in alight])
     night = [(s, d) for s, d in deaths if 'night' in d['rest'][:12] and re.search(r'for the night|daylight|shelter|night', last_errand(s.players[d['who']], d['tick']), re.I)]
