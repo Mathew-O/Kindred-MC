@@ -72,12 +72,57 @@ In 22 games sheep were met; 19 of them made a bed. In 13 of the 22 the first she
 
 In this order, each its own slice with its own fixture:
 
-1. **Three wool of any colours make a bed.** With three wool and no colour three times, and a bone, bone meal or white dye in the pack, it dyes what it needs white, then makes the bed. With no bone the want goes on as now. Small, and all by crafting.
+1. **Three wool of any colours make a bed. Dropped after the read below: no bone in time.** With three wool and no colour three times, and a bone, bone meal or white dye in the pack, it dyes what it needs white, then makes the bed. With no bone the want goes on as now. Small, and all by crafting.
 2. **The third wool.** With one or two wool and no bed known in the team, it goes back by day to where it saw sheep itself, by the places #914 keeps, within some 100 blocks, once a place. Nothing on sheep it has not seen.
 3. **The bed stays above.** Going through to the Nether, it leaves the bed where another can have it, or keeps the want standing so a second one is made. Which, needs a look.
 4. **The nights a bed was held and not used:** first a line saying why it stays in the pack, then the next ten games.
 
-**I would begin with 1 and the line of 4.** How often 1 has its bone in time is not read yet: in the nine games of 303, 606 and 8675309 all three players together picked up 165.
+**After the reads below:** 2 and the line of 4 first, then 3 as a bed set down by the portal and not used.
+
+## Slice 1 read: the bones are not there
+
+The lead's rule: in the five games where the team had three wool of mixed colours, build it if in three or more the same player had a bone, bone meal or white dye before its next night. **In none of the five.** So it is not built.
+
+- In three of the five no player ever had three alone: they were spread over the team (303 in main-t74, 8675309 in main-t72c and main-t73). In the other two (606 and 8675309 in main-t74) that player had no bone.
+- **Over all games:** 57 times a player held three wool or more and no three alike. A bone was in time in 4 of them. Had no bone ever been dropped as surplus, in 8.
+- Flowers make dye too, and any dye colours any wool. Kept ground with grass in it held three dandelions in 33 of 43 moments on seed 101, 19 of 23 on 202, 27 of 49 on 303. On 606 and 8675309, where the colours were the trouble, there was one lily of the valley in 80.
+
+By [bones.py](F-25c4ge-scripts/bones.py). Its wool agrees with 789 of 818 kept moments.
+
+## Slice 3 read: the bed and the Nether
+
+By [nether.py](F-25c4ge-scripts/nether.py) and [worth.py](F-25c4ge-scripts/worth.py). A portal's place is where the player last stood before it went through.
+
+**The 30 who died in the Nether with a bed:**
+
+| | |
+| --- | --- |
+| Woke, from their portal | 128 to 253 blocks off, median 162; none at a bed |
+| Their portal | below Y 0 in 20 of 30, most at about Y -52 |
+| Back in the Nether | 22 of 30, after 27,182 to 160,300 ticks, median 52,375 |
+| within the 6,000 ticks a drop lies | none |
+| Died again first | 9 |
+| The death, from the portal on that side | 79 to 470 blocks, median 232 |
+| Killed by lava, fire or a hot floor, so little left to fetch | 16 |
+
+**What the losses cost:** minutes waited in nights with no bed in the team, in the games that made one:
+
+| | main-t72c | main-t73 | main-t74 | All |
+| --- | --- | --- | --- | --- |
+| before the first bed | 217 | 147 | 87 | 451 |
+| after one lost in the Nether | 61 | 182 | 33 | 277 |
+| after one lost in the Overworld | 95 | 33 | 45 | 173 |
+
+**Does using a bed by day set the waking place? Yes.** `sleepInBed` sets it whether or not the player falls asleep. `NativeSleepAction` allows it by day when asked for with `anchor`, which today only "home again" does. Nobody has it for a bed at the Nether portal. For the End portal there is a rule like it (`spawnByPortal`).
+
+**What stands against it:**
+
+- **F-25c6k8, the deep bed.** 20 of the 30 portals were deep, and the player wakes there with nothing: no pickaxe, no wood, some 120 blocks to climb by hand. That row has Echo dead four times at such a bed, and 124 minutes round it. It wakes beside a lit portal, but its kit is some 230 blocks into the Nether.
+- **F-25c4di1a, the closed pocket.** A bed goes down only where no way leads in. A portal's room is seldom that. It would need its own niche beside it.
+- **F-25c6k8c, any free bed.** A teammate within 4.5 blocks at night sleeps in it, whoever's it is, and wakes there from then on. **That is what the rule we have costs:** the night passes for all, and the teammate has the deep waking place too.
+- **It would be forgotten.** A bed set down and left more than 24 blocks behind is dropped from memory, unless it is where the player wakes.
+
+**So the two halves are apart. The bed can be kept without waking by it:** set down in a closed niche by the portal, not used, remembered, and taken up on coming back. The player wakes near the world's spawn as now. To use it as well is right only where the portal is not deep: ten of the 30, all on seed 303.
 
 ## What this can't tell
 
