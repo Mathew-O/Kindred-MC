@@ -1995,6 +1995,12 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** For fixtures: the skill under way, or empty with none (F-25c6l2a). */
+    String runningSkillForTest(UUID id) {
+        Entry entry = entries.get(id);
+        return entry == null || entry.runner == null || !runnerBusy(entry) || entry.skillId == null ? "" : entry.skillId;
+    }
+
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
@@ -4875,6 +4881,29 @@ final class PlayerRuntime {
     }
 
     /**
+     * Its only piece of gold armour, worn, stays on in the Overworld while the Nether trip is ahead (F-25c6p8): put on for
+     * the crossing, it is not swapped for iron on the way to the portal. Said once each time it holds a swap back.
+     */
+    private static boolean keepGoldOn(Entry entry, ServerPlayerEntity player) {
+        // The Nether trip ahead: as last assessed, or, before the first assessment, an End goal with its rods not yet home.
+        if (entry.campaign == null) return false;
+        boolean ahead = entry.campaign.followUps().netherTripAhead() || entry.campaign.endGoal()
+                && player.getInventory().count(Items.BLAZE_ROD) < dev.kindred.core.survival.StrongholdRunPlanner.RODS_TARGET;
+        if (!ahead) return false;
+        int pieces = 0;
+        var inventory = player.getInventory();
+        // The whole inventory, its armour slots in it: a piece worn is counted once.
+        for (int s = 0; s < inventory.size(); s++) if (FollowUps.golden(inventory.getStack(s))) pieces++;
+        boolean keep = pieces == 1;
+        if (keep && !entry.goldKeptSaid) {
+            entry.goldKeptSaid = true;
+            KindredMod.LOGGER.info("{} F-25c6p8: its only gold stays on, the Nether trip ahead: not swapped for iron", player.getName().getString());
+        }
+        if (!keep) entry.goldKeptSaid = false;
+        return keep;
+    }
+
+    /**
      * In the Nether, one piece of gold armour worn, so piglins leave the player alone (E-07e): put on, or swapped for
      * the piece worn in its slot (a golden helmet is as good as an iron one). Out of the Nether, the better piece it
      * carries for that slot goes back on. The piece is moved to the hotbar first for the swap, as a player does it.
@@ -4891,7 +4920,7 @@ final class PlayerRuntime {
         int pick = -1;
         if (nether && wornGold == null) {
             for (int s = 0; s < 36 && pick < 0; s++) if (FollowUps.golden(inventory.getStack(s))) pick = s;
-        } else if (!nether && wornGold != null) {
+        } else if (!nether && wornGold != null && !keepGoldOn(entry, player)) {
             // Better protection, or as good and longer lasting: a golden helmet guards as well as iron's but wears out
             // in half the hits, which tells in the End.
             var wornStack = player.getEquippedStack(wornGold);
@@ -20199,8 +20228,10 @@ final class PlayerRuntime {
             if (!(stack.getItem() instanceof net.minecraft.item.ArmorItem piece) || stack.getCount() != 1) continue;
             var worn = player.getEquippedStack(player.getPreferredEquipmentSlot(stack));
             if (worn.isEmpty() || worn.getItem() instanceof net.minecraft.item.ArmorItem on && on.getProtection() >= piece.getProtection()) continue;
-            // Gold worn in the Nether stays on: it keeps piglins neutral (E-07e).
+            // Gold worn in the Nether stays on: it keeps piglins neutral (E-07e). Its only gold stays on in the Overworld too
+            // while the Nether trip is ahead (F-25c6p8), or iron picked up on the way to the portal took it off.
             if (FollowUps.golden(worn) && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER) continue;
+            if (FollowUps.golden(worn) && keepGoldOn(entry, player)) continue;
             UUID id = UUID.nameUUIDFromBytes(("wear:" + entry.data.id() + ":" + slot).getBytes(StandardCharsets.UTF_8));
             var candidate = new dev.kindred.core.TaskPreferences.Candidate(id, dev.kindred.core.TaskPreferences.Priority.PROJECT, 92.0,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
@@ -21788,6 +21819,8 @@ final class PlayerRuntime {
     }
 
     private final class Entry implements ChoreSkills.Gate {
+        /** F-25c6p8's "its only gold stays on" said, till it no longer holds. */
+        boolean goldKeptSaid;
         private Companion data;
         /** What it weighed at its last decision that weighed anything, and what the watch page last saw of it (E-48). */
         private List<NativeTaskCandidate> weighed = List.of();
