@@ -472,7 +472,8 @@
       "dev.kindred.fabric.NativeDistractionGameTests",
       "dev.kindred.fabric.NativeDragonSightGameTests",
       "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
-      "dev.kindred.fabric.NativeReplayGroundGameTests"
+      "dev.kindred.fabric.NativeReplayGroundGameTests",
+      "dev.kindred.fabric.NativeWaterAtHandGameTests"
     ]
   },
   "depends": {
