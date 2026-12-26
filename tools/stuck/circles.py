@@ -8,15 +8,22 @@ they began. Ticks are read from the "asked again at tick" lines, so a line's tic
 player: good to some 20 to 60 ticks, too coarse for one circle of a few hundred ticks and good enough for a sum of minutes.
 
 What it is not: the time a mend would win back. Some circles gain ground, and what a player would have done instead is not in a console.
-The latched share of the official stuck minutes is not here either: the leg's clock counts a climb by hand as a wait, so a circle's
-climbing is partly missing from it.
+
+With an EVAL, the near circles' minutes are also split by the official stuck figure: inside a listed stuck spell; latched, by estimate; and
+in neither, which is the time in a circle that the official figure leaves out. The latched part is rebuilt, as no line gives it tick by
+tick: from a leg's "made no headway" toward a portal until the player is more than a block nearer than that line's best, the time under a
+goal of walking or making a way to it. The time under the climb is left out of it, as the leg's clock takes a climb by hand for a wait. On
+e40c14 the rebuild came to 5 to 35% under the official latched time for the players who circled most, so "in neither" is somewhat high.
 """
-import collections, gzip, json, os, re, sys
+import collections, gzip, json, math, os, re, sys
 
 CLIMB = 'Climb to find another way'
 GAP, SWITCHES, NEAR, SPELL = 200, 6, 16, 3600
 TICK = re.compile(r'asked again at tick (\d+)')
 GOAL = re.compile(r'INFO\]:? (?:\(\w+\) )?(\w+) goal at (-?\d+) (-?\d+) (-?\d+): (.*)')
+
+
+STALL = re.compile(r'INFO\]:? (?:\(\w+\) )?(\w+) leg made no headway: [^,]*portal[^,]*, (-?\d+), (-?\d+), (-?\d+), \d+ ticks, best (-?[\d.]+) off')
 
 
 def kind(goal):
@@ -54,6 +61,35 @@ def circles(lines):
     return out
 
 
+def latched(lines):
+    """By player, the spans (first tick, last tick) of a goal toward a portal while that walk's spell is spent (an estimate; see above)."""
+    tick, spent, open_, out = None, {}, {}, collections.defaultdict(list)
+    for line in lines:
+        m = TICK.search(line)
+        if m:
+            tick = max(tick or 0, int(m[1]))
+        if tick is None:
+            continue
+        m = STALL.search(line)
+        if m:
+            spent[m[1]] = (tuple(int(m[i]) for i in (2, 3, 4)), float(m[5]))
+        g = GOAL.search(line)
+        if not g:
+            continue
+        player = g[1]
+        if player in open_:
+            out[player].append((open_.pop(player), tick))
+        if player in spent:
+            target, best = spent[player]
+            if math.dist(target, [int(g[i]) for i in (2, 3, 4)]) <= best - 1.5:
+                del spent[player]
+            elif kind(g[5]) == 'P':
+                open_[player] = tick
+    for player, start in open_.items():
+        out[player].append((start, tick))
+    return out
+
+
 def near(c):
     return max(abs(a - b) for a, b in zip(c[4], c[5])) < NEAR
 
@@ -61,19 +97,25 @@ def near(c):
 def main(args):
     if not args:
         raise SystemExit(__doc__)
-    rows, inside = [], 0
+    rows, inside, held, neither = [], 0, 0, 0
     for arg in args:
         path, _, record = arg.partition('=')
         with (gzip.open if path.endswith('.gz') else open)(path, 'rt', errors='replace') as f:
-            found = circles(f)
+            lines = f.readlines()
+        found = circles(lines)
         rows += [(os.path.basename(path),) + c for c in found]
         if record:
             with open(record) as f:
                 players = json.load(f)['players']
+            latches = latched(lines)
             for c in found:
                 if near(c):
-                    spells = [q['tick'] for q in players.get(c[0], {}).get('stuck', [])]
-                    inside += len({t for q in spells for t in range(max(c[1], q - SPELL), min(c[2], q))})
+                    within = lambda spans: {t for a, b in spans for t in range(max(c[1], a), min(c[2], b))}
+                    spells = within((q['tick'] - SPELL, q['tick']) for q in players.get(c[0], {}).get('stuck', []))
+                    latch = within(latches[c[0]]) - spells
+                    inside += len(spells)
+                    held += len(latch)
+                    neither += c[2] - c[1] - len(spells) - len(latch)
     span = lambda some: sum(r[3] - r[2] for r in some) / 1200
     close_by = [r for r in rows if near(r[1:])]
     long = [r for r in close_by if r[3] - r[2] >= 1200]
@@ -81,7 +123,9 @@ def main(args):
     for name, some in (('all', rows), ('near: end under 16 blocks from their start', close_by), ('near, a minute or more', long),
                        ('all, with a block to clear by hand', [r for r in rows if r[7]])):
         print(f'| {name} | {len(some)} | {span(some):.1f} |')
-    print(f'| near, inside a listed stuck spell | | {inside / 1200:.1f} |' if any('=' in a for a in args) else '')
+    if any('=' in a for a in args):
+        for name, ticks in (('near, inside a listed stuck spell', inside), ('near, latched, by estimate', held), ('near, in the circle and in neither figure', neither)):
+            print(f'| {name} | | {ticks / 1200:.1f} |')
     print('\n| game | player | minutes | switches |\n| --- | --- | --- | --- |')
     by = collections.defaultdict(list)
     for r in rows:
