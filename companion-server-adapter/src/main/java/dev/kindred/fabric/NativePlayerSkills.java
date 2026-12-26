@@ -341,12 +341,16 @@ final class NativePlayerSkills {
                 || (task instanceof NativeWaitSkill && intent == NativePlayerBody.Intent.LOOK);
     }
 
-    /** A wait afloat (F-25c4eo): it treads water, its head out, and goes nowhere. */
+    /**
+     * A wait afloat (F-25c4eo): it treads water, its head out, over the middle of the cell it began in. Left to the current it went
+     * wherever that ran: at the top of a fall one block wide, out of the water and 47 down. Carried off all the same, it ends blocked.
+     */
     static final class Tread implements SkillBody {
         private final NativePlayerBody body;
         private final Supplier<ActionLease> lease;
         private final int seconds;
         private int ticks;
+        private net.minecraft.util.math.BlockPos cell;
 
         Tread(NativePlayerBody body, Supplier<ActionLease> lease, int seconds) {
             this.body = body;
@@ -356,12 +360,48 @@ final class NativePlayerSkills {
 
         @Override public Step tick(Map<String, String> arguments, Optional<Checkpoint> resumeFrom, boolean freshStart) {
             var player = body.entity();
+            if (cell == null) cell = itsWater(player);
+            if (cell == null) {
+                body.stopInputs();
+                return Step.blocked("No water about it to tread", true);
+            }
+            if (Math.max(Math.abs(player.getX() - cell.getX() - 0.5), Math.abs(player.getZ() - cell.getZ() - 0.5)) > CARRIED) {
+                body.stopInputs();
+                return Step.blocked("The current carries it off " + cell.toShortString(), true);
+            }
             if (++ticks >= seconds * 20) {
                 body.stopInputs();
                 return Step.completed(Map.of("trod", String.valueOf(ticks)));
             }
-            body.move(lease.get(), 0, 0, player.isTouchingWater() && !player.isOnGround(), false, player.getYaw());
+            body.holdOver(lease.get(), cell, player.isTouchingWater() && !player.isOnGround());
             return Step.running(Map.of("trod", String.valueOf(ticks)), true);
+        }
+
+        /** Off the middle of its cell by this, none of its body is in it any more. */
+        private static final double CARRIED = 0.8;
+
+        /**
+         * The water it treads: its own column's, or the nearest its body touches. Its middle carried just past the side of a fall, its own
+         * column is the air over the drop. Null with none.
+         */
+        private static net.minecraft.util.math.BlockPos itsWater(net.minecraft.server.network.ServerPlayerEntity player) {
+            var feet = player.getBlockPos();
+            for (int up : new int[] {0, -1, 1}) if (water(player, feet.up(up))) return feet.toImmutable();
+            var box = player.getBoundingBox().contract(0.001);
+            net.minecraft.util.math.BlockPos nearest = null;
+            double least = Double.MAX_VALUE;
+            for (var at : net.minecraft.util.math.BlockPos.iterate(net.minecraft.util.math.BlockPos.ofFloored(box.minX, box.minY, box.minZ),
+                    net.minecraft.util.math.BlockPos.ofFloored(box.maxX, box.maxY, box.maxZ))) {
+                double off = Math.hypot(at.getX() + 0.5 - player.getX(), at.getZ() + 0.5 - player.getZ());
+                if (off >= least || !water(player, at)) continue;
+                least = off;
+                nearest = at.toImmutable();
+            }
+            return nearest;
+        }
+
+        private static boolean water(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.BlockPos at) {
+            return player.getServerWorld().getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.WATER);
         }
 
         @Override public void halt() { body.stopInputs(); }

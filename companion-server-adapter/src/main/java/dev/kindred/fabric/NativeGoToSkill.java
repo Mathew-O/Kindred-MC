@@ -834,16 +834,20 @@ final class NativeGoToSkill implements SkillBody {
         if (forAir) return true;
         if (body.tooLongUnder(nextAir())) return false;
         var world = player.getServerWorld();
-        int down = 0, along = 0;
+        int down = 0, falling = 0, along = 0;
         boolean out = false;
         for (int k = index; k < path.size() && !out; k++) {
             BlockPos cell = path.get(k);
             int dy = k == index ? player.getBlockPos().getY() - cell.getY() : path.get(k - 1).getY() - cell.getY();
-            if (dy > 0) down += dy;
-            else along++;
+            if (dy > 0) {
+                down += dy;
+                var water = world.getFluidState(cell);
+                if (water.isIn(net.minecraft.registry.tag.FluidTags.WATER) && water.contains(net.minecraft.fluid.FlowableFluid.FALLING)
+                        && water.get(net.minecraft.fluid.FlowableFluid.FALLING)) falling += dy;
+            } else along++;
             out = !world.getFluidState(cell.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
         }
-        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, along, out, body.swumUnder());
+        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, falling, along, out, body.swumUnder());
     }
 
     /** Whether it has said that it keeps to a low way. */
