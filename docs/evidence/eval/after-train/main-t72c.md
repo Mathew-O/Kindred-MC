@@ -27,6 +27,9 @@ Three causes doubled, each mostly **one player in one long stay**, and drowning 
 
 ## The page
 
+**Corrected 2026-12-26:** the first version of the rows' list left out every line with "walk toward" in it, and so 14,321 of F-25c6n11's 16,161 lines, as well as acts of F-22c130, F-22c131, F-25c6k1 and eight others.
+The lead saw it. The other tables are as they were. What is still left out is now listed under the rows.
+
 | | e40c14 | main-t72c |
 | --- | --- | --- |
 | Games whole | 10 of 10 | 10 of 10 |
@@ -45,18 +48,18 @@ Three causes doubled, each mostly **one player in one long stay**, and drowning 
 | skeleton | 17 | 19 |
 | lava | 10 | 16 |
 | spider | 8 | 5 |
+| other | 4 | 5 |
 | fall | 6 | 5 |
 | water | 1 | 5 |
-| other | 4 | 5 |
 | magma cube | 7 | 4 |
+| creeper | 4 | 3 |
 | hoglin | 3 | 3 |
 | piglin | 3 | 3 |
-| creeper | 4 | 3 |
-| witch | 1 | 2 |
 | fire | 3 | 2 |
-| drowned | 0 | 1 |
+| witch | 1 | 2 |
 | wither | 2 | 1 |
 | warden | 0 | 1 |
+| drowned | 0 | 1 |
 
 | Stuck minutes by cause (causes.py; official and missed) | e40c14 | main-t72c |
 | --- | --- | --- |
@@ -73,12 +76,14 @@ Three causes doubled, each mostly **one player in one long stay**, and drowning 
 | hoglin | 72 | 9 |
 | way in | 10 | 3 |
 | bare over portal | 37 | 3 |
-| idle by the fortress | 24 | 0 |
 | gravel | 85 | 0 |
+| idle by the fortress | 24 | 0 |
 
 **Lines of rows that acted** (lines, and games in brackets; those not in the others first; lines that only tell what was seen are left out):
 
-F-22c135i 3 (1) **new**; F-22c162 74748 (10) **new**; F-25c4dn1 2 (2) **new**; F-25c4en 566 (10) **new**; F-25c4er 231 (9) **new**; F-25c4ey 119 (10) **new**; F-25c4ey1 519 (10) **new**; F-25c4fb 34 (6) **new**; F-25c4fc 166 (9) **new**; F-25c4ff 54 (9) **new**; F-25c4fn 117 (10) **new**; F-25c4fr 14 (7) **new**; F-25c4fs 26 (10) **new**; F-25c4fu 38 (5) **new**; F-25c6i11 51 (7) **new**; F-25c6i12 185 (10) **new**; F-25c6i3f4 1 (1) **new**; F-25c6i5 20 (4) **new**; F-25c6i7 2598 (1) **new**; F-25c6i8 4 (1) **new**; F-25c6j7a 393 (8) **new**; F-25c6k13 13 (2) **new**; F-25c6k15a 228 (9) **new**; F-25c6k16 4434 (10) **new**; F-25c6k16a 8 (4) **new**; F-25c6k16d 3 (3) **new**; F-25c6k18 27 (7) **new**; F-25c6k20 2 (2) **new**; F-25c6k21 1 (1) **new**; F-25c6k22 3 (3) **new**; F-25c6k24 190 (10) **new**; F-25c6k24a 65 (10) **new**; F-25c6k24b 3 (2) **new**; F-25c6k24d 32 (6) **new**; F-25c6k24f 17 (5) **new**; F-25c6k26 35 (8) **new**; F-25c6k6a 1 (1) **new**; F-25c6k7b 271 (9) **new**; F-25c6m 19 (9) **new**; F-25c6n10 74 (5) **new**; F-25c6n11 1840 (8) **new**; F-25c6n5d 2 (2) **new**; F-25c6n9 49 (9) **new**; F-25c6p4 137 (7) **new**; F-25c6p5 42 (8) **new**; F-25c6r 888 (3) **new**; F-25c6v 1194 (7) **new**; E-07e2 15 (5); E-07e5 17 (8); F-22c134a1 23 (4); F-22c135 18858 (10); F-22c135a 649 (10); F-22c135c 782 (10); F-22c135d 855 (10); F-22c135f 51 (7); F-22c135i1 101 (9); F-22c135j1 125490 (10); F-22c135j2 25830 (10); F-22c158 10 (10); F-22c90 1619 (10); F-25c4at1 210 (10); F-25c4at2 210 (10); F-25c4bx2 5 (3); F-25c4cr2 3 (2); F-25c4cr3 236 (9); F-25c4dh7 25 (8); F-25c4di1h 27 (4); F-25c4do1 4 (4); F-25c4do2 36 (10); F-25c4dq 41 (10); F-25c4dr 35 (5); F-25c4ds 16 (3); F-25c4du1 138 (2); F-25c4dv 26 (5); F-25c4dy 278 (10); F-25c4dz 4 (2); F-25c4ea 216 (10); F-25c4ec 13 (4); F-25c4ee 110 (5); F-25c4eg 208 (10); F-25c4ej 2186 (10); F-25c6f 10 (2); F-25c6h1 67 (10); F-25c6h1c 55 (10); F-25c6i 323 (8); F-25c6i3 439 (10); F-25c6i3a 2809 (10); F-25c6i3c 25 (2); F-25c6j1 1517 (8); F-25c6j3 33 (8); F-25c6j5 196 (10); F-25c6j5b 17 (4); F-25c6j6 71 (10); F-25c6j7 24 (5); F-25c6k 210 (10); F-25c6k10 17 (5); F-25c6k11 3236 (10); F-25c6k3 40 (9); F-25c6k3i 644 (2); F-25c6k3j 68480 (10); F-25c6k4 75 (6); F-25c6k5 67 (10); F-25c6k6 239 (10); F-25c6k7 101 (10); F-25c6l4 9 (5); F-25c6l5 104 (10); F-25c6m2 79 (9); F-25c6n 16 (6); F-25c6n5 12 (3); F-25c6n5b 829 (9); F-25c6n5c 4 (2); F-25c6n6 1820 (5); F-25c6n8 491 (4); F-25c6p 246 (8); F-25c6p1 72 (8); F-25c6p2 495 (9); F-25c6q1 213 (10); F-25c6q2 111 (4); F-25c6q3 332 (10); F-25c6q6 7812 (10); F-25c6r1 6 (1); F-25c6y 136 (10); F-27a9 2 (2)
+F-22c135i 3 (1) **new**; F-22c162 74748 (10) **new**; F-25c4dn1 2 (2) **new**; F-25c4en 566 (10) **new**; F-25c4er 231 (9) **new**; F-25c4ey 119 (10) **new**; F-25c4ey1 519 (10) **new**; F-25c4fb 34 (6) **new**; F-25c4fc 166 (9) **new**; F-25c4ff 54 (9) **new**; F-25c4fn 117 (10) **new**; F-25c4fr 14 (7) **new**; F-25c4fs 26 (10) **new**; F-25c4fu 38 (5) **new**; F-25c6i11 51 (7) **new**; F-25c6i12 185 (10) **new**; F-25c6i3f4 1 (1) **new**; F-25c6i5 20 (4) **new**; F-25c6i7 2598 (1) **new**; F-25c6i8 4 (1) **new**; F-25c6j7a 393 (8) **new**; F-25c6k13 13 (2) **new**; F-25c6k15a 228 (9) **new**; F-25c6k16 4434 (10) **new**; F-25c6k16a 8 (4) **new**; F-25c6k16d 3 (3) **new**; F-25c6k18 27 (7) **new**; F-25c6k20 2 (2) **new**; F-25c6k21 1 (1) **new**; F-25c6k22 9 (6) **new**; F-25c6k23 312 (10) **new**; F-25c6k24 190 (10) **new**; F-25c6k24a 65 (10) **new**; F-25c6k24b 3 (2) **new**; F-25c6k24d 32 (6) **new**; F-25c6k24f 17 (5) **new**; F-25c6k26 35 (8) **new**; F-25c6k6a 1 (1) **new**; F-25c6k7b 271 (9) **new**; F-25c6m 19 (9) **new**; F-25c6n10 74 (5) **new**; F-25c6n11 16161 (8) **new**; F-25c6n5d 2 (2) **new**; F-25c6n9 49 (9) **new**; F-25c6p4 137 (7) **new**; F-25c6p5 42 (8) **new**; F-25c6r 888 (3) **new**; F-25c6v 1194 (7) **new**; E-07e2 15 (5); E-07e5 17 (8); F-22c130 1794 (10); F-22c131 16621 (10); F-22c134a1 23 (4); F-22c135 18858 (10); F-22c135a 649 (10); F-22c135c 782 (10); F-22c135d 855 (10); F-22c135f 51 (7); F-22c135i1 101 (9); F-22c135j1 125490 (10); F-22c135j2 25830 (10); F-22c158 10 (10); F-22c90 1619 (10); F-25c4at1 210 (10); F-25c4at2 210 (10); F-25c4bx2 5 (3); F-25c4cr2 3 (2); F-25c4cr3 236 (9); F-25c4dh7 25 (8); F-25c4di1h 27 (4); F-25c4do1 27 (7); F-25c4do2 36 (10); F-25c4dq 41 (10); F-25c4dr 35 (5); F-25c4ds 16 (3); F-25c4du1 138 (2); F-25c4dv 26 (5); F-25c4dy 282 (10); F-25c4dz 4 (2); F-25c4ea 216 (10); F-25c4eb 103 (10); F-25c4ec 13 (4); F-25c4ee 110 (5); F-25c4eg 208 (10); F-25c4ej 2186 (10); F-25c6f 10 (2); F-25c6h1 67 (10); F-25c6h1c 55 (10); F-25c6i 323 (8); F-25c6i3 439 (10); F-25c6i3a 2809 (10); F-25c6i3c 25 (2); F-25c6j1 3451 (9); F-25c6j2 32 (2); F-25c6j3 33 (8); F-25c6j5 196 (10); F-25c6j5b 17 (4); F-25c6j6 71 (10); F-25c6j7 24 (5); F-25c6k 210 (10); F-25c6k1 4747 (10); F-25c6k10 17 (5); F-25c6k11 3236 (10); F-25c6k3 40 (9); F-25c6k3i 644 (2); F-25c6k3j 68480 (10); F-25c6k4 75 (6); F-25c6k5 67 (10); F-25c6k6 239 (10); F-25c6k7 101 (10); F-25c6l4 9 (5); F-25c6l4b 253 (9); F-25c6l5 104 (10); F-25c6m2 79 (9); F-25c6n 16 (6); F-25c6n5 12 (3); F-25c6n5b 829 (9); F-25c6n5c 4 (2); F-25c6n6 1820 (5); F-25c6n8 491 (4); F-25c6p 246 (8); F-25c6p1 72 (8); F-25c6p2 495 (9); F-25c6q1 213 (10); F-25c6q2 111 (4); F-25c6q3 332 (10); F-25c6q6 7812 (10); F-25c6r1 6 (1); F-25c6y 136 (10); F-27a9 2 (2)
+
+**Left out as only telling what was seen,** lines by row: F-25c4ea 150562, F-25c6j8 99582, F-32b1 14430, F-22c131 7668, F-25c4ej 1410, E-40t 270, F-25c6k13 161, F-25c6k3 117, E-40u 54, F-25c6j 54, F-25c6k8 47, F-25c6i 44, F-25c6k8b 1
 
 | Seed | e40c14: stuck, deaths | main-t72c: stuck, deaths |
 | --- | --- | --- |
