@@ -55,7 +55,7 @@ final class NativeStairAction extends NativeRecordedAction {
     /** The most steps one flight takes; the route is planned again after it. */
     static final int MAX_FLIGHT = 12;
     /** Ticks from the jump to landing on the step; past this the step has failed. */
-    private static final int AIR_TICKS = 24;
+    static final int AIR_TICKS = 24;
     /** Longest it waits to land before the first step, when the flight was planned mid-jump. */
     private static final int GROUND_WAIT = 12;
     /** How far above the step's top the feet must be before its block goes in under them. */
