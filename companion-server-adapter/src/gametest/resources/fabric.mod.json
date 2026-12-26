@@ -241,6 +241,7 @@
       "dev.kindred.fabric.NativeDigBudgetGameTests",
       "dev.kindred.fabric.NativeWoodTripGameTests",
       "dev.kindred.fabric.NativeDigNoWoodGameTests",
+      "dev.kindred.fabric.NativePickaxeFirstGameTests",
       "dev.kindred.fabric.NativeDeepWalkGameTests",
       "dev.kindred.fabric.NativeWayInGameTests",
       "dev.kindred.fabric.NativePrepareMakingsGameTests",
