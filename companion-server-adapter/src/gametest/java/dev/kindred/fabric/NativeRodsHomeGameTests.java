@@ -30,6 +30,25 @@ import net.minecraft.world.World;
  * full three seconds later as if it had rested. The criteria are F-25c6i8's evidence page's, fixed before any count.
  */
 public final class NativeRodsHomeGameTests implements FabricGameTest {
+    /**
+     * A lit portal of the case's own to come out by, at its plot's place in the Nether, in cleared air on a brick floor (F-22c196). Left to
+     * the game, one is made wherever the ground has room: 26 blocks north once, past the span the hall there is recorded with.
+     */
+    private static void ownWayOut(TestContext context, BlockPos lit) {
+        var nether = context.getWorld().getServer().getWorld(World.NETHER);
+        BlockPos p = NativeFortressWalkGameTests.standFor(lit);
+        FixtureGround.keep(context, nether, p.add(-4, -2, -4), p.add(4, 5, 5));
+        for (int cx = (p.getX() - 4) >> 4; cx <= (p.getX() + 4) >> 4; cx++) for (int cz = (p.getZ() - 4) >> 4; cz <= (p.getZ() + 5) >> 4; cz++) {
+            int x = cx, z = cz;
+            nether.setChunkForced(x, z, true);
+            FixtureGround.whenDone(context, () -> nether.setChunkForced(x, z, false));
+        }
+        for (BlockPos at : BlockPos.iterate(p.add(-4, -2, -4), p.add(4, 5, 5))) {
+            nether.setBlockState(at, (at.getY() < p.getY() ? Blocks.NETHER_BRICKS : Blocks.AIR).getDefaultState());
+        }
+        NativeFortressWalkGameTests.portal(context, nether, p);
+    }
+
     /** The hall's reach each way, and how far from where it came out the player is set. */
     static final int HALL = 14, OFF = 10;
     /** Ticks in which it is home, and for which one that stays is watched. */
@@ -61,7 +80,7 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));

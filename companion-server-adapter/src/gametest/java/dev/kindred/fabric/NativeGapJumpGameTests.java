@@ -8,6 +8,7 @@ import net.minecraft.item.Items;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.Locale;
@@ -47,11 +48,13 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
 
     @GameTest(templateName = "kindred_gametest:gapcanopy-606", batchId = "gapCanopy", tickLimit = WATCH + 500)
     public void overTheTreesItMakesItsJumpNotTheBlockAfterIt(TestContext context) {
+        treesDown(context);
         run(context, new Walk("Canopy", new BlockPos(98 - 86, 74 - 61, 105 - 92), new BlockPos(88 - 86, 70 - 61, 96 - 92), 1, false, 11, 72 - 61, (x, z) -> z < 100 - 92));
     }
 
     @GameTest(templateName = "kindred_gametest:gaptreetops-8675309", batchId = "gapTreetops", tickLimit = WATCH + 500)
     public void aLeafBesideItsWayToAJumpDoesNotMakeItHopIntoTheGap(TestContext context) {
+        treesDown(context);
         run(context, treetops("Treetops"));
     }
 
@@ -73,6 +76,7 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
         for (int z = 198; z <= 199; z++) {
             context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(-24 + 36, 114 - 108, z - 188)), Blocks.SOUL_SAND.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
+        treesDown(context);
         run(context, treetops("Soulside"));
     }
 
@@ -96,6 +100,20 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
         for (BlockPos at : BlockPos.iterate(new BlockPos(x0, Y - 1, z0), new BlockPos(x1, Y - 1, z1))) {
             context.getWorld().setBlockState(context.getAbsolutePos(at), Blocks.STONE.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
+    }
+
+    /**
+     * The trees taken away as the case ends, its whole plot down to the air (F-22c204): left standing, they were in sight of the test placed
+     * beside it next, whose player went for their logs instead of casting its portal.
+     */
+    private static void treesDown(TestContext context) {
+        var world = context.getWorld();
+        Box plot = context.getTestBox();
+        FixtureGround.whenDone(context, () -> {
+            for (BlockPos at : BlockPos.iterate(BlockPos.ofFloored(plot.minX, plot.minY, plot.minZ), BlockPos.ofFloored(plot.maxX - 1, plot.maxY - 1, plot.maxZ - 1))) {
+                world.setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS | Block.SKIP_DROPS);
+            }
+        });
     }
 
     private static void run(TestContext context, Walk walk) {

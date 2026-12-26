@@ -175,13 +175,13 @@ final class RoamingEdits {
     }
 
     /**
-     * A store of its own (E-43): the storage its administrator assigned it, or a chest of a base it built, while it is
-     * still one; never anybody else's.
+     * A store of its own (E-43): the storage its administrator assigned it, a chest of a base it built, or a chest it placed
+     * itself (F-25c6i10a; the owner's ruling of 2026-12-23), while it is still one; never anybody else's.
      */
     static String ownStoreDenial(ServerPlayerEntity player, BlockPos pos, boolean own, EditPolicy.ServerPolicy policy) {
         String common = common(player, pos, policy);
         if (common != null) return common;
-        return own ? null : "Only a store of its own: its assigned storage, or a chest of a base it built";
+        return own ? null : "Only a store of its own: its assigned storage, a chest of a base it built, or a chest it placed itself";
     }
 
     /**

@@ -38,6 +38,7 @@ public final class NativeTableLoopGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     // Put back at the end: it may dig for its iron.
                     FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-16, -24, -16)), context.getAbsolutePos(new BlockPos(32, 12, 32)));
+                    ground(context);
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(8, 2, 8));
@@ -114,6 +115,19 @@ public final class NativeTableLoopGameTests implements FabricGameTest {
     }
 
     /**
+     * The ground its player stands on, laid flat about it: stone, and clear over it (F-22c199). The plot brings none of its own, and what lay
+     * there was another's: in CI a layer of stone one block over the ground began beside the player. The table was set down and mined under
+     * its edge, and its drop lay in the gap, one high, where no player walks: "0 carried, 0 standing".
+     */
+    private static void ground(TestContext context) {
+        var world = context.getWorld();
+        for (int x = -8; x <= 24; x++) for (int z = -8; z <= 24; z++) {
+            world.setBlockState(context.getAbsolutePos(new BlockPos(x, -1, z)), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
+            for (int y = 0; y <= 6; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+        }
+    }
+
+    /**
      * Crafting tables standing within the fixture's ground. The ground reaches past the test's own plot, and in a full
      * run another batch's players work there at the same time: on 5872274 a house built in the plot next door
      * ({@code house2}) left its crafting table inside this ground, and "1 standing" was that house's.
@@ -164,6 +178,7 @@ public final class NativeTableLoopGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-16, -24, -16)), context.getAbsolutePos(new BlockPos(32, 12, 32)));
+                    ground(context);
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(8, 2, 8));
@@ -232,6 +247,7 @@ public final class NativeTableLoopGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-16, -24, -16)), context.getAbsolutePos(new BlockPos(32, 12, 32)));
+                    ground(context);
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(8, 2, 8));
