@@ -366,6 +366,7 @@
       "dev.kindred.fabric.NativeHoglinTossGameTests",
       "dev.kindred.fabric.NativeHoglinGroundFightGameTests",
       "dev.kindred.fabric.NativeHoglinBlazeCoverGameTests",
+      "dev.kindred.fabric.NativeCrossbowShieldGameTests",
       "dev.kindred.fabric.NativeFireColumnGameTests",
       "dev.kindred.fabric.NativeTacticalRefreshGameTests",
       "dev.kindred.fabric.NativeHazardEdgeGameTests",
