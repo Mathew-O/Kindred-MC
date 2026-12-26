@@ -40,10 +40,11 @@ public final class FightHold {
 
     /**
      * Whether a hold set by a refused back-off is one still in its fight as it runs out: a blow given or taken within the hold, {@code blowAgo}
-     * ticks back, a mob on foot in reach or after it within four, and no way out of its own making headway. The caller asks besides that
-     * there is still no way off.
+     * ticks back, a mob on foot in reach or after it within four, and no way out of its own making headway. Never one whose end has
+     * already found a way off ({@code wayFound}): let go to back off, it is not held again a few steps on for the cell it has got to. The
+     * caller asks besides that there is still no way off.
      */
-    public static boolean goesOn(long blowAgo, boolean near, boolean wayOutUnderWay) {
-        return blowAgo >= 0 && blowAgo < HOLD && near && !wayOutUnderWay;
+    public static boolean goesOn(long blowAgo, boolean near, boolean wayOutUnderWay, boolean wayFound) {
+        return !wayFound && blowAgo >= 0 && blowAgo < HOLD && near && !wayOutUnderWay;
     }
 }

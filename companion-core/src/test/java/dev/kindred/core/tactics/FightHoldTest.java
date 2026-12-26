@@ -70,9 +70,10 @@ class FightHoldTest {
 
     @Test
     void aHoldRunsOnOnlyInItsFight() {
-        assertTrue(FightHold.goesOn(10, true, false));
-        assertFalse(FightHold.goesOn(FightHold.HOLD, true, false), "no blow in a whole hold");
-        assertFalse(FightHold.goesOn(10, false, false), "the mob gone off");
-        assertFalse(FightHold.goesOn(10, true, true), "its climb or cover under way");
+        assertTrue(FightHold.goesOn(10, true, false, false));
+        assertFalse(FightHold.goesOn(FightHold.HOLD, true, false, false), "no blow in a whole hold");
+        assertFalse(FightHold.goesOn(10, false, false, false), "the mob gone off");
+        assertFalse(FightHold.goesOn(10, true, true, false), "its climb or cover under way");
+        assertFalse(FightHold.goesOn(10, true, false, true), "a way off found as it ran out: over for good");
     }
 }

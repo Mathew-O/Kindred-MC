@@ -11538,18 +11538,25 @@ final class PortalRunCampaign {
     /**
      * A hold set by a refused back-off, run out with the fight still on and still no way off: held on from here (F-25c4dh12). A fight
      * longer than one hold, fourteen blows and the zombie alive, was broken off as it ran out, the next back-off was refused with
-     * the zombie knocked past reach, which starts no hold, and it was given and broken off by turns. The way off is looked for once, as
-     * the hold runs out: with one, it ends as before, and the back-off is asked for again.
+     * the zombie knocked past reach, which starts no hold, and it was given and broken off by turns. The way off is looked for as
+     * the hold runs out, for {@link #HOLD_JUST_OVER} ticks: with one, that hold is over for good, and the back-off is asked for again.
      */
     private void keepsRefusalHold(ServerPlayerEntity player) {
         if (backOffGainlessUntil != refusalHoldUntil || lastTick < backOffGainlessUntil || lastTick - backOffGainlessUntil > HOLD_JUST_OVER) return;
         long blow = player.age - Math.max(player.getLastAttackTime(), player.getLastAttackedTime());
         boolean near = onFootInReach(player) != null || huntedOnFootWithin(player, 4);
-        if (!dev.kindred.core.tactics.FightHold.goesOn(blow, near, headway.underWay(lastTick)) || !noWayOff(player)) return;
+        if (!dev.kindred.core.tactics.FightHold.goesOn(blow, near, headway.underWay(lastTick), wayFoundAsHoldEnded == refusalHoldUntil)) return;
+        if (!noWayOff(player)) {
+            wayFoundAsHoldEnded = refusalHoldUntil;
+            return;
+        }
         backOffGainlessUntil = refusalHoldUntil = lastTick + GAINLESS_HOLD;
         KindredMod.LOGGER.info("F-25c4dh12: {} still in its fight at {} health, the last blow {} ticks ago, and still no way off: held to fight until {}",
                 player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), blow, backOffGainlessUntil);
     }
+
+    /** The refusal's hold, by its end, that found a way off as it ran out: not held on. */
+    private long wayFoundAsHoldEnded = Long.MIN_VALUE;
 
     /** How long after its end a hold may still be held on, in ticks: a turn or two. */
     private static final int HOLD_JUST_OVER = 20;
@@ -11593,7 +11600,8 @@ final class PortalRunCampaign {
     /**
      * What a back-off refused with a mob on foot in reach does instead of the fight, read once at the turn after the refusal
      * and before the hold that keeps it in the fight (F-25c4dh12): the place a way up or in (F-25c4dh11) or a step to a safe
-     * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
+     * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held. Whoever fills it has it asked in {@link #keepsRefusalHold}
+     * too, before a hold runs on: that one starts from no new refusal, so this is not read for it.
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
         return Optional.empty();
