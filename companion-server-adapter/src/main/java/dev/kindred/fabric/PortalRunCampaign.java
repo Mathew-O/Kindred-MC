@@ -53,6 +53,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -2138,6 +2139,7 @@ final class PortalRunCampaign {
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
             if (away.isPresent() && airBefore(body, away.get(), planned)) return planned;
+            if (away.isPresent() && defenceBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = false;
@@ -2233,6 +2235,40 @@ final class PortalRunCampaign {
         airBeforeSaid = true;
         lastActive = false;
         return true;
+    }
+
+    /** When a step of defence last went before the leg's move elsewhere (F-25c6k30): its line once a spell of them. */
+    private long defenceBeforeAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether the plan's answer to a mob on the player goes before the leg's move elsewhere (F-25c6k30), as it does before the
+     * watchdog's ({@link #passive}). Given out in its place, the move was stopped for the mob ({@link #stopFor}) and given again,
+     * and the player neither fought nor walked: on 8675309 in the ten games of 26 December a spider killed Kindred so, and in
+     * e40c14 a hoglin, a zombie and a spider three more. The move is kept and the leg's clocks have run as they do for it. Not the
+     * leg's own fight for a drop, whose want of headway may be why the move began: told by the headway's label, as in
+     * {@link #legHeadway}.
+     */
+    private boolean defenceBefore(NativePlayerBody body, Task away, Optional<Task> planned) {
+        if (planned.isEmpty() || !answersAMob(planned.get())) return false;
+        var own = stronghold.headway();
+        if (own != null && planned.get().label().equals(own.label())) return false;
+        if (lastTick - defenceBeforeAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k30: {} at {} its leg's move elsewhere waits: {} (health {}; the move stopped otherwise: {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), planned.get().label(),
+                    String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()), Objects.requireNonNullElse(stopFor(body.entity(), away), "no"));
+        }
+        defenceBeforeAt = lastTick;
+        lastActive = false;
+        return true;
+    }
+
+    /** A gap this long between steps of defence before the leg's move ends a spell of them, for the line (F-25c6k30). */
+    static final long DEFENCE_SPELL_GAP = 200;
+
+    /** A step for a mob on the player, or out of the block it is stuck in, which no move elsewhere can be made from (F-25c6k30). */
+    private static boolean answersAMob(Task task) {
+        return combatTask(task) || urgentTask(task) || task.label().equals(WEAPON_TO_HAND) || task.label().startsWith(HOLD_AGAINST)
+                || task.label().startsWith(DIG_FEET_OUT);
     }
 
     /**
@@ -3739,6 +3775,18 @@ final class PortalRunCampaign {
         if (home == null) home = player.getBlockPos().toImmutable();
         // Gravel or sand that fell into the head space suffocates within seconds: break it before anything else.
         Optional<Task> trapped = digOut(body);
+        // Its feet in it and its head under water, the way up before the dig: it can swim out of the block (F-25c4fv).
+        Optional<Task> feetHeldStep = swimOutFirst(body, tick);
+        if (feetHeldStep.isPresent()) {
+            progress = stageLabel(stage) + ": " + feetHeldStep.get().label();
+            return feetHeldStep;
+        }
+        // Its feet in it and its eyes clear, it does not suffocate: a mob its blow reaches from there is fought first (F-25c6k31).
+        Optional<Task> fromThere = trapped.isPresent() && !player.isInsideWall() ? fightFeetHeld(body) : Optional.empty();
+        if (fromThere.isPresent()) {
+            progress = stageLabel(stage) + ": its feet stuck, fight back - " + fromThere.get().label();
+            return fromThere;
+        }
         if (trapped.isPresent()) {
             progress = stageLabel(stage) + ": stuck in a wall - " + trapped.get().label();
             return trapped;
@@ -6542,7 +6590,108 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         if (!world.getBlockState(feet).isFullCube(world, feet) || !breakableNow(body, feet)) return Optional.empty();
-        return Optional.of(clearAt(feet, "Dig its feet out at " + feet.toShortString()));
+        return Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString()));
+    }
+
+    /** Whose turn it is with its feet in a block and its head under water (F-25c4fv). */
+    private final dev.kindred.core.survival.FeetHeld feetHeld = new dev.kindred.core.survival.FeetHeld();
+    /** Whether the block its feet are in could be dug now, as its swim is asked about (F-25c4fv). */
+    private boolean feetCanDig;
+    static final String FEET_HELD_STOP = "Its feet held, its swim got it nowhere; dig them out first";
+
+    /** Whether its feet are in a solid block with its head under water and its eyes clear. On the ground or not: a body trying to swim up is not. */
+    private static boolean feetHeldUnder(ServerPlayerEntity player) {
+        if (!player.isSubmergedInWater() || player.isInsideWall()) return false;
+        var world = player.getServerWorld();
+        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        return world.getBlockState(feet).isFullCube(world, feet);
+    }
+
+    /**
+     * Its feet in a block and its head under water: the way out of the water, which the dig of its feet stood before (F-25c4fv). The deep-water
+     * stop ended that dig on its first tick, each time, and nothing was given out: 404 Sol and 8675309 Echo drowned so, with air a few blocks off.
+     * Empty with no way up to give, and for the dig's own turn, once a spell, when the swim has not moved it off its cell.
+     */
+    private Optional<Task> swimOutFirst(NativePlayerBody body, long tick) {
+        var player = body.entity();
+        if (!feetHeldUnder(player)) return Optional.empty();
+        feetHeld.held(tick, cell(player.getBlockPos()));
+        BlockPos feet = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        boolean digs = feetHeld.digs(tick, breakableNow(body, feet));
+        Optional<Task> up = digs ? Optional.empty() : surface(body);
+        if (feetHeld.say(tick)) {
+            KindredMod.LOGGER.info("F-25c4fv: {} at {} its feet held in {}, its head under water: {} (breath {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                    net.minecraft.registry.Registries.BLOCK.getId(player.getServerWorld().getBlockState(player.getBlockPos()).getBlock()).getPath(),
+                    up.map(Task::label).orElse("no way up to give, the dig"), player.getAir());
+        }
+        if (up.isPresent() || !digs) return up;
+        // A mob in its blow's reach is fought before the dig here too, or, with no fight to be had, told as dug on over (F-25c6k31).
+        return fightFeetHeld(body).or(() -> Optional.of(clearAt(feet, DIG_FEET_OUT + " at " + feet.toShortString())));
+    }
+
+    /** Whether the dig of its feet has its turn under water: neither the deep-water stop nor the drowning alarm ends it (F-25c4fv). */
+    boolean digsFeetUnder(ServerPlayerEntity player, Task running, long tick) {
+        return running != null && running.label().startsWith(DIG_FEET_OUT) && feetHeldUnder(player) && feetHeld.turn(tick);
+    }
+
+    /** The label of the step that digs the block round its feet (F-25c4ew). */
+    static final String DIG_FEET_OUT = "Dig its feet out";
+    /** The mobs in its blow's reach when {@link #defend} gave no fight, its feet held: the dig is not stopped for those. */
+    private Set<java.util.UUID> feetDigOver = Set.of();
+    /** When it last fought, and last dug on, with its feet held and a mob on it (F-25c6k31): each line once a spell. */
+    private long feetFoughtAt = Long.MIN_VALUE / 2, feetDugOnAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Its feet in a block and a mob on it: the fight {@link #defend} gives, if a blow from where it stands reaches that mob
+     * (F-25c6k31). It cannot take a step there, so for a mob out of its blow's reach, and where the answer is a walk (backing
+     * off, cover, a run), it digs, and {@link #stopFor} lets that dig run. Before, the dig was given ahead of the fight and
+     * stopped for the mob each time: on 31102026 Sol stood 53 minutes so, a husk two blocks up beside it, 20,520 stops.
+     */
+    private Optional<Task> fightFeetHeld(NativePlayerBody body) {
+        var player = body.entity();
+        List<MobEntity> near = inBlowFeetHeld(player);
+        feetDigOver = Set.of();
+        if (near.isEmpty()) return Optional.empty();
+        Optional<Task> fight = defend(body).filter(step -> "native_fight".equals(step.skill()))
+                .filter(step -> player.getServerWorld().getEntity(java.util.UUID.fromString(step.args().get("target"))) instanceof MobEntity mob
+                        && NativeFightAction.reaches(player, mob) && player.canSee(mob));
+        // A fight broken off as soon as it is given (too hurt, with a way off by defend's reckoning that its feet do not have) is none.
+        if (fight.isPresent() && stopFor(player, fight.get()) != null) fight = Optional.empty();
+        if (fight.isEmpty()) {
+            feetDigOver = near.stream().map(MobEntity::getUuid).collect(java.util.stream.Collectors.toUnmodifiableSet());
+            return fight;
+        }
+        if (lastTick - feetFoughtAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k31: {} at {} its feet stuck, fights from where it stands: {}, {} off (health {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), fight.get().label(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near.getFirst())),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        feetFoughtAt = lastTick;
+        return fight;
+    }
+
+    /** The mobs after the player that it sees and its blow reaches from where it stands, the nearest first (F-25c6k31). */
+    private List<MobEntity> inBlowFeetHeld(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(5), mob -> mob.isAlive() && mob.getTarget() == player
+                        && NativeFightAction.reaches(player, mob) && player.canSee(mob) && !leftAlone(player, mob)).stream()
+                .sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList();
+    }
+
+    /**
+     * Whether the dig of its feet goes on where any other work would stop for a mob (F-25c6k31): with none in its blow's reach,
+     * or only those the plan has just given no fight for, getting free is the defence.
+     */
+    private boolean feetDigGoesOn(ServerPlayerEntity player, Task running) {
+        if (!running.label().startsWith(DIG_FEET_OUT)) return false;
+        List<MobEntity> near = inBlowFeetHeld(player);
+        if (!near.stream().allMatch(mob -> feetDigOver.contains(mob.getUuid()))) return false;
+        if (lastTick - feetDugOnAt > DEFENCE_SPELL_GAP) {
+            KindredMod.LOGGER.info("F-25c6k31: {} at {} digs its feet out with a mob after it, {} (health {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), near.isEmpty() ? "none in its blow's reach" : "no fight to be had from there",
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        feetDugOnAt = lastTick;
+        return true;
     }
 
     /** Where it last said it stepped to its cell's middle out of a wall beside it under water (F-25c4ed): once a stay. */
@@ -16404,6 +16553,8 @@ final class PortalRunCampaign {
      * A log the goal would not go for (out of reach, given up, without a stand under it) does not end the walk.
      */
     String stopFor(NativePlayerBody body, Task running) {
+        var held = body.entity();
+        feetCanDig = surfacing(running) && feetHeldUnder(held) && breakableNow(body, BlockPos.ofFloored(held.getX(), held.getY() + 0.2, held.getZ()));
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
@@ -16599,7 +16750,15 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: stopFor) - {}",
                     player.getName().getString(), running.label());
         }
-        if (running != null && !digOutInWater && !surfacing(running) && PlayerRuntime.inDeepWater(player)
+        // Its feet in a block under water: the swim ends once it has got it nowhere, and the dig then has its turn (F-25c4fv).
+        boolean digsItsFeet = false;
+        if (running != null && feetHeldUnder(player)) {
+            long now = player.getServer().getTicks();
+            feetHeld.held(now, cell(player.getBlockPos()));
+            if (surfacing(running) && feetHeld.digs(now, feetCanDig)) return FEET_HELD_STOP;
+            digsItsFeet = digsFeetUnder(player, running, now);
+        }
+        if (running != null && !digOutInWater && !digsItsFeet && !surfacing(running) && PlayerRuntime.inDeepWater(player)
                 && (player.getAir() < player.getMaxAir() * 2 / 3 && !running.label().startsWith(OVERHEAD + ": reseal ")
                         || !running.skill().equals("native_goto") && !climbingOut(running) && !gathering(running) && !fillingBucket(running)
                                 && !"native_fight".equals(running.skill()) && !overheadStep(running))) {
@@ -16661,13 +16820,14 @@ final class PortalRunCampaign {
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
+            if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
             return HOGLIN_AFTER_IT;
         }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
-        if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
+        if (hissHeard() && creeperAfter(player) == null) return feetDigGoesOn(player, running) ? null : HISS_HEARD_STOP;
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
         MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
@@ -16682,6 +16842,7 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
+        if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
         return FIGHT_BACK_FIRST;
     }
 
