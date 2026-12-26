@@ -215,6 +215,68 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * LEVEL LEG: STAGED on 505 Sol's own ground, from a pocket of air down a shaft, along a level leg deep under water and round a bend. It is out
+     * beyond the bend within 250 ticks. Before, it hung a block over the level leg, dived for from there and swum up for from a hair less, for some
+     * hundred ticks a cell, till its breath sent it back or was gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolLevelLeg505", tickLimit = 800)
+    public void onALevelLegDeepUnderItSinksToItsWay(TestContext context) {
+        var ground = new Ground("f29e-505-sol-pool", 0, 46, -65, 33, 17, 33);
+        BlockPos pocket = new BlockPos(21, 56, -52);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos[] shift = new BlockPos[1];
+        int[] n = {0, 300};
+        String[] fault = {null};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Leveller"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos p = f.player().getBlockPos();
+                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
+                    lay(context, ground, shift[0]);
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(2, new ItemStack(Items.STONE_SWORD));
+                    bag.setStack(3, new ItemStack(Items.OAK_LOG, 6));
+                    bag.setStack(4, new ItemStack(Items.STICK, 51));
+                    bag.setStack(5, new ItemStack(Items.COBBLESTONE, 64));
+                    bag.setStack(6, new ItemStack(Items.PORKCHOP, 2));
+                    bag.setStack(7, new ItemStack(Items.CRAFTING_TABLE));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    BlockPos to = pocket.add(shift[0]);
+                    player.refreshPositionAndAngles(to.getX() + 0.5, to.getY() + 0.2, to.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    BlockPos at = player.getBlockPos().subtract(shift[0]);
+                    if (n[0]++ % 40 == 0) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    n[1] = Math.min(n[1], player.getAir());
+                    if (n[0] > 250) fault[0] = "Not beyond the bend in 250 ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    context.assertTrue(!player.isSubmergedInWater() && at.getZ() >= -47, "Its head out beyond the bend");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("POOL Leveller: out beyond the bend after {} ticks, least air {}, health {}", n[0], n[1], f.player().getHealth());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static void top(TestContext context, String name, Ground ground, BlockPos at) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2800);
         BlockPos[] shift = new BlockPos[1];

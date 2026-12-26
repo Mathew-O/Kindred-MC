@@ -422,6 +422,25 @@ set before any counted play, in place of 150 for the head alone: the player goes
 
 Not mended here: that a player floating over a way a block lower can bob there for hundreds of ticks. Seen twice, its head out both times.
 
+## It hung a block over a level way: mended, and all counted again from zero (2026-12-26)
+
+Found in F-25c4fw's second count, which stands on these changes: three of forty plays of a case on 505 Sol's ground drowned, each some 300 ticks in one cell with the way going on beside it. The body logged every five ticks: on a level leg deep under water it hangs 0.97 to 1.03 blocks over its way.
+At a whole block over, the dive of this page takes it down; a hair less, its head is under, so it swims up. It hovers on that edge, and a waypoint a block down never counts as reached. **The dive is this change's; main has none.** By the look of it that is also the bob behind three earlier drownings of 505 Sol in
+F-25c4fw's plays; only this case was logged.
+
+**The mend** (`NativeGoToSkill.steer`, `sinksTo`): its head under, the way ahead under too, more than 0.3 of a block over it, and its breath for it: it sinks to the way, and does not swim up. It is in this change and not in F-25c4fw, so that main never has the dive without it (the lead).
+
+### Criteria, written before any counted play
+
+All of the count above from zero, on a head with main `69a580f0` in it. So nothing is played again after the merge.
+
+1. **LEVEL LEG** (STAGED on 505 Sol's own ground, from a pocket of air down a shaft, along a level leg deep under and round a bend): out beyond the bend within 250 ticks. `d642bf7f` fails at least 7 of 10, the mend 40 of 40.
+2. HELD DOWN: `e5cb76f1` fails 10 of 10, the mend 40 of 40, its line said in each. STILL ROOF in its new staging: the first form fails at least 7 of 10, the mend 40 of 40. The rest of the pool class 40 of 40 beside them.
+3. The gate's scene alone: `e5cb76f1` x10; the mend x20, none drowned and at most 3 failed.
+4. TOO LONG and ROUND THE CORNER 40 of 40; air first x20, at least 19; the flooded cave x20, at least 19, no spot over its bar.
+5. The classes x3.
+6. Then one new gate against main.
+
 ## Remaining
 
 The count above, and a new gate.

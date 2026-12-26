@@ -921,7 +921,10 @@ final class NativeGoToSkill implements SkillBody {
         // A block or more over the waypoint, or on a leg of the way that goes down and not yet at its foot: by whole blocks
         // alone it swam up again each time it had sunk a hand's breadth into the next one.
         double over = pos.y - next.getY();
-        boolean goesDown = over >= 1 || over > 0.3 && from != null && from.getY() > next.getY();
+        // On a level leg under water too (F-25c4eo): dived for from a whole block over it and swum up for from a hair less, its head under, it hung
+        // just that block over the way, where no waypoint counts as reached. On 505 Sol's ground it hung so for 300 ticks in one cell and drowned.
+        boolean sinksTo = inWater && over > 0.3 && player.isSubmergedInWater() && headUnder(next) && breathFor(player);
+        boolean goesDown = over >= 1 || sinksTo || over > 0.3 && from != null && from.getY() > next.getY();
         if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
             // Standing on the edge of a block over it, it walks off first: the sneak that swims down keeps a body on its edge.
             if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
@@ -939,7 +942,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
         boolean jump = !low && (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
-                || !low && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
+                || !low && !sinksTo && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
