@@ -145,6 +145,7 @@ public final class NativePoolGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "poolStillRoof", tickLimit = 900)
     public void underAStillRoofItDoesNotLetGoOfTheLowWay(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
         BlockPos high = o.add(4, 0, 0);
