@@ -144,3 +144,22 @@ Built on #929's head, without F-25c4fl's ledge, so that each is measured alone.
 7. The classes x3, all pass; one gate against `e5cb76f1`.
 
 **The outcome is who is alive.** If a player drowns under the new rule where it lived without it, that is brought to the lead, not explained away.
+
+## The third count, on `4a69ded0` (51887410285, 2026-12-26)
+
+Every bar met but one, the classes'.
+
+| Set | Result | |
+| --- | --- | --- |
+| NO AIR LEFT and NEARER AHEAD on `fbbd1c31`, before | 0 of 10 each | met |
+| SEEN, THEN NOT and SEEN ONCE, TOO FAR without their conditions, `4d7e72ff` | 0 of 10 each | met |
+| The twelve cases | 480 of 480 | met |
+| Seen air | 80 of 80 | met |
+| Pool and air first | 280 of 280 | met |
+| Deep walk, the flooded cave in it | 40 of 40, no spot over its bar | met |
+| 505's Sol, forty a side | drowned 0 with it, 12 on #929's head `6f3b24b9`; one-sided p 0.0001 | met |
+| Asked twice for the same air within 1,200 ticks | 0 of 253 asks | met |
+| The classes x3 | 1,087 of 1,089 | **not met** |
+
+**The two reds** are both `NativePortalCampaignGameTests.goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow`, in runs 2 and 3: "Well down the staircase when it broke". By their logs it is F-22c188's fault: the errand "Gather a log for spare sticks" for the logs of
+`NativeGatherGameTests` 18 blocks off, a block cut for it at the top of the stair, and the pickaxe broken there. The player is never in water and none of this change's lines is said. F-22c188's change to that test is on its own branch and was not in this count.
