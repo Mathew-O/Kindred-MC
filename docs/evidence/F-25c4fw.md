@@ -168,3 +168,7 @@ Every bar met but one, the classes'.
 there that is not F-22c188's stops it.
 
 **The classes again, with F-22c188's test** (`33683924`, 51902700194): 363 of 363 three times, **1,089 of 1,089**.
+
+## Its gate: passed (51902644058, 2026-12-26)
+
+On `cac35c4d` against #929's head `6f3b24b9`, three runs a side: 123.7 failing scenes a run against 126.0 (p 0.708), no kind of death over its line, water 3 against 9 and drowned 15 against 13 over the three runs, fifteen scenes alone with none near 0.01. **No death within 200 ticks of one of this change's lines,** 18, 12 and 19 lines by run.
