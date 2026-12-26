@@ -1985,6 +1985,8 @@ final class PlayerRuntime {
 
     /** Test-only: told each goal task as it starts (F-25c6i3f's fixture); null in production. */
     java.util.function.BiConsumer<UUID, String> taskStartedForTest;
+    /** For a test: tasks refused before they begin, by skill and arguments (F-22c195); null outside one. */
+    java.util.function.BiPredicate<String, Map<String, String>> refusedForTest;
 
     /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
     String nativeSkillForTest(UUID id) {
@@ -2084,6 +2086,10 @@ final class PlayerRuntime {
         String proposedBy = own && entry.pendingSource != null ? entry.pendingSource : "";
         entry.pendingSource = null;
         UUID id = entry.data.id();
+        if (refusedForTest != null && refusedForTest.test(skill, arguments)) {
+            entry.blocker = "Refused by the test";
+            return 0;
+        }
         if (!running || !ready || entry.nativeState == null || (actor != null && !entry.nativeState.access().mayControl(actor))) {
             return 0;
         }
@@ -6208,6 +6214,11 @@ final class PlayerRuntime {
         return List.of(new NativeTaskCandidate(candidate, t.skill(), t.args()));
     }
 
+    /** Its search for seeds in the grass, the chickens' or its wheat plot's, while it is on one; null otherwise (F-22c195). */
+    private static SeedRunner seedSearch(Entry entry) {
+        return entry.seeding != null ? entry.seeding : entry.growing != null ? entry.growing.searching() : null;
+    }
+
     private void buildTaskFinished(Entry entry, SkillRunner.State state) {
         var task = entry.activeBuildTask;
         entry.activeBuildTask = null;
@@ -6253,6 +6264,7 @@ final class PlayerRuntime {
             if (!completed) KindredMod.LOGGER.info("{} ranch step did not complete: {} [{}]", entry.data.displayName(),
                     entry.runner.reason().orElse(""), task.label());
             if (entry.ranch != null) entry.ranch.finished(task, completed, entry.runner.reason().orElse(""), world);
+            else if (seedSearch(entry) != null) seedSearch(entry).finished(task, completed);
             entry.routineRefreshPending = true;
             entry.cachedRoutineCandidates = List.of();
             return;
@@ -8904,11 +8916,13 @@ final class PlayerRuntime {
                     // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
                     if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
-                    if (res != 1 && (entry.build != null || entry.ranch != null || entry.field != null) && entry.buildTasks.containsKey(chosen.id())) {
+                    if (res != 1 && (entry.build != null || entry.ranch != null || entry.field != null || seedSearch(entry) != null)
+                            && entry.buildTasks.containsKey(chosen.id())) {
                         var refusedTask = entry.buildTasks.get(chosen.id());
                         KindredMod.LOGGER.info("{} {} refused: {} [{}]", entry.data.displayName(), candidateToDispatch.skill(), entry.blocker, refusedTask.label());
                         if (entry.field != null) entry.field.finished(refusedTask, false);
                         else if (entry.ranch != null) entry.ranch.finished(refusedTask, false, String.valueOf(entry.blocker), body.entity().getServerWorld());
+                        else if (seedSearch(entry) != null) seedSearch(entry).finished(refusedTask, false);
                         else entry.build.finished(refusedTask, false, String.valueOf(entry.blocker), body.entity().getServerWorld());
                         entry.routineRefreshPending = true;
                         entry.cachedRoutineCandidates = List.of();
