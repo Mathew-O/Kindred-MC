@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude, CI SPEED (claude/ci-speed-1223-hotbar-slots), at the lead's word; found by COMMS (e40c14's one-offs, group E)
 Build: main `5b54557e` and this change
-Status: counted, every bar met; its gate and CI to come
+Status: counted, every bar met; its gate passes (run 51354710176); on main of train 71, CI to come
 
 ## The finding
 
@@ -107,3 +107,8 @@ A first reading was wrong in two reasons and is withdrawn: it was made on this b
 **Main's 1 is low.** In eight other gates main had 43 fall deaths in 36 runs, 0 to 3 a run. It lost 113934 to a fall in 13 of those 36, and here in none of 6, all six to a spider.
 
 **The lead accepts this reading (18:26 UTC):** the eleven falls are not its doing. If the official verdict stops the gate on falls all the same, it is stopped.
+
+**The official verdict: passes,** every figure as read by hand: p 0.20 over all scenes, no kind over its limit, none of the five scenes alone near theirs (lowest p 0.31). The change's own lines came 113 to 118 times a run. It lists four deaths soon after one, read on 26 December:
+- **e40a13-fe2ba3b-707-sol-141783, three, in lava:** main loses this scene in lava in 6 of 6 here, and in 12 of 12 in two other gates; the player begins in it.
+- **e40c1-eed2dc5-8675309-echo-87200, one, a zombie:** 2 of 6 on the branch and 0 of 6 on main, and bringing the bucket is the first thing it does there, at 4.5 health with two zombies by. So it was played ten times a side, alone, by the gate's rule for one scene, with main of train 71 merged in (in a session's container): **4 of 10 lost with the change, 3 of 10 on main, p 0.50.** Not its doing.
+- **What the bucket comes before:** in 62 scenes it was the player's first step in at least three of the branch's six runs. Those scenes failed 70 times on the branch and 66 on main, of 372 plays each.

@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude, CI SPEED (claude/ci-speed-1223-bucket-to-hand, on F-25c4fr's), at the lead's word
 Build: F-25c4fr's head `281c262a` (main `125f8881` in it) and this change
-Status: counted, every bar met; its gate and CI to come
+Status: counted, every bar met; its gate passes (run 51354710176); on main of train 71, CI to come
 
 A fall is broken with water only from the hotbar (`PlayerRuntime.clutchSlot`, E-07d). What e40c14's ten players that died by a fall
 (F-25c4fn's list) carried, from their death recordings in run 51222108962:
