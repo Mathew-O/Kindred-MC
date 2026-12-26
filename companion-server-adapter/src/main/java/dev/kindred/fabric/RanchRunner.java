@@ -247,6 +247,8 @@ final class RanchRunner {
 
     /** In the middle of its cell: a little more than its walk there ends within ({@code Ranch.MIDDLE}). */
     private static final double MIDDLE_WITHIN = 0.3;
+    /** Half the way out's width, for what stands in it: a little less than half the player's own 0.6, as one it only brushes lets it by. */
+    private static final double IN_THE_WAY = 0.2;
 
     Ranch.Observation observe(ServerPlayerEntity player, ServerWorld world) {
         var animals = new ArrayList<Ranch.Animal>();
@@ -268,10 +270,13 @@ final class RanchRunner {
         BlockPos feet = cell(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()), player.getX(), player.getZ(), world);
         var gate = world.getBlockState(pos(ranch.gate()));
         boolean open = gate.getBlock() instanceof FenceGateBlock && gate.get(FenceGateBlock.OPEN);
-        // In the middle of its cell, and whether one of its kind is between it and the gate, by their own middles (F-22c88b1).
+        // In the middle of its cell, and whether one of its kind stands in its way out: any part of one in the way from where the player is, along
+        // the gate's line, through the gateway (F-22c88b1). By its body, not its middle: a cow beside the gate, its middle a cell over,
+        // still held the player half in the gateway for as long as the two pushed at each other.
         boolean middle = Math.hypot(player.getX() - feet.getX() - 0.5, player.getZ() - feet.getZ() - 0.5) <= MIDDLE_WITHIN;
-        boolean ahead = animals.stream().filter(a -> a.kind() == ranch.kind()).anyMatch(a -> a.at().x() == ranch.gate().x() && a.at().z() == ranch.gate().z()
-                || a.at().x() == ranch.inner().x() && a.at().z() == ranch.inner().z() && found.get(a.id()).getZ() > player.getZ());
+        double line = ranch.gate().x() + 0.5;
+        Box way = new Box(line - IN_THE_WAY, ranch.gate().y(), player.getZ(), line + IN_THE_WAY, ranch.gate().y() + 1, Math.max(player.getZ(), ranch.gate().z() + 1));
+        boolean ahead = animals.stream().anyMatch(a -> a.kind() == ranch.kind() && found.get(a.id()).getBoundingBox().intersects(way));
         return new Ranch.Observation(new Pos(feet.getX(), feet.getY(), feet.getZ()), built(world), open, food(player), animals, world.getTime(), middle, ahead);
     }
 

@@ -61,7 +61,7 @@ public final class Ranch {
      * @param animals  the animals of every kind in sight round the pen
      * @param tick     the server's tick, for how long it has waited
      * @param middle   whether it stands in the middle of its cell, not pushed to its side
-     * @param ahead    whether one of its kind is between it and the gate: in the cell just inside it on the gate's side of the player, or in the gateway
+     * @param ahead    whether any part of one of its kind is in its way straight out, from where it stands through the gateway
      */
     public record Observation(Pos feet, boolean built, boolean gateOpen, int food, List<Animal> animals, long tick, boolean middle, boolean ahead) {
         /** In the middle of its cell, with none ahead of it. */
