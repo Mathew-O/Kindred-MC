@@ -294,7 +294,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
     /**
      * Whether, by what the player itself sees, bridging upright could kill it: lava in or under the next cell, whatever it
      * holds (water does not save a fall into lava); a drop it would not survive, or no ground in sight, with no water
-     * bucket in its hotbar to land in; a hostile in sight within {@link #NEAR_MOB}; or a hit or an arrow at it in the
+     * bucket in its hotbar to land in, which in the Nether is no help, as water boils away there (F-25c6n23); a hostile in sight within {@link #NEAR_MOB}; or a hit or an arrow at it in the
      * last {@link #SHOT_TICKS}.
      */
     private boolean danger(net.minecraft.server.network.ServerPlayerEntity player, int next, long now) {
@@ -303,14 +303,15 @@ final class NativeBridgeAction extends NativeRecordedAction {
         boolean hostile = !Threats.in(world, player.getBoundingBox().expand(NEAR_MOB),
                 mob -> mob.isAlive() && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB && player.canSee(mob), player, "bridge").isEmpty();
         if (hostile) return true;
-        boolean bucket = false;
-        for (int s = 0; s < 9; s++) if (player.getInventory().getStack(s).isOf(Items.WATER_BUCKET)) bucket = true;
+        boolean carried = false;
+        for (int s = 0; s < 9; s++) if (player.getInventory().getStack(s).isOf(Items.WATER_BUCKET)) carried = true;
+        boolean boils = world.getDimension().ultrawarm(), bucket = carried && !boils;
         BlockPos column = cell(next);
         // Lava in the cell itself, to its brim (F-25c4ds): the body leans out over it for the click.
         if (world.getFluidState(column).isIn(FluidTags.LAVA)) return true;
         for (int down = 1; down <= SIGHT_DOWN; down++) {
             BlockPos at = column.down(down);
-            if (!world.isChunkLoaded(at) || at.getY() < world.getBottomY()) return !bucket;
+            if (!world.isChunkLoaded(at) || at.getY() < world.getBottomY()) return unsaved(player, bucket, carried);
             var fluid = world.getFluidState(at);
             if (fluid.isIn(FluidTags.LAVA)) return true;
             if (fluid.isIn(FluidTags.WATER)) return false;
@@ -318,11 +319,22 @@ final class NativeBridgeAction extends NativeRecordedAction {
             if (!state.getCollisionShape(world, at).isEmpty()) {
                 // A fall of {@code drop} blocks onto it: a point of damage for each block past three.
                 int drop = start.getY() - (at.getY() + 1);
-                return !bucket && Math.max(0, drop - 3) >= player.getHealth() - 1;
+                return Math.max(0, drop - 3) >= player.getHealth() - 1 && unsaved(player, bucket, carried);
             }
+        }
+        return unsaved(player, bucket, carried);
+    }
+
+    /** Whether nothing would save it from the drop it is over: said once a bridge where it carries a bucket that is no help there (F-25c6n23). */
+    private boolean unsaved(net.minecraft.server.network.ServerPlayerEntity player, boolean bucket, boolean carried) {
+        if (!bucket && carried && !boilsSaid) {
+            boilsSaid = true;
+            KindredMod.LOGGER.info("{} keeps its crouch on its bridge from {} {}: water boils away here, its bucket no help in a fall (F-25c6n23)",
+                    player.getName().getString(), start.toShortString(), dir.asString());
         }
         return !bucket;
     }
+    private boolean boilsSaid;
 
     /** An arrow in flight toward it, near: being shot at. */
     private static boolean shotAt(net.minecraft.server.network.ServerPlayerEntity player) {

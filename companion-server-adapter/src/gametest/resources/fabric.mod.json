@@ -212,6 +212,7 @@
       "dev.kindred.fabric.NativeStairWidthGameTests",
       "dev.kindred.fabric.NativeStrandedPickupGameTests",
       "dev.kindred.fabric.NativeDropInLeavesGameTests",
+      "dev.kindred.fabric.NativeBridgeBoilsGameTests",
       "dev.kindred.fabric.NativeBridgeGameTests",
       "dev.kindred.fabric.NativeBridgeHaltGameTests",
       "dev.kindred.fabric.NativeBodyTickingGameTests",
