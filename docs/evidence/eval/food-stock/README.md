@@ -28,6 +28,8 @@ A trip below runs from under Y 50 till back at Y 58, a death or the end. Points 
 
 **The Nether:** 4.7 an hour empty, 3.5 with some; shuffled, that comes 7 times in 10. With 24 points or more they lived longer, a median of 8 minutes against 4.4, and 20 of 24 died all the same. Four trips of over an hour each make up two thirds of those hours.
 
+**The lead's own count, which reads the bag five minutes before** and takes all Overworld hours of later lives, not only those below: 0.77 deaths an hour with nothing, 0.49 with something. The table above goes by the bag as the player went down, however long ago that was.
+
 ## The players in question
 
 The 20 of main-t74, and the lives of those who got away from a mob hurt and hungry and never ate again: 56 meetings, 24 lives besides the 20.
@@ -111,7 +113,7 @@ The lead's, set before the count: 15 of the 301 deaths with such a moment in the
 | ... not while a mob, the night, water, arming or its own drops had the turn | **13** | 6 | 1 |
 | ... and ten seconds of it or more | 7 | 4 | 1 |
 
-**By its letter the mark is met, 31. By the order the lead gave with it, own drops, hurt, arming, then this, it is not: 13,** and 7 where there was time for more than a glance. A rule that comes after all those could have spoken in 13 deaths at most.
+**By its letter the mark is met, 31. By the order the lead gave with it, own drops, hurt, arming, then this, it is not: 13,** and 7 where there was time for more than a glance. A rule that comes after all those could have spoken in 13 deaths at most. **The lead's ruling, the same day: the order was part of the mark, so it rests.**
 
 **What "known" leaves out:** a player sees more than the log says. Game in its sight that it neither walked to nor struck is not counted. So these are low figures, by how much is not known.
 

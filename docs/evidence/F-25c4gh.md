@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/deaths-left-t74-1226), at the lead's word; from [the read of main-t74's 98 deaths](eval/deaths-left/README.md)
 Build: read on main `567aef3e` and F-25c6k35's branch `c3636014`; the change is on the latter
-Status: open (built on F-25c6k35's branch, claude/f25c4gh-shut-in-hungry-1226, not counted; the first plays show no gain in the recorded deaths; the lead decides)
+Status: open (built on F-25c6k35's branch, claude/f25c4gh-shut-in-hungry-1226, not counted; the first plays show no gain in the recorded deaths; **rests** at the lead's word till F-25c4gc's rule a is on main, WALKER its one case)
 
 ## The cause
 
