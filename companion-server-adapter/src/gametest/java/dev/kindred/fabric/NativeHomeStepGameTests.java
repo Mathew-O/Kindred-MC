@@ -31,7 +31,7 @@ import java.util.List;
  * times in 23 minutes, Sol standing beside its portal.
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, hurt, hunger and blaze, the hall {@value #HALL} east of the portal it
- * came out by. The ground round that portal is Sol's own, recorded at tick 244,060, 33 by 17 by 33, with a plain added on its west, sealed in bedrock. The blaze never shoots. Once it has not seen
+ * came out by. The ground round that portal is Sol's own, recorded at tick 244,060, 33 by 17 by 33, turned a quarter, with a plain added on its west, sealed in bedrock. The blaze never shoots. Once it has not seen
  * the player for {@value #GONE} ticks the blaze is taken away and the player is set where Sol stood. Beside: passes in the Overworld again
  * within {@value #WATCH} ticks, alive. Shut, the guard: both faces of the portal walled in bedrock, the player set three to the side; passes
  * when it is refused the walk and is alive in the Nether after {@value #WATCH} ticks. A STAGING ERROR when no step home was given.
@@ -56,6 +56,7 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, arrived = {-1}, unseen = {-1}, beside = {-1};
         String[] verdict = {null};
+        BlockPos[] kept = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -66,16 +67,16 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
                     var nether = context.getWorld().getServer().getWorld(World.NETHER);
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     c[0] = p[0].add(HALL, 0, 0);
-                    BlockPos corner = p[0].subtract(PORTAL), hall = c[0];
-                    FixtureGround.keep(context, nether, corner.add(-PLAIN - 1, -1, -(PLAIN_WIDE - WIDE) / 2 - 1), hall.add(17, 10, PLAIN_WIDE - 15 - (PLAIN_WIDE - WIDE) / 2));
+                    BlockPos portal = p[0], hall = c[0];
+                    FixtureGround.keep(context, nether, portal.add(-PLAIN_WIDE / 2 - 2, -PORTAL.getY() - 1, -PLAIN - PORTAL.getX() - 1), hall.add(17, 10, WIDE - PORTAL.getX()));
                     NativeBlazeWithdrawGameTests.hall(nether, hall, true);
-                    ground(nether, corner, true);
-                    plain(nether, corner, true);
+                    ground(nether, portal, true);
+                    plain(nether, portal, true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     FixtureGround.whenDone(context, () -> {
                         NativeBlazeWithdrawGameTests.hall(nether, hall, false);
-                        ground(nether, corner, false);
-                        plain(nether, corner, false);
+                        ground(nether, portal, false);
+                        plain(nether, portal, false);
                     });
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
@@ -104,9 +105,9 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                     var inventory = player.getInventory();
                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
-                    ground(nether, p[0].subtract(PORTAL), true); // Its portal on Sol's ground, in the place of the one it came out by.
-                    if (shut) for (BlockPos at : BlockPos.iterate(p[0].add(0, 0, -1), p[0].add(1, 2, 1))) {
-                        if (at.getZ() != p[0].getZ()) nether.setBlockState(at, Blocks.BEDROCK.getDefaultState());
+                    ground(nether, p[0], true); // Its portal on Sol's ground, in the place of the one it came out by.
+                    if (shut) for (BlockPos at : BlockPos.iterate(p[0].add(-1, 0, 0), p[0].add(1, 2, 1))) {
+                        if (at.getX() != p[0].getX()) nether.setBlockState(at, Blocks.BEDROCK.getDefaultState());
                     }
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
                     mob.refreshPositionAndAngles(c[0].getX() + 0.5 + NativeBlazeWithdrawGameTests.OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
@@ -132,10 +133,11 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
                             else if (unseen[0] < 0) unseen[0] = now;
                             else if (now - unseen[0] >= GONE) {
                                 blaze[0].discard();
-                                BlockPos corner = p[0].subtract(PORTAL);
-                                player.refreshPositionAndAngles(corner.getX() + AT_X - (shut ? 3 : 0), corner.getY() + AT_Y, corner.getZ() + AT_Z, -84.5f, 18);
+                                player.refreshPositionAndAngles(p[0].getX() + PORTAL.getZ() + 1 - AT_Z, p[0].getY() - PORTAL.getY() + AT_Y,
+                                        p[0].getZ() - PORTAL.getX() + AT_X - (shut ? 3 : 0), 5.5f, 18);
                                 player.fallDistance = 0;
                                 lines.clear();
+                                kept[0] = f.runtime.campaignForTest(f.id).stronghold().netherPortal(player);
                                 beside[0] = now;
                             }
                             if (failure == null && beside[0] < 0 && now - set[0] >= OUT_BY) failure = "STAGING ERROR: not out of the blaze's sight in " + OUT_BY + " ticks";
@@ -149,7 +151,7 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
                         if (failure == null) throw new GameTestException("Watching: " + (now - set[0]));
                         String told = String.format(java.util.Locale.ROOT, "%s: %d ticks after, %d refused, health %.1f, in %s", name, beside[0] < 0 ? -1 : now - beside[0], refused,
                                 player.getHealth(), player.getServerWorld().getRegistryKey().getValue().getPath());
-                        KindredMod.LOGGER.info("Home-step fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
+                        KindredMod.LOGGER.info("Home-step fixture: {}: {}, its way home the portal's cell {}", failure.isEmpty() ? "AS MEANT" : failure, told, kept[0] == null ? "?" : kept[0].getZ() - p[0].getZ());
                         verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at "))
                                 .map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList()));
                     }
@@ -162,36 +164,52 @@ public final class NativeHomeStepGameTests implements FabricGameTest {
     }
 
     /**
-     * The ground there ran on past what was recorded, and in a closed box of 33 the search came to the portal: so a plain of netherrack,
-     * {@value #PLAIN} by {@value #PLAIN_WIDE}, runs west from Sol's at the level Sol stood on, bedrock round it.
+     * Sol's cell {@code x, y, z} in the stage: a quarter turned about the portal, so that both cells of the portal it came out by, which stands
+     * north and south, are the portal's own here too. It keeps either as its way home, and laid as recorded one of the two was no portal.
      */
-    private static void plain(ServerWorld world, BlockPos corner, boolean build) {
+    private static BlockPos turned(BlockPos portal, int x, int y, int z) {
+        return portal.add(PORTAL.getZ() - z, y - PORTAL.getY(), x - PORTAL.getX());
+    }
+
+    private static void force(ServerWorld world, BlockPos a, BlockPos b, boolean build) {
+        for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= Math.max(a.getX(), b.getX()) >> 4; x++)
+            for (int z = Math.min(a.getZ(), b.getZ()) >> 4; z <= Math.max(a.getZ(), b.getZ()) >> 4; z++) world.setChunkForced(x, z, build);
+    }
+
+    /**
+     * The ground there ran on past what was recorded, and in a closed box of 33 the search came to the portal: so a plain of netherrack,
+     * {@value #PLAIN} by {@value #PLAIN_WIDE}, runs on from Sol's western side at the level Sol stood on, bedrock round it.
+     */
+    private static void plain(ServerWorld world, BlockPos portal, boolean build) {
         int side = (PLAIN_WIDE - WIDE) / 2;
-        BlockPos from = corner.add(-PLAIN - 1, FLOOR - 1, -side - 1), to = corner.add(-1, HIGH, WIDE + side);
-        for (int x = from.getX() >> 4; x <= to.getX() >> 4; x++) for (int z = from.getZ() >> 4; z <= to.getZ() >> 4; z++) world.setChunkForced(x, z, build);
+        force(world, turned(portal, -PLAIN - 1, 0, -side - 1), turned(portal, -1, 0, WIDE + side), build);
         if (!build) return;
-        for (BlockPos at : BlockPos.iterate(from, to)) {
-            boolean open = at.getX() == to.getX() && at.getZ() >= corner.getZ() && at.getZ() < corner.getZ() + WIDE;
-            boolean shell = at.getX() == from.getX() || at.getX() == to.getX() && !open || at.getY() == from.getY() || at.getY() == to.getY() || at.getZ() == from.getZ() || at.getZ() == to.getZ();
-            world.setBlockState(at, shell ? Blocks.BEDROCK.getDefaultState() : at.getY() == corner.getY() + FLOOR ? Blocks.NETHERRACK.getDefaultState() : Blocks.AIR.getDefaultState(),
+        for (int x = -PLAIN - 1; x <= -1; x++) for (int y = FLOOR - 1; y <= HIGH; y++) for (int z = -side - 1; z <= WIDE + side; z++) {
+            boolean open = x == -1 && z >= 0 && z < WIDE;
+            boolean shell = x == -PLAIN - 1 || x == -1 && !open || y == FLOOR - 1 || y == HIGH || z == -side - 1 || z == WIDE + side;
+            world.setBlockState(turned(portal, x, y, z), shell ? Blocks.BEDROCK.getDefaultState() : y == FLOOR ? Blocks.NETHERRACK.getDefaultState() : Blocks.AIR.getDefaultState(),
                     Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
     }
 
-    /** Sol's ground with its low corner at {@code corner}, sealed in bedrock one round; with {@code build} false its chunks are let go. */
-    private static void ground(ServerWorld world, BlockPos corner, boolean build) {
-        BlockPos from = corner.add(-1, -1, -1), to = corner.add(WIDE, HIGH, WIDE);
-        for (int x = from.getX() >> 4; x <= to.getX() >> 4; x++) for (int z = from.getZ() >> 4; z <= to.getZ() >> 4; z++) world.setChunkForced(x, z, build);
+    /** Sol's ground turned about {@code portal}, sealed in bedrock one round but for the plain's side; with {@code build} false its chunks are let go. */
+    private static void ground(ServerWorld world, BlockPos portal, boolean build) {
+        force(world, turned(portal, -1, 0, -1), turned(portal, WIDE, 0, WIDE), build);
         if (!build) return;
-        for (BlockPos at : BlockPos.iterate(from, to)) {
-            boolean shell = at.getX() == from.getX() && !(at.getY() > corner.getY() + FLOOR && at.getY() < to.getY() && at.getZ() > from.getZ() && at.getZ() < to.getZ()) || at.getX() == to.getX() || at.getY() == from.getY() || at.getY() == to.getY() || at.getZ() == from.getZ() || at.getZ() == to.getZ();
-            world.setBlockState(at, shell ? Blocks.BEDROCK.getDefaultState() : Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+        for (int x = -1; x <= WIDE; x++) for (int y = -1; y <= HIGH; y++) for (int z = -1; z <= WIDE; z++) {
+            boolean open = x == -1 && y > FLOOR && y < HIGH && z >= 0 && z < WIDE;
+            boolean shell = !open && (x == -1 || x == WIDE || y == -1 || y == HIGH || z == -1 || z == WIDE);
+            if (x == -1 && y == FLOOR && z >= 0 && z < WIDE) continue; // The plain's edge.
+            world.setBlockState(turned(portal, x, y, z), shell ? Blocks.BEDROCK.getDefaultState() : Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
         try (var in = new java.util.zip.GZIPInputStream(NativeHomeStepGameTests.class.getResourceAsStream("/fixtures/e40-303-portal-step.snbt.gz"))) {
             var template = new StructureTemplate();
             template.readNbt(world.getRegistryManager().getWrapperOrThrow(RegistryKeys.BLOCK),
                     NbtHelper.fromNbtProviderString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
-            template.place(world, corner, corner, new StructurePlacementData().setUpdateNeighbors(false).setIgnoreEntities(true), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            BlockPos corner = turned(portal, 0, 0, 0);
+            template.place(world, corner, corner, new StructurePlacementData().setRotation(net.minecraft.util.BlockRotation.CLOCKWISE_90).setUpdateNeighbors(false)
+                    .setIgnoreEntities(true), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            for (int z = 0; z <= 1; z++) if (!world.getBlockState(portal.add(0, 0, z)).isOf(Blocks.NETHER_PORTAL)) throw new AssertionError("STAGING ERROR: no portal at its own cell " + z);
         } catch (java.io.IOException | com.mojang.brigadier.exceptions.CommandSyntaxException unreadable) {
             throw new AssertionError("Sol's ground could not be read", unreadable);
         }
