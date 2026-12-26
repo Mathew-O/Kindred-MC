@@ -8620,8 +8620,9 @@ final class PlayerRuntime {
                 && shooterSeen(body.entity());
         // Nor its shield held up against a blaze about to shoot or strike, a missed shot having lit its cell: the hold steps out of the
         // fire itself (F-25c6i3k). Ended for a step aside, the shield was down as the blow came (both deaths of the first count's STRUCK).
+        // Shut in with no way out of it, the fire is put out by hand as before.
         boolean shieldedInFire = entry.activeCampaignTask != null && PortalRunCampaign.SHIELD_UP.equals(entry.activeCampaignTask.label())
-                && "native_fight".equals(entry.skillId) && fireTouching(body.entity()) != null && !body.entity().isInLava();
+                && entry.nativeTask instanceof NativeFightAction holding && fireTouching(body.entity()) != null && !body.entity().isInLava() && holding.leavesTheFire();
         // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to

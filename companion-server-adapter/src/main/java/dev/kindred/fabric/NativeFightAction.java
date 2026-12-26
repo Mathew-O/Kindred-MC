@@ -167,6 +167,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private final Map<UUID, net.minecraft.util.math.Vec3d> stood = new HashMap<>();
     private int quiet;
     private boolean holdTold, fireTold, ballTold;
+    /** Straight away from the blaze it holds its shield against, as last faced; or null before that. */
+    private Float awayFromBlaze;
     private float heldHealth;
     /** How long it holds with nothing coming, in ticks; and the health at which it strikes from behind the shield: one blow takes six. */
     static final int HOLD_TICKS = 400;
@@ -238,6 +240,7 @@ final class NativeFightAction extends NativeRecordedAction {
         // A shot from close over it passes its head and comes down on its far side, where the shield does not guard: it turns for that one as it
         // comes, which it can see. All seven on record struck a player that faced the blaze.
         float blazeYaw = yaw;
+        awayFromBlaze = yaw + 180;
         var ball = landsFrom(player);
         if (ball != null) {
             float to = (float) Math.toDegrees(Math.atan2(-(ball.x - player.getX()), ball.z - player.getZ()));
@@ -360,6 +363,19 @@ final class NativeFightAction extends NativeRecordedAction {
             best = heading;
         }
         return best;
+    }
+
+    /**
+     * Whether this is a hold that has a way out of the fire its body is in. With none it would stand there with its shield up; the player's own
+     * answer to that, the fire put out by hand, then has the turn (the lead). Beside a fire, a way with room for its body to be clear of it.
+     */
+    boolean leavesTheFire() {
+        if (!hold || awayFromBlaze == null || body.entity() == null) return false;
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (world.getBlockState(player.getBlockPos()).isIn(net.minecraft.registry.tag.BlockTags.FIRE)) return outOfTheFire(player, awayFromBlaze) != null;
+        var off = offTheFire(player);
+        return off != null && world.isSpaceEmpty(player, player.getBoundingBox().offset(off.multiply(player.getWidth() / 2)));
     }
 
     /** Which way is off the fire its body touches, or null with none, or none safe. */
