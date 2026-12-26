@@ -3984,7 +3984,8 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + roof.get().label();
             return roof;
         }
-        boolean fighting = lastTick < fightHeldUntil && player.getHealth() >= 6;
+        boolean shuts = shutsItselfIn(player); // F-25c6k35: outmatched by its dig, none near.
+        boolean fighting = lastTick < fightHeldUntil && player.getHealth() >= 6 && !shuts;
         boolean retreating = lastTick < retreatHeldUntil;
         // Only while a mob on foot after it is still close: a passage sealed behind it (F-25c4dc) and a hole-up once it is
         // gone are as before.
@@ -3992,6 +3993,8 @@ final class PortalRunCampaign {
         // Unarmed with nothing on it yet, its passage is still a way out, each step once a hold (F-25c4ee (a)).
         boolean unarmedHeld = gainless && !fighting && UnarmedHold.applies(true, armed(player), onFootInReach(player) != null);
         Optional<Task> hole = fighting || gainless && !unarmedHeld ? Optional.empty() : holeUp(body, snapshot);
+        // Nothing to shut itself in with, or no rest to be had there: it fights on, and isn't stopped for it again for a while.
+        if (shuts && hole.isEmpty()) noShutUntil = lastTick + NO_SHUT;
         if (unarmedHeld) {
             unarmedEntered(player, "hole-up");
             hole = hole.filter(step -> unarmedWay(player, step, "hole-up"));
@@ -4051,6 +4054,7 @@ final class PortalRunCampaign {
             }
             else if (label.startsWith("Back off") || label.startsWith("Take cover") || label.startsWith("Run from")) {
                 retreatHeldUntil = Math.max(retreatHeldUntil, lastTick + RETREAT_HOLD);
+                if (label.startsWith("Back off")) sayBacksOutOfItsDig(player, defense.get());
             }
             progress = stageLabel(stage) + ": fight back - " + label;
             return defense;
@@ -13280,7 +13284,128 @@ final class PortalRunCampaign {
             holdingSince = -1;
         }
         Task strike = strike(player, nearest, "Fight " + name);
-        return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+        // By its own dig below ground a mob on foot is let come, not followed out (F-25c6k35); a step or a few out of it, back first.
+        BlockPos dig = letsCome(nearest) && !waitedForInVain(player, nearest) ? digBehind(player) : null;
+        if (dig == null) return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+        double off = Math.hypot(player.getX() - dig.getX() - 0.5, player.getZ() - dig.getZ() - 0.5);
+        if (!blocked(dig) && dev.kindred.core.survival.FightsFromDig.goesBack(stepsBackTo(dig), off, player.distanceTo(nearest), nearerToDig(player, dig))) {
+            if (lastTick - body.keptToDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+                KindredMod.LOGGER.info("F-25c6k35: {} goes back into its dig at {}, {} step(s), before the {} {} off, health {}", player.getName().getString(), dig.toShortString(),
+                        stepsBackTo(dig), name, String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            }
+            body.keptToDigSaidAt = lastTick;
+            return Optional.of(go(dig, 0.3, true, BACK_INTO_DIG));
+        }
+        var args = new HashMap<>(strike.args());
+        args.put("by", dig.getX() + "," + dig.getY() + "," + dig.getZ());
+        long held = holdingSince < 0 ? 0 : lastTick - holdingSince;
+        if (held > 0) args.put("waited", String.valueOf(Math.min(held, dev.kindred.core.survival.FightsFromDig.WAITS)));
+        if (held >= dev.kindred.core.survival.FightsFromDig.WAITS) holdingSince = -1; // Waited for long enough; the next one anew.
+        return Optional.of(new Task("native_fight", Map.copyOf(args), strike.label()));
+    }
+
+    static final String BACK_INTO_DIG = "Hold the passage: back into its dig";
+
+    /** A mob on foot that comes to it: not an enderman, a creeper or one that shoots, which keep their own rules (F-25c6k35). */
+    private static boolean letsCome(MobEntity mob) { return Threats.melee(mob) && !(mob instanceof EndermanEntity); }
+
+    /** Its own dig, below ground, where it stands or a few steps back on the way it came (F-25c6k35): the last narrow place it stood in; or null. */
+    private BlockPos digBehind(ServerPlayerEntity player) {
+        return snug != null && underground(player) && stepsBackTo(snug) <= dev.kindred.core.survival.FightsFromDig.BACK ? snug : null;
+    }
+
+    /** Steps back along its own way to {@code cell}, or a large number when it isn't on it. */
+    private int stepsBackTo(BlockPos cell) {
+        int index = nearestOnTrail();
+        var cells = new java.util.ArrayList<>(trail);
+        for (int i = index; i >= 0 && index - i <= dev.kindred.core.survival.FightsFromDig.BACK; i--) if (cells.get(i).equals(cell)) return index - i;
+        return Integer.MAX_VALUE;
+    }
+
+    /** Whether a mob on foot after it, one it sees, is nearer to its dig than the player is. */
+    private static boolean nearerToDig(ServerPlayerEntity player, BlockPos dig) {
+        Vec3d at = Vec3d.ofBottomCenter(dig);
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob)
+                && player.canSee(mob) && mob.getPos().squaredDistanceTo(at) <= player.getPos().squaredDistanceTo(at), player, "nearer to its dig").isEmpty();
+    }
+
+    /** Ticks its fight is not stopped to shut itself in, once that brought no step (F-25c6k35). */
+    private static final int NO_SHUT = 100;
+    private long noShutUntil = Long.MIN_VALUE;
+
+    /** By its dig, no match for what is after it and none of them near: it shuts itself in, not held to the fight it had (F-25c6k35). */
+    private boolean shutsItselfIn(ServerPlayerEntity player) {
+        if (lastTick < noShutUntil || digBehind(player) == null || huntedOnFootWithin(player, 4)) return false;
+        var danger = outmatchedBy(player);
+        return danger != null && !(danger instanceof CreeperEntity) && !(danger instanceof EndermanEntity);
+    }
+
+    /** The mobs on foot it waited for by its dig in vain, and when (F-25c6k35); and when it last saw another within sixteen meanwhile. */
+    private final Map<java.util.UUID, Long> waitedInVain = new HashMap<>();
+    private long anotherSeenAt = Long.MIN_VALUE;
+
+    /** Whether it has waited for {@code mob} once already and seen no other since: fought as ever, or a mob that can't come up kept it from its ore for good. */
+    private boolean waitedForInVain(ServerPlayerEntity player, MobEntity mob) {
+        Long since = waitedInVain.get(mob.getUuid());
+        return since != null && anotherSeenAt < since && !anotherInSight(player, mob.getUuid());
+    }
+
+    private static boolean anotherInSight(ServerPlayerEntity player, java.util.UUID but) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && !mob.getUuid().equals(but) && !(mob instanceof EndermanEntity)
+                && player.canSee(mob), player, "another by its dig").isEmpty();
+    }
+
+    private long lookedForAnotherAt = Long.MIN_VALUE / 2;
+
+    /** Once a second while it has waited for one in vain: whether it sees another. By the time since its last look: it decides every ten ticks, on an offset of its own. */
+    private void lookForAnother(ServerPlayerEntity player) {
+        if (waitedInVain.isEmpty() || !dev.kindred.core.survival.FightsFromDig.looksAgain(lookedForAnotherAt, lastTick)) return;
+        lookedForAnotherAt = lastTick;
+        waitedInVain.values().removeIf(since -> lastTick - since > 12000);
+        if (waitedInVain.keySet().stream().anyMatch(but -> anotherInSight(player, but))) anotherSeenAt = lastTick;
+    }
+
+    private long backsOutSaidAt = Long.MIN_VALUE / 2, heldInSaidAt = Long.MIN_VALUE / 2, backInSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether a back-off to within {@code range} of {@code end} takes the player out past the mouth of the dig it stands by, with only mobs
+     * on foot after it: not given (F-25c6k35). It shuts itself in, or fights at the mouth. In the second count one death in 40 came so.
+     */
+    private boolean leavesItsDig(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos end, int range) {
+        BlockPos dig = digBehind(player);
+        if (dig == null || !hunters.stream().allMatch(mob -> letsCome(mob) && !(mob instanceof CreeperEntity) && !(mob instanceof net.minecraft.entity.mob.WardenEntity)) || !leadsOut(player, end, range)) return false;
+        if (lastTick - heldInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} doesn't back off out of its dig at {}, to {}: {} after it, health {} (tick {})", player.getName().getString(), dig.toShortString(),
+                    end.toShortString(), hunters.size(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        heldInSaidAt = lastTick;
+        return true;
+    }
+
+    /** Whether the walk to within {@code range} of {@code end}, as far as it goes, comes out where more than four ways are open: no passage any more. */
+    private static boolean leadsOut(ServerPlayerEntity player, BlockPos end, int range) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= range * range, LAVA_WAY_NODES, 24).nodes().stream()
+                .anyMatch(at -> !at.equals(feet) && openings(world, at).size() > 4);
+    }
+
+    /** Log only, once a spell: a back-off that leads the player away from the dig it stands by (F-25c6k35), out among the others. To be counted, not a rule. */
+    private void sayBacksOutOfItsDig(ServerPlayerEntity player, Task backOff) {
+        BlockPos dig = digBehind(player), to = position(backOff.args());
+        if (dig == null || to == null || !leadsOut(player, to, 3)) return;
+        if (lastTick - backsOutSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} backs off out of its dig at {}, to {}, {} blocks from it: {} after it, health {} (tick {})", player.getName().getString(), dig.toShortString(),
+                    to.toShortString(), Math.round(Math.sqrt(to.getSquaredDistance(dig))), hunters(player), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        backsOutSaidAt = lastTick;
+    }
+
+    /** A cell written "x,y,z", or null. */
+    static BlockPos cellOf(String text) {
+        if (text == null) return null;
+        String[] at = text.split(",");
+        return new BlockPos(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
     }
 
     static final String HOLD_AGAINST = "Hold against";
@@ -14298,7 +14423,7 @@ final class PortalRunCampaign {
                 && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+            if (meleeClose && lavaSeenBy(player, back.get(), name) || leavesItsDig(player, hunters, back.get(), 1)) return Optional.empty();
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -14319,7 +14444,7 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
+        if (meleeClose && lavaSeenBy(player, target, name) || leavesItsDig(player, hunters, target, turned ? 1 : 3)) return Optional.empty();
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
@@ -14470,8 +14595,10 @@ final class PortalRunCampaign {
 
     /** The last fight's end, if it ended by itself: with no hit either way its foe is left alone (F-25c4er). */
     private void fightToNoEffect(NativePlayerBody body) {
+        lookForAnother(body.entity());
         var end = body.takeFightEnd().orElse(null);
         if (end == null) return;
+        if (NativeFightAction.NOT_COMING.equals(end.why())) waitedInVain.put(end.foe(), lastTick);
         var player = body.entity();
         // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
         // back-off), and a player is fought by the match's.
@@ -16380,6 +16507,17 @@ final class PortalRunCampaign {
         if (danger != null) {
             markDanger(danger.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
             if (holedUpSince < 0) holedUpSince = lastTick;
+            // A step out of its own dig, back into it first: shut in from there, or it shuts its dig behind it and stands before the wall (F-25c6k35).
+            BlockPos dig = digBehind(player);
+            // Only from a mob on foot: with a shooter after it those steps are in its line of fire.
+            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !blocked(dig) && !nearerToDig(player, dig)) {
+                if (lastTick - backInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+                    KindredMod.LOGGER.info("F-25c6k35: {} goes back into its dig at {} before it shuts itself in, {} step(s), health {} (tick {})", player.getName().getString(), dig.toShortString(), stepsBackTo(dig),
+                            String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+                }
+                backInSaidAt = lastTick;
+                return Optional.of(go(dig, 0.3, true, "Hole up: back into the passage"));
+            }
             if (sealable(open)) {
                 // Walled in a minute with it still about, as by a spawner's stream: it digs away from it on its own level, the
                 // cells toward it sealed behind it and the way on left open. Waiting for it to go, Kindred stood walled in
@@ -16393,8 +16531,8 @@ final class PortalRunCampaign {
                     if (place.isPresent()) return place;
                 }
                 if (away) {
-                    Optional<Task> dig = digAwayFrom(body, danger);
-                    if (dig.isPresent()) return dig;
+                    Optional<Task> on = digAwayFrom(body, danger);
+                    if (on.isPresent()) return on;
                 }
                 if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait behind the wall"));
             }
@@ -16741,7 +16879,8 @@ final class PortalRunCampaign {
         if (shooter != null && !shield && (hunters.size() >= 2 || player.getHealth() < 16)) return shooter;
         // Advised to play safe: holed up four health sooner.
         float careful = stance() == StrategyAdvice.Stance.PLAY_SAFE ? 4 : 0;
-        if (hunters.size() >= 2 && !shield || player.getHealth() < (shield ? 8 : 12) + careful) {
+        // With a shield, three are too many where its own dig gives it somewhere to go (F-25c6k35); in the open it fights them as ever.
+        if (hunters.size() >= 2 && !shield || hunters.size() >= dev.kindred.core.survival.FightsFromDig.MANY && digBehind(player) != null || player.getHealth() < (shield ? 8 : 12) + careful) {
             return hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
         }
         return null;
@@ -17200,6 +17339,10 @@ final class PortalRunCampaign {
             backOffEndedAt = lastTick;
             return STRUCK_BACKING_OFF;
         }
+        // Back into its dig, with one on it before it's there: fought where it stands (F-25c6k35).
+        if (running != null && BACK_INTO_DIG.equals(running.label()) && onFootInReach(player) != null) return FIGHT_BACK_FIRST;
+        // Fought from its dig, and no match for them with none near: it shuts itself in.
+        if (running != null && "native_fight".equals(running.skill()) && running.args().containsKey("by") && shutsItselfIn(player)) return "Outmatched by its dig; shut in first";
         if (running == null || running.label().startsWith("Back off") || running.label().startsWith("Run from")
                 || running.label().startsWith("Take cover") || running.label().startsWith("Hole up") || running.label().startsWith("Low roof")
                 || running.label().startsWith("Hold the passage") || running.label().startsWith(OUT_OF_REACH)
