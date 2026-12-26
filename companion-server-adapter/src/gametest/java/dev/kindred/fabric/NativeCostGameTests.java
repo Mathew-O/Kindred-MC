@@ -134,7 +134,19 @@ public final class NativeCostGameTests implements FabricGameTest {
      * (how many, the mean, the 99th, how many over 50 ms, the longest) and the heap's high water, then begins again.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "costTicks", tickLimit = 600)
-    public void theCostLineGivesTheTicksSinceTheLastLineAndTheHeapsHighWater(TestContext context) {
+    public void theCostLineGivesTheTicksSinceTheLastLineAndTheHeapsHighWater(TestContext context) { ticksSinceTheLastLine(context, false); }
+
+    /**
+     * STAGED (F-22c208): the server twenty ticks before a day's end as the window is to begin. The runtime writes a line of
+     * its own there, which begins the window again: one CI run in some hundreds came on it, "server ticks 15".
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "costTicksDaysEnd", tickLimit = 600)
+    public void beganJustBeforeADaysEndItStillGivesTheTicksSinceTheLastLine(TestContext context) { ticksSinceTheLastLine(context, true); }
+
+    /** The window's ticks and a few over: with a day's end nearer than this, the window waits till that is past. */
+    private static final int WINDOW = 45, CLEAR = WINDOW + 15;
+
+    private static void ticksSinceTheLastLine(TestContext context, boolean daysEnd) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 500);
         var server = context.getWorld().getServer();
         long[] from = new long[1];
@@ -142,13 +154,22 @@ public final class NativeCostGameTests implements FabricGameTest {
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
+                    int day = PlayerRuntime.LEDGER_CHECK_TICKS;
+                    if (daysEnd) ((dev.kindred.fabric.audit.ServerTicksAccess) server).kindred$ticks((server.getTicks() / day + 1) * day + day - 1 - 20);
+                })
+                // The runtime writes its own line at each day's last tick, and that begins the window again (F-22c208).
+                .createAndAdd(() -> {
+                    int day = PlayerRuntime.LEDGER_CHECK_TICKS;
+                    context.assertTrue(day - 1 - server.getTicks() % day > CLEAR, "No day's end within the window");
+                })
+                .createAndAdd(() -> {
                     line[0] = f.runtime.logCost(1); // Begins the window.
                     from[0] = server.getTicks();
                 })
                 // A fixture's runtime is ticked through its bodies; this one has none, so each tick is handed to it.
                 .createAndAdd(() -> {
                     f.runtime.onServerTick(server);
-                    context.assertTrue(server.getTicks() - from[0] >= 45, "Forty-odd ticks");
+                    context.assertTrue(server.getTicks() - from[0] >= WINDOW, "Forty-odd ticks");
                 })
                 .createAndAdd(() -> line[1] = f.runtime.logCost(1))
                 .createAndAdd(() -> {
