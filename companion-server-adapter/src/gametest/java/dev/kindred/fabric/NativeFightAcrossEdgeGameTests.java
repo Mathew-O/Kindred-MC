@@ -35,6 +35,9 @@ import java.util.Locale;
  *   <li><b>LIT ON ITS WAY</b>: as A WAY ROUND, the player set alight as its walk round begins, {@value #ALIGHT} ticks.</li>
  *   <li><b>FLAMES</b>: no trench, but fire on the floor in the eight cells about the player for {@value #BURNS} ticks once it is within six of the blaze. Fails if a fight is given up there as at an edge, or the player dies, up to {@value #AFTER_FIRE} ticks after the fire is out.</li>
  *   <li><b>HURT</b>: as NO WAY ROUND, the player's health set to {@value #HURT_TO} as it lets the blaze be. Fails if it stops to rest where the blaze sees it within {@value #RESTS} ticks.</li>
+ *   <li><b>PAIR</b>, a guard: as NO WAY ROUND with a second blaze six blocks aside, set {@value #OUT_OF_STEP} ticks later, so that one is nearly always alight. Passes when the player has got on through {@value #SQUARES} squares, four blocks across, within {@value #WATCH} ticks, dead then or not.</li>
+ *   <li><b>COVER AT AN EDGE</b>, <b>COVER OFF ITS MIDDLE</b>: as NO WAY ROUND, the player at once at {@value #COVER_HEALTH} health at the trench's edge, or further back with its body across its block's side toward the blaze. Fails if a shot hits it within {@value #COVER_FOR} ticks, or it dies.</li>
+ *   <li><b>SHIELDED</b>: as NO WAY ROUND, a shield in its off hand. Told, no bar.</li>
  * </ul>
  * NOT TESTED, which fails, when no fight began.
  */
@@ -42,7 +45,10 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
     static final int FLOOR = 24, NEAR = 4, WIDE = 5, OFF = 14, ROUND = 7, AT_EDGE = 100, AGAIN = 600, SPOT = 4, LOST_IN = 300, WATCH = 900, REACHED = 900;
     static final double ARRIVED = 4;
 
-    enum Case { NO_WAY, WAY_ROUND, OPEN, COMES, LIT, FLAMES, HURT }
+    enum Case { NO_WAY, WAY_ROUND, OPEN, COMES, LIT, FLAMES, HURT, PAIR, COVER_EDGE, COVER_OFF, SHIELDED }
+    /** COVER AT AN EDGE and OFF ITS MIDDLE: the player's health, and how long no shot may hit it; PAIR: the second blaze's ticks behind the first, and the squares, four across, it is to come through. */
+    static final int COVER_FOR = 300, OUT_OF_STEP = 89, SQUARES = 4;
+    static final float COVER_HEALTH = 5.9f;
     /** LIT: alight for this long. FLAMES: the fire is kept up for this long. */
     static final int ALIGHT = 60, BURNS = 35, AFTER_FIRE = 100;
     /** HURT: its health as the blaze is let be, and how long it is watched after. */
@@ -69,6 +75,20 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeHurt", tickLimit = 3000)
     public void hurtInTheSightOfTheBlazeItLetsBeItDoesNotRestThere(TestContext context) { run(context, "Aching", Case.HURT); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgePair", tickLimit = 3000)
+    public void withTwoBlazesOutOfStepItGetsOn(TestContext context) { run(context, "Paired", Case.PAIR); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeCover", tickLimit = 3000)
+    public void hurtAtAnEdgeItsCoverGoesUp(TestContext context) { run(context, "Brinked", Case.COVER_EDGE); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeOff", tickLimit = 3000)
+    public void hurtOffTheMiddleOfItsBlockItsCoverGoesUp(TestContext context) { run(context, "Offside", Case.COVER_OFF); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "acrossEdgeShield", tickLimit = 3000)
+    public void withAShieldABlazeAcrossAGapIsNotFoughtFromTheEdge(TestContext context) { run(context, "Shielded", Case.SHIELDED); }
+
+    private static boolean noWay(Case kind) { return switch (kind) { case NO_WAY, HURT, PAIR, COVER_EDGE, COVER_OFF, SHIELDED -> true; default -> false; }; }
+
     private static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
@@ -80,6 +100,9 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
         double[] endX = {0}, endZ = {0}, endOff = {0}, nearest = {99};
         boolean[] on = {false}, lit = {false};
         long[] burnsFrom = {-1}, hurtAt = {-1};
+        int[] waits = {0}, shot = {0};
+        var squares = new java.util.HashSet<Long>();
+        MobEntity[] second = {null};
         boolean[] rested = {false};
         var fires = new java.util.ArrayList<BlockPos>();
         String[] verdict = {null}, again = {null};
@@ -102,8 +125,11 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
+                    // A portal under the Nether's roof leaves the hall no room: it is built further down (F-25c6i20).
+                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - 9 - 1;
+                    if (player.getBlockY() > room) player.refreshPositionAndAngles(player.getX(), room, player.getZ(), player.getYaw(), 0);
                     feet[0] = NetherHall.build(context, player, FLOOR, 9, 2, Blocks.NETHER_BRICKS.getDefaultState(), kind == Case.OPEN || kind == Case.FLAMES ? null
-                            : (x, y, z) -> y == -1 && x >= NEAR && x < NEAR + WIDE && Math.abs(x) <= FLOOR && z >= -FLOOR && z <= (kind == Case.NO_WAY || kind == Case.HURT ? FLOOR : ROUND)
+                            : (x, y, z) -> y == -1 && x >= NEAR && x < NEAR + WIDE && Math.abs(x) <= FLOOR && z >= -FLOOR && z <= (noWay(kind) ? FLOOR : ROUND)
                                     ? Blocks.LAVA.getDefaultState() : null, false);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
@@ -113,6 +139,11 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                     context.assertTrue(nether.spawnEntity(mob), "The foe set");
                     mob.setTarget(player);
                     foe[0] = mob;
+                    if (kind == Case.SHIELDED) player.equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.SHIELD));
+                    if (kind == Case.COVER_EDGE || kind == Case.COVER_OFF) {
+                        player.setHealth(COVER_HEALTH);
+                        player.refreshPositionAndAngles(feet[0].getX() + (kind == Case.COVER_EDGE ? NEAR - 0.5 : -4.15), feet[0].getY(), feet[0].getZ() + 0.5, -90, 0);
+                    }
                     lines.clear();
                     set[0] = context.getTick();
                 })
@@ -121,6 +152,14 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                         var player = f.player();
                         var mob = foe[0];
                         long t = context.getTick() - set[0];
+                        if (kind == Case.PAIR && t == OUT_OF_STEP) {
+                            var other = new BlazeEntity(EntityType.BLAZE, player.getServerWorld());
+                            other.refreshPositionAndAngles(feet[0].getX() + 0.5 + OFF, feet[0].getY() + 3, feet[0].getZ() + 6.5, 90, 0);
+                            other.setPersistent();
+                            player.getServerWorld().spawnEntity(other);
+                            other.setTarget(player);
+                            second[0] = other;
+                        }
                         if (kind == Case.FLAMES) {
                             // About its own feet, as fireballs that miss light the floor there, from when it is within six of the blaze.
                             var world = player.getServerWorld();
@@ -147,6 +186,14 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                             player.setFireTicks(ALIGHT);
                         }
                         boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                        // How it gets on after its fight: the ticks it waits out shots or keeps to cover, and the squares it comes through.
+                        if (ended[0] >= 0 && !died) {
+                            String doing = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                            if (doing.contains("Wait out the blaze's shots") || doing.contains("over from blaze") || doing.contains("ehind cover")) waits[0]++;
+                            squares.add(net.minecraft.util.math.ChunkPos.toLong(player.getBlockX() >> 2, player.getBlockZ() >> 2));
+                        }
+                        if (player.hurtTime > 0 && player.hurtTime == player.maxHurtTime && player.getRecentDamageSource() != null
+                                && player.getRecentDamageSource().getSource() instanceof net.minecraft.entity.projectile.SmallFireballEntity) shot[0]++;
                         float health = died ? 0 : player.getHealth();
                         if (health < was[0]) {
                             lost[0] += was[0] - health;
@@ -179,7 +226,9 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                         }
                         on[0] = now;
                         String end = switch (kind) {
-                            case NO_WAY -> died ? "Died" : most[0] > AT_EDGE ? "One fight on for more than " + AT_EDGE + " ticks at the edge" : again[0] != null ? "The same fight " + again[0] : t >= WATCH ? starts[0] == 0 ? "NOT TESTED: no fight" : "" : null;
+                            case PAIR -> squares.size() >= SQUARES ? "" : died || t >= WATCH ? ended[0] < 0 ? "NOT TESTED: no fight over" : "It did not get on" : null;
+                            case COVER_EDGE, COVER_OFF -> died ? "Died" : shot[0] > 0 ? "A shot hit it" : t >= COVER_FOR ? "" : null;
+                            case NO_WAY, SHIELDED -> died ? "Died" : most[0] > AT_EDGE ? "One fight on for more than " + AT_EDGE + " ticks at the edge" : again[0] != null ? "The same fight " + again[0] : t >= WATCH ? starts[0] == 0 ? "NOT TESTED: no fight" : "" : null;
                             // The fire at its own feet may end a fight as well, as it always has; only one given up as at an edge is asked about.
                             case FLAMES -> lines.stream().anyMatch(l -> l.startsWith(name + " fight ends BLOCKED (The way to the target is unsafe)")) ? "Its fight given up at the fire as at an edge"
                                     : died ? "Died" : burnsFrom[0] >= 0 && t - burnsFrom[0] >= BURNS + AFTER_FIRE ? "" : t >= REACHED ? "NOT TESTED: never near it" : null;
@@ -191,15 +240,16 @@ public final class NativeFightAcrossEdgeGameTests implements FabricGameTest {
                             case COMES -> died ? "Died" : off <= ARRIVED ? starts[0] == 1 && now ? "" : starts[0] == 0 ? "NOT TESTED: no fight" : "Its first fight over before it came" : t >= REACHED ? "It never came" : null;
                         };
                         // NO WAY goes on to its 300 ticks when it has failed, so that the health lost is told for both sides alike.
-                        if (end == null || kind == Case.NO_WAY && !died && t < LOST_IN) throw new GameTestException("Watching: " + t);
-                        String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d (%.1f in the fight, %.1f after it was let be); nearest %.1f; the foe %s, %.1f of %.0f health; steps: %s",
-                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, lostSoon[0] - soonLetBe[0], soonLetBe[0], nearest[0], (mob.isAlive() ? "alive" : "dead") + (died ? ", the player dead" : ""), mob.getHealth(), mob.getMaxHealth(),
+                        if (end == null || (kind == Case.NO_WAY || kind == Case.SHIELDED) && !died && t < LOST_IN || kind == Case.PAIR && !died && t < WATCH) throw new GameTestException("Watching: " + t);
+                        String told = String.format(Locale.ROOT, "%d ticks in; fights %d; at the edge %d ticks, %d in one fight; health lost %.1f, %.1f in the first %d (%.1f in the fight, %.1f after it was let be); nearest %.1f; shots that hit %d; waited %d of %d ticks after its fight, through %d squares; the foe %s, %.1f of %.0f health; steps: %s",
+                                t, starts[0], edgeAll[0], most[0], lost[0], lostSoon[0], LOST_IN, lostSoon[0] - soonLetBe[0], soonLetBe[0], nearest[0], shot[0], waits[0], ended[0] < 0 ? 0 : t - ended[0], squares.size(), (mob.isAlive() ? "alive" : "dead") + (died ? ", the player dead" : ""), mob.getHealth(), mob.getMaxHealth(),
                                 String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().limit(8).toList()));
                         KindredMod.LOGGER.info("Across-edge fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, GameTestMessages.cap(told));
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
                     }
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                     if (foe[0].isAlive()) foe[0].discard();
+                    if (second[0] != null && second[0].isAlive()) second[0].discard();
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
