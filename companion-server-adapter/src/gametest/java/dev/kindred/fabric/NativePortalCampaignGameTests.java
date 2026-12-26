@@ -4965,7 +4965,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(2, new ItemStack(Items.IRON_CHESTPLATE));
                     inventory.setStack(3, new ItemStack(Items.BREAD, 8));
                     inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
-                    inventory.setStack(5, new ItemStack(Items.STICK, 4));
+                    // Sticks to spare: with four it wants a log for more wherever a tree stands within 24, behind a wall or not, and another
+                    // test's trees beside this plot, left standing, had it climb after them instead of casting (F-22c204).
+                    inventory.setStack(5, new ItemStack(Items.STICK, 64));
                     inventory.setStack(6, new ItemStack(Items.FLINT_AND_STEEL));
                     inventory.setStack(7, new ItemStack(Items.WATER_BUCKET));
                     inventory.setStack(8, new ItemStack(Items.BUCKET));
