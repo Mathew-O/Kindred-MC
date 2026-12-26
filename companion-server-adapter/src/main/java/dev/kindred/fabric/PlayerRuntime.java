@@ -8622,7 +8622,7 @@ final class PlayerRuntime {
         // fire itself (F-25c6i3k). Ended for a step aside, the shield was down as the blow came (both deaths of the first count's STRUCK).
         // Shut in with no way out of it, the fire is put out by hand as before.
         boolean shieldedInFire = entry.activeCampaignTask != null && PortalRunCampaign.SHIELD_UP.equals(entry.activeCampaignTask.label())
-                && entry.nativeTask instanceof NativeFightAction holding && fireTouching(body.entity()) != null && !body.entity().isInLava() && holding.leavesTheFire();
+                && entry.nativeTask instanceof NativeFightAction shielding && fireTouching(body.entity()) != null && !body.entity().isInLava() && shielding.leavesTheFire();
         // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
