@@ -87,4 +87,8 @@ it), forty plays; main at 567aef3e7, ten. "Changes" is how often the player's go
   (run 51905070161): 704 to 804 changes, stuck the whole 3,600 ticks. With its wood taken out it never gets to its portal walk on
   either side, so that play says nothing.
 
+**Which go into CI,** by the lead's word after the count: *no gain*, which main fails, and *walk refused* with a bar on its changes, at most 10.
+That bar is set after the count: F-35c3 made none in its forty plays, main 288 to 452 in its ten. The other two are kept in
+`NativeWalkOrClimbApartGameTests`, in no suite (`tools/run-apart.sh`).
+
 The flooded cave's reds stay under this row's name until F-35c3 is on main; CI GREEN then counts them again.

@@ -20,36 +20,27 @@ import net.minecraft.world.World;
  * Technical: F-25c4fm, STAGED after e40c14's circles. A pocket in a block of rock, its lit portal in a chamber of its own with no way
  * between them; the goal starts with the crossing kit, so that its Prepare is over, and as it first makes for the portal the case's own
  * pack is given and its spare pickaxe given up. Each case counts the changes between the climb for another way and the steps to the
- * portal in the player's goal.
+ * portal in the player's goal. Two more of its cases are in {@link NativeWalkOrClimbApartGameTests}, run apart.
  */
 public final class NativeWalkOrClimbGameTests implements FabricGameTest {
     private static final int WATCH = 5_000;
+    /** More changes than this between the climb and the way to the portal is the to and fro: F-35c3 made none in forty plays, main 288 to 452 in ten. */
+    private static final int TO_AND_FRO = 10;
 
-    /** STAGED (a): with pickaxes, the portal twenty-four along on its own level through rock. Through it, with few changes. */
+    /** STAGED (a): with pickaxes, the portal twenty-four along on its own level through rock. Through it, with at most {@value #TO_AND_FRO} changes. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkOrClimbRefused", tickLimit = WATCH + 400)
     public void itsWalkRefusedItMakesItsWayAndDoesNotClimb(TestContext context) {
-        scene(context, "Tunneller", 24, 0, true, false, Blocks.STONE, false);
-    }
-
-    /** STAGED (b): no pickaxe and no makings, its portal above it and along. Up and out under the sky by hand, with few changes. */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkOrClimbBare", tickLimit = WATCH + 400)
-    public void bareHandedBelowItsPortalItClimbsOut(TestContext context) {
-        scene(context, "Barehand", 24, 5, false, false, Blocks.DIRT, true);
+        scene(context, "Tunneller", 24, 0, true, false, Blocks.STONE, false, TO_AND_FRO);
     }
 
     /** STAGED (c), a guard: with pickaxes, obsidian all round but upward. No made way gains; the climb still gets it out. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkOrClimbNoGain", tickLimit = WATCH + 400)
     public void whereNoMadeWayGainsItStillClimbsOut(TestContext context) {
-        scene(context, "Walled", 24, 0, true, true, Blocks.STONE, true);
+        scene(context, "Walled", 24, 0, true, true, Blocks.STONE, true, Integer.MAX_VALUE);
     }
 
-    /** STAGED (d): with pickaxes, seven blocks of rock between it and its portal's chamber. Through them, not up. */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "walkOrClimbOpens", tickLimit = WATCH + 400)
-    public void aFewBlocksFromItsPortalItGoesThroughNotUp(TestContext context) {
-        scene(context, "Opener", 12, 0, true, false, Blocks.STONE, false);
-    }
-
-    private static void scene(TestContext context, String name, int along, int above, boolean pickaxes, boolean shell, Block rock, boolean out) {
+    /** {@code changes}: the most it may go over between the climb and the way to the portal. */
+    static void scene(TestContext context, String name, int along, int above, boolean pickaxes, boolean shell, Block rock, boolean out, int changes) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 200);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], switches = new int[1], highest = {0};
@@ -107,6 +98,7 @@ public final class NativeWalkOrClimbGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("WALKORCLIMB {} there in {}, {} changes, highest {}", name, ticks[0], switches[0], highest[0]);
+                    if (switches[0] > changes) throw new net.minecraft.test.GameTestException("There, but to and fro between the climb and the portal: " + switches[0] + " changes, not " + changes + " or fewer; " + trace);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
