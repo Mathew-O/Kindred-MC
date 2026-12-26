@@ -1806,6 +1806,7 @@ final class PortalRunCampaign {
      * shelter, waiting for daylight and resting do not count as time stuck.
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        losingInTheScene(body.entity(), tick);
         if (LOSING.containsKey(body.entity().getName().getString())) {
             lastTick = tick;
             Optional<Task> measured = measured(body);
@@ -1830,11 +1831,27 @@ final class PortalRunCampaign {
     /** MEASURE ONLY (F-25c6i17a), never to be merged: a player's name to what it does with an enderman after it - fight, wall or roof. */
     static final Map<String, String> LOSING = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** MEASURE ONLY: in the recorded scene, the arm of KINDRED_LOSING taken up at nine health or less with an enderman after it, until none is. */
+    private void losingInTheScene(ServerPlayerEntity player, long tick) {
+        String arm = System.getenv("KINDRED_LOSING"), name = player.getName().getString();
+        if (arm == null || arm.isEmpty() || arm.equals("now")) return;
+        boolean after = player.isAlive() && !player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player).isEmpty();
+        if (after && !LOSING.containsKey(name) && player.getHealth() <= 9.5) {
+            LOSING.put(name, arm);
+            KindredMod.LOGGER.info("LOSINGSCENE {} takes up {} at {} health, {} cell(s) wanted (tick {})", name, arm, player.getHealth(), arm.equals("fight") ? 0 : wantedForTest(player.getServerWorld(), player.getBlockPos(), arm).size(), tick);
+        } else if (!after && LOSING.remove(name) != null) KindredMod.LOGGER.info("LOSINGSCENE {} done at {} health (tick {})", name, player.getHealth(), tick);
+    }
+
     /** The cells its arm still wants a block in: the ways in (wall), or the ceiling over it and over the cells beside it (roof). */
     static List<BlockPos> wantedForTest(ServerWorld world, BlockPos feet, String arm) {
         if (arm.equals("wall")) return openings(world, feet).stream().filter(cell -> !cell.equals(feet.up(2))).toList(); // Its sides: no enderman comes in by the top.
         var cells = new java.util.ArrayList<BlockPos>();
         if (opening(world, feet.up(2))) cells.add(feet.up(2));
+        // Low: over every cell beside it, corners too, where an enderman's three high fit.
+        if (arm.equals("low")) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            BlockPos beside = feet.add(dx, 0, dz);
+            if ((dx != 0 || dz != 0) && passable(world, beside) && passable(world, beside.up()) && opening(world, beside.up(2))) cells.add(beside.up(2));
+        }
         if (arm.equals("roof3")) for (Direction d : Direction.Type.HORIZONTAL) {
             BlockPos beside = feet.offset(d);
             if (passable(world, beside) && passable(world, beside.up()) && opening(world, beside.up(2))) cells.add(beside.up(2));
@@ -1862,7 +1879,7 @@ final class PortalRunCampaign {
             if (place.isPresent()) return place;
         }
         // In the way of a block, or in reach from under the roof: a blow from where it stands.
-        boolean strikes = arm.equals("roof") || !wanted.isEmpty();
+        boolean strikes = arm.equals("roof") || arm.equals("low") || !wanted.isEmpty();
         if (strikes && enderman != null && player.canSee(enderman) && player.getAttackCooldownProgress(0.5f) >= 1
                 && enderman.getBoundingBox().squaredMagnitude(player.getEyePos()) < 3 * 3) return Optional.of(strike(player, enderman, "Strike enderman"));
         return Optional.empty();
@@ -14542,7 +14559,8 @@ final class PortalRunCampaign {
     }
 
     String stopFor(ServerPlayerEntity player, Task running) {
-        if (LOSING.containsKey(player.getName().getString())) return null;
+        String losing = LOSING.get(player.getName().getString());
+        if (losing != null) return !losing.equals("fight") && running != null && !running.label().startsWith("Hole up") && !running.label().startsWith("Strike") ? "Measured: a roof first" : null;
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // A step on toward the fortress or its blazes, under way when a piglin comes into its sight and no gold is worn
         // (F-25c6p1): stopped, as F-25c6p holds the next. That very task only, by the step it was given for: never a retreat,
