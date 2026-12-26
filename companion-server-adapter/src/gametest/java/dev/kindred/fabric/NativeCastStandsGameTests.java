@@ -51,6 +51,8 @@ public final class NativeCastStandsGameTests implements FabricGameTest {
                     ground.place(world, box, box, new StructurePlacementData(), world.getRandom(), Block.NOTIFY_LISTENERS);
                     var size = ground.getSize();
                     ReplayGameTests.groundUnder(world, box, size.getX(), size.getZ(), "cast-303");
+                    long before = world.getTimeOfDay();
+                    FixtureGround.whenDone(context, () -> world.setTimeOfDay(before));
                     world.setTimeOfDay(hour);
                     var player = f.player();
                     player.refreshPositionAndAngles(start.x, start.y, start.z, state.get("yaw").getAsFloat(), state.get("pitch").getAsFloat());

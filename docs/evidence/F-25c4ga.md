@@ -27,6 +27,14 @@ A stand it has stood on, in reach, with nothing to do for that cell, is remember
 | Main, counted | 0 of 10 | 160 to 172 a play |
 | With it, trials | 3 of 3, after about 30 ticks | 2 |
 
-## Not in it: a second circle
+## Not in it: a second circle (F-25c4gb)
 
-8675309 Sol made 449 steps closer on the same batch, ticks 42,000 to 51,000. There "step closer" and "Cast: dig along to the frame: advance" take turns. Its recording at tick 51,080, two plays each: main circles in both, with this change in one of two. Another pair of rules, so this change doesn't claim it.
+8675309 Sol made 449 steps closer on the same batch, ticks 42,000 to 51,000. There "step closer" and "Cast: dig along to the frame: advance" take turns. Its recording at tick 51,080:
+
+| | Plays | Still circling |
+|---|---|---|
+| Main | 2 | 2 |
+| With this change | 2 | 1 |
+| With the lead's further mend: on a stand, the cell in reach and nothing to do for it from any, nothing is given instead of the dig along | 4 | 1, with 123 steps closer |
+
+The further mend isn't enough for 40 of 40, so it is left out and the circle has a row of its own.

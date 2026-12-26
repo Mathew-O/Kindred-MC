@@ -11460,6 +11460,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         if (portalSite == null) {
             clearTriedFrom.clear();
+            nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
         }
         if (portalSite == null) return tunnel(body, "Portal: look for open ground");
@@ -11763,6 +11764,7 @@ final class PortalRunCampaign {
         keptOrDropped(player);
         if (portalSite == null) {
             clearTriedFrom.clear();
+            nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
             if (portalSite == null) {
                 // No site will do within three blocks of lava, and along a lava lake's shore none is found: a few steps up
