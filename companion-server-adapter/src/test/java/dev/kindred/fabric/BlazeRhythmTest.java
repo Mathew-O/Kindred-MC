@@ -1,0 +1,45 @@
+package dev.kindred.fabric;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** What a player that sees a blaze burn and go dark waits for (F-25c6i15). */
+class BlazeRhythmTest {
+    private static BlazeRhythm seen(int darkUntil, int litUntil, int to, double off) {
+        var rhythm = new BlazeRhythm();
+        for (int t = 0; t <= to; t++) rhythm.saw(t, t >= darkUntil && t < litUntil, off);
+        return rhythm;
+    }
+
+    @Test
+    void seenToLightUpItsShotsAreDueLate() {
+        assertFalse(seen(10, 1000, 10 + BlazeRhythm.LATE - 1, 5).due(10 + BlazeRhythm.LATE - 1), "time for a blow yet");
+        assertTrue(seen(10, 1000, 10 + BlazeRhythm.LATE, 5).due(10 + BlazeRhythm.LATE));
+    }
+
+    @Test
+    void litAsItIsFirstSeenTheyMayBeNow() {
+        assertTrue(seen(0, 1000, 0, 5).due(0));
+    }
+
+    @Test
+    void darkAgainTheLastOneIsWaitedForAndNoLonger() {
+        int dark = 88, lands = BlazeRhythm.inTheAir(10);
+        assertTrue(seen(10, dark, dark + lands, 10).due(dark + lands));
+        assertFalse(seen(10, dark, dark + lands + 1, 10).due(dark + lands + 1), "its hundred ticks of rest are for the sword");
+        assertTrue(BlazeRhythm.inTheAir(20) > BlazeRhythm.inTheAir(3), "from further off it flies longer");
+    }
+
+    @Test
+    void neverSeenNothingIsDue() {
+        assertFalse(new BlazeRhythm().due(0));
+        assertFalse(seen(1000, 1001, 50, 5).due(50), "dark all along");
+    }
+
+    @Test
+    void onlyBurningItIsFoughtInTheEnd() {
+        assertFalse(seen(10, 1000, 10 + BlazeRhythm.GIVEN_UP + 1, 5).due(10 + BlazeRhythm.GIVEN_UP + 1));
+    }
+}

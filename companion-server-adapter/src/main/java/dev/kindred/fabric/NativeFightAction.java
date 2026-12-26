@@ -246,6 +246,11 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = melee(player, opponent, navigator, yaw, distance, visible, ready);
         } else if (style != null) {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
+        } else if (shotsDue(player, target, distance, visible)) {
+            // The blaze about to shoot, or shooting: the shield up and still till it is dark again, and then the swing (F-25c6i15).
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            guard(true);
+            decision = "the shield up for the blaze's shots";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
@@ -272,6 +277,35 @@ final class NativeFightAction extends NativeRecordedAction {
         return Step.running(Map.of("hits", String.valueOf(hits), "distance", String.format("%.1f", distance), "decision", decision == null ? "" : decision), true);
     }
 
+
+    /** What it has seen of its one blaze's fire (F-25c6i15). */
+    private final BlazeRhythm rhythm = new BlazeRhythm();
+    private boolean shotsTold;
+
+    /**
+     * Whether its target is a blaze whose shots are due, with a shield that serves and no other blaze in its sight (F-25c6i15): in 167 of 194 kills a
+     * healthy player lost five health or more, hit as it swung at a blaze already in reach. At any distance: with six
+     * blocks for a limit it was hit as the blaze drifted past them, and from 28 off the first shots came on the way.
+     */
+    private boolean shotsDue(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance, boolean visible) {
+        if (!(target instanceof net.minecraft.entity.mob.BlazeEntity)) return false;
+        long now = player.getServerWorld().getTime();
+        if (visible) rhythm.saw(now, target.isOnFire(), distance);
+        var shield = player.getOffHandStack();
+        if (!rhythm.due(now) || !shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
+                || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
+        // A shot a shield stops throws the player as far all the same: not with lava or a drop behind it.
+        float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - player.getX()), target.getZ() - player.getZ()));
+        if (!safeFrom(new NativeNavigator(player.getServerWorld()), player.getX(), player.getY(), player.getZ(), yaw + 180, target)) return false;
+        // A shield keeps off one side only.
+        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), blaze -> blaze != target && blaze.isAlive() && player.canSee(blaze)).isEmpty()) return false;
+        if (!shotsTold) KindredMod.LOGGER.info("F-25c6i15: {} waits out the blaze's shots behind its shield, {} off ({} health, {} hits)", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", distance), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hits);
+        shotsTold = true;
+        return true;
+    }
+    /** Points a shield has at least: three fireballs of five wear it by six each. */
+    private static final int SHIELD_LEFT = 18;
 
     /**
      * A fight with another player (E-41b): the move {@link dev.kindred.core.tactics.Melee} chooses from what the player
