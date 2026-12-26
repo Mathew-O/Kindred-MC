@@ -3078,12 +3078,41 @@ final class NativePlayerBody implements BodyAdapter {
         // As a client does: an item in use (a raised shield, food being eaten) slows walking to a fifth, and no sprint; a
         // held sneak slows it to three tenths (E-71a), and is set again each tick it is held.
         if (sneak) player.setSneaking(true);
+        crouchOnHotFloor();
+        boolean sneak = this.sneak || hotCrouch;
         float pace = player.isUsingItem() ? 0.2f : sneak ? 0.3f : 1.0f;
         player.applyInput(forward * pace, sideways * pace);
         if (diving && sneak && player.isTouchingWater()) player.setVelocity(player.getVelocity().add(0, -DIVE_PUSH, 0));
         player.setJumping(jump);
         player.setSprinting(sprint && !sneak && !player.isUsingItem() && player.getHungerManager().getFoodLevel() > 6);
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(rowLeft, rowRight, rowForward, false);
+    }
+
+    /** Crouching because its floor is magma with no cell beside it to step to (F-25c6n15). */
+    private boolean hotCrouch;
+    static final float HOT_RUN_HEALTH = 10;
+
+    /**
+     * On a hot floor with no cell beside it to step to it crouches, where magma does it no harm (F-25c6n15), until it is off it. It stands up to jump, and to walk off
+     * an edge it is steered over: crouched, a player does not step down, and would stand at that edge for good.
+     *
+     * Not under fire: crouched it walks at three tenths, so the 16 blocks its way may be take about 12 seconds in the shooter's sight. Upright they take under four and cost it
+     * some seven health. So with a shooter it sees, and more than {@value #HOT_RUN_HEALTH} health, it walks upright; with less the floor itself would kill it, and it crouches.
+     */
+    private void crouchOnHotFloor() {
+        boolean crouch = !jump && player.isAlive() && player.isOnGround() && PlayerRuntime.hotFloorHeld(player) && !steeredOffAnEdge()
+                && !((forward != 0 || sideways != 0) && player.getHealth() > HOT_RUN_HEALTH && PlayerRuntime.shooterSeen(player));
+        if (crouch) player.setSneaking(true);
+        else if (hotCrouch && !sneak && !edgeHold) player.setSneaking(false);
+        hotCrouch = crouch;
+    }
+
+    /** Whether the way it is steered now goes over an edge that a crouch would keep it from, as vanilla's edge rule tries a step. */
+    private boolean steeredOffAnEdge() {
+        if (forward == 0 && sideways == 0) return false;
+        double yaw = Math.toRadians(player.getYaw());
+        double dx = -Math.sin(yaw) * forward + Math.cos(yaw) * sideways, dz = Math.cos(yaw) * forward + Math.sin(yaw) * sideways, length = Math.hypot(dx, dz);
+        return length > 1e-6 && player.getWorld().isSpaceEmpty(player, player.getBoundingBox().offset(dx / length * EdgeCrouchHold.REACH, -player.getStepHeight(), dz / length * EdgeCrouchHold.REACH));
     }
 
     /** F-25c6n5c: lets go of a crouch kept at an edge. */

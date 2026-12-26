@@ -20,6 +20,7 @@
   "nativefireedgegametests.intheedgeofafirewithnowheretostepitputsitout",
   "nativehazardedgegametests.acornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.onablockscorneroverthelavaitgetsofftheedgeratherthanfreeze",
+  "nativehazardedgegametests.onmagmatooacornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.withasidescelltosteptothesidesretreatisstilltheonetaken",
   "nativenethergametests.assignednetherwartpatchyieldsrecordednativedrops",
   "nativestrongholdtravelgametests.withnothingitcandoonthewaytotheenditstillendsinonestuckspell",
@@ -1104,6 +1105,12 @@
    6
   ],
   "nativehazardspellloggametests.ataskcancelledforahazardlogswhatitsawandeachwayoffrefusedonceaspell": [
+   0,
+   7,
+   0,
+   7
+  ],
+  "nativehotfloorgametests.inashaftonmagmaitgetsitselfoutanditstasksarenotcalledoffforgood": [
    0,
    7,
    0,
