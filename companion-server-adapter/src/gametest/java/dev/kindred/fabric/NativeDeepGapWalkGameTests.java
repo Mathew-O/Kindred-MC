@@ -28,6 +28,8 @@ import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Z;
  * <li>Shaft, seed 31102026: from 32, 41, -222 east, over a gap two long, 10 down to lava.</li>
  * <li>Sands, seed 707, the guard: from 89, 73, 73 to 109, 69, 77, by a gap two long between soul sand, 40 down in the run. Its death was not
  * reproduced and is not claimed.</li>
+ * <li>Column, seed 848677377 (s1-fortress-4, three of its 18 runs there): from 128, 67, -75 to a basalt column one wide at 130, 65, -70 over a gap one long, 7 down to
+ * lava; its ground cut from the world that batch began from, a fence there taken for bricks.</li>
  * </ul>
  * STAGED on flat ground: Shallow, a way one wide with a dry hole one long and two deep, and another two long.
  * And Overwater, the lead's: a way one wide with a gap two long, water six deep under it.
@@ -37,6 +39,7 @@ import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Z;
  * Criteria, fixed before any counted run, over {@value NativeLavaSideWalkGameTests#WATCH} ticks at most; none may touch lava. "Without" is F-25c6n11's code:
  * <ul>
  * <li>Stones, Shaft: the walk ends of itself. Each kept if at least 7 of 10 fail without; the change at least 19 of 20.</li>
+ * <li>Column (added 26 December, its bar the lead's, after five uncounted runs a side): the walk ends of itself. Without the change 10 of 10 fail; the change 40 of 40.</li>
  * <li>Sands: the walk ends of itself. The change at least 19 of 20; the count without reported.</li>
  * <li>Shallow: at the far end; the change at least 19 of 20, none longer than the slowest without and a tenth.</li>
  * <li>Overwater: at the far end, and no line of F-25c6n12's: water is no drop. Without the change at least 9 of 10, the change at least 19 of 20.</li>
@@ -56,6 +59,11 @@ public final class NativeDeepGapWalkGameTests implements FabricGameTest {
     @GameTest(templateName = "kindred_gametest:deepgap-707", batchId = "deepGapSands", tickLimit = WATCH + 900)
     public void byAGapBetweenSoulSandItKeepsOutOfTheLava(TestContext context) {
         NativeLavaSideWalkGameTests.run(context, "Sands", new BlockPos(8, 15, 14), new BlockPos(28, 11, 18), "2", true, NativeLavaSideWalkGameTests.Walked::ended);
+    }
+
+    @GameTest(templateName = "kindred_gametest:deepgap-848677377", batchId = "deepGapColumn", tickLimit = WATCH + 900)
+    public void ontoABasaltColumnOverLavaItLandsItsJump(TestContext context) {
+        NativeLavaSideWalkGameTests.run(context, "Column", new BlockPos(6, 12, 5), new BlockPos(19, 12, 10), "2", true, NativeLavaSideWalkGameTests.Walked::ended);
     }
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "deepGapShallow", tickLimit = WATCH + 900)
