@@ -1108,6 +1108,9 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        // A fight cut short for its own safety, a fire at its feet say (F-25c6i20): no verdict on the fight. Thrown into a flame, it had its fight cut three times in as many
+        // ticks, which set the fight aside for a minute with the blaze still shooting.
+        boolean fightCut = task != null && !completed && "native_fight".equals(task.skill()) && task.equals(cutForSafety);
         if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
@@ -1416,7 +1419,7 @@ final class PortalRunCampaign {
             walkUpsFrom.clear();
             walkUpBoundSaid.clear();
         }
-        if (completed || task == null) return;
+        if (completed || task == null || fightCut) return;
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);

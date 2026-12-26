@@ -487,7 +487,12 @@ final class NativeFightAction extends NativeRecordedAction {
             guard(guardTicks-- > 0);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
+        } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
+            guard(false);
+            moved = body.move(issuedLease, 1.0f, 0, false, false, round);
+            decision = "round the fire";
         } else {
+            tellBack(player, navigator, target, yaw);
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
             moved = flee(navigator, target);
@@ -495,6 +500,45 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /** The side it last went round a fire, 1 or -1, and when: one way round it, not to and fro. */
+    private int fireSide = 1;
+    private long fireSideAt = Long.MIN_VALUE / 2;
+    private boolean fireTold;
+
+    /**
+     * The heading past a fire on the ground between it and its foe (F-25c6i20), the least turn first, or null with none clear of it. A blaze's shots light the
+     * floor, on netherrack for good, and one flame between the two had the player step up to it and back until the fight's time was up, fight after fight.
+     */
+    private Float roundTheFire(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float yaw) {
+        long now = player.getServerWorld().getTime();
+        if (now - fireSideAt > 40) fireSide = 1;
+        for (int side : new int[] {fireSide, -fireSide}) for (int turn : new int[] {45, 70, 90, 115}) {
+            float heading = yaw + side * turn;
+            double sx = -Math.sin(Math.toRadians(heading)), sz = Math.cos(Math.toRadians(heading));
+            if (!navigator.safeHeading(player, heading) || !open(player, heading) || inFire(player, player.getBoundingBox().offset(sx * 0.3, 0, sz * 0.3))) continue;
+            fireSide = side;
+            fireSideAt = now;
+            if (!fireTold) KindredMod.LOGGER.info("F-25c6i20: {} goes round a fire between it and its foe", player.getName().getString());
+            fireTold = true;
+            return heading;
+        }
+        return null;
+    }
+
+    private static boolean inFire(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.Box box) {
+        return net.minecraft.util.math.BlockPos.stream(box.contract(0.01)).anyMatch(at -> player.getServerWorld().getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.FIRE));
+    }
+
+    private boolean backTold;
+
+    /** What lay ahead as it first stepped back in this fight, for the record: an edge, lava or a fire with no way round (F-25c6i20). */
+    private void tellBack(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, LivingEntity target, float yaw) {
+        if (backTold) return;
+        backTold = true;
+        KindredMod.LOGGER.info("F-25c6i20: {} steps back, the {} {} off, ahead {}", player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)), navigator.headingRefusal(player, yaw));
     }
 
     /**
