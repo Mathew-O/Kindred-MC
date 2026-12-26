@@ -60,10 +60,26 @@ class WalkOrClimbTest {
         assertEquals(Turn.MADE, ask(w, HERE, 60, false), "a dig alone is no round");
         end(w, Turn.MADE, End.DONE, HERE, 59, false, true);
         assertEquals(Turn.WALK, ask(w, HERE, 59, false));
-        end(w, Turn.WALK, End.REFUSED, HERE, 59, false, false);
-        ask(w, HERE, 59, false);
-        end(w, Turn.MADE, End.DONE, HERE, 59, false, true);
-        assertEquals(Turn.CLIMB, ask(w, HERE, 59, false), "two rounds, no nearer than the first");
+        for (int round = 1; round <= WalkOrClimb.ROUNDS; round++) {
+            end(w, Turn.WALK, End.REFUSED, HERE, 59, false, false);
+            assertEquals(Turn.MADE, ask(w, HERE, 59, false), "round " + round);
+            end(w, Turn.MADE, End.DONE, HERE, 59, true, false);
+            end(w, Turn.MADE, End.DONE, HERE, 59, false, true);
+        }
+        assertEquals(Turn.CLIMB, ask(w, HERE, 59, false), "its rounds are kept over the walks between");
+    }
+
+    @Test
+    void aTunnelABlockAtATimeIsNearerEachTime() {
+        var w = new WalkOrClimb();
+        ask(w, HERE, 24, false);
+        for (int off = 24; off > 4; off--) {
+            end(w, Turn.WALK, End.REFUSED, HERE, off, false, false);
+            assertEquals(Turn.MADE, ask(w, HERE, off, false));
+            end(w, Turn.MADE, End.DONE, HERE, off, true, false);
+            end(w, Turn.MADE, End.DONE, HERE, off - 1, false, true);
+            assertEquals(Turn.WALK, ask(w, HERE, off - 1, false));
+        }
     }
 
     @Test
@@ -97,7 +113,10 @@ class WalkOrClimbTest {
         w.walkRefused(HERE, true, false);
         w.nothingMade();
         assertEquals(Turn.CLIMB, ask(w, HERE, 60, false));
-        w.nothingToClimb();
+        w.nothingToClimb(100);
+        w.nothingToClimb(110);
+        assertEquals(Turn.CLIMB, ask(w, HERE, 60, false), "a moment is nothing");
+        for (int t = 120; t <= 160; t += 10) w.nothingToClimb(t);
         assertEquals(Turn.WALK, ask(w, HERE, 60, false));
     }
 
@@ -120,7 +139,21 @@ class WalkOrClimbTest {
         w.walkRefused(HERE, true, false);
         assertEquals(Turn.MADE, w.ask(100, HERE, 60, true, false, true));
         assertEquals(Turn.MADE, w.ask(1_200, HERE, 57, true, false, true), "nearer: from here again");
-        assertEquals(Turn.MADE, w.ask(2_400, HERE, 56, true, false, true));
-        assertEquals(Turn.CLIMB, w.ask(2_401, HERE, 56, true, false, true));
+        assertEquals(Turn.MADE, w.ask(2_400, HERE, 56.8, true, false, true));
+        assertEquals(Turn.CLIMB, w.ask(2_401, HERE, 56.8, true, false, true));
+    }
+
+    @Test
+    void askedAgainUnderCoverTheWalkIsForTheWholeWay() {
+        var w = new WalkOrClimb();
+        ask(w, HERE, 60, false);
+        assertEquals(false, w.wholeWayOnly(true));
+        w.walkRefused(HERE, true, false);
+        w.nothingMade();
+        ask(w, new Cell(6, 16, 0), 60, false);
+        assertEquals(true, w.wholeWayOnly(true));
+        assertEquals(false, w.wholeWayOnly(false), "out under the sky part of the way is progress");
+        end(w, Turn.WALK, End.DONE, HERE, 40, false, true);
+        assertEquals(false, w.wholeWayOnly(true));
     }
 }

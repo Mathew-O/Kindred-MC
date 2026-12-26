@@ -2451,11 +2451,11 @@ final class StrongholdLeg {
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
         // The walk till it is refused or ends no nearer; then the made way; then the climb for another way. Whose turn it is moves
         // as a step ends, never for being asked (F-25c4fm).
-        boolean bare = pickaxeUses(player) <= 0, covered = PortalRunCampaign.underground(player);
+        boolean bare = pickaxeUses(player) <= 0, covered = campaign.notYetOut(player);
         var at = NativeNavigator.cell(feet);
         var turn = turns.ask(campaign.lastTick(), at, off, covered, bare, overworld(player));
         if (turn == dev.kindred.core.route.WalkOrClimb.Turn.WALK) {
-            PortalRunCampaign.Task walk = PortalRunCampaign.go(toward, 2, true, TO_PORTAL);
+            PortalRunCampaign.Task walk = PortalRunCampaign.go(toward, 2, !turns.wholeWayOnly(covered), TO_PORTAL);
             if (!campaign.setAside(walk)) return Optional.of(walk);
             turns.walkRefused(at, covered, bare);
             turn = turns.ask(campaign.lastTick(), at, off, covered, bare, overworld(player));
@@ -2557,12 +2557,15 @@ final class StrongholdLeg {
                 && Math.hypot(feet.getX() - approachPortal.getX(), feet.getZ() - approachPortal.getZ()) <= PORTAL_BELOW_ACROSS) end = dev.kindred.core.route.WalkOrClimb.End.REFUSED;
         String skill = task.skill();
         boolean on = "native_goto".equals(skill) || "native_bridge".equals(skill) || "native_pillar".equals(skill);
-        turns.ended(whose, end, NativeNavigator.cell(feet), Math.sqrt(feet.getSquaredDistance(approachPortal)), PortalRunCampaign.underground(player),
+        turns.ended(whose, end, NativeNavigator.cell(feet), Math.sqrt(feet.getSquaredDistance(approachPortal)), campaign.notYetOut(player),
                 pickaxeUses(player) <= 0, !"native_goto".equals(skill), on);
     }
 
     /** Nothing to climb either: the walk is asked afresh (F-25c4fm). */
-    void nothingToClimb() { turns.nothingToClimb(); }
+    void nothingToClimb() { turns.nothingToClimb(campaign.lastTick()); }
+
+    /** The climb for another way gave a step (F-25c4fm). */
+    void climbs() { turns.climbs(); }
 
     /** Its line as the made way or the climb takes the turn (F-25c4fm). */
     private void sayTurn(ServerPlayerEntity player, dev.kindred.core.route.WalkOrClimb.Turn turn) {

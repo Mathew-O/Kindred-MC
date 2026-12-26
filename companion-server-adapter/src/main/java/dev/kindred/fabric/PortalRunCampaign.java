@@ -4122,12 +4122,14 @@ final class PortalRunCampaign {
             Optional<Task> ownWay = rim ? Optional.empty() : wayBack(body, "Climb to find another way");
             if (ownWay.isPresent()) {
                 paced(tick);
+                stronghold.climbs();
                 progress = stageLabel(stage) + ": no way on from here - " + ownWay.get().label();
                 return ownWay;
             }
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
+                stronghold.climbs();
                 cellsAside.leftBehind(lastFeet.asLong(), lastTick + LEFT_BEHIND); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
                 if (rim && rimClimbFrom == null) {
@@ -7401,6 +7403,16 @@ final class PortalRunCampaign {
                 });
     }
 
+
+
+    /**
+     * Not yet out under the sky: with something over its head, or in a pit of its own below its rim (F-25c4fm). {@link #underground} has
+     * the last two blocks under the surface for out already, so a climb was over just short of its end.
+     */
+    boolean notYetOut(ServerPlayerEntity player) {
+        return player.getServerWorld().getDimension().hasSkyLight()
+                && (!player.getServerWorld().isSkyVisible(player.getBlockPos().up()) || underground(player) || enclosedBelowRim(player));
+    }
     static boolean underground(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         // The Nether has a roof everywhere and no surface to climb to: none of the Overworld's below-ground rules apply.
