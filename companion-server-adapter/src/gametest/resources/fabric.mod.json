@@ -422,6 +422,7 @@
       "dev.kindred.fabric.NativeSoulShoreWalkGameTests",
       "dev.kindred.fabric.NativeSoulStandGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
+      "dev.kindred.fabric.NativeNearFoeGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
