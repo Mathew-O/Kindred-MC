@@ -136,4 +136,14 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void withADrownedInSightItDoesNotGoInForItsBoat(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 27);
     }
+
+    /**
+     * F-22c187. As main's CI had it (run 51357314686): the while Hal has to fetch what lies in its librarian's cell runs out as it sets out on its
+     * walk in; the walk goes on, and Hal stands on the cell's floor as the front is to be shut. It comes out first, and the librarian is brought
+     * home. Staged: that while, run out on the walk's first tick. Criteria in docs/evidence/F-22c187.md, set before any run.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOutFirst", tickLimit = 14000)
+    public void inItsLibrariansCellAsTheFrontIsToBeShutHalComesOutFirst(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 28);
+    }
 }
