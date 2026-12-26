@@ -36,4 +36,8 @@ RUNNER 2's ten games on main (`main-t72c`), by the same script with `20 8`: twen
 ## The two left
 
 - **505 Kindred, 209,860:** the iron's stair has no next step at Y 42, over water as far as can be told, and food's climb takes it up one, where the stair has its step again.
-- **606 Sol, 67,180:** a walk to its table is given at x 194 and none at x 193. Not known why. The table stood 8 to 9 blocks off from both, so it is not the furnace's 16 blocks; and there is no "cannot make" line, so it was not at the table.
+- **606 Sol, 67,180: a plain fault of its own, two rules that disagree on water.**
+  - `FollowUps.atHand` puts the water bucket ahead of the pickaxe when any water it knows is within 16 blocks. `fillWater` leaves water under the open sky for daylight when the player is below ground at night. So such water comes first and cannot be filled from, and the player tunnels to look for some.
+  - What the capture of the spell shows: its table at 186, 49, -53, in reach along its own tunnel (x 187 to 194), with 871 cobblestone, 28 sticks and one pickaxe in hand. It came back to the table 36 times and no craft was ever given, nor refused. So at the table another step was ahead of the pickaxe. At x 194 that step fell away and the pickaxe had its turn.
+  - The sea's surface there is at Y 62. A cell of it at x 184 is 15.8 blocks from x 193 and 16.4 from x 194, which is where the choice turns.
+  - Not shown: which water cell it knew then. The capture lists none, but its box ends at Y 57, below that surface. A staged case has to show it.
