@@ -1546,6 +1546,13 @@ final class StrongholdLeg {
     private boolean netherDownStepped;
     private BlockPos netherDownAt, netherDownLast;
     private Direction netherDownBefore;
+    /** The column its stair winds round, the portal's till it has gone aside; its way aside through the rock, where that began, and how many this dig. */
+    private BlockPos netherDownRound, netherAsideFrom;
+    private Direction netherAsideWay;
+    private int netherAsides;
+    private boolean netherAsideSaid;
+    static final String ACROSS_IN_THE_NETHER = "Across to its portal in the Nether at its level";
+    static final String ASIDE_IN_THE_NETHER = "Aside to dig down to its portal in the Nether";
     private boolean netherDownSaid;
     private double farAcrossFrom;
     private int farRested;
@@ -3136,7 +3143,9 @@ final class StrongholdLeg {
     /**
      * In the Nether above its portal, with a pickaxe, and neither the walk nor a made way any nearer (F-25c6n24): a made way digs only on the
      * level and climbs, so down to the portal's level by the staircase that winds round the portal in the Overworld ({@link #winding(BlockPos,
-     * BlockPos, BlockPos)}), which turns from lava, a drop, a danger or a set-aside cell on each step and digs nothing where all four are such.
+     * BlockPos, BlockPos)}), which turns from lava, a drop, a danger or a set-aside cell on each step. Where all four are such, over a cave or
+     * lava, it goes aside through the rock as that dig does ({@link #goAside}), at most {@value #ASIDE_CELLS} cells a way and
+     * {@value #MAX_ASIDES} ways, and down at the first cell with ground for a step.
      * Its bound is that dig's, {@value #PORTAL_BELOW_ACROSS} across or where it first began, and {@value #ASIDE_CELLS} more.
      * {@value #MAX_DESCENT_REFUSALS} endings in a row that got it no lower, and it is left alone for {@value #NETHER_DOWN_RESTS} ticks: the made
      * way may lead up, round what stopped the dig, and the dig would take it down there again.
@@ -3151,6 +3160,7 @@ final class StrongholdLeg {
             netherDownNoLower = 0;
             netherDownRestsUntil = Long.MIN_VALUE;
             netherDownSaid = false;
+            netherAsideSaid = false;
         }
         if (now < netherDownRestsUntil || across > netherDownBound()) return Optional.empty();
         netherDown = portal;
@@ -3158,6 +3168,9 @@ final class StrongholdLeg {
         netherDownAt = null;
         netherDownLast = null;
         netherDownBefore = campaign.digHeading();
+        netherDownRound = portal;
+        netherAsideWay = null;
+        netherAsides = 0;
         Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
         if (down.isPresent() && !netherDownSaid) {
             netherDownSaid = true;
@@ -3170,7 +3183,7 @@ final class StrongholdLeg {
     private double netherDownBound() { return Math.max(netherDownFrom, PORTAL_BELOW_ACROSS) + ASIDE_CELLS; }
 
     /**
-     * The next step of that dig, till it is at the portal's level, has no pickaxe, is refused or is led off; or makes for another portal. Asked
+     * The next step of that dig, till it is at the portal's level and by it, has no pickaxe, is refused or is led off; or makes for another portal. Asked
      * before the walk: between two steps the walk took it back up its own stairs (F-25c6n24).
      */
     private Optional<PortalRunCampaign.Task> netherDownOn(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
@@ -3189,7 +3202,18 @@ final class StrongholdLeg {
                 netherDownAt = feet;
             }
             if (below > 0 && across <= netherDownBound() && pickaxeUses(player) > 0) {
-                down = campaign.digDownToward(body, portal.getY(), winding(feet, netherDownLast, portal), DOWN_IN_THE_NETHER);
+                down = campaign.digDownToward(body, portal.getY(), netherAsideWay != null ? netherAsideWay : winding(feet, netherDownLast, netherDownRound), DOWN_IN_THE_NETHER);
+                if (down.isPresent() && netherAsideWay != null) {
+                    // Ground under a step here: down at once, its stair ahead of it and not back over what it went aside from.
+                    netherDownRound = feet.offset(netherAsideWay, DOWN_RING_OUTER);
+                    netherDownLast = null;
+                    netherAsideWay = null;
+                }
+                if (down.isEmpty()) down = netherAside(body, portal, feet);
+            } else if (below <= 0 && feet.getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR && pickaxeUses(player) > 0) {
+                // Down, and its stairs end some way off: straight across to it, no step but one that closes on it, as from the foot of the
+                // Overworld's (F-25c6k24). Left to the walk it went back up its own stairs.
+                down = campaign.digToward(body, portal.down(), ACROSS_IN_THE_NETHER);
             }
         }
         if (down.isPresent()) {
@@ -3205,6 +3229,27 @@ final class StrongholdLeg {
                     player.getName().getString(), NETHER_DOWN_RESTS, feet.toShortString(), portal.toShortString(), netherDownLow, campaign.digRefusal());
         }
         return down;
+    }
+
+    /** No step down on any side: on along its way aside, else each way in turn, off from the portal first (F-25c6n24, as F-25c6k24's). */
+    private Optional<PortalRunCampaign.Task> netherAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
+        while (true) {
+            if (netherAsideWay == null) {
+                if (netherAsides >= MAX_ASIDES) return Optional.empty();
+                netherAsides++;
+                netherAsideFrom = feet;
+                netherAsideWay = awayFrom(portal, feet, netherAsides);
+                if (!netherAsideSaid) KindredMod.LOGGER.info("{} goes aside on its dig down to its portal in the Nether: at {}, the portal at {}, {} (F-25c6n24)",
+                        body.entity().getName().getString(), feet.toShortString(), portal.toShortString(), campaign.digRefusal());
+                netherAsideSaid = true;
+            }
+            int gone = Math.abs(feet.getX() - netherAsideFrom.getX()) + Math.abs(feet.getZ() - netherAsideFrom.getZ());
+            if (gone < ASIDE_CELLS) {
+                Optional<PortalRunCampaign.Task> on = campaign.tunnelStraight(body, netherAsideWay, portal.getY() + 1, ASIDE_IN_THE_NETHER);
+                if (on.isPresent()) return on;
+            }
+            netherAsideWay = null;
+        }
     }
 
     /** Its dig down to {@code portal} begun where it stands (F-25c6k), or refused there, which counts. */
