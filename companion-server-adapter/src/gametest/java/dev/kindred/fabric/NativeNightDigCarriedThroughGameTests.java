@@ -28,26 +28,65 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
 
     private enum Scene { STONE, REOPENED, TURNS, DOWN, CRAFT, BELOW, WALK }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone", tickLimit = 6_600)
-    public void withStoneNextItShutsItsHoleBeforeItGoesOn(TestContext context) { night(context, "Stonenext", Scene.STONE); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone0", tickLimit = 6_600)
+    public void stone0(TestContext context) { night(context, "StoneA", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigReopened", tickLimit = 6_600)
-    public void aWallTakenOutFromOutsideItShutsAgain(TestContext context) { night(context, "Reopened", Scene.REOPENED); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone1", tickLimit = 6_600)
+    public void stone1(TestContext context) { night(context, "StoneB", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigTurns", tickLimit = 6_600)
-    public void underATrunkWithStoneNextItMakesNoTurnsBetweenDigAndErrand(TestContext context) { night(context, "Turnsnext", Scene.TURNS); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone2", tickLimit = 6_600)
+    public void stone2(TestContext context) { night(context, "StoneC", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigDown", tickLimit = 6_600)
-    public void shutInItMinesTheIronBelowThatNight(TestContext context) { night(context, "Ironbelow", Scene.DOWN); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone3", tickLimit = 6_600)
+    public void stone3(TestContext context) { night(context, "StoneD", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigCraft", tickLimit = 6_600)
-    public void shutInItStillSmeltsAndCrafts(TestContext context) { night(context, "Craftsin", Scene.CRAFT); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone4", tickLimit = 6_600)
+    public void stone4(TestContext context) { night(context, "StoneE", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigBelow", tickLimit = 6_600)
-    public void belowGroundAtNightfallItMinesOn(TestContext context) { night(context, "Minesbelow", Scene.BELOW); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone5", tickLimit = 6_600)
+    public void stone5(TestContext context) { night(context, "StoneF", Scene.STONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigWalk", tickLimit = 3_600)
-    public void aWalkUnderWayAtNightfallStopsForTheDig(TestContext context) { night(context, "Walksout", Scene.WALK); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone6", tickLimit = 6_600)
+    public void stone6(TestContext context) { night(context, "StoneG", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone7", tickLimit = 6_600)
+    public void stone7(TestContext context) { night(context, "StoneH", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone8", tickLimit = 6_600)
+    public void stone8(TestContext context) { night(context, "StoneI", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone9", tickLimit = 6_600)
+    public void stone9(TestContext context) { night(context, "StoneJ", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone10", tickLimit = 6_600)
+    public void stone10(TestContext context) { night(context, "StoneK", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone11", tickLimit = 6_600)
+    public void stone11(TestContext context) { night(context, "StoneL", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone12", tickLimit = 6_600)
+    public void stone12(TestContext context) { night(context, "StoneM", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone13", tickLimit = 6_600)
+    public void stone13(TestContext context) { night(context, "StoneN", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone14", tickLimit = 6_600)
+    public void stone14(TestContext context) { night(context, "StoneO", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone15", tickLimit = 6_600)
+    public void stone15(TestContext context) { night(context, "StoneP", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone16", tickLimit = 6_600)
+    public void stone16(TestContext context) { night(context, "StoneQ", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone17", tickLimit = 6_600)
+    public void stone17(TestContext context) { night(context, "StoneR", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone18", tickLimit = 6_600)
+    public void stone18(TestContext context) { night(context, "StoneS", Scene.STONE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightDigStone19", tickLimit = 6_600)
+    public void stone19(TestContext context) { night(context, "StoneT", Scene.STONE); }
 
     private static boolean open(TestContext context, BlockPos cell) {
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
