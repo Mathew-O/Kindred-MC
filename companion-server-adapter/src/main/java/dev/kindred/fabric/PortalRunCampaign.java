@@ -16509,8 +16509,10 @@ final class PortalRunCampaign {
             if (holedUpSince < 0) holedUpSince = lastTick;
             // A step out of its own dig, back into it first: shut in from there, or it shuts its dig behind it and stands before the wall (F-25c6k35).
             BlockPos dig = digBehind(player);
+            // A dig it has begun to dig away from, walled in too long, is none to go back to: it went to and fro between the two for good.
+            if (lastTick - holedUpSince > HOLE_UP_LIMIT) dugAwayFrom = snug;
             // Only from a mob on foot: with a shooter after it those steps are in its line of fire.
-            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !blocked(dig) && !nearerToDig(player, dig)) {
+            if (danger instanceof MobEntity mob && letsCome(mob) && dig != null && !dig.equals(feet) && !dig.equals(dugAwayFrom) && !blocked(dig) && !nearerToDig(player, dig)) {
                 if (lastTick - backInSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
                     KindredMod.LOGGER.info("F-25c6k35: {} goes back into its dig at {} before it shuts itself in, {} step(s), health {} (tick {})", player.getName().getString(), dig.toShortString(), stepsBackTo(dig),
                             String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
@@ -16555,7 +16557,10 @@ final class PortalRunCampaign {
                 }
             }
         }
-        if (player.isOnGround() && open.size() <= 3 && world.getFluidState(feet).isEmpty()) snug = feet.toImmutable();
+        if (player.isOnGround() && open.size() <= 3 && world.getFluidState(feet).isEmpty()) {
+            snug = feet.toImmutable();
+            dugAwayFrom = null;
+        }
         if (holedUpSince >= 0) {
             if (pressed) return Optional.empty(); // Something got in: fight back rather than wait.
             // No wall round it (more than four ways open) with a mob on foot still after it: a rest there is no hole-up, only
@@ -16842,6 +16847,9 @@ final class PortalRunCampaign {
         return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "after it").isEmpty();
     }
+
+    /** The narrow place it was walled in at when it began to dig away from what is after it (F-25c6k35), until it notes one with nothing after it. */
+    private BlockPos dugAwayFrom;
 
     /** How long it waits walled in with what it is no match for still about, before it digs away from it. */
     private static final long HOLE_UP_LIMIT = 1200;
