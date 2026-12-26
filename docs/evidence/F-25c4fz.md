@@ -1,6 +1,6 @@
 # F-25c4fz — With no pickaxe and the makings of one in its pack, it goes on by hand
 
-2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In review: read by the lead, counted; its gate to come.
+2026-12-26. Claude (STRONGHOLD), claude/f25c4fz-pickaxe-first-1226, at the lead's word. Found reading F-25c4fm's circle in e40c14. In review (#998): read by the lead, counted, its gate passed.
 
 ## What was seen
 
@@ -57,3 +57,7 @@ The flag itself stays as it is: opened, it would also make spares that nobody ne
 | The classes x3 | 895 of 897 | two reds, below |
 
 **Both reds are one case that is known to fail on main:** `NativeClosedShelterGameTests.withNothingOnAStoneLedgeItDigsInUntilOneSideIsOpen` (F-22c186), once shot dead at tick 880, once not closed in within 1,200. Its player never says this change's line; it is in the Wood stage, with no portal.
+
+**Its gate passed** (51912470196, on `a995cb0a` against main `69a580f0`): 130.7 failing scenes a run against 139.3, p 0.971. None of its lines was printed in any run, so it shows no harm and nothing of the change at work.
+
+**The line about a table out of reach came falsely** and was mended after the count and the gate, log only: seen in CI on `c34621ad` (2026-12-26), where Unpicked said it for one pass as it set its own table down, and then made its pickaxe. It is now said only while no making is under way.

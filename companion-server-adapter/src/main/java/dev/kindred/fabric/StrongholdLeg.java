@@ -2911,8 +2911,9 @@ final class StrongholdLeg {
                 || PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR)) return Optional.empty();
         Optional<PortalRunCampaign.Task> next = campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
         Optional<PortalRunCampaign.Task> make = next.filter(task -> !"native_goto".equals(task.skill()) && !"native_break".equals(task.skill()));
-        // Log only: a table it knows, counted as at hand, is further than its reach, and it makes none of its own.
-        if (make.isEmpty() && tableNear && !pickaxeTableSaid) {
+        // Log only: a table it knows, counted as at hand, is further than its reach, and it makes none of its own. Not while its making is under
+        // way: its own table, just set down, is for a pass seen and not yet known.
+        if (make.isEmpty() && tableNear && !pickaxeTableSaid && pickaxeFirstAt < 0) {
             pickaxeTableSaid = true;
             KindredMod.LOGGER.info("{} makes no pickaxe, the makings in its pack: a table it knows is out of its reach; next would be {}, at {} (F-25c4fz)",
                     player.getName().getString(), next.map(PortalRunCampaign.Task::label).orElse("nothing"), player.getBlockPos().toShortString());
