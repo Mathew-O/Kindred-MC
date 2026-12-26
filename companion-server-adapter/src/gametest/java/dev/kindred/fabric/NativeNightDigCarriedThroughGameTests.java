@@ -50,19 +50,27 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
     }
 
-    /** No way through open cells, side by side or one over another, from {@code feet} to one under the open sky. */
-    private static boolean shut(TestContext context, BlockPos feet) {
+    /** The way through open cells, side by side or one over another, from {@code feet} to one under the open sky; empty with none: shut in. */
+    private static java.util.List<BlockPos> wayOut(TestContext context, BlockPos feet) {
         var world = context.getWorld();
-        var seen = new java.util.HashSet<BlockPos>();
+        var from = new java.util.HashMap<BlockPos, BlockPos>();
         var next = new java.util.ArrayDeque<BlockPos>();
-        next.add(feet.toImmutable());
-        while (!next.isEmpty() && seen.size() < 6_000) {
+        BlockPos start = feet.toImmutable();
+        next.add(start);
+        from.put(start, start);
+        while (!next.isEmpty() && from.size() < 12_000) {
             BlockPos cell = next.poll();
-            if (!seen.add(cell) || !open(context, cell)) continue;
-            if (world.isSkyVisible(cell)) return false;
-            for (Direction side : Direction.values()) if (!seen.contains(cell.offset(side))) next.add(cell.offset(side));
+            if (!open(context, cell)) continue;
+            if (world.isSkyVisible(cell)) {
+                var way = new java.util.ArrayList<BlockPos>();
+                for (BlockPos at = cell; ; at = from.get(at)) {
+                    way.add(0, at);
+                    if (at.equals(start)) return way;
+                }
+            }
+            for (Direction side : Direction.values()) if (from.putIfAbsent(cell.offset(side), cell) == null) next.add(cell.offset(side));
         }
-        return true;
+        return java.util.List.of();
     }
 
     private static void lay(TestContext context, BlockPos o, Scene scene) {
@@ -107,10 +115,10 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, walk ? 3_400 : (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(walk ? 12 : 40, 16, 40)), start = scene == Scene.BELOW ? o.down(8) : o;
         int[] ticks = {0}, open = {0}, shutAt = {-1}, shutFor = {0}, turns = {0}, turnsOpen = {0}, askedAt = {-1}, brokenAt = {-1}, walkEnded = {-1}, nightAt = {-1}, ore = {-1}, made = {-1};
-        boolean[] digging = {false};
-        String[] failed = {null}, last = {""};
+        boolean[] digging = {false}, wasShut = {false};
+        String[] failed = {null}, last = {""}, lastBroken = {"-"};
         double[] from = {0};
-        StringBuilder trail = new StringBuilder();
+        StringBuilder trail = new StringBuilder(), opened = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -151,6 +159,7 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                         @Override
                         public void ended(String p, String skill, String state, String label) {
                             if (label == null) return;
+                            if ("native_break".equals(skill) && "COMPLETED".equals(state)) lastBroken[0] = label;
                             if (brokenAt[0] < 0 && "native_break".equals(skill) && "COMPLETED".equals(state) && label.startsWith("Dig in for the night")) brokenAt[0] = ticks[0];
                             if (askedAt[0] >= 0 && walkEnded[0] < 0 && "native_goto".equals(skill) && !label.startsWith("Dig in")) walkEnded[0] = ticks[0];
                         }
@@ -163,7 +172,14 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     // STAGED: night falls once it is six blocks into its walk.
                     if (walk && nightAt[0] < 0 && feet.getX() >= o.getX() + 6) nightAt[0] = t;
                     context.getWorld().setTimeOfDay(walk ? nightAt[0] < 0 ? DUSK_WALK : NIGHTFALL : FROM + t);
-                    boolean shut = shut(context, feet);
+                    var out = wayOut(context, feet);
+                    boolean shut = out.isEmpty();
+                    if (!shut && wasShut[0] && shutAt[0] >= 0 && opened.length() < 600) {
+                        opened.append(" at ").append(t).append(" after ").append(lastBroken[0]).append(", its way out");
+                        for (BlockPos cell : out) opened.append(' ').append(cell.subtract(o).toShortString().replace(" ", ""));
+                        opened.append(';');
+                    }
+                    wasShut[0] = shut;
                     if (shut) shutFor[0]++;
                     open[0] = shut ? 0 : open[0] + 1;
                     if (shut && askedAt[0] >= 0 && shutAt[0] < 0) shutAt[0] = t;
@@ -198,9 +214,9 @@ public final class NativeNightDigCarriedThroughGameTests implements FabricGameTe
                     if (failed[0] == null && scene == Scene.BELOW && ore[0] < 0) failed[0] = "No iron mined within " + SHUT + at;
                     if (failed[0] == null && scene == Scene.DOWN && (ore[0] < 0 || !shut)) failed[0] = (shut ? "No iron mined that night" : "Not shut at dawn") + at;
                     if (failed[0] == null && scene == Scene.CRAFT && (made[0] < 0 || made[0] >= 100_000)) failed[0] = "No iron pickaxe made shut in that night" + at;
-                    KindredMod.LOGGER.info("Night dig carried through ({}): {}; the dig given at {}, shut in at {}, {} of {} ticks shut, turns {} ({} before it was shut), iron mined at {} ({} held), a pickaxe at {}, the walk ended at {}, a block of the dig at {}, {} blocks on from where it was given; its steps:{}",
+                    KindredMod.LOGGER.info("Night dig carried through ({}): {}; the dig given at {}, shut in at {}, {} of {} ticks shut, turns {} ({} before it was shut), iron mined at {} ({} held), a pickaxe at {}, the walk ended at {}, a block of the dig at {}, {} blocks on from where it was given; came open:{}; its steps:{}",
                             name, failed[0] == null ? "passed" : "failed: " + failed[0], askedAt[0], shutAt[0], shutFor[0], t, turns[0], turnsOpen[0], ore[0], player.getInventory().count(Items.RAW_IRON), made[0],
-                            walkEnded[0], brokenAt[0], askedAt[0] < 0 ? 0 : Math.round(player.getX() - from[0]), trail);
+                            walkEnded[0], brokenAt[0], askedAt[0] < 0 ? 0 : Math.round(player.getX() - from[0]), opened.isEmpty() ? " never" : opened, trail);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
