@@ -3231,14 +3231,18 @@ final class StrongholdLeg {
         return down;
     }
 
-    /** No step down on any side: on along its way aside, else each way in turn, off from the portal first (F-25c6n24, as F-25c6k24's). */
+    /** No step down on any side: on along its way aside, else each way in turn that stays inside the bound, off from the portal first (F-25c6n24, as F-25c6k24's). */
     private Optional<PortalRunCampaign.Task> netherAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
         while (true) {
             if (netherAsideWay == null) {
                 if (netherAsides >= MAX_ASIDES) return Optional.empty();
                 netherAsides++;
+                Direction way = awayFrom(portal, feet, netherAsides);
+                // Not a way whose far end is at the dig's bound or over it: the ground it found there would end the dig, not go down.
+                BlockPos end = feet.offset(way, ASIDE_CELLS);
+                if (Math.hypot(end.getX() - portal.getX(), end.getZ() - portal.getZ()) >= netherDownBound() - 1) continue;
+                netherAsideWay = way;
                 netherAsideFrom = feet;
-                netherAsideWay = awayFrom(portal, feet, netherAsides);
                 if (!netherAsideSaid) KindredMod.LOGGER.info("{} goes aside on its dig down to its portal in the Nether: at {}, the portal at {}, {} (F-25c6n24)",
                         body.entity().getName().getString(), feet.toShortString(), portal.toShortString(), campaign.digRefusal());
                 netherAsideSaid = true;
