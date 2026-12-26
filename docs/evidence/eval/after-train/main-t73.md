@@ -34,6 +34,14 @@ Minutes on a goal are read from the goal lines by the console's own ticks, so th
 
 So the two longest stays, 157 of the 653 minutes, are **a player in the Nether whose pickaxe is gone and who cannot walk to its portal.** No change in hand has its condition met there.
 
+## What others read in these ten games
+
+- **The Nether deaths (CENSUS 2, #1030):** 42, against 35 and 33. Two thirds more time is spent there (11.2 player hours against 7.7 and 7.5), an hour and a half of it the two on 606 who stood still. The deaths train 73c was meant for are nearly gone, and others took their
+  place. **By group, the piglins have 13 here** (the list above has 15 by the death's words), and F-25c6p10 is meant for them: they attack a player that wears no gold. 40 of the 42 died before a first trip home.
+- **Players by their own portal with no way made to it (the same page):** six deaths, none before. That is the picture of the two long stays above; F-25c6n20 may be for one of them, nothing for the rest.
+- **Waits with no step (STRONGHOLD, F-25c4fv's branch, `waits-no-step/`):** 28.5 minutes in eight stays, against 42.0 in ten on main-t72c. No cause is over ten minutes. Nobody waited by day past #918's ring; 606 Kindred did at dusk and by night.
+- **The nights (COMMS):** 2.53 minutes a player night on "Wait for daylight", against 2.51 and 2.50; 32 of 138 nights with six turns or more between the dig and an errand, against 27 of 122 and 39 of 136.
+
 ## Which changes in hand would have spoken
 
 **Stuck** (REFACTOR's `stuck_by_change.py`, #1020; F-25c4ey, F-25c4ev, F-25c4ej and F-25c4fz are in the build). An upper bound: a condition met is counted as a player freed.
