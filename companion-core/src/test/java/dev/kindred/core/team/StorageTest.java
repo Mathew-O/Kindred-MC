@@ -150,4 +150,22 @@ class StorageTest {
         assertFalse(Missing.ownsUp(null));
         assertEquals("Thanks, Steve. I've counted them out.", Missing.thanked("Steve"));
     }
+
+    @Test
+    void aContainerItForgetsIsNoLongerItsStockAndOneSetInItsPlaceStartsAfresh() {
+        var storage = new Storage();
+        storage.looked(HOME, Whose.OWN, Map.of(), 100);
+        storage.put(HOME, Whose.OWN, "minecraft:dirt", 16, 110);
+        storage.put(SHED, Whose.OWN, "minecraft:dirt", 4, 110);
+        long before = storage.revision();
+        assertEquals(20, storage.stored("minecraft:dirt"));
+        assertTrue(storage.forget(HOME), "It knew a chest there");
+        assertTrue(storage.revision() > before, "A change to what it knows");
+        assertEquals(4, storage.stored("minecraft:dirt"), "Only the shed's dirt is still its stock");
+        assertEquals(Map.of("minecraft:dirt", 4), storage.extended(Map.of()));
+        assertTrue(storage.store(HOME).isEmpty());
+        assertFalse(storage.forget(HOME), "Nothing left there to forget");
+        var fresh = storage.looked(HOME, Whose.OWN, Map.of(), 200);
+        assertFalse(fresh.isShort(), "A chest set in its place: a first look, nothing reckoned gone");
+    }
 }
