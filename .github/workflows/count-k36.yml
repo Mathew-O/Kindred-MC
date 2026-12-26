@@ -1,0 +1,68 @@
+# Throwaway (COMMS): F-25c6k36 counted beside main, and its neighbours twenty times. Never merged. Bars: docs/evidence/F-25c6k36.md.
+name: COMMS the night's dig carried through (F-25c6k36)
+on:
+  push:
+    branches: [claude/f25c6k36-count-1226]
+permissions:
+  contents: read
+env:
+  MAIN: "f6215e0144334063ab3d8d9d8eda0d0c27292da0"
+  BRANCH: "d3a39dd98cb22a8024a73a8f8505a40aca7fd4b8"
+  N1: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeBedLeftGameTests NativeWakeAtBedGameTests NativeWakeAtLeftBedGameTests NativeNightClimbGameTests NativeNightWalkGameTests NativeNightsGameTests NativeWakeInTheOpenGameTests"
+  N2: "NativeClosedShelterGameTests NativeFactionShelterGameTests NativeKitBeforeNightGameTests NativePortalNightfallGameTests NativeNightMeanwhileGameTests NativeNightPortalGameTests NativeNightShelterDepthGameTests NativeNightShelterGameTests NativeShelterSealGameTests NativeShelterWayGameTests"
+  OWN: "NativeNightDigCarriedThroughGameTests"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          - {set: with, part: 1, n: 8, side: branch, cls: OWN}
+          - {set: with, part: 2, n: 8, side: branch, cls: OWN}
+          - {set: with, part: 3, n: 8, side: branch, cls: OWN}
+          - {set: with, part: 4, n: 8, side: branch, cls: OWN}
+          - {set: with, part: 5, n: 8, side: branch, cls: OWN}
+          - {set: main, part: 1, n: 5, side: main, cls: OWN}
+          - {set: main, part: 2, n: 5, side: main, cls: OWN}
+          - {set: near1, part: 1, n: 7, side: branch, cls: N1}
+          - {set: near2, part: 1, n: 7, side: branch, cls: N2}
+          - {set: near1, part: 2, n: 7, side: branch, cls: N1}
+          - {set: near2, part: 2, n: 7, side: branch, cls: N2}
+          - {set: near1, part: 3, n: 6, side: branch, cls: N1}
+          - {set: near2, part: 3, n: 6, side: branch, cls: N2}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          # Main is played by the branch's own cases, and no line of the player's code.
+          if [ "${{ matrix.side }}" = main ]; then git checkout "$BRANCH" -- companion-server-adapter/src/gametest; fi
+          git log -1 --format='%H %s'; git status --short; git diff --stat "$MAIN" -- companion-server-adapter/src/main | tail -1
+          python3 - $${{ matrix.cls }} <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.n }}); do
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            echo "$i $(grep -aE 'required tests (passed|failed)' out/run-$i.log | tail -1 | sed 's/.*Minecraft) //')" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k36-${{ matrix.set }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
