@@ -46,6 +46,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -1202,31 +1203,78 @@ final class NativePlayerBody implements BodyAdapter {
         player.closeHandledScreen();
     }
 
-    /** When it last said a search was cut short (F-22c162): at most once a second a player. */
+    /** When it last said its searches were cut short (F-22c162): at most once a minute a player. */
     private long cutShortSaid = Long.MIN_VALUE / 2;
     /** The tick its last such search was in. */
     private long cutShortAt = Long.MIN_VALUE / 2;
-    /** Searches cut short with nothing found since the last line. */
-    private int cutShort;
+    /** Searches cut short with nothing found since the last line, by who asked. */
+    private final java.util.TreeMap<String, Integer> cutShort = new java.util.TreeMap<>();
+    static final int CUT_SHORT_EVERY = 1_200;
+    private static final StackWalker WALKER = StackWalker.getInstance();
 
     /**
      * A search that stopped because the tick's scan budget ran out, with nothing found (F-22c162, a count, no change in what
      * it answers): its callers read the empty answer as nothing being there.
      */
     private void searchCutShort(double maxReach) {
-        cutShort++;
+        cutShort.merge(searchedBy(), 1, Integer::sum);
         long now = player.getServerWorld().getServer().getTicks();
         cutShortAt = now;
-        if (now - cutShortSaid < 20) return;
-        KindredMod.LOGGER.info("{} F-22c162: a block search {} about it cut short by the tick's scan budget, nothing found yet ({} since last said)",
-                player.getName().getString(), maxReach, cutShort);
+        if (now - cutShortSaid < CUT_SHORT_EVERY) return;
+        KindredMod.LOGGER.info("{} F-22c162: block searches about it cut short by the tick's scan budget, nothing found, since last said: {}",
+                player.getName().getString(), cutShortBy(cutShort));
         cutShortSaid = now;
-        cutShort = 0;
+        cutShort.clear();
+    }
+
+    /** The most first: "budgetedResourceScan 41, planSmelt < evaluate 3". */
+    static String cutShortBy(Map<String, Integer> counts) {
+        return counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** Who asked for the search under way: the method outside this class, and the plan of this class it came by, if any. */
+    private static String searchedBy() {
+        return WALKER.walk(frames -> {
+            String by = "";
+            for (var frame : (Iterable<StackWalker.StackFrame>) frames::iterator) {
+                String method = frame.getMethodName();
+                if (!frame.getClassName().equals(NativePlayerBody.class.getName())) return by + method;
+                if (method.startsWith("plan") || method.startsWith("check")) by = method + " < ";
+            }
+            return by + "?";
+        });
     }
 
     /** Whether a search of its ran out of the tick's budget this tick with nothing found: "nothing there" is not known (F-22c125). */
     boolean searchCutShortNow() {
         return cutShortAt == player.getServerWorld().getServer().getTicks();
+    }
+
+    private String dWhat = "?";
+    private long dSaid = Long.MIN_VALUE / 2;
+    /** asked, no cell read, found, all read and none, cut and found, cut and truly none, cut and MISSED, cells spent, cells it lacked. */
+    private final java.util.TreeMap<String, long[]> dBy = new java.util.TreeMap<>();
+    private final java.util.HashMap<String, Long> dMissSaid = new java.util.HashMap<>();
+
+    private void dNote(String by, boolean cut, boolean answered, BlockPos missed, double off, int spent, int rest) {
+        long now = player.getServerWorld().getServer().getTicks();
+        long[] c = dBy.computeIfAbsent(by, k -> new long[9]);
+        c[0]++;
+        if (!cut) c[answered ? 2 : spent == 0 ? 1 : 3]++; else c[answered ? 4 : missed == null ? 5 : 6]++;
+        c[7] += spent;
+        c[8] += rest;
+        if (missed != null && now - dMissSaid.getOrDefault(by, Long.MIN_VALUE / 2) >= 100) {
+            dMissSaid.put(by, now);
+            KindredMod.LOGGER.info("D162M {} tick {} {} missed at {} {} off, stands {}, {} cells had, {} lacked", player.getName().getString(), now, by, missed.toShortString(),
+                    String.format(java.util.Locale.ROOT, "%.2f", off), player.getBlockPos().toShortString(), spent, rest);
+        }
+        if (now - dSaid < 1200) return;
+        dSaid = now;
+        var out = new StringBuilder();
+        dBy.forEach((k, v) -> out.append(' ').append(k.replace(" ", "")).append('=').append(java.util.Arrays.toString(v).replace(" ", "")));
+        dBy.clear();
+        KindredMod.LOGGER.info("D162 {} tick {}{}", player.getName().getString(), now, out);
     }
 
     Optional<BlockPos> findNearbyBlockMatching(double maxReach, Predicate<BlockState> matcher) {
@@ -1244,6 +1292,7 @@ final class NativePlayerBody implements BodyAdapter {
 
         long lastSectionKey = Long.MIN_VALUE;
         boolean lastSectionMayContain = false;
+        boolean dCut = false; BlockPos dAnswer = null, dMissed = null; double dMissedSq = 0; int dSpent = 0, dRest = 0;
 
         // Nearest first: the scan budget is shared by the tick, and a sweep from the bottom layer up spent it on far
         // cells before reaching the table beside its feet, which it then placed again and again (M-01a's wheat fixture:
@@ -1268,17 +1317,23 @@ final class NativePlayerBody implements BodyAdapter {
                 continue;
             }
 
-            if (!blockScanBudget.tryConsumeScan()) {
-                if (best == null) searchCutShort(maxReach);
-                return Optional.ofNullable(best);
+            if (dCut || !blockScanBudget.tryConsumeScan()) {
+                // DIAGNOSTIC: the answer stays what it was; the search goes on unbudgeted to see what it missed.
+                if (!dCut) { dCut = true; dAnswer = best; if (best == null) searchCutShort(maxReach); }
+                dRest++;
+                BlockPos at = new BlockPos(x, y, z);
+                if (dAnswer == null && matcher.test(world.getBlockState(at)) && (dMissed == null || distSq < dMissedSq)) { dMissed = at; dMissedSq = distSq; }
+                continue;
             }
+            dSpent++;
             BlockPos pos = new BlockPos(x, y, z);
             if (matcher.test(world.getBlockState(pos))) {
                 bestDistSq = distSq;
                 best = pos.toImmutable();
             }
         }
-        return Optional.ofNullable(best);
+        dNote(searchedBy() + "/" + dWhat, dCut, dCut ? dAnswer != null : best != null, dMissed, Math.sqrt(dMissedSq), dSpent, dRest);
+        return Optional.ofNullable(dCut ? dAnswer : best);
     }
 
     /** The offsets within {@code r} across and {@code ry} up and down, nearest first; cached by size. */
@@ -1317,14 +1372,17 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     Optional<BlockPos> findNearbyBlock(Block block, double maxReach) {
+        dWhat = net.minecraft.registry.Registries.BLOCK.getId(block).getPath();
         return findNearbyBlockMatching(maxReach, state -> state.isOf(block));
     }
 
     Optional<BlockPos> findNearbyBed(double maxReach) {
+        dWhat = "bed";
         return findNearbyBlockMatching(maxReach, state -> state.isIn(BlockTags.BEDS));
     }
 
     Optional<BlockPos> findNearbyFarmland(double maxReach) {
+        dWhat = "farmland";
         return findNearbyBlockMatching(maxReach, state -> state.isOf(Blocks.FARMLAND));
     }
 
