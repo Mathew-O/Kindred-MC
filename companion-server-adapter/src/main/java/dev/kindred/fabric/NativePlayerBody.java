@@ -581,6 +581,20 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     /**
+     * Held over the middle of {@code cell} against a current (F-25c4eo), its look left as it is: the walk keys as far as it is
+     * off it. Water pushes a body some seven tenths as hard as it swims, so it comes to rest about a tenth of a block off.
+     */
+    boolean holdOver(ActionLease lease, BlockPos cell, boolean jump) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), off = Math.hypot(dx, dz);
+        double pace = off < 1e-3 ? 0 : Math.min(1, off / HOLD_FULL) / off, turn = Math.toRadians(player.getYaw());
+        double ahead = -dx * Math.sin(turn) + dz * Math.cos(turn), aside = dx * Math.cos(turn) + dz * Math.sin(turn);
+        return move(lease, (float) Math.clamp(ahead * pace, -1, 1), (float) Math.clamp(aside * pace, -1, 1), jump, false, player.getYaw());
+    }
+
+    /** How far off the middle of its cell it swims back with its whole strength. */
+    private static final double HOLD_FULL = 0.15;
+
+    /**
      * Walking with the sneak as an input of its own (E-71a), as a player bridging holds or lets go of the sneak key while
      * it walks: {@code forward} along {@code yaw} (backward when negative), the look at {@code pitch}, and the sneak held
      * while {@code sneak}. Held, vanilla keeps the player from walking off the edge of the block it stands on and the walk

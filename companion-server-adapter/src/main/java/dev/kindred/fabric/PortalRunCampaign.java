@@ -4522,6 +4522,7 @@ final class PortalRunCampaign {
             sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
             return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
         }
+        if (atTheEdge(player)) return heldAtTheEdge(player);
         // After a walk out refused from here, the last there was to ask for: a block to stand on first (F-25c4eo).
         if (walksOut.noneLeft(cell(feet), lastTick)) return outWithoutAWalk(body, above);
         return climb(body, "Climb out of the water");
@@ -4570,6 +4571,48 @@ final class PortalRunCampaign {
     /** Where it last said it waits afloat: once a place. */
     private BlockPos afloatSaid;
 
+    /** How far down through the air a body afloat may go over a side, and the edge it last said it holds at. */
+    private static final int EDGE_DROP = 3;
+    private BlockPos edgeSaid;
+
+    /**
+     * Afloat with a drop beside it, more than {@value #EDGE_DROP} down with no water to land in: no step with its hands from here (F-25c4eo).
+     * Digging or putting a block down leaves it to the current, which took 8675309 Echo over such a side and 47 down.
+     */
+    private static boolean atTheEdge(ServerPlayerEntity player) {
+        if (player.isOnGround() || !player.isTouchingWater()) return false;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return dropBeside(world, feet) || dropBeside(world, feet.down()) || dropBeside(world, feet.up());
+    }
+
+    /**
+     * There it holds its place, its head out, and asks for a walk again in a while: a walk is steered, and goes down the fall itself where
+     * its breath covers it. With a mob after it, nothing: that is fought, as with any other plan that finds no step out.
+     */
+    private Optional<Task> heldAtTheEdge(ServerPlayerEntity player) {
+        if (hostileAfterWithin(player, AFLOAT_FIGHT)) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        if (edgeSaid == null || edgeSaid.getSquaredDistance(feet) > 9) {
+            edgeSaid = feet.toImmutable();
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} is afloat beside a drop: holds its place, no digging or placing from here", player.getName().getString(), feet.toShortString());
+        }
+        return tread("1", AFLOAT_LABEL);
+    }
+
+    /** Whether a body going over any side of {@code at} would drop more than {@value #EDGE_DROP} and not into water. */
+    private static boolean dropBeside(ServerWorld world, BlockPos at) {
+        for (Direction way : Direction.Type.HORIZONTAL) {
+            boolean open = true;
+            for (int down = 0; open && down <= EDGE_DROP; down++) {
+                BlockPos cell = at.offset(way).down(down);
+                open = world.getFluidState(cell).isEmpty() && passable(world, cell);
+            }
+            if (open) return true;
+        }
+        return false;
+    }
+
     /**
      * Out of the water where no walk gets it out (F-25c4eo): a block of its own put down under it to stand on, against
      * whatever solid face is beside or below; then a step dug out of the bank and climbed onto, its head out as it digs. By
@@ -4581,6 +4624,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+        if (atTheEdge(player)) return heldAtTheEdge(player);
         // A step begun on is dug through before another is thought of: planned from its feet, which bob from the water's top
         // cell to the air over it, the next look chose another block each time, and none was got through.
         if (outDig != null && (passable(world, outDig) || eyeDistance(player, outDig) > REACH || blocked(outDig))) outDig = null;
