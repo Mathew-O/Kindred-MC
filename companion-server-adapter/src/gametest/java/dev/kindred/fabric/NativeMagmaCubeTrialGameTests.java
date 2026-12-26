@@ -149,16 +149,26 @@ public final class NativeMagmaCubeTrialGameTests implements FabricGameTest {
                     if (!died[0] && t < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + t);
                     boolean alive0 = !died[0];
                     boolean good = alive0 && (alive == 0 || t - lastSeen[0] >= LOST);
+                    boolean boxed = alive0 && boxedIn(nether, player.getBlockPos());
                     int[] hits = HITS.getOrDefault(player.getUuid(), new int[4]);
                     String done = String.format(java.util.Locale.ROOT,
                             "%s @%d, health %.1f; cubes %d about, %d alive; last after it and seeing it @%d; cube blows blocked %d, in the warm-up %d, open %d, other hits %d",
                             alive0 ? "alive" : "died", t, player.getHealth(), cubes.size(), alive, lastSeen[0], hits[0], hits[1], hits[2], hits[3]) + "; its steps:" + steps;
                     KindredMod.LOGGER.info("{} F-25c6p13 health {} arm {}: {}; {}", name, health,
-                            NativeFightAction.P13_TRIAL.isEmpty() ? "main" : NativeFightAction.P13_TRIAL, good ? "GOOD" : "NOT GOOD", GameTestMessages.cap(done));
+                            NativeFightAction.P13_TRIAL.isEmpty() ? "main" : NativeFightAction.P13_TRIAL, good ? "GOOD" : "NOT GOOD", (boxed ? "boxed in at the end; " : "") + GameTestMessages.cap(done));
                     for (var cube : about) if (cube.isAlive()) cube.discard();
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** In a box at its feet: every side shut at its feet or at its head. */
+    private static boolean boxedIn(ServerWorld world, BlockPos feet) {
+        for (net.minecraft.util.math.Direction side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos at = feet.offset(side);
+            if (world.getBlockState(at).getCollisionShape(world, at).isEmpty() && world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()) return false;
+        }
+        return true;
     }
 }

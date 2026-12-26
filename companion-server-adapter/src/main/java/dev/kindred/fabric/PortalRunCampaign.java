@@ -14201,6 +14201,8 @@ final class PortalRunCampaign {
             cells.add(feet.offset(direction).toImmutable());
             cells.add(feet.up().offset(direction).toImmutable());
         }
+        // The lid has no face of its own to be set against (below it is the player's own head): one block over a side first.
+        cells.add(feet.up(2).offset(Direction.EAST).toImmutable());
         cells.add(feet.up(2).toImmutable());
         return cells;
     }
@@ -14227,6 +14229,8 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         if (p13Feet != null) {
+            // Before its first block is set, its cell is where it stands now (the walk under way stopped a step late).
+            if (p13Cells.isEmpty() && !sameColumn(feet, p13Feet) && player.isOnGround()) p13Feet = feet.toImmutable();
             if (!sameColumn(feet, p13Feet)) {
                 KindredMod.LOGGER.info("{} P13 TRIAL B: no longer where it shut itself in (tick {})", name, lastTick);
                 p13Feet = null;
@@ -14273,7 +14277,7 @@ final class PortalRunCampaign {
         var cube = p13Cube(player);
         boolean fallBack = "SB".equals(NativeFightAction.P13_TRIAL) && player.getHealth() < 8;
         if (!"B".equals(NativeFightAction.P13_TRIAL) && !fallBack) return Optional.empty();
-        if (cube == null || player.distanceTo(cube) < 4 || !player.isOnGround() || sealingBlocks(player) < 9) return Optional.empty();
+        if (cube == null || player.distanceTo(cube) < 4 || !player.isOnGround() || sealingBlocks(player) < 10) return Optional.empty();
         p13Feet = feet.toImmutable();
         p13Cells.clear();
         p13DoneAt = -1;
@@ -16669,6 +16673,8 @@ final class PortalRunCampaign {
         var held = body.entity();
         feetCanDig = surfacing(running) && feetHeldUnder(held) && breakableNow(body, BlockPos.ofFloored(held.getX(), held.getY() + 0.2, held.getZ()));
         String stop = stopFor(body.entity(), running);
+        // TRIAL ONLY (F-25c6p13 B): shutting itself in from a cube, any other step under way stops.
+        if (stop == null && p13Feet != null && running != null && !running.label().startsWith(P13_SHUT)) return "Shutting itself in from the cube";
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
