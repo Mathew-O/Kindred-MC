@@ -11,6 +11,7 @@ import dev.kindred.core.survival.PlanPreferences;
 import dev.kindred.core.survival.FoodStock;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
+import dev.kindred.core.survival.ReadySlot;
 import dev.kindred.core.tactics.WayOffHeading;
 import dev.kindred.core.survival.StrategyAdvice;
 import dev.kindred.core.survival.SurvivalGoal;
@@ -1819,6 +1820,8 @@ final class PortalRunCampaign {
      * shelter, waiting for daylight and resting do not count as time stuck.
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        var hand = body.entity().getMainHandStack();
+        if (!hand.isEmpty()) inHandAt.put(hand.getItem(), tick);
         Optional<Task> given = nextTask(body, policy, tick);
         toldAfterHoglinStop(body.entity(), given);
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
@@ -3884,12 +3887,24 @@ final class PortalRunCampaign {
             advice = advice.withStance(StrategyAdvice.Stance.PLAY_SAFE);
             event("recovered on the surface; playing safe for the rest of the advice");
         }
-        // Taught by falls (E-46): the water bucket in the hotbar, where the clutch reaches for it as it falls.
-        if (habits.contains(PlanPreferences.Habit.BUCKET_ON_HOTBAR) && hotbarSlot(body, Items.WATER_BUCKET) < 0) {
+        // The water bucket in the hotbar, where the clutch reaches for it as it falls: wherever water stays poured, taught by
+        // falls (E-46) or not (F-25c4fs). Of e40c14's ten that died by a fall, two had it in the bag with a slot free.
+        if (hotbarSlot(body, Items.WATER_BUCKET) < 0
+                && (habits.contains(PlanPreferences.Habit.BUCKET_ON_HOTBAR) || !player.getServerWorld().getDimension().ultrawarm())) {
             int bucket = slotOf(body, Items.WATER_BUCKET);
-            if (bucket >= 9 && bucket < 36) {
+            long now = player.getServerWorld().getServer().getTicks();
+            int target = bucket >= 9 && bucket < 36 ? ReadySlot.forWater(hotbar(player, now), now) : -1;
+            var bring = target < 0 ? null : new Task("native_swap", Map.of("source", String.valueOf(bucket), "target", String.valueOf(target)),
+                    "Keep the water bucket to hand");
+            // Not one that has failed again and again: the plan goes on without it.
+            if (bring != null && setAside.getOrDefault(bring, Long.MIN_VALUE) <= tick) {
                 progress = stageLabel(stage) + ": keep the water bucket to hand";
-                return Optional.of(swapToHotbar(body, bucket, "Keep the water bucket to hand"));
+                if (now - waterSaid >= 20) {
+                    KindredMod.LOGGER.info("F-25c4fs: {} brings its water bucket from the bag to slot {}, over {}", player.getName().getString(),
+                            target, player.getInventory().getStack(target).getItem());
+                }
+                waterSaid = now;
+                return Optional.of(bring);
             }
         }
         // Underground in the dark: light it, so nothing spawns beside the player while it works.
@@ -9428,31 +9443,76 @@ final class PortalRunCampaign {
     }
 
     /**
-     * The swap that readies backpack {@code slot} on the hotbar. Its target is chosen as {@link #handSlot} chooses: an empty
-     * slot, else one holding nothing kept to hand, else a block while another stays. With every slot holding something kept
-     * to hand, slot 8, but not over a torch or a block, which another step has just readied (F-25c4dk): taking slot 8
-     * whatever it held, a block readied for the night's seal and a torch readied to light the way swapped each other out of
-     * it, neither placed (in step 8's consoles 303 off Sol 4,560 times, 505 on Echo 1,412).
+     * The swap that readies backpack {@code slot} on the hotbar. Its target is {@link ReadySlot}'s: never the slot of
+     * another thing just made ready while any other can be given up (F-25c4fr). The table it carried and the gravel it dug
+     * over for flint took one slot by turns, over a thousand times in e40c14, neither set down; before that a block readied
+     * for the night's seal and a torch did (F-25c4dk: in step 8's consoles 303 off Sol 4,560 times, 505 on Echo 1,412).
      */
     Task swapToHotbar(NativePlayerBody body, int slot, String label) {
-        var inventory = body.entity().getInventory();
-        int target = handSlot(inventory);
-        if (target < 0) {
-            target = 8;
-            if (readied(inventory.getStack(8))) {
-                for (int s = 7; s >= 0; s--) {
-                    if (!readied(inventory.getStack(s)) && !onlyWeaponAt(inventory, s)) { target = s; break; }
-                }
+        var player = body.entity();
+        var inventory = player.getInventory();
+        long now = player.getServerWorld().getServer().getTicks();
+        var hotbar = hotbar(player, now);
+        int target = ReadySlot.choose(hotbar, now);
+        if (now - slotSaid >= 200) {
+            int unheld = ReadySlot.choose(hotbar.stream().map(ReadySlot.Slot::notReadied).toList(), now);
+            if (unheld != target) {
+                slotSaid = now;
+                KindredMod.LOGGER.info("F-25c4fr: {} readies {} into slot {}, over {}: slot {} keeps {}, just made ready",
+                        player.getName().getString(), inventory.getStack(slot).getItem(), target, inventory.getStack(target).getItem(),
+                        unheld, inventory.getStack(unheld).getItem());
             }
         }
-        // Not the only sword or axe on the hotbar: swapped out for a block, it was only taken back to hand (F-25c4cv).
-        if (onlyWeaponAt(inventory, target)) target = 7;
+        readiedAt.put(inventory.getStack(slot).getItem(), now);
         return new Task("native_swap", Map.of("source", String.valueOf(slot), "target", String.valueOf(target)), label);
     }
 
-    /** A torch or a block: what a step readies on the hotbar to place next (F-25c4dk). */
-    private static boolean readied(ItemStack stack) {
-        return stack.isOf(Items.TORCH) || stack.isOf(Items.SOUL_TORCH) || stack.getItem() instanceof net.minecraft.item.BlockItem;
+    /** When each thing was last made ready on the hotbar, and last seen in its hand, by server tick (F-25c4fr); not saved. */
+    private final Map<Item, Long> readiedAt = new HashMap<>(), inHandAt = new HashMap<>();
+    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER;
+
+    /**
+     * Whether hotbar {@code slot} holds the only water bucket there, where water stays poured: what is brought to the hotbar
+     * passes over it, for it breaks a fall from nowhere else (F-25c4fs).
+     */
+    static boolean onlyWaterAt(ServerPlayerEntity player, int slot) {
+        return player.getInventory().getStack(slot).isOf(Items.WATER_BUCKET) && !player.getServerWorld().getDimension().ultrawarm()
+                && onlyOne(player.getInventory(), slot, other -> other.isOf(Items.WATER_BUCKET));
+    }
+
+    /** Whether hotbar {@code slot} holds the only food there: a meal eaten to outlast a fire is taken from the hotbar alone. */
+    static boolean onlyFoodAt(ServerPlayerEntity player, int slot) {
+        return player.getInventory().getStack(slot).contains(DataComponentTypes.FOOD)
+                && onlyOne(player.getInventory(), slot, other -> other.contains(DataComponentTypes.FOOD));
+    }
+
+    /** Whether no hotbar slot but {@code slot} holds such a thing. */
+    private static boolean onlyOne(net.minecraft.entity.player.PlayerInventory inventory, int slot, Predicate<ItemStack> such) {
+        for (int s = 0; s < 9; s++) if (s != slot && such.test(inventory.getStack(s))) return false;
+        return true;
+    }
+
+    /** The hotbar as {@link ReadySlot} reads it. */
+    private List<ReadySlot.Slot> hotbar(ServerPlayerEntity player, long now) {
+        var inventory = player.getInventory();
+        var slots = new java.util.ArrayList<ReadySlot.Slot>(9);
+        for (int s = 0; s < 9; s++) {
+            var stack = inventory.getStack(s);
+            var held = stack.isEmpty() ? ReadySlot.Held.EMPTY
+                    : stack.isOf(Items.TORCH) || stack.isOf(Items.SOUL_TORCH) ? ReadySlot.Held.TORCH
+                    // As PlayerRuntime.clutchSlot: it breaks a fall from the hotbar only, and not where water boils away.
+                    : stack.isOf(Items.WATER_BUCKET) && player.getServerWorld().getDimension().ultrawarm() ? ReadySlot.Held.USELESS_WATER
+                    : stack.isOf(Items.WATER_BUCKET) && onlyOne(inventory, s, other -> other.isOf(Items.WATER_BUCKET)) ? ReadySlot.Held.ONLY_WATER
+                    // A meal while hurt is readied from the bag, but not one eaten to outlast a fire (F-25c6n5).
+                    : stack.contains(DataComponentTypes.FOOD) && onlyOne(inventory, s, other -> other.contains(DataComponentTypes.FOOD)) ? ReadySlot.Held.ONLY_FOOD
+                    : keptToHand(stack) ? ReadySlot.Held.KEPT
+                    : stack.getItem() instanceof net.minecraft.item.BlockItem ? ReadySlot.Held.BLOCK : ReadySlot.Held.LOOSE;
+            boolean spared = stack.isIn(ItemTags.SWORDS) || onlyWeaponAt(inventory, s)
+                    || s == inventory.selectedSlot && stack.getItem() instanceof net.minecraft.item.MiningToolItem;
+            slots.add(new ReadySlot.Slot(held, readiedAt.getOrDefault(stack.getItem(), ReadySlot.NEVER),
+                    s == inventory.selectedSlot ? now : inHandAt.getOrDefault(stack.getItem(), ReadySlot.NEVER), spared));
+        }
+        return slots;
     }
 
     static final String WEAPON_TO_HAND = "Take its weapon to hand";
@@ -9463,7 +9523,10 @@ final class PortalRunCampaign {
         if (armed(player)) return Optional.empty();
         var best = Weapons.choose(player, player.getMaxHealth(), false);
         if (best.isEmpty() || best.get().slot() < 9) return Optional.empty();
-        int target = handSlot(player.getInventory());
+        // Not over what was just made ready, where another can go; but a weapon never waits on that (F-25c4fr).
+        long now = player.getServerWorld().getServer().getTicks();
+        int target = ReadySlot.free(hotbar(player, now), now);
+        if (target < 0) target = handSlot(player.getInventory());
         if (target < 0) return Optional.empty();
         return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(best.get().slot()), "target", String.valueOf(target)),
                 WEAPON_TO_HAND));
