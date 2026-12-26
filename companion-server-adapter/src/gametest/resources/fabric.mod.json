@@ -16,6 +16,7 @@
       "dev.kindred.fabric.NativeTaggedWoodGameTests",
       "dev.kindred.fabric.NativeRefusedWallGameTests",
       "dev.kindred.fabric.NativePitFootGameTests",
+      "dev.kindred.fabric.NativeBackOffLevelGameTests",
       "dev.kindred.fabric.NativePlayerBodyGameTests",
       "dev.kindred.fabric.NativePlayerLifecycleGameTests",
       "dev.kindred.fabric.NativePlayerRuntimeGameTests",

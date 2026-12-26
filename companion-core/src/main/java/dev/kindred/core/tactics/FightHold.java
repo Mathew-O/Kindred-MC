@@ -37,4 +37,13 @@ public final class FightHold {
     public static boolean held(long now, long until, boolean onFootInReach, boolean huntedOnFootWithinFour) {
         return now < until && (onFootInReach || huntedOnFootWithinFour);
     }
+
+    /**
+     * Whether a hold set by a refused back-off is one still in its fight as it runs out: a blow given or taken within the hold, {@code blowAgo}
+     * ticks back, a mob on foot in reach or after it within four, and no way out of its own making headway. The caller asks besides that
+     * there is still no way off.
+     */
+    public static boolean goesOn(long blowAgo, boolean near, boolean wayOutUnderWay) {
+        return blowAgo >= 0 && blowAgo < HOLD && near && !wayOutUnderWay;
+    }
 }

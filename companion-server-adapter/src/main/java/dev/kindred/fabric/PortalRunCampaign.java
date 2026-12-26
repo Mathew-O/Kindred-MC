@@ -285,6 +285,11 @@ final class PortalRunCampaign {
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
     private long runFailedUntil;
     private long backOffFailedUntil;
+    /** Where the last back-off was refused for want of any route: not asked again from there while no way off can be walked (F-25c4ev). */
+    private BlockPos backOffRefusedFrom;
+    /** The cell its line for that was last said for, and when a way off was last taken level: each said once a spell (F-25c4ev). */
+    private BlockPos backOffHeldSaid;
+    private long levelWayAt = Long.MIN_VALUE / 2;
     /** When a back-off last ended as walked; and until when one that ended with a mob on foot still in reach holds (e40a22's A1). */
     private long backOffEndedAt = Long.MIN_VALUE, backOffGainlessUntil = Long.MIN_VALUE;
     /** A back-off refused since the last turn, and why (F-25c4dh12): read once, at that turn, for a mob on foot in reach. */
@@ -1432,6 +1437,10 @@ final class PortalRunCampaign {
             // The one record of a refused back-off; its hold, if a mob on foot is in reach, is set at the next turn (F-25c4dh12).
             backOffRefusedPending = true;
             backOffRefusedWhy = why == null || why.isBlank() ? "no reason given" : why;
+            if (!task.label().endsWith("the way it came") && why != null && why.startsWith("No walkable route")) {
+                if (!lastFeet.equals(backOffRefusedFrom)) backOffHeldSaid = null;
+                backOffRefusedFrom = lastFeet;
+            }
         }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
@@ -3707,6 +3716,7 @@ final class PortalRunCampaign {
             backOffGainlessUntil = Math.max(backOffGainlessUntil, lastTick + GAINLESS_HOLD);
             retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
         }
+        keepsRefusalHold(player);
         boolean fighting = lastTick < fightHeldUntil && player.getHealth() >= 6;
         boolean retreating = lastTick < retreatHeldUntil;
         // Only while a mob on foot after it is still close: a passage sealed behind it (F-25c4dc) and a hole-up once it is
@@ -11525,7 +11535,40 @@ final class PortalRunCampaign {
                 player.getName().getString(), branch, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), backOffGainlessUntil - lastTick);
     }
 
+    /**
+     * A hold set by a refused back-off, run out with the fight still on and still no way off: held on from here (F-25c4dh12). A fight
+     * longer than one hold, fourteen blows and the zombie alive, was broken off as it ran out, the next back-off was refused with
+     * the zombie knocked past reach, which starts no hold, and it was given and broken off by turns. The way off is looked for once, as
+     * the hold runs out: with one, it ends as before, and the back-off is asked for again.
+     */
+    private void keepsRefusalHold(ServerPlayerEntity player) {
+        if (backOffGainlessUntil != refusalHoldUntil || lastTick < backOffGainlessUntil || lastTick - backOffGainlessUntil > HOLD_JUST_OVER) return;
+        long blow = player.age - Math.max(player.getLastAttackTime(), player.getLastAttackedTime());
+        boolean near = onFootInReach(player) != null || huntedOnFootWithin(player, 4);
+        if (!dev.kindred.core.tactics.FightHold.goesOn(blow, near, headway.underWay(lastTick)) || !noWayOff(player)) return;
+        backOffGainlessUntil = refusalHoldUntil = lastTick + GAINLESS_HOLD;
+        KindredMod.LOGGER.info("F-25c4dh12: {} still in its fight at {} health, the last blow {} ticks ago, and still no way off: held to fight until {}",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), blow, backOffGainlessUntil);
+    }
+
+    /** How long after its end a hold may still be held on, in ticks: a turn or two. */
+    private static final int HOLD_JUST_OVER = 20;
+
+    /** Neither the way it came nor any heading a back-off takes can be walked from here ({@link #backOff}'s own two looks). A shooter about, it is not known. */
+    private boolean noWayOff(ServerPlayerEntity player) {
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "no way off");
+        if (hunters.isEmpty() || shooterAfter(player) || trailAwayFrom(hunters).isPresent()) return false;
+        Vec3d away = Vec3d.ZERO;
+        for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
+        away = away.multiply(1, 0, 1);
+        if (away.lengthSquared() < 1.0E-4) return false;
+        var navigator = new NativeNavigator(player.getServerWorld());
+        return WayOffHeading.choose(away.x, away.z, i -> walkable(navigator, player, i), -1).isEmpty();
+    }
+
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
+        keepsRefusalHold(player);
         if (lastTick >= backOffGainlessUntil) return false;
         var close = onFootInReach(player);
         boolean held = dev.kindred.core.tactics.FightHold.held(lastTick, backOffGainlessUntil, close != null, close != null || huntedOnFootWithin(player, 4));
@@ -12092,6 +12135,22 @@ final class PortalRunCampaign {
         for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
         if (away.lengthSquared() < 1.0E-4) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
+        // Along the ground, whatever the mob's height (F-25c4ev): with one nearly overhead the way off was nearly all height, its
+        // end within the walk's own range, and in e40c13 101 Echo was "backed off" to its own feet 3,268 times running.
+        // Said where it changes something: the way off with its height kept would have ended within the walk's range of three.
+        boolean overhead = Math.hypot(away.x, away.z) * 10 <= 3 * away.length();
+        if (overhead) {
+            if (lastTick - levelWayAt > WAY_OFF_KEEP) {
+                KindredMod.LOGGER.info("F-25c4ev: {} backs off along the ground from the {} {} it, {} off (tick {})", player.getName().getString(), name,
+                        away.y > 0 ? "under" : "over", String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hunters.getFirst())), lastTick);
+            }
+            levelWayAt = lastTick;
+        }
+        away = away.multiply(1, 0, 1);
+        if (away.lengthSquared() < 1.0E-4) {
+            if (hunters.size() > 1) return Optional.empty();
+            away = Vec3d.fromPolar(0, player.getYaw()); // Right overhead or below: any way will do.
+        }
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         // Melee hunters only, one already within three: a way off that ends by lava it sees is not taken. Its blow, at the end
@@ -12110,6 +12169,19 @@ final class PortalRunCampaign {
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
         away = wayOff(player, away, "back off from " + name);
+        // The same walk refused from this very cell, and still no way that can be walked: not asked again. Asked again after the
+        // 100 ticks, it broke off a fight in a hole at three health for one more refusal (F-25c4ev).
+        if (wayOffNone && lastFeet != null && lastFeet.equals(backOffRefusedFrom)) {
+            backOffFailedUntil = lastTick + 100; // As refused: the same rest from it.
+            backOffRefusedPending = true; // And read as one refused: with a mob on foot in reach it is held to the fight (F-25c4dh12).
+            backOffRefusedWhy = "not asked again, still no way off";
+            if (!lastFeet.equals(backOffHeldSaid)) {
+                backOffHeldSaid = lastFeet;
+                KindredMod.LOGGER.info("F-25c4ev: {} does not ask again for the back-off from the {} refused at {}, still no way off there (tick {})",
+                        player.getName().getString(), name, lastFeet.toShortString(), lastTick);
+            }
+            return Optional.empty();
+        }
         // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
@@ -12416,6 +12488,8 @@ final class PortalRunCampaign {
     private boolean wayOffTold;
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
+    /** Whether the last way off found no heading it could walk (F-25c4ev). */
+    private boolean wayOffNone;
     /**
      * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
      * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three
@@ -12431,6 +12505,7 @@ final class PortalRunCampaign {
      */
     private Vec3d wayOff(ServerPlayerEntity player, Vec3d away, String what) {
         wayOffTurned = false;
+        wayOffNone = false;
         // With a shooter after it, no turn: a walk along the turned heading kept it in the line of fire, where main's straight
         // back-off was refused and cover taken (e40c1-eed2dc5-8675309-echo-173225, twice shot in dh5's first gate).
         if (shooterAfter(player)) {
@@ -12443,6 +12518,7 @@ final class PortalRunCampaign {
         int straight = WayOffHeading.nearest(away.x, away.z);
         var chosen = WayOffHeading.choose(away.x, away.z, i -> walkable(navigator, player, i), spell ? wayOffHeading : -1);
         if (chosen.isEmpty()) {
+            wayOffNone = true;
             wayOffHeading = -1;
             return away.normalize();
         }

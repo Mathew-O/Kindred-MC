@@ -49,9 +49,27 @@ public final class NativeCorneredHurtGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "corneredHurt", tickLimit = 900)
     public void sealedInWithAZombieBadlyHurtAndUnarmedItDoesNotLoopTheFight(TestContext context) {
+        scene(context, "Sealed", "corneredHurt", 1, WATCH);
+    }
+
+    /**
+     * In plain terms: the same with a zombie twice as hard to kill, so that the fight is longer than the time the player is first held
+     * to it.
+     *
+     * Technical: F-25c4dh12's twin, STAGED: the zombie's health doubled, watched {@link #LONG_WATCH} ticks. In train #999 (shard 2,
+     * job 160502120062) Sealed's zombie outlived the hold of 200 ticks after fourteen blows, and the loop was back.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "corneredHurtLong", tickLimit = 1100)
+    public void sealedInWithAZombieThatOutlastsTheHoldItDoesNotLoopTheFight(TestContext context) {
+        scene(context, "Sealedlong", "corneredHurtLong", 2, LONG_WATCH);
+    }
+
+    /** How long the twin is watched. */
+    static final int LONG_WATCH = 700;
+
+    private static void scene(TestContext context, String name, String label, int healths, int watch) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        String name = "Sealed";
-        List<String> steps = watch(context, "corneredHurt", name);
+        List<String> steps = watch(context, label, name);
         ZombieEntity[] zombie = new ZombieEntity[1];
         BlockPos[] p = new BlockPos[1];
         int[] ticks = {0};
@@ -83,6 +101,10 @@ public final class NativeCorneredHurtGameTests implements FabricGameTest {
                     z.setAiDisabled(true);
                     z.setBaby(false);
                     z.setPersistent();
+                    if (healths > 1) {
+                        z.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(z.getMaxHealth() * healths);
+                        z.setHealth(z.getMaxHealth());
+                    }
                     world.spawnEntity(z);
                     z.setTarget(f.player());
                     zombie[0] = z;
@@ -107,7 +129,7 @@ public final class NativeCorneredHurtGameTests implements FabricGameTest {
                     ticks[0]++;
                     String fault = flips(steps);
                     context.assertTrue(fault == null, fault == null ? "" : fault + "; its steps: " + tail(steps));
-                    boolean over = zombie[0].isDead() || !f.player().isAlive() || ticks[0] >= WATCH;
+                    boolean over = zombie[0].isDead() || !f.player().isAlive() || ticks[0] >= watch;
                     context.assertTrue(over, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {

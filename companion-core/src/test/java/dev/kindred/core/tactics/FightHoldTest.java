@@ -67,4 +67,12 @@ class FightHoldTest {
         // An earlier, longer hold is not shortened.
         assertEquals(until, FightHold.afterRefusal(until, t - 100, true));
     }
+
+    @Test
+    void aHoldRunsOnOnlyInItsFight() {
+        assertTrue(FightHold.goesOn(10, true, false));
+        assertFalse(FightHold.goesOn(FightHold.HOLD, true, false), "no blow in a whole hold");
+        assertFalse(FightHold.goesOn(10, false, false), "the mob gone off");
+        assertFalse(FightHold.goesOn(10, true, true), "its climb or cover under way");
+    }
 }
