@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i3f2 counted. Never merged.
-name: MODES rods home (F-25c6i8 A)
+# Throwaway (MODES): F-25c6i3k counted. Never merged.
+name: MODES blaze shield (F-25c6i3k)
 on:
   push:
-    branches: [claude/movement-1223-rods-forty]
+    branches: [claude/movement-1226-shield-count]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: 1, n: 10, classes: "NativeRodsHomeGameTests", sha: 629b850a6d71776f48191b2cd94c8ea1a0f14850}
-          - {side: branch, part: 2, n: 10, classes: "NativeRodsHomeGameTests", sha: 629b850a6d71776f48191b2cd94c8ea1a0f14850}
-          - {side: branch, part: 3, n: 10, classes: "NativeRodsHomeGameTests", sha: 629b850a6d71776f48191b2cd94c8ea1a0f14850}
-          - {side: branch, part: 4, n: 10, classes: "NativeRodsHomeGameTests", sha: 629b850a6d71776f48191b2cd94c8ea1a0f14850}
+          - {side: branch, part: hurt1, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: hurt2, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: hurt3, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: hurt4, n: 25, classes: "NativeBlazeHurtGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: shield1, n: 10, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: shield2, n: 10, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: xboth1, n: 15, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: xboth2, n: 15, classes: "NativeBlazeShieldGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: branch, part: zhealthy, n: 20, classes: "NativeBlazeReachGameTests NativeBlazePointBlankGameTests", sha: 6116117cbfc2618b2ea6cd0fabf04a377915b626}
+          - {side: base, part: hurt1, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: hurt2, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: hurt3, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: hurt4, n: 25, classes: "NativeBlazeHurtGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: shield1, n: 10, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: shield2, n: 10, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: xboth1, n: 15, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: xboth2, n: 15, classes: "NativeBlazeShieldGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
+          - {side: base, part: zhealthy, n: 10, classes: "NativeBlazeReachGameTests NativeBlazePointBlankGameTests", sha: 79147e5bd85008e78c24bb91a3cd2445c816fcd2}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,29 +50,16 @@ jobs:
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in '${{ matrix.classes }}'.split()]; json.dump(d,open(p,'w'),indent=2)
           PY
-          # The fixture's own watch written down each tick (a log line only; the code under test is the head's as it is).
-          [ "${{ matrix.side }}" = wall ] && python3 - <<'PY'
-          p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeWorldCoverGameTests.java'
-          s=open(p,encoding='utf-8').read(); a='                        if (waits(progress)) waiting[0]++;\n'
-          assert s.count(a)==1
-          s=s.replace(a,a+'                        KindredMod.LOGGER.info(String.format(java.util.Locale.ROOT, "BWREC %d seen %s off %.1f p %.2f %.2f %.2f b %.2f %.2f %.2f h %.1f balls %s | %s", t, mob.isAlive() && player.getServerWorld() == mob.getWorld() && seen(mob, player), Math.sqrt(player.squaredDistanceTo(mob)), player.getX() - c[0].getX(), player.getY() - c[0].getY(), player.getZ() - c[0].getZ(), mob.getX() - c[0].getX(), mob.getY() - c[0].getY(), mob.getZ() - c[0].getZ(), player.getHealth(), mob.getWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, new net.minecraft.util.math.Box(c[0]).expand(24), e -> true).stream().map(e -> e.getId() + (e.getOwner() == mob ? "" : "x")).toList(), progress));\n')
+          # BOTH SIDES alone in its server: the other cases' annotations taken off.
+          case "${{ matrix.part }}" in xboth*) python3 - <<'PY'
+          import re
+          p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeShieldGameTests.java'
+          s=open(p,encoding='utf-8').read(); n=s.count('@GameTest(')
+          s=re.sub(r'    @GameTest\(templateName = EMPTY_STRUCTURE, batchId = "(?!blazeShieldTwo")[^\n]*\n','',s)
+          assert n==6 and s.count('@GameTest(')==1
           open(p,'w',encoding='utf-8').write(s)
           PY
-          python3 - <<'PY'
-          p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeRodsHomeGameTests.java'
-          s=open(p,encoding='utf-8').read(); a='                        if (herd[0] != null && herd[0].isAlive()) {\n'
-          assert s.count(a)==1
-          s=s.replace(a,'''                        if (herd[0] != null && t % 20 == 0 && t < 1000) {
-                                      BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
-                                      var box = new net.minecraft.util.math.Box(herd[0].getBlockPos()).expand(40);
-                                      var others = context.getWorld().getOtherEntities(player, box, e -> e != herd[0] && !(e instanceof net.minecraft.entity.ItemEntity)).stream().map(e -> e.getName().getString() + "@" + e.getBlockPos().subtract(o).toShortString()).limit(8).toList();
-                                      var items = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, box, e -> true).stream().map(e -> e.getStack() + "@" + e.getBlockPos().subtract(o).toShortString()).toList();
-                                      KindredMod.LOGGER.info("COWREC {} cow {} health {} alive {} removed {} struck by {} seen {} player {} others {} items {}", t, herd[0].getBlockPos().subtract(o).toShortString(), herd[0].getHealth(), herd[0].isAlive(), herd[0].getRemovalReason(),
-                                              herd[0].getAttacker() == null ? "-" : herd[0].getAttacker().getName().getString(), player.canSee(herd[0]), player.getBlockPos().subtract(o).toShortString(), others, items);
-                                  }
-          '''+a)
-          open(p,'w',encoding='utf-8').write(s)
-          PY
+          ;; esac
           mkdir -p out
           for i in $(seq 1 ${{ matrix.n }}); do
             rm -f companion-server-adapter/build/gametest-results.xml
