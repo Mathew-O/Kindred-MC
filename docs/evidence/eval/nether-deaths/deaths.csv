@@ -1,0 +1,111 @@
+batch,seed,player,tick,group,death,health_a_minute_before,food_then,trip,trips_home_before,health_going_in,food_going_in,nothing_to_eat_going_in
+main-t72c,101,Kindred,75402,fell,Kindred tried to swim in lava,20.0,20,1,0,20.0,20,
+main-t72c,101,Kindred,122384,fell,Kindred tried to swim in lava,11.0,12,2,0,13.0,12,yes
+main-t72c,101,Kindred,176616,fell,Kindred tried to swim in lava,20.0,19,3,0,20.0,20,
+main-t72c,101,Sol,100087,cube,Sol was slain by Magma Cube,17.2,20,1,0,20.0,19,
+main-t72c,101,Sol,206891,fortress,Sol was slain by Wither Skeleton,20.0,20,2,0,20.0,20,
+main-t72c,101,Echo,97286,fell,Echo tried to swim in lava,14.8,20,1,0,20.0,20,
+main-t72c,101,Echo,155233,cube,Echo was slain by Magma Cube,20.0,20,2,0,20.0,20,
+main-t72c,202,Kindred,87894,hoglin,Kindred was slain by Hoglin,7.2,15,1,0,20.0,19,
+main-t72c,202,Echo,157956,piglin,Echo tried to swim in lava to escape Piglin,19.1,19,1,0,20.0,20,
+main-t72c,20261030,Echo,101971,fell,Echo tried to swim in lava,11.2,9,1,0,18.7,3,yes
+main-t72c,20261030,Echo,231058,ghast,Echo tried to swim in lava to escape Ghast,9.0,12,2,0,20.0,20,
+main-t72c,303,Kindred,193856,fortress,Kindred was burned to a crisp while fighting Blaze,20.0,20,1,0,20.0,20,
+main-t72c,303,Kindred,249910,cube,Kindred tried to swim in lava to escape Magma Cube,20.0,20,2,0,20.0,20,
+main-t72c,303,Echo,178744,cube,Echo was slain by Magma Cube,20.0,19,1,0,20.0,20,
+main-t72c,303,Echo,245461,piglin,Echo was slain by Piglin,18.5,16,2,0,20.0,19,
+main-t72c,31102026,Kindred,93183,fortress,Kindred tried to swim in lava to escape Blaze,18.0,3,1,0,18.0,12,yes
+main-t72c,404,Kindred,82093,cube,Kindred was slain by Magma Cube,12.5,7,1,0,15.0,9,yes
+main-t72c,404,Sol,40945,cube,Sol tried to swim in lava to escape Skeleton,20.0,17,1,0,20.0,18,yes
+main-t72c,404,Echo,54172,piglin,Echo was slain by Piglin,7.3,6,1,0,18.0,13,yes
+main-t72c,404,Echo,129465,enderman,Echo was slain by Enderman,7.5,3,2,0,18.5,20,yes
+main-t72c,505,Kindred,165398,hoglin,Kindred was burned to a crisp while fighting Hoglin,19.7,20,1,0,20.0,20,
+main-t72c,505,Kindred,221678,cube,Kindred burned to death,11.0,6,2,0,20.0,19,
+main-t72c,505,Kindred,264540,piglin,Kindred was slain by Piglin,12.0,6,3,0,12.0,10,yes
+main-t72c,505,Echo,83474,fell,Echo tried to swim in lava,17.6,20,1,0,20.0,19,
+main-t72c,505,Echo,280353,fortress,Echo tried to swim in lava to escape Blaze,19.8,14,3,1,19.8,15,yes
+main-t72c,606,Kindred,76353,fell,Kindred discovered the floor was lava,20.0,20,1,0,20.0,18,
+main-t72c,606,Kindred,132776,fell,Kindred discovered the floor was lava,20.0,20,2,0,20.0,20,
+main-t72c,606,Kindred,224248,enderman,Kindred was slain by Enderman,7.0,5,3,0,13.0,13,yes
+main-t72c,606,Sol,79566,fell,Sol hit the ground too hard,1.0,13,1,0,20.0,20,yes
+main-t72c,606,Sol,129848,fell,Sol discovered the floor was lava,20.0,20,2,0,18.7,20,
+main-t72c,606,Sol,273178,fell,Sol tried to swim in lava,20.0,9,3,0,20.0,17,yes
+main-t72c,606,Echo,130017,enderman,Echo was slain by Enderman,20.0,6,1,0,19.2,20,yes
+main-t72c,707,Kindred,246002,skeleton,Kindred was shot by Skeleton,3.9,1,2,1,20.0,18,yes
+main-t72c,707,Sol,205568,skeleton,Sol was shot by Skeleton,11.5,5,1,0,11.5,5,yes
+main-t72c,707,Sol,279353,hoglin,Sol was slain by Hoglin,10.5,11,2,0,20.0,11,yes
+e40c14,101,Kindred,175392,cube,Kindred was slain by Magma Cube,4.5,9,1,0,,20,
+e40c14,101,Kindred,218482,fell,Kindred tried to swim in lava,4.4,20,2,0,,20,
+e40c14,101,Kindred,268172,fell,Kindred discovered the floor was lava,16.2,20,3,0,,20,
+e40c14,101,Echo,199292,cube,Echo was slain by Magma Cube,20.0,20,1,0,,20,
+e40c14,202,Kindred,280865,piglin,Kindred was slain by Piglin,17.0,17,1,0,,20,yes
+e40c14,202,Sol,280354,hoglin,Sol tried to swim in lava to escape Piglin,5.0,5,1,0,,20,yes
+e40c14,202,Echo,184045,hoglin,Echo was slain by Hoglin,7.1,5,1,0,,20,
+e40c14,20261030,Kindred,189232,burned at its portal,Kindred burned to death,9.5,0,1,0,,0,yes
+e40c14,20261030,Kindred,264449,hoglin,Kindred was slain by Hoglin,8.4,6,2,0,,9,yes
+e40c14,20261030,Sol,162701,burned at its portal,Sol burned to death,6.8,6,,,,,
+e40c14,20261030,Sol,236193,piglin,Sol was slain by Piglin,10.4,5,2,1,,13,yes
+e40c14,20261030,Echo,163734,ghast,Echo tried to swim in lava to escape Ghast,12.6,6,1,0,,6,yes
+e40c14,303,Kindred,131091,piglin,Kindred tried to swim in lava to escape Piglin,20.0,20,1,0,,20,yes
+e40c14,303,Sol,142975,fortress,Sol was slain by Wither Skeleton,10.7,3,1,0,,20,
+e40c14,303,Echo,103833,fell,Echo was doomed to fall,5.7,19,1,0,,19,
+e40c14,303,Echo,207134,piglin,Echo was slain by Piglin,6.0,16,3,1,,20,
+e40c14,303,Echo,269090,fortress,Echo withered away while fighting Wither Skeleton,20.0,20,5,2,,19,
+e40c14,404,Kindred,72777,skeleton,Kindred was shot by Skeleton,10.0,5,1,0,,7,yes
+e40c14,404,Sol,93289,hoglin,Sol tried to swim in lava to escape Hoglin,8.0,16,1,0,,20,
+e40c14,404,Echo,133904,skeleton,Echo was shot by Skeleton,7.5,8,1,0,,20,yes
+e40c14,404,Echo,268938,ghast,Echo tried to swim in lava,16.8,2,3,1,,2,yes
+e40c14,505,Kindred,185977,piglin,Kindred tried to swim in lava,20.0,20,1,0,,20,
+e40c14,505,Echo,76520,hoglin,Echo was slain by Hoglin,17.8,20,1,0,,20,
+e40c14,606,Kindred,84922,cube,Kindred was slain by Magma Cube,20.0,19,1,0,,19,
+e40c14,606,Kindred,176897,enderman,Kindred was slain by Enderman,1.2,20,2,0,,20,
+e40c14,606,Sol,154437,cube,Sol was slain by Magma Cube,5.0,20,1,0,,20,
+e40c14,606,Sol,197421,cube,Sol was slain by Magma Cube,6.5,7,2,0,,9,yes
+e40c14,606,Echo,52626,fell,Echo tried to swim in lava,6.7,10,1,0,,10,yes
+e40c14,606,Echo,101032,cube,Echo was slain by Magma Cube,10.5,18,2,0,,17,yes
+e40c14,606,Echo,203466,cube,Echo was slain by Magma Cube,14.0,2,3,0,,2,yes
+e40c14,707,Echo,257523,skeleton,Echo was shot by Skeleton,9.8,11,1,0,,12,yes
+e40c14,8675309,Kindred,118624,fell,Kindred tried to swim in lava,20.0,19,1,0,,19,yes
+e40c14,8675309,Sol,104953,ghast,Sol was fireballed by Ghast,20.0,17,1,0,,20,
+main-t73,101,Kindred,79201,fortress,Kindred was fireballed by Blaze,4.4,19,1,0,20.0,20,
+main-t73,101,Sol,107292,fortress,Sol was burned to a crisp while fighting Blaze,15.4,6,1,0,20.0,19,
+main-t73,101,Sol,165295,fortress,Sol was burned to a crisp while fighting Blaze,17.0,20,2,0,20.0,20,
+main-t73,20261030,Kindred,125307,piglin,Kindred was shot by Piglin,5.8,0,1,0,10.0,0,yes
+main-t73,20261030,Sol,103409,cube,Sol was slain by Magma Cube,5.9,1,1,0,18.0,8,yes
+main-t73,20261030,Sol,250525,piglin,Sol was slain by Piglin,10.5,2,2,0,16.5,5,yes
+main-t73,20261030,Echo,116836,piglin,Echo was slain by Piglin,10.0,0,1,0,10.0,0,yes
+main-t73,303,Kindred,193896,"by its own portal, no way made to it",Kindred was fireballed by Ghast,1.3,6,1,0,20.0,20,
+main-t73,303,Sol,70785,fortress,Sol was slain by Wither Skeleton,11.6,20,1,0,20.0,20,
+main-t73,303,Sol,99692,fortress,Sol tried to swim in lava to escape Ghast,20.0,20,2,0,20.0,20,
+main-t73,303,Sol,144493,"by its own portal, no way made to it",Sol was shot by Piglin,3.9,16,3,0,20.0,20,
+main-t73,303,Sol,199986,cube,Sol was slain by Magma Cube,4.7,20,4,0,20.0,20,
+main-t73,303,Sol,246053,fortress,Sol was fireballed by Blaze,14.5,20,5,0,20.0,20,
+main-t73,303,Echo,64041,fortress,Echo tried to swim in lava to escape Blaze,18.7,20,1,0,20.0,20,
+main-t73,303,Echo,113508,"by its own portal, no way made to it",Echo was shot by Piglin,2.5,15,2,0,20.0,20,
+main-t73,303,Echo,167198,piglin,Echo was shot by Piglin,5.0,6,3,0,20.0,20,
+main-t73,303,Echo,223356,"by its own portal, no way made to it",Echo was fireballed by Ghast,3.9,11,4,0,20.0,20,yes
+main-t73,303,Echo,265626,fortress,Echo was slain by Wither Skeleton,18.0,7,5,0,20.0,7,yes
+main-t73,31102026,Kindred,275230,piglin,Kindred was slain by Piglin,7.0,10,1,0,20.0,20,
+main-t73,31102026,Echo,241806,fortress,Echo was slain by Wither Skeleton,12.4,15,2,1,12.4,15,yes
+main-t73,404,Kindred,48914,cube,Kindred was slain by Magma Cube,15.9,16,1,0,17.9,16,yes
+main-t73,404,Sol,85848,skeleton,Sol tried to swim in lava to escape Skeleton,20.0,19,1,0,20.0,19,
+main-t73,404,Sol,143249,cube,Sol discovered the floor was lava,2.0,16,2,0,13.0,16,yes
+main-t73,404,Sol,256133,cube,Sol was slain by Magma Cube,10.0,8,3,0,16.0,8,yes
+main-t73,404,Echo,55323,skeleton,Echo was shot by Skeleton,6.5,6,1,0,18.5,12,yes
+main-t73,404,Echo,160024,cube,Echo was slain by Magma Cube,4.7,17,2,0,15.9,15,yes
+main-t73,505,Kindred,181356,fell,Kindred tried to swim in lava to escape Ghast,20.0,20,1,0,20.0,20,
+main-t73,505,Kindred,259524,piglin,Kindred was slain by Piglin,20.0,18,2,0,20.0,9,yes
+main-t73,505,Sol,191252,ghast,Sol was burned to a crisp while fighting Ghast,20.0,20,1,0,20.0,20,
+main-t73,505,Sol,276490,hoglin,Sol tried to swim in lava to escape Hoglin,8.5,13,2,0,13.5,14,yes
+main-t73,606,Kindred,220433,"by its own portal, no way made to it",Kindred was slain by Enderman,1.8,0,1,0,20.0,18,
+main-t73,606,Sol,188760,"by its own portal, no way made to it",Sol was slain by Enderman,5.3,0,1,0,20.0,20,
+main-t73,606,Sol,238749,piglin,Sol was slain by Piglin,20.0,4,2,0,20.0,4,yes
+main-t73,707,Kindred,230827,skeleton,Kindred was shot by Skeleton,0.1,13,1,0,20.0,20,
+main-t73,707,Kindred,273688,hoglin,Kindred was slain by Hoglin,20.0,15,2,0,20.0,15,yes
+main-t73,707,Sol,247210,skeleton,Sol was shot by Skeleton,7.6,5,2,1,12.5,7,yes
+main-t73,8675309,Sol,99106,piglin,Sol was slain by Piglin,6.2,20,1,0,20.0,20,
+main-t73,8675309,Sol,198629,piglin,Sol was shot by Piglin,3.0,0,2,0,15.0,2,yes
+main-t73,8675309,Sol,284817,piglin,Sol was slain by Piglin,10.0,11,3,0,19.0,13,yes
+main-t73,8675309,Echo,117224,piglin,Echo was slain by Piglin,16.7,20,1,0,20.0,10,yes
+main-t73,8675309,Echo,190150,piglin,Echo was shot by Piglin,18.9,20,2,0,20.0,9,yes
+main-t73,8675309,Echo,244758,piglin,Echo was slain by Piglin,8.2,11,3,0,11.2,11,yes
