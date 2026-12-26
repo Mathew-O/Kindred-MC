@@ -405,6 +405,23 @@ Two blunter forms were tried and dropped: letting go at every other stuck count 
 4. The classes x3. The new line is reported for every class it is said in.
 5. Then one new gate, on the new head.
 
+### Counted on `ddd7a8ea` (51400758048): met but for one case's staging
+
+| Criterion | Result |
+| --- | --- |
+| HELD DOWN | before 0 of 10, the mend **40 of 40**, the line said in each: met |
+| STILL ROOF | the first form 0 of 10, the mend **39 of 40: not met** |
+| The gate's scene alone | `e5cb76f1` drowned 10 of 10; the mend **20 of 20 passed**: met |
+| TOO LONG, ROUND THE CORNER x40; air first and the flooded cave x20 | 80 of 80; 160 of 160, no spot over its bar: met |
+| The classes x3 | 1,045 of 1,047: not met. Both the staircase test, which went for another class's logs (F-22c188) |
+| "Its head not out in 40 ticks" | never said |
+
+**The one play of STILL ROOF never came to the staged place.** Floating in its pocket of air, it got nowhere on three walks, 600 ticks, before it had dipped into the passage; the case ran out of time. The same once in ten on F-25c4fl's merged head, where it set out late. No line of the mend is in either: it had
+not begun to be asked. So the staging is mended: the player is put down from its pocket and two blocks in, as in the other cases, and swims on by itself. **The case is counted again from zero, first form x10 and the mend x40; the rest stands** (the lead). Its limits, 60 ticks under the roof and 250 for the head, were
+set before any counted play, in place of 150 for the head alone: the player goes on, turns back by its rule and swims home, which takes some 130.
+
+Not mended here: that a player floating over a way a block lower can bob there for hundreds of ticks. Seen twice, its head out both times.
+
 ## Remaining
 
 The count above, and a new gate.

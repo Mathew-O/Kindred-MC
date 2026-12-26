@@ -140,7 +140,7 @@ public final class NativePoolGameTests implements FabricGameTest {
 
     /**
      * STILL ROOF: STAGED, in stone: from a pocket of air a flooded passage two high, a place in it three high, rock over all of it and the water
-     * still, then the open five on. In that higher place it is held for a stuck count, as by something in its way, and let go with 200 ticks of
+     * still, then the open five on. It is put down from its pocket and two blocks in, and swims on by itself. In that higher place it is held for a stuck count, as by something in its way, and let go with 200 ticks of
      * breath. There is no air over it there: it is under that roof for 60 ticks more at most, and its head is out, on or back, within 250.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "poolStillRoof", tickLimit = 900)
@@ -148,7 +148,8 @@ public final class NativePoolGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
         BlockPos high = o.add(4, 0, 0);
-        int[] n = {0, 0, 300, 0}; // Ticks held, ticks since, the least air, ticks under the higher roof.
+        int[] n = {0, 0, 300, 0, 0}; // Ticks held, ticks since, the least air, ticks under the higher roof, cells it was put along.
+        var way = List.of(new BlockPos(0, 1, 0), new BlockPos(0, 0, 0), new BlockPos(1, 0, 0), new BlockPos(2, 0, 0));
         String[] fault = {null};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -178,6 +179,15 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     BlockPos at = player.getBlockPos().subtract(o);
+                    // Down from its pocket and in: left to set out, it bobbed there 600 ticks and more in one play of forty, and never came to the place.
+                    if (n[4] < way.size()) {
+                        BlockPos to = o.add(way.get(n[4]++));
+                        player.refreshPositionAndAngles(to.getX() + 0.5, to.getY() + 0.2, to.getZ() + 0.5, -90, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        player.setAir(300);
+                        if (n[4] == way.size()) f.runtime.interruptForFixtures(f.id, "Put along its way");
+                        context.assertTrue(false, "Put along its way");
+                    }
                     if (n[0] == 0) context.assertTrue(at.getX() == 4 && player.isSubmergedInWater(), "Walking on by itself: at " + at.toShortString());
                     player.refreshPositionAndAngles(high.getX() + 0.5, high.getY() + 0.05, high.getZ() + 0.5, player.getYaw(), player.getPitch());
                     player.setVelocity(Vec3d.ZERO);
