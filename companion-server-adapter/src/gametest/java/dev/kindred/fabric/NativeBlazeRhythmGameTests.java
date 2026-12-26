@@ -30,15 +30,15 @@ import java.util.Locale;
  *   <li><b>NEAR</b>: the blaze {@value #TEN} off. <b>FAR</b>: {@value #TWENTY_EIGHT} off.</li>
  *   <li><b>TWO</b>, a guard: two blazes {@value #TEN} off, one on either side. Nothing of the change acts.</li>
  *   <li><b>NO SHIELD</b>, a guard: as NEAR with nothing in its off hand. Nothing of the change acts, and it says so if it does.</li>
- *   <li><b>A FLAME BETWEEN</b>: as NEAR; as the player first comes within {@value #FLAME_AT} of the blaze, one fire is set on the floor a block and a half before it, and stays.</li>
+ *   <li><b>BEHIND A WALL</b>: as NEAR; once the blaze has burned {@value #WALL_AT} ticks in the player's sight, a wall seven wide and six high goes up halfway between them, and stays. A blaze does not shoot at what it can't see: the player is to close in, not to stand behind its shield.</li>
  * </ul>
  * NEAR and FAR pass when the blaze is dead within {@value #KILLED_IN} ticks and the player alive, TWO when the player is alive as both are dead or the time is up. Each
  * tells the health lost, the ticks and the blazes killed: the bars are on their means.
  */
 public final class NativeBlazeRhythmGameTests implements FabricGameTest {
-    static final int FLOOR = 24, TEN = 10, TWENTY_EIGHT = 28, KILLED_IN = 900, FLAME_AT = 5;
+    static final int FLOOR = 24, TEN = 10, TWENTY_EIGHT = 28, KILLED_IN = 900, WALL_AT = 20;
 
-    enum Case { NEAR, FAR, TWO, BARE, FLAME }
+    enum Case { NEAR, FAR, TWO, BARE, WALL }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRhythmNear", tickLimit = 3000)
     public void aBlazeTenOffIsKilledBetweenItsShots(TestContext context) { run(context, "Rhythmic", Case.NEAR); }
@@ -52,8 +52,8 @@ public final class NativeBlazeRhythmGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRhythmBare", tickLimit = 3000)
     public void withNoShieldABlazeIsFoughtAsBefore(TestContext context) { run(context, "Rhythmbare", Case.BARE); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRhythmFlame", tickLimit = 3000)
-    public void aFlameBetweenThemIsGoneRound(TestContext context) { run(context, "Rhythmflame", Case.FLAME); }
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRhythmWall", tickLimit = 3000)
+    public void aBlazeBehindAWallAsItLightsUpIsClosedOn(TestContext context) { run(context, "Rhythmwall", Case.WALL); }
 
     private static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -63,7 +63,7 @@ public final class NativeBlazeRhythmGameTests implements FabricGameTest {
         int[] guarded = {0}, both = {0}, hits = {0}, behind = {0}, waits = {0};
         float[] was = {20}, lost = {0};
         String[] verdict = {null};
-        boolean[] flame = {false};
+        int[] burnt = {0}, apart = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -103,13 +103,17 @@ public final class NativeBlazeRhythmGameTests implements FabricGameTest {
                         if (health < was[0]) lost[0] += was[0] - health;
                         was[0] = health;
                         if (player.isBlocking()) guarded[0]++;
-                        if (kind == Case.FLAME && !flame[0] && !died && blaze[0].isAlive() && player.distanceTo(blaze[0]) <= FLAME_AT) {
-                            var way = blaze[0].getPos().subtract(player.getPos()).multiply(1, 0, 1).normalize().multiply(1.5);
-                            var at = BlockPos.ofFloored(player.getPos().add(way));
-                            if (!at.equals(player.getBlockPos())) {
-                                player.getServerWorld().setBlockState(at, Blocks.FIRE.getDefaultState());
-                                flame[0] = true;
+                        if (kind == Case.WALL && !died && blaze[0].isAlive()) {
+                            burnt[0] += burnt[0] >= WALL_AT || blaze[0].isOnFire() && player.canSee(blaze[0]) ? 1 : 0;
+                            if (burnt[0] == WALL_AT) {
+                                var way = blaze[0].getPos().subtract(player.getPos()).multiply(1, 0, 1).normalize();
+                                var middle = player.getPos().add(blaze[0].getPos().subtract(player.getPos()).multiply(0.5, 0, 0.5));
+                                for (int side = -3; side <= 3; side++) for (int up = 0; up < 6; up++) {
+                                    var at = BlockPos.ofFloored(middle.x - way.z * side, player.getY() + up, middle.z + way.x * side);
+                                    if (player.getServerWorld().isAir(at)) player.getServerWorld().setBlockState(at, Blocks.NETHER_BRICKS.getDefaultState());
+                                }
                             }
+                            if (player.isBlocking() && !player.canSee(blaze[0])) apart[0]++;
                         }
                         int dead = (blaze[0].isAlive() ? 0 : 1) + (blaze[1] == null || blaze[1].isAlive() ? 0 : 1);
                         // With both alive: the ticks its shield was up, and the hits that came past it.
@@ -122,8 +126,8 @@ public final class NativeBlazeRhythmGameTests implements FabricGameTest {
                         boolean all = dead == (blaze[1] == null ? 1 : 2);
                         if (!died && !all && t < KILLED_IN) throw new GameTestException("Watching: " + t);
                         String end = died ? "Died" : kind == Case.BARE && waits[0] > 0 ? "It waited with no shield" : all || kind == Case.TWO ? "" : "The blaze alive";
-                        String told = String.format(Locale.ROOT, "%d ticks; killed %d; health lost %.1f; shield up %d ticks; fights %d; waited out %d; shots that hit %d, %d with the shield up; shield up with both alive %d ticks", t, dead, lost[0], guarded[0],
-                                lines.stream().filter(l -> l.startsWith(name + " fight starts with ")).count(), waits[0], hits[0], behind[0], both[0]);
+                        String told = String.format(Locale.ROOT, "%d ticks; killed %d; health lost %.1f; shield up %d ticks; fights %d; waited out %d; shots that hit %d, %d with the shield up; shield up with both alive %d ticks; out of its sight %d; lost sight %d", t, dead, lost[0], guarded[0],
+                                lines.stream().filter(l -> l.startsWith(name + " fight starts with ")).count(), waits[0], hits[0], behind[0], both[0], apart[0], lines.stream().filter(l -> l.startsWith(name + " fight ends BLOCKED (Lost sight")).count());
                         KindredMod.LOGGER.info("Blaze-rhythm fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, told);
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
                     }

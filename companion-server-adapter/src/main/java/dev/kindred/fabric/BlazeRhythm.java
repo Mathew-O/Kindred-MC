@@ -41,10 +41,11 @@ final class BlazeRhythm {
 
     /**
      * Whether the shield is due: its shots may be next, or the last one still in the air. Met already alight, how far its round has gone is not known: then only
-     * from the first shot seen. A shot takes eight ticks over three blocks, a shield five to guard; waited out from the start, a fight was 75 ticks longer.
+     * from the first shot seen. Nor out of its sight, but for a shot already on its way: a blaze shoots at nothing it can't see, and one that lit up and went behind a
+     * pillar had the player stand there till the fight was lost. A shot takes eight ticks over three blocks, a shield five to guard; waited out from the start, a fight was 75 ticks longer.
      */
     boolean due(long now) {
-        if (aflame) return now - litAt <= GIVEN_UP && (now - shotAt <= BETWEEN || dawn && now - litAt >= LATE);
+        if (aflame) return now - litAt <= GIVEN_UP && (now - shotAt <= BETWEEN || dawn && now - litAt >= LATE && now - seenAt <= 1);
         return now - darkAt <= inTheAir(darkOff);
     }
 

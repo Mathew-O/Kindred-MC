@@ -38,6 +38,18 @@ class BlazeRhythmTest {
     }
 
     @Test
+    void goneBehindSomethingAlightNothingIsDueButAShotOnItsWay() {
+        var rhythm = seen(10, 1000, 65, 10);
+        assertTrue(rhythm.due(65));
+        assertFalse(rhythm.due(68), "it shoots at nothing it can't see");
+        rhythm.shot(66);
+        assertTrue(rhythm.due(68), "one in the air still lands");
+        assertFalse(rhythm.due(66 + BlazeRhythm.BETWEEN + 1));
+        rhythm.saw(120, true, 10);
+        assertTrue(rhythm.due(120), "in sight again, it may shoot at once");
+    }
+
+    @Test
     void neverSeenNothingIsDue() {
         assertFalse(new BlazeRhythm().due(0));
         assertFalse(seen(1000, 1001, 50, 5).due(50), "dark all along");
