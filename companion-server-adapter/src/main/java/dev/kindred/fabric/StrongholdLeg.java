@@ -2363,7 +2363,7 @@ final class StrongholdLeg {
                 // Taken elsewhere on its way aside (another step, a fight), it does not dig down where it comes back (F-25c6k20).
                 farLeft();
                 endPortalDescent(player, feet, "left the descent: gone from its way aside at " + asideFrom.toShortString());
-            } else if (descentShaft == null && asideWay == null && (descentFromDry ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS)
+            } else if (descentShaft == null && asideWay == null && (descentFromDry || lastFrom != null ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS)
                     || descentShaft != null && Math.hypot(feet.getX() - descentShaft.getX(), feet.getZ() - descentShaft.getZ())
                             > (asideHome != null ? Math.max(asideHomeFrom, PORTAL_BELOW_ACROSS) : PORTAL_BELOW_ACROSS) + ASIDE_CELLS && asideNeed == 0) {
                 if (descentFromDry) {
@@ -3530,6 +3530,8 @@ final class StrongholdLeg {
         // Away for wood it has a clock of its own, the trip's (F-25c6k6a). By how far off the portal was, a trip up out of the ground could
         // only lose, and the way back only make up what it had lost: on 707 it broke off a dig, or sent it elsewhere, in 9 of 11.
         if (woodFor != null && woodSearch.holdsTheLeg(woodPickaxe)) return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "away for the wood its dig down lacks");
+        // From its last place (F-25c6k25) on a clock of its own: begun after a climb it was no nearer than its walk had been, and was taken for stuck eleven down.
+        if (descentPortal != null && descentShaft == null && lastFrom != null) return new Headway(WALK_TO_PORTAL, lastFrom, below, null);
         if (descentPortal != null && descentShaft != null) return new Headway(WALK_TO_PORTAL, (asideHome != null ? asideFrom : descentShaft).withY(portal.getY()), below, null);
         if (dryStart != null && farShaft != null) return new Headway(WALK_TO_PORTAL, dryStart, Math.sqrt(feet.getSquaredDistance(dryStart)), null);
         if (farDue && farVia != null) return new Headway(WALK_TO_PORTAL, farVia, Math.sqrt(feet.getSquaredDistance(farVia)), null);
