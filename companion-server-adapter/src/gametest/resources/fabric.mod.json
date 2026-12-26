@@ -396,6 +396,7 @@
       "dev.kindred.fabric.NativeAttentionGameTests",
       "dev.kindred.fabric.NativePitPocketGameTests",
       "dev.kindred.fabric.NativeHeldToFightGameTests",
+      "dev.kindred.fabric.NativeSealsOnceGameTests",
       "dev.kindred.fabric.NativeFightsFromDigGameTests",
       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
       "dev.kindred.fabric.NativeLowFoeGameTests",

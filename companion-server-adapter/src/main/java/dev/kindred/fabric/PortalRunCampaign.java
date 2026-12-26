@@ -346,6 +346,11 @@ final class PortalRunCampaign {
     /** A sealed passage is let go only once no hostile mob has been within six blocks of it for this long (F-25c4dc). */
     private static final int SEAL_RELEASE = 200;
     private static final String SEAL_LABEL = ": seal the passage";
+    /** The zombies it has sealed itself off from, by the tick it waited behind the seal first (F-25c6k40); those the seal under way is for; and where. */
+    private final Map<java.util.UUID, Long> sealedOffFrom = new HashMap<>();
+    private final Set<java.util.UUID> sealingOff = new HashSet<>();
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> sealedOffIn;
+    private long noSecondSealSaidAt = Long.MIN_VALUE / 2;
     private EditPolicy.ServerPolicy policy = EditPolicy.ServerPolicy.deferredD4();
 
     /** Lava source L to convert, the air cell W to pour water into, and the stand cell S beyond it. */
@@ -1623,6 +1628,8 @@ final class PortalRunCampaign {
         exploreHeading = null;
         approaches.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
+        sealedOffFrom.clear();
+        sealingOff.clear();
         trail.clear();
         waysIn.clear();
         wayFooting.clear();
@@ -3653,6 +3660,12 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) blocks += inventory.getStack(s).getCount();
         String name = hunters.isEmpty() ? "mob" : Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
+        if (!world.getRegistryKey().equals(sealedOffIn)) {
+            sealedOffIn = world.getRegistryKey();
+            sealedOffFrom.clear();
+            sealingOff.clear();
+        }
+        sealedOffFrom.values().removeIf(since -> lastTick - since > dev.kindred.core.survival.SealsOnce.KEPT);
         // Behind a seal still held: its head put in if a block is left for it, and then a wait there.
         for (Direction side : Direction.Type.HORIZONTAL) {
             BlockPos foot = feet.offset(side), head = foot.up();
@@ -3660,8 +3673,10 @@ final class PortalRunCampaign {
                 for (BlockPos cell : List.of(foot, head)) {
                     if (blocks < 1 || !opening(world, cell) || occupied(world, cell)) continue;
                     Optional<Task> place = placeBlock(body, cell, "Take cover from " + name + SEAL_LABEL);
-                    if (place.isPresent()) return place;
+                    if (place.isPresent()) return noSecondSeal(player, hunters) ? Optional.empty() : place;
                 }
+                for (var mob : sealingOff) sealedOffFrom.put(mob, lastTick);
+                sealingOff.clear();
                 return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Take cover from " + name + ": wait behind the seal"));
             }
         }
@@ -3682,9 +3697,35 @@ final class PortalRunCampaign {
         for (BlockPos cell : blocks >= 2 ? List.of(foot, head) : List.of(foot)) {
             if (!opening(world, cell) || occupied(world, cell)) continue;
             Optional<Task> place = placeBlock(body, cell, label);
-            if (place.isPresent()) return place;
+            if (place.isEmpty()) continue;
+            if (noSecondSeal(player, hunters)) return Optional.empty();
+            sealingOff.clear();
+            for (MobEntity mob : hunters) if (foughtAfterOneSeal(mob)) sealingOff.add(mob.getUuid());
+            return place;
         }
         return Optional.empty();
+    }
+
+    /** A zombie of any kind that has nothing to throw: what a healthy player was seen to win against, two and more at a time (F-25c6k40). */
+    private static boolean foughtAfterOneSeal(MobEntity mob) {
+        return mob instanceof net.minecraft.entity.mob.ZombieEntity && !(mob instanceof net.minecraft.entity.mob.ZombifiedPiglinEntity) && !mob.isHolding(Items.TRIDENT);
+    }
+
+    /**
+     * Whether a block of the seal asked for now is left out: too few of {@code hunters} are others than zombies it has waited behind a seal
+     * from once, and the player is fit to fight those (F-25c6k40, {@link dev.kindred.core.survival.SealsOnce}). Asked only where the block would go in.
+     */
+    private boolean noSecondSeal(ServerPlayerEntity player, List<? extends MobEntity> hunters) {
+        var same = hunters.stream().filter(mob -> foughtAfterOneSeal(mob) && sealedOffFrom.containsKey(mob.getUuid())).toList();
+        int known = same.size();
+        if (known == 0 || dev.kindred.core.survival.SealsOnce.seals(hunters.size(), known, player.getHealth(), armed(player), player.getOffHandStack().isOf(Items.SHIELD))) return false;
+        if (lastTick - noSecondSealSaidAt > SEAL_RELEASE) {
+            KindredMod.LOGGER.info("F-25c6k40: {} doesn't seal again on the same {} at {}: {} after it, {} of them sealed off once, health {} (tick {})", player.getName().getString(),
+                    Registries.ENTITY_TYPE.getId(same.getFirst().getType()).getPath(), player.getBlockPos().toShortString(), hunters.size(), known,
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        noSecondSealSaidAt = lastTick;
+        return true;
     }
 
     /** A climb on a move elsewhere: its step up is a level the move never steps back down from. */
