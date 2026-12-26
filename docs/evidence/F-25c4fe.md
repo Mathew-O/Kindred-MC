@@ -41,3 +41,11 @@ Ten plays on the committed head `608137139`: LAKE red in **10 of 10**, POOL and 
 ## The change
 
 `fillWater`'s own test of what it leaves for daylight, taken out as `waterLeftForDaylight` and asked by `atHand` as well. The test is unchanged, so by day nothing changes. Water `fillWater` leaves for other reasons (found blocked, or out of its reach) still counts as at hand, as before.
+
+One line under F-25c4fe, once a spell (a gap of 600 ticks ends one), when it acts: an empty bucket in hand, water known within 16 blocks and all of it left for daylight. LAKE prints it; POOL and DAY print none.
+
+## The count's terms, set by the lead before it
+
+LAKE, POOL and DAY 40 of 40 each, as a case joins CI only at that; then the short gate on the same head.
+
+**The lake's rim gets no row.** The lead counted "Fill a bucket at" in two sets of ten games: three that did not complete, against more than 400 bucket uses that did.

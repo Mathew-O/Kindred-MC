@@ -475,12 +475,28 @@ final class FollowUps {
                         var later = campaign.waterLeftForDaylight(player);
                         if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
                                 b -> b.getSquaredDistance(feet) <= 16 * 16 && !later.test(b)).isPresent()) at.add(Need.WATER_BUCKET);
+                        else campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet, b -> b.getSquaredDistance(feet) <= 16 * 16)
+                                .ifPresent(left -> waterLeft(player, left));
                     }
                 }
                 default -> { }
             }
         }
         return at;
+    }
+
+    /** When its bucket was last kept from being put at hand by water left for daylight (F-25c4fe); a gap this long ends the spell. */
+    private long waterLeftAt = Long.MIN_VALUE / 2;
+    private static final int WATER_LEFT_GAP = 600;
+
+    /** One line a spell: all the water it knows close by waits for daylight, so its bucket is not at hand (F-25c4fe). Log only. */
+    private void waterLeft(ServerPlayerEntity player, BlockPos nearest) {
+        long now = campaign.lastTick();
+        if (now - waterLeftAt > WATER_LEFT_GAP) {
+            KindredMod.LOGGER.info("F-25c4fe: {} at {} leaves its bucket for daylight: the water it knows close by, nearest {}, is under the open sky and it is below ground at night (tick {})",
+                    player.getName().getString(), player.getBlockPos().toShortString(), nearest.toShortString(), now);
+        }
+        waterLeftAt = now;
     }
 
     /**
