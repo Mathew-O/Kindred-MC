@@ -241,4 +241,8 @@ What kills in the scene after the enderman is gone: low in the Nether and unable
 
 On its way along no cell it stands in may be less covered, read from the ground by the test itself: 40 of 40 as well. No gate of its own if six runs of the corpus show the step isn't reached.
 
+**Beside them, 40 plays each: the twelve cases of F-25c6i17a,** as the mend runs in them too, at the bars they were counted by.
+
+**Known, and left (the lead's reading):** a walk of one cell that is refused, by fire beside it say, is given again until the 400 ticks are over, the fight stopped for it each time. Nothing is in reach then, so it costs nothing. If a play of the count shows it, that cell is set aside after its first refusal and the count starts again from zero.
+
 **So far, one machine:** Alonger killed in 5 of 5 at ticks 172 to 191, no blow taken; without the mend in none of 6, the player alive each time. Holed never moved in 11.
