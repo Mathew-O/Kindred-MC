@@ -345,3 +345,25 @@ Fourteen of the sixteen cases 40 of 40, Pearl among them; without d to g Barged 
 - **What stays: one in some 180 dies in the cave room.** It was 0, 0 and 1 of 40 in the three counts with the fixed order.
 - **f stays, with the sword:** the enderman is struck until it is dead or comes, and those blows count as headway.
 - **Eight rounds of all sixteen cases on one machine with this:** 128 of 128. Nearpearl killed at ticks 143 to 157, Pearl at 149 to 155 and once 272; the cave room 8 of 8.
+
+### Read by the lead, one time limit mended, and the bars of the count to come (2026-12-26)
+
+**The limit.** While its eyes are behind the roof the enderman is neither after the player nor in sight as one whose pearl is wanted, and a stand nobody calls for ends after 100 ticks. Eight blows with a stone sword take about 90. **Now a blow landed on it counts as its being there still;** the 400 ticks without a blow bound the stand as before.
+
+**A figure for it, STAGED, one machine: no difference seen.** Nearpearl with a stone sword that strikes for a wooden one's damage, ten blows:
+
+| | Killed and alive | At ticks |
+| --- | --- | --- |
+| Without the mend | 5 of 5 | 169 to 187 |
+| With it | 5 of 5 | 176 to 225 |
+
+So the fault is read from the code, not seen in play. With a real wooden sword there is nothing to compare: the player makes a stone one before it looks for a pearl (5 of 5 plays, no roof begun). None of these is a case in CI.
+
+**Merged in before the count:** main 4e1099641 (train 76) and F-25c6k35's head df16ad22f, which is to be on main before this. The two meet in the fight itself: one stays under its roof, the other by its dig, and an enderman is never fought from a dig.
+
+**The bars, from zero, written before the count:**
+
+- **Cave room: 80 plays, at most one dead,** changed by the lead before this count, in place of 40 with none. It is no easier: at one dead in 20, forty of forty would pass 13 times in 100, this 9. At the one in 180 seen above it passes 93 times in 100, not 80.
+- **The other fifteen cases: 40 of 40 each,** as before: killed and alive in the rule's own (5, 9 and 13 health, Barged, Alonger, soul sand, both pearl cases, nearly dead enderman); Holed never goes along; less covered in no tick; the five guards.
+- **Without d to f (f0ce516a8), 10 plays:** Barged and Alonger fail in at least 7 each.
+- **The gate after it:** its own, once F-25c6k35 is on main and merged in, so that the two sides differ in this alone.

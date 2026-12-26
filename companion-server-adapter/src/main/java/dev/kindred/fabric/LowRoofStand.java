@@ -124,7 +124,11 @@ final class LowRoofStand {
         if (mob == null && standing && struckHidden && foe != null && player.getServerWorld().getEntity(foe) instanceof EndermanEntity by && by.isAlive()) mob = by;
         if (mob == null) return;
         double believed = NativePlayerBody.believedHealth(player, mob);
-        if (mob.getUuid().equals(foe) && foeHealth > believed) headwayAt = tick;
+        if (mob.getUuid().equals(foe) && foeHealth > believed) {
+            headwayAt = tick;
+            // One it can't see is neither after it nor wanted: a blow landed on it says it is still there (F-25c6i17f).
+            if (standing) calledAt = tick;
+        }
         if (!standing || mob.getUuid().equals(foe)) stands(mob, believed);
     }
 
