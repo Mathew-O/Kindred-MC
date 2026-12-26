@@ -1510,6 +1510,7 @@ final class PortalRunCampaign {
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
         errandLookout.died(tick);
+        lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
             KindredMod.LOGGER.info("F-25c4di1h: {} died in its pit at {}, {}, after {} ticks, {} (tick {})", pitWho, pitTop.toShortString(),
@@ -1864,7 +1865,37 @@ final class PortalRunCampaign {
             given = Optional.empty();
         }
         lastGiven = given.orElse(null);
+        lowSaid(body.entity(), tick);
         return given;
+    }
+
+    /** Its spells low in the Nether and unable to heal, for their lines (F-25c6i17c); log only, read by no rule. */
+    private final dev.kindred.core.survival.LowSpell lowSpell = new dev.kindred.core.survival.LowSpell();
+    private String lowWho = "";
+
+    /**
+     * Low in the Nether, nothing to eat and too hungry to heal (F-25c6i17c): one line as such a spell begins and one as it ends.
+     * tools/eval/low_nether.py makes a batch's table of them.
+     */
+    private void lowSaid(ServerPlayerEntity player, long tick) {
+        boolean nether = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER;
+        boolean busy = progress.contains("fight back") || progress.contains("outmatched") || progress.contains("heal before") || lastGiven == null;
+        lowWho = player.getName().getString();
+        int points = foodPoints(player), food = player.getHungerManager().getFoodLevel();
+        var told = lowSpell.tick(tick, nether, player.getHealth(), food, points, progress, busy);
+        if (told == dev.kindred.core.survival.LowSpell.Told.BEGUN) {
+            BlockPos portal = stronghold.netherPortalAsNoted();
+            KindredMod.LOGGER.info("F-25c6i17c: {} low and can't heal: health {}, food {}, to eat {}, portal {} blocks off, rods {}, now: {} (tick {})", lowWho,
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), food, points,
+                    portal == null ? "unknown" : Math.round(Math.sqrt(portal.getSquaredDistance(player.getBlockPos()))),
+                    player.getInventory().count(Items.BLAZE_ROD), progress, tick);
+        } else lowEnded(told, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), food, tick);
+    }
+
+    private void lowEnded(dev.kindred.core.survival.LowSpell.Told told, String health, int food, long tick) {
+        if (told == dev.kindred.core.survival.LowSpell.Told.NOTHING) return;
+        KindredMod.LOGGER.info("F-25c6i17c: {} no longer so: {} after {} ticks, health {}, food {}, first: {} (tick {})", lowWho,
+                told.name().toLowerCase(java.util.Locale.ROOT), tick - lowSpell.since(), health, food, lowSpell.first().isEmpty() ? "nothing" : lowSpell.first(), tick);
     }
 
     /**
