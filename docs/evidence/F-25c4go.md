@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (REFACTOR), `claude/f25c4go-grass-in-line-1227`, on main `4e1099641` (train 76), at the lead's word
-Status: built, criteria below; not counted yet. The code is with the lead.
+Status: in review, every bar met: the cases 40 of 40, the classes clean, its gate passed. Read by the lead; main with train 79 in
 
 ## The fault
 
@@ -25,7 +25,7 @@ A dig whose block is hidden only by a plant or a layer of snow brushes that off 
 - Its line: "F-25c4go: … brushes the tall grass off at … first, which hides …", once a spell.
 
 **With F-35c2 and F-35c3 (train 77):** the player keeps to a made way by how its steps end. A brush carries the step's own name, so it would have been taken for a step of the way done with nothing gained, or for the way's end where the plant would not go.
-It is neither now (`StrongholdLeg.wayOf`, `KeptWayLegTest`): no verdict on the way, and no headway; the dig comes after it.
+It is neither now (`StrongholdLeg.wayOf`, `KeptWayLegTest`): no verdict on the way, and no headway; the dig comes after it. The kept climb is told as its step is given out, before a brush is put in its stead, and judges by height and time alone: nothing to change there.
 
 ## The recorded moment
 
@@ -55,6 +55,15 @@ STAGED (`NativeCoverInLineGameTests`): two cells for the player in rock, the pla
 
 - **The classes beside it, three times each, clean:** `NativeBedRoomCoverGameTests` and `NativeUnderSnowGameTests` (the three older callers' own cases), `NativeGapJumpGameTests`, `NativeSealedPortalGameTests`, `NativeSnowSiteGameTests`.
 - **The gate (the lead's):** its own, on the head with train 77.
+
+**The count: met.** Run 52034090197, `42f62f975`, before train 77 and with it the change to `wayOf`: all five cases **40 of 40**. In tall grass through its portal after 186 to 292 ticks, the median 191, with no dig refused. Main, or the rule taken out: that case fails **10 of 10**.
+
+**The classes: met.** On `6ce969570`, with train 77 and the change to `wayOf`: 40 cases three times each, clean (run 52034651830).
+
+**The gate: passed.** Run 52035490466, `6ce969570` against main `2dd9f2885`, three whole runs a side and 498 scenes: 113.7 failing a run with the rule, 116.3 on main (p 0.745); no kind of death over its threshold; the eleven scenes played ten times a side all under theirs.
+The rule acted once in each of the three, always at a hole-up's dig down: snow twice, short grass once. So the gate says "no broad harm" for a rule seldom reached there, and no more.
+
+**With train 79 in** (`2717a08a0`): its changed lines as before the merge; its five cases and `NativeUnderSnowGameTests` once, green.
 
 **Trials, uncounted.** With the rule: through its portal in 188 and 190 ticks with no dig refused; the cane and the roses whole with six and eight refused; all five cases green twice, the two older classes once. With the rule taken out the grass case fails 10 of 10.
 **The guards can fail:** with sugar cane put on the list, the cane is brushed away and the guard by name fails too.
