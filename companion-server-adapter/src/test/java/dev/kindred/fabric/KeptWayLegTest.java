@@ -26,6 +26,16 @@ class KeptWayLegTest {
         assertEquals(KeptWay.Way.WALK, kept.ask(40, 90));
     }
 
+    /** F-25c6n24: the same walk, given out under its name for going home for food. */
+    @Test
+    void theWalkHomeForFoodRefusedIsFollowedByAMadeWayToo() {
+        var kept = leg.keptWayForTest();
+        assertEquals(KeptWay.Way.WALK, kept.ask(0, 12));
+        leg.taskStarted(task(PortalRunCampaign.HOME_FOR_FOOD));
+        leg.taskEnded(task(PortalRunCampaign.HOME_FOR_FOOD), false);
+        assertEquals(KeptWay.Way.MAKE, kept.ask(1, 12));
+    }
+
     @Test
     void anotherTaskSaysNothingOfIt() {
         var kept = leg.keptWayForTest();

@@ -1193,9 +1193,12 @@ final class StrongholdLeg {
     /** Its step was cut short for a fight: no verdict on its way to the portal (F-35c2). */
     void taskCutShort() { keptWay.cutShort(); }
 
-    /** Which of its two ways to the portal {@code task} is a step of, or null (F-35c2). */
+    /**
+     * Which of its two ways to the portal {@code task} is a step of, or null (F-35c2). Going home for food its walk has another name (F-25c6n24):
+     * not known as the walk, a refusal of it ended nothing, and it was asked for again for 200 ticks before a way was made.
+     */
     private dev.kindred.core.route.KeptWay.Way wayOf(PortalRunCampaign.Task task) {
-        if (TO_PORTAL.equals(task.label())) return dev.kindred.core.route.KeptWay.Way.WALK;
+        if (TO_PORTAL.equals(task.label()) || PortalRunCampaign.HOME_FOR_FOOD.equals(task.label())) return dev.kindred.core.route.KeptWay.Way.WALK;
         return task == madeStep || task.label().startsWith(WAY_TO_PORTAL) ? dev.kindred.core.route.KeptWay.Way.MAKE : null;
     }
 
