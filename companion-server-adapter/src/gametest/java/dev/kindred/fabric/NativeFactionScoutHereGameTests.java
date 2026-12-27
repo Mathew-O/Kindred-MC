@@ -38,6 +38,7 @@ public final class NativeFactionScoutHereGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "factionScoutHere", tickLimit = 2600)
     public void inAnEnemyBorderChunkItCannotTakeItDoesNotScoutWhereItStands(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2500);
         var server = context.getWorld().getServer();
         UUID[] ada = new UUID[2];
