@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/f25c4gc-pickaxe-first-1227; the read on claude/ci-speed-1226-hungry-climb), at the lead's word; found by COMMS (`zombies-t74.md`, claude/zombies-t74-1226)
 Build: on F-25c6n31's head `75b10ef86` (#1133), which changes `pickaxeFirst`'s ground
-Status: open (rule *a* built and tried; its code with the lead; no count yet)
+Status: open (rule *a* built, read and accepted by the lead at `ec8ae18e3`; the count under way)
 
 ## The rule first asked about, dropped
 
@@ -187,4 +187,13 @@ Run 52113845892, main `e511f4021`: 70 deaths, 26 of them on this errand by the s
 | REAL, 606 Echo 177140 | 6 of 6; made at 22 to 179 | 0 of 3 in 1,200 ticks |
 
 - The mob's case was staged anew after its first plays: with the stair there the player climbed off and the zombie lost it. It has no stair now, and the zombie is slowed and kept on it.
-- For the counted plays: MAKINGS within 200 and its table within 200 more; REAL within 1,200.
+- Both changes, the real moment and the mob's case, were made before any counted play, and the lead accepted both. The outline asked for a moment some way before the death; its two named ones are not that.
+
+**What it is worth:** 3 of e40c17's 70 deaths, one of them on top, where it would have had to act on the climb before. Two or three deaths in ten games are to be looked for from it, no more.
+
+## The count, its rules set before the first counted play
+
+- At the head this is committed at; the other side is `75b10ef86` with the cases laid in.
+- MAKINGS, A PLANK SHORT and A MOB AFTER IT 40 of 40 each, REAL 10 of 10. Without the rule MAKINGS and REAL red in at least 7 of 10 each.
+- Limits: MAKINGS a pickaxe within 200 ticks and its table within 200 more; REAL a pickaxe within 1,200. They don't move after the first play. A case any of whose plays comes within 10% of its limit is named.
+- A play lost to the machine is told and played again; any other red misses the bar.
