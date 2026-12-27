@@ -1025,7 +1025,8 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      *
      * Technical: F-22c217 again, on #1112's CI (run 52097344994, gametests (3)). As the last, the player set back, not where it stood, but
      * against the fence one block east of the gate, inside: its middle is then in the fence's own row of blocks, which counted as out. The
-     * cow stayed outside, walked in as the gate was opened to leave, and was not set again. Held: the same as the last.
+     * cow stayed outside, walked in as the gate was opened to leave, and was not set again. Once all that is done, the calves are kept from
+     * the gate as it leaves: one that slips out then is F-22c88b1's, and not asked here. Held: the same as the last.
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayLeaning", tickLimit = 6000)
     public void leaningOnTheFenceByTheGateItIsNotOutYet(TestContext context) {
@@ -1053,6 +1054,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         String[] slipped = {null}, calfSet = {null}, inGate = {null}, cowSet = {null}, heldAt = {null}, released = {null}, failed = {null};
         long[] heldFrom = {-1};
         String[] onFence = {null};
+        int[] calvesKept = {0};
         boolean[] walkedIn = {false};
         net.minecraft.util.math.Vec3d[] pushedFrom = {null}, cowWas = {null};
         String[] heldOutside = {null};
@@ -1247,6 +1249,16 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                             }
                             if (failed[0] != null) KindredMod.LOGGER.info("Own herd: {}", failed[0]);
                         }
+                    }
+                    // Leaning only (F-22c217): what is staged done, the calves in the pen are kept at its north end, away from the gate, as it leaves.
+                    // One that slips out past it then is the ranch's own fault (F-22c88b1), asked by the cases before this one, not here.
+                    if (leaning && released[0] != null && status.contains("leaving the pen")) {
+                        int kept = 0;
+                        for (var young : world.getEntitiesByClass(CowEntity.class, new net.minecraft.util.math.Box(cowPen).expand(8), c -> c.isBaby() && inPen(cowPen, c.getBlockPos()))) {
+                            young.refreshPositionAndAngles(cowPen.getX() + (kept++ % 2 == 0 ? 1.5 : 5.5), cowPen.getY(), cowPen.getZ() + 1.5, 0, 0);
+                            young.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        }
+                        if (kept > 0 && calvesKept[0]++ == 0) KindredMod.LOGGER.info("Own herd: STAGED (F-22c217), {} calves kept from the gate as it leaves, tick {}", kept, world.getTime());
                     }
                     if (failed[0] != null) throw new net.minecraft.test.GameTestException(failed[0]);
                     var pens = f.runtime.ownPens(f.id);
