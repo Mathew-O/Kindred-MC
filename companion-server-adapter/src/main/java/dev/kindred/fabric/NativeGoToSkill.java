@@ -1043,8 +1043,16 @@ final class NativeGoToSkill implements SkillBody {
         boolean levelAhead = level && levelAhead();
         // A jump once taken is held to its landing. On the ground: slow for a sharp turn, and for the last half block
         // to a waypoint where the route changes level or ends, as a player does.
-        float forward = leapt ? 1.0f : turn > 70 ? 0.25f : turn > 40 ? 0.6f
-                : aim.equals(next) && toNext < 0.35 && !levelAhead ? 0.3f : 1.0f;
+        // Rising in the water, not till it is over its middle: a shaft one block wide has room for the body only within a fifth of a block of it, and slowed
+        // before that the current held it there, its head against the shaft's edge, 303 Kindred for 72 minutes (F-25c4hc).
+        boolean rises = inWater && !grounded && next.getY() > Math.floor(pos.y + 0.01);
+        boolean near = aim.equals(next) && toNext < 0.35 && !levelAhead;
+        float forward = leapt ? 1.0f : turn > 70 ? 0.25f : turn > 40 ? 0.6f : near && !(rises && toNext >= MIDDLE) ? 0.3f : 1.0f;
+        if (near && rises && forward == 1.0f && !leapt && !riseSaid) {
+            riseSaid = true; // Once a walk, only where it would have slowed.
+            KindredMod.LOGGER.info("F-25c4hc: {} rises in the water at {}, not slowed {} off the middle of {}", player.getName().getString(), player.getBlockPos().toShortString(),
+                    String.format(java.util.Locale.ROOT, "%.2f", toNext), next.toShortString());
+        }
         // A sprint along level, clear ground with food to spare, easing off near the goal unless told to run.
         boolean sprinting = leapt || forward == 1.0f && !stepUp && !inWater && turn < 30 && food >= SPRINT_FOOD
                 && (sprint || levelAhead && !nearGoal && straight(navigator, pos, next, false));
@@ -1099,6 +1107,10 @@ final class NativeGoToSkill implements SkillBody {
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
     }
+
+    /** How near a cell's middle a body rising in the water comes before it slows (F-25c4hc). */
+    private static final double MIDDLE = 0.1;
+    private boolean riseSaid;
 
     /** No nearer its waypoint for this many ticks, a walk on its way to a jump hops off the wall it touches after all (F-25c4fn). */
     private static final int HELD_UP = 20;

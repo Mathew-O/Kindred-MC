@@ -61,6 +61,10 @@ final class NativeBreakAction extends NativeRecordedAction {
     private ClaimRegistry.Grant claim;
     private ActionAdmission admission;
     private InventoryEvidence before;
+    /** Its own breaks before this one, by the body's count (F-22c229). */
+    private final long priorBreaks;
+    /** What it digs with. */
+    private final net.minecraft.item.Item tool;
     private boolean halted, unknown, broken;
     private int collectTicks;
     private Step result;
@@ -122,14 +126,16 @@ final class NativeBreakAction extends NativeRecordedAction {
         body.faceBlock(target);
         if (!body.miningEligible(target)) throw new IllegalArgumentException("Break target is out of reach or not visible: " + body.miningRefusal(target));
         resource = Registries.BLOCK.getId(state.getBlock()).toString();
-        int tool = bestTool(body, state);
+        int best = bestTool(body, state);
         // A block that needs a tool still gives way to a bare hand, slowly and dropping nothing: only a clearing
         // (nothing collected) may be dug like that, as a player punches through rock with no pickaxe left.
         // In creative (a build battle's only, M-04a) any block gives way at once, dropping nothing, tool or none.
-        if (tool == -2 && collect && !player.isCreative()) throw new IllegalArgumentException("No owned tool can harvest " + resource);
-        toolSlot = tool == -2 ? anyTool ? fastest(body, state) : -1 : tool;
+        if (best == -2 && collect && !player.isCreative()) throw new IllegalArgumentException("No owned tool can harvest " + resource);
+        toolSlot = best == -2 ? anyTool ? fastest(body, state) : -1 : best;
         hotbarSlot = toolSlot >= 0 && toolSlot < 9 ? toolSlot : toolSlot < 0 ? bareHandSlot(body) : swapDestination(body);
+        tool = player.getInventory().getStack(toolSlot >= 0 ? toolSlot : hotbarSlot).getItem();
         priorReceipt = body.miningReceipt().map(NativePlayerBody.MiningReceipt::sequence).orElse(0L);
+        priorBreaks = body.ownBreakCount();
         claimKey = "block:" + worldId + ":" + world.getRegistryKey().getValue() + ":" + target.toShortString();
     }
 
@@ -264,6 +270,14 @@ final class NativeBreakAction extends NativeRecordedAction {
         if (!world.isChunkLoaded(target) || !(state.getBlock() instanceof net.minecraft.block.FallingBlock)) return false;
         return world.getBlockState(target) != state
                 && body.miningReceipt().filter(r -> r.sequence() > priorReceipt && r.position().equals(target)).isEmpty();
+    }
+    /**
+     * The target is no longer as it was, and this player broke nothing there since the action began, by the body's own note of
+     * every break it makes: another took it, a person or a mob (F-22c229). With nothing held gone, nothing is in doubt.
+     */
+    private boolean takenByAnother() {
+        var world = body.entity().getWorld();
+        return world.isChunkLoaded(target) && world.getBlockState(target) != state && !body.brokeSince(priorBreaks, target);
     }
     private boolean ownsClaim() { return claim != null && claims.holdsAll(claim, System.currentTimeMillis()); }
     private boolean eligible() {
@@ -432,6 +446,14 @@ final class NativeBreakAction extends NativeRecordedAction {
             // something held is gone, it still waits for reconciliation.
             admission.noEffect(InventoryEvidence.capture(body).description() + "; target fell from its cell before any break, loose items picked up", reason);
             result = Step.blocked(reason + "; nothing was broken: the block fell from its cell", true);
+        } else if (takenByAnother() && before.onlyGained(body) && before.noMoreWorn(body, tool)) {
+            // Someone else mined the block as this player picked something up, most often that block's own drop: nothing it held is gone, and it
+            // broke nothing there. Wear on its tool counts as something gone: a break wears it, and this one it did not make. Held, it was out of the game for good, with no one to sort it out (F-22c229).
+            String said = "nothing was broken: another took the block";
+            KindredMod.LOGGER.info("F-22c229: {} break at {}: {}, now {}, loose items picked up", body.entity().getName().getString(), target.toShortString(), said,
+                    Registries.BLOCK.getId(body.entity().getWorld().getBlockState(target).getBlock()));
+            admission.noEffect(InventoryEvidence.capture(body).description() + "; target taken by another before any break of its own, loose items picked up", reason);
+            result = Step.blocked(reason + "; " + said, true);
         } else {
             unknown = true;
             admission.uncertain(reason + "; inventory changed without an attributable break");
