@@ -445,6 +445,7 @@
       "dev.kindred.fabric.NativePortalDoorstepGameTests",
       "dev.kindred.fabric.NativePortalSightGameTests",
       "dev.kindred.fabric.NativePortalNightfallGameTests",
+      "dev.kindred.fabric.NativeOwnPortalGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeFoodFloorGameTests",
       "dev.kindred.fabric.NativeErrandLookoutLogGameTests",
