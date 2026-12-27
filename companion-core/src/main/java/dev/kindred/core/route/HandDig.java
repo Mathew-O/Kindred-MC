@@ -8,13 +8,13 @@ import java.util.Set;
  *
  * Technical: the limits of an explorer's dig by hand in the Nether (F-25c6n25). A way ends {@value #WAY} blocks along, or after {@value #BLOCKS}
  * blocks dug, with no open ground reached and its portal not {@value #NEARER} nearer; the ways it then takes are neither that one nor back through
- * its own tunnel. After {@value #WAYS} such ways, or {@value #WAYS} times {@value #BLOCKS} blocks in all, or with no way left on any side, it rests
- * {@value #RESTS} ticks and does what it did before this rule. Open ground is {@value #OFF} blocks walked from where it last dug: all begins anew.
+ * its own tunnel. After {@value #WAYS} such ways, or {@value #WAYS} times {@value #BLOCKS} blocks in all, it rests {@value #RESTS} ticks and does what it
+ * did before this rule; with no way left on any side where it stands, {@value #SHORT}, what it dug still counted. Open ground is {@value #OFF} blocks walked from where it last dug: all begins anew.
  */
 public final class HandDig {
     /** A block counts as dug soon enough by a bare hand in this many ticks: netherrack takes 40, nether brick 200. */
     public static final int BLOCK_TICKS = 60;
-    public static final int WAY = 24, BLOCKS = 72, WAYS = 2, NEARER = 12, OFF = 8, RESTS = 3600;
+    public static final int WAY = 24, BLOCKS = 72, WAYS = 2, NEARER = 12, OFF = 8, RESTS = 3600, SHORT = 600;
 
     /** What {@link #ask} answers: dig on; not this way; this way has just ended; or it rests. */
     public enum Answer { DIG, BARRED, ENDS, RESTS }
@@ -29,6 +29,7 @@ public final class HandDig {
     /** Whether it may dig on toward {@code side} from {@code feet}, its portal {@code toPortal} blocks off (infinite when it knows none). */
     public Answer ask(Side side, Cell feet, double toPortal, long tick) {
         if (last != null && off(last, feet) > OFF) forget();
+        if (way == null && all >= WAYS * BLOCKS) rest(tick);
         if (tick < restsUntil) return Answer.RESTS;
         if (way == null) return Answer.DIG;
         if (side == back(way) || ended.contains(side) || ended.contains(back(side))) return Answer.BARRED;
@@ -55,10 +56,19 @@ public final class HandDig {
         return begins;
     }
 
-    /** No way on is left on any side: a dig under way ends there, and it rests. True when one was. */
+    /** No way on is left on any side: a dig under way ends there, and it rests a while; for long once it has dug all it may. True when one was. */
     public boolean none(long tick) {
         if (way == null) return false;
-        rest(tick);
+        int dug = all;
+        Cell where = last;
+        if (dug >= WAYS * BLOCKS) {
+            rest(tick);
+            return true;
+        }
+        forget();
+        all = dug;
+        last = where; // Open ground walked from there still begins all anew.
+        restsUntil = tick + SHORT;
         return true;
     }
 

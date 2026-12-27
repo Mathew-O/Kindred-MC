@@ -92,7 +92,21 @@ class HandDigTest {
         assertFalse(dig.none(5), "a step along an open way is no dig");
         dig.step(Side.NORTH, at(0, 0), new Cell(0, 71, -1), FAR);
         assertTrue(dig.none(5));
-        assertTrue(dig.resting(5));
+        assertTrue(dig.resting(5 + HandDig.SHORT - 1));
+        assertFalse(dig.resting(5 + HandDig.SHORT), "a short rest");
+    }
+
+    @Test
+    void shortRestsDoNotLetItDigForEver() {
+        var dig = new HandDig();
+        int x = 0, blocks = 0;
+        for (long tick = 0; tick < 200_000 && blocks <= 1000; tick += HandDig.SHORT) {
+            if (dig.ask(Side.NORTH, at(0, 0), FAR, tick) != Answer.DIG) continue;
+            for (int k = 0; k < 6; k++) { dig.step(Side.NORTH, at(0, 0), new Cell(++x, 71, 0), FAR); blocks++; }
+            dig.none(tick);
+            if (dig.resting(tick + HandDig.SHORT)) break;
+        }
+        assertEquals(HandDig.WAYS * HandDig.BLOCKS, blocks, "then the long rest");
     }
 
     @Test
