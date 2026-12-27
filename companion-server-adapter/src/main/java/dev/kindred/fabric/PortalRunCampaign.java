@@ -1695,6 +1695,8 @@ final class PortalRunCampaign {
               BlockPos killerAt) {
         errandLookout.died(tick);
         handClimb.died();
+        if (cookFirst.on()) cookOver(dev.kindred.core.survival.CookFirst.End.DIED, "dead", tick);
+        cookHealth = Float.NaN;
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
@@ -4251,6 +4253,12 @@ final class PortalRunCampaign {
         }
         // Its bed taken along before it leaves the pocket it slept in (F-25c6k8): before the climb for food below, which left
         // it standing, and the player's every later death woke it there.
+        // Its meat cooked before it is eaten, once begun (F-25c4ea2): what is after it came first, above.
+        Optional<Task> cooks = cookFirstStep(body, tick);
+        if (cooks.isPresent()) {
+            progress = stageLabel(stage) + ": its meat cooked first - " + cooks.get().label();
+            return cooks;
+        }
         Optional<Task> bedAlong = bedBeforeLeaving(body);
         if (bedAlong.isPresent()) {
             progress = stageLabel(stage) + ": " + bedAlong.get().label();
@@ -6591,6 +6599,176 @@ final class PortalRunCampaign {
         int count = Math.min(meat.getCount(), NativePlayerBody.itemsSmelted(fuel));
         if (count <= 0) return Optional.empty();
         return smeltItem(body, meat.getItem(), count, "Cook " + count + " " + Registries.ITEM.getId(meat.getItem()).getPath().replace('_', ' '));
+    }
+
+    // ------------------------------------------------------------------ its meat cooked before it is eaten (F-25c4ea2)
+
+    private final dev.kindred.core.survival.CookFirst cookFirst = new dev.kindred.core.survival.CookFirst();
+    /** Its furnace for this meal, null until it stands; whether the meat has gone in; the raw meat it began with; its health last pass. */
+    private BlockPos cookAt;
+    private boolean cookLoaded;
+    /** When its furnace was last out of its bag and not yet known to stand, or taken up and not yet back in it; and when its fire was last seen. */
+    private long cookBetween, cookLit;
+    private int cookRaw;
+    private float cookHealth = Float.NaN;
+    private String cookWho = "";
+    /** For fixtures: the meals begun, had back cooked, and let go of. */
+    private int cooksBegun, cooksDone, cooksLetGo;
+
+    int[] cooksForTest() { return new int[] {cooksBegun, cooksDone, cooksLetGo}; }
+
+    static boolean rawMeat(ItemStack stack) { return RAW_MEAT.contains(stack.getItem()); }
+
+    private static int rawMeatHeld(ServerPlayerEntity player) {
+        int raw = 0;
+        for (int slot = 0; slot < 36; slot++) if (rawMeat(player.getInventory().getStack(slot))) raw += player.getInventory().getStack(slot).getCount();
+        return raw;
+    }
+
+    /** A hostile it sees within 16 blocks, after it or not. */
+    private static boolean seesHostile(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
+    }
+
+    /**
+     * Asked by the eating as it would eat a piece of raw meat ({@code other}: with better food in its bag): whether that meal waits, its meat cooked first
+     * ({@link dev.kindred.core.survival.CookFirst}). It begins the cooking, which {@link #cookFirstStep} carries out. Only while its plan runs.
+     */
+    boolean mealCooks(NativePlayerBody body, boolean other, long tick) {
+        if (tick - lastTick > 20) return false;
+        var player = body.entity();
+        var world = player.getServerWorld();
+        cookBlow(player, tick);
+        int raw = rawMeatHeld(player);
+        var by = nearestWorkstation(player, Blocks.FURNACE, 16);
+        boolean held = player.getInventory().count(Items.FURNACE) > 0, begun = cookFirst.on();
+        boolean busy = by.isPresent() && world.getBlockEntity(by.get()) instanceof AbstractFurnaceBlockEntity block && (!block.getStack(0).isEmpty() || !block.getStack(2).isEmpty());
+        boolean holds = cookFirst.holds(new dev.kindred.core.survival.CookFirst.Look(world.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
+                player.isOnGround() && !player.isTouchingWater(), tooLateToCook(world, raw), sheltered(player), seesHostile(player), player.getHungerManager().getFoodLevel(), raw, other,
+                held || by.isPresent(), begun || cookFuel(body), busy, carriesPickaxe(player)), tick);
+        if (!begun && cookFirst.on()) {
+            cookAt = null;
+            cookLoaded = false;
+            cookBetween = Long.MIN_VALUE;
+            cookRaw = raw;
+            cookWho = player.getName().getString();
+            cooksBegun++;
+            KindredMod.LOGGER.info("F-25c4ea2: {} at {} cooks {} of its {} raw meat before it eats: food {}, {} health, its furnace {} (tick {})", cookWho,
+                    player.getBlockPos().toShortString(), cookFirst.pieces(), raw, player.getHungerManager().getFoodLevel(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), by.isPresent() ? "at " + by.get().toShortString() : "in its bag", tick);
+        }
+        return holds;
+    }
+
+    /** Coal or charcoal, or wood over what the plan keeps: a plank cooks one piece and a half. */
+    private boolean cookFuel(NativePlayerBody body) {
+        var inventory = body.entity().getInventory();
+        if (inventory.count(Items.COAL) + inventory.count(Items.CHARCOAL) > 0) return true;
+        var snapshot = snapshot(body);
+        return snapshot.woodUnits() - PortalRunPlanner.woodKept(snapshot, facts(body.entity())) >= 3;
+    }
+
+    /** A blow it took since the last look; what hunger takes is none, or a starving player would never cook. */
+    private void cookBlow(ServerPlayerEntity player, long tick) {
+        var by = player.getRecentDamageSource();
+        if (player.getHealth() < cookHealth && by != null && !by.isOf(net.minecraft.entity.damage.DamageTypes.STARVE)) cookFirst.blow(tick);
+        cookHealth = player.getHealth();
+    }
+
+    /**
+     * The meal's cooking, once begun: its furnace set down, or its own close by, the meat in, a wait by it, the cooked meat out and the furnace taken along. With
+     * a mob or a blow it gives nothing, so that the plan fights or leaves as ever, and it comes back for both after. Night falling doesn't call it off: a furnace
+     * with something in it is never broken, so it ends its cooking and takes both along first; it isn't begun with too little of the day left.
+     */
+    private Optional<Task> cookFirstStep(NativePlayerBody body, long tick) {
+        var player = body.entity();
+        cookBlow(player, tick);
+        if (!cookFirst.on()) return Optional.empty();
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || cookFirst.overdue(tick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "too long", tick);
+        cookFirst.mob(seesHostile(player));
+        if (cookFirst.pressed(tick)) return Optional.empty();
+        if (rawMeatHeld(player) < cookRaw) cookFirst.ate();
+        if (cookAt == null) {
+            var by = nearestWorkstation(player, Blocks.FURNACE, 16);
+            if (by.isEmpty()) {
+                if (player.getInventory().count(Items.FURNACE) == 0) return cookWaits(player.getBlockPos(), "Wait for its furnace to stand", tick);
+                return cookStep(placeItem(body, Items.FURNACE, "Place a furnace"), tick);
+            }
+            cookAt = by.get();
+            cookBetween = Long.MIN_VALUE;
+            cookLit = tick;
+        }
+        if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
+            if (player.getInventory().count(Items.FURNACE) > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.EATEN_COOKED, "", tick);
+            // Taken up, its drop on the way into the bag.
+            Optional<Task> drop = pickUpLoose(body);
+            return drop.isPresent() && !setAside(drop.get()) ? drop : cookWaits(cookAt, "Wait for its furnace to come to it", tick);
+        }
+        ItemStack in = furnace.getStack(0), out = furnace.getStack(2);
+        if (rawMeat(in)) cookLoaded = true;
+        if (!cookLoaded) {
+            ItemStack most = ItemStack.EMPTY;
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = player.getInventory().getStack(slot);
+                if (rawMeat(stack) && stack.getCount() > most.getCount()) most = stack;
+            }
+            if (most.isEmpty()) return cookOver(dev.kindred.core.survival.CookFirst.End.REFUSED, "no raw meat left", tick);
+            int count = Math.min(cookFirst.pieces(), most.getCount());
+            return cookStep(smeltItem(body, most.getItem(), count, "Cook " + count + " " + Registries.ITEM.getId(most.getItem()).getPath().replace('_', ' ')), tick);
+        }
+        if (!in.isEmpty()) {
+            if (world.getBlockState(cookAt).get(net.minecraft.block.AbstractFurnaceBlock.LIT)) cookLit = tick;
+            if (tick - cookLit > COOK_BETWEEN) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "its fire is out", tick);
+            if (eyeDistance(player, cookAt) > 4.0) return cookStep(Optional.of(go(cookAt, 2.5, false, "Back to its furnace")), tick);
+            return Optional.of(new Task("native_wait", coords(cookAt, Map.of("seconds", "1")), "Wait for its meat to cook"));
+        }
+        if (!out.isEmpty()) {
+            return cookStep(atWorkstation(player, cookAt, new Task("native_smelt", coords(cookAt, Map.of("action", "extract")), "Take the cooked meat")), tick);
+        }
+        return cookStep(atWorkstation(player, cookAt, breakAt(cookAt, "Take its furnace along")), tick);
+    }
+
+    /** Ticks its furnace may be neither in its bag nor standing, or its fire out with meat in it. */
+    private static final int COOK_BETWEEN = 100;
+
+    private Optional<Task> cookWaits(BlockPos at, String label, long tick) {
+        if (cookBetween == Long.MIN_VALUE) cookBetween = tick;
+        if (tick - cookBetween > COOK_BETWEEN) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "its furnace is gone", tick);
+        return Optional.of(new Task("native_wait", coords(at, Map.of("seconds", "1")), label));
+    }
+
+    /** By night, or with less of the day left than its meal takes. */
+    private boolean tooLateToCook(ServerWorld world, int raw) {
+        long hour = world.getTimeOfDay() % 24_000, takes = (long) Math.min(dev.kindred.core.survival.CookFirst.MOST, raw) * dev.kindred.core.survival.CookFirst.PIECE + 400;
+        return night(world) || hour < COOK_DUSK && hour + takes >= COOK_DUSK;
+    }
+
+    /** The hour the night's own steps begin at the latest. */
+    private static final long COOK_DUSK = 12_500;
+
+    /** The step as it is, or the meal given up where it cannot be had: raw as before then. */
+    private Optional<Task> cookStep(Optional<Task> step, long tick) {
+        if (step.isPresent() && !setAside(step.get())) return step;
+        return cookOver(cookAt == null || !cookLoaded ? dev.kindred.core.survival.CookFirst.End.REFUSED : dev.kindred.core.survival.CookFirst.End.LET_GO,
+                step.map(Task::label).orElse("no step for it"), tick);
+    }
+
+    private Optional<Task> cookOver(dev.kindred.core.survival.CookFirst.End end, String why, long tick) {
+        boolean done = end == dev.kindred.core.survival.CookFirst.End.EATEN_COOKED;
+        if (done) cooksDone++;
+        else if (cookAt != null) cooksLetGo++;
+        KindredMod.LOGGER.info("F-25c4ea2: {} {}{}, {} ticks after it began (tick {})", cookWho, switch (end) {
+            case EATEN_COOKED -> "has its meat cooked and its furnace along";
+            case REFUSED -> "can't cook its meat here";
+            case LET_GO -> "lets go of its cooking" + (cookAt == null ? "" : ", its furnace at " + cookAt.toShortString());
+            case DIED -> "died with its meat cooking";
+        }, why.isEmpty() ? "" : ": " + why, tick - cookFirst.since(), tick);
+        cookFirst.over(end, tick);
+        cookAt = null;
+        cookLoaded = false;
+        return Optional.empty();
     }
 
     /** The food it holds, as the snapshot counts it ({@link #safeFood}), by item: "3 bread, 1 cooked beef", or "none" (F-25c6j). */

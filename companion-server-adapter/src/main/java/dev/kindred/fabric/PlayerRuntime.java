@@ -4908,7 +4908,20 @@ final class PlayerRuntime {
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
-        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat) {
+        boolean eats = (canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat;
+        // About to eat raw meat with a furnace and fuel at hand and nothing after it: cooked first (F-25c4ea2).
+        if (eats && entry.campaign != null) {
+            boolean raw = false, other = false;
+            for (int slot = 0; slot < 36; slot++) {
+                var stack = player.getInventory().getStack(slot);
+                if (eligible.test(stack)) {
+                    if (PortalRunCampaign.rawMeat(stack)) raw = true;
+                    else other = true;
+                }
+            }
+            if (raw && entry.campaign.mealCooks(body, other, server.getTicks())) eats = false;
+        }
+        if (eats) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
             for (int slot = 0; slot < 9; slot++) {
