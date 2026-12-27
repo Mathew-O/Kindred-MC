@@ -120,6 +120,7 @@ In five windows (31102026 Sol three, 20261030 Kindred, 8675309 Kindred), "its ow
 
 ## How far to trust it
 
+- **Corrected since:** 202 Sol's two windows of "the cast's two steps undo each other" (6.0 minutes) are F-25c4gb's row. 202 then ends at 26.6. See [thirty games](thirty-games.md).
 - Each window has one cause, by its longest part; many hold two or three things. The causes are my reading, by the goal lines and what the console says beside them.
 - 23.2 for 31102026 and 22.0 for 8675309 are no margin: one more stay puts either over.
 - F-25c4gz's 35.6 are taken whole.
