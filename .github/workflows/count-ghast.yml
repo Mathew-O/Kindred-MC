@@ -1,0 +1,61 @@
+# Throwaway (LOOPS): NativeGhastRestGameTests, F-22c226 against main. Never merged.
+name: LOOPS ghast rest, both sides
+on:
+  push:
+    branches: [claude/f22c226-ghast-1227]
+permissions:
+  contents: read
+env:
+  MAIN: "970e8b5d80b01c6ec5b340c54add3299e978561f"
+  BRANCH: "834548f2510eaea33818c8a1b45ed4e7c4685218"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1, n: 8}
+          - {side: branch, part: 2, n: 8}
+          - {side: branch, part: 3, n: 8}
+          - {side: branch, part: 4, n: 8}
+          - {side: branch, part: 5, n: 8}
+          - {side: main, part: 1, n: 8}
+          - {side: main, part: 2, n: 8}
+          - {side: main, part: 3, n: 8}
+          - {side: main, part: 4, n: 8}
+          - {side: main, part: 5, n: 8}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && env.BRANCH || env.MAIN }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          G=companion-server-adapter/src/gametest
+          git log -1 --format='%H %s'; git status --short
+          mkdir -p out
+          play() { # NAME CLASSES...
+            n=$1; shift; git checkout -q -- companion-server-adapter/src/gametest/resources/fabric.mod.json
+            python3 -c "import json,sys; p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests' % c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)" "$@"
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/$n.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/$n.xml 2>/dev/null || true
+            echo "$n $(grep -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$n.log)" | tee -a "$GITHUB_STEP_SUMMARY"; gzip -f out/$n.log
+          }
+          for i in $(seq 1 ${{ matrix.n }}); do
+            play own-$i GhastRest
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gr-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
