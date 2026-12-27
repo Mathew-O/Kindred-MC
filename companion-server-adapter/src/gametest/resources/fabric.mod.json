@@ -14,7 +14,10 @@
       "dev.kindred.fabric.PlayerArchitectureGameTests",
       "dev.kindred.fabric.NativeCapabilitiesGameTests",
       "dev.kindred.fabric.NativeServerStateGameTests",
+      "dev.kindred.fabric.NativePlotClearedGameTests",
       "dev.kindred.fabric.NativeTaggedWoodGameTests",
+      "dev.kindred.fabric.NativeNoStepGameTests",
+      "dev.kindred.fabric.NativeOwnShelterGameTests",
       "dev.kindred.fabric.NativeRefusedWallGameTests",
       "dev.kindred.fabric.NativePitFootGameTests",
       "dev.kindred.fabric.NativeKeptClimbGameTests",
@@ -490,6 +493,7 @@
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativePiglinLedgeGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
+      "dev.kindred.fabric.NativeFullPackFoodGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativeFallingFoodGameTests",
       "dev.kindred.fabric.NativePrepareSpareGameTests",
@@ -523,8 +527,9 @@
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
       "dev.kindred.fabric.NativeTripKitGameTests",
-      "dev.kindred.fabric.NativeKitOrderGameTests",
       "dev.kindred.fabric.NativeShieldWoodGameTests",
+      "dev.kindred.fabric.NativePlateFirstGameTests",
+      "dev.kindred.fabric.NativeTableAlongGameTests",
       "dev.kindred.fabric.NativeFurnaceTakenGameTests",
       "dev.kindred.fabric.NativeHerdMemoryGameTests",
       "dev.kindred.fabric.NativeFishingErrandGameTests",
@@ -534,7 +539,8 @@
       "dev.kindred.fabric.NativeDragonSightGameTests",
       "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
       "dev.kindred.fabric.NativeReplayGroundGameTests",
-      "dev.kindred.fabric.NativeWaterAtHandGameTests"
+      "dev.kindred.fabric.NativeWaterAtHandGameTests",
+      "dev.kindred.fabric.NativeGravelBySightGameTests"
     ]
   },
   "depends": {
