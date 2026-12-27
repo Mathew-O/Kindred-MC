@@ -13,7 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: c24-zero, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C2}
+          - {name: k48-woa, ref: c763728d96238a678449bfd863e3c6f3630ff2cd, runs: 10, kind: W1}
+          - {name: k48-wob, ref: c763728d96238a678449bfd863e3c6f3630ff2cd, runs: 10, kind: W1}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +60,8 @@ jobs:
           if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests NativeWayInGameTests NativeDryStartOpenSeaGameTests"; fi
           if [ "${{ matrix.kind }}" = "D2" ]; then CLS="NativeAskedTwiceGameTests NativeDangerBelowGameTests NativeDigBudgetGameTests NativeDigNoWoodGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests NativeFootOfTheDigGameTests NativeKeptClimbGameTests"; fi
           if [ "${{ matrix.kind }}" = "D3" ]; then CLS="NativeLastPlaceGameTests NativeMovesOnAgainGameTests NativeSealedPortalGameTests NativeShelterPoolGameTests NativeStairsBackUpGameTests NativeUnderSnowGameTests NativeWayInGameTests NativeWoodTripGameTests"; fi
+          if [ "${{ matrix.kind }}" = "W1" ]; then CLS=NativeOwnWayTurnGameTests; fi
+          case "${{ matrix.name }}" in k48-wo*) sed -i '/^        if (heldFromItsOwnWay(.*return Optional.empty();$/d' companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java | cut -f2)" = 1;; esac
           KEEP=""
           if [ "${{ matrix.kind }}" = "C3" ]; then KEEP="anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked"; fi
           if [ "${{ matrix.kind }}" = "C1" ]; then KEEP="whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff"; fi
@@ -94,7 +97,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a '(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
             if [ "${{ matrix.kind }}" = "PC" ]; then
               S=companion-server-adapter/src/corpus; cp joint/scenes/*.json $S/resources/data/kindred_corpus/gametest/corpus/; cp joint/scenes/*.gz $S/structures/
