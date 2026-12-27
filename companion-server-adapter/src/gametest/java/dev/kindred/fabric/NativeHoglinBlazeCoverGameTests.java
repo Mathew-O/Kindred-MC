@@ -307,7 +307,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
      * A floor cell {@code off} off the player (to two more), as near the side away from the blaze as there is one, open two
      * high and more than {@value #SHUNNED} across from its portal, which a hoglin shuns; null if the hall has none.
      */
-    private static BlockPos spotAway(ServerWorld world, net.minecraft.server.network.ServerPlayerEntity player, BlazeEntity blaze, BlockPos portal, int distance, boolean inSight) {
+    static BlockPos spotAway(ServerWorld world, net.minecraft.server.network.ServerPlayerEntity player, BlazeEntity blaze, BlockPos portal, int distance, boolean inSight) {
         BlockPos feet = player.getBlockPos();
         double ax = feet.getX() - blaze.getX(), az = feet.getZ() - blaze.getZ();
         for (int off = distance; off <= distance + 2; off++) {

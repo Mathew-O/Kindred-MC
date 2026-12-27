@@ -265,6 +265,14 @@
    31,
    19
   ],
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": [
+   31,
+   19
+  ],
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": [
+   31,
+   19
+  ],
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": [
    31,
    19
@@ -2755,6 +2763,8 @@
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
@@ -2848,6 +2858,8 @@
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore",
