@@ -59,6 +59,8 @@ They fail as their ground is set, before a block is dug, and only in company wit
 
 **It doesn't free a player from under the lake.** The staged ground played on for 7,200 ticks, once a side, uncounted: by main's `Digger` it never left the cell and filled the one block 148 times. With the rule it went down, came up on two other sides, stood waiting for a step and moved about under the water, and was still under the lake at the end, seven blocks lower. The lake itself is F-25c4gq's and F-25c4eo5's.
 
+**Nor 505 Echo from under the sea (e40c16, read 2026-12-27).** In twenty more games the same loop came to two players: 505 Echo at -92, 47, -49, one block filled 734 times, 155 minutes in filling and clearing and 174 at that place, to the game's end; and 8675309 Kindred at 250, 54, 234, 279 times, 45 minutes. Echo's kept moment (`Echo-189800`), staged as 606's and played for 7,200 ticks once a side, uncounted: without the rule 5,990 ticks in the loop; with it some 760, one cell filled twice at most, and then 3,350 ticks waiting for a step. It stands in a hill on the sea's floor with water on every side; the way out is up and a swim, which this rule does not give. So those minutes are not this rule's to win.
+
 ## Read next
 
 Whole games with it on main: no cell filled more than twice "out from under the water", and where a player with this line stands 1,200 ticks later.
