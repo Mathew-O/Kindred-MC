@@ -59,7 +59,17 @@ They fail as their ground is set, before a block is dug, and only in company wit
 
 **It doesn't free a player from under the lake.** The staged ground played on for 7,200 ticks, once a side, uncounted: by main's `Digger` it never left the cell and filled the one block 148 times. With the rule it went down, came up on two other sides, stood waiting for a step and moved about under the water, and was still under the lake at the end, seven blocks lower. The lake itself is F-25c4gq's and F-25c4eo5's.
 
-**Nor 505 Echo from under the sea (e40c16, read 2026-12-27).** In twenty more games the same loop came to two players: 505 Echo at -92, 47, -49, one block filled 734 times, 155 minutes in filling and clearing and 174 at that place, to the game's end; and 8675309 Kindred at 250, 54, 234, 279 times, 45 minutes. Echo's kept moment (`Echo-189800`), staged as 606's and played for 7,200 ticks once a side, uncounted: without the rule 5,990 ticks in the loop; with it some 760, one cell filled twice at most, and then 3,350 ticks waiting for a step. It stands in a hill on the sea's floor with water on every side; the way out is up and a swim, which this rule does not give. So those minutes are not this rule's to win.
+**Nor 505 Echo from under the sea (e40c16, read 2026-12-27).** In twenty more games the same loop came to two players: 505 Echo at -92, 47, -49, one block filled 734 times, 155 minutes in filling and clearing and 174 at that place, to the game's end; and 8675309 Kindred at 250, 54, 234, 279 times, 45 minutes. Echo's kept moment (`Echo-189800`), staged as 606's and played for 7,200 ticks, three times a side at the lead's word, uncounted (a first pair gave the same):
+
+| | With the rule | Without it |
+| --- | --- | --- |
+| In filling and clearing | 360, 733, 886 ticks | 5,986, 5,991, 5,986 |
+| One cell filled, at most | 1, 2, 1 times | 17 each |
+| Waiting for a step | 4,796, 3,341, 1,200 ticks | some 1,200 each |
+| Farthest from where it stood | 3, 4, 5 blocks | 1 |
+| **Out: more than 12 blocks off, or at a step of its goal, at the end** | **0 of 3** | 0 of 3 |
+
+It stands in a hill on the sea's floor with water on every side; the way out is up and a swim, which this rule does not give. So those minutes are not this rule's to win; F-25c4hb (COMMS) takes them up.
 
 ## Read next
 
