@@ -13621,6 +13621,9 @@ final class PlayerRuntime {
         /** F-22c179: the try at holding it whose boat's item it went into the water for, and since when. */
         int wadedTry = -1;
         long wadedFrom;
+        /** F-22c220: the try whose boat's item is out of reach from the dry stand by it, and since when it has stood there. */
+        int stoodTry = -1;
+        long stoodFrom = -1;
         boolean wading;
         /**
          * The block of its own that stops the line's open end, beyond a rail of its own in the cell it pushes from, and
@@ -13969,7 +13972,19 @@ final class PlayerRuntime {
                     var stand = dry.isEmpty() ? dry : navigator.nearestReachableDryStand(water, 400, 3, dry.get()::equals)
                             .or(() -> navigator.nearestReachableDryStand(water, 400, 3, cell -> Math.abs(cell.getX() - lying.getX()) <= 2
                                     && Math.abs(cell.getZ() - lying.getZ()) <= 2));
-                    if (stand.isPresent()) return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                    // F-22c220: stood there a second with the item still lying, it is out of reach from there, and no walk to where it stands
+                    // brings it nearer: that stand is used up for this try, and it goes in for the boat as where there is none. Such a walk ends
+                    // well each time, so nothing else ended it: 1,996 of them, till the item was gone after five minutes.
+                    if (stand.isPresent() && b.stoodTry != b.boatTries) {
+                        if (!player.getBlockPos().equals(stand.get()) || !player.isOnGround()) b.stoodFrom = -1;
+                        else if (b.stoodFrom < 0) b.stoodFrom = now;
+                        if (b.stoodFrom < 0 || now - b.stoodFrom < STOOD_BY_BOAT)
+                            return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                        b.stoodTry = b.boatTries;
+                        KindredMod.LOGGER.info("{} bringing: F-22c220: stood at {} by its boat at {} for {} ticks, out of reach from there; in for it", entry.data.displayName(),
+                                stand.get().toShortString(), lying.toShortString(), now - b.stoodFrom);
+                        b.stoodFrom = -1;
+                    }
                     // Not short of breath or hurt, and not with a drowned in sight: the boat isn't worth that.
                     boolean unsafe = player.getAir() < player.getMaxAir() / 2 || player.getHealth() < player.getMaxHealth() * 0.6f
                             || !world.getEntitiesByClass(net.minecraft.entity.mob.DrownedEntity.class, player.getBoundingBox().expand(WADE_DROWNED), d -> d.isAlive() && player.canSee(d)).isEmpty();
@@ -13977,7 +13992,7 @@ final class PlayerRuntime {
                         b.wadedTry = b.boatTries;
                         b.wadedFrom = now;
                         b.wading = true;
-                        if (!unsafe) KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
+                        if (!unsafe && b.stoodTry != b.boatTries) KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
                                 lying.toShortString());
                     }
                     if (unsafe || now - b.wadedFrom > WADE_FOR_BOAT) {
@@ -14226,6 +14241,14 @@ final class PlayerRuntime {
                         // Well inland, so that a little to one side is no turn, and the boat is pressed square on.
                         b.inTo = new Vec3d(at.getX() + 0.5 + 2 * d.getOffsetX(), boat.getY(), at.getZ() + 0.5 + 2 * d.getOffsetZ());
                         break;
+                    }
+                    // F-22c222: against the bank already, no line from there (a line can't set out straight before the hall's door): along
+                    // the bank to the nearest stand with one, not back at the landing. A block inland, the landing is never come to: a
+                    // row at it swings by it till its seconds are up and leaves the boat wherever it is then.
+                    if (bank == null) {
+                        bank = alongTheBank(ground, boat, b, hallAt, cell);
+                        if (bank != null) KindredMod.LOGGER.info("{} bringing: F-22c222: no line sets out from the bank by the boat; along it to the nearest that has one, {}, {}",
+                                entry.data.displayName(), bank.getX(), bank.getZ());
                     }
                     if (bank == null) {
                         var landing = b.crossing.landing();
@@ -15436,11 +15459,15 @@ final class PlayerRuntime {
     static final int BRING_WANDER_WAIT = 200;
     /** F-22c156c: how often a boat rowed across and left short of the bank is rowed in to it before the bring is given up. */
     static final int BRING_ROWS_IN = 2;
+    /** F-22c222: how far along a bank, in blocks, the boat is rowed to a stand a line sets out from. */
+    static final int BRING_ALONG = 4;
     /** F-22c156e: how long a boat by the bank is waited for to come to rest, in ticks, and the speed a tick it is at rest under. */
     static final int BRING_REST_WAIT = 100;
     static final double BRING_REST_SPEED = 0.01;
     /** F-22c179: how long it goes into the water for its boat's item, in ticks, before the bring is given up. */
     static final int WADE_FOR_BOAT = 400;
+    /** How long it stands by its boat's item before it takes it as out of reach from there, in ticks (F-22c220). */
+    static final int STOOD_BY_BOAT = 20;
     /** F-22c179: how far off a drowned in sight keeps it out of the water, in blocks. */
     static final int WADE_DROWNED = 16;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
@@ -15597,6 +15624,37 @@ final class PlayerRuntime {
     private static String noLineBack(Bring b) {
         return b.shortOfBridge == null ? "No rail line from where the " + b.noun + " wandered to."
                 : "To bring the " + b.noun + " home from where it wandered to, over the water, I need " + b.shortOfBridge + ".";
+    }
+
+    /**
+     * F-22c222: for a boat lying against a bank no line sets out from, the nearest column of that bank, at most {@link #BRING_ALONG} to either side over
+     * water, that a line does set out from; the row in is then to where the boat lies against it, half a block past its middle, so that it ends beside
+     * it. Null when there is none.
+     */
+    private static BlockPos alongTheBank(dev.kindred.core.construction.BaseSite.Ground ground, net.minecraft.entity.vehicle.BoatEntity boat, Bring b,
+                                         dev.kindred.core.construction.Pos hallAt, dev.kindred.core.construction.TradingHall.Cell cell) {
+        BlockPos best = null;
+        double nearest = Double.MAX_VALUE;
+        for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            if (!ground.at(boat.getBlockX() + d.getOffsetX(), boat.getBlockZ() + d.getOffsetZ()).map(c -> c.firm() && !c.water()).orElse(false)) continue;
+            for (var side : new net.minecraft.util.math.Direction[] {d.rotateYClockwise(), d.rotateYCounterclockwise()}) for (int by = 1; by <= BRING_ALONG; by++) {
+                var on = boat.getBlockPos().offset(side, by);
+                if (!ground.at(on.getX(), on.getZ()).map(dev.kindred.core.construction.BaseSite.Column::water).orElse(false)) break;
+                var at = on.offset(d);
+                var line = dev.kindred.core.construction.RailRoute.plan(ground, at.getX(), at.getZ(), hallAt, b.cells, b.layout, cell,
+                        dev.kindred.core.construction.RailRoute.BOAT_ROOM);
+                if (line.isEmpty() || !line.get().bridge().isEmpty()) continue;
+                double away = Math.abs(side.getOffsetX() * (at.getX() + 0.5 - boat.getX()) + side.getOffsetZ() * (at.getZ() + 0.5 - boat.getZ()));
+                if (away < nearest) {
+                    nearest = away;
+                    best = at;
+                    b.inTo = new Vec3d(side.getOffsetX() == 0 ? boat.getX() : at.getX() + 0.5 + 0.5 * side.getOffsetX(), boat.getY(),
+                            side.getOffsetZ() == 0 ? boat.getZ() : at.getZ() + 0.5 + 0.5 * side.getOffsetZ());
+                }
+                break;
+            }
+        }
+        return best;
     }
 
     /** The ground for a line laid again: its own bridge's blocks count as ground, whatever they are made of. */
