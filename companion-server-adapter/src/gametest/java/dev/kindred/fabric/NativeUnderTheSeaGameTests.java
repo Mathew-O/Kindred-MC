@@ -175,6 +175,8 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
                     player.setVelocity(Vec3d.ZERO);
                 })
+                // The light of the open ground it was: gone before it plans, or it takes its room for a place under the sky.
+                .createAndAdd(() -> context.assertTrue(!context.getWorld().isSkyVisible(o.up()), "Dark in its room"))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).seaTopForTest(o.getY() + top);
