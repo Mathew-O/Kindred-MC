@@ -19,3 +19,5 @@
 
 **What it can and cannot say:** ten games a side vary a lot by themselves (main-t72c, main-t73 and main-t74 had 98, 105 and 98 deaths, and 103.8, 65.3 and 93.2 stuck minutes a game). So the second mark could be met by chance: main-t73 beside main-t72c would have been under 75% in stuck
 minutes, and was kept from it only by its deaths.
+
+**The result, 2026-12-27: both marks missed.** [Read it](result.md).
