@@ -16060,8 +16060,8 @@ final class PortalRunCampaign {
                 : player.getHealth() < STEP_DOWN_HEALTH ? "under " + (int) STEP_DOWN_HEALTH + " health"
                 : !Threats.in(world, player.getBoundingBox().expand(16, 8, 16), mob -> mob != hoglin && mob.isAlive() && player.canSee(mob)
                         && (mob instanceof net.minecraft.entity.mob.Monster || Threats.tosses(mob))).isEmpty() ? "another mob in sight"
-                : !standsFor(world, SupportLevel.standsIn(hoglin)) ? "can't tell where the hoglin stands"
-                : groundBeside(world, under, feet.getY() - 1, SupportLevel.standsIn(hoglin)) ? "ground beside its pillar the hoglin could come onto" : null;
+                : !standsFor(world, hoglinStands(hoglin)) ? "can't tell where the hoglin stands"
+                : groundBeside(world, under, feet.getY() - 1, hoglinStands(hoglin)) ? "ground beside its pillar the hoglin could come onto" : null;
         if (refused != null) {
             if (!refused.equals(stepDownRefused)) {
                 stepDownRefused = refused;
@@ -16071,22 +16071,37 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         stepDownRefused = null;
-        KindredMod.LOGGER.info("{} F-25c6p9: takes its own block from under it at {}, {} above the hoglin, {} across", player.getName().getString(),
-                under.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", above), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
+        // Told once a block: the decision asks again while its break goes on.
+        if (stepDownSaid != under.asLong()) {
+            stepDownSaid = under.asLong();
+            KindredMod.LOGGER.info("{} F-25c6p9: takes its own block from under it at {}, {} above the hoglin, {} across", player.getName().getString(),
+                    under.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", above), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
+        }
         return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true")), OUT_OF_REACH + ": down a block of its own"));
     }
 
     /** The last reason a step down its pillar was refused, told once until it changes (F-25c6p9, log only). */
     private String stepDownRefused;
+    /** The last block a step down was told for (F-25c6p9, log only). */
+    private long stepDownSaid = Long.MIN_VALUE;
 
     /**
      * A cell a hoglin can stand in (F-25c6p9): a solid top under it and room for it, two cells, as its 1.4 needs. The hoglin's
-     * own is read where it stands ({@link SupportLevel#standsIn}): on soul sand that is the cell over the sand, not the sand's.
+     * own is read where it stands ({@link #hoglinStands}).
      */
     private static boolean standsFor(ServerWorld world, BlockPos cell) {
         return world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)
                 && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
                 && world.getBlockState(cell.up()).getCollisionShape(world, cell.up()).isEmpty();
+    }
+
+    /**
+     * The cell a hoglin stands in (F-25c6p9): over the block that holds it up (vanilla's supporting block), so on soul sand
+     * the cell over the sand, and on a block's edge over that block though its middle is over air (in a first count, five of
+     * six misses were a hoglin on an edge, its middle's cell read as nothing to stand on); in the air, as {@link SupportLevel#standsIn}.
+     */
+    private static BlockPos hoglinStands(net.minecraft.entity.mob.MobEntity hoglin) {
+        return hoglin.isOnGround() && hoglin.supportingBlockPos.isPresent() ? hoglin.supportingBlockPos.get().up() : SupportLevel.standsIn(hoglin);
     }
 
     /** How far across from its pillar the ground a hoglin could come up onto is looked for (F-25c6p9). */
