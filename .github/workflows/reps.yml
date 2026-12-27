@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p9 commit 2 part 1: the base x20 on its staging (fa6f206c), the change x40 and its classes once (50b10878f). Never merged.
+# Throwaway (FACTIONS A): F-25c6p9 commit 2 part 1: its classes twice more, timed (ee21df3b6). Never merged.
 name: f25c6p9 count
 on:
   push:
@@ -13,19 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: base-1, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-2, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-3, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-4, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-1, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-2, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-3, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-4, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-5, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-6, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-7, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: chg-8, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: classes-1, ref: 50b10878f146baf73803b70b2a157af9ba72788f, cls: NativeEdgeFightAirborneGameTests NativeEdgeFightControlGameTests NativeEdgeFightGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinStopGameTests NativeHoglinTossGameTests NativeHungryCrossingGameTests NativePillarInterruptGameTests NativePortalShelterGameTests NativeTacticalRefreshGameTests NativeTossLengthGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests NativeTreedStrikeGameTests, runs: 1}
+          - {name: classes-2, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeEdgeFightAirborneGameTests NativeEdgeFightControlGameTests NativeEdgeFightGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinStopGameTests NativeHoglinTossGameTests NativeHungryCrossingGameTests NativePillarInterruptGameTests NativePortalShelterGameTests NativeTacticalRefreshGameTests NativeTossLengthGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests NativeTreedStrikeGameTests, runs: 1}
+          - {name: classes-3, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeEdgeFightAirborneGameTests NativeEdgeFightControlGameTests NativeEdgeFightGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinStopGameTests NativeHoglinTossGameTests NativeHungryCrossingGameTests NativePillarInterruptGameTests NativePortalShelterGameTests NativeTacticalRefreshGameTests NativeTossLengthGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests NativeTreedStrikeGameTests, runs: 1}
     steps:
       - uses: actions/checkout@v4
         with:
