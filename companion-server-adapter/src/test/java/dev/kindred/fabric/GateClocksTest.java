@@ -27,11 +27,12 @@ class GateClocksTest {
             }
             if (pass.kit().deadline()) {
                 shieldGone = t;
+                assertEquals(List.of(KitHold.SHIELD), pass.kit().wanted(), "F-25c4gt: the food's deadline, the shield still wanted");
                 break;
             }
         }
         assertEquals(OPENED + WeaponHold.BOUND_TICKS, weaponGone);
-        assertEquals(OPENED + KitHold.FIRM_TICKS + 1, shieldGone, "36,000 from the gate's opening, not from the weapon's give-up");
+        assertEquals(OPENED + KitHold.FIRM_TICKS + 1, shieldGone, "the food's deadline 36,000 from the gate's opening, not from the weapon's give-up");
     }
 
     @Test
