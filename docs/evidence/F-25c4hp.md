@@ -38,6 +38,19 @@ Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their play
 
 On main BESIDE is as recorded, and in the others the frame is held as its own with no site: what main knows.
 
+## Tried at `0f24466c5`, twenty plays a case, not counted
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| BESIDE | 20 of 20, the tenth cast at tick 38 to 40 | red 20 of 20 |
+| MOULDS | 20 of 20, at 165 to 173 | red 20 of 20, a mould gone at 156 to 161 |
+| ONCE | 20 of 20 | not played |
+| FEWER | 20 of 20, at 164 to 169 | not played |
+| NO ROOM | 20 of 20, at 1,337 to 1,342 | not played |
+| FAR ROUND | 20 of 20, at 142 to 165 | 20 of 20, at 149 to 163 |
+
+The 22 casting classes, the four new ones and `ReplayGameTests`, once: 172 of 172. The adapter's unit tests, once: no failure.
+
 ## The mark, the lead's, for its first thirty full games
 
 Frames with 6 or more cast, let go, stood within 8 of again with lava in hand and not taken up: 0 done, 1 read, 2 or more back. Told beside it: ticks from letting go to that player's next lit portal, how often one was taken up, how often the moulds were given free.
