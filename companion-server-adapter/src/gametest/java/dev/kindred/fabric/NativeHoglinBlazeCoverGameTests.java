@@ -65,6 +65,8 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 10, LATE = 600;
     /** AGAIN: judged no sooner than this after its second hoglin came (F-25c6p16), so its second seal can end. */
     static final int AGAIN_JUDGED = 600;
+    /** AGAIN: its second hoglin at least this far off across, so the opened cell can be set again before it is on the player. */
+    static final int AGAIN_OFF = 3;
     /** Under this, the hoglin first seen after it leaves no way: a failure so is UNSEEN, counted aside (at most 4 in 40 a case). */
     static final double UNSEEN_OFF = 4.0;
     /** The hoglin's distance across: as e40c14's nearest common (6.7, 7.6); farther, with time to seal; the first staging's. */
@@ -93,7 +95,8 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
      * Technical: F-25c6p16, from #1067's red (shard 3, Coverseal): a seal begun again in the same column held only the cells it
      * set itself (the head's alone), so at its end there was "nothing of its own to open" at its feet, and it stood shut in
      * some 3,450 ticks. STAGED as SEAL; and once, as its look out begins ("Hole up from the hoglin: a look out"), a second
-     * adult hoglin {@value #FAR} off, after it. Judged as SEAL, {@value #AGAIN_JUDGED} ticks after the second hoglin at the
+     * adult hoglin after it (the first taken away), at the farthest spot the player sees from inside its half-open seal and
+     * at least {@value #AGAIN_OFF} off across, its AI held there (said so: a free one closed in before it was seen). Judged as SEAL, {@value #AGAIN_JUDGED} ticks after the second hoglin at the
      * soonest: no death inside a closed seal, and alive, out within {@value #OUT} ticks after the hoglins are taken away.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverAgain", tickLimit = 7000)
@@ -229,13 +232,37 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     }
                     // AGAIN (F-25c6p16), STAGED: once, as its look out begins, a second hoglin after it.
                     if (kase == Case.AGAIN && againAt[0] < 0 && !died[0] && progress.contains("a look out")) {
-                        BlockPos spot = spotAway(nether, player, blaze[0], p[0], FAR, true);
-                        context.assertTrue(spot != null, "No floor " + FAR + " off for the second hoglin");
-                        var hog = EntityType.HOGLIN.create(nether);
-                        hog.refreshPositionAndAngles(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
-                        hog.setBaby(false);
-                        hog.setPersistent();
-                        nether.spawnEntity(hog);
+                        // STAGED: the first hoglin taken away, so the one seen again is the far one, as #1067's.
+                        if (hoglin[0] != null && hoglin[0].isAlive()) hoglin[0].discard();
+                        // Through the side its seal's end opens (named in its line): the floor straight out beyond that cell, the
+                        // farthest the player sees from inside its half-open seal, and at least AGAIN_OFF off. #1067's came back at
+                        // 15.2; in this hall one opened cell shows little, and sealing that cell again takes a few ticks, not 48.
+                        // STAGED: its AI held where it is put, after the player: a free one closed in before it was seen.
+                        HoglinEntity hog = null;
+                        var opened = lines.stream().filter(l -> l.startsWith(name + " F-25c6p9: seal from the hoglin ends") && l.contains("opens its side at "))
+                                .reduce((first, next) -> next).map(l -> l.substring(l.indexOf("opens its side at ") + 18).trim().split(",\\s*"));
+                        if (opened.isPresent()) {
+                            String[] xyz = opened.get();
+                            BlockPos side = new BlockPos(Integer.parseInt(xyz[0].trim()), Integer.parseInt(xyz[1].trim()), Integer.parseInt(xyz[2].replaceAll("[^-0-9]", "")));
+                            BlockPos feetAt = player.getBlockPos();
+                            int dx = Integer.signum(side.getX() - feetAt.getX()), dz = Integer.signum(side.getZ() - feetAt.getZ());
+                            for (int k = 12; k >= AGAIN_OFF && hog == null; k--) {
+                                BlockPos at = feetAt.add(dx * k, 0, dz * k);
+                                for (int dy = -2; dy <= 2 && hog == null; dy++) {
+                                    BlockPos floor = at.add(0, dy, 0);
+                                    if (!nether.getBlockState(floor.down()).isSolidBlock(nether, floor.down()) || !nether.isAir(floor) || !nether.isAir(floor.up())) continue;
+                                    var probe = EntityType.HOGLIN.create(nether);
+                                    probe.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY(), floor.getZ() + 0.5, 0, 0);
+                                    probe.setBaby(false);
+                                    probe.setPersistent();
+                                    probe.setAiDisabled(true);
+                                    nether.spawnEntity(probe);
+                                    if (player.canSee(probe)) hog = probe;
+                                    else probe.discard();
+                                }
+                            }
+                        }
+                        context.assertTrue(hog != null, "No floor " + AGAIN_OFF + " off or more in its sight for the second hoglin");
                         hog.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
                         second[0] = hog;
                         againAt[0] = t;
