@@ -933,10 +933,58 @@ final class PortalRunCampaign {
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
                                                                  java.util.function.Supplier<Optional<Task>> spareStone) {
+        return makingsFor(body, policy, item, spare, spareStone, 0);
+    }
+
+    /** The planner's next step toward {@code item} alone, no task made of it (F-25c4gg): what it lacks, asked without a look or a climb held. */
+    Optional<PortalRunPlanner.Step> stepToward(NativePlayerBody body, String item) {
+        return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
+    }
+
+    /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
+        return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
+    }
+
+    /**
+     * By night, coal to be searched for and iron it knows of (F-25c4gg): the iron first. The chestplate wants the same coal after it, so
+     * the search is put off, not lost. Let go first, it led a player up out of its cave into a pocket of its own over the iron, which
+     * then had no way back to it till day.
+     */
+    boolean ironBeforeCoal(ServerPlayerEntity player) {
+        if (!night(player.getServerWorld())) return false;
+        var known = facts(player);
+        return !known.knows(WorldFacts.Source.COAL_ORE) && known.knows(WorldFacts.Source.IRON_ORE);
+    }
+
+    /** Whether it is night to its own plan where it is (F-25c4gg). */
+    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
+
+    /** What its furnace has finished, taken out for {@code item} ({@link PortalRunPlanner#smeltedFirst}). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> smeltedFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        var snapshot = snapshot(body);
+        return PortalRunPlanner.smeltedFirst(snapshot, item).flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+    }
+
+    /**
+     * Whether a step of its work waits for day where it is (F-25c4gg). By night only: logs, no deeper than where its climb for them stops
+     * till morning (farther down that climb goes on by night, F-25c6k16a, so logs are a step it can do now); and dug in for the night, what
+     * {@link #next}'s own holds would turn into a wait: a walk out under the sky (F-25c4cd), a break of tonight's seal (F-25c4dl).
+     */
+    boolean waitsForDay(ServerPlayerEntity player, PortalRunPlanner.Step step, Task task) {
+        if (!night(player.getServerWorld())) return false;
+        if (step.action() == PortalRunPlanner.Action.GATHER_LOGS) return !deepBelowSky(player);
+        if (task.label().equals("Wait for daylight")) return true;
+        return dugInForTheNight(player) && !passive(task) && !surfacing(task)
+                && (outUnderTheSky(player, task, lastTick) || breaksTonightsSeal(player, task, lastTick));
+    }
+
+    private Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
+                                                                         java.util.function.Supplier<Optional<Task>> spareStone, int kept) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare, kept)
                 .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
                         .map(task -> Map.entry(step, task)));
     }
@@ -1637,6 +1685,7 @@ final class PortalRunCampaign {
         walkedDown.forget();
         waterItWasIn.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
+        treesLetGoAt = Long.MIN_VALUE; // F-25c4gs1, log only.
         closeInOver(); // F-25c6k13: a new life has its own steps in.
         holedUpSince = -1;
         holdingSince = -1;
@@ -1849,7 +1898,7 @@ final class PortalRunCampaign {
         cellsAside.until(pos.asLong(), until);
     }
 
-    private static BlockPos position(Map<String, String> args) {
+    static BlockPos position(Map<String, String> args) {
         try {
             if (!args.containsKey("x")) return null;
             return new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));
@@ -2102,6 +2151,7 @@ final class PortalRunCampaign {
             int let = logHold.pass(logCovered(body.entity()));
             if (let > 0) KindredMod.LOGGER.info("F-25c4cr3: {} up at {}: {} held tree(s) asked for again", body.entity().getName().getString(),
                     holdFeet.toShortString(), let);
+            if (let > 0) treesLetGoAt = tick; // F-25c4gs1, log only.
         }
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
@@ -2372,6 +2422,7 @@ final class PortalRunCampaign {
     private void startRelocating(boolean elsewhere, boolean homeward) {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
+        treesLetGoAt = Long.MIN_VALUE; // F-25c4gs1, log only.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
         stuckLevel++;
         stuckClock = 0;
@@ -6357,7 +6408,7 @@ final class PortalRunCampaign {
             case CUT_TREES -> gather(body, WorldKnowledge.Kind.LOG, 32, "logs");
             // Stocked for the run while a teammate builds the portal: it waits, looking about (E-40a, E-33a).
             case AWAIT_TEAM_PORTAL -> Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for the team's portal"));
-            case GATHER_LOGS -> gather(body, WorldKnowledge.Kind.LOG, 64, "logs")
+            case GATHER_LOGS -> upAndAsked(body, gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs"))
                     // Stranded up high under the open sky, down and not up: on a treetop or a pillar its climb went up a step and
                     // the walk home led down it again, for minutes at a time (F-25c6k32).
                     .or(() -> downIfStranded(body, "Climb down for logs"))
@@ -7496,6 +7547,57 @@ final class PortalRunCampaign {
         return true;
     }
 
+    /** How far the wood step's gather looks for a log it knows. */
+    private static final int LOGS_WITHIN = 64;
+    /** Ticks after its held trees were let go at which {@link #upAndAsked} waits no longer for its climb to end (F-25c4gs1). */
+    static final int TREES_ASKED_WITHIN = 600;
+    /** When its held trees were last let go, up from under its roof, and not yet spoken of; log only (F-25c4gs1). */
+    private long treesLetGoAt = Long.MIN_VALUE;
+    private int treesNotAskedLines;
+    private String treesNotAskedLast;
+
+    /** For fixtures: how many of F-25c4gs1's lines it has logged, and the last. */
+    int treesNotAskedLinesForTest() { return treesNotAskedLines; }
+    String treesNotAskedLastForTest() { return treesNotAskedLast; }
+
+    /**
+     * Diagnostic only, no decision reads it (F-25c4gs1): {@code asked}, the wood step's gather, handed back as it came.
+     * Up from under its roof with the trees it held let go (F-25c4cr3), and its gather then asking for none, a line, once a
+     * climb, of which rule keeps out each of the three nearest trees it knows ({@link #keptOut}, by the nearest log it knows
+     * of each). In main-t76 and e40c15, 13 of 121 such climbs ended so, still after logs, and no line said why. While its
+     * climb still goes on (under cover, stranded or the climb held) it waits, since a stair opens to the sky a step or two
+     * before its top; {@value #TREES_ASKED_WITHIN} ticks on, it says so from where it is. Nothing once it asks for a log.
+     */
+    private Optional<Task> upAndAsked(NativePlayerBody body, Optional<Task> asked) {
+        if (treesLetGoAt == Long.MIN_VALUE) return asked;
+        long since = lastTick - treesLetGoAt;
+        // Not after logs in all that time and as long again: another errand, not that climb.
+        if (asked.isPresent() || since > 2 * TREES_ASKED_WITHIN) {
+            treesLetGoAt = Long.MIN_VALUE;
+            return asked;
+        }
+        var player = body.entity();
+        // Not by logCovered, which keeps where it stood up: a log line moves nothing the hold reads.
+        boolean climbing = underground(player) || inPit(player) || stranded() || climbHeld(player);
+        if (climbing && since < TREES_ASKED_WITHIN) return asked;
+        treesLetGoAt = Long.MIN_VALUE;
+        BlockPos feet = player.getBlockPos();
+        var known = new java.util.ArrayList<>(knowledge.all(WorldKnowledge.Kind.LOG));
+        known.sort(java.util.Comparator.comparingDouble(p -> p.getSquaredDistance(feet)));
+        var trees = new java.util.LinkedHashMap<Long, BlockPos>();
+        for (BlockPos log : known) trees.putIfAbsent(BlockPos.asLong(log.getX(), 0, log.getZ()), log);
+        String nearest = trees.values().stream().limit(3)
+                .map(log -> log.toShortString() + " (" + Math.round(Math.sqrt(log.getSquaredDistance(feet))) + " off) "
+                        + keptOut(body, log, LOGS_WITHIN, p -> null).text())
+                .collect(java.util.stream.Collectors.joining("; "));
+        treesNotAskedLines++;
+        treesNotAskedLast = "F-25c4gs1: " + player.getName().getString() + " up at " + feet.toShortString() + ", after logs, asks for none of the "
+                + trees.size() + " tree(s) it knows, " + since + " ticks after its held ones were let go" + (climbing ? ", still climbing" : "")
+                + (nearest.isEmpty() ? "" : "; nearest: " + nearest);
+        KindredMod.LOGGER.info("{}", treesNotAskedLast);
+        return asked;
+    }
+
     private Optional<Task> gatherFrom(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, String what, boolean guarded,
                                       Predicate<BlockPos> also) {
         var player = body.entity();
@@ -7893,8 +7995,8 @@ final class PortalRunCampaign {
                 // Hungry with nothing to eat, at its crossing the trip's own hold for food has it (F-25c6j1): its look and
                 // the hold's climb out took turns, each walking it back from the other's, until the hold gave up and it
                 // went through hungry (#723's CI, NativeHungryCrossingGameTests Forager, job 157180318673).
-                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && s.edibleFood() == 0
-                        && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
+                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && endGoal() && stronghold.active(player)
+                        && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) ? "its crossing held for food (F-25c6j1)"
                 : null;
         if (not != null) {
             if ("below ground".equals(not) || "in a pit".equals(not)) {
@@ -7998,7 +8100,7 @@ final class PortalRunCampaign {
         climbTooLate = false;
         boolean iron = s.pickaxeTier() >= 3;
         if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
-                || s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING
+                || endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel())
                 || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
         // A spent look is forgotten for a new one only once there is time for it, by the look's clock and by the day.
         if (!foodStock.mayLook(lastTick, iron) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
@@ -8203,7 +8305,7 @@ final class PortalRunCampaign {
      * the trip's own steps get food first at every stage, so the stage is not asked: here it is still the last plan's.
      */
     private boolean crossingHolds(ServerPlayerEntity player, PortalRunSnapshot s) {
-        return endGoal() && stronghold.active(player) && s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING;
+        return endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel());
     }
 
     /** Its stop at a herd over, said once (F-25c4ej). */
@@ -11080,7 +11182,7 @@ final class PortalRunCampaign {
 
     /** When each thing was last made ready on the hotbar, and last seen in its hand, by server tick (F-25c4fr); not saved. */
     private final Map<Item, Long> readiedAt = new HashMap<>(), inHandAt = new HashMap<>();
-    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER;
+    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER, rodSaid = ReadySlot.NEVER;
 
     /**
      * Whether hotbar {@code slot} holds the only water bucket there, where water stays poured: what is brought to the hotbar
@@ -11893,7 +11995,7 @@ final class PortalRunCampaign {
     /** The most nodes the night's look at a walk's way searches: a walk from a shelter is a short one. */
     private static final int WAY_NODES = 4_000;
     /** How long the answer for one walk's way holds before it is asked again (F-22c76): a held walk is planned again each tick. */
-    private static final int WAY_ASKED_FOR = 200;
+    static final int WAY_ASKED_FOR = 200;
     private BlockPos wayAskedTo;
     private long wayAskedUntil;
     private boolean wayAskedOut;
@@ -18035,11 +18137,20 @@ final class PortalRunCampaign {
         if (water == null) return Optional.empty();
         if (rod < 0) return craftAtTable(body, "fishing_rod");
         if (rod >= 9) {
-            int free = 8;
-            for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
-            return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(rod), "target", String.valueOf(free)), "Rod to hand"));
+            // As anything made ready (F-25c4gk): never over the only water bucket while another slot can be given up, and marked, so that the
+            // bucket is not brought back over it. In slot 8 whatever it held, the two put each other out 807 times on main-t74's 202.
+            Task ready = swapToHotbar(body, rod, "Rod to hand");
+            int over = Integer.parseInt(ready.args().get("target"));
+            long now = world.getServer().getTicks();
+            if (over != 8 && !inventory.getStack(over).isEmpty() && onlyWaterAt(player, 8) && now - rodSaid >= 200) {
+                KindredMod.LOGGER.info("F-25c4gk: {} readies its rod into slot {}, over {}: slot 8 keeps its water bucket", player.getName().getString(),
+                        over, inventory.getStack(over).getItem());
+                rodSaid = now;
+            }
+            return Optional.of(ready);
         }
         if (Math.sqrt(best) > 6) return Optional.of(go(water, 4.0, true, "To the water to fish"));
+        readiedAt.put(Items.FISHING_ROD, (long) world.getServer().getTicks()); // A cast may last longer than the mark does (F-25c4gk).
         return Optional.of(new Task("native_fish", Map.of("x", String.valueOf(water.getX()), "y", String.valueOf(water.getY()),
                 "z", String.valueOf(water.getZ()), "slot", String.valueOf(rod), "seconds", "60"), "Fish for food"));
     }
