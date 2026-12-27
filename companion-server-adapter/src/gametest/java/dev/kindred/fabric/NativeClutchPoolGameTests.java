@@ -29,10 +29,14 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
     private static final int JOINED = 80;
 
     private static void pool(TestContext context, int depth) {
+        pool(context, depth, Blocks.STONE.getDefaultState());
+    }
+
+    private static void pool(TestContext context, int depth, net.minecraft.block.BlockState bed) {
         var world = context.getWorld();
         FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, 1, 0)), context.getAbsolutePos(new BlockPos(7, 28, 7)));
         for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
-            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
+            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), bed);
             for (int y = 2; y <= 28; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)),
                     y < 2 + depth ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState());
         }
@@ -170,7 +174,38 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: a player falling onto leaves pours its water, and the leaves soak it up. It still knows where its water
+     * went, takes it back if it can, and plays on. The water there does not soften the landing.
+     *
+     * Technical: F-22c228. Leaves, slabs and their kind are waterloggable: vanilla puts the bucket's water into the block
+     * clicked, not over it. STAGED: as the falls above, onto a floor of leaves that do not decay. Passes if the clutch is
+     * VERIFIED, the player is not held, its one bucket is kept and nothing else is gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool6", tickLimit = 600)
+    public void ontoLeavesThatTakeItsWaterItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Leafed", 0, LEAVES, false);
+    }
+
+    /** As above, onto slabs. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool7", tickLimit = 600)
+    public void ontoASlabThatTakesItsWaterItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Slabbed", 0, Blocks.OAK_SLAB.getDefaultState(), false);
+    }
+
+    /** The check is not loosened: onto leaves, its cobblestone gone from the pack as it falls, the clutch still ends held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool8", tickLimit = 600)
+    public void ontoLeavesAStackLostInTheFallStillHoldsTheClutchForAReconcile(TestContext context) {
+        fall(context, "Leaflost", 0, LEAVES, true);
+    }
+
+    private static final net.minecraft.block.BlockState LEAVES = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+
     private static void fall(TestContext context, String name, int depth) {
+        fall(context, name, depth, Blocks.STONE.getDefaultState(), false);
+    }
+
+    private static void fall(TestContext context, String name, int depth, net.minecraft.block.BlockState bed, boolean lose) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -179,7 +214,7 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> context.assertTrue(f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
                 .createAndAdd(() -> {
-                    pool(context, depth);
+                    pool(context, depth, bed);
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
@@ -196,6 +231,11 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
+                    context.assertTrue(record != null && record.kind().equals("native_clutch"), "The clutch not yet under way: " + record);
+                    if (lose) f.player().getInventory().setStack(1, ItemStack.EMPTY);
+                })
+                .createAndAdd(() -> {
+                    var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record != null && record.kind().equals("native_clutch") && record.state() != ActionRecord.State.PREPARED
                                     && record.state() != ActionRecord.State.DISPATCHED,
                             "The clutch settled: " + record + " " + f.runtime.nativeLastResult(f.id));
@@ -206,12 +246,113 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
                     KindredMod.LOGGER.info("{} (pool {} deep): {}; {}; {}; {}", name, depth, player == null ? "its body gone" : "in at "
                             + player.getBlockPos().toShortString() + " with health " + player.getHealth(), record, activity, f.runtime.nativeLastResult(f.id));
+                    if (lose) {
+                        context.assertTrue(record.state() == ActionRecord.State.UNCERTAIN && String.valueOf(record.detail()).contains("64 minecraft:cobblestone from slot 1"),
+                                "Held for a reconcile, the stack lost and named: " + record);
+                        f.runtime.stop();
+                        return;
+                    }
                     context.assertTrue(player != null, "Not held for a reconcile, its body gone: " + record + " " + activity + " " + f.runtime.nativeLastResult(f.id));
                     var inventory = player.getInventory();
                     context.assertTrue(inventory.count(Items.WATER_BUCKET) + inventory.count(Items.BUCKET) == 1, "Its one bucket kept");
                     context.assertTrue(inventory.count(Items.BREAD) == 4 && inventory.count(Items.COBBLESTONE) == 64, "Nothing else lost");
                     context.assertTrue(record.state() == ActionRecord.State.VERIFIED,
                             "A verified clutch, not held for a reconcile: " + record + " " + activity + " " + f.runtime.nativeLastResult(f.id));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: a player falling onto lava pours its water, and its scoop takes a bucket of the lava instead. It knows
+     * exactly what it holds, so it plays on, or dies and comes back, rather than leaving the game for good.
+     *
+     * Technical: F-22c228. The evaluation run of seed 505, Sol at tick 47,583: a fall of some thirty blocks into lava two
+     * deep (its replay's ground: the water poured on the bed, the lava's upper layer between it and the scoop), an empty
+     * bucket carried beside the water bucket; "Clutch conservation check failed; reconcile: water buckets 1
+     * to 0, empty buckets 1 to 1, poured, not scooped", a lava bucket in its hand, and it left the player list for good.
+     * STAGED: the pool above with lava two deep, twenty blocks under it. Passes if the clutch is recorded VERIFIED with the
+     * lava taken said in its detail, the player is not held, and a lava bucket stands for the one empty bucket.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool4", tickLimit = 600)
+    public void overLavaAScoopThatTakesLavaIsNotHeldForAReconcile(TestContext context) {
+        overLava(context, "Lavascoop", false);
+    }
+
+    /** The check is not loosened: the same scoop of lava, its cobblestone gone from the pack as it falls, still ends held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool5", tickLimit = 600)
+    public void overLavaAStackLostInTheFallStillHoldsTheClutchForAReconcile(TestContext context) {
+        overLava(context, "Lavalost", true);
+    }
+
+    private static void overLava(TestContext context, String name, boolean lose) {
+        var clutch = new java.util.concurrent.atomic.AtomicReference<ActionRecord>();
+        java.util.function.UnaryOperator<dev.kindred.core.ActionAdmission.Writer> watch = writer -> new dev.kindred.core.ActionAdmission.Writer() {
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> prepare(ActionRecord intent) {
+                if ("native_clutch".equals(intent.kind())) clutch.set(intent);
+                return writer.prepare(intent);
+            }
+
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> transition(ActionRecord next, long expectedRevision) {
+                if ("native_clutch".equals(next.kind())) clutch.set(next);
+                return writer.transition(next, expectedRevision);
+            }
+        };
+        var f = new NativePaidSkillsGameTests.Fixture(context, watch, true);
+        net.minecraft.server.network.ServerPlayerEntity[] body = {null};
+        int[] lava = {0};
+        boolean[] taken = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
+                .createAndAdd(() -> {
+                    pool(context, 0);
+                    // Walled in, so the lava stays where it is put.
+                    for (int y = 2; y <= 3; y++) for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)),
+                            x == 0 || x == 7 || z == 0 || z == 7 ? Blocks.STONE.getDefaultState() : Blocks.LAVA.getDefaultState());
+                    var player = body[0] = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.BREAD, 4));
+                    inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 64));
+                    inventory.setStack(3, new ItemStack(Items.WATER_BUCKET));
+                    inventory.setStack(6, new ItemStack(Items.BUCKET));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(16);
+                    player.getHungerManager().setSaturationLevel(0);
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
+                    player.refreshPositionAndAngles(o.getX() + 3.5, o.getY() + 22, o.getZ() + 3.5, 0, 0);
+                    player.fallDistance = 0;
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(clutch.get() != null, "The clutch not yet under way");
+                    if (lose && !taken[0]) body[0].getInventory().setStack(1, ItemStack.EMPTY);
+                    taken[0] = true;
+                })
+                .createAndAdd(() -> {
+                    lava[0] = Math.max(lava[0], body[0].getInventory().count(Items.LAVA_BUCKET));
+                    var state = clutch.get().state();
+                    context.assertTrue(state != ActionRecord.State.PREPARED && state != ActionRecord.State.DISPATCHED, "The clutch settled: " + clutch.get());
+                })
+                .createAndAdd(() -> {
+                    var record = clutch.get();
+                    boolean held = f.runtime.reconciliationBlockedForFixtures(f.id);
+                    KindredMod.LOGGER.info("{}: {} ({}); held for reconciliation {}; lava buckets {}; health {}; {}", name, record.state(), record.detail(), held,
+                            lava[0], body[0].getHealth(), f.runtime.nativeLastResult(f.id));
+                    context.assertTrue(lava[0] == 1, "Its scoop took lava: " + lava[0]);
+                    if (lose) {
+                        context.assertTrue(record.state() == ActionRecord.State.UNCERTAIN && String.valueOf(record.detail()).contains("64 minecraft:cobblestone from slot 1"),
+                                "Held for a reconcile, the stack lost and named: " + record);
+                    } else {
+                        context.assertTrue(record.state() == ActionRecord.State.VERIFIED && String.valueOf(record.detail()).contains("lava"),
+                                "Verified, the lava taken said: " + record);
+                        context.assertTrue(!held, "Held for reconciliation: " + f.runtime.nativeLastResult(f.id));
+                    }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
