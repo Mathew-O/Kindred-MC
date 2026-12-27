@@ -2868,6 +2868,34 @@ final class StrongholdLeg {
         return stepOut(body, feet, label + ": out of the portal");
     }
 
+    /** The portal cell a shelter's step out was last said from, and when: once a stay (F-25c6p15). */
+    private BlockPos shelterOutOf;
+    private long shelterOutSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * Out of the portal it stands in before the first block of a night's shelter or a seal (F-25c6p15 (b)), by the step out
+     * of a portal it came through; empty with its feet out of one, or no way out.
+     */
+    Optional<PortalRunCampaign.Task> stepOutToShelter(NativePlayerBody body, String label) {
+        BlockPos feet = body.entity().getBlockPos();
+        var world = body.entity().getServerWorld();
+        if (!world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) return Optional.empty();
+        long now = campaign.lastTick();
+        if (!feet.equals(shelterOutOf) || now - shelterOutSaid > 1200) {
+            outAsked.clear();
+            outShut.clear();
+            outSpentAt = -1;
+            noWayOutLogged = false;
+            steppedOutLogged = true; // Its own line below.
+            shelterOutOf = feet.toImmutable();
+            shelterOutSaid = now;
+            KindredMod.LOGGER.info("{} F-25c6p15: asked for \"{}\" in a portal at {} ({}, its cooldown {}): out of it before the first block; {}",
+                    body.entity().getName().getString(), label, feet.toShortString(), world.getRegistryKey().getValue().getPath(),
+                    body.entity().hasPortalCooldown() ? "on" : "off", roundPortal(world, feet));
+        }
+        return stepOut(body, feet, label + ": out of the portal first");
+    }
+
     static final String STEP_OUT = "Step out of the portal to cross back";
 
     /**
@@ -6151,6 +6179,14 @@ final class StrongholdLeg {
     void ownPortalForTest(BlockPos cell) {
         overworldPortal = cell.toImmutable();
         dimension = "minecraft:overworld"; // Not newly arrived: the first look would take the portal cell nearest it.
+        memoryRevision++;
+    }
+
+    /** A fixture's own Nether portal (F-25c4eo2), STAGED: as {@link #ownPortalForTest}, for the one it came out by. */
+    void ownNetherPortalForTest(BlockPos cell) {
+        netherPortal = cell.toImmutable();
+        netherPortalGuessed = false;
+        dimension = "minecraft:the_nether";
         memoryRevision++;
     }
 
