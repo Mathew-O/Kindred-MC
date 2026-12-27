@@ -1108,6 +1108,78 @@
    21,
    20
   ],
+  "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.aloneskeletondoesitnoharm": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.alonezombieiskilled": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.onceitdigsawayitdoesnotstepbackintothedigitleft": [
+   2,
+   7,
+   0,
+   0
+  ],
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.hurtitsealsthemoffagain": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": [
+   20,
+   21,
+   21,
+   20
+  ],
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": [
    20,
    21,
@@ -2961,6 +3033,17 @@
   "nativehealedhuntgametests.atthirteenunfeditleavestheendermanandgoesonwithitswork": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.aloneskeletondoesitnoharm": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.alonezombieiskilled": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativewalksbackgametests.oreinviewfromnostandisletbeaftertwowalks": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
