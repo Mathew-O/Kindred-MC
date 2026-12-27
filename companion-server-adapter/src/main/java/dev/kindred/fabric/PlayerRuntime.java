@@ -13266,6 +13266,7 @@ final class PlayerRuntime {
     private void harmed(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
         if (taken > 0 && running && entry.campaign != null && entry.nativeBody != null && entries.get(entry.data.id()) == entry) {
             entry.campaign.errandLookout().struck(entry.nativeBody.entity(), source, server.getTicks()); // Log only (F-25c4ey1).
+            entry.campaign.harmed(source, server.getTicks()); // No meal is cooked so soon after (F-25c4ea2).
         }
         if (taken > 0 && running && entries.get(entry.data.id()) == entry) hurtFast(entry, source, taken);
         if (entry.cameTo == null || taken <= 0 || !running || entries.get(entry.data.id()) != entry) return;

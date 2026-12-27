@@ -21,7 +21,7 @@ import net.minecraft.util.math.BlockPos;
  * STAGED throughout: a pen of bedrock seventeen across, open to the sky, with six blocks of ground in it; the portal goal; its bag as each
  * case gives it, and once its goal has run for {@value #READY} ticks its beef, its health and its hunger. All but NIGHT hold the hour at morning.
  * <ul>
- * <li>HURT: 10 health, food 12, three beef. At 19 health or more with the bar at 17 or more within {@value #WITHIN} ticks, its furnace in its bag: by what the
+ * <li>HURT: 8 health, food 12, three beef. At 19 health or more with the bar at 17 or more within {@value #WITHIN} ticks, its furnace in its bag: by what the
  * meal did, not by what it ate. Raw, three beef can't take it there.</li>
  * <li>HUNGRY: the same at food 4. One piece raw, the others cooked; the bar at 17 or more, its furnace in its bag.</li>
  * <li>ZOMBIE: a zombie that doesn't stir eight blocks off, seen. No furnace set down in {@value #RAW} ticks, and it eats raw.</li>
@@ -30,6 +30,8 @@ import net.minecraft.util.math.BlockPos;
  * <li>COMES: a zombie set seven blocks off once its furnace is lit. It lives, and has its furnace and all its meat, cooked, raw or eaten, within {@value #BACK}
  * ticks.</li>
  * <li>NIGHT: night falls once its furnace is lit. As COMES.</li>
+ * <li>SHUT_IN, on other ground: below ground, walled in from a creeper; then 8 health, food 12 and three beef. No cooking begun and no furnace set down in
+ * {@value #RAW} ticks. When it eats is said, not asked: with or without this rule the wait behind its wall ranks over a meal.</li>
  * </ul>
  */
 public final class NativeCookFirstGameTests implements FabricGameTest {
@@ -57,6 +59,72 @@ public final class NativeCookFirstGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "cookFirstNight", tickLimit = 4_000)
     public void nightFallsAsItCooksAndItTakesItsFurnaceAndMeatAlong(TestContext context) { run(context, "Dusker", Case.NIGHT); }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "cookFirstShutIn", tickLimit = 3_000)
+    public void walledInFromADangerItBeginsNoCooking(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        PortalRunCampaign[] campaign = new PortalRunCampaign[1];
+        net.minecraft.entity.mob.CreeperEntity[] creeper = new net.minecraft.entity.mob.CreeperEntity[1];
+        BlockPos[] at = new BlockPos[1];
+        int[] settle = {0}, watched = {0}, eaten = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Walled"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().age > 80, "Standing, past the join's grace"))
+                .createAndAdd(() -> {
+                    // As NativePortalCampaignGameTests' wall before a cave: the dead end of a tunnel in rock, one cell of passage south, a dark cave beyond.
+                    var world = context.getWorld();
+                    BlockPos p = f.player().getBlockPos().toImmutable();
+                    at[0] = p;
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 5, 6));
+                    for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 3; y++) {
+                        boolean air = x == 0 && (z == 0 || z == 1) && (y == 0 || y == 1) || Math.abs(x) <= 2 && z >= 2 && z <= 4 && y >= 0 && y <= 2;
+                        world.setBlockState(p.add(x, y, z), (air ? Blocks.AIR : Blocks.STONE).getDefaultState());
+                    }
+                    var inventory = f.player().getInventory();
+                    inventory.clear();
+                    Item[] bag = {Items.STONE_SWORD, Items.STONE_PICKAXE, Items.FURNACE, Items.CRAFTING_TABLE};
+                    for (int slot = 0; slot < bag.length; slot++) inventory.setStack(slot, new ItemStack(bag[slot]));
+                    inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 16));
+                    inventory.setStack(5, new ItemStack(Items.COAL, 4));
+                    campaign[0] = f.runtime.campaignForTest(f.id);
+                })
+                .createAndAdd(() -> context.assertTrue(++settle[0] >= 20, "Light settles"))
+                .createAndAdd(() -> {
+                    creeper[0] = EntityType.CREEPER.create(context.getWorld());
+                    creeper[0].refreshPositionAndAngles(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() + 4.5, 180, 0);
+                    creeper[0].setPersistent();
+                    context.getWorld().spawnEntity(creeper[0]);
+                    creeper[0].setTarget(f.player());
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(campaign[0].shutInForTest() && !context.getWorld().getBlockState(at[0].south()).isAir()
+                        && !context.getWorld().getBlockState(at[0].south().up()).isAir(), "Walled in: " + f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.getInventory().insertStack(new ItemStack(Items.BEEF, 3));
+                    player.setHealth(8);
+                    player.getHungerManager().setFoodLevel(12);
+                    player.getHungerManager().setSaturationLevel(0);
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    int t = ++watched[0], raw = player.getInventory().count(Items.BEEF);
+                    if (raw < 3 && eaten[0] < 0) eaten[0] = t;
+                    String now = "SHUT_IN after " + t + " ticks: " + player.getHealth() + " health, bar " + player.getHungerManager().getFoodLevel() + ", " + raw + " raw, first eaten at "
+                            + eaten[0] + ", walled in " + campaign[0].shutInForTest() + ", begun " + campaign[0].cooksForTest()[0] + "; "
+                            + f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress();
+                    if (player.getInventory().count(Items.FURNACE) == 0 && t <= RAW) ReplayGameTests.failNow(context, "Its furnace set down: " + now);
+                    if (campaign[0].cooksForTest()[0] > 0) ReplayGameTests.failNow(context, "Its cooking begun: " + now);
+                    context.assertTrue(t >= RAW, now);
+                    KindredMod.LOGGER.info("COOKFIRST met: {}", now);
+                })
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> creeper[0].discard())
+                .completeIfSuccessful();
+    }
 
     private static void run(TestContext context, String name, Case kase) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -108,7 +176,7 @@ public final class NativeCookFirstGameTests implements FabricGameTest {
                     // Its meal now, its plan running as in a game: before that, the eating asks no plan.
                     var player = f.player();
                     player.getInventory().insertStack(new ItemStack(Items.BEEF, 3));
-                    player.setHealth(called ? 16 : 10);
+                    player.setHealth(called ? 16 : 8);
                     player.getHungerManager().setFoodLevel(kase == Case.HUNGRY ? 4 : 12);
                     player.getHungerManager().setSaturationLevel(0);
                 })

@@ -1696,7 +1696,6 @@ final class PortalRunCampaign {
         errandLookout.died(tick);
         handClimb.died();
         if (cookFirst.on()) cookOver(dev.kindred.core.survival.CookFirst.End.DIED, "dead", tick);
-        cookHealth = Float.NaN;
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
@@ -4256,6 +4255,7 @@ final class PortalRunCampaign {
         // Its meat cooked before it is eaten, once begun (F-25c4ea2): what is after it came first, above.
         Optional<Task> cooks = cookFirstStep(body, tick);
         if (cooks.isPresent()) {
+            cookFirst.worked(tick);
             progress = stageLabel(stage) + ": its meat cooked first - " + cooks.get().label();
             return cooks;
         }
@@ -6604,7 +6604,7 @@ final class PortalRunCampaign {
     // ------------------------------------------------------------------ its meat cooked before it is eaten (F-25c4ea2)
 
     private final dev.kindred.core.survival.CookFirst cookFirst = new dev.kindred.core.survival.CookFirst();
-    /** Its furnace for this meal, null until it stands; whether the meat has gone in; the raw meat it began with; its health last pass. */
+    /** Its furnace for this meal, null until it stands; whether the meat has gone in; the raw meat it began with. */
     private BlockPos cookAt;
     private boolean cookLoaded;
     /** When its furnace was last out of its bag and not yet known to stand, or taken up and not yet back in it; and when its fire was last seen. */
@@ -6615,7 +6615,6 @@ final class PortalRunCampaign {
     /** The pieces that have gone in so far. */
     private int cookIn;
     private int cookRaw;
-    private float cookHealth = Float.NaN;
     private String cookWho = "";
     /** For fixtures: the meals begun, had back cooked, and let go of. */
     private int cooksBegun, cooksDone, cooksLetGo;
@@ -6644,7 +6643,6 @@ final class PortalRunCampaign {
         if (tick - lastTick > 20) return false;
         var player = body.entity();
         var world = player.getServerWorld();
-        cookBlow(player, tick);
         boolean begun = cookFirst.on(), holds = cookFirst.holds(cookLook(body, other, dev.kindred.core.survival.CookFirst.MOST), tick);
         if (!begun && cookFirst.on()) cookBegins(player, "it eats", tick);
         return holds;
@@ -6655,7 +6653,6 @@ final class PortalRunCampaign {
      * the time, and its plan sends it home for food: 19 of the 48 trips to a fortress in thirty games turned so before they had seen a blaze.
      */
     Optional<Task> cooksBeforeCrossing(NativePlayerBody body) {
-        cookBlow(body.entity(), lastTick);
         if (rawMeatHeld(body.entity()) == 0) return Optional.empty();
         if (!cookFirst.crosses(cookLook(body, false, dev.kindred.core.survival.CookFirst.MOST_CROSSING), lastTick)) return Optional.empty();
         cookBegins(body.entity(), "it goes through its portal", lastTick);
@@ -6671,7 +6668,7 @@ final class PortalRunCampaign {
         return new dev.kindred.core.survival.CookFirst.Look(world.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
                 player.isOnGround() && !player.isTouchingWater(), tooLateToCook(world, Math.min(most, raw)), sheltered(player), seesHostile(player),
                 player.getHungerManager().getFoodLevel(), raw, other, player.getInventory().count(Items.FURNACE) > 0 || by.isPresent(),
-                cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player));
+                cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), shutIn());
     }
 
     private void cookBegins(ServerPlayerEntity player, String before, long tick) {
@@ -6697,12 +6694,16 @@ final class PortalRunCampaign {
         return snapshot.woodUnits() - PortalRunPlanner.woodKept(snapshot, facts(body.entity())) >= 3;
     }
 
-    /** A blow it took since the last look; what hunger takes is none, or a starving player would never cook. */
-    private void cookBlow(ServerPlayerEntity player, long tick) {
-        var by = player.getRecentDamageSource();
-        if (player.getHealth() < cookHealth && by != null && !by.isOf(net.minecraft.entity.damage.DamageTypes.STARVE)) cookFirst.blow(tick);
-        cookHealth = player.getHealth();
+    /** Harm it took, told as it lands; what hunger takes is no blow, or a starving player would never cook. */
+    void harmed(net.minecraft.entity.damage.DamageSource source, long tick) {
+        if (!source.isOf(net.minecraft.entity.damage.DamageTypes.STARVE)) cookFirst.blow(tick);
     }
+
+    /** Walled in from a danger below ground, or in its pit in the open. */
+    private boolean shutIn() { return holedUpSince >= 0 || pitTop != null; }
+
+    /** For fixtures: whether it is walled in. */
+    boolean shutInForTest() { return shutIn(); }
 
     /**
      * The meal's cooking, once begun: its furnace set down, or its own close by, the meat in, a wait by it, the cooked meat out and the furnace taken along. With
@@ -6711,7 +6712,6 @@ final class PortalRunCampaign {
      */
     private Optional<Task> cookFirstStep(NativePlayerBody body, long tick) {
         var player = body.entity();
-        cookBlow(player, tick);
         var world = player.getServerWorld();
         if (world.getRegistryKey() == net.minecraft.world.World.NETHER) cookFirst.through();
         if (!cookFirst.on()) return Optional.empty();
