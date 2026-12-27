@@ -1295,6 +1295,10 @@ final class PortalRunCampaign {
             lavaNoWalk = position(task.args()).toImmutable();
         }
         if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().equals("Cast: fill a bucket with lava")) lavaNoWalk = null;
+        if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().startsWith(CAST_WATER_BACK)) {
+            KindredMod.LOGGER.info("F-22c235: {} took back the water its cast left at {}", forgetsAs == null ? "-" : forgetsAs, castWater == null ? "-" : castWater.toShortString());
+            castWater = null;
+        }
         // Where its bucket was filled: the lava flowing in there comes from the pocket round it, followed from there (F-25c4cz).
         if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().equals("Cast: fill a bucket with lava")
                 && position(task.args()) != null) {
@@ -11508,10 +11512,20 @@ final class PortalRunCampaign {
         return water -> below && world.isSkyVisible(water.up());
     }
 
+    /** The cell its last cast pours its water into: what it poured itself it need not have looked at since to know of (F-22c235). Null once taken back. */
+    private BlockPos castWater;
+    private static final String CAST_WATER_BACK = "Take back its cast's water at ";
+
     private Optional<Task> fillWater(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // A cast stopped before its water was back: that water stands before it, and is taken first. Not yet seen by its own sweep, it was
+        // none it knew of, and the player dug its way up out of its frame's room for some.
+        if (castWater != null && eyeDistance(player, castWater) <= 4.0 && !blocked(castWater) && mayWork(player, castWater)
+                && world.getFluidState(castWater).isIn(FluidTags.WATER) && world.getFluidState(castWater).isStill()) {
+            return Optional.of(new Task("native_bucket", coords(castWater, Map.of("mode", "fill")), CAST_WATER_BACK + castWater.toShortString()));
+        }
         var later = waterLeftForDaylight(player);
         // Water in reach is filled from where it stands, whatever became of a walk to it: a walk refused before its tunnel's
         // floor was dug had set a cave's pool aside, and its tunnel went on past the pool beside it (F-35o).
@@ -12789,7 +12803,10 @@ final class PortalRunCampaign {
                 Optional<Task> up = stepCloser(body, site, at[0], cell, FLOOR_STEP);
                 return up.isPresent() ? up : backUp(body, site);
             }
-            return within(body, site, at[0], cell, () -> Optional.of(new Task("native_cast", coords(cell, Map.of()), "Cast obsidian at " + cell.toShortString())));
+            return within(body, site, at[0], cell, () -> {
+                castWater = cell.up().toImmutable();
+                return Optional.of(new Task("native_cast", coords(cell, Map.of()), "Cast obsidian at " + cell.toShortString()));
+            });
         }
         return Optional.empty();
     }
