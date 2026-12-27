@@ -5,6 +5,8 @@ It follows CI SPEED's page of [main-t74's 98](../deaths-left/README.md). By scri
 
 **"Reached" means that a row's own condition held in that death. It does not mean that the player would have lived.**
 
+Two counts that followed from it: [would a kit left at home pay, and are ready trips safer](kit-and-ready.md).
+
 ## In short
 
 - **78 of the 161 are reached by a row being built, or on main since that batch. 83 are reached by nothing.**
