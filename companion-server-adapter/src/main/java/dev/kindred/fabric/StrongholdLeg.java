@@ -1195,8 +1195,6 @@ final class StrongholdLeg {
         // And a hold of its own (F-25c4ea1): given up in the life before, it went through at food 6 and an empty bag without being held (20261030 Sol, 245018).
         if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
         crossingHoldOver = healingHoldOver = false;
-        hungryHomeSaid = hungryRestSaid = false;
-        hungryTrip.forget();
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -1618,8 +1616,7 @@ final class StrongholdLeg {
             letInHungry = false;
             // Fed, a hold given up is forgotten; one to heal, given up with food in its bag, only once it is healed: it would begin again at once.
             if (healingHoldOver ? player.getHealth() >= PortalRunCampaign.HURT_SPELL_END : s.edibleFood() > 0) crossingHoldOver = healingHoldOver = false;
-            hungryHomeSaid = hungryRestSaid = false;
-            hungryTrip.forget();
+            hungryHomeSaid = false;
             return false;
         }
         endHold(player, s, s.edibleFood() > 0 ? "through with food" : "out of the Overworld");

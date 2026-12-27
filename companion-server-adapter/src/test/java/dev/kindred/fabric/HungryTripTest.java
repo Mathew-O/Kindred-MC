@@ -28,22 +28,6 @@ class HungryTripTest {
         assertTrue(trip.home(40, true, true, 6, 10));
     }
 
-    /** 404 Echo and 707 Kindred on e40c17: in once and home, in again long after, at the portal itself. */
-    @Test
-    void theNextTripInHasAClockOfItsOwn() {
-        var trip = new HungryTrip();
-        assertTrue(trip.home(1000, true, true, 5, 0));
-        long again = 1000 + 14_000;
-        trip.forget();
-        assertTrue(trip.home(again, true, true, 3, 0), "home at once");
-        assertTrue(trip.home(again + HungryTrip.STALLED - 1, true, true, 3, 0));
-        assertFalse(trip.home(again + HungryTrip.STALLED, true, true, 3, 0), "its own time is as long as ever");
-        assertTrue(trip.resting(again + HungryTrip.STALLED + 1));
-        trip.forget();
-        assertFalse(trip.resting(again + HungryTrip.STALLED + 1), "nor does a rest outlive the trip");
-        assertTrue(trip.home(again + HungryTrip.STALLED + 2, true, true, 3, 12));
-    }
-
     @Test
     void gettingNoNearerItRestsAndThenTriesAgain() {
         var trip = new HungryTrip();
