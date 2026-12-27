@@ -238,3 +238,16 @@ Minutes a player stands with no step, by [live.py](f25c4fp/live.py): the same ru
 **The mark:** over the first ten full games with it, at most half as many minutes a game, **8.1**: done. Four fifths or more, **12.9**: it comes back. Between the two: told, and pooled with the next ten.
 
 **To read it by:** one game, B 8675309, holds 98 of the 323 minutes, its Kindred sealed in under the sea (F-25c4eo6 is about that). Without it the other nineteen have 11.9 a game. So the median, 10.3, is to be told beside the mean. The ticks are read between the console's own anchors, so a stand is not exact to the tick.
+
+## A real fault, found by CI on #1127 (2026-12-27), and its mend
+
+`NativeObsidianSiteSeenGameTests`, "every mine of its obsidian cancelled, it is given up and made elsewhere", red on CI. Alone: main `e511f4021` 6 of 6, this change (`0fe73e605`) **1 of 6**.
+
+- **Main:** its mine is set aside for 1,200 ticks. It stands beside the pool that long, lets go of the mine for good, fills its bucket from its own poured water at its feet, and makes the obsidian at the second pool.
+- **This change:** after 200 ticks it moved on 24 blocks, its bucket empty and its only water behind it, and looked for water to the end of the case.
+
+**The mend, the lead's: one more purpose to stand for,** `OWN_WATER`: the water it poured for obsidian still a source it sees in reach, none in a bucket, and a step at its obsidian set aside. That ends by itself; the ten seconds then begin again. A unit test has both ends. Tried first and dropped: taking the water along before it moves on, 4 of 5 (moved on all the same 200 ticks later, it didn't find the second pool once).
+
+**Why the count hadn't shown it:** the class was among the 45 played three times on `985a74682` (23 December), but with five cases. This one came with F-22c180, committed on 26 December, after that count. So the list above is right, and what was missing is a round of those classes on the head that was to land.
+
+**Trials of the mend:** 4 of 4, with this row's own seven cases beside it, 4 of 4. In those seven its line isn't said. To come: the class twenty times a side.

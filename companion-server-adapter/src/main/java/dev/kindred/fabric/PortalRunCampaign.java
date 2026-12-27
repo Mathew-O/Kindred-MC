@@ -1321,6 +1321,7 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_bucket".equals(task.skill()) && "pour".equals(task.args().get("mode"))) {
             BlockPos poured = position(task.args());
             if (poured != null) knowledge.remember(WorldKnowledge.Kind.WATER, poured); // It knows where it poured.
+            if (poured != null && task.label().startsWith("Obsidian: pour water")) obsidianWater = poured.toImmutable();
         }
         if (task != null && completed && task.label().startsWith("Cut through") && task.label().endsWith("advance") && ++cutAdvances >= 4) {
             exploreStalls = 0; // A few blocks on: try walking again.
@@ -2877,7 +2878,21 @@ final class PortalRunCampaign {
         }).orElse(false);
         return new dev.kindred.core.survival.NoStep.Seen(progress != null && progress.endsWith(WAITING_FOR_A_STEP), fortress, nightIn,
                 night(world) && !underground(player), hostile, player.getHealth() < player.getMaxHealth() - 1, player.getHungerManager().getFoodLevel(),
-                lastSnapshot != null && lastSnapshot.edibleFood() > 0, burning, player.hasPortalCooldown(), handingOver, edgeBeside(player));
+                lastSnapshot != null && lastSnapshot.edibleFood() > 0, burning, player.hasPortalCooldown(), handingOver, edgeBeside(player), ownWaterBeside(player));
+    }
+
+    /** Where it last poured water for obsidian. */
+    private BlockPos obsidianWater;
+
+    /**
+     * The water it poured for obsidian still a source it sees in reach, none in a bucket of its own, and a step at its obsidian set aside: it takes
+     * that water back once that is over. Moved on from there, it left its only water behind (F-25c4fp; NativeObsidianSiteSeenGameTests, every mine cancelled).
+     */
+    private boolean ownWaterBeside(ServerPlayerEntity player) {
+        return obsidianWater != null && ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) == 0
+                && setAside.entrySet().stream().anyMatch(e -> e.getValue() > lastTick && e.getKey().label().startsWith("Obsidian: "))
+                && player.getServerWorld().getFluidState(obsidianWater).isIn(FluidTags.WATER) && player.getServerWorld().getFluidState(obsidianWater).isStill()
+                && NativeBucketAction.fillAim(player, obsidianWater).isPresent();
     }
 
     /** Lava beside its feet, at its level or one down, or a side it would step off to a fall of four or more. */
