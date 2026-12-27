@@ -38,6 +38,7 @@ public final class NativeFactionPlayGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionPlayFound", tickLimit = 2400)
     public void anAiPlayerFoundsAFactionAndClaimsWhereItStandsOnItsOwn(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         UUID[] ada = new UUID[2];
         context.createTimedTaskRunner()
@@ -279,6 +280,7 @@ public final class NativeFactionPlayGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "factionPlayRaid", tickLimit = 2400)
     public void aFiercePlayerScoutsTheExposedBorderItSawAndCapturesItThere(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         var server = context.getWorld().getServer();
         UUID[] ada = new UUID[2];
@@ -428,6 +430,7 @@ public final class NativeFactionPlayGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionPlayFreeTravel", tickLimit = 2400)
     public void freeTravelIsForbiddenByDefaultAndAnAiPlayerIsOnlyToldItsHome(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         UUID[] ada = new UUID[2];
         BlockPos[] home = new BlockPos[1];
