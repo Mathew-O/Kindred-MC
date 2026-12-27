@@ -85,13 +85,22 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
         flat(context, Ground.LOW);
     }
 
+    /**
+     * FREE, told only (the lead's, before the change's count): SWORD's ground and kit with the hoglin's AI free. Is the player
+     * ever hurt while it stands on its pillar, 2.0 above? Once or more and the whole step down is wrong.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedStrikeFree", tickLimit = 3000)
+    public void twoAboveWithASwordAndTheHoglinFreeWhetherItIsHurtOnItsPillarIsTold(TestContext context) {
+        flat(context, Ground.FREE);
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedStrikeHand", tickLimit = 3000)
     public void twoAboveWithNothingButBlocksAndFoodWhatItDoesIsTold(TestContext context) {
         flat(context, Ground.HAND);
     }
 
     /** The flat cases. */
-    enum Ground { STEP, SWORD, LOW, HAND }
+    enum Ground { STEP, SWORD, LOW, HAND, FREE }
 
     // Watched once for the whole suite: players hurt by a hoglin; and for a hoglin a player killed, the player, how far
     // above it stood (feet to feet) and what it held.
@@ -216,14 +225,14 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
     private static void flat(TestContext context, Ground ground) {
         watch();
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        String name = switch (ground) { case STEP -> "TreedStep"; case SWORD -> "TreedSword"; case LOW -> "TreedLow"; case HAND -> "TreedHand"; };
+        String name = switch (ground) { case STEP -> "TreedStep"; case SWORD -> "TreedSword"; case LOW -> "TreedLow"; case HAND -> "TreedHand"; case FREE -> "TreedFree"; };
         List<String> said = lines(context, name);
         HoglinEntity[] hoglin = {null};
-        long[] start = {-1}, upAt = {-1};
+        long[] start = {-1}, upAt = {-1}, hurtOnPillar = {0};
         List<BlockPos> own = new java.util.ArrayList<>();
         String[] verdict = {null};
         int[] told = {0};
-        int height = switch (ground) { case STEP -> 3; case SWORD, HAND -> 2; case LOW -> 0; };
+        int height = switch (ground) { case STEP -> 3; case SWORD, HAND, FREE -> 2; case LOW -> 0; };
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -257,12 +266,12 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     // The hoglin on the ground after it: 1.5 across (STEP, 3.0 below and beyond the arm), 2.5 across (SWORD and
                     // HAND, 2.0 below and within the arm's reach, as F-25c6p14's near case), 6 across (LOW, beyond HOGLIN_CLOSE).
-                    double off = switch (ground) { case STEP -> 1.5; case SWORD, HAND -> 2.5; case LOW -> 6.0; };
+                    double off = switch (ground) { case STEP -> 1.5; case SWORD, HAND, FREE -> 2.5; case LOW -> 6.0; };
                     hoglin[0] = EntityType.HOGLIN.create(world);
                     hoglin[0].refreshPositionAndAngles(origin.getX() + 3.5, origin.getY() + 2, origin.getZ() + 3.5 + off, 180, 0);
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
-                    hoglin[0].setAiDisabled(true);
+                    hoglin[0].setAiDisabled(ground != Ground.FREE);
                     world.spawnEntity(hoglin[0]);
                     hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
@@ -292,10 +301,15 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     long now = world.getTime() - start[0];
                     var player = f.player();
+                    // FREE: a blow from a hoglin while it stands on its pillar (on it, 2.0 above the ground), counted by the hurt's start.
+                    if (ground == Ground.FREE && player.hurtTime == 9 && player.getRecentDamageSource() != null
+                            && player.getRecentDamageSource().getAttacker() instanceof HoglinEntity
+                            && Math.hypot(player.getX() - (context.getAbsolutePos(BlockPos.ORIGIN).getX() + 3.5), player.getZ() - (context.getAbsolutePos(BlockPos.ORIGIN).getZ() + 3.5)) < 0.8
+                            && player.getY() >= context.getAbsolutePos(BlockPos.ORIGIN).getY() + 2 + height - 0.1) hurtOnPillar[0]++;
                     if (verdict[0] == null) {
                         if (ground == Ground.LOW && upAt[0] < 0 && player.isOnGround() && PortalRunCampaign.outOfReach(player, hoglin[0])) upAt[0] = now;
                         if (ground == Ground.STEP && own.stream().anyMatch(cell -> world.getBlockState(cell).isAir())) verdict[0] = "a block of its pillar taken";
-                        if (HURT_BY_HOGLIN.contains(name) && ground != Ground.HAND) verdict[0] = "hurt by the hoglin";
+                        if (HURT_BY_HOGLIN.contains(name) && ground != Ground.HAND && ground != Ground.FREE) verdict[0] = "hurt by the hoglin";
                         if (!player.isAlive()) verdict[0] = "died";
                     }
                     boolean done = verdict[0] != null || switch (ground) {
@@ -303,6 +317,7 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
                         case SWORD -> !hoglin[0].isAlive() || now >= 1500;
                         case LOW -> upAt[0] >= 0 || now >= 600;
                         case HAND -> !hoglin[0].isAlive() || now >= 2400;
+                        case FREE -> !hoglin[0].isAlive() || now >= 2400;
                     };
                     context.assertTrue(done, "Not yet decided");
                 })
@@ -316,12 +331,12 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
                             case SWORD -> hoglin[0].isAlive() ? "the hoglin alive after 1,500 ticks"
                                     : killed == null || !killed.endsWith(" with stone_sword") ? "not killed with the sword from above: " + killed : "";
                             case LOW -> upAt[0] < 0 ? "not up out of its reach within 600 ticks" : "";
-                            case HAND -> "";
+                            case HAND, FREE -> "";
                         };
                     }
-                    if (first) KindredMod.LOGGER.info("F-25c6p9 fixture {}: {} at {} ticks; the hoglin {} ({}); up at {}; hurt by a hoglin {}; its pillar {} of {} standing; health {}; {}",
+                    if (first) KindredMod.LOGGER.info("F-25c6p9 fixture {}: {} at {} ticks; the hoglin {} ({}); up at {}; hurt by a hoglin {} (on its pillar {} time(s)); its pillar {} of {} standing; health {}; {}",
                             ground, verdict[0].isEmpty() ? "PASS" : "FAIL " + verdict[0], now, hoglin[0].isAlive() ? "alive" : "dead", killed, upAt[0],
-                            HURT_BY_HOGLIN.contains(name), own.stream().filter(cell -> !context.getWorld().getBlockState(cell).isAir()).count(), own.size(),
+                            HURT_BY_HOGLIN.contains(name), hurtOnPillar[0], own.stream().filter(cell -> !context.getWorld().getBlockState(cell).isAir()).count(), own.size(),
                             f.player().getHealth(), spells(said));
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                 })

@@ -3053,6 +3053,12 @@
    5,
    6,
    9
+  ],
+  "nativetreedstrikegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": [
+   6,
+   5,
+   6,
+   9
   ]
  },
  "reasons": {
@@ -3278,7 +3284,8 @@
   "nativetreedstrikegametests.treedaboveahoglinwithonlypickaxesitstrikesitdeadwithoneandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
   "nativetreedstrikegametests.treedthreeaboveahoglinittakesitsownblockdownastepstrikesitdeadandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
   "nativetreedstrikegametests.twoabovewithasworditstrikeswiththeswordasbefore": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
-  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests"
+  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests"
  },
  "runs": 12,
  "unanchored": [

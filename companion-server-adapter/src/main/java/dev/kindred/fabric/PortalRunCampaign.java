@@ -16005,13 +16005,24 @@ final class PortalRunCampaign {
 
     /**
      * A blow from above (F-25c6p9): with what hits hardest in its hotbar, a sword or an axe as any fight would choose, else
-     * the tool that hits hardest, else the hand. At this one place only: {@link #armed} stays as it is everywhere else.
+     * the tool that hits hardest that it can spare ({@link TreedClub}), else the hand. At this one place only: {@link #armed}
+     * and {@link Weapons#hardestInHotbar} stay as they are everywhere else.
      */
     static Task strikeFromAbove(ServerPlayerEntity player, net.minecraft.entity.LivingEntity target, String label) {
         if (armed(player)) return strike(player, target, label);
         var args = new LinkedHashMap<String, String>();
         args.put("target", target.getUuid().toString());
-        int slot = Weapons.hardestInHotbar(player);
+        // Its last tool of a kind worn low is no club (F-25c6p9): a blow costs a tool two uses.
+        var inventory = player.getInventory();
+        var tools = new java.util.ArrayList<TreedClub.Tool>();
+        for (int s = 0; s < 9; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty() || !stack.isDamageable()) continue;
+            boolean another = false;
+            for (int o = 0; o < 36 && !another; o++) another = o != s && inventory.getStack(o).isOf(stack.getItem());
+            tools.add(new TreedClub.Tool(s, Weapons.mainHandDamage(stack), stack.getMaxDamage() - stack.getDamage(), another));
+        }
+        int slot = TreedClub.choose(tools);
         if (slot >= 0) args.put("slot", String.valueOf(slot));
         return new Task("native_attack", Map.copyOf(args), label);
     }
@@ -16039,7 +16050,8 @@ final class PortalRunCampaign {
                 : player.getHealth() < STEP_DOWN_HEALTH ? "under " + (int) STEP_DOWN_HEALTH + " health"
                 : !Threats.in(world, player.getBoundingBox().expand(16, 8, 16), mob -> mob != hoglin && mob.isAlive() && player.canSee(mob)
                         && (mob instanceof net.minecraft.entity.mob.Monster || Threats.tosses(mob))).isEmpty() ? "another mob in sight"
-                : groundBeside(world, under, feet.getY() - 1, hoglin.getBlockPos()) ? "ground beside its pillar the hoglin could come onto" : null;
+                : !standsFor(world, SupportLevel.standsIn(hoglin)) ? "can't tell where the hoglin stands"
+                : groundBeside(world, under, feet.getY() - 1, SupportLevel.standsIn(hoglin)) ? "ground beside its pillar the hoglin could come onto" : null;
         if (refused != null) {
             if (!refused.equals(stepDownRefused)) {
                 stepDownRefused = refused;
@@ -16057,6 +16069,16 @@ final class PortalRunCampaign {
     /** The last reason a step down its pillar was refused, told once until it changes (F-25c6p9, log only). */
     private String stepDownRefused;
 
+    /**
+     * A cell a hoglin can stand in (F-25c6p9): a solid top under it and room for it, two cells, as its 1.4 needs. The hoglin's
+     * own is read where it stands ({@link SupportLevel#standsIn}): on soul sand that is the cell over the sand, not the sand's.
+     */
+    private static boolean standsFor(ServerWorld world, BlockPos cell) {
+        return world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)
+                && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
+                && world.getBlockState(cell.up()).getCollisionShape(world, cell.up()).isEmpty();
+    }
+
     /** How far across from its pillar the ground a hoglin could come up onto is looked for (F-25c6p9). */
     static final int STEP_DOWN_GROUND = 2;
     /** And how far round the pillar the hoglin's way to it is followed. */
@@ -16071,12 +16093,11 @@ final class PortalRunCampaign {
      * hoglin's way.
      */
     private static boolean groundBeside(ServerWorld world, BlockPos column, int feetY, BlockPos hoglinFeet) {
-        java.util.function.Predicate<BlockPos> stand = cell -> world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)
-                && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
-                && world.getBlockState(cell.up()).getCollisionShape(world, cell.up()).isEmpty();
+        java.util.function.Predicate<BlockPos> stand = cell -> standsFor(world, cell);
         var seen = new java.util.HashSet<Long>();
         var queue = new java.util.ArrayDeque<BlockPos>();
-        if (stand.test(hoglinFeet)) { queue.add(hoglinFeet); seen.add(hoglinFeet.asLong()); }
+        queue.add(hoglinFeet);
+        seen.add(hoglinFeet.asLong());
         while (!queue.isEmpty() && seen.size() < 2000) {
             BlockPos at = queue.poll();
             int dx0 = at.getX() - column.getX(), dz0 = at.getZ() - column.getZ();
