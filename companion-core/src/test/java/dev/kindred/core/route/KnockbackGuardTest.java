@@ -2,6 +2,7 @@ package dev.kindred.core.route;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,5 +72,32 @@ class KnockbackGuardTest {
         var navigator = new Navigator(box);
         assertFalse(KnockbackGuard.safe(navigator, X, Y, Z, BEHIND, true), "a heavy toss fanned 90° to the side reaches lava 2.5 off");
         assertTrue(KnockbackGuard.safe(navigator, X, Y, Z, BEHIND, false), "a light blow straight back does not");
+    }
+
+    @Test
+    void inAJumpAHoglinsBlowReachesFartherAZombiesIsAsItWas() {
+        assertFalse(KnockbackGuard.safeInAJump(floor(7, null), X, Y, Z, BEHIND, true), "lava 7 behind, a hoglin: no jump");
+        assertTrue(KnockbackGuard.safe(floor(7, null), X, Y, Z, BEHIND, true), "the older length does not see it");
+        assertFalse(KnockbackGuard.safeInAJump(floor(null, 7), X, Y, Z, BEHIND, true), "a drop, the same");
+        assertFalse(KnockbackGuard.safeInAJump(floor(1, null), X, Y, Z, BEHIND, false), "lava 1 behind, a zombie: no jump");
+        assertTrue(KnockbackGuard.safeInAJump(floor(2, null), X, Y, Z, BEHIND, false), "lava 2 behind, a zombie: a jump");
+    }
+
+    @Test
+    void lavaIsFoundAsFarAsTheBlowGoesAndADropIsNoLava() {
+        assertEquals(6.1, KnockbackGuard.lava(floor(6, null), X, Y, Z, BEHIND), 1.0E-6);
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(7, null), X, Y, Z, BEHIND));
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(null, 2), X, Y, Z, BEHIND), "a drop");
+        assertTrue(KnockbackGuard.drop(floor(null, 2), X, Y, Z, BEHIND));
+        assertFalse(KnockbackGuard.drop(floor(2, null), X, Y, Z, BEHIND), "lava");
+        assertFalse(KnockbackGuard.drop(floor(null, 4), X, Y, Z, BEHIND), "past the older length");
+    }
+
+    @Test
+    void aWallBetweenEndsTheBlow() {
+        var box = new RoutePlannerTest.Box();
+        for (int x = -8; x <= 12; x++) for (int z = -8; z <= 8; z++) box.set(x, -1, z, x == -4 ? RoutePlannerTest.Block.LAVA : RoutePlannerTest.Block.STONE);
+        for (int z = -8; z <= 8; z++) for (int y = 0; y <= 1; y++) box.set(-2, y, z, RoutePlannerTest.Block.STONE);
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(new Navigator(box), X, Y, Z, BEHIND));
     }
 }
