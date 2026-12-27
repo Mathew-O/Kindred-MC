@@ -1362,6 +1362,7 @@ final class PortalRunCampaign {
             }
             retraceChosenAt = null; // The run of offers ends with the walk.
             noGainWalk = false; // And the one walk that gained nothing (F-22c207).
+            handWalk.ended(completed);
         }
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith("Seal the shelter at")
                 && position(task.args()) != null) {
@@ -1691,6 +1692,7 @@ final class PortalRunCampaign {
         notWalkedBackTo.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
+        handWalk.reset();
         waysIn.clear();
         wayFooting.clear();
         endWayBack();
@@ -9522,7 +9524,7 @@ final class PortalRunCampaign {
         // Under open sky beside a rise of two whose top block is soft, a notch cut by hand before the walk back: on the floor
         // beside a raised strip of sand on stone, its way to the trees refused, Dune walked back the way it came 9 to 23 times
         // a run and came to its wood at 3,470 to 3,900 ticks in 11 of 20 copies, one never (F-22c90).
-        if (!pickaxe) return pillarOut(body, label).or(() -> notch(body, label)).or(() -> retrace(body, label)).or(() -> climb(body, label)).or(() -> swimOut(body, label));
+        if (!pickaxe) return pillarOut(body, label).or(() -> notch(body, label)).or(() -> handWalkOrClimb(body, label)).or(() -> swimOut(body, label));
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
@@ -9609,6 +9611,74 @@ final class PortalRunCampaign {
         return step;
     }
 
+    /** Its walk back with no pickaxe, held once it got it nowhere (F-25c6k33). */
+    private final dev.kindred.core.route.WalkBackHold handWalk = new dev.kindred.core.route.WalkBackHold();
+
+    /**
+     * With no pickaxe: the way it came, then a stair by hand (F-25c4ce), the walk back first as long as it gets it somewhere (F-25c6k33).
+     * Asked for before the stair at every step, a walk back of a cell or two and one "to the wall" took turns for good. With no stair to be
+     * had it stays as the last way, begun once in {@value #NO_GAIN_WALKS} ticks, as with a pickaxe (F-22c207).
+     */
+    private Optional<Task> handWalkOrClimb(NativePlayerBody body, String label) {
+        stoodOnly = true;
+        try {
+            return handWalkOrClimbNow(body, label);
+        } finally {
+            stoodOnly = false;
+        }
+    }
+
+    private Optional<Task> handWalkOrClimbNow(NativePlayerBody body, String label) {
+        var world = body.entity().getServerWorld();
+        Cell feet = cell(lastFeet);
+        int along = alongTrail();
+        boolean held = handWalk.holds(feet, along, lastTick);
+        boolean walks = noGainWalk || !held && wayBackGains(world);
+        BlockPos from = handWalk.tell() instanceof Cell at ? pos(at) : null;
+        if (walks) {
+            Optional<Task> back = retrace(body, label);
+            if (back.isPresent()) {
+                handWalk.given(feet, along, lastTick);
+                return back;
+            }
+        }
+        Optional<Task> up = climb(body, label);
+        if (from != null) KindredMod.LOGGER.info("F-25c6k33: {} doesn't walk back again from {}, a walk from {} got it nowhere; its climb: {}",
+                body.entity().getName().getString(), lastFeet.toShortString(), from.toShortString(), up.map(Task::label).orElse("none to be had"));
+        if (up.isPresent() || walks || lastTick - noGainWalkAt < NO_GAIN_WALKS) return up;
+        Optional<Task> back = retrace(body, label);
+        if (back.isPresent()) {
+            noGainWalk = true;
+            noGainWalkAt = lastTick;
+            handWalk.given(feet, along, lastTick);
+        }
+        return back;
+    }
+
+    /**
+     * Whether only cells it can stand in count on the way it came (F-25c6k33). The top of each jump is on it too, a block over the ground:
+     * the highest cell for some way, walked back to on the level for no height at all.
+     */
+    private boolean stoodOnly;
+
+    /** One in a chunk that isn't loaded counts as stood in: a look at it would load it, on the server's thread. */
+    private static boolean stands(ServerWorld world, BlockPos cell) {
+        if (!world.isChunkLoaded(cell)) return true;
+        BlockPos floor = cell.down();
+        return !world.getBlockState(floor).getCollisionShape(world, floor).isEmpty() || !world.getFluidState(cell).isEmpty()
+                || world.getBlockState(cell).isIn(BlockTags.CLIMBABLE) || !world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
+    }
+
+    /** How far along the way it came it stands: the first cell of it within a step of here. */
+    private int alongTrail() {
+        int i = 0, from = trail.size() - trailHere; // This dimension's cells only.
+        for (BlockPos cell : trail) {
+            if (i >= from && cell.getSquaredDistance(lastFeet) <= 2) return i;
+            i++;
+        }
+        return i;
+    }
+
     /** When a way back that gains nothing was last let be, and how long after that the next is a new spell's (F-22c207, log only). */
     private long noGainSaidAt = Long.MIN_VALUE / 2;
     private static final int NO_GAIN_SPELL = 200;
@@ -9628,7 +9698,7 @@ final class PortalRunCampaign {
         int i = 0, here = nearestOnTrail(), from = trail.size() - trailHere; // This dimension's cells only: no walk leads to the others.
         for (BlockPos cell : trail) {
             if (i >= here) return false;
-            if (i++ >= from && (cell.getY() > lastFeet.getY() || !sky && world.isSkyVisible(cell.up()))) return true;
+            if (i++ >= from && (cell.getY() > lastFeet.getY() || !sky && world.isSkyVisible(cell.up())) && !(stoodOnly && !stands(world, cell))) return true;
         }
         return false;
     }
@@ -10103,6 +10173,7 @@ final class PortalRunCampaign {
         trail.clear();
         for (BlockPos cell : way) trail.addLast(cell.toImmutable());
         trailHere = trail.size(); // All of it in the dimension it stands in.
+        trailDimension = net.minecraft.world.World.OVERWORLD; // The fixtures' world: its next step is no first one there.
         var cells = new java.util.ArrayList<Cell>();
         for (BlockPos at : way) cells.add(cell(at));
         waysIn.put(net.minecraft.world.World.OVERWORLD, cells); // The fixtures' world (F-25c6k16).
@@ -10178,7 +10249,7 @@ final class PortalRunCampaign {
         for (int i = index - 1; i >= 0; i--) {
             BlockPos cell = cells.get(i);
             // The way back up never leads down: climbing out of where it was shut in, the way it came was back into it.
-            if (cell.getSquaredDistance(lastFeet) > 20 * 20 || blocked(cell) || dangerous(cell) || cell.getY() < lastFeet.getY()) continue;
+            if (cell.getSquaredDistance(lastFeet) > 20 * 20 || blocked(cell) || dangerous(cell) || cell.getY() < lastFeet.getY() || stoodOnly && !stands(world, cell)) continue;
             boolean sky = world.isSkyVisible(cell.up());
             // Open sky first, then height; between equals, the one further back along the way in.
             boolean better = target == null || sky && !targetSky || sky == targetSky && cell.getY() >= target.getY();
