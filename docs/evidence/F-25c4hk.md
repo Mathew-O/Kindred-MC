@@ -1,0 +1,129 @@
+# F-25c4hk: is there a way back to the frame from somewhere else
+
+Date: 2026-12-27
+Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
+Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
+Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built here, not yet read by the lead, not counted; C and D are F-25c4hp)
+
+**A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
+
+## What was played
+
+The three moments were kept 3,300 to 4,800 ticks after the frame was given up. So the plays ask whether a way comes from where the player stood later, which is what the outline would ask; not whether one was there when it gave up. Echo has a second kept moment, 3,780 ticks after the first.
+
+- **As kept:** nothing changed. Does it get back by itself?
+- **Given back:** its old frame set as its site again as the play starts. STAGED.
+- **Stood elsewhere:** the same, and the player set by hand on another open floor near by. STAGED.
+
+Ten plays each, 3,600 ticks. "A way" is the player within 1.5 of that frame's stand before the frame is given up again.
+
+| The frame | From | From its stand | A way | An obsidian more | What ended it |
+|---|---|---|---|---|---|
+| B 404 Echo 46245, 9 of 10 | as kept | 5 | 0 | 0 | |
+| | given back | 5 | 0 | 0 | given up after 640: no way back up to it |
+| | the open cave above it, by hand | 11 | 0 | 0 | given up after 66 to 191: no way dug down |
+| | a tunnel south, by hand | 11 | 0 | 0 | given up after 1,050: no way back up to it |
+| | its own later moment, as kept | 1 | there already | **0** | |
+| | its own later moment, given back | 1 | there already | **10 of 10, by tick 40** | |
+| e40c17 202 Sol 97549, 8 of 10 | as kept | 18 | 0 | 0 | |
+| | given back | 18 | **9** | **0** | the loop below |
+| | north-west of it, by hand | 14 | **10** | **0** | the loop |
+| | north-east of it, by hand | 13 | 4 | 0 | six given up: no way along or up to it |
+| A 8675309 Sol 76332, 8 of 10 | as kept | 16 | 0 | 0 | |
+| | given back | 16 | 0 | 0 | given up after 790: "reach" |
+| | an open floor above, by hand | 10 | **10** | **10 of 10, by tick 493** | |
+| | a tunnel west, by hand | 23 | 0 | 0 | given up after 1,560: "reach" |
+
+**By the lead's bar,** a way from a second place in 7 of 10: 202 Sol yes, 8675309 Sol yes from one of three, 404 Echo no from a place at a distance. Two of three. Echo's later moment is counted apart: it stood beside its frame, so no way was needed.
+
+## What else they show
+
+- **By itself nobody goes back:** 0 of 40. Echo stood one block from its nine obsidian with lava and water in hand and worked on another frame. Given back, the tenth was cast within 40 ticks, 10 of 10.
+- **The loop at 202 Sol's frame is F-25c4gb,** open and without code: "step closer" and "dig along to the frame: advance" by turns, some 125 times each in a play, till the play ends. It comes with the old frame and, as kept, with its new one, in 9 of 10. `alongTheFloor` takes a stand two or more from the middle one for no stand and walks back; the step closer goes out again. The same pair is named in two of 202 Sol's own stuck windows in e40c17 (98560 and 114800). So the outline alone would have brought 202 Sol nothing here.
+- **8675309 Sol gives up in the plays as it did in the game:** some ten blocks off and three below its frame, "cannot clear … cobblestone, refused: reach", 20 of 20. The walk to the stand is refused, that counts as the stand tried, and the clearing gives the frame up. The dig back up, which the cast has for a player below its frame, is not asked.
+
+## What this can't tell
+
+- The plays stand in a box 33 wide and 17 high: a way round outside it is not there.
+- The hand-picked places were chosen for being open floor near by, before the plays, and are not where a player would have been.
+
+## How often it could have helped, in thirty games
+
+35 give-ups, 17 of them with 6 or more obsidian standing; some are one frame given up again.
+
+- **Beside it again before its portal was lit** (within 3.5 blocks): 14. Lava in hand then in 13, by the console's fills and casts. Water in hand is said for three of them; for the rest the console doesn't say. Three of the 13 were given up for an ore that F-25c4du2 now breaks: **10 left.**
+- **Below its frame, given up for reach:** 2, one of them among the 14.
+- **Never near it again:** 3. By the lead's word a way back from farther off is not built for these.
+
+## The frames themselves: 11, of 8 players
+
+A frame is a plane of obsidian, not a give-up ([frames.py](eval/slow-work/frames.py)); 6 or more of ten cast, its portal not yet lit.
+
+| | Player | Cast | Given up for | Beside it again, lava in hand | What would have kept it |
+|---|---|---|---|---|---|
+| 1 | e40c16 A 31102026 Echo | 7 | rock over the last cells, out of sight | yes | C |
+| 2 | e40c16 A 707 Kindred | 7 | a layer of snow, from five below | no | none here |
+| 3 | e40c16 A 8675309 Sol | 8 | reach, 10.2, from three below | no | **A** |
+| 4 | e40c16 B 20261030 Echo | 9 | reach, 8.0, from one below; no portal in that game | yes | **A**, C |
+| 5 | e40c16 B 404 Echo | 9 | no way back up to it | yes | **C** |
+| 6 | e40c17 202 Echo | 6 | reach, 4.4, near its stand | yes | **B**, C |
+| 7 | e40c17 202 Sol | 8 | no way along to it; then its moulds taken out | yes | **C with D** |
+| 8 | e40c17 202 Sol | 9 | no way along to it, after F-25c4gb's circle | yes | F-25c4gb |
+| 9 | e40c17 8675309 Kindred | 9 | a gold ore over it | yes | F-25c4du2 |
+| 10 | e40c17 8675309 Kindred | 9 | reach, 4.4, near its stand | yes | **B**, C |
+| 11 | e40c17 8675309 Kindred | 6 | reach, 13.2 | no | **A** |
+
+Nine are neither F-25c4du2's nor F-25c4gb's, of 8 players; eight of them are reached by a part below. "Would have kept it" is read from the console's words, not played.
+
+## Outline
+
+- **A. Not given up for reach from off its stands.** The walk to the stand refused counts today as the stand tried, and the clearing gives the frame up from wherever the player is: 8, 10 and 13 blocks off. In place of that the way back the cast already has is asked first, `backUp`: the dig up from below, along on its level. It ends as that ends today. *Frames 3, 4, 11.*
+- **B. The frame's own room is cleared at a player's own reach,** the block's nearest point within 4.5 of the eyes and in sight, as F-25c4gb now does for a mould's place, in place of 4.3 to its middle. *Frames 6, 10.*
+- **C. A frame let go with 6 or more of its obsidian is remembered, and taken up again when the player stands beside it:** within 3.5 of its stand, that stand walkable, lava and water in hand, no mob after it, and more obsidian in it than in the one it works on. **Once,** and for a refusal from a place (no way, reach, sight, a mould) only: what gave it up must have changed, which here is where the player stands. Never for a block it can't harvest unless its pickaxe has changed, nor for water in it. *Frames 1, 5, 7, and a second chance for 4, 6, 10.*
+- **D. A remembered frame keeps its moulds:** no new site is chosen across them, as F-25c4du1 has it for the obsidian. *Frame 7.*
+
+**Not in it:** going back from farther off (the lead); the choice of a site else; the clock.
+
+### Cases, STAGED unless said, bars to be agreed
+
+| Case | Ground | Passes when |
+|---|---|---|
+| BELOW (A) | 8675309 Sol's kept moment, its old frame given back; main 0 of 10 | the ninth cast in that frame within 3,000 ticks |
+| OVERHEAD (B) | a frame with a stone over it 4.4 from the eyes at the nearest stand, 4.5 or less to its near side | cleared, and the next cast in that frame |
+| BESIDE (C) | 404 Echo's later kept moment, its old frame remembered as let go; main, which can't remember it, 0 of 10 | the tenth cast in that frame within 300 ticks |
+| MOULDS (D) | a frame let go in the open, its moulds standing | the next site clear of them |
+| ONCE (guard) | BESIDE, the frame refused again | let go for good, no third try in 1,200 ticks |
+| FEWER (guard) | BESIDE, the new frame with as many cast | it stays with the new one |
+| FAR (guard) | 8675309 Sol off beyond 3.5 with nothing given back | as on main |
+
+40 of 40 each; main red in at least 14 of 20 where it is a proof.
+
+**A mark for its first thirty full games,** the lead's to set. In these thirty: 11 frames let go with 6 or more cast, 9 without F-25c4du2's and F-25c4gb's.
+
+**The mark, set by the lead:** frames with 6 or more cast let go for "reach" in the first thirty full games: none done, 1 read, 2 or more back. Five in these thirty.
+
+## C and D, their number: F-25c4hp
+
+From letting go to that player's next lit portal, in ticks: frame 1 3,762; frame 5 38,333; frame 7 118,414. **160,509 together, against the lead's 36,000: they are to be built.** Beside them, not deciding: frame 4 no portal in that game, frame 6 3,038, frame 10 37,963.
+
+## A and B as built
+
+- **A, `backToItsStand`,** asked in `clearOrApproach` once the walk to the stand is refused: off every stand of its frame, obsidian of its own in it, the cell out of its reach, within 16 of its stand. A walk to any stand, else `backUp`. From farther it is given up as before: on the frame's own level `backUp`'s dig has no limit (F-25c4hl).
+- **On its way it goes all the way.** The first build gave the frame up four blocks short of its stand, the cell by then in reach and not in sight.
+- **No step for the moment is not "cleared":** `siteHeld` tells `castPortal` and `buildPortal` so, and neither pours nor places.
+- **Its end:** no nearer in 1,000 ticks of asking, and the frame is let go with its reason. A move by legs, a night and a fight aren't counted; the move has an end of its own.
+- **Back on a stand,** the stands tried from far off are forgotten, once a frame.
+- **B, `clearableByReach`,** in both loops of `clearPortalSite` and in `clearOrApproach`; the row's own spots and `refusal` by the same measure, and F-25c4du2's block without a drop too.
+- **Its lines:** "F-25c4hk back" once a frame, "F-25c4hk reach" once a cell, "F-25c4hk lets go".
+
+### The cases as staged (`NativeFrameKeptGameTests`)
+
+| Case | Ground | Passes when | Bar |
+|---|---|---|---|
+| BELOW | 8675309 Sol's kept moment, its old frame given back | a ninth obsidian in it, alive, within 3,000 ticks | 40 of 40; main red in 14 of 20 or more |
+| OVERHEAD | nine cast; the floor of the row in front dug out, so that it stands in the row behind; stone over the last, its middle 4.37 from the eyes | the tenth cast within 1,200 | the same |
+| ABOVE | eight cast; the player in a pocket six over the floor, eight from its stand | a ninth cast, or the frame let go with a reason; no pour off its stands, not on one block for over 1,200 ticks, within 4,000 | 40 of 40; main told |
+| FAR (guard) | BELOW with nothing given back | no going back to that frame in 1,200 ticks | 40 of 40 |
+| NONE (guard) | from three below, nothing cast | given up as before within 1,200, no going back | 40 of 40 |
+
+BESIDE, MOULDS, ONCE and FEWER above are F-25c4hp's.

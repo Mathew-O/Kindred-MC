@@ -13480,6 +13480,34 @@ final class PortalRunCampaign {
     private final Set<Long> mouldAheadSaid = new java.util.HashSet<>();
     private long mouldAheadAt = Long.MIN_VALUE / 2;
 
+    /** The most ticks a block in its frame's room is worth when its drop is lost (F-25c4du2). */
+    private static final int DROP_LOST_TICKS = 400;
+    /** Blocks it was said to break so, once each (F-25c4du2). */
+    private final Set<Long> dropLostSaid = new java.util.HashSet<>();
+
+    /** The ticks {@code pos} takes with what breaks it fastest, harvested or not (F-25c4du2). */
+    private static long ticksWithAnything(NativePlayerBody body, BlockPos pos) {
+        var player = body.entity();
+        var state = player.getServerWorld().getBlockState(pos);
+        int slot = NativeBreakAction.fastest(body, state);
+        return HoglinUnderFire.breakTicks(state.getHardness(player.getServerWorld(), pos), slot < 0 ? 1 : player.getInventory().getStack(slot).getMiningSpeedMultiplier(state), false);
+    }
+
+    /**
+     * A block of its frame's room that nothing it holds harvests, from where it stands: broken all the same, the drop lost, as a player does with an ore in
+     * the way (F-25c4du2). In thirty games 12 of 35 frame sites were given up for a gold or a redstone ore, one with nine of its ten obsidian cast; a
+     * stone pickaxe takes 113 ticks for it in deepslate. By the rules a clearing goes by, liquids beside it too; never a diamond ore, worth more than
+     * the site, nor obsidian (F-25c4du1), nor what takes over {@value #DROP_LOST_TICKS} ticks. {@link #handClearable} is only for one with no pickaxe at all.
+     */
+    private boolean clearedWithoutDrop(NativePlayerBody body, BlockPos pos) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var state = world.getBlockState(pos);
+        if (state.isIn(BlockTags.DIAMOND_ORES) || state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.getHardness(world, pos) < 0) return false;
+        if (NativeBreakAction.bestTool(body, state) != -2 || !player.canInteractWithBlockAt(pos, 0) || !body.miningEligible(pos)) return false;
+        return RoamingEdits.breakDenial(player, pos, policy, false) == null && ticksWithAnything(body, pos) <= DROP_LOST_TICKS;
+    }
+
     /** Spots the site's clearing could break nothing from, or was sent to, since it last broke a cell (F-25c4aj). */
     private final Set<Long> clearTriedFrom = new java.util.HashSet<>();
     /** Where the site's clearing last asked to be walked to: counted as tried once that walk has ended, not when asked for. */
@@ -13498,6 +13526,15 @@ final class PortalRunCampaign {
         if (clearableNow(body, cell) || clearableByReach(body, site, cell)) {
             clearTriedFrom.clear();
             return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
+        }
+        if (clearedWithoutDrop(body, cell)) {
+            clearTriedFrom.clear();
+            if (dropLostSaid.add(cell.asLong())) {
+                KindredMod.LOGGER.info("F-25c4du2: {} breaks {} at {} for its frame at {}, the drop lost: nothing it holds harvests it, {} ticks with its fastest; {} obsidian cast there", player.getName().getString(),
+                        Registries.BLOCK.getId(player.getServerWorld().getBlockState(cell).getBlock()).getPath(), cell.toShortString(), site.origin().toShortString(), ticksWithAnything(body, cell),
+                        frameObsidian(player.getServerWorld(), site));
+            }
+            return Optional.of(new Task("native_break", coords(cell, Map.of("collect", "false", "any_tool", "true")), label + ": clear " + cell.toShortString()));
         }
         boolean onStand = onOwnStand(player, site);
         // Back on a stand of its frame: those tried from far off, unstood on, are asked again, once a frame (F-25c4hk).
