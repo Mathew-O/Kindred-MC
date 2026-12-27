@@ -941,6 +941,32 @@ final class PortalRunCampaign {
         return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
     }
 
+    /** Its step for the wood of its shield before the iron ({@link PortalRunPlanner#shieldWood}, F-25c4gy), with what it holds in planks' worth and what is wanted. */
+    record WoodFirst(PortalRunPlanner.Step step, int held, int wanted, int treeOff) { }
+
+    Optional<WoodFirst> shieldWood(NativePlayerBody body) {
+        var snapshot = snapshot(body);
+        var known = facts(body.entity());
+        return PortalRunPlanner.shieldWood(snapshot, known).map(step -> new WoodFirst(step, snapshot.woodUnits(), PortalRunPlanner.shieldWoodWanted(snapshot),
+                known.distance(WorldFacts.Source.TREE).orElse(-1)));
+    }
+
+    /** The task of that step: its own, never a climb or a search for a tree (F-25c4gy). */
+    Optional<Task> shieldLogs(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        return gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs");
+    }
+
+    /** The ticks of this day still to come before its plan takes shelter (F-25c4gy); none by night. */
+    long dayLeft(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        if (night(world)) return 0;
+        long end = habits.contains(PlanPreferences.Habit.SHELTER_EARLY) ? DUSK : 12_500, at = world.getTimeOfDay() % 24_000;
+        // From 23,000 on it is the next day's morning.
+        return at < end ? end - at : at >= 23_000 ? end + 24_000 - at : 0;
+    }
+
     /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
         return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);

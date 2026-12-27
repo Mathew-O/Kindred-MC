@@ -1183,6 +1183,7 @@ final class StrongholdLeg {
 
     /** As {@link #taskEnded(PortalRunCampaign.Task)}, and what its way to the portal is judged by (F-35c2). */
     void taskEnded(PortalRunCampaign.Task task, boolean completed) {
+        if (task != null && !completed && task.equals(shieldLogs)) shieldWood.refused();
         over(task, completed);
         var way = task == null ? null : wayOf(task);
         if (way != null) keptWay.ended(way, completed);
@@ -1356,6 +1357,10 @@ final class StrongholdLeg {
         // The Nether trip's kit after a death (F-25c6k7): a shield or an iron chestplate by the Iron stage's own chain.
         if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword") && !step.item().equals("iron_sword")
                 && !step.item().equals(KitHold.SHIELD) && !step.item().equals(KitHold.CHESTPLATE)) return Optional.empty();
+        if (step.item().equals(KitHold.SHIELD)) {
+            var wood = woodBeforeIron(body, policy);
+            if (wood.isPresent()) return wood;
+        }
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
@@ -1387,6 +1392,37 @@ final class StrongholdLeg {
                     makings.get().getValue().label());
         }
         return Optional.of(makings.get().getValue());
+    }
+
+    private final ShieldWood shieldWood = new ShieldWood();
+    /** The last task given for that wood: its refusals count toward the end of it (F-25c4gy). */
+    private PortalRunCampaign.Task shieldLogs;
+
+    /**
+     * In plain terms: with trees close by, the shield's wood before its iron, so that the shield is made where the iron is smelted.
+     *
+     * Technical: F-25c4gy. {@link PortalRunPlanner#shieldWood} says whether and how much, {@link ShieldWood} when it may begin and when it
+     * ends. Nothing of {@link KitHold}: asked wherever Prepare wants a shield. No task from the gather is a refusal too.
+     */
+    private Optional<PortalRunCampaign.Task> woodBeforeIron(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        long now = player.getServerWorld().getServer().getTicks();
+        var wood = campaign.shieldWood(body);
+        long left = campaign.dayLeft(player);
+        var verdict = shieldWood.pass(now, campaign.deaths(), wood.isPresent(), left > 0 && !PortalRunCampaign.underground(player), left);
+        switch (verdict) {
+            case BEGINS -> KindredMod.LOGGER.info("F-25c4gy: {} at {} takes the wood for its shield before the iron: {} planks' worth held, {} wanted, a tree {} off, {} ticks of day left (tick {})",
+                    player.getName().getString(), player.getBlockPos().toShortString(), wood.get().held(), wood.get().wanted(), wood.get().treeOff(), left, now);
+            case DONE -> KindredMod.LOGGER.info("F-25c4gy: {} at {} has the wood for its shield, {} ticks on, or no tree near for more: now the iron (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), shieldWood.spent(now), now);
+            case WITHOUT -> KindredMod.LOGGER.info("F-25c4gy: {} at {} leaves the wood for its shield after {} ticks, {} walk(s) refused: the iron without it (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), shieldWood.spent(now), shieldWood.refusals(), now);
+            default -> { }
+        }
+        if (verdict != ShieldWood.Verdict.BEGINS && verdict != ShieldWood.Verdict.FIRST) return Optional.empty();
+        var task = campaign.shieldLogs(body, policy).filter(given -> !campaign.setAside(given));
+        shieldLogs = task.orElse(null);
+        return task;
     }
 
     /** Under this health it stays in by night, as before (F-25c4gg). */
