@@ -31,6 +31,13 @@
 | **[F-25c4bi2](../../F-25c4bi2.md)** | stuck windows on food with a full pack | 24 windows, 72 minutes in e40c17 | none: done. Two or more: it comes back. Beside it: at food 0 with its "nothing it may throw" line for five minutes or more |
 | **[F-25c6k35](../../F-25c6k35.md)** | deaths against two or more at once, below ground, begun at 14 health or more | some 8 in ten games | 4 or fewer: done. 7 or more: it comes back. Between: twenty games |
 | **[F-25c4eo5](../../F-25c4eo5.md)** | dives of four blocks or more from open water, by its page's count | 16 in 15 games | none: done. Three or more: it comes back. A player afloat on the spot under open sky over three minutes, twice or more: a row of its own |
+| **[F-22c215](../../F-22c215.md)**, step 1 | walks to gravel or obsidian never seen | | 0: done. Any: it comes back. Beside it: portals lit and the median time to one against e40c16, every spell of a search for gravel. A second game that lights none for want of flint: a new row |
+| **[F-25c4fp](../../F-25c4fp.md)** | minutes a game a player stands with no step, by its `live.py`, 200 ticks and more | 16.1 a game, median 10.3, in e40c16's twenty | 8.1 or fewer: done. 12.9 or more: it comes back. Between: pooled with the next ten |
+| **[F-25c4ft](../../F-25c4ft.md)** | walls opened by its line, the share dead within 1,200 ticks | 7 of 330, 2.1%, by `openings.py` | 2.1% or less: done. 4.2% or more with three deaths or more: it comes back. Fewer than ten openings: not seen |
+| **[F-25c4gz](../../F-25c4gz.md)** | a later life's minutes on "Climb … for logs" after its first step toward iron, by `climb_minutes.py` | 11.6 in e40c16's arm B | 5.8 or fewer: done. 9.3 or more: it comes back |
+| **[F-25c4he](../../F-25c4he.md)** | later lives that ask for an iron chestplate and make one; lives with two pairs of boots | 17 of 39, 44%, in arm B; 7 of 29 in e40c17 | 60% or more and no second pair: done. 48% or less: it comes back |
+| **[F-25c4hg](../../F-25c4hg.md)** | minutes of digging up by hand that a pillar would have spared, doubled to twenty games | 174.6 at most in twenty | 100 or more: an outline. Under 50: it rests |
+| **[F-25c4eo7, F-25c4eo8](../../F-25c4eo7.md)** | stuck minutes a game of a player taken out of the water off its way again and again | | under 2: done. Over 5: a new row |
 | **[F-25c6k41](../../F-25c6k35.md)** | spells of its line: an outmatched player presses on beside a mob that solid rock parts from it | not said before | ten or more: an outline. Fewer: it rests |
 
 ## Marks over more games, counted so far
@@ -64,10 +71,15 @@
 - No line shows the pack, so "with gold in it" and "nothing to eat" are not in the counts. The hoglin is told by place and time.
 
 - **F-25c6k48:** stuck stays with 20 turns or more of "its own way back" to a daylight cell at most one higher, by REFACTOR's `f25c6k48/turns.py` (branch `claude/f25c6k48-own-way-back-1227`). e40c17: 5 stays, 15.0 minutes, 3 games; e40c16 A 4 and 12.0, B 5 and 25.7. F-25c6k33 is in this build and this rule is not, so its figure here is the before.
+- **F-25c6i30:** deaths by one way out of the Nether, by MODES' `nether-company/exits.py` (branch `claude/movement-1227-fortress-stages`) over e40c17 and this batch: is there a second game with 3 or more within 16 blocks and 200 ticks of one?
+- **F-25c4ea2:** its `raw.py` and `cap.py`, the reading before its change. e40c17: some 425 to 500 points that fit.
+- **F-25c4ho:** waits behind the wall with food in the bag and no bite, and the deaths after, by LOOPS' `holes.py` (branch `claude/f25c4ea2-cook-first-build-1227`).
+- **F-25c4hk:** frames let go with 6 or more obsidian cast, by CI SPEED's rule in `slow-work/frames.py` (branch `claude/f25c4du2-ore-over-frame-1227`).
+- **F-25c4hn:** furnaces set down and taken up empty, with gold in the bag where a recording shows it. **F-25c6p9:** hoglins given up more than twice by one player.
+- **F-25c4hm1:** its lines, HM1-LINE
 - **Back to the same ore again:** walks "to iron ore it saw", one ore 7 times or more. 9 minutes, two games in e40c17 (F-25c4hj).
-- How long F-25c4gt holds, and what the open holds do. Later lives that ask for an iron chestplate and make one (e40c17: 29 and 7), F-25c4he's base while it is not in.
+- How long F-25c4gt holds, and what the open holds do.
 - F-25c4ge1's nights and F-25c6n27's magma stops again. Their marks, and two more that were due on earlier games: [late-marks.md](late-marks.md).
-- F-25c4hg's lines: digging by hand that a pillar would have spared. Its mark waits for ten games with F-25c4gz in as well.
 - F-22c226's line at the start of each game, all heights.
 - Deaths by world and life; the longest stays, each by its goal lines from first to last.
 - Lines of the rows open till a full game shows them: F-25c4gv, F-25c4gq, F-25c6k25, F-25c6p14.
