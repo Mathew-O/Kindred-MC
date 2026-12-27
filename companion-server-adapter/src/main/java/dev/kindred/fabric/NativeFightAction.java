@@ -13,6 +13,7 @@ import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -248,7 +249,7 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
         } else if (shotsDue(player, target, distance, visible)) {
             // The blaze about to shoot, or shooting: the shield up and still till it is dark again, and then the swing (F-25c6i15).
-            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            moved = body.move(issuedLease, 0, 0, false, false, toward(player, shooter));
             guard(true);
             decision = "the shield up for the blaze's shots";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
@@ -278,32 +279,57 @@ final class NativeFightAction extends NativeRecordedAction {
     }
 
 
-    /** What it has seen of its one blaze's fire (F-25c6i15). */
-    private final BlazeRhythm rhythm = new BlazeRhythm();
-    private boolean shotsTold;
+    /** What it has seen of each blaze's fire in this fight, its target's and any other's (F-25c6i15, F-25c6i23). */
+    private final Map<Integer, BlazeRhythm> rhythms = new java.util.HashMap<>();
+    /** The blaze its shield is to face: the one whose shot comes next. Set by {@link #shotsDue}. */
+    private LivingEntity shooter;
+    private boolean shotsTold, severalTold;
 
     /**
-     * Whether its target is a blaze whose shots are due, with a shield that serves and no other blaze in its sight (F-25c6i15): in 167 of 194 kills a
+     * Whether, its target a blaze, a blaze's shots are due, with a shield that serves (F-25c6i15): in 167 of 194 kills a
      * healthy player lost five health or more, hit as it swung at a blaze already in reach. At any distance: with six
      * blocks for a limit it was hit as the blaze drifted past them, and from 28 off the first shots came on the way.
+     *
+     * <p>Of any blaze in its sight, not its target alone (F-25c6i23): left down with a second one in sight, 4 of 40 healthy
+     * players died between two. A shield keeps off one side only, so {@link #shooter} is the one to face: whose shot is
+     * nearest in the air, else who has burned longest and shoots first. It stays up while any of them is due.
      */
     private boolean shotsDue(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance, boolean visible) {
         if (!(target instanceof net.minecraft.entity.mob.BlazeEntity)) return false;
-        long now = player.getServerWorld().getTime();
-        if (visible) rhythm.saw(now, target.isOnFire(), distance);
-        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(SHOT_NEAR), player::canSee).isEmpty()) rhythm.shot(now);
+        var world = player.getServerWorld();
+        long now = world.getTime();
+        List<net.minecraft.entity.mob.BlazeEntity> seen = world.getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), blaze -> blaze != target && blaze.isAlive() && player.canSee(blaze));
+        for (var blaze : seen) rhythms.computeIfAbsent(blaze.getId(), id -> new BlazeRhythm()).saw(now, blaze.isOnFire(), player.distanceTo(blaze));
+        var own = rhythms.computeIfAbsent(target.getId(), id -> new BlazeRhythm());
+        if (visible) own.saw(now, target.isOnFire(), distance);
+        // A shot in the air is its shooter's, which a player sees it come from; one of a blaze not in sight is put down to the target, as with one blaze.
+        var shots = world.getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, player.getBoundingBox().expand(SHOT_NEAR), player::canSee);
+        for (var shot : shots) (shot.getOwner() instanceof net.minecraft.entity.mob.BlazeEntity by && seen.contains(by) ? rhythms.get(by.getId()) : own).shot(now);
         var shield = player.getOffHandStack();
-        if (!rhythm.due(now) || !shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
-                || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
+        if (!shield.isOf(Items.SHIELD) || player.getItemCooldownManager().isCoolingDown(Items.SHIELD) || shield.getMaxDamage() - shield.getDamage() <= SHIELD_LEFT) return false;
+        List<LivingEntity> due = new java.util.ArrayList<>();
+        if (own.due(now)) due.add(target);
+        for (var blaze : seen) if (rhythms.get(blaze.getId()).due(now)) due.add(blaze);
+        if (due.isEmpty()) return false;
+        shooter = shots.stream().filter(shot -> shot.getOwner() instanceof LivingEntity by && due.contains(by)).min(java.util.Comparator.comparingDouble(player::squaredDistanceTo))
+                .map(shot -> (LivingEntity) shot.getOwner())
+                .orElseGet(() -> due.stream().min(java.util.Comparator.comparingLong(blaze -> rhythms.get(blaze.getId()).litAt())).orElseThrow());
         // A shot a shield stops throws the player as far all the same: not with lava or a drop behind it.
-        float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - player.getX()), target.getZ() - player.getZ()));
-        if (!safeFrom(new NativeNavigator(player.getServerWorld()), player.getX(), player.getY(), player.getZ(), yaw + 180, target)) return false;
-        // A shield keeps off one side only.
-        if (!player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(REACH), blaze -> blaze != target && blaze.isAlive() && player.canSee(blaze)).isEmpty()) return false;
+        if (!safeFrom(new NativeNavigator(world), player.getX(), player.getY(), player.getZ(), toward(player, shooter) + 180, shooter)) return false;
         if (!shotsTold) KindredMod.LOGGER.info("{} fight waits out the blaze's shots behind its shield, {} off ({} health, {} hits) (F-25c6i15)", player.getName().getString(),
                 String.format(java.util.Locale.ROOT, "%.1f", distance), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hits);
         shotsTold = true;
+        if (!severalTold && !seen.isEmpty()) {
+            severalTold = true;
+            KindredMod.LOGGER.info("F-25c6i23: {} has its shield up with {} blazes in its sight, {} of them due, toward the one {} off", player.getName().getString(), seen.size() + (visible ? 1 : 0), due.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(shooter)));
+        }
         return true;
+    }
+
+    /** The way to turn from the player toward {@code to}. */
+    private static float toward(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity to) {
+        return (float) Math.toDegrees(Math.atan2(-(to.getX() - player.getX()), to.getZ() - player.getZ()));
     }
     /** How far off a fireball in the air brings the shield up: it takes seven ticks and more over that, a shield five to guard. */
     private static final int SHOT_NEAR = 10;

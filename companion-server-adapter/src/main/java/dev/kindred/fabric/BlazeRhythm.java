@@ -39,6 +39,9 @@ final class BlazeRhythm {
         seenAt = now;
     }
 
+    /** When it was seen to light up last: of two due, the one lit first shoots first (F-25c6i23). */
+    long litAt() { return litAt; }
+
     /** A small fireball seen in the air and near at {@code now}. */
     void shot(long now) { shotAt = now; }
 
