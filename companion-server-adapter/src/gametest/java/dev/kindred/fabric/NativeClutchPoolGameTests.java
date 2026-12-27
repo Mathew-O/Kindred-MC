@@ -29,10 +29,14 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
     private static final int JOINED = 80;
 
     private static void pool(TestContext context, int depth) {
+        pool(context, depth, Blocks.STONE.getDefaultState());
+    }
+
+    private static void pool(TestContext context, int depth, net.minecraft.block.BlockState bed) {
         var world = context.getWorld();
         FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, 1, 0)), context.getAbsolutePos(new BlockPos(7, 28, 7)));
         for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
-            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
+            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), bed);
             for (int y = 2; y <= 28; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)),
                     y < 2 + depth ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState());
         }
@@ -170,7 +174,38 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: a player falling onto leaves pours its water, and the leaves soak it up. It still knows where its water
+     * went, takes it back if it can, and plays on. The water there does not soften the landing.
+     *
+     * Technical: F-22c228. Leaves, slabs and their kind are waterloggable: vanilla puts the bucket's water into the block
+     * clicked, not over it. STAGED: as the falls above, onto a floor of leaves that do not decay. Passes if the clutch is
+     * VERIFIED, the player is not held, its one bucket is kept and nothing else is gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool6", tickLimit = 600)
+    public void ontoLeavesThatTakeItsWaterItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Leafed", 0, LEAVES, false);
+    }
+
+    /** As above, onto slabs. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool7", tickLimit = 600)
+    public void ontoASlabThatTakesItsWaterItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Slabbed", 0, Blocks.OAK_SLAB.getDefaultState(), false);
+    }
+
+    /** The check is not loosened: onto leaves, its cobblestone gone from the pack as it falls, the clutch still ends held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchPool8", tickLimit = 600)
+    public void ontoLeavesAStackLostInTheFallStillHoldsTheClutchForAReconcile(TestContext context) {
+        fall(context, "Leaflost", 0, LEAVES, true);
+    }
+
+    private static final net.minecraft.block.BlockState LEAVES = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+
     private static void fall(TestContext context, String name, int depth) {
+        fall(context, name, depth, Blocks.STONE.getDefaultState(), false);
+    }
+
+    private static void fall(TestContext context, String name, int depth, net.minecraft.block.BlockState bed, boolean lose) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -179,7 +214,7 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> context.assertTrue(f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
                 .createAndAdd(() -> {
-                    pool(context, depth);
+                    pool(context, depth, bed);
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
@@ -196,6 +231,11 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
+                    context.assertTrue(record != null && record.kind().equals("native_clutch"), "The clutch not yet under way: " + record);
+                    if (lose) f.player().getInventory().setStack(1, ItemStack.EMPTY);
+                })
+                .createAndAdd(() -> {
+                    var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record != null && record.kind().equals("native_clutch") && record.state() != ActionRecord.State.PREPARED
                                     && record.state() != ActionRecord.State.DISPATCHED,
                             "The clutch settled: " + record + " " + f.runtime.nativeLastResult(f.id));
@@ -206,6 +246,12 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
                     KindredMod.LOGGER.info("{} (pool {} deep): {}; {}; {}; {}", name, depth, player == null ? "its body gone" : "in at "
                             + player.getBlockPos().toShortString() + " with health " + player.getHealth(), record, activity, f.runtime.nativeLastResult(f.id));
+                    if (lose) {
+                        context.assertTrue(record.state() == ActionRecord.State.UNCERTAIN && String.valueOf(record.detail()).contains("64 minecraft:cobblestone from slot 1"),
+                                "Held for a reconcile, the stack lost and named: " + record);
+                        f.runtime.stop();
+                        return;
+                    }
                     context.assertTrue(player != null, "Not held for a reconcile, its body gone: " + record + " " + activity + " " + f.runtime.nativeLastResult(f.id));
                     var inventory = player.getInventory();
                     context.assertTrue(inventory.count(Items.WATER_BUCKET) + inventory.count(Items.BUCKET) == 1, "Its one bucket kept");

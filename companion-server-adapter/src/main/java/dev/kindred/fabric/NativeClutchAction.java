@@ -138,6 +138,7 @@ final class NativeClutchAction extends NativeRecordedAction {
             if (!decision.allowed()) return settle();
             if (admission.phase() == ActionAdmission.Phase.READY && admission.take().isEmpty()) return waiting();
             // The middle of the top face it lands on, a hair inside it, as a player aims straight down at it.
+            boolean heldWater = world.getFluidState(ground).isStill() && world.getFluidState(ground).isIn(FluidTags.WATER);
             Vec3d face = new Vec3d(ground.getX() + 0.5, player.getY() - landing.get().getValue() - 0.02, ground.getZ() + 0.5);
             try {
                 if (!body.useItemToward(lease.get(), slot, face, at)) return settle();
@@ -148,6 +149,13 @@ final class NativeClutchAction extends NativeRecordedAction {
                 return waiting();
             }
             if (world.getFluidState(at).isIn(FluidTags.WATER)) water = at;
+            // Leaves, a slab and their kind take the water into themselves, not over them: it is there to be scooped all the
+            // same. Looked for only over the block, it was "nothing poured", and the bucket gone held the player (F-22c228).
+            else if (!heldWater && world.getFluidState(ground).isStill() && world.getFluidState(ground).isIn(FluidTags.WATER)) {
+                water = ground;
+                KindredMod.LOGGER.info("{} clutch: its water went into the {} it lands on at {} (F-22c228)", player.getName().getString(),
+                        net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(ground).getBlock()), ground.toShortString());
+            }
             else return settle();
             return waiting();
         }
