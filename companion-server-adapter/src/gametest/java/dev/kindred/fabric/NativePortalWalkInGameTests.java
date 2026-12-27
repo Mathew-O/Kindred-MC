@@ -118,7 +118,8 @@ public final class NativePortalWalkInGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    // Its own portal to come out by: one it only finds there stood at y 117 once, too near the Nether's roof for the hall (F-22c203).
+                    NetherHall.ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
                     context.getWorld().setTimeOfDay(1000);
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     f.player().refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);

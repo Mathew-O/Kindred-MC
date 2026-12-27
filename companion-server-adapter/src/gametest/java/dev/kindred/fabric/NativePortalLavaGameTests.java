@@ -81,7 +81,8 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    // Its own portal to come out by: one it only finds there stood at y 117 once, too near the Nether's roof for the hall (F-22c203).
+                    NetherHall.ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
                     context.getWorld().setTimeOfDay(1000);
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     f.player().refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
@@ -142,6 +143,16 @@ public final class NativePortalLavaGameTests implements FabricGameTest {
             return Math.abs(a) > REACH || Math.abs(b) > REACH || y < -2 || y > 5 ? null : ground[y + 2][b + REACH][a + REACH];
         }, true);
         frameOnly(nether, first, axis, ground);
+        int lava = 0, other = 0;
+        for (BlockPos at : BlockPos.iterate(first.add(-REACH, -2, -REACH), first.add(REACH, 5, REACH))) {
+            int x = at.getX() - first.getX(), y = at.getY() - first.getY(), z = at.getZ() - first.getZ();
+            int a = axis == Direction.Axis.X ? x : z, b = axis == Direction.Axis.X ? z : x;
+            if (b == 0 && a >= -1 && a <= 2 && y >= -1 && y <= 3) continue;
+            if (nether.getFluidState(at).isIn(FluidTags.LAVA)) lava++;
+            if (nether.getBlockState(at) != ground[y + 2][b + REACH][a + REACH]) other++;
+        }
+        KindredMod.LOGGER.info("Portal ground: its west cell at y {}, along {}, {} cells of lava, {} cells not as the ground's file has them", first.getY(), axis, lava, other);
+        context.assertTrue(other == 0, "The ground as its file has it: " + other + " cells are not");
         return first.toImmutable();
     }
 
