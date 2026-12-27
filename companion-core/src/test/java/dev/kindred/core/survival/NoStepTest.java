@@ -10,11 +10,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** When a player with no step in its plan moves on, and what it may stand for (F-25c4fp). */
 class NoStepTest {
-    private static final Seen FREE = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false);
+    private static final Seen FREE = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, false),
+            WATER = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, true);
 
     private static Optional<Purpose> of(boolean listed, boolean fortress, boolean dugIn, boolean night, boolean mob, boolean hurt, int food,
                                         boolean held, boolean furnace, boolean portal, boolean hand, boolean edge) {
-        return NoStep.purpose(new Seen(listed, fortress, dugIn, night, mob, hurt, food, held, furnace, portal, hand, edge));
+        return NoStep.purpose(new Seen(listed, fortress, dugIn, night, mob, hurt, food, held, furnace, portal, hand, edge, false));
     }
 
     @Test
@@ -49,6 +50,24 @@ class NoStepTest {
         assertEquals(200, at.stood());
     }
 
+    /** Every mine of its obsidian cancelled: it waits beside its own water while that step is set aside, and no longer. */
+    @Test
+    void byItsOwnWaterItStandsTillItsStepIsBackAndThenTheTenSecondsBeginAgain() {
+        assertEquals(Optional.of(Purpose.OWN_WATER), NoStep.purpose(WATER));
+        var n = new NoStep();
+        for (long t = 0; t <= 1190; t += 10) {
+            var at = n.none(t, () -> WATER);
+            assertFalse(at.move());
+            assertEquals(t == 200, at.say(), "said once, at " + t);
+        }
+        assertFalse(n.none(1200, () -> FREE).move(), "its step is back this tick");
+        assertFalse(n.none(1390, () -> FREE).move());
+        var at = n.none(1400, () -> FREE);
+        assertTrue(at.move());
+        assertEquals(200, at.stood());
+        assertEquals(1, at.n());
+    }
+
     @Test
     void aStepBetweenBeginsItsTimeAgain() {
         var n = new NoStep();
@@ -80,7 +99,7 @@ class NoStepTest {
     @Test
     void aPurposeIsSaidOnceAndMovesNothing() {
         var n = new NoStep();
-        var hurt = new Seen(true, false, false, false, false, true, 20, false, false, false, false, false);
+        var hurt = new Seen(true, false, false, false, false, true, 20, false, false, false, false, false, false);
         n.none(0, () -> hurt);
         var first = n.none(200, () -> hurt);
         assertFalse(first.move());

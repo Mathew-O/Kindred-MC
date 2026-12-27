@@ -27,6 +27,7 @@ public final class NoStep {
         FURNACE("its furnace burning in reach"),
         PORTAL("its portal's cooldown"),
         HAND_OVER("a hand-over under way"),
+        OWN_WATER("its own poured water beside it, its obsidian's step set aside for a while"),
         EDGE("lava or a drop beside it");
 
         private final String said;
@@ -38,10 +39,11 @@ public final class NoStep {
 
     /**
      * What the player is in, as facts of its own. {@code listed} is false when the plan is empty in words other than "no
-     * feasible step"; {@code hurt} with {@code foodLevel} and {@code foodHeld} tell whether standing would heal it.
+     * feasible step"; {@code ownWater} when the water it poured for obsidian still stands in reach, it carries none, and a step at that obsidian is
+     * set aside: that ends by itself; {@code hurt} with {@code foodLevel} and {@code foodHeld} tell whether standing would heal it.
      */
     public record Seen(boolean listed, boolean fortress, boolean dugIn, boolean nightUnderSky, boolean hostileNear, boolean hurt,
-                       int foodLevel, boolean foodHeld, boolean furnaceBurning, boolean portalCooldown, boolean handingOver, boolean edge) { }
+                       int foodLevel, boolean foodHeld, boolean furnaceBurning, boolean portalCooldown, boolean handingOver, boolean edge, boolean ownWater) { }
 
     /** What to do now: nothing; {@code hold} for a purpose, said the first time; or move, the {@code n}th on end. */
     public record Answer(boolean move, int n, Purpose hold, boolean say, long stood) { }
@@ -64,6 +66,7 @@ public final class NoStep {
         if (s.furnaceBurning()) return Optional.of(Purpose.FURNACE);
         if (s.portalCooldown()) return Optional.of(Purpose.PORTAL);
         if (s.handingOver()) return Optional.of(Purpose.HAND_OVER);
+        if (s.ownWater()) return Optional.of(Purpose.OWN_WATER);
         if (s.edge()) return Optional.of(Purpose.EDGE);
         return Optional.empty();
     }
@@ -93,6 +96,12 @@ public final class NoStep {
             boolean say = held.get() != said;
             said = held.get();
             return new Answer(false, moves, held.get(), say, stood);
+        }
+        // Its water waited for till its step's time aside was up: the ten seconds begin again then, as its plan has that step once more.
+        if (said == Purpose.OWN_WATER) {
+            since = tick;
+            said = null;
+            return NOTHING;
         }
         moves++;
         step();

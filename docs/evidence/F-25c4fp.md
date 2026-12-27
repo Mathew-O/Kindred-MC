@@ -238,3 +238,44 @@ Minutes a player stands with no step, by [live.py](f25c4fp/live.py): the same ru
 **The mark:** over the first ten full games with it, at most half as many minutes a game, **8.1**: done. Four fifths or more, **12.9**: it comes back. Between the two: told, and pooled with the next ten.
 
 **To read it by:** one game, B 8675309, holds 98 of the 323 minutes, its Kindred sealed in under the sea (F-25c4eo6 is about that). Without it the other nineteen have 11.9 a game. So the median, 10.3, is to be told beside the mean. The ticks are read between the console's own anchors, so a stand is not exact to the tick.
+
+## A real fault, found by CI on #1127 (2026-12-27), and its mend
+
+`NativeObsidianSiteSeenGameTests`, "every mine of its obsidian cancelled, it is given up and made elsewhere", red on CI. Alone: main `e511f4021` 6 of 6, this change (`0fe73e605`) **1 of 6**.
+
+- **Main:** its mine is set aside for 1,200 ticks. It stands beside the pool that long, lets go of the mine for good, fills its bucket from its own poured water at its feet, and makes the obsidian at the second pool.
+- **This change:** after 200 ticks it moved on 24 blocks, its bucket empty and its only water behind it, and looked for water to the end of the case.
+
+**The mend, the lead's: one more purpose to stand for,** `OWN_WATER`: the water it poured for obsidian still a source it sees in reach, none in a bucket, and a step at its obsidian set aside. That ends by itself; the ten seconds then begin again. A unit test has both ends. Tried first and dropped: taking the water along before it moves on, 4 of 5 (moved on all the same 200 ticks later, it didn't find the second pool once).
+
+**Why the count hadn't shown it:** the class was among the 45 played three times on `985a74682` (23 December), but with five cases. This one came with F-22c180, committed on 26 December, after that count. So the list above is right, and what was missing is a round of those classes on the head that was to land.
+
+**Trials of the mend:** 4 of 4, with this row's own seven cases beside it, 4 of 4. In those seven its line isn't said. Then the class twenty times a side: **20 of 20 on main `e511f4021`, 20 of 20 on the mended head `959f4e032`.** (Between the two its distance is asked before the water's cell is read; nothing else.)
+
+## A second red case from the same CI: Hotgap
+
+`NativeHazardEdgeGameTests`, "on magma too, a corner's cell between two walls is never stepped to through the gap" (F-25c6n15's): main 5 of 5, the mended head 2 of 5.
+
+**What happened:** the player dug itself off the magma by its own stair, as on main, and stood on top of the ground two up. Main stands there to the end when its plan has no step. This change moves on after 200 ticks, over the top of the wall and down into the corner's cell, unhurt. The case asks only that the player is never in that cell while both walls stand, and the cell was open from above and from outside.
+
+**The ground was changed, not the judge** (the lead's word): netherrack two over the corner's cell and on its two outer sides, two high. Now only the gap leads there.
+
+| Hotgap on the new ground | |
+|---|---|
+| With the rule that refuses the gap taken out (`cornerRefusal`, "no way past the corner") | **red 10 of 10:** it is sent at the gap, doesn't fit through, and dies on the magma |
+| Main `e511f4021` | **20 of 20** |
+| The mended head | **40 of 40** |
+
+A third red case of that run, `NativeBedRetryGameTests` "over a step it has dug", is not this change's: F-22c213b, mended in #1121; 5 of 5 on both sides here, and none of this row's lines in it.
+
+## The classes in which this row speaks
+
+Not the list of 23 December but the lead's rule for such lists from now on: every class in which one of this row's lines came in #1127's five CI shards, 43 of them, three times on the mended head, 294 cases a round.
+
+| Round | Cases passed | Head |
+|---|---|---|
+| 1 | **294 of 294** | `959f4e032`, Hotgap on its old ground |
+| 2 | 293 of 294, the one red being Hotgap on its old ground | the same |
+| 3 | **294 of 294** | `14a35b600`: main `f40b54b92` (train 83) in, Hotgap on its new ground |
+
+Round 3 was first begun on the old head and cut off by a time limit of the machine it ran on, not by a failure. It was played again whole, in two halves side by side. `NativePrepareSpareGameTests`, found last and not among the 43, is beside them: its four cases three times with Hotgap's, the obsidian and this row's own classes, 23 of 23 each time, and once more with round 3.
