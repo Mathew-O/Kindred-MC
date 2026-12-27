@@ -17148,6 +17148,20 @@ final class PortalRunCampaign {
     /** Until when a fight, or a retreat (backing off, cover, holing up), just chosen is held. */
     private long fightHeldUntil = -1, retreatHeldUntil = -1;
     private static final int FIGHT_HOLD = 60, RETREAT_HOLD = 100;
+
+    /** Under this no surplus is dropped till it is quiet (F-25c6p19). */
+    private static final float DROP_HURT = 10;
+
+    /** How long after a fight, a flight or a mob's hit it is quiet again (F-25c4gc). */
+    private static final int QUIET = 100;
+
+    /**
+     * No fight, flight or hit by a mob in the last {@value #QUIET} ticks (F-25c4gc). The game forgets who hit a player 100 ticks after the hit, or as that one
+     * dies. By the attacker and not by its health: with its food at nothing hunger hurts it every 80 ticks, and it would never be quiet.
+     */
+    private boolean quiet(ServerPlayerEntity player) {
+        return player.getAttacker() == null && lastTick >= fightHeldUntil - FIGHT_HOLD + QUIET && lastTick >= retreatHeldUntil - RETREAT_HOLD + QUIET;
+    }
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 
@@ -17728,11 +17742,26 @@ final class PortalRunCampaign {
      */
     private boolean distracted(ServerPlayerEntity player, String what) {
         MobEntity mob = Threats.closeBy(player, DISTRACTION_CLEAR);
-        if (mob == null) return false;
+        if (mob == null) return "drop".equals(what) && hurtAndNotQuiet(player);
         if (lastTick - distractionSaidAt >= 20) {
             distractionSaidAt = lastTick;
             KindredMod.LOGGER.info("F-25c6y: {} {} held: {} {} off", player.getName().getString(), what,
                     Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+        return true;
+    }
+
+    /**
+     * Under {@value #DROP_HURT} health, and a fight, a flight or a mob's hit in the last {@value #QUIET} ticks (F-25c6p19): no surplus is dropped, though
+     * no hostile it sees is close. A skeleton shoots from farther off, and one round a corner is not seen. In thirty games nine died within 200
+     * ticks of such a drop with nothing after it but back-offs and fights. A veto alone: what else it would do goes on. Said as F-25c6y's.
+     */
+    private boolean hurtAndNotQuiet(ServerPlayerEntity player) {
+        if (player.getHealth() >= DROP_HURT || quiet(player)) return false;
+        if (lastTick - distractionSaidAt >= 20) {
+            distractionSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6p19: {} drop held: {} health, {} (tick {})", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    player.getAttacker() != null ? "hit by " + Registries.ENTITY_TYPE.getId(player.getAttacker().getType()).getPath() + " a moment ago" : "just out of a fight or a flight", lastTick);
         }
         return true;
     }
