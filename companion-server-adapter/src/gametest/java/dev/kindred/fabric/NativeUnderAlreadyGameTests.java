@@ -108,6 +108,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
     }
 
     private static void glimpse(TestContext context, String name, boolean shut) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, shut ? 1000 : 800);
         Scene scene = new Scene(10, false, false, true);
         BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
@@ -179,6 +180,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
     /** As that; with {@code cutAt} over 0, once it has walked so far along the passage by itself {@code left} ticks of air are left it, and the far end's air is
      * shut; where it {@code remembers} that air it is left open. */
     private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through, int cutAt, int left, boolean remembers) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
         int[] n = {0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end.
