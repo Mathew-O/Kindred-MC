@@ -1639,6 +1639,7 @@ final class PortalRunCampaign {
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
         errandLookout.died(tick);
+        handClimb.died();
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
@@ -2005,6 +2006,7 @@ final class PortalRunCampaign {
         given = given.map(task -> coverFirst(body, task));
         lastGiven = given.orElse(null);
         lowSaid(body.entity(), tick);
+        handClimbSaid(body.entity(), tick);
         return given;
     }
 
@@ -2075,6 +2077,31 @@ final class PortalRunCampaign {
                     portal == null ? "unknown" : Math.round(Math.sqrt(portal.getSquaredDistance(player.getBlockPos()))),
                     player.getInventory().count(Items.BLAZE_ROD), progress, tick);
         } else lowEnded(told, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), food, tick);
+    }
+
+    private final dev.kindred.core.survival.HandClimb handClimb = new dev.kindred.core.survival.HandClimb();
+    /** For fixtures: how often its climb by hand was said, and the last such line. */
+    private int handClimbsSaid;
+    private String handClimbLine = "";
+
+    int handClimbsSaidForTest() { return handClimbsSaid; }
+
+    String handClimbLineForTest() { return handClimbLine; }
+
+    /**
+     * Log only (F-25c4hg): once a climb, as its first block is dug by hand, what a pillar in place of its staircase would have to go on: the blocks
+     * in its bag, how far up it is as far as it knows, and what it climbs for.
+     */
+    private void handClimbSaid(ServerPlayerEntity player, long tick) {
+        String label = lastGiven == null ? null : lastGiven.label();
+        if (!handClimb.first(label, tick)) return;
+        DepthSeen up = depthSeen(player);
+        String makings = stronghold.makingsSaidLately(player.getServerWorld().getTime());
+        handClimbLine = player.getName().getString() + " digs its way up by hand from " + player.getBlockPos().toShortString() + ": blocks in its bag " + wayBlocks(player)
+                + ", blocks to go " + (up.known() ? up.depth() + " (" + up.source() + ")" : "not known") + ", for: " + dev.kindred.core.survival.HandClimb.purpose(label)
+                + (makings.isEmpty() ? "" : ", makings: " + makings) + ", now: " + progress;
+        handClimbsSaid++;
+        KindredMod.LOGGER.info("F-25c4hg: {} (tick {})", handClimbLine, tick);
     }
 
     private void lowEnded(dev.kindred.core.survival.LowSpell.Told told, String health, int food, long tick) {
