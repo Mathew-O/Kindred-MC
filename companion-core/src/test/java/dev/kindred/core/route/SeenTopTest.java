@@ -90,6 +90,12 @@ class SeenTopTest {
         assertEquals((0.5 + 32) / 100, Sight.loadedPart(scene, 0.5, 5.5, -99.5, 5.5), 1e-9, "west, to -32");
         assertEquals((32 - 0.5) / 80, Sight.loadedPart(scene, 0.5, 0.5, 40.5, 80.5), 1e-9, "aslant, by its south edge first");
         assertEquals(0, Sight.loadedPart(scene, 40.5, 0.5, 0.5, 0.5), "begun where nothing is loaded");
+        // Its end on the very edge of a column that is not loaded, which is that column's own: not all of it.
+        for (double[] to : new double[][] {{32, 0.5}, {0.5, 32}, {32, 32}, {32, -7.5}}) {
+            double part = Sight.loadedPart(scene, 0.5, 0.5, to[0], to[1]);
+            assertTrue(part < 1 && part > 0.99, "to " + to[0] + ", " + to[1] + ": " + part);
+            assertFalse(Sight.loadedAlong(scene, 0.5, 0.5, to[0], to[1]), "not all of it");
+        }
         // A hole at the chunk column 0,0 between two loaded ends: only the part before it.
         SightWorld holed = (SightWorld) Proxy.newProxyInstance(SightWorld.class.getClassLoader(), new Class<?>[] {SightWorld.class}, (proxy, method, args) ->
                 method.getName().equals("columnLoaded") && (int) args[0] == 0 && (int) args[1] == 0 ? Boolean.FALSE : method.invoke(scene, args));

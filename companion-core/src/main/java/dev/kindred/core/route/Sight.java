@@ -411,12 +411,12 @@ public final class Sight {
         double stepX = sx == 0 ? 0 : 16.0 / Math.abs(dx), stepZ = sz == 0 ? 0 : 16.0 / Math.abs(dz);
         double entered = 0;
         for (int guard = 0; guard < 4096; guard++) {
-            if (!world.columnLoaded(cx, cz)) return entered;
+            if (!world.columnLoaded(cx, cz)) return Math.min(entered, SHORT_OF_ALL); // Its end on that column's own edge is in it.
             if (cx == ex && cz == ez) return 1;
             entered = Math.min(tx, tz);
             if (tx == tz) {
                 // Through a corner the line touches both neighbours: both must be loaded.
-                if (!world.columnLoaded(cx + sx, cz) || !world.columnLoaded(cx, cz + sz)) return entered;
+                if (!world.columnLoaded(cx + sx, cz) || !world.columnLoaded(cx, cz + sz)) return Math.min(entered, SHORT_OF_ALL);
                 cx += sx; cz += sz; tx += stepX; tz += stepZ;
             } else if (tx < tz) {
                 cx += sx; tx += stepX;
@@ -424,8 +424,10 @@ public final class Sight {
                 cz += sz; tz += stepZ;
             }
         }
-        return entered;
+        return Math.min(entered, SHORT_OF_ALL);
     }
+
+    private static final double SHORT_OF_ALL = Math.nextDown(1.0);
 
     private static boolean sees(SightWorld world, double[] eye, double px, double py, double pz, Cell pos) {
         Cell hit = world.ray(eye[0], eye[1], eye[2], px, py, pz, true);
