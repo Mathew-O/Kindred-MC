@@ -6,6 +6,7 @@ import dev.kindred.core.route.SightWorld;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.fluid.FluidState;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -13,6 +14,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.chunk.ChunkSection;
@@ -379,6 +381,19 @@ final class WorldKnowledge {
         int rays() { return sight.rays; }
     }
 
+    /** Water (false) and lava (true) said to be a full block to sight lines: once each a server run (F-22c226). */
+    private static final java.util.Set<Boolean> FULL_TO_SIGHT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@link Sight#heightToSight} of the fluid at {@code pos}, by the shape the game keeps for it (F-22c226). Asked only where the fluid has
+     * none of its own over it, which is a full block as it is: so where nobody has asked before, it is never this that has the wrong shape kept.
+     */
+    static float heightToSight(FluidState fluid, net.minecraft.world.BlockView world, BlockPos pos) {
+        float own = fluid.getHeight(world, pos);
+        if (own >= 1 || fluid.isEmpty()) return own;
+        return Sight.heightToSight(own, fluid.getShape(world, pos).getMax(Direction.Axis.Y));
+    }
+
     /**
      * The live world as the core's sight reads it: each fact as this class read it before the port, the sight lines by the
      * game's own ray cast from the player (its shape context), and the blocks of the section a scan is reading taken from
@@ -450,9 +465,15 @@ final class WorldKnowledge {
         @Override public int seaLevel() { return world.getSeaLevel(); }
         @Override public int skyLight(int x, int y, int z) { return world.getLightLevel(net.minecraft.world.LightType.SKY, new BlockPos(x, y, z)); }
         @Override public int motionTop(int x, int z) { return world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, x, z); }
+        /** To a sight line: where the fluid's surface lies, or the top of the shape the line will meet where that is the higher (F-22c226). */
         @Override public float fluidHeight(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
-            return world.getFluidState(pos).getHeight(world, pos);
+            FluidState fluid = world.getFluidState(pos);
+            float met = heightToSight(fluid, world, pos);
+            if (met > fluid.getHeight(world, pos) && FULL_TO_SIGHT.add(fluid.isIn(FluidTags.LAVA))) {
+                KindredMod.LOGGER.info("F-22c226: still {} is a full block to sight lines on this server", fluid.isIn(FluidTags.LAVA) ? "lava" : "water");
+            }
+            return met;
         }
         @Override public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
             rays++;

@@ -321,6 +321,16 @@ public final class Sight {
         return false;
     }
 
+    /**
+     * How high a fluid stands to a sight line: its own surface, or the top of the shape the line will meet where that is the higher
+     * (F-22c226). The game keeps one shape for each state of a fluid for as long as the server runs, made from the first of it that a line
+     * met; was that one under more of the same, all still water is a full block to every line from then on. Aimed just under the real
+     * surface, a flat line then ended on the water before it: from the shore a player saw some five blocks of a lake and not seventeen.
+     */
+    public static float heightToSight(float own, double shapeTop) {
+        return (float) Math.max(own, shapeTop);
+    }
+
     /** Whether a sight line from the eyes reaches the block, within the sweep's reach and eight more. */
     public static boolean visible(SightWorld world, double[] eye, Cell pos) {
         double cx = pos.x() + 0.5, cy = pos.y() + 0.5, cz = pos.z() + 0.5;
