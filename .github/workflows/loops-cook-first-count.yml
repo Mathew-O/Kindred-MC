@@ -1,0 +1,85 @@
+# Throwaway (LOOPS): F-25c4ea2 and F-25c4ho counted. Never merged. Bars: docs/evidence/F-25c4ea2.md, F-25c4ho.md.
+name: LOOPS cook first (F-25c4ea2, F-25c4ho)
+on:
+  push:
+    branches: [claude/f25c4ea2-count-1227]
+permissions:
+  contents: read
+env:
+  MAIN: "2ba6daad495e79424e35b98a9bfb4274bfec4a89"
+  BRANCH: "6b8bbafe9e53e10c01e3f184c18b51c290477dff"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, what: own, part: 1, n: 10}
+          - {side: branch, what: own, part: 2, n: 10}
+          - {side: branch, what: own, part: 3, n: 10}
+          - {side: branch, what: own, part: 4, n: 10}
+          - {side: without, what: own, part: 1, n: 10}
+          - {side: without, what: own, part: 2, n: 10}
+          - {side: before, what: shut, part: 1, n: 10}
+          - {side: branch, what: classes, part: 1, n: 2}
+          - {side: branch, what: classes, part: 2, n: 2}
+          - {side: main, what: classes, part: 1, n: 2}
+          - {side: main, what: classes, part: 2, n: 2}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          A=companion-server-adapter/src/main/java/dev/kindred/fabric
+          # Without: the same tree, neither meal nor crossing ever cooked for, and no meal in a wait's place.
+          # Before: the same tree without the lead's first change (no look at being shut in), and no meal in a wait's place.
+          python3 - "${{ matrix.side }}" <<'P'
+          import sys
+          side=sys.argv[1]; A='companion-server-adapter/src/main/java/dev/kindred/fabric/'
+          def put(f,a,b):
+              s=open(A+f,encoding='utf-8').read(); assert s.count(a)==1,(f,a,s.count(a)); open(A+f,'w',encoding='utf-8').write(s.replace(a,b))
+          if side in ('without','before'):
+              put('PlayerRuntime.java','if (entry.mealTaskId == null || creeper) return offered;','if (true) return offered;')
+              s=open(A+'PlayerRuntime.java',encoding='utf-8').read(); i=s.index('if (true) return offered;'); j=s.index('\n    }\n',i)
+              open(A+'PlayerRuntime.java','w',encoding='utf-8').write(s[:i]+'return offered;'+s[j:])
+          if side=='without':
+              put('PortalRunCampaign.java','if (tick - lastTick > 20) return false;\n        var player = body.entity();\n        var world = player.getServerWorld();\n        boolean begun','if (tick >= 0 || tick - lastTick > 20) return false;\n        var player = body.entity();\n        var world = player.getServerWorld();\n        boolean begun')
+              put('PortalRunCampaign.java','if (rawMeatHeld(body.entity()) == 0) return Optional.empty();','if (lastTick >= 0 || rawMeatHeld(body.entity()) == 0) return Optional.empty();')
+          if side=='before':
+              put('PortalRunCampaign.java','cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), shutIn());','cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), false);')
+          P
+          git log -1 --format='%H %s'; git diff
+          cp -r companion-server-adapter/src/gametest/resources/fabric.mod.json /tmp/fmj
+          mkdir -p out
+          play() { # NAME CLASSES...
+            n=$1; shift; cp /tmp/fmj companion-server-adapter/src/gametest/resources/fabric.mod.json
+            python3 -c "import json,sys; p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.%s' % c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)" "$@"
+            rm -f companion-server-adapter/build/gametest-results.xml; a=$(date +%s)
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/$n.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/$n.xml 2>/dev/null || true
+            echo "$n $(($(date +%s)-a)) s $(grep -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$n.log)" | tee -a "$GITHUB_STEP_SUMMARY" out/times.txt; gzip -f out/$n.log
+          }
+          for i in $(seq 1 ${{ matrix.n }}); do
+            case "${{ matrix.what }}-${{ matrix.part }}" in
+              own-*) play own-$i NativeCookFirstGameTests NativeHungryCrossingGameTests NativeMealBehindWallGameTests;;
+              shut-*) play shut-$i NativeCookFirstGameTests;;
+              classes-1) play cls1-$i NativePortalCampaignGameTests NativeBlazeHurtGameTests NativeCoverCellGameTests NativeFactionPlayGameTests NativeFoodFloorGameTests NativeHealedHuntGameTests NativeHurtPearlGameTests NativeMobRhythmGameTests NativePiglinLedgeGameTests NativeRodsHomeGameTests NativeStrongholdTravelGameTests NativeUnreachedFoeGameTests NativeWoodTripGameTests ;;
+              classes-2) play cls2-$i NativeAttentionGameTests NativeAutonomyGameTests NativeBackOffFlipGameTests NativeBackOffLevelGameTests NativeCastDropsGameTests NativeClosedShelterGameTests NativeCornersInHandGameTests NativeCoverBlazeCloseGameTests NativeCraftGameTests NativeCraftRoomGameTests NativeDigNoWoodGameTests NativeEdgeFightGameTests NativeFallingFoodGameTests NativeFightForDropGameTests NativeFightsFromDigGameTests NativeFishingErrandGameTests NativeFoodStockGameTests NativeFurnaceTakenGameTests NativeFurnaceWaitGameTests NativeGhastRestGameTests NativeHoglinBlazeCoverGameTests NativeHomeStepGameTests NativeHungryTripGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKitOrderGameTests NativeKnockbackLavaGameTests NativeLifeLookGameTests NativeNetherCoverageGameTests NativeNetheriteGameTests NativeOverworldGoldGameTests NativePickaxeBeforePortalGameTests NativePitReachGameTests NativePortalShelterGameTests NativePortalStepOutGameTests NativePrepareSpareGameTests NativeSealsOnceGameTests NativeShieldWoodGameTests NativeSmeltGameTests NativeStaleRetryGameTests NativeToldTreesGameTests NativeTripKitGameTests NativeUnarmedHeldGameTests NativeUndergroundGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeWayBackGameTests NativeWayOffGameTests ReplayGameTests ;;
+            esac
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ck-${{ matrix.side }}-${{ matrix.what }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
