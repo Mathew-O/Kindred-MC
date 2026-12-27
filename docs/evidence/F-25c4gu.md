@@ -119,10 +119,10 @@ Nights with half a minute or more of the above, by what filled at least half of 
 | | Nights | Dead that night | Dead by 2,000 of the day | Dead later that day | Lived the day |
 |---|---|---|---|---|---|
 | Working or standing | 26 | 4 | 3 | 4 | **15 (58%)** |
-| Shut in | 18 | 2 | 2 | 3 | **11 (61%)** |
+| Shut in | 18 | 3 | 1 | 3 | **11 (61%)** |
 | Climbing | 13 | 0 | 1 | 1 | 11 |
 
-- The two of the shut-in nights that died by night had left their shelter: one tunnelled on for iron, one climbed.
+- The three of the shut-in nights that died by night had left their shelter: one tunnelled on for iron, one climbed, one went elsewhere (404 Sol, 237169, in a night that the script counts by its next life; put right here by hand).
 - One of the three working ones dead by 2,000 fell in the Nether.
 - **So the wait spares the night's deaths, and by the next evening little of it is left:** 58 against 61% is no difference in numbers this small. It comes up in the morning as hurt and unfed as it was.
 
