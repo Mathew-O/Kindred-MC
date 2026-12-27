@@ -460,7 +460,7 @@ final class NativeGoToSkill implements SkillBody {
             if (pathComplete) {
                 shutOnArrival(player);
                 if (noPortalThere(player)) return Step.blocked(NO_PORTAL, true);
-            return Step.completed(Map.of("arrived", feet.toShortString()));
+                return Step.completed(Map.of("arrived", feet.toShortString()));
             }
             // The partial route ends here; another plan from this vantage may see farther.
             if (!replan()) {

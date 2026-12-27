@@ -65,6 +65,7 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
     private static void walk(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         long[] started = {-1}, out = {-1};
+        boolean[] logged = {false};
         BlockPos[] frame = new BlockPos[1];
         var limit = new KeptLimit();
         context.createTimedTaskRunner()
@@ -84,8 +85,8 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     }
                     world.setTimeOfDay(1000);
                     var leg = f.runtime.campaignForTest(f.id).stronghold();
+                    if (kind == Kind.BEEN_THROUGH) leg.ownNetherPortalForTest(new BlockPos(0, 60, 0));
                     leg.ownPortalForTest(frame[0].add(0, 1, 1));
-                    if (kind == Kind.BEEN_THROUGH) leg.beenThroughForTest(new BlockPos(0, 60, 0));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Set in place"))
                 .createAndAdd(() -> {
@@ -110,9 +111,103 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     } else if (!through && since < WATCH) throw new GameTestException("Not through yet, " + since + " ticks");
                     BlockPos knows = campaign.stronghold().ownPortalForTest();
                     boolean good = !breaks ? through : out[0] >= 0 && walks <= 2 && knows == null && (kind != Kind.BEEN_THROUGH || !progress.startsWith("End: Prepare") && !progress.startsWith("End: Nether"));
-                    KindredMod.LOGGER.info("OWNPORTAL {} good {}: through {} at {} ticks, walks in done {}, knows {}; {}", kind, good, through, since, walks,
+                    if (!logged[0]) KindredMod.LOGGER.info("OWNPORTAL {} good {}: through {} at {} ticks, walks in done {}, knows {}; {}", kind, good, through, since, walks,
                             knows == null ? "none" : "one", progress);
+                    logged[0] = true;
                     limit.holds(context, good, kind + ": through " + through + " after " + since + " ticks, walks in done " + walks + ", its portal " + (knows == null ? "forgotten" : "remembered") + " - " + progress);
+                    if (kind == Kind.BEEN_THROUGH) outlastsARestart(context, campaign);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** That it gave its portal up goes into its memory's file and out of it again; a file from before says nothing of it, and it is taken for no. */
+    private static void outlastsARestart(TestContext context, PortalRunCampaign campaign) {
+        var gson = new com.google.gson.Gson();
+        String kept = gson.toJson(campaign.stronghold().remember(new PlayerMemoryStore.Memory()));
+        var after = new StrongholdLeg(campaign);
+        after.recall(gson.fromJson(kept, PlayerMemoryStore.Memory.class));
+        context.assertTrue(after.portalLostForTest() && after.ownPortalForTest() == null && after.netherPortalForTest() != null, "Given up still, after a restart: " + kept);
+        var older = com.google.gson.JsonParser.parseString(kept).getAsJsonObject();
+        older.remove("portalLost");
+        var before = new StrongholdLeg(campaign);
+        before.recall(gson.fromJson(older, PlayerMemoryStore.Memory.class));
+        context.assertTrue(!before.portalLostForTest(), "An older file: not given up");
+    }
+
+    /**
+     * In the Nether on its way home with rods and pearls, its portal there out, the frame whole, nothing on it to light it with: it goes on
+     * looking for a way, and does not stand still. In a hall of netherrack 25 wide in the Nether's own ground, its portal eight off.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherOut", tickLimit = WATCH + 900)
+    public void inTheNetherWithItsPortalOutItLooksForAnotherWay(TestContext context) { nether(context, "Outhome", false); }
+
+    /** There again, its way home only guessed at where it woke (F-31k), and nothing there: no way is made into a place it can see is empty. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherGuessed", tickLimit = WATCH + 900)
+    public void noWayIsMadeIntoAnEmptyPlaceItGuessedAt(TestContext context) { nether(context, "Guesser", true); }
+
+    private static void nether(TestContext context, String name, boolean guessed) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 800);
+        long[] started = {-1}, still = {0};
+        boolean[] logged = {false};
+        Vec3d[] at = new Vec3d[1];
+        BlockPos[] first = new BlockPos[1];
+        var did = new java.util.TreeMap<String, Integer>();
+        var limit = new KeptLimit();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    BlockPos o = NativeFortressWalkGameTests.standFor(context.getAbsolutePos(new BlockPos(3, 2, 3))).withY(60).toImmutable();
+                    FixtureGround.keep(context, nether, o.add(-13, -4, -13), o.add(13, 7, 13));
+                    for (BlockPos p : BlockPos.iterate(o.add(-13, -4, -13), o.add(13, 7, 13))) {
+                        boolean open = p.getY() >= o.getY() && p.getY() <= o.getY() + 5 && Math.abs(p.getX() - o.getX()) < 12 && Math.abs(p.getZ() - o.getZ()) < 12;
+                        nether.setBlockState(p, (open ? Blocks.AIR : Blocks.NETHERRACK).getDefaultState());
+                    }
+                    BlockPos frame = o.add(8, 0, -2);
+                    for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
+                        if (a == 0 || a == 3 || up == 0 || up == 4) nether.setBlockState(frame.south(a).up(up), Blocks.OBSIDIAN.getDefaultState());
+                    }
+                    var player = f.player();
+                    player.getInventory().clear();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(5, new ItemStack(Items.BLAZE_ROD, 8));
+                    player.getInventory().setStack(6, new ItemStack(Items.ENDER_PEARL, 16));
+                    player.teleport(nether, o.getX() + 0.5, o.getY(), o.getZ() + 0.5, java.util.Set.of(), -90, 0);
+                    if (!guessed) f.runtime.campaignForTest(f.id).stronghold().ownNetherPortalForTest(frame.add(0, 1, 1));
+                    first[0] = o;
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Set in place"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    started[0] = context.getTick();
+                    at[0] = f.player().getPos();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    long since = context.getTick() - started[0];
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (since < WATCH) {
+                        did.merge(progress.replaceAll("-?[0-9]+(, -?[0-9]+)*", "N"), 1, Integer::sum);
+                        if (since % 100 == 0) {
+                            if (player.getPos().distanceTo(at[0]) < 1) still[0] += 100;
+                            at[0] = player.getPos();
+                        }
+                        throw new GameTestException("Watching, " + since + " ticks");
+                    }
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    long walks = campaign.completedForTest().stream().filter(PortalRunCampaign.INTO_PORTAL::equals).count();
+                    int made = did.entrySet().stream().filter(e -> e.getKey().contains("way into the portal")).mapToInt(java.util.Map.Entry::getValue).sum();
+                    String top = did.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e -> e.getValue() + " " + e.getKey()).collect(java.util.stream.Collectors.joining(" | "));
+                    boolean good = walks == 0 && made == 0 && still[0] <= WATCH / 2;
+                    if (!logged[0]) KindredMod.LOGGER.info("OWNPORTAL NETHER {} good {}: still {} of {}, {} off, walks in done {}, ways made in {}, knows {}; {}", name, good, still[0], since,
+                            Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(first[0]))), walks, made, campaign.stronghold().netherPortalForTest() == null ? "none" : "one", top);
+                    logged[0] = true;
+                    limit.holds(context, good, name + ": stood " + still[0] + " of " + since + " ticks, walks in done " + walks + ", ways made in " + made + " - " + top);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
