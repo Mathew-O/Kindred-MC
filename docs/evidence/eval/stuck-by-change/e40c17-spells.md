@@ -76,7 +76,7 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, te
 - **Why not F-25c4ea4.** That ended the hold sooner and lost a third of the meals. This keeps the hold and is up by morning.
 - **Case, STAGED:** deep beside its lit portal, a way in it knows, night, food 4, nothing to eat. Main: no higher after 2,000 ticks in at least 7 of 10. With it: within 8 of that sky, sealed in, 40 of 40. Guards: near the surface; in tonight's shelter; no sky known; by day; hurt with a mob near.
 - **Risk.** A hungry player on the move by night may meet more mobs. Deaths on such climbs are counted against the same nights on main.
-- **Mark, first ten full games:** 1.5 stuck minutes a game or fewer by this cause is done; 3 or more comes back. No fewer meals a hold.
+- **It is F-25c4ea5 now. Mark (the lead's), first ten full games:** minutes a held player stands by night, whatever the step is called, having begun that night more than 8 below the sky it knows: 53 now, 28 or fewer is done, 44 or more comes back; no fewer meals a hold; 3 or more deaths on such climbs come back whatever the minutes say.
 - **It does not reach** the 15.0 near the surface.
 
 ### What is really left (the lead's two questions)
@@ -104,6 +104,8 @@ The nights of 505 Echo 92140 and 606 Echo 112060 are placed by the day's 24,000 
 
 ## Outline 2: a look for food is not turned round at an edge
 
+**F-25c4hh, rests (the lead): back if e40c18 has 10 minutes or more of it over two games.**
+
 - **What happens.** Up out of the ground, a player looks for animals. Ground up to 3 below its last open sky and up to 32 from it "still counts as up" (F-25c4ag). One step past that it is below ground again, and the climb walks it back to the daylight; there it looks the same way again.
 - **It is exactly that edge.** Of the 45 turns from look to climb in these eight windows, 42 come at 4 blocks below or 32.2 to 33.3 off.
 - **Rule.** A look, or a walk to where it saw animals, begun from up there is let finish. Only when it has ended under a roof does the climb take over, and that way is not looked again in the same spell.
@@ -111,6 +113,8 @@ The nights of 505 Echo 92140 and 606 Echo 112060 are placed by the day's 24,000 
 - **Case, STAGED:** an overhang that leads off 4 below its last sky with an animal behind it. Guards: a look that ends in a pit; F-25c4ag's, F-22c65's and F-25c4ab's own cases.
 
 ## F-25c6k33's gap
+
+**F-25c6k48, REFACTOR's (the lead).**
 
 In five windows (31102026 Sol three, 20261030 Kindred, 8675309 Kindred), "its own way back" leads to a daylight cell no higher than where the climb stands, two or three steps off, and is given again after each step of the climb. The row's own hold asked there too would reach them. It is the same rule at a second door, so not a third outline.
 
