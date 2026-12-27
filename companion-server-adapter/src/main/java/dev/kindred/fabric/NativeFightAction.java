@@ -164,6 +164,19 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Why a fight from its dig ended with its foe never come. */
+    static final String NOT_COMING = "It doesn't come to the dig; let be";
+    /** The cell of its own dig this fight is fought from (F-25c6k35), or null; and the ticks it has waited there for a foe out of reach. */
+    private net.minecraft.util.math.BlockPos dig;
+    private int waited;
+
+    /** This fight, from its own dig below ground: a mob on foot is let come, not followed out. */
+    NativeFightAction fromItsDig(net.minecraft.util.math.BlockPos dig, int waited) {
+        this.dig = dig;
+        this.waited = waited;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -252,14 +265,22 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = body.move(issuedLease, 0, 0, false, false, toward(player, shooter));
             guard(true);
             decision = "the shield up for the blaze's shots";
+        } else if (dig != null && stepsIntoItsDig(player)) {
+            // Backward, its face to them: a step or two (F-25c6k35).
+            moved = body.move(issuedLease, -1, 0, false, false, (float) Math.toDegrees(Math.atan2(-(player.getX() - dig.getX() - 0.5), player.getZ() - dig.getZ() - 0.5)));
+            decision = "back into its dig before several";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
             if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
-            moved = near != null ? strikeNear(player, target, near, distance, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
+            boolean kept = near == null && dig != null && keepsToItsDig(player, target, yaw, distance);
+            if (kept && ++waited > dev.kindred.core.survival.FightsFromDig.WAITS) { brokeOff(target, NOT_COMING); return waiting(); }
+            moved = near != null ? strikeNear(player, target, near, distance, yaw)
+                    : kept ? body.move(issuedLease, 0, 0, false, false, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
+            waited = 0;
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
         // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
@@ -560,6 +581,64 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /**
+     * Whether it stays by its dig rather than close in (F-25c6k35): the step would take it more than two blocks from the dig's cell, or
+     * down a drop. Followed out, the first mob led it to the others. Said once a spell.
+     */
+    private boolean keepsToItsDig(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, float yaw, double distance) {
+        double x = player.getX() - Math.sin(Math.toRadians(yaw)) * 0.7, z = player.getZ() + Math.cos(Math.toRadians(yaw)) * 0.7;
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5;
+        var ahead = net.minecraft.util.math.BlockPos.ofFloored(x, player.getY() + 0.2, z);
+        var world = player.getServerWorld();
+        boolean drop = !ahead.equals(SupportLevel.standsIn(player)) && open(world, ahead) && open(world, ahead.down()) && open(world, ahead.down(2));
+        if (!dev.kindred.core.survival.FightsFromDig.keeps(Math.hypot(player.getX() - cx, player.getZ() - cz), Math.hypot(x - cx, z - cz), drop)) return false;
+        decision = "let it come to its dig";
+        // Standing still there, its shield is up against another that shoots at it: a fight that closes in moves on out of the line.
+        guard(!Threats.in(player.getServerWorld(), player.getBoundingBox().expand(20, 10, 20), mob -> mob.isAlive() && mob.getTarget() == player && mob instanceof RangedAttackMob
+                && player.canSee(mob), player, "shot at by its dig").isEmpty());
+        long now = world.getServer().getTicks();
+        if (now - body.keptToDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            var seen = Threats.in(world, player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && player.canSee(mob), player, "by its dig");
+            KindredMod.LOGGER.info("F-25c6k35: {} keeps to its dig at {}: the {} {} off, {} in sight within 12, health {}{}", player.getName().getString(), dig.toShortString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance), seen.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), drop ? ", a drop before it" : "");
+        }
+        body.keptToDigSaidAt = now;
+        return true;
+    }
+
+    /** Ticks its step back into the dig has taken, or 0; given up after a dozen, with something in the way. */
+    private int steppingIn;
+
+    /** Whether it is stepping back into its dig's own cell now, two or more mobs on foot in reach of it (F-25c6k35). Said once a spell. */
+    private boolean stepsIntoItsDig(net.minecraft.server.network.ServerPlayerEntity player) {
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5, off = Math.hypot(player.getX() - cx, player.getZ() - cz);
+        if (steppingIn > 0) {
+            if (off > 0.3 && ++steppingIn <= 12) return true;
+            steppingIn = 0;
+            return false;
+        }
+        if (!player.isOnGround() || player.getBlockY() != dig.getY()) return false;
+        var world = player.getServerWorld();
+        var by = Threats.in(world, player.getBoundingBox().expand(STRIKE_RANGE + 1), mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && !Threats.airborne(mob)
+                && !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= STRIKE_RANGE, player, "several by its dig");
+        boolean nearer = by.stream().anyMatch(mob -> mob.getY() > dig.getY() - 1 && Math.hypot(mob.getX() - cx, mob.getZ() - cz) <= off);
+        if (!dev.kindred.core.survival.FightsFromDig.stepsIn(by.size(), off, nearer, body.steppedIntoDigAge > player.age || player.getLastAttackTime() > body.steppedIntoDigAge)) return false;
+        body.steppedIntoDigAge = player.age;
+        steppingIn = 1;
+        long now = world.getServer().getTicks();
+        if (now - body.steppedIntoDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} steps back into its dig at {} before {} in reach, health {} (tick {})", player.getName().getString(), dig.toShortString(), by.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), now);
+        }
+        body.steppedIntoDigSaidAt = now;
+        return true;
+    }
+
+    private static boolean open(net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos cell) {
+        return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
     }
 
     /**
