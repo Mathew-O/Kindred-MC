@@ -1705,6 +1705,18 @@ final class PlayerRuntime {
         return true;
     }
 
+    /**
+     * For fixtures (F-31n): the player blocked as a passing fault blocks it, through {@link #nativeFailure}, with no action
+     * left to settle. False if it has no native body.
+     */
+    boolean blockForFixtures(UUID id, String reason) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null) return false;
+        nativeFailure(server.getCommandSource(), entry, reason, new IllegalStateException(reason));
+        return true;
+    }
+
     /** For fixtures: whether the player is held for reconciliation, its native state not to be acted on. */
     boolean reconciliationBlockedForFixtures(UUID id) {
         Entry entry = entries.get(id);
