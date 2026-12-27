@@ -118,7 +118,7 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
     }
 
     /** What is behind the one roof block, stone everywhere else. */
-    private enum Behind { ROCK, CAVE, DROWNED }
+    private enum Behind { ROCK, CAVE, DROWNED, GRAVEL }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaRock", tickLimit = 2_600)
     public void rockBehindItsRoofItClosesItAgain(TestContext context) { looks(context, "Searock", Behind.ROCK); }
@@ -129,9 +129,13 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaDrowned", tickLimit = 2_600)
     public void aDrownedBehindItsRoofItClosesItAgain(TestContext context) { looks(context, "Seamob", Behind.DROWNED); }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaGravel", tickLimit = 2_600)
+    public void gravelOverItsRoofComesDownAndItLives(TestContext context) { looks(context, "Seagravel", Behind.GRAVEL); }
+
     /**
      * STAGED: a room of three by three, two high, in stone, twelve under the sea's top as it is told, by day; five health, food for no
-     * healing, nothing to eat, cobblestone and no pickaxe. Its roof one block; behind it stone, a dry room, or the sea with a drowned in it.
+     * healing, nothing to eat, cobblestone and no pickaxe. Its roof one block; behind it stone, a dry room, the sea with a drowned in it, or gravel
+     * four high with the sea over it, then at 2.6 health and with walls of deepslate, so that the roof is the quickest.
      * Passes 1,800 ticks after its goal: it opened to look at least once, closed each that let it nowhere again, and is alive. What its
      * climb by hand digs besides, before and after its tries, is as on main.
      */
@@ -161,6 +165,10 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                         else if (y > top) state = Blocks.AIR.getDefaultState();
                         else if (!edge && y >= 3 && behind == Behind.DROWNED) state = Blocks.WATER.getDefaultState();
                         else if (!edge && y >= 3 && y <= 5 && behind == Behind.CAVE) state = Blocks.AIR.getDefaultState();
+                        if (behind == Behind.GRAVEL && !room.contains(at)) {
+                            if (y <= 1) state = Blocks.DEEPSLATE.getDefaultState();
+                            else if (!edge && y >= 3 && y <= top) state = (y <= 6 ? Blocks.GRAVEL : Blocks.WATER).getDefaultState();
+                        }
                         world.setBlockState(at, state);
                     }
                     long before = world.getTimeOfDay();
@@ -169,7 +177,7 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                     var player = f.player();
                     player.getInventory().clear();
                     player.getInventory().setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 64));
-                    player.setHealth(5);
+                    player.setHealth(behind == Behind.GRAVEL ? 2.6f : 5);
                     player.getHungerManager().setFoodLevel(12);
                     player.getHungerManager().setSaturationLevel(0);
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
@@ -198,7 +206,7 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                         if (t >= 1_800) {
                             int[] tries = f.runtime.campaignForTest(f.id).seaTriesForTest();
                             opened[0] = tries[0];
-                            verdict[0] = tries[0] == 0 ? "Nothing opened" : tries[2] > 0 ? "Left open" : tries[1] == 0 ? "Nothing closed" : "";
+                            verdict[0] = tries[0] == 0 ? "Nothing opened" : tries[2] > 0 ? "Left open" : tries[1] == 0 && behind != Behind.GRAVEL ? "Nothing closed" : "";
                         }
                     }
                     context.assertTrue(verdict[0] != null, "Looks behind its blocks, " + t);

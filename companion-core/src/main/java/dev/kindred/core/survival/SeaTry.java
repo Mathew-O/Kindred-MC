@@ -65,6 +65,12 @@ public final class SeaTry {
         tried.clear();
     }
 
+    /** The day ends here for it, in ticks of the day; what is left of it, at least, to go up hurt: up there it needs an animal, and none is looked for by night. */
+    static final int DUSK = 12_500, DAY_LEFT = 1_500;
+
+    /** Whether at {@code timeOfDay} it is day, with enough of it left to go up hurt and hungry. */
+    public static boolean dayEnough(long timeOfDay) { return Math.floorMod(timeOfDay, 24_000L) <= DUSK - DAY_LEFT; }
+
     /** Whether {@code air} ticks of breath are no more than it needs to swim {@code blocks} back and close the way. */
     public static boolean turnsBack(int air, int blocks) { return air <= blocks * BACK_A_BLOCK + TO_CLOSE; }
 }

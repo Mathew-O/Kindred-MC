@@ -27,7 +27,8 @@ import java.util.Optional;
  * Technical: F-25c4eo6. What lies behind a block is never asked before the block is open: which one is chosen goes by its own height, the
  * sea's level and what it sees of the wall (sand or gravel in it first, then the quickest by hand), and what follows by a line from its eyes
  * into the opening. From the first dig to the air it is one spell: no other step of the plan has a turn in it ({@link #step}). A side is two
- * blocks, its feet's opened first: the water comes in low, and its head's is dug with its eyes out of it.
+ * blocks, its feet's opened first: the water comes in low, and its head's is dug with its eyes out of it. Hurt, it opens the roof over the cell
+ * beside it and not over its own head: what lies loose over it comes down there.
  */
 final class SeaWayOut {
     /** The sea's top cell in the Overworld, as every player knows it. */
@@ -51,6 +52,9 @@ final class SeaWayOut {
     private BlockPos stand;
     private Direction side;
     private List<BlockPos> wall = List.of();
+    /** What of it is closed again: not the room under a roof opened from beside. */
+    private List<BlockPos> holes = List.of();
+    private boolean beside;
     private long began, openedAt, upAt, swimFrom;
     /** The water's top cell where it came up. */
     private int level;
@@ -83,7 +87,7 @@ final class SeaWayOut {
     Optional<Task> asLastThing(NativePlayerBody body, long now) {
         var player = body.entity();
         if (player.getHealth() >= player.getMaxHealth() / 2 || PortalRunCampaign.foodPoints(player) > 0 || player.getHungerManager().getFoodLevel() >= 18
-                || tries.shutFor(now) < SeaTry.SEALED) return Optional.empty();
+                || tries.shutFor(now) < SeaTry.SEALED || !SeaTry.dayEnough(player.getServerWorld().getTimeOfDay())) return Optional.empty();
         return begin(body, now, true);
     }
 
@@ -99,7 +103,7 @@ final class SeaWayOut {
         if (phase != Phase.NONE || world.getRegistryKey() != World.OVERWORLD || sides && !belowTheSea(feet)) return Optional.empty();
         if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir() || !tries.may(player.getHealth())) return Optional.empty();
         if (!PortalRunCampaign.passable(world, feet.up()) || pickaxe(player) || campaign.wayBlocks(player) < 2 || mob(player) != null || !sides && !waterKnown(feet)) return Optional.empty();
-        record Way(Direction side, List<BlockPos> wall, boolean seabed, int ticks) { }
+        record Way(BlockPos stand, Direction side, List<BlockPos> wall, boolean seabed, boolean onIt, int ticks) { }
         var ways = new ArrayList<Way>();
         for (int i = -1; i < (sides ? 4 : 0); i++) {
             Direction to = i < 0 ? null : Direction.fromHorizontal(i);
@@ -107,13 +111,22 @@ final class SeaWayOut {
             if (tries.tried(cell(cells.getFirst())) || cells.stream().anyMatch(at -> PortalRunCampaign.passable(world, at) || campaign.blocked(at) || !opens(body, at))) continue;
             boolean falls = cells.stream().anyMatch(at -> world.getBlockState(at).getBlock() instanceof FallingBlock);
             if (to == null && falls) continue; // It would come down on it.
-            ways.add(new Way(to, cells, falls, cells.stream().mapToInt(at -> PortalRunCampaign.digTicks(body, at)).sum()));
+            ways.add(new Way(feet.toImmutable(), to, cells, falls, to == null && sides, cells.stream().mapToInt(at -> PortalRunCampaign.digTicks(body, at)).sum()));
         }
-        var way = ways.stream().min(Comparator.comparing((Way w) -> !w.seabed()).thenComparingInt(Way::ticks));
+        for (int i = 0; sides && i < 4; i++) {
+            BlockPos next = feet.offset(Direction.fromHorizontal(i)), roof = next.up(2);
+            if (!clear(world, next) || !clear(world, next.up()) || PortalRunCampaign.passable(world, next.down()) || tries.tried(cell(roof)) || PortalRunCampaign.passable(world, roof)
+                    || campaign.blocked(roof) || world.getBlockState(roof).getBlock() instanceof FallingBlock || !opens(body, roof)) continue;
+            ways.add(new Way(next.toImmutable(), null, List.of(roof, next.up(), next), false, false, PortalRunCampaign.digTicks(body, roof)));
+        }
+        // Over its own head last of all.
+        var way = ways.stream().min(Comparator.comparing(Way::onIt).thenComparing(w -> !w.seabed()).thenComparingInt(Way::ticks));
         if (way.isEmpty()) return Optional.empty();
-        stand = feet.toImmutable();
+        stand = way.get().stand();
+        beside = !stand.equals(feet);
         side = way.get().side();
         wall = way.get().wall();
+        holes = side == null ? List.of(wall.getFirst()) : wall;
         began = now;
         openedAt = -1;
         closings = digs = 0;
@@ -121,7 +134,7 @@ final class SeaWayOut {
         phase = Phase.OPEN;
         begunInAll++;
         tries.begin(cell(wall.getFirst()), player.getHealth());
-        say(player, "shut in below the sea for " + tries.shutFor(now) + " ticks, opens the " + (side == null ? "roof" : side.asString() + " wall") + " at " + wall.getFirst().toShortString()
+        say(player, "shut in below the sea for " + tries.shutFor(now) + " ticks, opens the " + (side == null ? beside ? "roof beside it" : "roof" : side.asString() + " wall") + " at " + wall.getFirst().toShortString()
                 + " to look, try " + tries.made() + ": " + (seaTop + 1 - feet.getY()) + " under the sea's top, health " + player.getHealth() + ", food " + player.getHungerManager().getFoodLevel(), now);
         return step(body, now);
     }
@@ -148,6 +161,10 @@ final class SeaWayOut {
                 // What comes in carries it from under its roof's opening: back under it, to look and to swim.
                 if (side == null && !under(feet)) {
                     if (SeaTry.turnsBack(player.getAir(), 1)) return close(body, "its breath going", now);
+                    if (openedAt < 0) openedAt = now;
+                    // Opened from beside: what lay loose over it is let come down first, and is dug out from there.
+                    if (beside && shut != null) return opens(body, shut) ? dig(shut) : close(body, "what came down won't come out", now);
+                    if (beside && now - openedAt <= LOOKS) return Optional.of(PortalRunCampaign.waitFor(LABEL + "let what is loose come down"));
                     return Optional.of(PortalRunCampaign.go(stand, 0.3, true, LABEL + UNDER));
                 }
                 Seen seen = look(player, wall.getFirst());
@@ -165,9 +182,7 @@ final class SeaWayOut {
                 }
             }
             if (campaign.blocked(shut) || !opens(body, shut)) return first ? over(player, "the block won't come out", now) : close(body, "the next block won't come out", now);
-            digs++;
-            openedAt = -1; // It looks anew once this one is out: what came down over it may still be moving.
-            return Optional.of(PortalRunCampaign.clearAt(shut, LABEL + "open " + shut.toShortString() + " to look by hand"));
+            return dig(shut);
         }
         // Sand or gravel come down into the opening before it was through: dug out as the wall was.
         if (phase == Phase.SWIM && inside && side != null && wall.stream().anyMatch(at -> !PortalRunCampaign.passable(world, at))) {
@@ -209,6 +224,14 @@ final class SeaWayOut {
         return close(body, why, now);
     }
 
+    private Optional<Task> dig(BlockPos shut) {
+        digs++;
+        openedAt = -1; // It looks anew once this one is out: what came down over it may still be moving.
+        return Optional.of(PortalRunCampaign.clearAt(shut, LABEL + "open " + shut.toShortString() + " to look by hand"));
+    }
+
+    private static boolean clear(net.minecraft.server.world.ServerWorld world, BlockPos at) { return PortalRunCampaign.passable(world, at) && world.getFluidState(at).isEmpty(); }
+
     private Optional<Task> back(NativePlayerBody body, String reason, long now) {
         say(body.entity(), "turns back: " + reason + ", breath " + body.entity().getAir(), now);
         why = reason;
@@ -225,7 +248,7 @@ final class SeaWayOut {
             phase = Phase.CLOSE;
             say(player, "closes it: " + reason, now);
         }
-        for (BlockPos at : wall.reversed()) {
+        for (BlockPos at : holes.reversed()) {
             if (!PortalRunCampaign.passable(player.getServerWorld(), at)) continue;
             if (++closings > CLOSINGS) leftOpen++;
             if (closings > CLOSINGS) return over(player, why + ", and could not close it", now);
@@ -234,7 +257,7 @@ final class SeaWayOut {
             var place = campaign.placeBlock(body, at, LABEL + "close " + at.toShortString());
             if (place.isPresent()) return place;
         }
-        boolean open = wall.stream().anyMatch(at -> PortalRunCampaign.passable(player.getServerWorld(), at));
+        boolean open = holes.stream().anyMatch(at -> PortalRunCampaign.passable(player.getServerWorld(), at));
         if (open) leftOpen++;
         else closedAgain++;
         return over(player, why + (open ? ", and could not close it" : ", closed again"), now);

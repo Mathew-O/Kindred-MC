@@ -55,6 +55,15 @@ class SeaTryTest {
         assertTrue(sea.may(5), "by the first one's health");
     }
 
+    @Test void hurtItGoesUpByDayWithEnoughOfItLeft() {
+        assertTrue(SeaTry.dayEnough(0), "by morning");
+        assertTrue(SeaTry.dayEnough(11_000));
+        assertFalse(SeaTry.dayEnough(11_001));
+        assertFalse(SeaTry.dayEnough(18_000), "by night");
+        assertFalse(SeaTry.dayEnough(23_999));
+        assertTrue(SeaTry.dayEnough(3 * 24_000L + 6_000));
+    }
+
     @Test void itTurnsBackWithBreathForTheWayAndTheBlock() {
         assertFalse(SeaTry.turnsBack(300, 2));
         assertTrue(SeaTry.turnsBack(80, 2));
