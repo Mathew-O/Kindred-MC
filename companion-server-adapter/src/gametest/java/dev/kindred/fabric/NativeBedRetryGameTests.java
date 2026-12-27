@@ -43,6 +43,12 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
      */
     private static void night(TestContext context, String name, double standZ, java.util.function.Consumer<BlockPos> stage,
                               CheckTries check) {
+        night(context, name, standZ, stage, check, kind -> { });
+    }
+
+    /** As above, each step it starts told to {@code kinds} by its kind, from whatever thread asks for it. */
+    private static void night(TestContext context, String name, double standZ, java.util.function.Consumer<BlockPos> stage,
+                              CheckTries check, java.util.function.Consumer<String> kinds) {
         java.util.List<Long> tries = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         java.util.Set<String> details = new java.util.LinkedHashSet<>();
         long[] now = {0};
@@ -50,6 +56,7 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
             @Override
             public CompletableFuture<ActionRecord> prepare(ActionRecord intent) {
                 if ("native_bed".equals(intent.kind())) tries.add(now[0]);
+                kinds.accept(intent.kind());
                 return writer.prepare(intent);
             }
 
@@ -82,7 +89,17 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + standZ, 180, 10);
                     player.setVelocity(Vec3d.ZERO);
                     stage.accept(o);
-                    world.setTimeOfDay(14_000);
+                })
+                .createAndAdd(() -> {
+                    // The light works itself out over the ticks after the pocket is built, and whether a player is under ground goes by
+                    // it: woken before, it thought itself in the open and began to dig down (F-22c213a).
+                    var world = context.getWorld();
+                    boolean open = true; // Open to the sky by the blocks over it: the field's own lid lets the light through.
+                    for (int y = o.getY() + 1; y < world.getTopY(); y++) open &= !world.getBlockState(o.withY(y)).isOpaque();
+                    context.assertTrue(world.isSkyVisible(o.up()) == open, "The light in its pocket not yet worked out");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(14_000);
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
                 })
@@ -176,6 +193,77 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
             context.assertTrue(watched <= WATCH, "No bed down after " + WATCH + " ticks of night: " + seen.size() + " tries; " + note);
             return false;
         });
+    }
+
+    /**
+     * In plain terms: an AI player digging in for the night has dug one step of a stair and stands at its edge, half over the
+     * step. It steps back, closes the step off and sleeps in its bed, and doesn't stay up all night beside its own hole.
+     *
+     * Technical: F-22c213. {@code seal} counts every cell its body stands in as its shelter, and the bed's rule
+     * ({@code waysIntoBedPocket}) only its feet's: the other cell was a way in that no block could go into while it stood there, and
+     * its bed stayed in its pack all night. From #1048's CI (run 52016276008). STAGED: its pocket (above), open to the sky until
+     * its first dig has begun, then shut; the player at the pocket's north edge, over two cells; its bed and sixteen
+     * cobblestone. Fails with no bed down after {@value #WATCH} ticks of night, or with a way into its pocket as the bed goes down.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "bedStepDug", tickLimit = WATCH + 800)
+    public void overAStepItHasDugItStepsBackClosesItAndSetsItsBedDown(TestContext context) {
+        overTheEdge(context, "Mason", true);
+    }
+
+    /**
+     * In plain terms: an AI player in its night's hole stands half in the mouth of a passage that leads out. It closes the
+     * passage before it sets its bed down, and never sleeps with it open.
+     *
+     * Technical: F-22c213's guard: a cell its body stands in is no less a way in. STAGED: its pocket (above), its bed's room filled, and
+     * instead a passage two high from the cell north of it to the sky, eight long; the player at the pocket's north edge, over the
+     * passage's first cell; its bed and sixteen cobblestone. Fails as the case above does.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "bedStepMouth", tickLimit = WATCH + 800)
+    public void halfInTheMouthOfAWayOutItClosesItBeforeItsBedGoesDown(TestContext context) {
+        overTheEdge(context, "Warden", false);
+    }
+
+    /** The two cases above: over a step dug by itself ({@code dug}), or in the mouth of a passage to the open. */
+    private static void overTheEdge(TestContext context, String name, boolean dug) {
+        BlockPos[] at = {null};
+        boolean[] shut = {!dug};
+        var digging = new java.util.concurrent.atomic.AtomicBoolean();
+        night(context, name, 0.2, o -> {
+            var world = context.getWorld();
+            at[0] = o.toImmutable();
+            var body = world.getClosestPlayer(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 4, false);
+            context.assertTrue(body != null, "Its body in its pocket");
+            body.getInventory().insertStack(new ItemStack(Items.COBBLESTONE, 16));
+            if (dug) {
+                for (int y = 2; y <= 6; y++) world.setBlockState(o.up(y), Blocks.AIR.getDefaultState());
+            } else {
+                for (int z = -3; z >= -8; z--) for (int y = 0; y <= 1; y++) world.setBlockState(o.add(0, y, z), Blocks.AIR.getDefaultState());
+                // No room for a bed along it: its floor is gone from its second cell on.
+                for (int z = -2; z >= -8; z--) world.setBlockState(o.add(0, -1, z), Blocks.AIR.getDefaultState());
+            }
+        }, (seen, foot, watched, note) -> {
+            var world = context.getWorld();
+            if (!shut[0] && digging.get()) {
+                shut[0] = true;
+                for (int y = 2; y <= 6; y++) world.setBlockState(at[0].up(y), Blocks.STONE.getDefaultState());
+            }
+            BlockPos bed = null;
+            for (BlockPos cell : BlockPos.iterate(at[0].add(-3, -1, -3), at[0].add(3, 1, 3))) {
+                if (world.getBlockState(cell).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) bed = cell.toImmutable();
+            }
+            if (bed != null) {
+                context.assertTrue(!dug || digging.get(), "Its bed down before it had dug: not what is staged here");
+                for (int y = 0; y <= 1; y++) {
+                    BlockPos gap = at[0].add(0, y, -1);
+                    context.assertTrue(world.getBlockState(gap).isSolidBlock(world, gap) || !dug && world.getBlockState(gap.north()).isSolidBlock(world, gap.north()),
+                            "Its bed down with a way in at " + gap.toShortString());
+                }
+                KeptLimit.took("bed at an edge (" + name + "), its bed down", watched, WATCH);
+                return true;
+            }
+            context.assertTrue(watched <= WATCH, "No bed down after " + WATCH + " ticks of night: " + seen.size() + " tries, its dig " + (digging.get() ? "begun" : "not begun") + "; " + note);
+            return false;
+        }, kind -> { if ("native_break".equals(kind)) digging.set(true); });
     }
 
     /**
