@@ -159,11 +159,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     BlockPos o = origin[0] = context.getAbsolutePos(new BlockPos(40, 6, 40)).add(4000, 120, 0).toImmutable();
                     int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
                     BlockPos low = o.add(back, floor - 2, -along), top = o.add(front, 4, along);
-                    for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-                    FixtureGround.whenDone(context, () -> {
-                        for (BlockPos p : BlockPos.iterate(low, top)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-                    });
+                    FixtureGround.farGround(context, low, top); // What ran out of it goes with it (F-22c232).
                     var stone = Blocks.STONE.getDefaultState();
                     var water = Blocks.WATER.getDefaultState();
                     for (BlockPos p : BlockPos.iterate(low, o.add(front, -1, along))) {

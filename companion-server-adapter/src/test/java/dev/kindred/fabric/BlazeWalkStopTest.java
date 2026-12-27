@@ -91,4 +91,21 @@ class BlazeWalkStopTest {
         assertFalse(BlazeWalkStop.endsBackOff(true, true, "Keep behind cover from blaze", "Back off from blaze"), "no cell to go to");
         assertFalse(BlazeWalkStop.endsBackOff(false, true, WITHDRAW, "Back off from blaze"));
     }
+
+    @Test
+    void healedToSixInTheSpellItsStepAwayGoesOnPastABlazeOutOfReach() {
+        var steps = new java.util.ArrayList<>(java.util.List.of(HOME));
+        steps.addAll(BlazeWalkStop.WITHDRAW_STEPS);
+        steps.add("Take cover from blaze");
+        steps.add("Rest behind cover from blaze");
+        for (String step : steps) {
+            assertTrue(BlazeWalkStop.goesOn(true, step, true, false, false), step);
+            assertFalse(BlazeWalkStop.goesOn(false, step, true, false, false), "no hurt spell: " + step);
+            assertFalse(BlazeWalkStop.goesOn(true, step, false, false, false), "another mob after it: " + step);
+            assertFalse(BlazeWalkStop.goesOn(true, step, true, true, false), "one in reach: " + step);
+            assertFalse(BlazeWalkStop.goesOn(true, step, true, false, true), "a creeper after it: " + step);
+        }
+        assertFalse(BlazeWalkStop.goesOn(true, WALK, true, false, false), "a walk on toward it");
+        assertFalse(BlazeWalkStop.goesOn(true, null, true, false, false));
+    }
 }

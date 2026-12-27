@@ -1327,6 +1327,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (!player.isOnGround()) {
             if (chosen == null) return body.walk(lease.get(), 0, 0, false, false, yaw, 10f); // Off the edge by no jump of its own.
+            body.inReckonedJump();
             return body.walk(lease.get(), ++inAir < chosen.letGo() ? 1 : 0, 0, false, chosen.sprint(), yaw, 10f);
         }
         boolean jumped = chosen != null, level = Math.abs(pos.y - from.getY()) < 0.1;
@@ -1357,6 +1358,7 @@ final class NativeGoToSkill implements SkillBody {
             lining = false;
             sayJump("jumps", from, next, (jump.sprint() ? "at a sprint" : "at a run") + (jump.letGo() == dev.kindred.core.route.GapJump.HELD ? "" : ", its push let go after " + jump.letGo() + " ticks")
                     + (jumpTries > 0 ? ", lined up " + jumpTries + " times" : ""));
+            body.inReckonedJump();
             return body.walk(lease.get(), 1, 0, true, jump.sprint(), yaw, 10f);
         }
         // Back to the middle of the block it jumps from, and still: from there it is reckoned again.

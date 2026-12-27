@@ -158,12 +158,7 @@ public final class NativeShelterPoolGameTests implements FabricGameTest {
     private static void lay(TestContext context, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            var air = Blocks.AIR.getDefaultState();
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         try (var names = NativeShelterPoolGameTests.class.getResourceAsStream(BOX + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativeShelterPoolGameTests.class.getResourceAsStream(BOX + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeShelterPoolGameTests::state).toArray(BlockState[]::new);

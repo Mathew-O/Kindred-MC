@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/deaths-left-t74-1226), at the lead's word; from [the read of main-t74's 98 deaths](eval/deaths-left/README.md)
 Build: read on main `567aef3e` and F-25c6k35's branch `c3636014`; the change is on the latter
-Status: open (built on F-25c6k35's branch, claude/f25c4gh-shut-in-hungry-1226, not counted; the first plays show no gain in the recorded deaths; **rests** at the lead's word till F-25c4gc's rule a is on main, WALKER its one case)
+Status: open (built on F-25c6k35's branch, claude/f25c4gh-shut-in-hungry-1226, not counted; the first plays show no gain in the recorded deaths; **rests** at the lead's word till F-25c4gc has its ten full games, WALKER its one case)
 
 ## The cause
 
@@ -112,6 +112,16 @@ As outlined, in `holeUp`, and one thing more: **its own way back does not lead t
 - These replays have no way in, no narrow place noted before, and some no rock over them (F-27a23). Some light analysis ran beside the first rounds.
 
 **So far the change is shown to do what it says, and to help only a player with no pickaxe in a narrow way.**
+
+## e40c17's ten games (27 December): no more than before
+
+Of 70 deaths 14 were by day, under cover, unfed, under 10 health at some time, and by a mob on foot. Read one by one:
+
+- **It would reach 4:** 101 Kindred 199181, 20261030 Sol 249024, 505 Kindred 260526, 606 Echo 145892. The first two had no pickaxe.
+- **Perhaps 3 more:** 202 Sol 140615 (no replay, its pack not known), 404 Sol 168875 (beside water), 505 Kindred 227163 (three zombies).
+- **Not the other 7:** too well till the last seconds, too few blocks, a creeper with it, or the mob on it at once.
+
+4 to 7 of 70, against 9 of 98 in main-t74. **It rests, at the lead's word, till F-25c4gc has its ten full games.** It also stands on F-25c6k35.
 
 ## What this can't tell
 
