@@ -323,6 +323,21 @@ class SightTest {
     }
 
     @Test
+    void aCloseLookFindsNoStoneThroughRock() {
+        var scene = new Scene();
+        scene.set(3, -4, 0, Block.AIR); // A pocket under the ground it stands on.
+        double[] eye = {0.5, 1.62, 0.5};
+        for (Block block : new Block[] {Block.STONE, Block.LOG, Block.GRAVEL, Block.OBSIDIAN}) {
+            scene.set(4, -4, 0, block).set(3, 0, 1, block); // One in the pocket's side, one in the open.
+            var sight = new Sight();
+            Sight.Kind kind = scene.kind(3, 0, 1);
+            sight.look(scene, eye, new Cell(3, -2, 0), 3, 3, kind);
+            assertFalse(sight.knows(kind, new Cell(4, -4, 0)), kind + " in the pocket");
+            assertTrue(sight.knows(kind, new Cell(3, 0, 1)), kind + " in the open");
+        }
+    }
+
+    @Test
     void stoneHoldsUpNoSweepAndNoOtherKind() {
         var scene = new Scene();
         scene.set(20, -1, 0, Block.GRAVEL);

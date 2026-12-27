@@ -66,6 +66,7 @@ public final class NativeStoneBySightGameTests implements FabricGameTest {
         long[] began = {-1};
         boolean[] known = {false};
         String[] verdict = {null};
+        double[] nearest = {Double.MAX_VALUE};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -119,8 +120,9 @@ public final class NativeStoneBySightGameTests implements FabricGameTest {
                             : scene == Scene.HOLLOW ? cobble >= ENOUGH ? "" : ticks >= WITHIN ? "No stone from under the dirt" : null
                             : scene == Scene.BURIED ? ticks >= WATCHED ? "" : null
                             : cut ? "" : ticks >= WITHIN ? "What it saw not taken" : null;
+                    if (player != null && scene == Scene.HOLLOW) for (BlockPos p : targets) nearest[0] = Math.min(nearest[0], Math.hypot(player.getX() - p.getX() - 0.5, player.getZ() - p.getZ() - 0.5));
                     if (failure == null) throw new GameTestException("Watching: " + ticks);
-                    String told = scene + ": " + ticks + " ticks after its goal, known " + known[0] + ", taken " + cut + ", set out for " + toward + ", cobblestone " + cobble;
+                    String told = scene + ": " + ticks + " ticks after its goal, known " + known[0] + ", taken " + cut + ", set out for " + toward + ", cobblestone " + cobble + (scene == Scene.HOLLOW ? String.format(java.util.Locale.ROOT, ", at its nearest %.1f along from the hollow's stone", nearest[0]) : "");
                     KindredMod.LOGGER.info("Stone-by-sight fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
                     if (!failure.isEmpty()) verdict[0] = GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.subList(Math.max(0, lines.size() - 8), lines.size())));
                     context.assertTrue(failure.isEmpty(), verdict[0]);

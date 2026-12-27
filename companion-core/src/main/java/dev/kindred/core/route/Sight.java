@@ -311,7 +311,8 @@ public final class Sight {
     /**
      * A close look at one place, as a player looks over something it has come to: every block of {@code kind} within
      * {@code radius} (and {@code height} up and down) of {@code center} that the player can see from where it stands is
-     * remembered now, wherever the sweep has got to. Bounded: a small box, and one sight line a block of the kind.
+     * remembered now, wherever the sweep has got to. Bounded: a small box, and one sight line a block of the kind, or for one seen
+     * {@link #byOpenFace} those of its faces.
      */
     public void look(SightWorld world, double[] eye, Cell center, int radius, int height, Kind kind) {
         for (int z = center.z() - radius; z <= center.z() + radius; z++) {
@@ -319,7 +320,7 @@ public final class Sight {
                 for (int x = center.x() - radius; x <= center.x() + radius; x++) {
                     Cell pos = new Cell(x, y, z);
                     if (!world.inLoadedChunk(x, y, z) || world.kind(x, y, z) != kind || !exposed(world, pos, kind)) continue;
-                    if (!needsSight(kind) || visible(world, eye, pos)) remember(kind, pos);
+                    if (byOpenFace(kind) ? faceSeen(world, eye, pos, kind, new int[1]) : !needsSight(kind) || visible(world, eye, pos)) remember(kind, pos);
                 }
             }
         }
