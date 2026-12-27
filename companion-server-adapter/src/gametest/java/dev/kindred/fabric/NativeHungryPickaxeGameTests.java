@@ -88,7 +88,7 @@ public final class NativeHungryPickaxeGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " makes a pickaxe ");
         BlockPos[] origin = {null};
-        int[] ticks = {0}, made = {-1};
+        int[] ticks = {0}, made = {-1}, light = {-1, 0};
         List<?>[] given = {null};
         ZombieEntity[] zombie = {null};
         String[] verdict = {null};
@@ -140,6 +140,7 @@ public final class NativeHungryPickaxeGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
+                    tellLight(context, f.player(), name, lines, ticks[0], light);
                     if (verdict[0] == null) verdict[0] = judge(f, name, scene, origin[0], given[0], lines, ticks, made, zombie[0]);
                     if (verdict[0] == null) throw new GameTestException("Watching: " + ticks[0]);
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
@@ -148,6 +149,16 @@ public final class NativeHungryPickaxeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** Log only: the sky's light at the player's head at each choice of a step and as it first comes to 0, by which it knows itself below ground. */
+    private static void tellLight(TestContext context, ServerPlayerEntity player, String name, List<String> lines, int at, int[] told) {
+        if (player == null) return;
+        int now = context.getWorld().getLightLevel(net.minecraft.world.LightType.SKY, player.getBlockPos().up());
+        long choices = lines.stream().filter(l -> l.startsWith(name + " goal at ")).count();
+        if (choices > told[1] || now == 0 && told[0] != 0) KindredMod.LOGGER.info("HUNGRYPICKAXE {}: sky light {} at tick {}, {}", name, now, at, choices > told[1] ? "a step chosen" : "come to 0");
+        told[0] = now;
+        told[1] = (int) choices;
     }
 
     /** Null while it is watched, empty when it did as meant, else what went wrong; set once. */

@@ -221,6 +221,19 @@ MAKINGS with the goal started in the very tick the rock is laid. The expectation
 
 The light at the goal's start is in the case's line from now on.
 
+### The cause shown: 20 more uncounted plays, the light told
+
+At the lead's word, up to 80 plays of MAKINGS as it stands, to stop at the second miss. The first batch of 20 had three, so it stopped there. They stand for nothing else; the count's 38 of 40 stays.
+
+| The sky's light at the player as the goal starts, under 20 of stone | Plays | "Hungry and on top" and late |
+|---|---|---|
+| 15, the light of open sky | 7 | **3** (made at 541, 542 and 608) |
+| 0 | 13 | **0** |
+
+- By chance alone all three would fall among the seven 3 times in 100.
+- In the three it chose its first look for animals before the light had come down. It was at 0 by tick 1 or 2, and by then the player held itself on top.
+- So the misses come of the test starting before the light, not of the rule. The repair asked for, to start only once no sky's light is at the player, would take away the seven.
+
 ### The classes, three rounds, 27 December
 
 By CI's shard logs every class in which "makes a pickaxe" or "Climb toward the surface for food" comes (17), `ReplayGameTests`, #1133's two new ones, and this row's cases but MAKINGS. **190 of 190, three times,** in 844, 842 and 855 seconds of play; this row's three took 6 seconds. Files were read on the same machine beside them; no build and no other game.
