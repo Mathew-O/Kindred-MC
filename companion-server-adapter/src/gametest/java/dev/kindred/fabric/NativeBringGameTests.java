@@ -221,6 +221,16 @@ public final class NativeBringGameTests implements FabricGameTest {
     }
 
     /**
+     * F-22c157. As the last, the broken cart's item in the pit too, beside the boat (STAGED), where no walk reaches it: in CI on #965 (run 51883485728, twice)
+     * the walks to it were blocked three times, the take-back ended there, and a rail was left in the hall's doorway. Held: the item let be and said, as the
+     * boat is, the rest taken back, the hall's door back.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGivenUpCartItemInPit", tickLimit = 14000)
+    public void givenUpWithItsCartsItemInThePitTooHalStillPutsItsHallsDoorBack(TestContext context) {
+        scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 29);
+    }
+
+    /**
      * As the last, the front rail's drop set down at the front's north edge as it is born, where the boat over the front
      * from the cart has it inside its box (F-22c64). A block's drop is set down within a quarter of a block of its middle,
      * and the boat overhangs the front by about a fifth, so about one time in ten. Broken from the corridor with the boat
@@ -528,6 +538,9 @@ public final class NativeBringGameTests implements FabricGameTest {
         return null;
     }
 
+    /** F-22c220: how long its boat may take to be back in its bag, in ticks. */
+    private static final long BOAT_BACK = 1200;
+
     /**
      * {@code onBed}: 0 not staged; 1 Hal on the edge of the bed's foot, as CI's #318 left it; 2 Hal wholly on the bed's foot;
      * 3 Hal a third of a block off its stand before the front, the cart's and boat's items on the cell's floor (F-22c84);
@@ -545,12 +558,32 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 22 as 21, the table two blocks from it, its only pickaxe gone as it is put there; done once it has made itself one (F-22c169).
      * 23 two dirt only, and water four wide across the field south of the line; the librarian set on the ground beyond it once
      * the cart is down, then back 100 ticks on (F-22c172).
+     * 24 the front rail's drop set down on the cell's own floor as the rail comes up (F-22c64).
+     * 28 the while Hal has to fetch what lies in the cell runs out as it sets out on its walk in (F-22c187).
+     * 25 the librarian, once in Hal's boat, set with it by the field's south-west corner, where no line has room for it; back where it
+     * first stood once that bring is given up (F-22c175).
+     * 26 on the lake: the librarian first by the field's west end; the boat that takes it up broken, once, its item on the water two blocks from
+     * the field's fence and four from either bank (F-22c179). 27 the same with a drowned, its AI off, in the water three blocks from the item.
+     * 31 as 26, the item two blocks out from the south bank, its dry stand in place and the item out of reach from it (F-22c220).
+     * 32 on the lake: the librarian first by the field's west end; the boat rowed across come to rest against the bank straight before the
+     * hall's door, the one column of the bank no line sets out from; there again after a row in that ran out its twenty seconds (F-22c222).
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
                               int onBed) {
         // The dirt it is given, for a bridge and to shut the cell, all of which it has again at the end.
         int dirtGiven = river ? 8 : onBed == 23 ? 2 : 4;
+        // F-22c175: the boats Hal held as the bring given up ended.
+        int[] boatsAfter = {-1};
+        // F-22c179: the drowned by its boat, and when it gave the bring up for it; its first failure kept.
+        net.minecraft.entity.mob.DrownedEntity[] drowned = {null};
+        long[] saidAt = {-1};
+        String[] first27 = {null};
+        // F-22c220: when its boat's item was set on the water, and when it had it back.
+        long[] boatOutAt = {-1}, boatBackAt = {-1};
+        net.minecraft.entity.ItemEntity[] boatAfloat = {null};
+        // F-22c222: how many ticks the row in under way has gone on.
+        int[] rowInFor = {0};
         boolean[] asideOnce = {false};
         String[] ironHeld = {"nothing seen"};
         // F-22c122: the tick night was set and morning; the column it was brought home to; the first sight of it slept or out
@@ -563,6 +596,7 @@ public final class NativeBringGameTests implements FabricGameTest {
         // F-22c98b: whether the librarian's boat was set off the line for the push under way; how many times it was.
         boolean[] offLineSet = {false};
         double[] pitFloor = {Double.NaN};
+        boolean[] cartItemInPit = {false}; // F-22c157, 29.
         int[] offLineSets = {0};
         // F-22c98b: the hall's doorway and what was said the tick the given-up bring said its end; how much had been said
         // as the staging first set the boat off the line.
@@ -602,6 +636,8 @@ public final class NativeBringGameTests implements FabricGameTest {
         String[] takenOpen = {null};
         BlockPos[] offFront = {null};
         BlockPos[] underShut = {null};
+        // F-22c187 (28): where Hal was as its while to fetch what lies in the cell ran out, its walk in under way.
+        String[] timeOut = {null};
         String[] offLeft = {null};
         // F-22c84 (the dirt): Hal set beside the line's stop's block as its last pickup ends, once.
         boolean[] climbOnce = {false};
@@ -708,12 +744,12 @@ public final class NativeBringGameTests implements FabricGameTest {
                     var villager = EntityType.VILLAGER.create(world);
                     // Behind: first on the bank by the water, where the crossing is planned from.
                     // Climbing out (F-22c84, the dirt): where CI's strolled to, by the hall's south-west corner.
-                    BlockPos at = behind ? origin[0].add(4, 0, 19) : onBed == 4 ? origin[0].add(-3, 0, 9) : origin[0].add(3, 0, 20);
+                    BlockPos at = behind ? origin[0].add(4, 0, 19) : onBed == 4 ? origin[0].add(-3, 0, 9) : onBed == 26 || onBed == 27 || onBed == 32 ? origin[0].add(-8, 0, 20) : origin[0].add(3, 0, 20);
                     villager.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
                     villager.setAiDisabled(!strolling);
                     // Behind: its AI on, as a strolling librarian's (the bring takes such a one by boat), but kept from
                     // walking off until it sits in Hal's boat.
-                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 25 || onBed == 26 || onBed == 27 || onBed == 31 || onBed == 32) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                             net.minecraft.entity.effect.StatusEffects.SLOWNESS, 20 * 600, 9, false, false));
                     villager.setVillagerData(new VillagerData(VillagerType.PLAINS, VillagerProfession.LIBRARIAN, 1));
                     villager.setExperience(1);
@@ -887,6 +923,87 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
+                    // F-22c175, STAGED: 25, the boat that has just taken the librarian up, with it, where #926's CI had it board (run 51276925676,
+                    // at (-10.33, 0.19, 29.23) from the hall), 6 west and 6 south of where the line was planned from; then, that bring given
+                    // up, the librarian back where it stood.
+                    if (onBed == 25 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]")
+                            && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                        boat.refreshPositionAndAngles(origin[0].getX() - 10.33, origin[0].getY(), origin[0].getZ() + 29.23, boat.getYaw(), 0);
+                        boat.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        boat.updatePassengerPosition(librarian[0]);
+                        wanderedTo[0] = "in the boat by the south-west corner";
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
+                                librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    // F-22c179, STAGED: 26, the first boat to take the librarian up broken there and then, and its item on the lake where CI's lay
+                    // (runs 51290187163 and 51300534319): two blocks inside the fence, four from either bank, so that the one dry block within
+                    // two of it is the bank's end outside the fence. The librarian is where it was, let out of the boat.
+                    if ((onBed == 26 || onBed == 27 || onBed == 31) && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]")
+                            && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                        librarian[0].stopRiding();
+                        boat.discard();
+                        var world = context.getWorld();
+                        // 31 (F-22c220): two blocks out from the south bank instead, where its dry stand is in place and the item out of reach from it.
+                        var item = new net.minecraft.entity.ItemEntity(world, origin[0].getX() + (onBed == 31 ? 6.5 : -10.5), origin[0].getY() - 0.5, origin[0].getZ() + (onBed == 31 ? 17.1 : 15.5),
+                                new ItemStack(Items.OAK_BOAT), 0, 0, 0);
+                        world.spawnEntity(item);
+                        if (onBed == 31) boatAfloat[0] = item;
+                        if (onBed == 27) {
+                            drowned[0] = EntityType.DROWNED.create(world);
+                            drowned[0].refreshPositionAndAngles(origin[0].getX() - 7.5, origin[0].getY() - 1, origin[0].getZ() + 15.5, 0, 0);
+                            drowned[0].setAiDisabled(true);
+                            drowned[0].setPersistent();
+                            world.spawnEntity(drowned[0]);
+                        }
+                        wanderedTo[0] = "out of the boat, its item on the lake";
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian {}, at {}; Hal at {}", wanderedTo[0], item.getBlockPos().toShortString(),
+                                f.player() == null ? null : f.player().getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    // 31 (F-22c220): the boat in its bag, or put down again, within BOAT_BACK ticks.
+                    if (onBed == 31 && wanderedTo[0] != null && boatBackAt[0] < 0) {
+                        long at = context.getWorld().getTime();
+                        if (boatOutAt[0] < 0) boatOutAt[0] = at;
+                        // Held where it lies till Hal is in the water: a float bobs in to the bank of a pool as small as this, now and then.
+                        if (boatAfloat[0].isAlive() && f.player() != null && !f.player().isTouchingWater()) {
+                            boatAfloat[0].setPosition(origin[0].getX() + 6.5, origin[0].getY() - 0.5, origin[0].getZ() + 17.1);
+                            boatAfloat[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        }
+                        if (f.player() != null && count(f.player().getInventory(), Items.OAK_BOAT) > 0) {
+                            boatBackAt[0] = at;
+                            KindredMod.LOGGER.info("Bring: its boat back in its bag {} ticks after, Hal at {}", at - boatOutAt[0],
+                                    f.player().getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                        } else if (at - boatOutAt[0] > BOAT_BACK) {
+                            throw new net.minecraft.test.GameTestException("Its boat still not in its bag after " + BOAT_BACK + " ticks; Hal at "
+                                    + (f.player() == null ? null : f.player().getBlockPos().subtract(origin[0]).toShortString()) + ": " + f.runtime.bringNote(f.id));
+                        }
+                    }
+                    // 27: watched till it has given the bring up in its words, and 200 ticks on: never in the water, and alive.
+                    if (onBed == 27 && wanderedTo[0] != null) {
+                        var hal = f.player();
+                        long at = context.getWorld().getTime();
+                        if (first27[0] == null && (hal == null || !hal.isAlive())) first27[0] = "Hal dead, a drowned by its boat";
+                        if (first27[0] == null && hal.isTouchingWater()) first27[0] = "Hal in the water, a drowned in sight by its boat, at "
+                                + hal.getBlockPos().subtract(origin[0]).toShortString() + ": " + f.runtime.bringNote(f.id);
+                        context.assertTrue(first27[0] == null, String.valueOf(first27[0]));
+                        if (saidAt[0] < 0 && f.runtime.said(f.id).stream().anyMatch(line -> line.contains("couldn't get my boat back out of the water"))) {
+                            saidAt[0] = at;
+                            KindredMod.LOGGER.info("Bring: given up for the drowned; Hal at {}, health {}, the drowned alive {}", hal.getBlockPos().subtract(origin[0]).toShortString(),
+                                    hal.getHealth(), drowned[0].isAlive());
+                            if (!drowned[0].isAlive()) first27[0] = "Staged: the drowned dead before it gave up";
+                        }
+                        context.assertTrue(saidAt[0] >= 0 && at - saidAt[0] >= 200, "Given up for the drowned, and 200 ticks on: said at " + saidAt[0] + ", now " + at
+                                + "; " + f.runtime.bringNote(f.id));
+                        drowned[0].discard();
+                        f.runtime.stop();
+                        return;
+                    }
+                    if (onBed == 25 && wanderedTo[0] != null && !wanderedBack[0] && f.runtime.said(f.id).stream().anyMatch(line -> line.contains("No rail line with room"))) {
+                        wanderedBack[0] = true;
+                        boatsAfter[0] = f.player() == null ? 0 : count(f.player().getInventory(), Items.OAK_BOAT);
+                        var to = origin[0].add(3, 0, 20);
+                        librarian[0].refreshPositionAndAngles(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 180, 0);
+                        KindredMod.LOGGER.info("Bring: STAGED, that bring given up, Hal holding {} boats; the librarian back where it first stood", boatsAfter[0]);
+                    }
                     // F-22c156c, STAGED: 17, the boat rowed across still a block of water short of the bank as Hal gets out, where
                     // CI's was (#777: 12.1 south of the hall, the bank's edge at 11): kept there for that landing, once, and not again.
                     if (onBed == 17 && wanderedTo[0] != null && !String.valueOf(f.runtime.bringNote(f.id)).contains("[LAND]")) landed[0] = true;
@@ -911,8 +1028,21 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian moving {}, from {}", wanderedTo[0],
                                 boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
+                    // F-22c222, STAGED: 32, the boat at rest against the bank as Hal is to get out, where CI's lay on train 80's first head
+                    // (4.13 east of the hall's corner, 11.69 south of it): before the door. And again, as CI's lay after both its rows in, after a row in
+                    // that went on till its twenty seconds were up, where the boat lies then being chance; never after one that came to its end.
+                    if (onBed == 32 && wanderedTo[0] != null && String.valueOf(f.runtime.bringNote(f.id)).contains("[ROW]")) rowInFor[0]++;
+                    if (onBed == 32 && (wanderedTo[0] == null || rowInFor[0] >= 390) && String.valueOf(f.runtime.bringNote(f.id)).contains("[LAND]")
+                            && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                        boat.setPosition(origin[0].getX() + 4.13, boat.getY(), origin[0].getZ() + 11.69);
+                        boat.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        wanderedTo[0] = "before the hall's door in its boat" + (rowInFor[0] > 0 ? " again, its row in " + rowInFor[0] + " ticks long" : "");
+                        rowInFor[0] = 0;
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
+                                boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
                     // Behind: once in the boat, free to walk again: let go of, it would wade home.
-                    if ((behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20) && librarian[0].hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                    if ((behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 32 || (onBed == 25 && wanderedBack[0]) || ((onBed == 26 || onBed == 31) && wanderedTo[0] != null)) && librarian[0].hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
                         librarian[0].removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
                         KindredMod.LOGGER.info("Bring: the librarian sits in the boat behind its lectern, at {}",
@@ -958,7 +1088,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     // cart runs on past, the line is laid again from where it is, and after four of those the bring is given up
                     // ("kept wandering off the line"). Then, as it takes back what it put down, the cart broken and its item walked
                     // to; the hall's door is still to be put back. Never anything given.
-                    if ((onBed == 6 || onBed == 7) && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29)) && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                         var world = context.getWorld();
                         var carts = world.getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class, boat.getBoundingBox().expand(8),
@@ -969,7 +1099,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                             if (v <= 0.01) offLineSet[0] = false;
                             // Case 7 once only: set off again from down in its pit, it went into the pit's side and the
                             // librarian was hurt in the wall.
-                            else if (!offLineSet[0] && !(onBed == 7 && offLineSets[0] > 0)) {
+                            else if (!offLineSet[0] && !((onBed == 7 || onBed == 29) && offLineSets[0] > 0)) {
                                 offLineSet[0] = true;
                                 offLineSets[0]++;
                                 if (saidBefore[0] < 0) saidBefore[0] = f.runtime.said(f.id).size();
@@ -981,7 +1111,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 // a pit no walk goes into (deeper than a safe drop of three), as no walk reached CI's on #412,
                                 // dropped two blocks off the fixture's kept ground (run 44871475068). Two deep, inside the
                                 // kept ground, Hal walked down into it after the boat and was then shut in it.
-                                if (onBed == 7) {
+                                if ((onBed == 7 || onBed == 29)) {
                                     BlockPos under = BlockPos.ofFloored(x, boat.getY(), z);
                                     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 1; dy <= 4; dy++)
                                         world.setBlockState(under.add(dx, -dy, dz), net.minecraft.block.Blocks.AIR.getDefaultState());
@@ -996,6 +1126,15 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 KindredMod.LOGGER.info("Bring: the librarian's boat set off the line ({}), at {}", offLineSets[0],
                                         boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                             }
+                        }
+                    }
+                    // F-22c157 (STAGED, case 29): the broken cart's item set down in the pit's corner beside the boat, where it lay in CI.
+                    if (onBed == 29 && !Double.isNaN(pitFloor[0]) && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity inPit) {
+                        for (var drop : context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, inPit.getBoundingBox().expand(12),
+                                d -> d.getStack().isOf(Items.MINECART) && d.getY() > pitFloor[0] + 1)) {
+                            drop.refreshPositionAndAngles(Math.floor(inPit.getX()) - 0.5, pitFloor[0] + 0.05, Math.floor(inPit.getZ()) - 0.5, 0, 0); // Over the floor, not in it: from in it, it is pushed about.
+                            drop.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            cartItemInPit[0] = true;
                         }
                     }
                     // F-22c123: a bring given up before any push (so before the staging could set the boat off the line), its
@@ -1028,7 +1167,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         }
                         lastPhase[0] = phase;
                     }
-                    if ((onBed == 6 || onBed == 7 || onBed == 10) && offLineSets[0] == 0) {
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29) || onBed == 10) && offLineSets[0] == 0) {
                         var said = f.runtime.said(f.id);
                         for (int i = saidRead[0]; i < said.size(); i++) {
                             // A give-up, positively: a bring that ends says its line and notes the same line, with no phase (it
@@ -1045,7 +1184,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     }
                     // The tick the given-up bring says how it ended (its first line said since the staging), what the doorway is
                     // then: a bring begun again after may open it again.
-                    if ((onBed == 6 || onBed == 7) && saidBefore[0] >= 0 && endedWith[0] == null
+                    if ((onBed == 6 || (onBed == 7 || onBed == 29)) && saidBefore[0] >= 0 && endedWith[0] == null
                             && f.runtime.said(f.id).subList(saidBefore[0], f.runtime.said(f.id).size()).stream().anyMatch(line -> !line.startsWith("the trading hall's"))) {
                         BlockPos door = origin[0].add(TradingHall.width(3) / 2, 1, 7);
                         var at = context.getWorld().getBlockState(door);
@@ -1180,6 +1319,33 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 KindredMod.LOGGER.info("Bring: the front rail's drop set down at the front's north edge {}", stagedDrop[0]);
                             }
                         }
+                        // Staged (F-22c64, 24): the front rail's fresh drop on the cell's own floor, not picked up before the front is shut,
+                        // as #838's CI had it (run 51159798466: at 0.88, 0.00, 0.32 from the floor's corner, Hal never in the front for it).
+                        if (onBed == 24 && up != null && stagedDrop[0] == null) {
+                            BlockPos floor = front.north();
+                            boolean shut = world.getBlockState(front).isOf(Blocks.DIRT);
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(floor)).expand(1),
+                                    i -> i.isAlive() && i.getStack().isOf(Items.RAIL))) {
+                                // 0.875, its side against the wall: at the log's rounded 0.88 it is in the wall, and is pushed along it out of reach.
+                                item.setPosition(floor.getX() + 0.875, floor.getY(), floor.getZ() + 0.32);
+                                item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                item.setPickupDelay(shut ? 0 : 20);
+                                if (shut) {
+                                    stagedDrop[0] = "on the cell's floor, at " + item.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ());
+                                    KindredMod.LOGGER.info("Bring: STAGED, the front shut, its rail's drop {}", stagedDrop[0]);
+                                }
+                                break;
+                            }
+                        }
+                        // And the cart's item, as it breaks, at Hal's feet, as CI's was picked up from the corridor: nothing of it left in the
+                        // cell to go in for.
+                        if (onBed == 24 && stagedDrop[0] != null && hal != null) {
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(2))).expand(1),
+                                    i -> i.isAlive() && i.getStack().isOf(Items.MINECART))) {
+                                item.setPosition(hal.getPos());
+                                item.setPickupDelay(0);
+                            }
+                        }
                         // Staged: from the first tick its front's rail is up and Hal is out of the front, until the job block is
                         // in, the librarian (out of any boat or cart) is against the front's open side and pressing out at a walk.
                         boolean jobIn = world.getBlockState(front).isOf(Blocks.LECTERN);
@@ -1189,6 +1355,29 @@ public final class NativeBringGameTests implements FabricGameTest {
                                     + (world.getTime() - up) + " ticks after its front's rail came up";
                         }
                         if (jobIn && up != null) jobBlockIn[0] = true;
+                        // Staged (F-22c187): Hal's while to fetch what lies in the cell run out as its walk in begins, once. Till then what lies there
+                        // is not picked up, and Hal is kept to the corridor, as CI's was: at times its break's own pickup took it into the front.
+                        if (onBed == 28 && timeOut[0] == null && up != null && hal != null) {
+                            var cell = new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(3))).stretch(0, 2, 0);
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell.expand(0.5, 0, 0.5), net.minecraft.entity.Entity::isAlive)) {
+                                item.setPickupDelay(5);
+                                // The cart's, where CI's lay: at the back of the cell's floor, so that the walk in goes on to the floor. Lying nearer, it
+                                // ended with Hal still in the front, which CLOSE has always seen (3 of 4 plays without the mend).
+                                if (item.getStack().isOf(Items.MINECART)) {
+                                    item.setPosition(front.getX() + 0.125, front.getY(), front.getZ() - 0.875);
+                                    item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                }
+                            }
+                            if (hal.getBoundingBox().intersects(cell)) {
+                                hal.refreshPositionAndAngles(front.getX() + 0.5, front.getY(), front.getZ() + 2.5, 180, hal.getPitch());
+                                hal.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            }
+                        }
+                        if (onBed == 28 && timeOut[0] == null && up != null && hal != null && f.runtime.bringFetchTimeOutForTest(f.id)) {
+                            timeOut[0] = "Hal at " + hal.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()) + ", " + (world.getTime() - up)
+                                    + " ticks after its front's rail came up";
+                            KindredMod.LOGGER.info("Bring: STAGED, the while to fetch what lies in the cell run out as the walk in begins, {}", timeOut[0]);
+                        }
                         // Staged (F-22c96a): the first tick the bring is at CLOSE, Hal out of the front and at rest, its trapdoor shut over the front and the job
                         // block not yet in, Hal set in the middle of the front, under its own shut trapdoor, as CI's on #429 stood.
                         if (onBed == 8 && underShut[0] == null && hal != null && !jobIn
@@ -1385,7 +1574,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(message.contains("no push was ever reached: given up '"), message);
                         return;
                     }
-                    if (onBed == 6 || onBed == 7) {
+                    if (onBed == 6 || (onBed == 7 || onBed == 29)) {
                         // Given up, the bring ends with what it put down taken back: the hall's door back in its doorway, as
                         // it was the tick the bring ended (a new bring may begin after and open it again).
                         context.assertTrue(offLineSets[0] > 0, stagedOffLine(beforeAnyPush));
@@ -1396,9 +1585,13 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(beforeAnyPush.stream().allMatch(e -> e.endsWith(" / door") && !e.contains("couldn't put my hall's door back")),
                                 "The hall's door put back as each bring before any push gave up: " + beforeAnyPush);
                         // The boat in the pit let be, and said so, not walked to for ever.
-                        if (onBed == 7) context.assertTrue(!Double.isNaN(pitFloor[0]), "Staged: the librarian's boat set down on its pit's floor");
-                        if (onBed == 7) context.assertTrue(endedWith[0].contains("I left the boat with the librarian in it where I couldn't get to it."),
+                        if ((onBed == 7 || onBed == 29)) context.assertTrue(!Double.isNaN(pitFloor[0]), "Staged: the librarian's boat set down on its pit's floor");
+                        if ((onBed == 7 || onBed == 29)) context.assertTrue(endedWith[0].contains("I left the boat with the librarian in it where I couldn't get to it."),
                                 "The boat it couldn't get to let be, and said: " + endedWith[0]);
+                        // F-22c157: and the cart's item in it, the rest taken back all the same.
+                        if (onBed == 29) context.assertTrue(cartItemInPit[0], "Staged: the cart's item set down in the pit");
+                        if (onBed == 29) context.assertTrue(endedWith[0].contains("I left the cart lying where I couldn't get to it.") && !endedWith[0].contains("couldn't take everything back"),
+                                "The cart's item it couldn't get to let be, and said, the rest taken back: " + endedWith[0]);
                         return;
                     }
                     // F-22c169, 22: its first pickaxe, made of what was held for the rails; the bring is not waited for.
@@ -1418,7 +1611,8 @@ public final class NativeBringGameTests implements FabricGameTest {
                             "Brought home: " + f.runtime.bringNote(f.id) + " / holding " + ironHeld[0] + " / " + f.runtime.nativeLastResult(f.id));
                 })
                 .createAndAdd(() -> {
-                  if (onBed == 6 || onBed == 7 || onBed == 10 || onBed == 22) {
+                    if (onBed == 27) return;
+                  if (onBed == 6 || (onBed == 7 || onBed == 29) || onBed == 10 || onBed == 22) {
                       // Given up as staged, or not waited for: nothing brought home to check.
                       librarian[0].discard();
                       f.runtime.stop();
@@ -1444,6 +1638,8 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(offLine[0] == null, "Kept on the rails, never rolled off the line's start: " + offLine[0]);
                     context.assertTrue(inFrontLoose[0] == null, "The librarian kept out of its front until the job block is in: " + inFrontLoose[0]);
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
+                    if (onBed == 28) context.assertTrue(timeOut[0] != null, "Staged: the while to fetch what lies in the cell run out as the walk in begins");
+                    if (onBed == 24) context.assertTrue(stagedDrop[0] != null, "Staged: the front rail's drop on the cell's floor");
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
                     if (onBed == 21) context.assertTrue(wanderedTo[0] != null, "Staged: the crafting table put by the ore once Hal had found none");
                     if (onBed == 16) context.assertTrue(wanderedTo[0] != null, "Staged: the librarian in the lake as Hal set about holding it");
@@ -1451,6 +1647,21 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the boat stopped a block short of the bank");
                         var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No line along the bank")).toList();
                         context.assertTrue(gaveUp.isEmpty(), "The bring never given up for a boat a little short of the bank: " + gaveUp);
+                    }
+                    if (onBed == 31) context.assertTrue(boatBackAt[0] >= 0, "Staged: the boat's item on the lake, out of reach from the bank");
+                    if (onBed == 26) {
+                        context.assertTrue(wanderedTo[0] != null, "Staged: the boat's item on the lake by the fence");
+                        var wrong = f.runtime.said(f.id).stream().filter(line -> line.contains("went wrong three times over")).toList();
+                        context.assertTrue(wrong.isEmpty(), "The bring not given up for the boat's item on the water: " + wrong);
+                    }
+                    if (onBed == 25) {
+                        context.assertTrue(wanderedBack[0], "Staged: a bring given up with the librarian held by the south-west corner");
+                        context.assertTrue(boatsAfter[0] == 1, "Its boat back as that bring ended: " + boatsAfter[0]);
+                    }
+                    if (onBed == 32) {
+                        context.assertTrue(wanderedTo[0] != null, "Staged: the boat at rest against the bank before the door");
+                        var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No line along the bank")).toList();
+                        context.assertTrue(gaveUp.isEmpty(), "The boat rowed along the bank to where a line sets out from: " + gaveUp);
                     }
                     if (onBed == 20) {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the boat moving along the bank as Hal is to get out");
@@ -1620,6 +1831,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                   }
                 })
                 .createAndAdd(() -> {
+                    if (onBed == 27) return;
                     // F-22c122: the night after, and the morning; the librarian left to itself as vanilla leaves it.
                     if (onBed != 9) return;
                     var world = context.getWorld();

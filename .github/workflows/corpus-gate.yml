@@ -5,6 +5,8 @@
 #   verdict, and what is sent for a read beside it. No baseline.json and no stored caps are read for the verdict. The judge is this
 #   workflow's own commit's, whichever commits the sides are. A scene only one side has is named and not judged. A run whose
 #   server hangs before its scenes end is made again, never counted as failures.
+# The looks between these (are three a side enough; which scenes alone) are made by the next jobs themselves, all alike, and checked
+# against one another (tools/corpus/paired_next.py, F-27a15): as jobs of their own they took seconds and waited hours in the queue.
 # Scenes are never split across servers: a run holds the whole corpus in its clock batches.
 # With `old_rule` (off; at the lead's word only), the gate before F-27a12, as tools/corpus/gate.sh has it: three runs of `ref`,
 # report.py against tools/corpus/baseline.json, and each flagged scene alone three times on `ref` and on the merge-base: it blocks
@@ -419,33 +421,10 @@ jobs:
           overwrite: true
           retention-days: 7
           compression-level: 0
-  paired_first:
-    needs: [resolve, paired_runs]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      more: ${{ steps.first.outputs.more }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: paired-*-${{ github.run_id }}
-          path: build/pair
-      - id: first
-        env:
-          RUNS: ${{ inputs.paired_runs }}
-        run: |
-          python3 tools/corpus/paired.py first --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out first.json
-          more=$(python3 -c 'import json; print(str(json.load(open("first.json"))["more"]).lower())')
-          [ "$RUNS" = 3 ] || more=false
-          echo "more=$more" >> "$GITHUB_OUTPUT"
-          echo "After $RUNS a side: $(cat first.json) Three more a side: $more" | tee -a "$GITHUB_STEP_SUMMARY"
   paired_more:
-    needs: [resolve, paired_first]
-    if: ${{ needs.paired_first.outputs.more == 'true' }}
+    needs: [resolve, paired_runs]
+    # Three more a side only after three (paired_next.py's FIRST).
+    if: ${{ inputs.paired_runs == '3' }}
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:
@@ -468,52 +447,60 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: judge
-      - uses: actions/setup-java@v4
+      # The first look, over runs 1 to 3 of each side, made by each of these six jobs for itself (F-27a15): as a job of its own it took
+      # seconds and waited an hour. Three a side enough: this job ends here.
+      # Its own python, named by path: the runs' environment stays as it is in the first three's jobs.
+      - id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          update-environment: false
+      - uses: actions/download-artifact@v4
+        # Only what it reads: a sibling made again deletes its own artifact before it uploads the new one.
+        with:
+          pattern: paired-run-*-[1-3]-${{ github.run_id }}
+          path: ${{ runner.temp }}/seen
+      - id: first
+        run: |
+          "${{ steps.python.outputs.python-path }}" judge/tools/corpus/paired_next.py first --seen "$RUNNER_TEMP/seen" --id "$GITHUB_RUN_ID" \
+            --runs "${{ inputs.paired_runs }}" --out "$RUNNER_TEMP/look/first.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-first-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/look/
+          overwrite: true
+          retention-days: 14
+      - if: ${{ steps.first.outputs.more == 'true' }}
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - if: ${{ steps.first.outputs.more == 'true' }}
+        uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - name: What the library cache gave (its key is in the step above)
+      - if: ${{ steps.first.outputs.more == 'true' }}
+        name: What the library cache gave (its key is in the step above)
         run: |
           libraries=~/.gradle/caches/modules-2/files-2.1
           mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
           echo "Library cache: ${files:-0} files, ${mb:-0} MB"
           [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
-      - name: Run the whole corpus once, from an empty corpus world
+      - if: ${{ steps.first.outputs.more == 'true' }}
+        name: Run the whole corpus once, from an empty corpus world
         run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
-      - if: always()
+      - if: ${{ always() && steps.first.outputs.more == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: paired-run-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
           path: build/pair/
           overwrite: true
           retention-days: 14
-  paired_look:
-    needs: [paired_first, paired_more]
-    if: ${{ always() && needs.paired_first.result == 'success' && (needs.paired_more.result == 'success' || needs.paired_more.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      scenes: ${{ steps.look.outputs.scenes }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: paired-*-${{ github.run_id }}
-          path: build/pair
-      - id: look
-        run: |
-          python3 tools/corpus/paired.py look --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out scenes.json
-          echo "scenes=$(cat scenes.json)" >> "$GITHUB_OUTPUT"
-          echo "To run alone: $(cat scenes.json)" >> "$GITHUB_STEP_SUMMARY"
   paired_alone:
-    needs: [resolve, paired_look]
-    if: ${{ always() && needs.paired_look.result == 'success' && needs.paired_look.outputs.scenes != '[]' }}
+    needs: [resolve, paired_runs, paired_more]
+    # Skipped is only for a gate that never asks for more; a run lost among the six stops it here.
+    if: ${{ always() && needs.paired_runs.result == 'success' && (needs.paired_more.result == 'success' || needs.paired_more.result == 'skipped' && inputs.paired_runs != '3') }}
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:
@@ -536,22 +523,50 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: judge
-      - uses: actions/setup-java@v4
+      # The second look, over every run made, by each of these four jobs for itself (F-27a15), once the six first looks are seen to say
+      # the same. No scene to run alone: this job ends here.
+      # Its own python, named by path: the runs' environment stays as it is in the first three's jobs.
+      - id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          update-environment: false
+      - uses: actions/download-artifact@v4
+        # Only what it reads: a sibling made again deletes its own artifact before it uploads the new one.
+        with:
+          pattern: paired-{run,first}-*-${{ github.run_id }}
+          path: ${{ runner.temp }}/seen
+      - id: look
+        run: |
+          "${{ steps.python.outputs.python-path }}" judge/tools/corpus/paired_next.py look --seen "$RUNNER_TEMP/seen" --id "$GITHUB_RUN_ID" \
+            --runs "${{ inputs.paired_runs }}" --out "$RUNNER_TEMP/look/look.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-look-${{ matrix.side }}-${{ startsWith(matrix.rounds, '1 ') && '1' || '6' }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/look/
+          overwrite: true
+          retention-days: 14
+      - if: ${{ steps.look.outputs.scenes && steps.look.outputs.scenes != '[]' }}
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - if: ${{ steps.look.outputs.scenes && steps.look.outputs.scenes != '[]' }}
+        uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - name: What the library cache gave (its key is in the step above)
+      - if: ${{ steps.look.outputs.scenes && steps.look.outputs.scenes != '[]' }}
+        name: What the library cache gave (its key is in the step above)
         run: |
           libraries=~/.gradle/caches/modules-2/files-2.1
           mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
           echo "Library cache: ${files:-0} files, ${mb:-0} MB"
           [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
-      - name: Run each single scene alone, five times
+      - if: ${{ steps.look.outputs.scenes && steps.look.outputs.scenes != '[]' }}
+        name: Run each single scene alone, five times
         env:
-          SCENES: ${{ needs.paired_look.outputs.scenes }}
+          SCENES: ${{ steps.look.outputs.scenes }}
           ROUNDS: ${{ matrix.rounds }}
         run: |
           for round in $ROUNDS; do
@@ -560,7 +575,7 @@ jobs:
             done
           done
           echo "part=${ROUNDS%% *}" >> "$GITHUB_ENV"
-      - if: always()
+      - if: ${{ always() && steps.look.outputs.scenes && steps.look.outputs.scenes != '[]' }}
         uses: actions/upload-artifact@v4
         with:
           name: paired-alone-${{ matrix.side }}-${{ env.part || 'lost' }}-${{ github.run_id }}
@@ -568,8 +583,8 @@ jobs:
           overwrite: true
           retention-days: 14
   paired_verdict:
-    needs: [resolve, paired_look, paired_alone]
-    if: ${{ always() && needs.paired_look.result == 'success' && (needs.paired_alone.result == 'success' || needs.paired_alone.result == 'skipped') }}
+    needs: [resolve, paired_alone]
+    if: ${{ always() && needs.paired_alone.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -581,6 +596,8 @@ jobs:
         with:
           pattern: paired-*-${{ github.run_id }}
           path: build/pair
+      # The four second looks said the same, over the very files the verdict reads; if not, nothing is judged (F-27a15).
+      - run: python3 tools/corpus/paired_next.py agreed --seen build/pair --id "$GITHUB_RUN_ID" --runs "${{ inputs.paired_runs }}"
       - name: The paired gate's verdict
         env:
           BRANCH: ${{ needs.resolve.outputs.sha }}

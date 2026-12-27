@@ -1,0 +1,429 @@
+{
+  "kind": "spell",
+  "player": "Echo",
+  "tick": 197420,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -127,
+    39,
+    142
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.622258788027608,
+    8.0,
+    16.909935071712738
+  ],
+  "yaw": 88.00024,
+  "pitch": 44.27543,
+  "health": 20.0,
+  "food": 20,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 2
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 79
+        }
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:white_bed",
+        "count": 1
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 6
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 4
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:mutton",
+        "count": 4
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:crimson_stem",
+        "count": 1
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:birch_log",
+        "count": 1
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:leather",
+        "count": 2
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 2
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:nether_wart_block",
+        "count": 2
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:light_gray_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:chicken",
+        "count": 5
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:pointed_dripstone",
+        "count": 35
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:diamond",
+        "count": 1
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:rabbit_hide",
+        "count": 1
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:gray_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 5
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:egg",
+        "count": 3
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 26
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:string",
+        "count": 1
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 4
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 42
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:brown_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:rabbit",
+        "count": 1
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 1
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:birch_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 18
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:birch_boat",
+        "count": 1
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 16
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 9
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 68
+        }
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 13509,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: no progress here for a while - try elsewhere, toward -87, 47, 158",
+  "task": "Out of the hoglin\u0027s reach: wait it out",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "no progress for 3600 ticks",
+  "ticks": 3600,
+  "pass": "out within 3600 ticks: its goal gains something, or it leaves the 8 blocks round where it was caught and stays out for the last 1800 ticks",
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [
+      {
+        "at": [
+          30,
+          4,
+          18
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LOG": [
+        [
+          32,
+          15,
+          17
+        ],
+        [
+          32,
+          16,
+          17
+        ],
+        [
+          32,
+          14,
+          17
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          31,
+          10,
+          22
+        ],
+        [
+          32,
+          10,
+          23
+        ],
+        [
+          32,
+          11,
+          23
+        ],
+        [
+          30,
+          11,
+          22
+        ]
+      ]
+    },
+    "strandedAt": [
+      20,
+      4,
+      18
+    ],
+    "strandedWalks": 2,
+    "strandedAgo": 47773,
+    "exploreStalls": 5,
+    "exploreFailures": 39,
+    "stuckSpells": 8,
+    "legLatchedTicks": 0,
+    "stuckLevel": 8,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -78,
+        -13,
+        166
+      ],
+      "netherPortal": [
+        114,
+        8,
+        -134
+      ]
+    },
+    "leftOut": 10592
+  },
+  "log": [
+    "[22:32:05] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:06] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:06] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:06] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:07] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:07] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:08] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:08] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:09] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:09] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:10] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:10] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:11] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:11] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:12] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:12] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:13] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:13] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:14] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:32:14] [Server thread/INFO]: Echo native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]"
+  ]
+}

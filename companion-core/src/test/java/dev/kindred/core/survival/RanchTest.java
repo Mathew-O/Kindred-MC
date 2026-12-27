@@ -166,7 +166,8 @@ class RanchTest {
         assertFalse(leaving.holdFood());
         ranch.next(seen(3, 7, true, 8, 420, cow(DAISY, 3, 3), cow(BESS, 3, 9)));
         var done = assertInstanceOf(Ranch.Step.Done.class, ranch.next(seen(3, 7, false, 8, 430, cow(DAISY, 3, 3), cow(BESS, 3, 9))));
-        assertEquals("Only one cow in the pen; no other in sight", done.outcome());
+        // Still in sight, outside the gate: said so (F-22c88).
+        assertEquals("Only one cow in the pen; one in sight would not come in", done.outcome());
         assertFalse(done.bred());
     }
 
@@ -191,6 +192,52 @@ class RanchTest {
         var stubborn = ranch();
         stubborn.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 3, 7)));
         assertInstanceOf(Ranch.Step.Wait.class, stubborn.next(seen(3, 1, true, 8, 130, cow(DAISY, 3, 3), cow(BESS, 3, 7))));
+    }
+
+    /**
+     * F-22c88: asked again before its walk out has begun, as the game asks it (twice and more a tick), it is still on its way out to bring
+     * her round. Asked again from inside, it had begun its wait anew, and both its goes round were spent without one step outside.
+     */
+    @Test
+    void askedAgainBeforeItIsOutItStillGoesRoundForTheOneOnTheFence() {
+        for (var at : List.of(new Pos(2, 64, 7), new Pos(3, 64, -1))) {
+            var ranch = ranch();
+            var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, at, true, true, false);
+            ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), bess));
+            for (int tick : new int[] {130, 130, 131, 140}) {
+                var step = assertInstanceOf(Ranch.Step.Go.class, ranch.next(seen(3, 1, true, 8, tick, cow(DAISY, 3, 3), bess)), "at " + tick + " from " + at);
+                assertEquals("Out to bring the cow round to the gate", step.why(), "at " + tick + " from " + at);
+            }
+            // Out, it goes on as before: the gate shut on the one inside, then round to the gate's front with the food.
+            assertInstanceOf(Ranch.Step.Gate.class, ranch.next(seen(3, 7, true, 8, 150, cow(DAISY, 3, 3), bess)));
+        }
+    }
+
+    /** F-22c88: a go it cannot get out for is spent, said once, and does not hold it in the pen: its way out refused, or not out in 300 ticks. */
+    @Test
+    void aWayOutRefusedOrNotTakenInTimeSpendsThatGoAndItWaitsInsideAgain() {
+        var daisy = cow(DAISY, 3, 3);
+        var bess = cow(BESS, 2, 7);
+        var refused = ranch();
+        refused.next(seen(3, 1, true, 8, 0, daisy, bess));
+        assertEquals("Out to bring the cow round to the gate", assertInstanceOf(Ranch.Step.Go.class, refused.next(seen(3, 1, true, 8, 130, daisy, bess))).why());
+        assertNull(refused.takeRoundNote(), "asked once, nothing to say");
+        refused.next(seen(3, 1, true, 8, 131, daisy, bess));
+        assertTrue(refused.takeRoundNote().startsWith("still on its way out"), "said once it is asked again");
+        refused.next(seen(3, 1, true, 8, 132, daisy, bess));
+        assertNull(refused.takeRoundNote(), "and once only");
+        refused.refused();
+        assertTrue(refused.takeRoundNote().endsWith("its way out was refused"));
+        assertEquals(new Ranch.Step.Wait(true, "Wait for the cow to come in"), refused.next(seen(3, 1, true, 8, 133, daisy, bess)), "waited for again, not given up");
+        assertTrue(refused.diagnosis().startsWith("given up []"), refused.diagnosis());
+
+        var late = ranch();
+        late.next(seen(3, 1, true, 8, 0, daisy, bess));
+        late.next(seen(3, 1, true, 8, 130, daisy, bess));
+        assertInstanceOf(Ranch.Step.Go.class, late.next(seen(3, 1, true, 8, 430, daisy, bess)), "still going at 300 ticks");
+        late.takeRoundNote();
+        assertInstanceOf(Ranch.Step.Wait.class, late.next(seen(3, 1, true, 8, 431, daisy, bess)), "then no longer");
+        assertTrue(late.takeRoundNote().endsWith("not out after 300 ticks"));
     }
 
     @Test

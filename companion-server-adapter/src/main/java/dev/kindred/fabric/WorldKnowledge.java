@@ -49,7 +49,12 @@ final class WorldKnowledge {
         /** A chest, trapped chest or barrel: a structure's loot, if nobody has opened it (E-42). */
         CONTAINER,
         /** A block of gold, as ruined portals have: nine ingots, mined with an iron pickaxe (E-42). */
-        GOLD_BLOCK
+        GOLD_BLOCK,
+        /**
+         * Overworld gold ore, stone or deepslate: raw gold, mined with an iron pickaxe. Noticed as iron ore is, once a sight
+         * line reaches an open face (F-25c6p8).
+         */
+        GOLD_ORE
     }
 
     static final int HORIZONTAL_RADIUS = Sight.HORIZONTAL_RADIUS;
@@ -102,6 +107,7 @@ final class WorldKnowledge {
         if (state.isOf(Blocks.NETHER_GOLD_ORE)) return Kind.NETHER_GOLD_ORE;
         if (state.isOf(Blocks.CHEST) || state.isOf(Blocks.TRAPPED_CHEST) || state.isOf(Blocks.BARREL)) return Kind.CONTAINER;
         if (state.isOf(Blocks.GOLD_BLOCK)) return Kind.GOLD_BLOCK;
+        if (state.isOf(Blocks.GOLD_ORE) || state.isOf(Blocks.DEEPSLATE_GOLD_ORE)) return Kind.GOLD_ORE;
         var fluid = state.getFluidState();
         if (fluid.isStill() && fluid.isIn(FluidTags.WATER) && state.isOf(Blocks.WATER)) return Kind.WATER;
         if (fluid.isStill() && fluid.isIn(FluidTags.LAVA)) return Kind.LAVA;
@@ -186,6 +192,12 @@ final class WorldKnowledge {
     void edited(ServerWorld world, BlockPos pos) { sight.edited(new WorldSight(world, null), cell(pos)); }
 
     void remember(Kind kind, BlockPos pos) { sight.remember(sight(kind), cell(pos)); }
+
+    /**
+     * F-27a14: the world (a dimension's id) what is about to be remembered is of, told before any sweep, as {@link #recall} takes it:
+     * the first sweep's change of world would otherwise forget it at once. Nothing once a sweep has been made.
+     */
+    void in(String world) { if (dimension.isEmpty()) dimension = world; }
 
     /**
      * F-30d: a block of a kind it saw before this start in {@code world} (a dimension's id), as its atlas kept it,

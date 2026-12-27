@@ -74,8 +74,19 @@ public final class Digger {
         T settle(String label);
         /** A block from {@code slot} put under its feet at {@code feet} at the top of a jump. */
         T pillar(Cell feet, int slot, String label);
+        /**
+         * {@link #blocked} for a refusal, and not only for having been climbed from (F-25c6k23): asked of a step up and of a wall to
+         * walk to, neither of which steps back down.
+         */
+        default boolean refused(Cell cell) { return blocked(cell); }
+        /** How many ticks ago {@code cell} was climbed from, when it is set aside for that alone; -1 otherwise (F-25c6k23, for the log). */
+        default long leftBehindAgo(Cell cell) { return -1; }
         /** The block in {@code slot} brought onto the hotbar. */
         T swap(int slot, String label);
+        /** A portal's own cell, at the feet or the head: no wall of a climb's (F-25c6k22). None by default. */
+        default boolean portal(Cell cell) { return false; }
+        /** Out of the portal it stands in, to climb from beside it; nothing by default (F-25c6k22). */
+        default Optional<T> outOfPortal(String label) { return Optional.empty(); }
         /** One of its own blocks put into {@code cell}, or nothing when it cannot place one there. */
         Optional<T> fill(Cell cell, String label);
         /** A line for its log of what the dig found and why it stopped; nothing by default. */
@@ -123,8 +134,32 @@ public final class Digger {
      * Where the climb last walked "to the wall" from and to, and when; and the last wall it walked to and found no step up
      * from, and when (F-25c6j2).
      */
-    private Cell wallFrom, wallTo, deadWall;
-    private long wallTick, deadWallTick;
+    private Cell wallFrom, wallTo;
+    private long wallTick;
+    /** The walls it found no step up at and when, each no way up for a while: all of them, or three were gone round for good (F-25c6k23). */
+    private final java.util.Map<Cell, Long> deadWalls = new java.util.LinkedHashMap<>();
+
+    /** When a step or a wall was last taken though climbed from before: said once a spell of them (F-25c6k23). */
+    private long againTick = Long.MIN_VALUE / 2;
+    private static final long AGAIN_SPELL = 600;
+
+    /** Says that the climb takes {@code to}, set aside only for having been climbed from: what it refused before F-25c6k23. Log only. */
+    private <T> void sayAgain(Body<T> body, Cell to, String what, long now) {
+        long ago = body.leftBehindAgo(to);
+        if (ago < 0) return;
+        if (now - againTick > AGAIN_SPELL) {
+            body.diagnostic("climb: " + what + to.x() + ", " + to.y() + ", " + to.z() + ", left behind " + ago + " ticks ago (F-25c6k23)");
+        }
+        againTick = now;
+    }
+
+    private boolean deadWall(Cell wall, long now) {
+        Long at = deadWalls.get(wall);
+        return at != null && now - at < 1200;
+    }
+    /** How the label of a climb's walk to its nearest wall ends. */
+    public static final String TO_THE_WALL = ": to the wall";
+
     /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
     private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
@@ -330,6 +365,116 @@ public final class Digger {
         return false;
     }
 
+    /**
+     * Along under the water by hand, one way, till the ground over its head is dry; or a level lower. Empty where the climb ends there, the water too
+     * wide; null where neither can be had, and the climb goes on to its next step.
+     */
+    private <T> Optional<T> alongUnderTheWater(Body<T> body, Cell feet, String label, long now) {
+        // So far along under the water from where it began with still no dry ground over its head, or about where it
+        // last found that so: the water is too wide to get out from under this way, and the climb ends there, handed
+        // back to what the goal does next. On 606 in E-40's iteration 18 (`e40a18`) Kindred, in its tunnel under the
+        // open sea, went to and fro under it through 12 stuck spells (F-35g).
+        if (underWaterFrom == null || now - underWaterTick > 600) {
+            underWaterFrom = feet;
+            underWaterFarthest = 0;
+            underWaterStalls = 0;
+            underWaterLast = feet;
+        }
+        // Where it last gave up, not again soon, nor while it has not moved off (F-35n): with only the time, it came back
+        // into the same box under the water once the wait was out, the way it had left it.
+        boolean gaveUp = underWaterGaveUpAt != null && underWaterGaveUpAt.squaredDistance(feet) <= 24 * 24
+                && (now - underWaterGaveUpTick < 2400 || underWaterGaveUpAt.squaredDistance(feet) <= MOVED_OFF * MOVED_OFF);
+        int along = Math.max(Math.abs(feet.x() - underWaterFrom.x()), Math.abs(feet.z() - underWaterFrom.z()));
+        if (along > underWaterFarthest) {
+            underWaterFarthest = along;
+            underWaterStalls = 0;
+        } else if (!feet.equals(underWaterLast)) {
+            // A step to another cell that got it no farther; blocks dug where it stands are not (by hand, a block takes
+            // many: a climb out by hand from under a lake was handed back before it had moved at all, CI on #269).
+            underWaterStalls++;
+        }
+        underWaterLast = feet;
+        // Or {@value #UNDER_WATER_STALLS} steps under it with no farther along than before, short of the reach: boxed in
+        // under it, it turned at each wall and never got far from where it began. On 505 in E-40's iteration 21
+        // (`e40a21-2354e67`) Kindred, at Y -51 under an aquifer, went round within seven blocks for whole stuck spells, some
+        // 520 to 570 of the climb's lines a spell, the reach never met (F-35n). A way under it that keeps getting farther,
+        // however it winds, goes on to the reach as before.
+        boolean boxed = underWaterStalls >= UNDER_WATER_STALLS;
+        if (gaveUp || along >= UNDER_WATER_REACH || boxed) {
+            if (!gaveUp) {
+                underWaterGaveUpAt = feet;
+                underWaterGaveUpTick = now;
+                body.event("the water over its tunnel at " + feet.x() + ", " + feet.y() + ", " + feet.z() + " too wide to get out from under: "
+                        + along + " blocks along under it" + (along < UNDER_WATER_REACH ? ", no farther in " + underWaterStalls + " steps" : "")
+                        + " with no dry ground over its head; the climb handed back");
+            }
+            underWaterAt = feet;
+            underWaterTick = now;
+            return Optional.empty();
+        }
+        underWaterAt = feet;
+        underWaterTick = now;
+        if (underWaterHeading == null) underWaterHeading = heading;
+        heading = underWaterHeading;
+        // Along its own level, never a step down: stepped back down into the part below that it had climbed out of, it
+        // climbed up again at the next step, and back down. And with no pickaxe, dug by hand, as the climb is: dug only
+        // with a tool, the way on was nothing it could dig. In E-40's iteration 9 (`e40a9-dd9b037`) on 8675309 Kindred,
+        // its pickaxe broken under a lake, stepped up and back down for 10 stuck spells (F-25c4bu).
+        int floor = tunnelFloor;
+        tunnelFloor = feet.y();
+        tunnelByHand = true;
+        Optional<T> out;
+        try {
+            out = tunnel(body, label + ": out from under the water");
+        } finally {
+            tunnelByHand = false;
+            tunnelFloor = floor;
+        }
+        underWaterHeading = heading;
+        if (out.isPresent()) return out;
+        // Every way along its own level refused, the lake's water over the next cell or sand with the water on it: a
+        // step down along its heading, by hand if it must, under a block more of cover, and along from there. The cell
+        // it leaves is set aside, so that it is not stepped back up into at once. On 707 in E-40's iteration 15
+        // (`e40a15-dbf4e5c`) Echo, its pickaxe worn out, climbed by hand to the bed of a frozen lake and went "step
+        // aside" and "to the wall" between two cells under it through 10 stuck spells, 10,564 times (F-25c4cq).
+        digDownByHand = true;
+        Optional<T> lower;
+        String lowerLabel = label + ": out from under the water, a level lower";
+        try {
+            lower = digDown(body, feet.y() - 1, lowerLabel);
+        } finally {
+            digDownByHand = false;
+        }
+        underWaterHeading = heading;
+        if (lower.isPresent()) {
+            if (steppedDown) body.setAside(feet, now + 2400);
+            return lower;
+        }
+        return null;
+    }
+
+    /** Water, and no lava, beside any of the sand or gravel resting on the block: under a lake's edge (F-25c4gp). */
+    private static boolean waterBesideColumn(DigTerrain world, Cell pos) {
+        boolean water = false;
+        Cell above = pos.up();
+        for (int i = 0; i < 16 && falls(world, above); i++, above = above.up()) {
+            for (Side side : Side.HORIZONTAL) {
+                var fluid = fluid(world, above.offset(side));
+                if (fluid == Terrain.Fluid.LAVA) return false;
+                water |= fluid == Terrain.Fluid.WATER;
+            }
+        }
+        return water;
+    }
+
+    /** When it last went on along under a lake's edge, for its line said once a spell (F-25c4gp). */
+    private long edgeSaidAt = Long.MIN_VALUE / 2;
+
+    private void sayEdge(Body<?> body, Cell feet, long now) {
+        if (now - edgeSaidAt > 600) body.diagnostic("climb: under the lake's edge at " + at(feet) + ", water beside the gravel over it and none on top: on along under it (F-25c4gp)");
+        edgeSaidAt = now;
+    }
+
     /** The first cell over it that is not sand or gravel resting on it: itself over a column, else the cell over it. */
     private static Cell columnTop(DigTerrain world, Cell pos) {
         Cell above = pos.up();
@@ -444,6 +589,12 @@ public final class Digger {
         return laid;
     }
 
+    /** What the last staircase down could not break, its heading's way first: what it was refused for on that side (F-25c6k24f). */
+    private final List<Cell> unbroken = new ArrayList<>();
+
+    /** The cells {@link #digDown} could not break when it was last asked, one a side at most, in the order it turned. */
+    public List<Cell> unbroken() { return List.copyOf(unbroken); }
+
     /**
      * Staircase one step down along the heading: clear head, feet and step-down cells ahead, then step.
      * Every break is still a separate recorded action with the lava and support checks.
@@ -455,6 +606,7 @@ public final class Digger {
     /** As {@link #digDown(Body, int, String)}, digging only cells {@code allowed} lets it. */
     public <T> Optional<T> digDown(Body<T> body, int targetY, String label, Predicate<Cell> allowed) {
         steppedDown = false;
+        unbroken.clear();
         Cell feet = body.feet();
         if (feet.y() <= targetY) return tunnel(body, label);
         var world = body.world();
@@ -502,6 +654,7 @@ public final class Digger {
                 }
                 refused = true;
                 no = "cannot break " + at(cell);
+                unbroken.add(cell);
                 break;
             }
             if (!refused) {
@@ -783,6 +936,8 @@ public final class Digger {
         while (swimming && fluid(world, feet.up()) == Terrain.Fluid.WATER) feet = feet.up();
         // Water over the ceiling, a lake's or a river's, refusing a step up: then every way up here meets the same water.
         boolean waterOver = false;
+        // Water beside the sand or gravel on a cell, its own column dry on top: the lake's edge, still under the water (F-25c4gp).
+        boolean waterBeside = false;
         // The block over its head refused, for sand or gravel resting on it or a liquid beside it: then so is every way up
         // from here (F-25c4bd).
         boolean headRoomRefused = false;
@@ -799,7 +954,8 @@ public final class Digger {
             Cell step = feet.offset(heading);
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
-            boolean refused = passable(world, step) || body.blocked(landing);
+            // Nor a portal's foot, a step up from the ground before it: that is into the portal, not up (F-25c6k22).
+            boolean refused = passable(world, step) || body.refused(landing) || body.portal(landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -817,6 +973,7 @@ public final class Digger {
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
                     waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
+                    waterBeside |= waterBesideColumn(world, cell);
                     headRoomRefused |= cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell);
                     if (!cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell)) besideWater.add(heading);
                     refused = true;
@@ -852,6 +1009,7 @@ public final class Digger {
                         if (body.handClearable(over)) return Optional.of(body.clear(over, label + ": clear " + at(over) + " by hand"));
                     }
                     waterOver |= fluid(world, columnTop(world, over)) == Terrain.Fluid.WATER;
+                    waterBeside |= waterBesideColumn(world, over);
                     refused = true;
                 } else if (settling(over, now)) {
                     return Optional.of(body.settle(label + ": let what falls settle"));
@@ -863,6 +1021,7 @@ public final class Digger {
             if (!refused) {
                 underWaterHeading = null;
                 underWaterFrom = null;
+                sayAgain(body, landing, "up again by ", now);
                 return Optional.of(body.go(landing, 0.4, false, label + ": step up"));
             }
             heading = heading.clockwise();
@@ -872,86 +1031,8 @@ public final class Digger {
         // corridor's ceiling, went round once a second for eighteen minutes between a step up with no way on, the wall
         // and the way back (F-25c4ah).
         if (waterOver && !swimming) {
-            // So far along under the water from where it began with still no dry ground over its head, or about where it
-            // last found that so: the water is too wide to get out from under this way, and the climb ends there, handed
-            // back to what the goal does next. On 606 in E-40's iteration 18 (`e40a18`) Kindred, in its tunnel under the
-            // open sea, went to and fro under it through 12 stuck spells (F-35g).
-            if (underWaterFrom == null || now - underWaterTick > 600) {
-                underWaterFrom = feet;
-                underWaterFarthest = 0;
-                underWaterStalls = 0;
-                underWaterLast = feet;
-            }
-            // Where it last gave up, not again soon, nor while it has not moved off (F-35n): with only the time, it came back
-            // into the same box under the water once the wait was out, the way it had left it.
-            boolean gaveUp = underWaterGaveUpAt != null && underWaterGaveUpAt.squaredDistance(feet) <= 24 * 24
-                    && (now - underWaterGaveUpTick < 2400 || underWaterGaveUpAt.squaredDistance(feet) <= MOVED_OFF * MOVED_OFF);
-            int along = Math.max(Math.abs(feet.x() - underWaterFrom.x()), Math.abs(feet.z() - underWaterFrom.z()));
-            if (along > underWaterFarthest) {
-                underWaterFarthest = along;
-                underWaterStalls = 0;
-            } else if (!feet.equals(underWaterLast)) {
-                // A step to another cell that got it no farther; blocks dug where it stands are not (by hand, a block takes
-                // many: a climb out by hand from under a lake was handed back before it had moved at all, CI on #269).
-                underWaterStalls++;
-            }
-            underWaterLast = feet;
-            // Or {@value #UNDER_WATER_STALLS} steps under it with no farther along than before, short of the reach: boxed in
-            // under it, it turned at each wall and never got far from where it began. On 505 in E-40's iteration 21
-            // (`e40a21-2354e67`) Kindred, at Y -51 under an aquifer, went round within seven blocks for whole stuck spells, some
-            // 520 to 570 of the climb's lines a spell, the reach never met (F-35n). A way under it that keeps getting farther,
-            // however it winds, goes on to the reach as before.
-            boolean boxed = underWaterStalls >= UNDER_WATER_STALLS;
-            if (gaveUp || along >= UNDER_WATER_REACH || boxed) {
-                if (!gaveUp) {
-                    underWaterGaveUpAt = feet;
-                    underWaterGaveUpTick = now;
-                    body.event("the water over its tunnel at " + feet.x() + ", " + feet.y() + ", " + feet.z() + " too wide to get out from under: "
-                            + along + " blocks along under it" + (along < UNDER_WATER_REACH ? ", no farther in " + underWaterStalls + " steps" : "")
-                            + " with no dry ground over its head; the climb handed back");
-                }
-                underWaterAt = feet;
-                underWaterTick = now;
-                return Optional.empty();
-            }
-            underWaterAt = feet;
-            underWaterTick = now;
-            if (underWaterHeading == null) underWaterHeading = heading;
-            heading = underWaterHeading;
-            // Along its own level, never a step down: stepped back down into the part below that it had climbed out of, it
-            // climbed up again at the next step, and back down. And with no pickaxe, dug by hand, as the climb is: dug only
-            // with a tool, the way on was nothing it could dig. In E-40's iteration 9 (`e40a9-dd9b037`) on 8675309 Kindred,
-            // its pickaxe broken under a lake, stepped up and back down for 10 stuck spells (F-25c4bu).
-            int floor = tunnelFloor;
-            tunnelFloor = feet.y();
-            tunnelByHand = true;
-            Optional<T> out;
-            try {
-                out = tunnel(body, label + ": out from under the water");
-            } finally {
-                tunnelByHand = false;
-                tunnelFloor = floor;
-            }
-            underWaterHeading = heading;
-            if (out.isPresent()) return out;
-            // Every way along its own level refused, the lake's water over the next cell or sand with the water on it: a
-            // step down along its heading, by hand if it must, under a block more of cover, and along from there. The cell
-            // it leaves is set aside, so that it is not stepped back up into at once. On 707 in E-40's iteration 15
-            // (`e40a15-dbf4e5c`) Echo, its pickaxe worn out, climbed by hand to the bed of a frozen lake and went "step
-            // aside" and "to the wall" between two cells under it through 10 stuck spells, 10,564 times (F-25c4cq).
-            digDownByHand = true;
-            Optional<T> lower;
-            String lowerLabel = label + ": out from under the water, a level lower";
-            try {
-                lower = digDown(body, feet.y() - 1, lowerLabel);
-            } finally {
-                digDownByHand = false;
-            }
-            underWaterHeading = heading;
-            if (lower.isPresent()) {
-                if (steppedDown) body.setAside(feet, now + 2400);
-                return lower;
-            }
+            Optional<T> under = alongUnderTheWater(body, feet, label, now);
+            if (under != null) return under;
         }
         if (headRoomRefused && !swimming) {
             Optional<T> aside = fromBeside(body, feet, label, now, false);
@@ -985,15 +1066,37 @@ public final class Digger {
             Optional<T> pillar = pillarBesideTheWater(body, feet, besideWater, label, now);
             if (pillar.isPresent()) return pillar;
         }
+        // At the lake's edge (F-25c4gp): a cell refused for the water beside the gravel on it, dry on top, wasn't taken for under the water. In
+        // main-t76 202 Kindred, its pickaxe gone, dug by hand to such a cell and stood there to the end of the run. After what it could do there
+        // before: a pocket beside it, a hole overhead, blocks of its own; but before a wall, which may lie back down its own tunnel.
+        if (waterBeside && !waterOver && !swimming) {
+            Optional<T> under = alongUnderTheWater(body, feet, label, now);
+            if (under != null) {
+                if (under.isPresent()) sayEdge(body, feet, now);
+                return under;
+            }
+        }
         // In the open middle of a room, nothing beside it to climb onto: over to its nearest wall first, to dig the stair
         // up from there, as a player boxed into a chamber does (the stranded fixture's chamber, three square). Swimming,
         // across the water to it (F-25c4t).
         Side toWall = null;
         int nearest = Integer.MAX_VALUE;
+        Cell setAside = null;
         for (Side side : Side.HORIZONTAL) {
             for (int n = 1; n <= 4 && n < nearest; n++) {
                 Cell cell = feet.add(side.dx * n, 0, side.dz * n);
+                // Never through a portal's cell nor to one (F-25c6k22): a walk there costs what going through the portal does, and its
+                // search runs out first. In e40c12r's seed 202 two players, each in one cell of a lit portal, were refused the
+                // walk to the other 2,331 times in six minutes of play.
+                if (body.portal(cell)) break;
                 if (!passable(world, cell)) {
+                    // Not to one whose walk was just refused, set aside as any refused walk's end is: the next nearest, or none
+                    // (F-25c6k23). In e40c13 two players asked for one such wall 1,625 times in 6.4 minutes of play, its foot
+                    // open but no ground the walk would stand on.
+                    if (n > 1 && body.refused(feet.add(side.dx * (n - 1), 0, side.dz * (n - 1)))) {
+                        setAside = feet.add(side.dx * (n - 1), 0, side.dz * (n - 1));
+                        break;
+                    }
                     if (n > 1) {
                         nearest = n;
                         toWall = side;
@@ -1003,7 +1106,22 @@ public final class Digger {
                 if (!passable(world, cell.up()) || passable(world, cell.down()) && !swimming) break;
             }
         }
-        if (toWall == null) return Optional.empty();
+        if (setAside != null && now - wallRefusedSaid >= 20) {
+            wallRefusedSaid = now;
+            body.diagnostic("climb: to the wall at " + setAside.x() + ", " + setAside.y() + ", " + setAside.z() + " was refused, set aside; "
+                    + (toWall == null ? "no other within four" : "to the next") + " (F-25c6k23)");
+        }
+        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
+        // Whether or not there is another: looked at only with one, two spots a step apart were walked between for good (F-25c6k22).
+        if (feet.equals(wallTo) && now - wallTick < 1200 && !deadWall(feet, now)) {
+            deadWalls.values().removeIf(at -> now - at >= 1200);
+            deadWalls.put(feet, now);
+            if (toWall == null) {
+                body.diagnostic("climb: the wall at " + feet.x() + ", " + feet.y() + ", " + feet.z() + " is no way up, no other within four (F-25c6k22)");
+            }
+        }
+        // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
+        if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
         // Not over to the wall of the cell it has just stepped aside out of, whose head room it may not dig: there it
         // steps aside again, and back, for good (F-25c4cq).
         Cell wall = feet.add(toWall.dx * (nearest - 1), 0, toWall.dz * (nearest - 1));
@@ -1017,16 +1135,11 @@ public final class Digger {
         // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
         // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
         // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
-        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
-        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
-            deadWall = feet;
-            deadWallTick = now;
-        }
-        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
+        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || deadWall(wall, now)) {
             if (now - wallRefusedSaid >= 20) {
                 wallRefusedSaid = now;
                 body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
-                        + wall.y() + ", " + wall.z() + " refused, " + (wall.equals(deadWall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
+                        + wall.y() + ", " + wall.z() + " refused, " + (deadWall(wall, now) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
             }
             return Optional.empty();
         }
@@ -1034,7 +1147,8 @@ public final class Digger {
         wallFrom = feet;
         wallTo = wall;
         wallTick = now;
-        return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
+        sayAgain(body, wall, "to the wall again at ", now);
+        return Optional.of(body.go(wall, 0.4, false, label + TO_THE_WALL));
     }
 
     /**

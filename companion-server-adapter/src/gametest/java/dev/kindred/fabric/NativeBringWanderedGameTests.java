@@ -96,4 +96,81 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aLibrarianBeyondMoreWaterThanItHasBlocksForIsStillBroughtHome(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 23);
     }
+
+    /**
+     * F-22c64. As the first, the front's rail, taken up once the librarian is in, dropping on the cell's own floor, as in #838's CI (run
+     * 51159798466): out of reach of the break, and behind the block the front is then shut with. Hal has every rail back but the
+     * floor's own, and leaves none lying. Staged: the drop, set there once as the rail comes up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringRailInCell", tickLimit = 14000)
+    public void theFrontRailsDropOnTheCellsFloorIsTakenBackToo(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 24);
+    }
+
+    /**
+     * F-22c175. As the strolling librarian's, it boards Hal's boat off by the field's corner, where no line has room for it, as in #926's CI
+     * (run 51276925676): Hal lets it out, gives that bring up, and has its boat back as it ends, not left lying there till it was gone. With
+     * it, Hal brings the librarian home the next time. Staged: the boat, set there once as it takes the librarian up, and the librarian back where
+     * it first stood once that bring is given up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatLeft", tickLimit = 18000)
+    public void aBoatBrokenWhereNoLineHasRoomIsTakenBackAsTheBringIsGivenUp(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 25);
+    }
+
+    /**
+     * F-22c179. As the lake's, a boat that did not hold the librarian broken on the water by the field's fence, as in #908's and #936's CI (runs
+     * 51290187163 and 51300534319): the one dry block within two of its item is outside the fence. Hal gets it from the water, and brings the
+     * librarian home by boat in the same bring. Staged: the first boat to take it up, broken there and then, and its item set on the lake.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatOnWater", tickLimit = 16000)
+    public void itsBoatsItemOnTheWaterByAFenceIsTakenBackAndTheBringGoesOn(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 26);
+    }
+
+    /**
+     * In plain terms: an AI player's boat lies on a lake just too far from the bank to reach. It stands by it a moment, then goes in for it, and
+     * does not stand there for five minutes until the boat is gone.
+     *
+     * Technical: F-22c220, from LOOPS's local round: 1,996 walks to the stand it stood on, each done at once. STAGED: as the last, the
+     * item two blocks out from the south bank and held there till Hal is in the water, the dry stand by it in place. Fails when the boat isn't in its bag 1,200 ticks on, or the
+     * librarian isn't brought home after.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatOutOfReach", tickLimit = 16000)
+    public void itsBoatsItemJustOutOfReachFromTheBankIsGoneInFor(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 31);
+    }
+
+    /**
+     * In plain terms: an AI player rows a villager over a lake, and the boat ends up at the bank right in front of the hall's door, where its
+     * rails can't start. It rows a little way along the bank and brings the villager home, and does not give up.
+     *
+     * Technical: F-22c222, from train 80's first head: two rows in, each at the landing a block inland, swung along the bank and left the boat
+     * before the door again. STAGED: the boat at rest there as Hal is to get out of it, and again after
+     * a row in that ran out its twenty seconds (never after one that came to its end). Fails when the bring is given up with
+     * "No line along the bank past the librarian's boat." or the librarian isn't brought home.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatBeforeDoor", tickLimit = 16000)
+    public void aBoatAtRestBeforeTheDoorIsRowedAlongTheBank(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 32);
+    }
+
+    /**
+     * F-22c179. The same with a drowned in sight in the water by the boat: Hal doesn't go in for it. It gives the bring up, says it couldn't get
+     * its boat back out of the water, and is alive and dry 200 ticks on. Staged: as the last, and the drowned, its AI off, three blocks from the item.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatDrowned", tickLimit = 16000)
+    public void withADrownedInSightItDoesNotGoInForItsBoat(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 27);
+    }
+
+    /**
+     * F-22c187. As main's CI had it (run 51357314686): the while Hal has to fetch what lies in its librarian's cell runs out as it sets out on its
+     * walk in; the walk goes on, and Hal stands on the cell's floor as the front is to be shut. It comes out first, and the librarian is brought
+     * home. Staged: that while, run out on the walk's first tick. Criteria in docs/evidence/F-22c187.md, set before any run.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOutFirst", tickLimit = 14000)
+    public void inItsLibrariansCellAsTheFrontIsToBeShutHalComesOutFirst(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 28);
+    }
 }

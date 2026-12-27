@@ -29,9 +29,21 @@ class EncounterRecorderTest {
         assertTrue(lines.getFirst().contains("\"frames\":2") && lines.getFirst().contains("\"dropped\":0"), lines.getFirst());
         assertTrue(lines.getFirst().contains("\"outcome\":\"The target was defeated or is gone\""), lines.getFirst());
         assertEquals("{\"tick\":101,\"self\":{\"x\":1.500,\"y\":64.000,\"z\":-2.250,\"health\":18.000,\"charge\":0.950,\"onGround\":true,"
-                + "\"blocking\":false,\"held\":\"minecraft:iron_sword\"},\"seen\":[{\"id\":\"z1\",\"type\":\"zombie\",\"distance\":2.400,"
-                + "\"visible\":true,\"believedHealth\":14.100,\"confidence\":0.850,\"afterMe\":true}],\"decision\":\"strike\","
+                + "\"blocking\":false,\"held\":\"minecraft:iron_sword\",\"fireTicks\":0},\"seen\":[{\"id\":\"z1\",\"type\":\"zombie\",\"distance\":2.400,"
+                + "\"visible\":true,\"believedHealth\":14.100,\"confidence\":0.850,\"afterMe\":true,\"dx\":null,\"dy\":null,\"dz\":null}],\"decision\":\"strike\","
                 + "\"events\":[\"hit-dealt target=z1 dealt=5.904\"]}", lines.get(2));
+    }
+
+    /** Where a foe is, is written while it is seen and never while it is not; and the fire left on the player (F-25c4fi). */
+    @Test
+    void whereItIsIsKeptOnlyWhileItIsSeen() {
+        var self = new EncounterRecorder.Self(0, 64, 0, 11.5, 1, true, false, "minecraft:stone_sword", 83);
+        for (boolean visible : new boolean[]{true, false}) {
+            var line = EncounterRecorder.json(new EncounterRecorder.Frame(7, self, List.of(new EncounterRecorder.Seen("b1", "blaze", 5.0, visible, 20, 1, true, 3, 4, -0.5)),
+                    "close in", List.of()));
+            assertTrue(line.contains("\"fireTicks\":83"), line);
+            assertTrue(line.contains(visible ? "\"dx\":3.000,\"dy\":4.000,\"dz\":-0.500" : "\"dx\":null,\"dy\":null,\"dz\":null"), line);
+        }
     }
 
     /** A long fight keeps only its latest moments, and the log counts how many were dropped. */

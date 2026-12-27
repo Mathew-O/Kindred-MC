@@ -18,8 +18,8 @@ final class GateClocks {
         kit = new KitHold(stallTicks);
     }
 
-    Pass pass(long now, int deaths, boolean armed, boolean shieldMissing, boolean chestMissing, int ingots) {
-        return new Pass(weapon.pass(now, deaths, armed), kit.pass(now, deaths, shieldMissing, chestMissing, ingots));
+    Pass pass(long now, int deaths, boolean armed, boolean shieldMissing, boolean chestMissing, int ingots, int raw) {
+        return new Pass(weapon.pass(now, deaths, armed), kit.pass(now, deaths, shieldMissing, chestMissing, ingots, raw));
     }
 
     /** The trip begun: both end. */

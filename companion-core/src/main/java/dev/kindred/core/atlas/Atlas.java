@@ -47,7 +47,7 @@ public final class Atlas {
 
         CellKey cell() { return new CellKey(dimension, Math.floorDiv(x, CELL), Math.floorDiv(y, CELL), Math.floorDiv(z, CELL)); }
 
-        double flatDistance(Place other) { return Math.hypot(x - other.x, z - other.z); }
+        public double flatDistance(Place other) { return Math.hypot(x - other.x, z - other.z); }
     }
 
     /** A chunk by its coordinates in a dimension. */
@@ -81,12 +81,16 @@ public final class Atlas {
     private final Map<ChunkKey, Chunk> chunks = new LinkedHashMap<>();
     private final Map<CellKey, List<Harm>> danger = new HashMap<>();
     private final List<Shelter> shelters = new ArrayList<>();
+    private final Herds herds = new Herds();
 
     public Atlas(Priors priors) {
         this.priors = Objects.requireNonNull(priors);
     }
 
     public Priors priors() { return priors; }
+
+    /** Where it saw animals it could eat (F-25c4ey). */
+    public Herds herds() { return herds; }
 
     // ------------------------------------------------------------------ fed
 
@@ -166,6 +170,16 @@ public final class Atlas {
 
     /** How many chunks it has stood in or seen into. */
     public int explored() { return chunks.size(); }
+
+    /** Every place in {@code from}'s dimension it saw {@code resource} at, no more than {@code within} blocks off across (F-25c4ey3). */
+    public List<Sighting> seenNear(Resource resource, Place from, double within) {
+        var near = new ArrayList<Sighting>();
+        for (var chunk : chunks.values()) {
+            var s = chunk.sightings.get(resource);
+            if (s != null && s.at().dimension().equals(from.dimension()) && s.at().flatDistance(from) <= within) near.add(s);
+        }
+        return near;
+    }
 
     /** Its latest sighting of {@code resource}, anywhere. */
     public Optional<Sighting> lastSeen(Resource resource) {
@@ -296,7 +310,10 @@ public final class Atlas {
     public record CellRow(String dimension, int x, int y, int z, List<Harm> harms) { }
 
     /** All of it, as plain values, for saving. */
-    public record Snapshot(List<ChunkRow> chunks, List<CellRow> danger, List<Shelter> shelters) { }
+    public record Snapshot(List<ChunkRow> chunks, List<CellRow> danger, List<Shelter> shelters, List<Herds.Herd> herds) {
+        /** As a save before F-25c4ey kept it: no places it saw animals at. */
+        public Snapshot(List<ChunkRow> chunks, List<CellRow> danger, List<Shelter> shelters) { this(chunks, danger, shelters, List.of()); }
+    }
 
     public Snapshot snapshot() {
         var rows = new ArrayList<ChunkRow>(chunks.size());
@@ -308,7 +325,7 @@ public final class Atlas {
         for (var entry : danger.entrySet()) {
             cells.add(new CellRow(entry.getKey().dimension(), entry.getKey().x(), entry.getKey().y(), entry.getKey().z(), List.copyOf(entry.getValue())));
         }
-        return new Snapshot(rows, cells, List.copyOf(shelters));
+        return new Snapshot(rows, cells, List.copyOf(shelters), herds.all());
     }
 
     /** An atlas as a snapshot kept it; rows it cannot read (a missing dimension, edited by hand) are left out. */
@@ -338,6 +355,7 @@ public final class Atlas {
         if (snapshot.shelters() != null) {
             for (Shelter s : snapshot.shelters()) if (s != null && s.at() != null) atlas.shelter(s.at(), s.kind());
         }
+        atlas.herds.restore(snapshot.herds());
         return atlas;
     }
 }

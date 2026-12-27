@@ -66,6 +66,18 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
         run(context, NEAR, LOW_PORTAL);
     }
 
+    /**
+     * STAGED: the far case, a portal standing in the Nether at y {@value #HIGH_PORTAL}, as CI's did: a hall would not fit under the
+     * bedrock there, and none was built, so no blaze was ever set (F-22c203).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeReachHigh", tickLimit = 2600)
+    public void aBlazeSeenBeyondReachIsClosedOnWhereItCameOutByTheRoof(TestContext context) {
+        run(context, FAR, HIGH_PORTAL);
+    }
+
+    /** The inside's lowest cell of the portal the high case finds standing in the Nether. */
+    static final int HIGH_PORTAL = 115;
+
     /** The inside's lowest cell of the portal the low case finds standing in the Nether. */
     static final int LOW_PORTAL = 78;
 
@@ -102,6 +114,9 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, closed = {-1};
         boolean far = off > NativeFightAction.REACH;
+        var never = new KeptLimit();
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Blazer"))
@@ -150,13 +165,14 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                     double distance = Math.sqrt(player.squaredDistanceTo(mob));
                     if (far) {
                         // The mechanism: never a fight asked from beyond its reach; a close on it first.
-                        context.assertTrue(!(progress.endsWith("Fight blaze") && distance > NativeFightAction.REACH + 1),
+                        never.holds(context, !(progress.endsWith("Fight blaze") && distance > NativeFightAction.REACH + 1),
                                 "No fight asked from beyond its reach: " + progress + " at " + String.format("%.1f", distance) + " blocks, " + since + " ticks in");
                         if (closed[0] < 0 && progress.contains("Close on the blaze")) closed[0] = since;
-                        context.assertTrue(closed[0] >= 0 || since <= PLANNED, "Its plan closes on the blaze within " + PLANNED + " ticks: " + progress);
+                        limit.holds(context, closed[0] >= 0 || since <= PLANNED, "Its plan closes on the blaze within " + PLANNED + " ticks: " + progress);
                     }
+                    limit2.still(context);
                     if (mob.getHealth() >= mob.getMaxHealth() || mob.isAlive() && mob.getHealth() <= 0) {
-                        context.assertTrue(since <= BOUND, "The blaze hurt within " + BOUND + " ticks: " + progress + " at "
+                        limit2.holds(context, since <= BOUND, "The blaze hurt within " + BOUND + " ticks: " + progress + " at "
                                 + String.format("%.1f", distance) + " blocks, its health " + mob.getHealth());
                         throw new net.minecraft.test.GameTestException("Not hurt yet: " + progress);
                     }

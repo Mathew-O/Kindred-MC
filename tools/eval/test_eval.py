@@ -1,9 +1,13 @@
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -398,6 +402,50 @@ class KeepWorldTest(unittest.TestCase):
             self.assertFalse((kept / 'level.dat').exists())
             self.assertFalse((kept / 'kindred').exists())
             self.assertTrue((kept / 'region' / 'r.0.0.mca').is_file())
+
+
+class KeepFightsTest(unittest.TestCase):
+    """F-27a16: the game's fight records are packed beside the console before the server's own files go."""
+    WHO = 'c3eed6dc-3bd3-4239-85eb-cfc75047f22d'
+
+    class Done:
+        returncode = 0
+
+    def seed(self, root, fights=2):
+        folder = Path(root) / '101'
+        (folder / 'logs').mkdir(parents=True)
+        (folder / 'logs' / 'eval-result.json').write_text(json.dumps({'ticksRun': 100, 'players': {}}), encoding='utf-8')
+        (folder / 'console.txt').write_text('console', encoding='utf-8')
+        if fights:
+            (folder / 'kindred' / 'encounters' / self.WHO).mkdir(parents=True)
+        for i in range(fights):
+            (folder / 'kindred' / 'encounters' / self.WHO / ('fight-%d.jsonl' % i)).write_text('{"tick":%d}\n' % i, encoding='utf-8')
+        return folder
+
+    def test_01_every_record_is_kept_and_the_servers_own_go(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = self.seed(root)
+            self.assertEqual((True, 100), run.finish(folder, self.Done(), 0))
+            with tarfile.open(folder / run.FIGHTS) as packed:
+                self.assertEqual([self.WHO + '/fight-0.jsonl', self.WHO + '/fight-1.jsonl'], sorted(packed.getnames()))
+                self.assertEqual(b'{"tick":1}\n', packed.extractfile(self.WHO + '/fight-1.jsonl').read())
+            self.assertFalse((folder / 'kindred').exists())
+
+    def test_02_a_run_without_a_fight_keeps_no_file(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = self.seed(root, fights=0)
+            self.assertEqual((True, 100), run.finish(folder, self.Done(), 0))
+            self.assertFalse((folder / run.FIGHTS).exists())
+
+    def test_03_a_copy_that_fails_costs_the_run_nothing(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder, said = self.seed(root), io.StringIO()
+            with mock.patch.object(tarfile.TarFile, 'add', side_effect=OSError('no space left')), contextlib.redirect_stdout(said):
+                self.assertEqual((True, 100), run.finish(folder, self.Done(), 0))
+            self.assertEqual(1, said.getvalue().count('warning: the fight records of 101 were not kept: no space left'))
+            self.assertFalse((folder / run.FIGHTS).exists())
+            self.assertEqual('console', (folder / 'console.txt').read_text(encoding='utf-8'))
+            self.assertTrue((folder / 'eval-result.json').is_file() and (folder / 'run.json').is_file())
 
 
 class BridgeMeasureTest(unittest.TestCase):

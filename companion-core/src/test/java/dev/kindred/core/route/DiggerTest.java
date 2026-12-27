@@ -80,7 +80,9 @@ class DiggerTest {
         @Override public boolean onGround() { return !world.empty(feet.x(), feet.y() - 1, feet.z()); }
         @Override public boolean swimming() { return false; }
         @Override public boolean groundBelow() { return true; }
-        @Override public boolean blocked(Cell cell) { return aside.getOrDefault(cell.asLong(), 0L) > now(); }
+        final java.util.Set<Cell> behind = new java.util.HashSet<>();
+        @Override public boolean blocked(Cell cell) { return refused(cell) || behind.contains(cell); }
+        @Override public boolean refused(Cell cell) { return aside.getOrDefault(cell.asLong(), 0L) > now(); }
         @Override public void setAside(Cell cell, long until) { aside.merge(cell.asLong(), until, Math::max); }
         @Override public boolean breakableNow(Cell cell) { return pickaxe && reach(cell) && !world.empty(cell.x(), cell.y(), cell.z()); }
         @Override public boolean handClearable(Cell cell) { return false; }
@@ -96,6 +98,9 @@ class DiggerTest {
         @Override public String settle(String label) { return "wait " + label; }
         @Override public String pillar(Cell feet, int slot, String label) { return "pillar " + label; }
         @Override public String swap(int slot, String label) { return "swap " + label; }
+        final java.util.Set<Cell> portal = new java.util.HashSet<>();
+        @Override public boolean portal(Cell cell) { return portal.contains(cell); }
+        @Override public Optional<String> outOfPortal(String label) { return Optional.of("out " + label); }
         @Override public Optional<String> fill(Cell cell, String label) { return Optional.of("place " + label); }
     }
 
@@ -114,6 +119,110 @@ class DiggerTest {
         assertEquals(Optional.of("break Up: clear 0, 1, -1"), digger.climb(body, "Up"), "the landing ahead, north");
         scene.set(0, 1, -1, Block.AIR).set(0, 2, -1, Block.AIR);
         assertEquals(Optional.of("go 0, 1, -1 Up: step up"), digger.climb(body, "Up"));
+    }
+
+    /**
+     * F-25c6k22: in one cell of a portal two wide, in rock it cannot dig, it does not walk to the other for its wall but gets
+     * out; and from the ground before it, a step lower, the portal's foot is no step up.
+     */
+    @Test
+    void aClimbNeitherTakesAPortalsCellForItsWallNorStepsUpIntoIt() {
+        var scene = pocket().set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        var in = new Body(scene, new Cell(0, 0, 0));
+        in.pickaxe = false;
+        in.portal.add(new Cell(0, 0, 0));
+        in.portal.add(new Cell(1, 0, 0));
+        assertEquals(Optional.of("out Up"), new Digger().climb(in, "Up"));
+        // Before it, facing it: a floor one lower to the south, open three high.
+        scene.set(0, -1, 1, Block.AIR).set(0, 0, 1, Block.AIR).set(0, 1, 1, Block.AIR);
+        var before = new Body(scene, new Cell(0, -1, 1));
+        before.portal.addAll(in.portal);
+        var step = new Digger().climb(before, "Up");
+        assertTrue(step.isPresent() && !step.get().contains("0, 0, 0 "), "another way up than the portal's foot: " + step);
+        before.portal.clear();
+        assertEquals(Optional.of("go 0, 0, 0 Up: step up"), new Digger().climb(before, "Up"), "with no portal there, up onto it as before");
+    }
+
+    /**
+     * F-25c6k23: in a passage in rock it cannot dig, the nearest wall's cell set aside as a refused walk's end is: it goes to the
+     * next wall, and with that one set aside too to none.
+     */
+    @Test
+    void aWallWhoseWalkWasRefusedIsPassedOverForTheNext() {
+        var scene = pocket();
+        for (int x = -3; x <= 1; x++) scene.set(x, 0, 0, Block.AIR).set(x, 1, 0, Block.AIR);
+        var body = new Body(scene, new Cell(0, 0, 0));
+        body.pickaxe = false;
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), new Digger().climb(body, "Up"), "the nearest");
+        body.setAside(new Cell(1, 0, 0), 1_000);
+        assertEquals(Optional.of("go -3, 0, 0 Up: to the wall"), new Digger().climb(body, "Up"), "the next");
+        body.setAside(new Cell(-3, 0, 0), 1_000);
+        assertEquals(Optional.empty(), new Digger().climb(body, "Up"), "and no other");
+    }
+
+    /**
+     * F-25c6k23: 505 Echo's foot in e40c14, two steps up open and both climbed from before: it steps up again. One a walk was
+     * refused to is passed over, and with both refused there is no step.
+     */
+    @Test
+    void aStepUpItOnlyClimbedFromIsTakenAgainAndOneRefusedIsNot() {
+        var scene = pocket().set(0, 2, 0, Block.AIR);
+        Cell north = new Cell(0, 1, -1), west = new Cell(-1, 1, 0);
+        for (Cell step : new Cell[] {north, west}) scene.set(step.x(), 1, step.z(), Block.AIR).set(step.x(), 2, step.z(), Block.AIR);
+        var body = new Body(scene, new Cell(0, 0, 0));
+        body.pickaxe = false;
+        body.behind.add(north);
+        body.behind.add(west);
+        assertEquals(Optional.of("go 0, 1, -1 Up: step up"), new Digger().climb(body, "Up"));
+        body.setAside(north, 1_000);
+        assertEquals(Optional.of("go -1, 1, 0 Up: step up"), new Digger().climb(body, "Up"));
+        body.setAside(west, 1_000);
+        assertEquals(Optional.empty(), new Digger().climb(body, "Up"));
+    }
+
+    /**
+     * F-25c6k23: walls are on a level, so nothing gained tells one walk from the next. In an open room it cannot dig, brought back to
+     * its middle whenever the climb has nothing left, it walks to each of the four walls at most once.
+     */
+    @Test
+    void theWallsOfARoomItCannotDigAreEachWalkedToOnce() {
+        var scene = new Scene();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y <= 2; y++) scene.set(x, y, z, Block.AIR);
+        var digger = new Digger();
+        Cell at = new Cell(0, 0, 0);
+        var walked = new java.util.ArrayList<String>();
+        for (int i = 0; i < 100; i++) {
+            var body = new Body(scene, at);
+            body.pickaxe = false;
+            var step = digger.climb(body, "Up");
+            if (step.isEmpty()) { at = new Cell(i % 2, 0, i / 2 % 2); continue; }
+            assertTrue(step.get().endsWith("to the wall"), step.get());
+            walked.add(step.get());
+            String[] to = step.get().split(" Up")[0].substring(3).split(", ");
+            at = new Cell(Integer.parseInt(to[0]), Integer.parseInt(to[1]), Integer.parseInt(to[2]));
+        }
+        assertEquals(new java.util.HashSet<>(walked).size(), walked.size(), "none twice: " + walked);
+        assertFalse(walked.isEmpty());
+    }
+
+    /**
+     * F-25c6k22: walked to its one wall and finding no step up there, with no other wall within four, it does not walk to it again
+     * from two cells off.
+     */
+    @Test
+    void theOneWallItFoundNoStepUpAtIsNotWalkedToAgain() {
+        var scene = pocket();
+        for (int x = -8; x <= 1; x++) scene.set(x, 0, 0, Block.AIR).set(x, 1, 0, Block.AIR);
+        var digger = new Digger();
+        var from = new Body(scene, new Cell(0, 0, 0));
+        from.pickaxe = false;
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), digger.climb(from, "Up"));
+        var at = new Body(scene, new Cell(1, 0, 0));
+        at.pickaxe = false;
+        assertEquals(Optional.empty(), digger.climb(at, "Up"), "nothing at the wall, and no other");
+        var off = new Body(scene, new Cell(-1, 0, 0));
+        off.pickaxe = false;
+        assertEquals(Optional.empty(), digger.climb(off, "Up"), "not to it again");
     }
 
     /**
@@ -284,6 +393,81 @@ class DiggerTest {
         assertTrue(events.getFirst().contains("too wide to get out from under: 20 blocks along"), events.getFirst());
         assertEquals(Optional.empty(), digger.climb(new Told(new Cell(9, 0, 0)), "Up"), "nearby, not again");
         assertEquals(1, events.size());
+    }
+
+    /** A pocket under stone with two of gravel on it, air on top of that, and {@code beside} next to the upper gravel; the same over every cell round it. */
+    private static Scene underALakesEdge(Block beside) {
+        var scene = pocket();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            for (int y = 3; y <= 4; y++) scene.set(x, y, z, Block.GRAVEL);
+            for (int y = 5; y <= 10; y++) scene.set(x, y, z, Block.AIR);
+        }
+        for (int k = -2; k <= 2; k++) for (int side : new int[] {-2, 2}) scene.set(k, 4, side, beside).set(side, 4, k, beside);
+        // The middle column touches none of those round the outside: one next to it, a gravel lower, has it on top.
+        scene.set(1, 4, 0, beside);
+        return scene;
+    }
+
+    /** F-25c4gp: with water beside the gravel over it, its own column dry on top, it goes on along as under the water, said once a spell. */
+    @Test
+    void underALakesEdgeTheClimbGoesOnAlongAsUnderTheWater() {
+        var said = new java.util.ArrayList<String>();
+        class Told extends Body {
+            Told(Scene world) { super(world, new Cell(0, 0, 0)); }
+            @Override public void diagnostic(String line) { said.add(line); }
+        }
+        var digger = new Digger();
+        for (int i = 0; i < 2; i++) {
+            var step = digger.climb(new Told(underALakesEdge(Block.WATER)), "Up");
+            assertTrue(step.isPresent() && step.get().contains("out from under the water"), "along under it: " + step);
+        }
+        assertEquals(1, said.stream().filter(line -> line.contains("F-25c4gp")).count(), "said once: " + said);
+        // Water on top of the column as well: as before, and not this rule's.
+        said.clear();
+        var over = underALakesEdge(Block.WATER);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) over.set(x, 5, z, Block.WATER);
+        var step = new Digger().climb(new Told(over), "Up");
+        assertTrue(step.isPresent() && step.get().contains("out from under the water"), "under it: " + step);
+        assertEquals(java.util.List.of(), said);
+    }
+
+    /** F-25c4gp: lava beside the gravel is no lake; nor is water with lava. */
+    @Test
+    void lavaBesideTheGravelIsNeverTakenForWater() {
+        var lava = new Digger().climb(new Body(underALakesEdge(Block.LAVA), new Cell(0, 0, 0)), "Up");
+        assertFalse(lava.isPresent() && lava.get().contains("out from under the water"), "beside lava: " + lava);
+        var both = underALakesEdge(Block.WATER);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (both.at(x, 4, z) == Block.WATER && (x + z) % 2 == 0) both.set(x, 4, z, Block.LAVA);
+        both.set(0, 4, 1, Block.LAVA);
+        var step = new Digger().climb(new Body(both, new Cell(0, 0, 0)), "Up");
+        assertFalse(step.isPresent() && step.get().contains("out from under the water"), "beside both: " + step);
+    }
+
+    /** F-25c4gp: a pocket beside it with a dry ceiling comes first, as before (F-25c4bd). */
+    @Test
+    void underALakesEdgeADryPocketBesideItComesFirst() {
+        var scene = pocket().set(0, 3, 0, Block.GRAVEL).set(0, 4, 0, Block.AIR).set(1, 3, 0, Block.WATER);
+        var step = new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up");
+        assertTrue(step.isPresent() && step.get().contains("dig a pocket beside it"), "aside: " + step);
+    }
+
+    /** F-25c4gp: a hole up through the ceiling comes first, as before (F-25c4be). */
+    @Test
+    void underALakesEdgeTheHoleOverheadComesFirst() {
+        var scene = pocket();
+        for (int y = 2; y <= 10; y++) scene.set(0, y, 0, Block.AIR);
+        for (Side side : Side.HORIZONTAL) scene.set(side.dx, 2, side.dz, Block.GRAVEL).set(2 * side.dx, 2, 2 * side.dz, Block.WATER);
+        assertEquals(Optional.of("pillar Up: pillar up into the hole over it"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
+    }
+
+    /** F-25c4gp: up on blocks of its own beside the water comes first, as before (F-25c4bf). */
+    @Test
+    void underALakesEdgeThePillarBesideTheWaterComesFirst() {
+        var scene = pocket();
+        for (int x = -1; x <= 1; x++) for (int z = 0; z <= 1; z++) for (int y = 0; y <= 10; y++) scene.set(x, y, z, Block.AIR);
+        scene.set(0, 2, -1, Block.GRAVEL).set(0, 2, -2, Block.WATER);
+        for (int y = 3; y <= 10; y++) scene.set(0, y, -1, Block.AIR);
+        assertEquals(Optional.of("pillar Up: pillar up beside the water"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
     }
 
     /** A pocket under one block of stone, water over it everywhere in the scene (F-25c4dz). */

@@ -112,6 +112,11 @@ final class FixtureGround {
      * (F-22c75b).
      */
     static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
+        keep(context, world, min, max, true);
+    }
+
+    /** As above; {@code own} false for what an earlier test left standing, put back as well but no ground of this test's own (F-22c185). */
+    private static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean own) {
         int dx = max.getX() - min.getX() + 1, dy = max.getY() - min.getY() + 1, dz = max.getZ() - min.getZ() + 1;
         var states = new BlockState[dx * dy * dz];
         var at = new BlockPos.Mutable();
@@ -127,6 +132,7 @@ final class FixtureGround {
         // Its putting back hooked first, on the test's own end, passed, failed, timed out or retried: a keep the reach
         // refuses below (F-22c151) throws, and the box already kept and its chunks held must still be put back.
         if (boxes.size() == 1) whenDone(context, () -> restore(context));
+        if (!own) return;
         if (world == context.getWorld()) FixtureBounds.kept(stateOf(context), min, max);
         else FixtureBounds.kept(stateOf(context), world.getRegistryKey(), min, max);
     }
@@ -145,7 +151,10 @@ final class FixtureGround {
                 net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY).forEach(poi -> cells.add(poi.getPos().toImmutable()));
         for (BlockPos cell : cells) {
             if (!world.getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) continue;
-            keep(context, world, cell, cell);
+            // An earlier test's, left standing: its cell is not measured against this test's recorded reach (F-22c185). One in the ground
+            // of a test still running is, as before: that would be a neighbour's portal taken from under it.
+            boolean leftover = world == context.getWorld() && !FixtureBounds.liveElsewhere(stateOf(context), cell);
+            keep(context, world, cell, cell, !leftover);
             world.setBlockState(cell, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         }
         if (!cells.isEmpty()) KindredMod.LOGGER.info("Fixture took away {} portal block(s) within {} of {} before its crossing (F-25c6n4a1)",
