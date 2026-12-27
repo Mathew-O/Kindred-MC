@@ -1151,6 +1151,29 @@ never written. The next start blocks that player; nothing is done again and no i
 
 On the walk, the kill caught 2 of the 8 (both digging andesite); both were settled `notdone`, and all 8 played on.
 
+### A player blocked while the server was running
+
+A player can also be blocked while the server runs: an action whose outcome could not be checked or written, or a fault
+with nothing to settle. `aiplayer native list` shows it `BLOCKED`, and the log has `Native player ... blocked: <why>`. An
+operator who joins is told once a start which AI players are not playing, and why.
+
+1. `aiplayer native status <name>` says why.
+2. `aiplayer native settle <name>` settles any action left, as above, choosing `done` or `notdone` where it asks. Then it
+   looks at the block itself (F-31n). It says why the player was blocked and checks its save against its record:
+   ```
+   Bram was blocked: Native action outcome requires reconciliation.
+   Checked: every action settled (1); its save is this player's; of this world, at the pinned version; its save carries
+   its recorded receipt; its save and its record both in minecraft:overworld; alive. Bram's block lifted (the console).
+   Connect it, then resume it.
+   ```
+   With nothing to settle it goes straight to the checks.
+3. Connect and resume it. It holds what its save holds; nothing is made. The lift is in the World Record
+   (`player.unblocked`: why it was blocked, what was checked, and who lifted it).
+
+**If a check fails,** it says which, for example `... but its save does not carry the receipt its record holds. Bram stays
+blocked.` Then the save is not the one Kindred last wrote, and nothing guesses which is right: see the next section. A
+dead body's save also stays blocked.
+
 ### After a crash: a player whose save and record disagree
 
 Rare. A player's own save (`world/playerdata`) and Kindred's record of it each say which dimension it is in. A crash in the
@@ -1162,7 +1185,8 @@ A normal stop or a disconnect does not do this.
   `Native save dimension differs from metadata; reconcile before loading`.
 - **What it means:** the player is kept out so that it is not put in the wrong place. Its save, with all it carries, is not
   touched, and the other players play on.
-- **`aiplayer native settle` does not help:** no action is waiting. No command repairs this one yet.
+- **`aiplayer native settle` does not help:** it checks the save, says `its save is in minecraft:the_nether and its record
+  in minecraft:overworld`, and leaves it blocked. No command repairs this one.
 - **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
   that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
   not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)

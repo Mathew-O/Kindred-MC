@@ -1180,11 +1180,18 @@ final class PlayerRuntime {
         else if (choice.equalsIgnoreCase("done")) chosen = true;
         else if (choice.equalsIgnoreCase("notdone")) chosen = false;
         else return reject(source, "Settle as 'done' or 'notdone', or give no choice to settle only what the evidence shows.");
-        if (entry.ledgerState != LedgerCheckState.BLOCKED) return reject(source, entry.data.displayName() + " has no action to settle.");
+        boolean phaseBlocked = entry.nativeState.phase() == StoredNativePlayer.Phase.BLOCKED;
+        if (entry.ledgerState != LedgerCheckState.BLOCKED && !phaseBlocked) return reject(source, entry.data.displayName() + " has no action to settle.");
         if (entry.nativeBody != null || entry.nativePending || entry.settling) return reject(source, entry.data.displayName() + " must be offline and idle to settle.");
+        String by = actor.playerId() == null ? "the console" : playerName(actor.playerId()) + " (" + actor.playerId() + ")";
+        // Blocked with no action of its own left to settle (F-31n): its block is looked at, and lifted if nothing is unclear.
+        if (entry.ledgerState != LedgerCheckState.BLOCKED) {
+            if (entry.ledgerState != LedgerCheckState.KNOWN_LEDGER_CLEAR) return reject(source, "Kindred is still reading " + entry.data.displayName() + "'s actions; try again.");
+            liftBlock(source, entry, by, 0);
+            return 1;
+        }
         entry.settling = true;
         long generation = entry.generation;
-        String by = actor.playerId() == null ? "the console" : playerName(actor.playerId()) + " (" + actor.playerId() + ")";
         store.unresolvedActions(entry.data.id()).thenCombine(
                 nativeSaveReader.read(server.getSavePath(WorldSavePath.PLAYERDATA), entry.data.entityId()), java.util.Map::entry)
                 .whenComplete((read, failure) -> handBack(() -> {
@@ -1209,7 +1216,7 @@ final class PlayerRuntime {
     private void settleEach(ServerCommandSource source, Entry entry, long generation, String by, Boolean chosen,
                             java.util.List<dev.kindred.core.ActionRecord> left, InventoryEvidence observed, int settled, int waiting, int waited) {
         if (!running || entries.get(entry.data.id()) != entry || entry.generation != generation) { entry.settling = false; return; }
-        if (left.isEmpty()) { finishSettling(source, entry, settled, waiting); return; }
+        if (left.isEmpty()) { finishSettling(source, entry, by, settled, waiting); return; }
         var action = left.get(0);
         if (action.state() != dev.kindred.core.ActionRecord.State.UNCERTAIN) {
             entry.settling = false;
@@ -1318,7 +1325,7 @@ final class PlayerRuntime {
     }
 
     /** Once the actions looked at are written: the player freed when the store holds none unresolved, as at a clear start. */
-    private void finishSettling(ServerCommandSource source, Entry entry, int settled, int waiting) {
+    private void finishSettling(ServerCommandSource source, Entry entry, String by, int settled, int waiting) {
         long generation = entry.generation;
         store.unresolvedActions(entry.data.id()).whenComplete((left, failure) -> handBack(() -> {
             entry.settling = false;
@@ -1333,8 +1340,123 @@ final class PlayerRuntime {
             // As recover does: a shared task held for it through the restart is free again, its reservation released.
             teamCoordinator.handlePlayerStop(entry.data.id());
             entry.blocker = "Settled; native body is offline; explicit connect is required.";
+            // Its block, if it was blocked while the server ran, is looked at now and lifted if nothing is unclear (F-31n).
+            if (entry.nativeState.phase() == StoredNativePlayer.Phase.BLOCKED) {
+                feedback(source, entry.data.displayName() + ": every action settled (" + settled + ").");
+                liftBlock(source, entry, by, settled);
+                return;
+            }
             feedback(source, entry.data.displayName() + ": every action settled (" + settled + "). Connect it, then resume it.");
         }));
+    }
+
+    /**
+     * In plain terms: a player blocked while the server ran (an uncertain action, or a fault that left nothing to settle)
+     * brought back by an operator's {@code settle} once nothing about it is unclear any more (F-31n). It says why the player
+     * was blocked and what it checked; where a check fails it says which, and the player stays blocked. Never by time, and
+     * no item is made.
+     *
+     * Technical: the ledger's unresolved rows and the native save read again, off the server thread. Lifted only if no row
+     * is left and the save is this player's (identity and body), of this world, at the pinned data version, alive, carries
+     * the receipt the record holds, and names the record's dimension (so F-31l's case stays blocked). At the write the
+     * operator, the entry, its generation and the body's absence are checked again, and the store lifts it only from
+     * BLOCKED at its revision, in one transaction with a {@code player.unblocked} event (why it was blocked, what was
+     * checked, who lifted it).
+     */
+    private void liftBlock(ServerCommandSource source, Entry entry, String by, int settled) {
+        UUID id = entry.data.id();
+        long generation = entry.generation;
+        String name = entry.data.displayName();
+        String was = entry.nativeState.blocker() == null || entry.nativeState.blocker().isBlank() ? "no reason recorded" : entry.nativeState.blocker();
+        Companion identity = entry.snapshot();
+        UUID receipt = entry.nativeState.saveReceipt();
+        entry.settling = true;
+        store.unresolvedActions(id).thenCombine(nativeSaveReader.read(server.getSavePath(WorldSavePath.PLAYERDATA), identity.entityId()), java.util.Map::entry)
+                .whenComplete((read, failure) -> handBack(() -> {
+                    entry.settling = false;
+                    if (!running || entries.get(id) != entry || entry.generation != generation) return;
+                    feedback(source, name + " was blocked: " + was + ".");
+                    var checked = new ArrayList<String>();
+                    String fails;
+                    if (failure != null) fails = "its actions or its save could not be read";
+                    else if (!read.getKey().isEmpty()) fails = read.getKey().size() + " of its actions are still to settle";
+                    else {
+                        checked.add(settled > 0 ? "every action settled (" + settled + ")" : "no action left to settle");
+                        fails = saveAgrees(read.getValue(), identity, receipt, checked);
+                    }
+                    String checks = checked.isEmpty() ? "nothing" : String.join("; ", checked);
+                    if (fails != null) {
+                        feedback(source, "Checked: " + checks + "; but " + fails + ". " + name + " stays blocked.");
+                        KindredMod.LOGGER.info("{}'s block not lifted (F-31n): {}; checked {}; {}", name, was, checks, fails);
+                        return;
+                    }
+                    // Checked again at the write: the operator still is one, the body still away.
+                    Actor actor = nativeActor(source);
+                    if (actor == null || !actor.operator() || entry.nativeBody != null || entry.nativePending
+                            || entry.nativeState.phase() != StoredNativePlayer.Phase.BLOCKED) {
+                        reject(source, "Lifting the block stopped: authority or the body changed; " + name + " stays blocked.");
+                        return;
+                    }
+                    var data = new java.util.LinkedHashMap<String, String>();
+                    data.put("blocked", was);
+                    data.put("checked", checks);
+                    data.put("by", by);
+                    var note = dev.kindred.core.record.WorldEvent.recorded(server.getTicks(), System.currentTimeMillis(), worldId.toString(),
+                            "player.unblocked", id, name, "", data);
+                    entry.settling = true;
+                    store.unblockNativePlayer(id, entry.nativeState.revision(), note).whenComplete((lifted, refused) -> handBack(() -> {
+                        entry.settling = false;
+                        if (!running || entries.get(id) != entry || entry.generation != generation) return;
+                        if (refused != null) {
+                            reject(source, "Lifting " + name + "'s block was refused (" + refused.getMessage() + "); it stays blocked.");
+                            return;
+                        }
+                        entry.nativeState = lifted;
+                        entry.reconciliationBlocked = false;
+                        entry.blocker = "Block lifted by " + by + "; native body is offline; explicit connect is required.";
+                        persist(entry);
+                        feedback(source, "Checked: " + checks + ". " + name + "'s block lifted (" + by + "). Connect it, then resume it.");
+                        KindredMod.LOGGER.info("{}'s block lifted by {} (F-31n): was blocked: {}; checked: {}", name, by, was, checks);
+                    }));
+                }));
+    }
+
+    /**
+     * Whether a native save agrees with its record (F-31n), each check that passed added to {@code checked}; null if it does,
+     * else the first that fails, in words.
+     */
+    private String saveAgrees(Optional<NativePlayerSaves.Bytes> bytes, Companion identity, UUID receipt, List<String> checked) {
+        if (bytes.isEmpty()) return "it has no save";
+        net.minecraft.nbt.NbtCompound saved;
+        try {
+            saved = bytes.get().decode(server);
+        } catch (RuntimeException unreadable) {
+            return "its save could not be read";
+        }
+        if (!saved.containsUuid("KindredNativeIdentity") || !saved.getUuid("KindredNativeIdentity").equals(identity.id())
+                || !saved.containsUuid("UUID") || !saved.getUuid("UUID").equals(identity.entityId())) {
+            return "its save is not this player's";
+        }
+        checked.add("its save is this player's");
+        if (!saved.containsUuid("KindredWorldIdentity") || !saved.getUuid("KindredWorldIdentity").equals(identity.worldId())) {
+            return "its save belongs to another world";
+        }
+        if (saved.getInt("DataVersion") != net.minecraft.SharedConstants.getGameVersion().getSaveVersion().getId()) {
+            return "its save is not at the pinned data version";
+        }
+        checked.add("of this world, at the pinned version");
+        if (receipt == null || !saved.containsUuid("KindredNativeSaveReceipt") || !saved.getUuid("KindredNativeSaveReceipt").equals(receipt)) {
+            return "its save does not carry the receipt its record holds";
+        }
+        checked.add("its save carries its recorded receipt");
+        if (!saved.getString("Dimension").equals(identity.dimension())) {
+            return "its save is in " + saved.getString("Dimension") + " and its record in " + identity.dimension();
+        }
+        checked.add("its save and its record both in " + identity.dimension());
+        float health = saved.getFloat("Health");
+        if (!Float.isFinite(health) || health <= 0) return "its save is of a dead body";
+        checked.add("alive");
+        return null;
     }
 
     private Actor nativeActor(ServerCommandSource source) {
@@ -19223,11 +19345,38 @@ final class PlayerRuntime {
         requireThread();
         // A sale held for reconciliation while it was away is told first (M-06g4).
         if (ready && market != null) market.playerJoined(player);
+        // An operator is told once a start which AI players are not playing, and why (F-31n).
+        if (ready && running && entryForPlayer(player.getUuid()) == null) tellOperatorWhoIsOut(player);
         // A person's builder hold at its join (M-06k3); an AI player's is restored as its body connects.
         if (ready && running && entryForPlayer(player.getUuid()) == null) restoreHoldOnJoin(player);
         if (!ready || worldMode == null || entryForPlayer(player.getUuid()) != null) return;
         player.sendMessage(Text.literal("This world plays " + worldMode.label + ".").formatted(net.minecraft.util.Formatting.GOLD), false);
         tellRules(player, dev.kindred.core.match.GameModes.rules(worldMode));
+    }
+
+    /** Operators already told this start which AI players are out or blocked (F-31n). */
+    private final Set<UUID> operatorsTold = new java.util.HashSet<>();
+
+    /**
+     * An operator who joins is told once a start which AI players are out of the game or blocked, and why (F-31n), so a
+     * player blocked for a week does not go unnoticed. Nothing is said when every AI player is playing, or to anyone else.
+     */
+    private void tellOperatorWhoIsOut(ServerPlayerEntity player) {
+        if (!player.hasPermissionLevel(2) || operatorsTold.contains(player.getUuid())) return;
+        var lines = new ArrayList<String>();
+        for (Entry entry : entries.values()) {
+            if (entry.nativeState == null || entry.snapshot().lifecycle() == LifecycleState.REMOVED) continue;
+            if (entry.nativeBody != null && entry.nativeBody.connected()) continue;
+            boolean blocked = entry.nativeState.phase() == StoredNativePlayer.Phase.BLOCKED || entry.reconciliationBlocked || entry.metadataFault;
+            String why = entry.explanation();
+            lines.add(entry.data.displayName() + (blocked ? ", blocked: " : ", out of the game: ") + (why.length() > 200 ? why.substring(0, 200) + "..." : why));
+        }
+        operatorsTold.add(player.getUuid());
+        if (lines.isEmpty()) return;
+        player.sendMessage(Text.literal("Kindred: " + lines.size() + (lines.size() == 1 ? " AI player is" : " AI players are")
+                + " not playing. 'aiplayer native settle <name>' for one blocked, 'aiplayer native connect <name>' for one out.")
+                .formatted(net.minecraft.util.Formatting.YELLOW), false);
+        for (String line : lines) player.sendMessage(Text.literal("  " + line), false);
     }
 
     /** Whether a match of {@code mode} may be proposed in this world; refused with the reason if not. */
