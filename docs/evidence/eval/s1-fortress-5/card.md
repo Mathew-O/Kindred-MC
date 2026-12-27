@@ -141,5 +141,5 @@ The first mark with one world left out: 0.19 without 848677377, 0.50 without 101
 - **Why:** MODES' head stands on train 79, not on train 73. Six trains lie between, and some act in just these worlds: F-25c6i20 (a flame between player and blaze), F-25c6l2a (the stair in 31102026), F-25c6n23 (the bridge). Against the old 72 a fall would be theirs as much as F-25c6i18's.
 - **Checked by diff:** over that main the head has F-25c6n19 and F-25c6i18 A and B, and no other change of play. Its gate, run 52044168542, passed (MODES).
 - **Unchanged:** the three marks, the four worlds, 18 runs a world, 9,600 ticks, the scenario and the scripts. Main plays first, and its count is written here before the step's runs begin.
-- **Told beside the marks, both sides, not judged** (MODES): the time from the first blaze seen to being over the edge.
+- **Told beside the marks, both sides, not judged** (MODES; defined before either side was read, [away.py](away.py)): each player's first life, ticks from the first blaze seen until it is 16 or more blocks, level, from that spot, and until its first blaze rod. The first says that it got away, not which way: no line that both sides print says that an edge was crossed.
 - **It stays the last step on these worlds.**
