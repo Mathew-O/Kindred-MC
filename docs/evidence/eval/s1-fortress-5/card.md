@@ -133,3 +133,13 @@ The first mark with one world left out: 0.19 without 848677377, 0.50 without 101
 - **If it holds, both land together. If it misses, neither does.**
 - Step 2 beside step 1 is printed and not judged.
 - **It is the last step on these worlds:** 144 runs of main and F-25c6n19 have been read there. Whatever comes after gets fresh ones.
+
+# Step 2's base changed, 2026-12-27, before either side plays (the lead)
+
+**Both sides are played new: 72 runs on main `24691c45c72eab6717e1bea69f1ec063740d5590` (train 79), then 72 on `744b48e31f38fbeab8188c3f482838ee128ac03f`.** Main's 72 on `241d95675` are no side of this any more.
+
+- **Why:** MODES' head stands on train 79, not on train 73. Six trains lie between, and some act in just these worlds: F-25c6i20 (a flame between player and blaze), F-25c6l2a (the stair in 31102026), F-25c6n23 (the bridge). Against the old 72 a fall would be theirs as much as F-25c6i18's.
+- **Checked by diff:** over that main the head has F-25c6n19 and F-25c6i18 A and B, and no other change of play. Its gate, run 52044168542, passed (MODES).
+- **Unchanged:** the three marks, the four worlds, 18 runs a world, 9,600 ticks, the scenario and the scripts. Main plays first, and its count is written here before the step's runs begin.
+- **Told beside the marks, both sides, not judged** (MODES): the time from the first blaze seen to being over the edge.
+- **It stays the last step on these worlds.**
