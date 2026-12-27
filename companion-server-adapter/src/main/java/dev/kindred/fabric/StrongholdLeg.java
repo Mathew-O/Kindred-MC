@@ -851,7 +851,7 @@ final class StrongholdLeg {
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
-        int weapon = 0;
+        int weapon = 0, slots = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -867,7 +867,10 @@ final class StrongholdLeg {
             else if (stack.isOf(Items.ENDER_EYE)) eyes += n;
             else if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.NETHERRACK)) blocks += n;
             if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.BLACKSTONE)) pickaxeStone += n;
-            else if (armorPiece(stack)) armor++; // Worn (the inventory's armor slots) or carried.
+            else if (armorPiece(stack)) {
+                armor++; // Worn (the inventory's armor slots) or carried.
+                slots |= armorSlot(stack); // And the place it fills (F-25c4he).
+            }
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
@@ -903,7 +906,7 @@ final class StrongholdLeg {
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
                 Math.max(weapon, p.swordTier()), p.foodPoints(),
-                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning));
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning), slots);
     }
 
     /**
@@ -950,6 +953,13 @@ final class StrongholdLeg {
     /** In a boat now: it has one, on the water. */
     private static boolean inBoat(ServerPlayerEntity player) {
         return player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity;
+    }
+
+    /** The place an armour piece fills, as {@link StrongholdRunSnapshot#armorSlots} counts them (F-25c4he). */
+    private static int armorSlot(ItemStack stack) {
+        String id = Registries.ITEM.getId(stack.getItem()).getPath();
+        return id.endsWith("_helmet") ? StrongholdRunSnapshot.HEAD : id.endsWith("_chestplate") ? StrongholdRunSnapshot.CHEST
+                : id.endsWith("_leggings") ? StrongholdRunSnapshot.LEGS : StrongholdRunSnapshot.FEET;
     }
 
     private static boolean armorPiece(ItemStack stack) {
@@ -1042,6 +1052,13 @@ final class StrongholdLeg {
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
+        // Once a life, when it holds iron back for its chestplate (F-25c4he).
+        int heldBack = StrongholdRunPlanner.ironHeldBack(s, provisions);
+        if (heldBack > 0 && ironHeldSaidIn != campaign.deaths()) {
+            ironHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} holds {} iron for its chestplate{}: no sword, helmet or boots from it first ({} iron held, tick {})", player.getName().getString(),
+                    heldBack, provisions.kit().contains(KitHold.SHIELD) ? " and its shield" : "", s.ironIngots(), campaign.lastTick());
+        }
         var steps = StrongholdRunPlanner.plan(s, provisions, hungryHome(player, s));
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
         if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
@@ -1411,6 +1428,9 @@ final class StrongholdLeg {
         }
         return Optional.of(makings.get().getValue());
     }
+
+    /** The count of deaths in which it last said that it holds iron for its chestplate (F-25c4he): once a life. */
+    private int ironHeldSaidIn = -1;
 
     private final ShieldWood shieldWood = new ShieldWood();
     private BlockPos shieldWoodFrom;
