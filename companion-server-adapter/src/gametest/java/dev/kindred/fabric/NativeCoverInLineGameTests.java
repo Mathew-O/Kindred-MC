@@ -40,8 +40,8 @@ public final class NativeCoverInLineGameTests implements FabricGameTest {
     public void inARoseBushItLeavesTheRosesWhole(TestContext context) { run(context, "Rosed", Blocks.ROSE_BUSH); }
 
     /**
-     * Guards, by the step given out for a dig its plant hides: with ripe wheat or a torch in the line the dig itself, as before; with grass the grass. And for one
-     * block no more than three times, however often the grass is there again.
+     * Guards, by the step given out for a dig its plant hides: with ripe wheat or a torch in the line the dig itself, as before; with grass the grass, but not from a vine it hangs on. And for one
+     * block no more than three off, however often the grass is there again.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "coverInLineStep", tickLimit = 200)
     public void theStepGivenIsTheDigItselfWithWheatOrATorchInTheLine(TestContext context) {
@@ -71,7 +71,20 @@ public final class NativeCoverInLineGameTests implements FabricGameTest {
                     world.setBlockState(o.up(), Blocks.AIR.getDefaultState(), quiet);
                     world.setBlockState(plant, plant(Blocks.TALL_GRASS, 0), quiet);
                     world.setBlockState(block, Blocks.STONE.getDefaultState(), quiet);
-                    for (int time = 1; time <= PortalRunCampaign.COVERS_MOST; time++) given(context, f, block, plant, plant);
+                    world.setBlockState(o, Blocks.VINE.getDefaultState(), quiet);
+                    // The block at its feet is read once a place: moved off and back, it is read again.
+                    for (int up = 3; up >= 0; up -= 3) player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + up, o.getZ() + 0.5, -90, 0);
+                    context.assertTrue(player.isClimbing(), "STAGING: on a vine");
+                    given(context, f, block, plant, block);
+                    world.setBlockState(o, Blocks.AIR.getDefaultState(), quiet);
+                    for (int up = 3; up >= 0; up -= 3) player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + up, o.getZ() + 0.5, -90, 0);
+                    context.assertTrue(!player.isClimbing(), "STAGING: off it");
+                    // Given and not begun, it counts for nothing; off, it does.
+                    for (int time = 0; time <= PortalRunCampaign.COVERS_MOST; time++) given(context, f, block, plant, plant);
+                    for (int time = 1; time <= PortalRunCampaign.COVERS_MOST; time++) {
+                        var campaign = f.runtime.campaignForTest(f.id);
+                        campaign.taskFinished(given(context, f, block, plant, plant), true, campaign.lastTick());
+                    }
                     given(context, f, block, plant, block);
                     for (BlockPos cell : new BlockPos[] {plant, block, block.up(), wall, o.up()}) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
                     f.runtime.stop();
@@ -81,7 +94,7 @@ public final class NativeCoverInLineGameTests implements FabricGameTest {
     }
 
     /** The dig of {@code block}, hidden by what is at {@code hides}: the step given for it breaks {@code broken}. */
-    private static void given(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos block, BlockPos hides, BlockPos broken) {
+    private static PortalRunCampaign.Task given(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos block, BlockPos hides, BlockPos broken) {
         var body = f.runtime.nativeBodyForTest(f.id);
         String what = "" + context.getWorld().getBlockState(hides);
         context.assertTrue(!body.miningEligible(block) && hides.equals(body.firstOnLine(block)), "STAGING: hidden by " + what + ": " + body.miningRefusal(block));
@@ -89,6 +102,7 @@ public final class NativeCoverInLineGameTests implements FabricGameTest {
                 java.util.Map.of("x", "" + block.getX(), "y", "" + block.getY(), "z", "" + block.getZ()), "Make a way: dig"));
         var at = new BlockPos(Integer.parseInt(step.args().get("x")), Integer.parseInt(step.args().get("y")), Integer.parseInt(step.args().get("z")));
         context.assertTrue(at.equals(broken), "With " + what + " in the line the step breaks " + broken.toShortString() + ": " + step);
+        return step;
     }
 
     /** A guard: what somebody may have planted or put down is no cover to brush off. */

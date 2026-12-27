@@ -1395,6 +1395,7 @@ final class PortalRunCampaign {
         if (task != null && completed && task.label().startsWith("Plant a sapling at") && position(task.args()) != null) {
             planted.add(position(task.args()).asLong());
         }
+        if (task != null && completed && "native_break".equals(task.skill()) && task.label().contains(BRUSH_OFF)) coverOff(tick);
         if (task != null && completed && "native_break".equals(task.skill()) && !task.label().contains(BRUSH_OFF) && task.label().contains(": clear ") && position(task.args()) != null) {
             digger.dug(cell(position(task.args())));
         }
@@ -1948,16 +1949,16 @@ final class PortalRunCampaign {
     private Task coverFirst(NativePlayerBody body, Task task) {
         if (!"native_break".equals(task.skill()) || task.label().contains(BRUSH_OFF)) return task;
         BlockPos cell = position(task.args());
-        if (cell == null) return task;
+        // Nor on a vine or a ladder: the first thing in its line may be what it hangs on, or hang from it (the lead).
+        if (cell == null || body.entity().isClimbing()) return task;
         BlockPos cover = coverOnLine(body, cell);
         // One that would not go is set aside, as any cell of a dig is: the block is asked for as before. And so it is after so many off for one block, as a vine
         // grows back (the lead).
         if (cover == null || blocked(cover)) return task;
         coversOff.values().removeIf(off -> lastTick - off[1] > COVERS_FORGOTTEN);
-        long[] off = coversOff.computeIfAbsent(cell.asLong(), key -> new long[2]);
-        if (off[0] >= COVERS_MOST) return task;
-        off[0]++;
-        off[1] = lastTick;
+        long[] off = coversOff.get(cell.asLong());
+        if (off != null && off[0] >= COVERS_MOST) return task;
+        coverHides = cell.toImmutable();
         String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
         if (lastTick - coverFirstAt > BRUSH_SPELL) {
             KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]", body.entity().getName().getString(),
@@ -1972,6 +1973,16 @@ final class PortalRunCampaign {
     /** How many covers were brushed off for a block, and when the last: no more than so many, till it hasn't been asked for a while. */
     static final int COVERS_MOST = 3, COVERS_FORGOTTEN = 6000;
     private final Map<Long, long[]> coversOff = new HashMap<>();
+    /** The block the brush last given out is for. */
+    private BlockPos coverHides;
+
+    /** A cover is off: one of those its block may have. Counted here, not as it is given out, as a step given need not be begun (the lead). */
+    private void coverOff(long tick) {
+        if (coverHides == null) return;
+        long[] off = coversOff.computeIfAbsent(coverHides.asLong(), key -> new long[2]);
+        off[0]++;
+        off[1] = tick;
+    }
 
     /** For the fixture: the step given out for {@code task}. */
     Task coverFirstForTest(NativePlayerBody body, Task task) { return coverFirst(body, task); }

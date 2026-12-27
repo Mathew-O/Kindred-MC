@@ -20,7 +20,8 @@ A dig whose block is hidden only by a plant or a layer of snow brushes that off 
 - **One place for every dig:** `PortalRunCampaign.next`, where each step goes out (`coverFirst`). The step is given again by the plan as before; nothing is broken unseen.
 - **What may go** (`wildCover`): grass, ferns, dead bush, snow layers, vines, glow lichen, sculk vein, and hanging and Nether roots and sprouts. **Never** a crop, sapling, flower, torch, rail or sign: the edit rules don't refuse those, so they are named by leaving them out. This now holds for the three older callers too.
 - It must be in reach, without collision or fluid, 0.2 hard at most, and allowed by the edit rules. One that would not go is set aside and the dig asked for as before.
-- **An end to it:** three covers at most for one block, forgotten when it hasn't had one off for 6,000 ticks. Then the dig is given as before, refused and set aside: a vine that grows back holds nobody.
+- **Not while it climbs,** on a vine or a ladder: the first thing in its line may be what it hangs on. The dig goes out as before.
+- **An end to it:** three covers at most taken off for one block, counted as each is off and not as the step is given, and forgotten when it hasn't had one off for 6,000 ticks. Then the dig is given as before, refused and set aside: a vine that grows back holds nobody.
 - Its line: "F-25c4go: … brushes the tall grass off at … first, which hides …", once a spell.
 
 ## The recorded moment
@@ -30,7 +31,7 @@ A dig whose block is hidden only by a plant or a layer of snow brushes that off 
 - **As recorded:** still there with the rule, 2 of 2. Its two digs were set aside by then for another 4,050 ticks, longer than the scene, so no dig is given and the rule has nothing to act on.
 - **With those two refusals taken out of its memory:** out **3 of 3** with the rule, **0 of 3** on main (four digs refused each time). It brushes the grass off and digs out.
 
-So the rule keeps a player from getting into this. It does not free one before the digs it was refused come round again.
+So the rule keeps a player from getting into this. A player already in it waits for its digs to come round.
 
 ## Bars, set before the count
 
@@ -41,7 +42,7 @@ STAGED (`NativeCoverInLineGameTests`): two cells for the player in rock, the pla
 | In tall grass: through its portal within 3,600 ticks | at least 7 of 10 fail | 40 of 40 |
 | Guard, in sugar cane: whole after 3,600 ticks, a dig having been refused for it | – | 40 of 40 |
 | Guard, in a rose bush: the same | – | 40 of 40 |
-| Guard, by the step given out: with ripe wheat, then a torch, in the line to a block, the dig itself and not the plant; with tall grass the grass, three times and no more | – | 40 of 40 |
+| Guard, by the step given out: with ripe wheat, then a torch, in the line to a block, the dig itself and not the plant; with tall grass the grass, but not from a vine it hangs on, and once three are off no more | – | 40 of 40 |
 | Guard, by name: 25 blocks people plant or put down are left alone | – | 40 of 40 |
 
 - **The classes beside it, three times each, clean:** `NativeBedRoomCoverGameTests` and `NativeUnderSnowGameTests` (the three older callers' own cases), `NativeGapJumpGameTests`, `NativeSealedPortalGameTests`, `NativeSnowSiteGameTests`.
