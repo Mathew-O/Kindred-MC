@@ -1451,8 +1451,15 @@ final class PortalRunCampaign {
         // bed, or a build waiting at its only stance (F-25c4eg). A cell refused so again and again is set aside after
         // StaleRetry's few, as any other refusal.
         StaleRetry.Verdict stale = bedStale != StaleRetry.Verdict.OTHER ? bedStale
-                : "native_place".equals(task.skill()) && pos != null ? staleRetry.refused(pos.asLong(), why, tick) : StaleRetry.Verdict.OTHER;
-        boolean staleRetried = stale == StaleRetry.Verdict.RETRY;
+                : !"native_place".equals(task.skill()) || pos == null ? StaleRetry.Verdict.OTHER
+                : portalSite != null && task.label().startsWith("Cast: ") ? staleRetry.refusedForFrame(siteKey(portalSite), pos.asLong(), why, tick)
+                : staleRetry.refused(pos.asLong(), why, tick);
+        boolean staleRetried = stale == StaleRetry.Verdict.RETRY || stale == StaleRetry.Verdict.WAIT;
+        if (stale == StaleRetry.Verdict.WAIT) castStillUntil = tick + StaleRetry.STILL;
+        if (stale == StaleRetry.Verdict.WAIT || stale == StaleRetry.Verdict.SET_ASIDE && task.label().startsWith("Cast: ")) {
+            KindredMod.LOGGER.info("F-22c221: {} {}: its inventory changes under each try; {}", logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
+                    stale == StaleRetry.Verdict.WAIT ? "waits a second for it to be still" : "waited for " + StaleRetry.STILLS + " times, set aside");
+        }
         if (stale != StaleRetry.Verdict.OTHER) {
             // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
             KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
@@ -12076,6 +12083,8 @@ final class PortalRunCampaign {
     /** The wait on a frame cell's water, its fills, and when its site is given up (F-22c128, F-22c221). */
     private final FrameWater frameWater = new FrameWater();
     private static final String DRAIN_FILL = "Cast: block the standing water at ";
+    /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
+    private long castStillUntil = Long.MIN_VALUE;
     /** The cell last asked to be filled in for its water. */
     private BlockPos drainCell;
     /** Cells of frame sites whose water came back into every fill: a site with one of them is passed over (F-22c221). */
@@ -12298,6 +12307,8 @@ final class PortalRunCampaign {
             }
         }
         PortalSite site = portalSite;
+        // Drops still falling into its arms, each refusing the frame's block it was about to set: a moment till they are in (F-22c221).
+        if (lastTick < castStillUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, things still fall into its arms"));
         // Clearing the site walks it to the stand, or beside a cell the stand does not show, as each cell needs: a walk
         // back to the stand first, asked for again on every step of a walk elsewhere, undid those (F-25c4aj).
         Optional<Task> clear = clearPortalSite(body, site, "Cast");
