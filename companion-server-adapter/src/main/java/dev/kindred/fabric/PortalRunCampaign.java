@@ -1359,6 +1359,7 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_bucket".equals(task.skill()) && "pour".equals(task.args().get("mode"))) {
             BlockPos poured = position(task.args());
             if (poured != null) knowledge.remember(WorldKnowledge.Kind.WATER, poured); // It knows where it poured.
+            if (poured != null && task.label().startsWith("Obsidian: pour water")) obsidianWater = poured.toImmutable();
         }
         if (task != null && completed && task.label().startsWith("Cut through") && task.label().endsWith("advance") && ++cutAdvances >= 4) {
             exploreStalls = 0; // A few blocks on: try walking again.
@@ -1563,6 +1564,7 @@ final class PortalRunCampaign {
         if (!(staleRetried && task.label().startsWith("Cast: ")) && repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
+            if ("native_goto".equals(task.skill())) refusedFrom.refused(task, lastFeet.toImmutable(), tick);
         }
         // A step over the water that did not go is its own count's to judge (F-22c233): its opening set aside here, a second try at closing it was never made.
         if (overhead != null && overheadStep(task)) return;
@@ -2335,13 +2337,19 @@ final class PortalRunCampaign {
             stuckLevel = 0;
             relocate = null;
             relocateEarly = false;
+            noStepMoveEnds();
+            noStep.progress();
             progressMade(tick);
         } else if (newGround) {
             // Ground stood on in the leg's own move elsewhere is the rescue's, not headway (F-25c6k3, slice f): walled in,
             // the move's steps onto the hall's other cells re-armed the empty plan's clock, and its stall earned a second spell.
             if (!legRelocate) progressMarks++;
-            stuckClock = 0;
-            progressMade(tick);
+            // Nor ground stood on in a move begun for want of a step (F-25c4fp): the watchdog's clock runs on through it.
+            if (!noStepMove) {
+                stuckClock = 0;
+                noStep.progress();
+                progressMade(tick);
+            }
         }
         // A plan carried out to its end whose twenty seconds passed with no progress: the next round (F-29c).
         if (watchUntil != 0 && tick > watchUntil && rescuePlan == null) {
@@ -2391,13 +2399,21 @@ final class PortalRunCampaign {
             if (away.isPresent() && defenceBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
-                lastActive = false;
+                // A move begun for want of a step is time stuck, as the standing it ended was (F-25c4fp).
+                lastActive = noStepMove && noStepTimed;
                 return away;
             }
         } else {
             leg.reset();
             legWaiting = null;
             legRelocate = false;
+        }
+        // No step in the plan for ten seconds and nothing it waits for on purpose: the watchdog's move, now (F-25c4fp).
+        Optional<Task> onward = noStepMove(body, planned, nightIn, active, tick);
+        if (onward.isPresent()) {
+            progress = stageLabel(stage) + NO_PROGRESS_HERE + onward.get().label();
+            lastActive = active;
+            return onward;
         }
         // Nor once the goal is reached: there is no progress left to make (F-25c4al).
         if (!endGoal() && stage == PortalRunPlanner.Stage.DONE) {
@@ -2603,6 +2619,11 @@ final class PortalRunCampaign {
     private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
         var player = body.entity();
         var world = player.getServerWorld().getRegistryKey();
+        // Its three minutes up in a move begun for want of a step: the spell is counted below, and its move is the watchdog's.
+        if (legRelocate && noStepMove && relocate != null && (stuckClock > stuckTicks || leg.worked() > stuckTicks)) {
+            endRelocating();
+            legRelocate = false;
+        }
         if (legRelocate) {
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
                 KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
@@ -2616,7 +2637,9 @@ final class PortalRunCampaign {
                     away = Optional.empty();
                 }
                 if (away.isPresent()) {
-                    if (legMovesAgain) leg.movingAgain(); // Stuck time still (F-25c4fu); the spell's own move is not, as before.
+                    // The leg's clock runs on through a move begun for want of a step, at the step it stood at (F-25c4fp).
+                    if (noStepMove && noStepKey != null) leg.pass(noStepKey, leg.best(), false);
+                    else if (legMovesAgain) leg.movingAgain(); // Stuck time still (F-25c4fu); the spell's own move is not, as before.
                     else leg.pass(null, 0, false);
                     legWaiting = null;
                     return away;
@@ -2644,6 +2667,7 @@ final class PortalRunCampaign {
         }
         // Another step of the plan (gathering for the way, a follow-up gate): the clock paused where it is, its step and
         // best kept.
+        legKey = null;
         if (h == null) {
             leg.pass(null, 0, false);
             legWaiting = null;
@@ -2660,6 +2684,7 @@ final class PortalRunCampaign {
         String key = h.stage() + " " + at + " " + world.getValue().getPath();
         boolean waiting = h.waiting() != null || nightIn || passiveStep;
         leg.pass(key, h.off(), waiting);
+        legKey = waiting ? null : key;
         legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
         if (leg.waitToLog(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
@@ -2857,6 +2882,7 @@ final class PortalRunCampaign {
      * (F-29b): counted as every spell is, the move going on with the heading it has.
      */
     private void countSpell() {
+        noStepMoveEnds();
         stuckSpells++;
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
         stuckLevel++;
@@ -2865,6 +2891,131 @@ final class PortalRunCampaign {
         digger.forgetTunnelled();
         KindredMod.LOGGER.info("Goal made no progress for {} ticks near {}; its move elsewhere toward {} goes on (attempt {})", stuckTicks,
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
+    }
+
+    /** When a player with no step moves on, and what it stands for (F-25c4fp). */
+    private final dev.kindred.core.survival.NoStep noStep = new dev.kindred.core.survival.NoStep();
+    /** A move elsewhere begun for want of a step is under way; whether the watchdog's clock was running, the leg's step, the cell. */
+    private boolean noStepMove, noStepTimed;
+    private String noStepKey, legKey;
+    private BlockPos noStepFrom;
+    /** Where that move goes, if the place wasn't set aside as it began, and the failures counted there then. */
+    private BlockPos noStepTo;
+    private int noStepToFailures;
+    /** Walks set aside after three refusals, and the cell each was refused in. */
+    private final dev.kindred.core.survival.RefusedHere<Task, BlockPos> refusedFrom = new dev.kindred.core.survival.RefusedHere<>();
+    /** Whether the runtime has it handing something over (told each pass). */
+    private boolean handingOver;
+
+    void handingOver(boolean now) { handingOver = now; }
+
+    /** Its stands and early moves (fixtures only). */
+    dev.kindred.core.survival.NoStep noStepForTest() { return noStep; }
+
+    /**
+     * The watchdog's move elsewhere begun early, when the plan has had no step for {@link dev.kindred.core.survival.NoStep#STAND}
+     * ticks on end and the player stands for nothing on purpose (F-25c4fp). Begun as a pacing player's is (F-35k): no spell, and
+     * none of the watchdog's clocks touched. On the way to the End the leg carries it, as it does its own.
+     */
+    private Optional<Task> noStepMove(NativePlayerBody body, Optional<Task> planned, boolean nightIn, boolean active, long tick) {
+        var player = body.entity();
+        if (planned.isPresent() || relocate != null || !groundBelow(player)
+                || !endGoal() && stage == PortalRunPlanner.Stage.DONE
+                || endGoal() && stronghold.active(player) && stronghold.stage() == dev.kindred.core.survival.StrongholdRunPlanner.Stage.DONE) {
+            noStep.step();
+            return Optional.empty();
+        }
+        var answer = noStep.none(tick, () -> standingFor(player, nightIn));
+        String name = player.getName().getString();
+        if (!answer.move()) {
+            if (answer.hold() != null && answer.say()) KindredMod.LOGGER.info("F-25c4fp: {} has no step at {} and stands: {} ({})", name,
+                    lastFeet.toShortString(), answer.hold().said(), progress);
+            return Optional.empty();
+        }
+        String why = progress;
+        boolean endLeg = endGoal() && stronghold.active(player);
+        if (endLeg) relocateFor(stuckLevel + answer.n(), false);
+        else relocateFor(stuckLevel + answer.n());
+        if (relocate == null) return Optional.empty();
+        relocateEarly = true;
+        noStepMove = true;
+        noStepTimed = active;
+        noStepKey = legKey;
+        noStepFrom = lastFeet.toImmutable();
+        noStepTo = blocked(relocate) ? null : relocate;
+        noStepToFailures = cellsAside.failures().getOrDefault(relocate.asLong(), 0);
+        if (endLeg) {
+            legRelocate = true;
+            legRelocateWorld = player.getServerWorld().getRegistryKey();
+            legRelocateSince = tick;
+        }
+        KindredMod.LOGGER.info("F-25c4fp: {} has had no step for {} ticks at {} ({}); moves on toward {}, early move {} of {}", name, answer.stood(),
+                lastFeet.toShortString(), why, relocate.toShortString(), answer.n(), dev.kindred.core.survival.NoStep.MOVES);
+        return relocateStep(body);
+    }
+
+    /** What a player with no step is in, as facts of its own (F-25c4fp). */
+    private dev.kindred.core.survival.NoStep.Seen standingFor(ServerPlayerEntity player, boolean nightIn) {
+        var world = player.getServerWorld();
+        var leg = stronghold.stage();
+        boolean fortress = endGoal() && stronghold.active(player) && (leg == dev.kindred.core.survival.StrongholdRunPlanner.Stage.FORTRESS
+                || leg == dev.kindred.core.survival.StrongholdRunPlanner.Stage.BLAZE_RODS);
+        boolean hostile = !Threats.in(world, player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && (mob.squaredDistanceTo(player) <= 6 * 6 || mob.canSee(player)), player, "no step").isEmpty();
+        boolean burning = nearestWorkstation(player, Blocks.FURNACE, 16).map(at -> {
+            var state = world.getBlockState(at);
+            return state.contains(net.minecraft.state.property.Properties.LIT) && state.get(net.minecraft.state.property.Properties.LIT);
+        }).orElse(false);
+        return new dev.kindred.core.survival.NoStep.Seen(progress != null && progress.endsWith(WAITING_FOR_A_STEP), fortress, nightIn,
+                night(world) && !underground(player), hostile, player.getHealth() < player.getMaxHealth() - 1, player.getHungerManager().getFoodLevel(),
+                lastSnapshot != null && lastSnapshot.edibleFood() > 0, burning, player.hasPortalCooldown(), handingOver, edgeBeside(player), ownWaterBeside(player));
+    }
+
+    /** Where it last poured water for obsidian. */
+    private BlockPos obsidianWater;
+
+    /**
+     * The water it poured for obsidian still a source it sees in reach, none in a bucket of its own, and a step at its obsidian set aside: it takes
+     * that water back once that is over. Moved on from there, it left its only water behind (F-25c4fp; NativeObsidianSiteSeenGameTests, every mine cancelled).
+     */
+    private boolean ownWaterBeside(ServerPlayerEntity player) {
+        return obsidianWater != null && ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) == 0
+                && setAside.entrySet().stream().anyMatch(e -> e.getValue() > lastTick && e.getKey().label().startsWith("Obsidian: "))
+                && eyeDistance(player, obsidianWater) <= REACH + 1 // Far off, its cell is not read: that would load its chunk.
+                && player.getServerWorld().getFluidState(obsidianWater).isIn(FluidTags.WATER) && player.getServerWorld().getFluidState(obsidianWater).isStill()
+                && NativeBucketAction.fillAim(player, obsidianWater).isPresent();
+    }
+
+    /** Lava beside its feet, at its level or one down, or a side it would step off to a fall of four or more. */
+    private static boolean edgeBeside(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos to = feet.offset(side);
+            boolean floor = false;
+            for (int down = 0; down <= 4 && !floor; down++) {
+                BlockPos at = to.down(down);
+                if (down <= 1 && world.getFluidState(at).isIn(FluidTags.LAVA)) return true;
+                floor = !world.getBlockState(at).getCollisionShape(world, at).isEmpty() || world.getFluidState(at).isIn(FluidTags.WATER);
+            }
+            if (!floor) return true;
+        }
+        return false;
+    }
+
+    /** A move begun for want of a step is over: the walks refused where it began may be asked for from here. */
+    private void noStepMoveEnds() {
+        if (!noStepMove) return;
+        noStepMove = false;
+        noStepKey = null;
+        BlockPos from = noStepFrom;
+        noStepFrom = null;
+        // A place set aside by this move's own refused walk is open again: the watchdog's move and a rescue's find every heading
+        // as they would have with no early move. Left aside, a rescue's own move ended as it began, and its rounds came at once.
+        if (noStepTo != null) cellsAside.reopen(noStepTo.asLong(), noStepToFailures);
+        noStepTo = null;
+        if (lastFeet.equals(from)) return;
+        for (Task refused : refusedFrom.letGo(from)) setAside.remove(refused);
     }
 
     /** Progress on its goal (F-29b): the rescue's clock starts again and the spell it was wanted for is over. */
@@ -3693,6 +3844,7 @@ final class PortalRunCampaign {
         // A move begun early for a rescue was never a spell: its end leaves the watchdog's clock running (F-29b).
         if (!relocateEarly) stuckClock = 0;
         relocateEarly = false;
+        noStepMoveEnds();
     }
 
     /**
@@ -4613,6 +4765,11 @@ final class PortalRunCampaign {
             if (task.isEmpty()) refused(refusedSteps, step, digger.lastEmpty().isEmpty() ? "no task" : "no task, " + digger.lastEmpty());
             if (task.isPresent() && setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) {
                 refused(refusedSteps, step, "set aside until " + setAside.get(task.get()) + " [" + task.get().label() + "]");
+                continue;
+            }
+            // A walk refused three times from this very cell is not asked for again from it for five minutes (F-25c4fp).
+            if (task.isPresent() && refusedFrom.holds(task.get(), lastFeet, tick)) {
+                refused(refusedSteps, step, "refused from here [" + task.get().label() + "]");
                 continue;
             }
             if (task.isPresent()) {
