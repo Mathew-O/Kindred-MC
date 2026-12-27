@@ -118,18 +118,20 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     }
 
     /**
-     * With mobs after it only from a cell on, it goes back into its dig once and then shuts itself in where it stands, not to and fro
-     * between its work and its dig. STAGED, after three plays of F-25c6k40's case of three: its dead end has broken through by one cell into a
-     * dark hall, iron in the hall's far wall, three zombies in the hall, their AI off. The fixture has them after the player at first, till
-     * it has shut itself in, and from then on only while it is three cells or more from there: its work leads on past that line.
+     * With mobs after it behind the rock beside its tunnel, it goes back into its dig once and then shuts itself in where it stands, not to and
+     * fro between its work and its dig. STAGED, after the plays of F-25c6k40's case of three: its dead end has broken through by one cell into a
+     * dark hall, iron in the hall's far wall, three zombies in the hall and after it, their AI off. Once it has shut itself in, or after a hundred
+     * ticks (main doesn't shut itself in from three with a shield), the fixture sets them at the hall's near wall, two blocks from its dead end through the rock, where they came of themselves in those plays, and there they
+     * stay, after it all the while. Within two and a half blocks they count as in reach, rock or no, and its work goes on; three cells on they
+     * don't, and it goes back in.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthFro", tickLimit = 3000)
-    public void withMobsAfterItOnlyFromACellOnItDoesNotGoToAndFro(TestContext context) {
+    public void withMobsBehindTheRockBesideItItDoesNotGoToAndFro(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
-        int[] back = {0}, ticks = {-1}, onto = {0}, shut = {-1};
-        boolean[] stepping = {false}, after = {false}, alive = {false}, told = {false};
+        int[] back = {0}, ticks = {-1}, shut = {-1};
+        boolean[] stepping = {false}, alive = {false}, told = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Froer"))
@@ -181,11 +183,11 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                         if (told[0] || player == null || !player.isAlive()) return;
                         ticks[0]++;
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                        if (shut[0] < 0 && progress.contains("wait behind the wall")) shut[0] = ticks[0];
-                        boolean now = shut[0] < 0 || player.getBlockPos().getManhattanDistance(at[0]) >= 3;
-                        if (now && !after[0] && shut[0] >= 0) onto[0]++;
-                        after[0] = now;
-                        mobs.forEach(mob -> mob.setTarget(now ? player : null));
+                        if (shut[0] < 0 && (progress.contains("wait behind the wall") || ticks[0] > 100)) {
+                            shut[0] = ticks[0];
+                            for (int i = 0; i < 3; i++) mobs.get(i).refreshPositionAndAngles(at[0].getX() + 2.5, at[0].getY() + 1, at[0].getZ() + i - 0.5, 90, 0);
+                        }
+                        mobs.forEach(mob -> mob.setTarget(player));
                         boolean step = progress.contains("back into the passage");
                         if (step && !stepping[0]) back[0]++;
                         stepping[0] = step;
@@ -196,7 +198,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (!told[0]) {
                         told[0] = true;
                         alive[0] = f.player() != null && f.player().isAlive();
-                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, {} time(s) with them after it again, at {} from its pocket after {} ticks | {}", back[0], onto[0],
+                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, they at its wall from {}, at {} from its dead end after {} ticks | {}", back[0], shut[0],
                                 f.player().getBlockPos().subtract(at[0]).toShortString(), ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         mobs.forEach(MobEntity::discard);
                     }
@@ -204,9 +206,95 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
-                    context.assertTrue(onto[0] > 0, "Froer: STAGING: they were never after it again");
+                    context.assertTrue(shut[0] >= 0, "Froer: STAGING: they were never at its wall");
                     context.assertTrue(alive[0] && back[0] <= 1, "Froer: " + back[0] + " time(s) back into its dig in " + ticks[0] + " ticks");
                 })
+                .completeIfSuccessful();
+    }
+
+    /**
+     * At its narrow place itself, its body over the line into the opening, it steps to the middle of its cell and walls itself in. STAGED: the
+     * dead end of a dark tunnel in solid stone; once the player has noted it by its own look, the fixture stands it over the line and sends two
+     * zombies from eight and nine blocks down the tunnel, their AI on. No shield, so two are too many; 20 health, a stone sword.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthOverline", tickLimit = 3000)
+    public void overTheLineAtItsNarrowPlaceItWallsItselfIn(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] at = new BlockPos[1];
+        List<MobEntity> mobs = new ArrayList<>();
+        int[] ticks = {-1}, shut = {-1};
+        float[] lowest = {20};
+        boolean[] alive = {false}, told = {false}, begun = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Overliner"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(6000);
+                    BlockPos o = at[0] = f.player().getBlockPos().up(105).toImmutable();
+                    int r = 20;
+                    FixtureGround.keep(context, o.add(-r - 1, -5, -r - 1), o.add(r + 1, 11, r + 1));
+                    for (BlockPos cell : BlockPos.iterate(o.add(-r, -4, -r), o.add(r, 10, r))) {
+                        int x = cell.getX() - o.getX(), y = cell.getY() - o.getY(), z = cell.getZ() - o.getZ();
+                        world.setBlockState(cell, z == 0 && x >= 0 && x <= 12 && y >= 0 && y <= 1 ? Blocks.AIR.getDefaultState() : Blocks.STONE.getDefaultState());
+                    }
+                    var server = world.getServer();
+                    var difficulty = world.getDifficulty();
+                    FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true)); // The server's own, for the tests after this one.
+                    server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.fallDistance = 0;
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(2, new ItemStack(Items.COBBLESTONE, 64));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    player.getHungerManager().setSaturationLevel(0);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]) && context.getWorld().getLightLevel(at[0].up()) == 0, "At its dead end, and dark there"))
+                .createAndAdd(() -> {
+                    if (begun[0]) return;
+                    begun[0] = true;
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(at[0].equals(snug(f)) || ticks[0] >= 0, "Its own look at its dead end");
+                    if (ticks[0] >= 0) return;
+                    ticks[0] = 0;
+                    var player = f.player();
+                    // Its work may have begun on the rock about it: whole again, but for the tunnel.
+                    for (BlockPos cell : BlockPos.iterate(at[0].add(-2, -1, -2), at[0].add(0, 3, 2))) if (!cell.equals(at[0]) && !cell.equals(at[0].up())) context.getWorld().setBlockState(cell, Blocks.STONE.getDefaultState());
+                    player.refreshPositionAndAngles(at[0].getX() + 0.85, at[0].getY(), at[0].getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    for (int i = 0; i < 2; i++) mobs.add(spawn(context, EntityType.ZOMBIE, at[0].east(8 + i), f));
+                    context.runAtEveryTick(() -> {
+                        if (told[0]) return;
+                        ticks[0]++;
+                        var now = f.player();
+                        alive[0] = now != null && now.isAlive();
+                        if (!alive[0]) return;
+                        lowest[0] = Math.min(lowest[0], now.getHealth());
+                        if (shut[0] < 0 && now.getBlockPos().equals(at[0]) && !context.getWorld().getBlockState(at[0].east()).isAir() && !context.getWorld().getBlockState(at[0].east().up()).isAir()) shut[0] = ticks[0];
+                    });
+                })
+                .createAndAdd(() -> context.assertTrue(ticks[0] > 600 || ticks[0] > 0 && !alive[0], "Watched: " + ticks[0]))
+                .createAndAdd(() -> {
+                    if (!told[0]) {
+                        told[0] = true;
+                        KindredMod.LOGGER.info("DIGMOUTH Overliner: shut in at {}, {}, lowest {}, {} of 2 killed, {} ticks | {}", shut[0], alive[0] ? "alive" : "dead", lowest[0], mobs.stream().filter(mob -> !mob.isAlive()).count(), ticks[0],
+                                f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        mobs.forEach(MobEntity::discard);
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> context.assertTrue(alive[0] && shut[0] >= 0, "Overliner: shut in at " + shut[0] + ", " + (alive[0] ? "alive" : "dead") + ", lowest " + lowest[0]))
                 .completeIfSuccessful();
     }
 

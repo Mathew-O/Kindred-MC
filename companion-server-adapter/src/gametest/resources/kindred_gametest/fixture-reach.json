@@ -940,7 +940,13 @@
    0,
    0
   ],
-  "nativefightsfromdiggametests.withmobsafteritonlyfromacellonitdoesnotgotoandfro": [
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativefightsfromdiggametests.overthelineatitsnarrowplaceitwallsitselfin": [
    20,
    21,
    21,
@@ -2752,7 +2758,8 @@
   "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.alonezombieiskilled": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativefightsfromdiggametests.withmobsafteritonlyfromacellonitdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativefightsfromdiggametests.overthelineatitsnarrowplaceitwallsitselfin": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: the dead end of a tunnel",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",

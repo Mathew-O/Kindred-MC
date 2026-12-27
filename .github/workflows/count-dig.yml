@@ -8,7 +8,7 @@ permissions:
 env:
   MAIN: "4e10996418f28af9a50eee8737a68582dcbfdc10"
   OLD: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
-  BRANCH: "a0ef279439f29290c4bf78214dd1e0a6f6113232"
+  BRANCH: "ccd32f30394f317a13003bc635bf2f5268974721"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -45,14 +45,14 @@ jobs:
           python3 - <<'PY'
           import json,re
           j='companion-server-adapter/src/gametest/java/dev/kindred/fabric/'
-          # All of its own cases, and of the big class the one that came red in CI.
-          for c,keep in (('NativePortalCampaignGameTests','walledInWithAMobStillAfterIt'),):
+          # Its two new cases alone.
+          for c,keep in (('NativeFightsFromDigGameTests','withMobsBehindTheRock|overTheLineAtIts'),):
               x=open(j+c+'.java',encoding='utf-8',newline='').read()
               x=re.sub(r'@GameTest\([^)]*\)(\s+public void (?!'+keep+'))',r'\1',x)
-              assert len(re.findall(r'@GameTest\(',x))==1,c
+              assert len(re.findall(r'@GameTest\(',x))==2,c
               open(j+c+'.java','w',encoding='utf-8',newline='').write(x)
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeFightsFromDigGameTests','dev.kindred.fabric.NativePortalCampaignGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeFightsFromDigGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
           for i in $(seq 1 10); do
