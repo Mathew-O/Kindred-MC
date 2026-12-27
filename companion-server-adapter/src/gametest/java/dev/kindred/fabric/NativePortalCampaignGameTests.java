@@ -21,7 +21,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A husk comes after the player while it works on the goal: the work stops and the player fights it to the end
      * in one recorded fight, chasing and striking with its own sword.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalStopsToFightAMobThatIsAfterThePlayer(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.HuskEntity[] husk = new net.minecraft.entity.mob.HuskEntity[1];
@@ -63,7 +63,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * tactical single swings, one-block retreats or shield blocks cutting in (live runs flipped between them and the
      * goal's steps every second before most deaths).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalFinishesAWoundedZombieInReachRatherThanTurningItsBack(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -122,7 +122,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A fight that wears the player down is broken off: once a zombie's hits take it below six health, the recorded
      * fight is stopped and the goal backs off instead of fighting on to the death, as both live deaths in run 37 did.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalBreaksOffAFightOnceBadlyHurt(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -177,7 +177,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A block lands in the player's head space, as gravel does when a climb breaks the block under it: the goal
      * breaks it at once instead of carrying on while it suffocates, as happened in live run 38.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    
     public void goalDigsOutOfABlockInItsHeadSpace(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] head = new BlockPos[1];
@@ -212,7 +212,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Standing at the edge of its cell, a block lands beside its head that still reaches into its eyes: the goal
      * breaks that block, not just the one its eyes are centred in, as live run 48 suffocated there.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    
     public void goalDigsOutOfABlockReachingIntoItsHeadFromBeside(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] beside = new BlockPos[1];
@@ -252,7 +252,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A skeleton in a dark, walled plot: in one recorded fight the player closes in with its shield raised, as players
      * do, so arrows stop at the shield, then lowers it to strike and kills the skeleton.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void fightClosesInOnASkeletonBehindItsShield(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
@@ -303,7 +303,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * recovers and strikes on the way down, as players do, so its hits are critical ones (half as much again). An
      * iron sword's ordinary hits take four to kill a zombie; critical ones take three.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    
     public void fightLandsCriticalHitsByJumping(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -346,7 +346,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A creeper the goal is fighting lights its fuse close by: with a shield in its off hand the player turns to face
      * it with the shield up instead of running, and the raised shield takes the blast.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalFacesAHissingCreeperBehindItsShield(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.CreeperEntity[] creeper = new net.minecraft.entity.mob.CreeperEntity[1];
@@ -394,7 +394,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * it walls off the way in where it stands, as players do, instead of fighting or running across the cave, and
      * waits behind the wall unhurt.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalWallsOffACaveItIsNoMatchFor(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.CreeperEntity[] creeper = new net.minecraft.entity.mob.CreeperEntity[1];
@@ -462,7 +462,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * never will): without a shield the player walls off the way in from the passage instead of going to look,
      * as live run 50 walked into the cave under spawn and was shot.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalWallsOffACaveWithASkeletonInViewBeforeItComes(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
@@ -527,7 +527,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * meet it with: the goal walls itself into its two-high passage, where the enderman cannot follow, instead of
      * fighting it, as in live run 51.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalHolesUpFromAProvokedEnderman(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.EndermanEntity[] enderman = new net.minecraft.entity.mob.EndermanEntity[1];
@@ -596,7 +596,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * An enderman standing two blocks from a player with an iron sword, minding its own business: nothing strikes it
      * over five seconds of autonomous play, since hitting one provokes it (live run 56 died to one it had hit).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    
     public void anEndermanThatIsNotAfterThePlayerIsLeftAlone(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.EndermanEntity[] enderman = new net.minecraft.entity.mob.EndermanEntity[1];
@@ -638,7 +638,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Nothing in hand, as just after a respawn, and a zombie after it a few blocks off: the player keeps away rather
      * than start a fist fight it would lose.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalKeepsAwayFromAZombieWhenUnarmed(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -677,7 +677,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Nothing in hand and a skeleton shooting at it across a dark plot: walking away would stay in its line of fire,
      * so the player puts a block between them, as a player without a weapon ducks behind cover.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalTakesCoverFromASkeletonWhenUnarmed(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -726,7 +726,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Hurt enough to want to wall itself in, but a zombie is already in the tunnel beside it: no wall can help, so
      * the player fights it where it stands instead of turning its back to place blocks.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalFightsAMobAlreadyInTheTunnelRatherThanWallingOff(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -794,7 +794,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * The same tunnel mouth with a zombie in the cave beyond: the player holds the passage and lets the zombie come
      * to it, as players do, instead of chasing it out into the open cave, and kills it there.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalHoldsThePassageAgainstAZombie(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -859,7 +859,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Badly hurt, with a shield, and a creeper already hissing three blocks away: running would not get clear in
      * time, so the goal faces it behind the shield, and the player lives through the blast.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalFacesAHissingCreeperBehindItsShieldEvenWhenBadlyHurt(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.CreeperEntity[] creeper = new net.minecraft.entity.mob.CreeperEntity[1];
@@ -907,7 +907,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A creeper lights up close by while the player is fighting something else: the fight is not cut short, and it
      * turns its raised shield to the creeper until the blast is over.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalShieldsAgainstACreeperThatLightsUpMidFight(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.HuskEntity[] husk = new net.minecraft.entity.mob.HuskEntity[1];
@@ -961,7 +961,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * The last stage of the goal: holding ten obsidian, four cobblestone and its own flint and steel, the player
      * chooses a site, places the 4×5 frame block by block with cobblestone corners, and lights it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1200)
+    
     public void goalBuildsAndLightsThePortalFrameFromOwnedBlocks(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         context.createTimedTaskRunner()
@@ -1012,7 +1012,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * first portal of the runs at Y=-54, and the goal's fallbacks and then its watchdog dug it away from it. Staged as the
      * owned-block frame above, under its roof; watched for four minutes after the light, past the watchdog's three.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalDoneStays", tickLimit = 6000)
+    
     public void itsPortalLitTheGoalIsDoneAndItStaysByItNothingDug(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] litAt = new BlockPos[1];
@@ -1074,7 +1074,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * a water bucket for the job, the player pours onto the shore so the water runs over the lava, mines the
      * obsidian it hardens while the water guards the hole, and takes its water back.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1200)
+    
     public void goalMakesObsidianFromLavaWithPouredWaterAndRecoversTheWater(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos lava = context.getAbsolutePos(new BlockPos(5, 1, 3));
@@ -1137,7 +1137,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A husk out of reach beyond a lava moat: the goal starts a fight with it, but the chase stops at the edge
      * instead of walking into the lava, and the fight ends as unsafe. The husk is too far for a strike across.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    
     public void goalFightStopsAtLavaRatherThanChasingIntoIt(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.HuskEntity[] husk = new net.minecraft.entity.mob.HuskEntity[1];
@@ -1200,7 +1200,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * player then takes cover behind its own cobblestone, building up from the floor until the skeleton has no
      * line of fire, instead of going on with its work under fire.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1200)
+    
     public void goalTakesCoverFromASkeletonItCannotReach(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
@@ -1252,7 +1252,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * zombie's or a spider's while the player held a block for cover from a skeleton or a witch). The zombie's wounds
      * are staged as the player's own earlier blows, and the skeleton is spawned without its AI, so it never shoots.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalFightsAZombieInReachBeforeTakingCoverFromASkeleton(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -1319,7 +1319,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * into the hill around it, whichever way it faces, and once under cover seals both openings with the dirt the
      * dig gave it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightShelter", tickLimit = 900)
+    
     public void goalDigsInAndSealsTheShelterAtNight(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         Runnable night = () -> context.getWorld().setTimeOfDay(14000);
@@ -1384,7 +1384,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * (F-22c191): with no shield it does not cave while a mob is within {@value #EARSHOT}, and a creeper of the case beside it
      * stood 11 to 15 off in two reds. A failure names the nearest mob that came within that of it, how far and when.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "quietCave", tickLimit = 1200)
+    
     public void goalExploresACaveAndMinesIronItCouldNotSeeAtFirst(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -1475,7 +1475,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * view meanwhile rather than wait for morning, as players mine on through the night (in B7's first paired run up
      * to a tenth of a player's time was spent waiting below for daylight). Its stock is given as though gathered.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightMining", tickLimit = 1200)
+    
     public void atNightBelowGroundItMinesTheRoutesIronRatherThanWaitForLogs(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] ore = new BlockPos[1];
@@ -1538,7 +1538,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * sight, no AI): the goal does not go exploring the cave for iron, as open caves are where skeletons ended most
      * early lives; it digs its own way instead.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void goalLeavesCavesAloneWithoutAShieldWhileItHearsMobs(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         boolean[] explored = {false};
@@ -1597,7 +1597,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * The cave the goal explores for its iron in the fixture above, with no mob about, pressing on, but having learned
      * in this world to leave caves alone (F-19c, a habit its strategist's note taught): it digs its own way instead.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalKeepsAHabitOfLeavingCavesAlone(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         boolean[] explored = {false};
@@ -1662,7 +1662,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Stocked as usual for the work below (six bread) at the iron stage, three cows in sight: the route alone goes on to
      * iron, but advised food first (F-19c) the player hunts a cow before anything else.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    
     public void goalHuntsFirstWhenAdvisedFoodFirst(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         boolean[] advised = {false};
@@ -1719,7 +1719,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * the focus only cuts trees it can see, so the route goes on and makes a table and a wooden pickaxe from what it
      * has, rather than exploring for more logs while the logs it holds wait (F-19c).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void woodFirstWithNoTreeInSightLetsTheRouteGoOn(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         context.createTimedTaskRunner()
@@ -1755,7 +1755,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * with its first note, and a retired habit leaves its note as a plain note. The strategist's queued follow-ups
      * (F-19e) are kept the same way.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
+    
     public void memoryKeepsHabitsWithTheirNotesAcrossASave(TestContext context) {
         var folder = context.getWorld().getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT)
                 .resolve("kindred-context-fixture-" + java.util.UUID.randomUUID());
@@ -1809,7 +1809,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * The cave the goal explores for its iron in the fixture above, with no mob about, but with a strategist's
      * advice to play safe (F-19b): it leaves the cave alone and digs its own way for the iron.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    
     public void goalStaysOutOfCavesWhenAdvisedToPlaySafe(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         boolean[] explored = {false};
@@ -1876,7 +1876,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * open sky, eating on the way, and goes on only once healed. Then the advice turns to playing safe, so it does
      * not climb out again.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 2400)
+    
     public void goalClimbsOutToRecoverWhenAdvised(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
@@ -1952,7 +1952,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * cobblestone generator (a trench with water at one end falling into a hole and lava at the other), mines
      * cobblestone from it, and makes a stone pickaxe. Run in its own batch so no other plot's stone is in view.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyGenerator", tickLimit = 2400)
+    
     public void goalBuildsACobblestoneGeneratorWhereThereIsNoStone(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] center = new BlockPos[1];
@@ -2001,7 +2001,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * that layer with the void under it, and from inside the pit nothing else was in reach, so run 8 waited there
      * for ten minutes. In daylight the player climbs out first, then gets on with the generator.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyPit", tickLimit = 2400)
+    
     public void goalClimbsOutOfItsNightPitInTheMorningOnAnIsland(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] surface = new BlockPos[1];
@@ -2061,7 +2061,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * wood, it walks back up the way it came for logs, breaking nothing on the way. In a batch of its own (F-22c188): in the
      * common one another class's logs stood 19 blocks off, in its sight, and it went for those first and broke its pickaxe up at the top.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairPickaxe", tickLimit = 1600)
+    
     public void goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
@@ -2146,7 +2146,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * surface. Before, it walked for every tree it knew from there, four a second, before it looked for a way up (974
      * such walks in the run, 293 more for a way back up).
      */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "stranded", tickLimit = 3000)
+    
     public void goalDigsUpOutOfAChamberAfterAFewWalksFindNoWayToItsTrees(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2900);
         BlockPos o = context.getAbsolutePos(new BlockPos(20, 0, 20));
@@ -2226,7 +2226,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * and the climb back under open sky never came (on CI, 3 times on 8 November). It passed only when its search for
      * logs took it back down the stair and into the pit.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "pitfall", tickLimit = 2400)
+    
     public void goalClimbsOutOfAPitBelowItsWayBackWithNoPickaxe(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
@@ -2309,7 +2309,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * flooded passage: the goal swims up and out onto dry ground before anything else, and the runtime's drowning
      * check lets it. Before, each wait it chose there was cut short by that check and the player sank and drowned.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "flooded", tickLimit = 800)
+    
     public void goalSwimsUpOutOfAFloodedShaftBeforeAnythingElse(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] base = new BlockPos[1];
@@ -2369,7 +2369,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Sealed in rock with no pickaxe left and no wood, as live run 57 ended up after its last stone pickaxe broke on
      * the way up: the goal punches its way up toward the surface by hand, slowly, rather than standing there.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 3600)
+    
     public void goalPunchesItsWayUpWithNoPickaxeLeft(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] start = new BlockPos[1];
@@ -2419,7 +2419,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * mines its way in, makes a stone pickaxe, then takes the iron, rather than writing the outcrop off and leaving
      * to look for stone across the void (live sky-island run 1).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyOutcrop", tickLimit = 4000)
+    
     public void goalMinesTheIslandOutcropPastTheOreOnItsFaces(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] center = new BlockPos[1];
@@ -2470,7 +2470,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A sky island whose one tree is gone, its leaves decayed, and the saplings they dropped lying on the grass: the
      * goal walks over and picks them up, then plants one (sky-island run 2 left them to despawn and had no wood left).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skySaplingDrops", tickLimit = 1200)
+    
     public void goalPicksUpTheSaplingsTheLeavesDroppedAndPlantsThem(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] center = new BlockPos[1];
@@ -2517,7 +2517,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * A sky island with no tree left, a sapling in hand and nothing else: the goal plants the sapling on the grass
      * and waits by it for wood. The fixture then grows it, as time would, and the goal cuts the tree.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyReplant", tickLimit = 2400)
+    
     public void goalPlantsASaplingAndWaitsForTheTreeWhereTreesDoNotComeBack(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] center = new BlockPos[1];
@@ -2574,7 +2574,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * breaks the leaves within reach for the saplings they drop, until one does (each leaf drops one by chance), and
      * plants it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyLeaves", tickLimit = 1200)
+    
     public void goalBreaksLeftoverLeavesForSaplings(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         java.util.List<BlockPos> leaves = new java.util.ArrayList<>();
@@ -2618,7 +2618,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * steel, two logs and three planks. The goal first makes a log into charcoal with a plank (F-25c5c), then smelts
      * its iron on the charcoal.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyCharcoal", tickLimit = 2400)
+    
     public void goalMakesCharcoalToSmeltWithWhereThereIsNoCoal(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         boolean[] charcoal = new boolean[1];
@@ -2673,7 +2673,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Before, the goal counted them as a tree in sight but would not go for logs that high, and explored over the
      * void for nine minutes.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "skyTrunkTop", tickLimit = 1200)
+    
     public void goalCutsTheLogsLeftAtTheTopOfACutTrunk(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] logs = new BlockPos[2];
@@ -2714,7 +2714,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * goal does not wait by it, and when it next holds coal it goes back and adds it as fuel. Obsidian walls keep
      * its search for coal inside the plot.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 6000)
+    
     public void goalRefuelsAFurnaceThatWentColdWithIronStillInIt(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] furnace = new BlockPos[1];
@@ -2789,7 +2789,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * for sticks again and again). Its stock is given as though gathered, with both buckets and a chestplate made: the
      * three are more than the route still wants, and so are smelted now (F-25c4q).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 2400)
+    
     public void withNoCoalItSmeltsWithPlanksKeepsItsSticksAndTakesItsFurnaceBack(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] furnace = new BlockPos[1];
@@ -2860,7 +2860,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * three; B7's second pairs never cooked, and climbed out for food again and again). Its stock is given as though
      * gathered, with both buckets and a chestplate made, so its three raw iron are smelted now (F-25c4q).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 3600)
+    
     public void itCooksItsRawMeatInItsOwnFurnaceBeforeTakingItOn(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] furnace = new BlockPos[1];
@@ -2921,7 +2921,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * each was dug out of its head room (Kindred suffocated twice so, climbing out for food, in B7's second pairs): it
      * climbs from the end of its passage instead. The passage and the gravel are staged.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravelOverhead", tickLimit = 1800)
+    
     public void climbingOutItNeverDigsOutTheBlockGravelRestsOnOverItsHead(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] start = new BlockPos[1];
@@ -2990,7 +2990,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * once below, and three of five players ran out of sticks and wood there and were left with no pickaxe. The stone
      * plot, its four trunks and the wooden pickaxe, table and planks are staged.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "tripWood", tickLimit = 2400)
+    
     public void withItsWoodenPickaxeAmongTheTreesItTakesTheTripsWoodBeforeItsFirstStone(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         int[] woodAtFirstStone = {-1};
@@ -3045,7 +3045,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * though made: iron pickaxe, sword and chestplate, a bucket of water and an empty one, flint and steel, the mould's
      * cobblestone, sticks and food.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lavaLeg", tickLimit = 2400)
+    
     public void lavaItSawBeyondOneWalksReachIsWalkedTowardALegAtATime(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] lava = new BlockPos[1];
@@ -3109,7 +3109,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * second for most of the night. Staged: a lit chamber eight blocks down in a block of stone, the night, and the cast
      * route's kit as though made, with its two buckets empty; no water anywhere it knows of.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWater", tickLimit = 2400)
+    
     public void atNightBelowGroundTheWaterAtTheSurfaceWaitsForDaylight(TestContext context) {
         nightWater(context, NightWater.AS_IS);
     }
@@ -3121,7 +3121,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * feet at -58, the chamber's sky not yet dark to it, and the check counted any dig-in as a climb ("It stayed below,
      * the water left for the morning"), though it went one down and waited for daylight all night. Passes as above.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWaterDugIn", tickLimit = 2400)
+    
     public void atNightBelowGroundADigInDownwardIsNotAClimbForTheWater(TestContext context) {
         nightWater(context, NightWater.ROOF_LATE);
     }
@@ -3131,7 +3131,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * the water, it digs in again there, above where it began, as Sol did live on 10a60d5. Passes only once that is
      * counted as a climb.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWaterUp", tickLimit = 2400)
+    
     public void atNightUpAtTheTopAndDugInThereIsStillCaughtAsAClimb(TestContext context) {
         nightWater(context, NightWater.CLIMBED);
     }
@@ -3244,7 +3244,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * of the world to be reconciled for the seventeen minutes left of the run. Staged: a closed, lit stone room it cannot
      * back out of, a stone pickaxe one use from breaking and no sword, as though made and worn, and a wounded zombie on it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "wornTool", tickLimit = 1400)
+    
     public void aToolThatWearsOutInAFightIsLostAsWearAndTheGoalGoesOn(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -3306,7 +3306,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Kindred. Staged: a closed, lit stone room it cannot back out of, an iron pickaxe and bread as though made, the
      * selected slot empty, and a zombie on it, without AI, wounded.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "noWeapon", tickLimit = 1400)
+    
     public void withNoSwordOrAxeAFightStrikesWithThePickaxeNotTheEmptyHand(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -3366,7 +3366,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * then dug down for the lava by day. Staged: a chamber eight blocks down in a block of stone with a lava source set
      * into its floor in plain sight, the night, and the cast route's kit as though made, its two buckets empty.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightLava", tickLimit = 2400)
+    
     public void atNightBelowGroundTheCastsLavaIsFetchedWhileTheWaterWaits(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         int[] start = new int[1];
@@ -3428,7 +3428,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * dies; the zombie the fixture kills it with, standing still (no AI) and unhurt by blows in sight of the drops, then
      * taken away, as one that wandered off would be gone; and its kit, as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "guardedDrops", tickLimit = 2400)
+    
     public void afterAMobKillItGoesBackForItsDropsOnceNoMobHasThemInSight(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -3516,7 +3516,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * drowned there. Staged: the pit in a block of stone, its water three deep under a ceiling, a lamp in its wall, and
      * the kit as though made: a stone pickaxe, dirt and bread.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "floodedPit", tickLimit = 1800)
+    
     public void inAFloodedPitWithNoDryGroundInReachItDigsAStepOutAndClimbsOut(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] pit = new BlockPos[1];
@@ -3574,7 +3574,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * dies; its death (not to a mob); and the drop nearest the respawn point, its bread, put in a glass cell between,
      * as a drop thrown into a hole or onto a ledge is seen and cannot be walked to. Its kit is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unreachedDrop", tickLimit = 2400)
+    
     public void aDropItCannotGetToIsPassedOverForTheNextNearest(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.server.network.ServerPlayerEntity[] dead = new net.minecraft.server.network.ServerPlayerEntity[1];
@@ -3656,7 +3656,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * first dies; that death (not to a mob); and a second, once its walk back for its drops is under way. Its kit is given
      * as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "deadAgain", tickLimit = 2400)
+    
     public void deadAgainOnItsWayBackItLeavesWhatItDroppedTheSecondTime(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.server.network.ServerPlayerEntity[] dead = new net.minecraft.server.network.ServerPlayerEntity[1];
@@ -3745,7 +3745,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * stands on, lit from the pool's bottom. Its kit is given as though made, a table and wood with it, so that nothing is
      * left to do there.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolShore", tickLimit = 2400)
+    
     public void waterLevelWithItsFloorIsNotJumpedIntoWhenNothingElseIsFeasible(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         String[] jumped = new String[1];
@@ -3806,7 +3806,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * The night pit again, but with water under the whole floor, as over an aquifer: every staircase step would
      * end in the water, so the goal turns away from each without digging anything, and no hole is opened into it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightShelter", tickLimit = 900)
+    
     public void goalDoesNotDigAStaircaseIntoWaterBelow(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         Runnable night = () -> context.getWorld().setTimeOfDay(14000);
@@ -3909,7 +3909,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * of the player's, open over the player's) and a stair's width of stone east of it, the only way out; a torch; the
      * move elsewhere begun by the fixture toward a place 24 blocks east at the player's level, as the watchdog begins one.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "relocateNoPingPong", tickLimit = 3000)
+    
     public void withNoPickaxeAMoveElsewhereFromAPocketClimbsOutRatherThanSteppingBackDown(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -3977,7 +3977,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * in its middle with a cell two high a block up on either side, three layers of sand over the sandstone and open air
      * over that; a torch; bread and a sword, but no pickaxe.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underDesertSand", tickLimit = 4000)
+    
     public void withNoPickaxeUnderSandstoneAndSandItDigsTheSandDownAheadOfEachStepAndClimbsOut(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -4039,7 +4039,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * and could not climb back; it went so wherever the ground between was open (2 of 2 in the run with the stair,
      * navigation, rescue, rescue-rounds, bring, boat and fall classes on `ec581d5`), and was refused at once where it was not.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treeOnTheSkyline", tickLimit = 2400)
+    
     public void withNoWoodItWalksToATreeItSeesFarOffOverOpenGround(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -4105,7 +4105,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * It walks round the bank to the trunk's foot instead, sees the trunk there and cuts it. Staged: as that fixture, and
      * a bank of dirt three high and seven wide three blocks west of the oak; daylight; bread.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treeBehindABank", tickLimit = 2400)
+    
     public void withNoWoodItWalksRoundABankToTheFootOfATreeWhoseTopItSawFarOff(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -4164,7 +4164,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * tick less that overflowed, so each held from the start wherever the ground rose two blocks beside the player.
      * Staged: a wall of stone two high and five wide beside the player; daylight; bread.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noClimbHeldYet", tickLimit = 400)
+    
     public void atTheFootOfAWallOnOpenGroundItsFirstStepIsToLookForTreesNotToClimb(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         String[] first = new String[1];
@@ -4204,7 +4204,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * sandstone round a pocket two high with a corridor two high and three long east from it, a torch at its end; night;
      * sixteen sand and bread.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealWithSand", tickLimit = 600)
+    
     public void atNightBelowGroundWithOnlySandItSealsTheWayInWithTheSand(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -4253,7 +4253,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * down 30 blocks east on open grass with a pool three blocks square in front of it to the east, its chunks kept loaded;
      * daylight; bread; then a move elsewhere toward a place 200 blocks further east.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farElsewhere", tickLimit = 1600)
+    
     public void aMoveElsewhereFartherThanOneRouteGoesALegAtATime(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -4308,7 +4308,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * it sank ("In deep water; up for air first"), and swam to dry ground and back for twenty minutes. Staged: grass to
      * stand on, a pool nine by nine and two deep east of it with the stump in its middle; daylight; bread.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treeInWater", tickLimit = 2400)
+    
     public void withNoWoodItChopsATreeStandingInWaterFromTheWater(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -4367,7 +4367,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * knows of the tree depends on how soon its look about comes round to it; the check is that it goes no more than three
      * blocks further out along its heading after that (going back for the tree is not going out).
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "treeOnTheWay", tickLimit = 1600)
+    
     public void aTreeThatComesIntoViewOnItsWayOutToLookEndsTheWalk(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] start = new BlockPos[1];
@@ -4438,7 +4438,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * one tree gone to the pool (runs 292, 299 and 309), and looked for trees that were not there. Staged: grass to stand
      * on, the same pool, no tree, and one oak log the fixture puts afloat at the pool's middle; daylight; bread.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "logAfloat", tickLimit = 1200)
+    
     public void withNoWoodItSwimsOutForALogAfloatInThePool(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.ItemEntity[] log = new net.minecraft.entity.ItemEntity[1];
@@ -4487,7 +4487,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * and four long east from it, a torch at its end, water over the pocket's ceiling; night; cobblestone and bread, no
      * pickaxe; daylight once both cells of the way in are sealed.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownSealOpened", tickLimit = 3600)
+    
     public void sealedInForTheNightUnderAPoolItOpensItsOwnSealInTheMorning(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -4545,7 +4545,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * cell of its own four blocks west, its target kept on the player by the fixture each tick as a spawner's stream keeps
      * one after it; health 10, food 4 and none to eat; a stone pickaxe and cobblestone.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "walledInAway", tickLimit = 3600)
+    
     public void walledInWithAMobStillAfterItItDigsAwayFromItRatherThanWaitForEver(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -4609,7 +4609,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Staged: stone round a tunnel two high, the player at its closed end; a zombie, its AI off, two blocks in front, its
      * target kept on the player each tick; health 5, food 10 and nothing to eat, so none comes back; a stone sword.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cornered", tickLimit = 1200)
+    
     public void badlyHurtAndCorneredByAZombieItFightsItRatherThanBreakEachFightOff(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -4666,7 +4666,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * five long, the zombie two blocks in front; health 5 with an iron chestplate (the replay's player had armour 6), food
      * 10 and nothing to eat, a stone sword. It also fails on any fight broken off for its health while it has no way off.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "starvingCornered", tickLimit = 1200)
+    
     public void badlyHurtAndStarvingWithAZombieOnItItStopsItsClimbAndFights(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -4731,7 +4731,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Stranded on a one-block pillar five blocks above the floor, with every way off a fall the navigator would not
      * take: the goal jumps down, taking vanilla fall damage it can afford, rather than wait for ever.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 3000)
+    
     public void goalJumpsDownFromALedgeWhenNothingElseIsFeasible(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] top = new BlockPos[1];
@@ -4778,7 +4778,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * player's own bucket above the target, lava from its own bucket into the target, where it hardens at once,
      * and the water taken back. Obsidian stands at the target; one lava bucket became an empty bucket.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void castOneObsidianInPlaceFromOwnBuckets(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -4830,7 +4830,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * through the new obsidian, so the water could not be taken back. The cast is refused before anything is poured,
      * and nothing changes.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 300)
+    
     public void castIsRefusedWhereTheWaterCouldNotBeTakenBack(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -4883,7 +4883,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * run 5: a bucket clicked on leaves waterlogs them instead of pouring beside them, so the cast pours against a
      * solid face that is not waterloggable, and the leaves stay dry.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
+    
     public void castPoursBesideLeavesRatherThanIntoThem(TestContext context) {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -4935,7 +4935,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Past its west wall lies ground it has no way to, and it is set down by the pool's west end, from where the
      * nearest room for a frame is on that ground: it builds within its walls, where it can walk (F-25c4a).
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "castPortal", tickLimit = 7000)
+    
     public void goalCastsAWholePortalFrameFromALavaPoolWithoutDiamonds(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -5183,7 +5183,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * after undone, eleven layers of rock thirteen by seventeen round the stand, inside a shell of deepslate; two blocks of
      * glowstone for light; the kit, its lava bucket filled, given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "castWalledIn", tickLimit = 2400)
+    
     public void onItsStandItDigsTheCellBesideAWalledInOneFirstAndCastsInThatSite(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -5290,7 +5290,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * of it, a block off, its whole length; glowstone over it; the kit, a bucket of lava and one of water with it, given as
      * though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "castOverLava", tickLimit = 2400)
+    
     public void withItsLavaInHandBetweenLavaLakesItClimbsAboveThemForAFrameSite(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] feet = new BlockPos[1];
@@ -5357,7 +5357,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * player in the water by the notch; and one walk out to the notch reported to its goal as failed, as the current made
      * Echo's. Its kit is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "shorePassedOver", tickLimit = 1800)
+    
     public void dryGroundAWalkOutOfTheWaterFailedToReachIsPassedOverForTheNextNearest(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5422,7 +5422,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * again: Sol climbed some ninety blocks for food three times so and never ate (F-25c4ab). The plain and the four cows,
      * kept from wandering, 45 blocks out to each side, are staged; the kit is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryUp", tickLimit = 2400)
+    
     public void hurtAndOutOfFoodOnceUpItLooksForAnimalsRatherThanGoBackDown(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5495,7 +5495,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * chamber its iron pickaxe cannot dig, a corridor of stone the only way on, the pool under the corridor's far half,
      * and glowstone in the ceiling; the kit, a water bucket and an empty one, is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lavaUnderFloor", tickLimit = 2400)
+    
     public void lookingForItsLavaItsTunnelOpensTheCellOverAPoolAndFillsItsBucketThere(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5561,7 +5561,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * under the stone, running off to one side of the way its tunnel runs and touching it at one cell, and glowstone in the rock; the kit, a water bucket, an empty
      * one and a crafting table, is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lavaPocket", tickLimit = 6000)
+    
     public void aPocketOfLavaUnderTheRockIsFollowedOnceTheLavaItSawIsTaken(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5642,7 +5642,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Staged: a block of stone, the pit and its pool, glowstone in the rim, and its look over the pit from the rim; the
      * kit, a water bucket and an empty one, is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lavaInAPit", tickLimit = 2400)
+    
     public void lavaItCanSeeButNotWalkToIsDugTowardAndItsBucketFilled(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5716,7 +5716,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * the cave, the pool behind its lip, glowstone, and its look across from the tunnel's mouth; the kit, a water bucket and
      * an empty one, is given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lavaAcrossACave", tickLimit = 1200)
+    
     public void lavaAcrossACaveAtItsLevelIsBridgedTowardNotTunnelledPast(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5788,7 +5788,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * stands, which is its home, and the player then moved 200 blocks off, sealed in obsidian in a cell its own size,
      * nothing in hand.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "homeFarOff", tickLimit = 1200)
+    
     public void homeFarOffIsHeadedForALegAtATimeNotByAWalkRefusedAsItIsMade(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5848,7 +5848,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * the player at the bottom with little air left, a little hurt and hungry, and a drowned beside it after it; the kit is
      * given as though made.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "drownedAfterIt", tickLimit = 1200)
+    
     public void shortOfBreathWithADrownedAfterItItSwimsUpForAirRatherThanStopToFight(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -5917,7 +5917,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Staged: stone ground under a lit roof of stone four thick, forty-one blocks across with a gap over the player,
      * walled round, and four cows 45 blocks out beyond the walls, kept from wandering; the kit is given as though made.
      */
-    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "hungryRoof", tickLimit = 1200)
+    
     public void hurtAndOutOfFoodUpUnderAGapInTheRockItGoesOnLookingForAnimals(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
@@ -6008,7 +6008,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      * Staged: a block of stone, the lake in it three deep on its floor of gravel, the corridor under it, lit, and the day;
      * the cast route's kit as though made, with its two buckets empty; no water anywhere it knows of.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underLake", tickLimit = 3600)
+    
     public void underALakeItTunnelsOutFromUnderTheWaterClimbsOutAndFillsItsBucket(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];

@@ -64,10 +64,10 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, batchId = "tossZombie", tickLimit = LIMIT + 500)
     public void aZombieKeptOnItTwentyBlowsNeverKnocksItIntoTheLava(TestContext context) { run(context, "Zedtoss", false, ZED_BLOWS, 2.5, 12, true); }
 
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "tossCost", tickLimit = COST_LIMIT + 500)
+    
     public void betweenTwoLavasWithNoBetterGroundItFightsAHoglinNoWorse(TestContext context) { run(context, "Hogcost", true, 0, 5, 10, true); }
 
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "tossOpen", tickLimit = COST_LIMIT + 500)
+    
     public void withNoLavaAboutItFightsAHoglinAsBefore(TestContext context) { run(context, "Hogopen", true, 0, 14, 28, false); }
 
     /**

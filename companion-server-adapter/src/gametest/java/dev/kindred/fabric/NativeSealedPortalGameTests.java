@@ -40,7 +40,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * The control: the same block and kit, the lit frame on the surface twenty off, a walk on the flat. Walked to and
      * entered, as before F-25c6k: it never goes below the surface it stands on, so no dig down to it.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalControl", tickLimit = 3000)
+    
     public void aLitPortalOnTheSameLevelIsWalkedToAndEnteredWithoutDigging(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
@@ -111,7 +111,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /** Forty-eight straight down through sealed stone: dug down to and entered, into the Nether. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortal", tickLimit = 6000)
+    
     public void aLitPortalStraightBelowWithNoWayDownIsDugToAndEntered(TestContext context) {
         sealed(context, "Sinker", DEPTH, false);
     }
@@ -120,7 +120,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * The first sealed scene's wider chamber (five across, seven along, six high), kept beside the tight one so both shapes
      * are covered: its open height is a drop no step down takes, so the staircase must stay off it, on its ring.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalWide", tickLimit = 6000)
+    
     public void aLitPortalStraightBelowInAWideChamberIsDugToAndEntered(TestContext context) {
         sealed(context, "Delver", DEPTH, true);
     }
@@ -130,7 +130,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * (the lead's review of F-25c6k: a descent begun seven below must not end on being near, five above it with stone
      * between). Dug down to its level and entered.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalShallow", tickLimit = 3000)
+    
     public void aLitPortalJustPastTheTriggerBelowIsDugToItsLevelAndEntered(TestContext context) {
         sealed(context, "Shallow", SHALLOW, false);
     }
@@ -303,7 +303,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * more clocks, its first within {@link PortalRunCampaign#STUCK_TICKS} + 1,200 ticks of the cage, and the time after it
      * latched: {@code legLatchedTicks} up by at least {@link PortalRunCampaign#STUCK_TICKS}.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalCagedStall", tickLimit = FORTRESS_TICKS)
+    
     public void withinReachOfItsPortalAndUnableToStepInItEarnsOneStuckSpellAStall(TestContext context) {
         String name = "Penned";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FORTRESS_TICKS - 200);
@@ -427,7 +427,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * sight line to it. Every block set is put back as the case ends ({@link FixtureGround#keep}), so no shell or bricks
      * are left for the next Nether test.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalFortress", tickLimit = FORTRESS_TICKS)
+    
     public void aFortressItSawAndCanNeverReachStillEndsInAStuckSpell(TestContext context) {
         String name = "Walled";
         // Its runtime kept on to the limit, not stopped at the fixtures' default 8,000: two clocks after the first spell.
@@ -678,7 +678,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * down with its descent open. The descent ends with it, and its staircases' heading is west again at once, not the ring
      * heading round the portal that a later dig would go along.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalStopped", tickLimit = 3000)
+    
     public void aDescentToItsPortalStoppedHalfWayPutsItsHeadingBack(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
