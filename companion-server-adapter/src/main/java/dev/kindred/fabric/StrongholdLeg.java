@@ -829,12 +829,14 @@ final class StrongholdLeg {
             if (set.isPresent()) return set;
         }
         // Not for a shield it has not the makings of (F-25c4gy): its table put down by the trees stayed there as it went for the iron, and
-        // the next one took four of the shield's planks.
-        boolean keeps = item.equals(KitHold.SHIELD) && !campaign.hasMakings(body, item);
+        // the next one took four of the shield's planks. Nor for a chestplate it has not the makings of (F-25c4gz): in arm B its table went
+        // down for the chestplate past its first iron, "not the makings", and was climbed back for.
+        boolean keeps = (item.equals(KitHold.SHIELD) || item.equals(KitHold.CHESTPLATE)) && !campaign.hasMakings(body, item);
         if (keeps && tableKeptIn != campaign.deaths() && campaign.setsTableDown(body)) {
             tableKeptIn = campaign.deaths();
-            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the shield's makings yet (tick {})", body.entity().getName().getString(),
-                    body.entity().getBlockPos().toShortString(), body.entity().getServerWorld().getServer().getTicks());
+            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the {}'s makings yet (tick {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), item.equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                    body.entity().getServerWorld().getServer().getTicks());
         }
         Optional<PortalRunCampaign.Task> q3 = keeps ? Optional.empty() : campaign.craftOrPlaceTable(body, item);
         if (q3.isPresent()) return q3;
@@ -851,7 +853,7 @@ final class StrongholdLeg {
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
-        int weapon = 0;
+        int weapon = 0, slots = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -867,7 +869,10 @@ final class StrongholdLeg {
             else if (stack.isOf(Items.ENDER_EYE)) eyes += n;
             else if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.NETHERRACK)) blocks += n;
             if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.BLACKSTONE)) pickaxeStone += n;
-            else if (armorPiece(stack)) armor++; // Worn (the inventory's armor slots) or carried.
+            else if (armorPiece(stack)) {
+                armor++; // Worn (the inventory's armor slots) or carried.
+                slots |= armorSlot(stack); // And the place it fills (F-25c4he).
+            }
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
@@ -903,7 +908,7 @@ final class StrongholdLeg {
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
                 Math.max(weapon, p.swordTier()), p.foodPoints(),
-                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning));
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning), slots);
     }
 
     /**
@@ -950,6 +955,13 @@ final class StrongholdLeg {
     /** In a boat now: it has one, on the water. */
     private static boolean inBoat(ServerPlayerEntity player) {
         return player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity;
+    }
+
+    /** The place an armour piece fills, as {@link StrongholdRunSnapshot#armorSlots} counts them (F-25c4he). */
+    private static int armorSlot(ItemStack stack) {
+        String id = Registries.ITEM.getId(stack.getItem()).getPath();
+        return id.endsWith("_helmet") ? StrongholdRunSnapshot.HEAD : id.endsWith("_chestplate") ? StrongholdRunSnapshot.CHEST
+                : id.endsWith("_leggings") ? StrongholdRunSnapshot.LEGS : StrongholdRunSnapshot.FEET;
     }
 
     private static boolean armorPiece(ItemStack stack) {
@@ -1043,6 +1055,22 @@ final class StrongholdLeg {
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions, hungryHome(player, s));
+        // Once a life each (F-25c4he), what main would have asked for and this rule does not, by name: held back for its
+        // chestplate, or a place it already has a piece for. The gate and RUNNER 2 read by these lines.
+        // Only while Prepare is planning its crafts.
+        var withheld = steps.stream().anyMatch(step -> step.stage() == StrongholdRunPlanner.Stage.PREPARE)
+                ? StrongholdRunPlanner.withheld(s, provisions) : new StrongholdRunPlanner.Withheld(List.of(), List.of());
+        if (!withheld.forChestplate().isEmpty() && ironHeldSaidIn != campaign.deaths()) {
+            ironHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} holds {} iron for its chestplate{}: no {} from it first ({} iron held, tick {})", player.getName().getString(),
+                    Math.min(s.ironIngots(), StrongholdRunPlanner.ironKept(provisions)), provisions.kit().contains(KitHold.SHIELD) ? " and its shield" : "",
+                    String.join(", ", withheld.forChestplate()), s.ironIngots(), campaign.lastTick());
+        }
+        if (!withheld.placeHeld().isEmpty() && placeHeldSaidIn != campaign.deaths()) {
+            placeHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} makes no {}: a place it already has a piece for ({} iron held, tick {})", player.getName().getString(),
+                    String.join(", ", withheld.placeHeld()), s.ironIngots(), campaign.lastTick());
+        }
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
         if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
                 && campaign.lastTick() - hurtEndermanToldAt >= 20) {
@@ -1385,27 +1413,28 @@ final class StrongholdLeg {
             var wood = woodBeforeIron(body, policy);
             if (wood.isPresent()) return wood;
         }
+        // Off for the kit's iron, or the coal that smelts it, with the shield or chestplate still wanted (F-25c4gz): its own table, set
+        // down near here for whatever, taken along first, every time it goes by day (not by night: see tableAlong).
+        if (step.item().equals(KitHold.SHIELD) || step.item().equals(KitHold.CHESTPLATE)) {
+            var off = campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action)
+                    .filter(lacks -> lacks == PortalRunPlanner.Action.MINE_IRON || lacks == PortalRunPlanner.Action.MINE_COAL);
+            var along = off.isPresent() ? campaign.tableAlong(body) : Optional.<PortalRunCampaign.Task>empty();
+            if (along.isPresent()) {
+                if (tableAlongSaidIn != campaign.deaths()) {
+                    tableAlongSaidIn = campaign.deaths();
+                    KindredMod.LOGGER.info("F-25c4gz: {} at {} takes its table along: off for the {}'s {} (tick {})", player.getName().getString(),
+                            player.getBlockPos().toShortString(), step.item().equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                            off.get() == PortalRunPlanner.Action.MINE_IRON ? "iron" : "coal", player.getServerWorld().getServer().getTicks());
+                }
+                return along;
+            }
+        }
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
-        // Passed over once tonight, it stays so while it lacks the same (F-25c4gg), and no task of its own is made: a search for coal
-        // that waits by the way out and goes on again farther in had it walk between its iron and the way out.
-        boolean mayPass = plateMay(step, player);
-        boolean passed = mayPass && player.getServerWorld().getTimeOfDay() / 24_000 == plateSaidDay
-                && campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action).filter(lacks -> lacks == plateFor).isPresent();
-        if (passed) {
-            var plate = chestplateMeanwhile(step, plateFor, body, policy);
-            if (plate.isPresent()) return plate;
-        }
         var makings = campaign.makingsFor(body, policy, step.item(), spare,
                 () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
         if (makings.isEmpty()) return Optional.empty();
-        var lacks = makings.get().getKey().action();
-        if (mayPass && !passed && (lacks == PortalRunPlanner.Action.MINE_COAL && campaign.ironBeforeCoal(player)
-                || campaign.waitsForDay(player, makings.get().getKey(), makings.get().getValue()))) {
-            var plate = chestplateMeanwhile(step, lacks, body, policy);
-            if (plate.isPresent()) return plate;
-        }
         var toward = makings.get().getKey();
         String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";
         long now = player.getServerWorld().getTime();
@@ -1419,10 +1448,17 @@ final class StrongholdLeg {
         return Optional.of(makings.get().getValue());
     }
 
+    /** The count of deaths in which it last said that it holds iron for its chestplate (F-25c4he): once a life. */
+    private int ironHeldSaidIn = -1;
+    /** The count of deaths in which it last said that it makes no piece for a place it has one for (F-25c4he): once a life. */
+    private int placeHeldSaidIn = -1;
+
     private final ShieldWood shieldWood = new ShieldWood();
     private BlockPos shieldWoodFrom;
     /** The count of deaths in which it last said that it keeps its table (F-25c4gy): once a life. */
     private int tableKeptIn = -1;
+    /** The count of deaths in which it last said that it takes its table along for the kit's iron (F-25c4gz): once a life. */
+    private int tableAlongSaidIn = -1;
     private long shieldWoodAgainAt;
     /** The last task given for that wood: its refusals count toward the end of it (F-25c4gy). */
     private PortalRunCampaign.Task shieldLogs;
@@ -1469,74 +1505,6 @@ final class StrongholdLeg {
         }
         shieldLogs = logs.orElse(null);
         return logs;
-    }
-
-    /** Under this health it stays in by night, as before (F-25c4gg). */
-    private static final float PLATE_HEALTH = 10;
-    /** The world's day in whose night its line for the shield passed over was last said (F-25c4gg). */
-    private long plateSaidDay = -1;
-    /** What the item passed over that night lacks: the action of its next step (F-25c4gg). */
-    private PortalRunPlanner.Action plateFor;
-    /** Its chestplate's step waited for day too: not asked again before this tick (F-25c4gg). */
-    private long plateAgainAt;
-    private final Set<String> plateRefusedSaid = new HashSet<>();
-    private long plateRefusedDay = -1;
-
-    /**
-     * In plain terms: by night, with its shield or its iron sword waiting for wood or fuel that only day brings, the player goes on with
-     * its iron chestplate instead of sitting till morning.
-     *
-     * Technical: F-25c4gg. Only where the next step of the shield, or of the iron sword Prepare asks for before it, waits for day ({@link
-     * PortalRunCampaign#waitsForDay}), the chestplate is still wanted, and its own next step does not wait. While the shield is wanted
-     * one ingot stays by for it; by day it comes first again, and its clock stands meanwhile ({@link KitHold#passOver}). The iron sword's
-     * two are not kept. With nine raw iron, coal, a table and a furnace in its pack a player took two ingots out and waited 5,258 ticks.
-     */
-    private Optional<PortalRunCampaign.Task> chestplateMeanwhile(StrongholdRunPlanner.Step step, PortalRunPlanner.Action lacks, NativePlayerBody body,
-                                                                 EditPolicy.ServerPolicy policy) {
-        var player = body.entity();
-        long now = player.getServerWorld().getServer().getTicks();
-        if (now < plateAgainAt) return Optional.empty();
-        boolean shield = campaign.followUps().provisions().kit().contains(KitHold.SHIELD);
-        // Its iron out of the furnace first, as for any other craft of Prepare's (F-25c6k7b).
-        var plate = campaign.ironFinishedNear(player) ? campaign.smeltedFor(body, policy, KitHold.CHESTPLATE) : Optional.<Map.Entry<PortalRunPlanner.Step, PortalRunCampaign.Task>>empty();
-        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) plate = campaign.chestplateMakings(body, policy, shield ? 1 : 0);
-        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) {
-            plateRefused(player, plate.isEmpty() ? "no step" : "set aside: " + plate.get().getValue().label());
-            return Optional.empty();
-        }
-        // The same lack: nothing is passed over, and the step is the first item's own, as before (its iron in the bag, both want the coal).
-        if (plate.get().getKey().action() == lacks) return Optional.empty();
-        if (campaign.waitsForDay(player, plate.get().getKey(), plate.get().getValue())) {
-            // Not asked again beside the first item's own walk each pass: the night's hold keeps one walk's answer.
-            plateAgainAt = now + PortalRunCampaign.WAY_ASKED_FOR;
-            plateRefused(player, "waits for day too: " + plate.get().getValue().label());
-            return Optional.empty();
-        }
-        if (shield) campaign.followUps().shieldPassedOver();
-        long day = player.getServerWorld().getTimeOfDay() / 24_000;
-        plateFor = lacks;
-        if (day != plateSaidDay) {
-            plateSaidDay = day;
-            KindredMod.LOGGER.info("F-25c4gg: {} at {} passes its {} over till day, its next step {}, for its iron chestplate: {} (tick {})", player.getName().getString(),
-                    player.getBlockPos().toShortString(), step.item(), lacks, plate.get().getValue().label(), now);
-        }
-        return Optional.of(plate.get().getValue());
-    }
-
-    /** Said once a night for each reason (F-25c4gg): its chestplate has nothing to do either. */
-    private void plateRefused(ServerPlayerEntity player, String why) {
-        long day = player.getServerWorld().getTimeOfDay() / 24_000;
-        if (day != plateRefusedDay) plateRefusedSaid.clear();
-        plateRefusedDay = day;
-        String said = why.replaceAll("-?\\d+", "#");
-        if (!plateRefusedSaid.add(said)) return;
-        KindredMod.LOGGER.info("F-25c4gg: {} at {} has nothing for its iron chestplate by night: {}", player.getName().getString(), player.getBlockPos().toShortString(), why);
-    }
-
-    /** Whether its chestplate may have {@code step}'s turn by night (F-25c4gg): the shield's or the iron sword's, its health 10 or more, and still wanted. */
-    private boolean plateMay(StrongholdRunPlanner.Step step, ServerPlayerEntity player) {
-        return (step.item().equals(KitHold.SHIELD) || step.item().equals("iron_sword")) && player.getHealth() >= PLATE_HEALTH && campaign.nightNow(player)
-                && campaign.followUps().provisions().kit().contains(KitHold.CHESTPLATE);
     }
 
     /**
