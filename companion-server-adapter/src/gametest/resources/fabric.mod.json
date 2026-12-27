@@ -425,6 +425,7 @@
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalDoorstepGameTests",
+      "dev.kindred.fabric.NativePortalSightGameTests",
       "dev.kindred.fabric.NativePortalNightfallGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeFoodFloorGameTests",
