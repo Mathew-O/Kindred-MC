@@ -3610,6 +3610,46 @@ final class StrongholdLeg {
         return uses;
     }
 
+    /**
+     * In the Nether with no pickaxe and no makings of one (F-25c6n25): what a bare hand breaks soon enough it digs by hand. With the makings the
+     * pickaxe comes first ({@link #pickaxeInTheNether}), a table it knows counted as there is.
+     */
+    private boolean byHand(NativePlayerBody body) {
+        var player = body.entity();
+        if (!nether(player) || pickaxeUses(player) > 0) return false;
+        int cobble = 0, sticks = 0, planks = 0, logs = 0;
+        boolean table = campaign.tableNear(body);
+        for (int s = 0; s < 36; s++) {
+            var stack = player.getInventory().getStack(s);
+            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE)) cobble += stack.getCount();
+            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
+        }
+        return !dev.kindred.core.survival.DigBudget.makesOne(cobble, sticks, planks, logs, table);
+    }
+
+    /** The limits of its explorer's dig by hand in the Nether (F-25c6n25). */
+    private final dev.kindred.core.route.HandDig handDig = new dev.kindred.core.route.HandDig();
+    private boolean handDownSaid;
+
+    private double toNetherPortal(BlockPos feet) { return netherPortal == null ? Double.POSITIVE_INFINITY : Math.sqrt(feet.getSquaredDistance(netherPortal)); }
+
+    /** Straight on along its heading through the rock; {@code byHand}, what a bare hand breaks soon enough by hand (F-25c6n25). */
+    private Optional<PortalRunCampaign.Task> cutOn(NativePlayerBody body, int floor, String what, boolean byHand) {
+        String label = "Cut through " + heading.asString() + " for " + what;
+        if (!byHand) return campaign.tunnelStraight(body, heading, floor, label);
+        Optional<PortalRunCampaign.Task> cut = campaign.softByHand(() -> campaign.tunnelStraight(body, heading, floor, label));
+        if (cut.isPresent()) {
+            BlockPos feet = body.entity().getBlockPos(), dug = cut.get().label().endsWith(" by hand") ? PortalRunCampaign.position(cut.get().args()) : null;
+            if (handDig.step(PortalRunCampaign.side(heading), NativeNavigator.cell(feet), dug == null ? null : NativeNavigator.cell(dug), toNetherPortal(feet)))
+                KindredMod.LOGGER.info("{} digs on by hand in the Nether, no pickaxe and no makings: {} from {}, first {} (F-25c6n25)",
+                        body.entity().getName().getString(), heading.asString(), feet.toShortString(), dug.toShortString());
+        }
+        return cut;
+    }
+
     /** What its pickaxes and its wood dig (F-25c6k6, {@link dev.kindred.core.survival.DigBudget}). */
     private static int digUses(ServerPlayerEntity player) {
         int sticks = 0, planks = 0, logs = 0, tables = 0;
@@ -3913,6 +3953,7 @@ final class StrongholdLeg {
             netherDownRestsUntil = Long.MIN_VALUE;
             netherDownSaid = false;
             netherAsideSaid = false;
+            handDownSaid = false;
         }
         if (now < netherDownRestsUntil || across > netherDownBound()) return Optional.empty();
         netherDown = portal;
@@ -3953,19 +3994,26 @@ final class StrongholdLeg {
                 netherDownLast = netherDownAt;
                 netherDownAt = feet;
             }
-            if (below > 0 && across <= netherDownBound() && pickaxeUses(player) > 0) {
-                down = campaign.digDownToward(body, portal.getY(), netherAsideWay != null ? netherAsideWay : winding(feet, netherDownLast, netherDownRound), DOWN_IN_THE_NETHER);
+            boolean hand = byHand(body), digs = hand || pickaxeUses(player) > 0;
+            if (below > 0 && across <= netherDownBound() && digs) {
+                Direction way = netherAsideWay != null ? netherAsideWay : winding(feet, netherDownLast, netherDownRound);
+                down = handOrNot(hand, () -> campaign.digDownToward(body, portal.getY(), way, DOWN_IN_THE_NETHER));
                 if (down.isPresent() && netherAsideWay != null) {
                     // Ground under a step here: down at once, its stair ahead of it and not back over what it went aside from.
                     netherDownRound = feet.offset(netherAsideWay, DOWN_RING_OUTER);
                     netherDownLast = null;
                     netherAsideWay = null;
                 }
-                if (down.isEmpty()) down = netherAside(body, portal, feet);
-            } else if (below <= 0 && feet.getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR && pickaxeUses(player) > 0) {
+                if (down.isEmpty()) down = handOrNot(hand, () -> netherAside(body, portal, feet));
+            } else if (below <= 0 && feet.getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR && digs) {
                 // Down, and its stairs end some way off: straight across to it, no step but one that closes on it, as from the foot of the
                 // Overworld's (F-25c6k24). Left to the walk it went back up its own stairs.
-                down = campaign.digToward(body, portal.down(), ACROSS_IN_THE_NETHER);
+                down = handOrNot(hand, () -> campaign.digToward(body, portal.down(), ACROSS_IN_THE_NETHER));
+            }
+            if (hand && !handDownSaid && down.isPresent() && down.get().label().endsWith(" by hand")) {
+                handDownSaid = true;
+                KindredMod.LOGGER.info("{} digs by hand down to its portal in the Nether, no pickaxe and no makings: at {}, the portal at {}, {} above it (F-25c6n25)",
+                        player.getName().getString(), feet.toShortString(), portal.toShortString(), below);
             }
         }
         if (down.isPresent()) {
@@ -3981,6 +4029,10 @@ final class StrongholdLeg {
                     player.getName().getString(), NETHER_DOWN_RESTS, feet.toShortString(), portal.toShortString(), netherDownLow, campaign.digRefusal());
         }
         return down;
+    }
+
+    private Optional<PortalRunCampaign.Task> handOrNot(boolean hand, java.util.function.Supplier<Optional<PortalRunCampaign.Task>> dig) {
+        return hand ? campaign.softByHand(dig) : dig.get();
     }
 
     /** Whether {@code step} is of a way it makes to its portal, pillar, stair, bridge or dig, and not a walk (F-25c6n24). */
@@ -5332,6 +5384,15 @@ final class StrongholdLeg {
                     "Climb above the lava sea for " + what);
             if (climb.isPresent()) return climb;
         }
+        // With no pickaxe and no makings, on by hand within its limits (F-25c6n25): a way it has given up, and the way back through its own
+        // tunnel, are no way on, walked or dug, till it has reached open ground or rests.
+        int dugByHand = handDig.dug();
+        var hand = byHand(body) ? handDig.ask(PortalRunCampaign.side(heading), NativeNavigator.cell(feet), toNetherPortal(feet), now) : dev.kindred.core.route.HandDig.Answer.RESTS;
+        boolean digs = hand == dev.kindred.core.route.HandDig.Answer.DIG;
+        if (hand == dev.kindred.core.route.HandDig.Answer.ENDS) KindredMod.LOGGER.info("{} gives up its dig by hand {} in the Nether at {} after {} blocks: no open ground, its portal {} off{} (F-25c6n25)",
+                player.getName().getString(), heading.asString(), feet.toShortString(), dugByHand, netherPortal == null ? "not known" : String.valueOf(Math.round(toNetherPortal(feet))),
+                handDig.resting(now) ? "; it rests" : "");
+        if (hand == dev.kindred.core.route.HandDig.Answer.ENDS || hand == dev.kindred.core.route.HandDig.Answer.BARRED) return turnFrom(body, what, turns, tried, covering);
         // A walk that failed on this heading (the Nether's cliffs, ledges and lava): make a way on, else cut straight
         // on through the netherrack, as players tunnel, until it has made a dozen blocks' headway; then walk again.
         if (makePasses > 0) {
@@ -5341,7 +5402,7 @@ final class StrongholdLeg {
                 if (turns == 0) makePasses--;
                 Optional<PortalRunCampaign.Task> made = turns > 0 ? Optional.empty() : makeWay(body, floor, what);
                 if (made.isPresent()) return made;
-                Optional<PortalRunCampaign.Task> cut = campaign.tunnelStraight(body, heading, floor, "Cut through " + heading.asString() + " for " + what);
+                Optional<PortalRunCampaign.Task> cut = cutOn(body, floor, what, digs);
                 if (cut.isPresent()) return cut;
             }
         }
@@ -5370,7 +5431,7 @@ final class StrongholdLeg {
                 }
             }
         }
-        Optional<PortalRunCampaign.Task> cut = campaign.tunnelStraight(body, heading, floor, "Cut through " + heading.asString() + " for " + what);
+        Optional<PortalRunCampaign.Task> cut = cutOn(body, floor, what, digs);
         if (cut.isPresent()) return cut;
         // Nothing to stand on ahead and no tunnel on (a ledge over a cavern or a lava lake): the way a player would make.
         if (turns == 0) {
@@ -5380,6 +5441,13 @@ final class StrongholdLeg {
                 return made;
             }
         }
+        return turnFrom(body, what, turns, tried, covering);
+    }
+
+    /** The explorer's next heading once this one has no way on ({@link #explore(NativePlayerBody, String, int, Set)}). */
+    private Optional<PortalRunCampaign.Task> turnFrom(NativePlayerBody body, String what, int turns, Set<Direction> tried, boolean covering) {
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
         // led toward the lava sea (staged End run 7).
@@ -5401,6 +5469,9 @@ final class StrongholdLeg {
             return explore(body, what, turns + 1, tried);
         }
         coverBoxedIn = covering;
+        int dug = handDig.dug();
+        if (handDig.none(campaign.lastTick())) KindredMod.LOGGER.info("{} leaves its dig by hand in the Nether at {}: no way on, on any side, after {} blocks (F-25c6n25)",
+                player.getName().getString(), feet.toShortString(), dug);
         // In the portal it came by, lava along it (F-25c6n26): none of the headings has a way on till it has a step over that.
         Optional<PortalRunCampaign.Task> over = overLava(body, player.getBlockPos(), "Out of the portal");
         if (over.isPresent()) return over;

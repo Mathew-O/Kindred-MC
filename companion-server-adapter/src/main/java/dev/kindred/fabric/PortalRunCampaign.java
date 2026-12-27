@@ -7418,6 +7418,23 @@ final class PortalRunCampaign {
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 
+    /** The ticks a bare hand takes to break the block at {@code pos}, on dry ground, by its hardness and whether it wants a tool (F-25c6n25). */
+    static int handTicks(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        float hardness = state.getHardness(world, pos);
+        return hardness < 0 ? Integer.MAX_VALUE : (int) Math.ceil(hardness * (state.isToolRequired() ? 100 : 30));
+    }
+
+    /** {@code dig} asked with rock a bare hand breaks soon enough dug by hand, no pickaxe held (F-25c6n25). */
+    <T> T softByHand(java.util.function.Supplier<T> dig) {
+        digger.byHand(dev.kindred.core.route.HandDig.BLOCK_TICKS);
+        try {
+            return dig.get();
+        } finally {
+            digger.byHand(0);
+        }
+    }
+
     private boolean handClearable(NativePlayerBody body, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -10288,7 +10305,7 @@ final class PortalRunCampaign {
         return NativeNavigator.pos(cell);
     }
 
-    private static Side side(Direction direction) {
+    static Side side(Direction direction) {
         return switch (direction) {
             case DOWN -> Side.DOWN;
             case UP -> Side.UP;
@@ -10359,6 +10376,7 @@ final class PortalRunCampaign {
         @Override public boolean breakableNow(Cell cell) { return PortalRunCampaign.this.breakableNow(body, pos(cell)); }
         @Override public boolean handClearable(Cell cell) { return PortalRunCampaign.this.handClearable(body, pos(cell)); }
         @Override public boolean handClearableLater(Cell cell) { return PortalRunCampaign.this.handClearableLater(body, pos(cell)); }
+        @Override public int handTicks(Cell cell) { return PortalRunCampaign.handTicks(body.entity().getServerWorld(), pos(cell)); }
         @Override public boolean snareClearable(Cell cell) { return PortalRunCampaign.this.snareClearable(body, pos(cell)); }
         @Override public boolean opensOverLava(Cell cell) {
             BlockPos at = pos(cell);

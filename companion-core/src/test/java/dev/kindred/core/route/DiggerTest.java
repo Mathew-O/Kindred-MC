@@ -663,4 +663,41 @@ class DiggerTest {
         }
         assertTrue(most <= 4, "advances in a row with nothing dug, its walls all over a drop: " + most + " (" + steps + ")");
     }
+
+    /** A body with no pickaxe, whose bare hand breaks stone in {@code ticks}. */
+    private static Body bareHanded(Scene scene, int ticks) {
+        var body = new Body(scene, new Cell(0, 0, 0)) {
+            @Override public boolean handClearable(Cell cell) { return Math.sqrt(cell.squaredDistance(feet.up())) <= 3 && !world.empty(cell.x(), cell.y(), cell.z()); }
+            @Override public boolean handClearableLater(Cell cell) { return true; }
+            @Override public int handTicks(Cell cell) { return ticks; }
+        };
+        body.pickaxe = false;
+        return body;
+    }
+
+    /** F-25c6n25: with no pickaxe a tunnel and a step down dig by hand only while asked to, and only what a bare hand breaks soon enough. */
+    @Test
+    void byHandATunnelAndAStepDownDigOnlyRockThatBreaksSoonEnough() {
+        var digger = new Digger();
+        var soft = bareHanded(pocket(), 40);
+        assertEquals(Optional.empty(), digger.tunnelStraight(soft, Side.NORTH, -5, "Cut"), "as before");
+        assertEquals(Optional.empty(), digger.digDown(soft, -5, "Down"), "as before");
+        digger.byHand(60);
+        assertEquals(Optional.of("break Cut: clear 0, 1, -1 by hand"), digger.tunnelStraight(soft, Side.NORTH, -5, "Cut"));
+        assertEquals(Optional.of("break Down: clear 0, 1, -1 by hand"), digger.digDown(soft, -5, "Down"));
+        var hard = bareHanded(pocket(), 200);
+        assertEquals(Optional.empty(), digger.tunnelStraight(hard, Side.NORTH, -5, "Cut"), "nether brick");
+        assertEquals(Optional.empty(), digger.digDown(hard, -5, "Down"), "nether brick");
+        digger.byHand(0);
+        assertEquals(Optional.empty(), digger.tunnelStraight(soft, Side.NORTH, -5, "Cut"), "and as before again");
+    }
+
+    /** F-25c6n25: by hand too, no way over a drop, nor beside lava. */
+    @Test
+    void byHandATunnelRefusesADropAndLavaAsWithAPickaxe() {
+        var digger = new Digger();
+        digger.byHand(60);
+        assertEquals(Optional.empty(), digger.tunnelStraight(bareHanded(pocket().set(0, -1, -1, Block.AIR).set(0, -2, -1, Block.AIR), 40), Side.NORTH, -5, "Cut"), "a drop");
+        assertEquals(Optional.empty(), digger.tunnelStraight(bareHanded(pocket().set(0, 1, -2, Block.LAVA), 40), Side.NORTH, -5, "Cut"), "lava behind it");
+    }
 }

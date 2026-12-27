@@ -51,6 +51,8 @@ public final class Digger {
          * line of sight, which hold only from there (F-25c4dp).
          */
         default boolean handClearableLater(Cell cell) { return handClearable(cell); }
+        /** The ticks a bare hand takes to break {@code cell}; more than any limit where none is known (F-25c6n25). */
+        default int handTicks(Cell cell) { return Integer.MAX_VALUE; }
         /** A block with nothing to collide with that a walk will not go through (a cobweb), cleared by hand. */
         boolean snareClearable(Cell cell);
         /** A block it may open from where it stands to show the lava under it: in reach, allowed, and one its tools break. */
@@ -127,6 +129,8 @@ public final class Digger {
     private boolean tunnelByHand;
     /** Whether the step down being dug may be dug by hand, with no pickaxe held: out from under the water (F-25c4cq). */
     private boolean digDownByHand;
+    /** The most ticks a block may take a bare hand that the tunnel and the step down dig with no pickaxe held; 0 for none (F-25c6n25). */
+    private int byHandTicks;
     /** Where the climb last stepped aside from and to, and when (F-25c4cq). */
     private Cell asideFrom, asideTo;
     private long asideTick;
@@ -649,7 +653,7 @@ public final class Digger {
                 if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
                 // A night shelter is dug by hand when there is no pickaxe: slow in rock, but better than waiting in the
                 // open (live run 59 died four times at night on the surface just after respawning with nothing).
-                if ((label.startsWith("Dig in for the night") || digDownByHand) && body.handClearable(cell)) {
+                if ((label.startsWith("Dig in for the night") || digDownByHand || soonByHand(body, cell)) && body.handClearable(cell)) {
                     return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 }
                 refused = true;
@@ -683,6 +687,11 @@ public final class Digger {
         while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
         return !passable(world, landing.down());
     }
+
+    /** Until it is set back to 0, tunnels and steps down dig by hand what a bare hand breaks in {@code ticks} or fewer, with no pickaxe held (F-25c6n25). */
+    public void byHand(int ticks) { byHandTicks = ticks; }
+
+    private <T> boolean soonByHand(Body<T> body, Cell cell) { return byHandTicks > 0 && body.handTicks(cell) <= byHandTicks; }
 
     // ------------------------------------------------------------------ along
 
@@ -821,7 +830,7 @@ public final class Digger {
                 }
                 if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
                 // Its pickaxe gone, out from under the water by hand, as its climb goes up by hand (F-25c4bu).
-                if (tunnelByHand && body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
+                if ((tunnelByHand || soonByHand(body, cell)) && body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 refused = true;
                 no = "cannot break " + at(cell);
                 break;
@@ -910,7 +919,7 @@ public final class Digger {
                 if (dropRefused(body, next, "face ahead")) return false;
                 for (Cell face : List.of(next, next.up())) {
                     if (passable(world, face)) continue;
-                    if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face)) return false;
+                    if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face) && !(soonByHand(body, face) && body.handClearableLater(face))) return false;
                 }
                 return true;
             }
