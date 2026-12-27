@@ -1196,6 +1196,8 @@ final class StrongholdLeg {
     /** Which of its two ways to the portal {@code task} is a step of, or null (F-35c2). */
     private dev.kindred.core.route.KeptWay.Way wayOf(PortalRunCampaign.Task task) {
         if (TO_PORTAL.equals(task.label())) return dev.kindred.core.route.KeptWay.Way.WALK;
+        // A plant brushed off before a dig of the way (F-25c4go) is no step of it: the dig is still to come, and it is as far off as before.
+        if (task.label().contains(PortalRunCampaign.BRUSH_OFF)) return null;
         return task == madeStep || task.label().startsWith(WAY_TO_PORTAL) ? dev.kindred.core.route.KeptWay.Way.MAKE : null;
     }
 

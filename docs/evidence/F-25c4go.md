@@ -24,6 +24,9 @@ A dig whose block is hidden only by a plant or a layer of snow brushes that off 
 - **An end to it:** three covers at most taken off for one block, counted as each is off and not as the step is given, and forgotten when it hasn't had one off for 6,000 ticks. Then the dig is given as before, refused and set aside: a vine that grows back holds nobody.
 - Its line: "F-25c4go: … brushes the tall grass off at … first, which hides …", once a spell.
 
+**With F-35c2 and F-35c3 (train 77):** the player keeps to a made way by how its steps end. A brush carries the step's own name, so it would have been taken for a step of the way done with nothing gained, or for the way's end where the plant would not go.
+It is neither now (`StrongholdLeg.wayOf`, `KeptWayLegTest`): no verdict on the way, and no headway; the dig comes after it.
+
 ## The recorded moment
 
 404's own ground at tick 206,580, played as a corpus scene for 3,600 ticks (it must leave the 8 blocks round it).
@@ -32,6 +35,11 @@ A dig whose block is hidden only by a plant or a layer of snow brushes that off 
 - **With those two refusals taken out of its memory:** out **3 of 3** with the rule, **0 of 3** on main (four digs refused each time). It brushes the grass off and digs out.
 
 So the rule keeps a player from getting into this. A player already in it waits for its digs to come round.
+
+## Is it reached by the corpus?
+
+Yes, a little. In twelve whole runs already played (gate 52003738450, six a side, neither with this rule) the refusal it acts on stands once in each of seven, always at a hole-up's dig down, under snow or a fern. So it gets a gate of its own (the lead's word: none only if six runs had none).
+The narrower list also touches the older callers there: sugar cane was brushed off three times.
 
 ## Bars, set before the count
 
@@ -46,7 +54,7 @@ STAGED (`NativeCoverInLineGameTests`): two cells for the player in rock, the pla
 | Guard, by name: 25 blocks people plant or put down are left alone | – | 40 of 40 |
 
 - **The classes beside it, three times each, clean:** `NativeBedRoomCoverGameTests` and `NativeUnderSnowGameTests` (the three older callers' own cases), `NativeGapJumpGameTests`, `NativeSealedPortalGameTests`, `NativeSnowSiteGameTests`.
-- **The gate (the lead's):** its line counted in six whole runs of the corpus first. None there: not reached, and no gate. Else its own.
+- **The gate (the lead's):** its own, on the head with train 77.
 
 **Trials, uncounted.** With the rule: through its portal in 188 and 190 ticks with no dig refused; the cane and the roses whole with six and eight refused; all five cases green twice, the two older classes once. With the rule taken out the grass case fails 10 of 10.
 **The guards can fail:** with sugar cane put on the list, the cane is brushed away and the guard by name fails too.

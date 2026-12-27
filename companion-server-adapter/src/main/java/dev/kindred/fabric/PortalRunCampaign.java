@@ -1969,7 +1969,7 @@ final class PortalRunCampaign {
         return clearAt(cover, task.label() + BRUSH_OFF + what + " at " + cover.toShortString());
     }
 
-    private static final String BRUSH_OFF = ": brush off the ";
+    static final String BRUSH_OFF = ": brush off the ";
     private long coverFirstAt = Long.MIN_VALUE / 2;
     /** How many covers were brushed off for a block, and when the last: no more than so many, till it hasn't been asked for a while. */
     static final int COVERS_MOST = 3, COVERS_FORGOTTEN = 6000;
