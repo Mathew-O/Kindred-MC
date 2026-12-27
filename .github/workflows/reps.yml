@@ -13,16 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k48-a, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
-          - {name: k48-b, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
-          - {name: k48-c, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
-          - {name: k48-d, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
-          - {name: k48-cl1, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X1}
-          - {name: k48-cl2, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X2}
-          - {name: k48-cl3, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X3}
-          - {name: k48-cl4, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X4}
-          - {name: k48-cl5, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X5}
-          - {name: k48-cl6, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X6}
+          - {name: k48-m1, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X1}
+          - {name: k48-m2, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X2}
+          - {name: k48-m3, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X3}
+          - {name: k48-m4, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X4}
+          - {name: k48-m5, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X5}
+          - {name: k48-m6, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X6}
     steps:
       - uses: actions/checkout@v4
         with:
