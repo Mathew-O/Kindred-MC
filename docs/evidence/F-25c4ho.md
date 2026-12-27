@@ -1,6 +1,6 @@
 # F-25c4ho: walled in with food in its bag, it doesn't eat
 
-Claude (LOOPS), claude/f25c4ea2-cook-first-build-1227, 2026-12-27, at the lead's word. Found while building [F-25c4ea2](F-25c4ea2.md); a commit of its own in the same pull request and gate. Built, not counted.
+Claude (LOOPS), claude/f25c4ea2-cook-first-build-1227, 2026-12-27, at the lead's word. Found while building [F-25c4ea2](F-25c4ea2.md); a commit of its own in the same pull request and gate. Built and counted; classes and gate to come.
 
 ## What was wrong
 
@@ -44,4 +44,13 @@ F-25c4ea2's SHUT_IN keeps its 400 ticks; when it eats its raw beef there is told
 - **The gate** is F-25c4ea2's.
 - **First ten full games** (the lead's): waits of 200 ticks or more with 2 or more points in the bag and no bite, by `holes.py`: 0 or 1 done, 4 or more back (some 5 in ten games now).
 
-**Played so far, uncounted:** both cases met in two plays of two, RECOVER after 36 ticks and OPEN_SIDE after 47; SHUT_IN's first raw beef after 35 and 36. **The round of 27 classes: 221 of 221.** In it players of four older cases ate in their waits: Shotat twice (at 5.0 and 16.3 health), Tunnelled, Hunttwoa twice.
+## Counted, 2026-12-27 (run 52174940007, 6b8bbafe9, with F-25c4ea2)
+
+| Case | With it | Without it |
+| --- | --- | --- |
+| RECOVER | 40 of 40 | 0 of 20 |
+| OPEN_SIDE | 40 of 40 | 4 of 20 (told) |
+
+A meal chosen while shut in was eaten 125 times in all plays, and refused or cut in none. F-25c4ea2's cases and the crossing class, a missed bar among them, are on [its page](F-25c4ea2.md).
+
+**Played before, uncounted:** both cases met in two plays of two, RECOVER after 36 ticks and OPEN_SIDE after 47; SHUT_IN's first raw beef after 35 and 36. **The round of 27 classes: 221 of 221.** In it players of four older cases ate in their waits: Shotat twice (at 5.0 and 16.3 health), Tunnelled, Hunttwoa twice.
