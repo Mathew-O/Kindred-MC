@@ -136,4 +136,14 @@ final class CookFirstTest {
         cook.worked(300);
         assertTrue(cook.holds(at(12), 301));
     }
+
+    @Test
+    void tooHungryToRunItEatsOneRawBeforeItsCrossingToo() {
+        assertFalse(cook.crosses(new Look(true, true, false, false, false, 6, 1, false, true, true, false, true, false), 0), "its only piece is eaten raw");
+        assertTrue(cook.crosses(at(6), 1));
+        assertEquals(2, cook.pieces());
+        assertFalse(cook.holds(at(6), 2));
+        cook.ate();
+        assertTrue(cook.holds(at(6), 40));
+    }
 }

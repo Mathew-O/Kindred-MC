@@ -165,6 +165,60 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    /**
+     * CROSS_COMES: CROSS, and a zombie set seven blocks off, behind the portal, once its furnace is lit. It lives and goes through with its beef cooked and its furnace along: with a mob
+     * near or a blow just now nothing of the cooking was given at first, and the plan's next step was the portal.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingCooksComes", tickLimit = 4000)
+    public void aZombieComesAsItCooksForItsCrossingAndItGoesThroughWithAllOfIt(TestContext context) { cooksWithAMob(context, "Waylaid", false); }
+
+    /** CROSS_SEEN: the same with the zombie in a ring of fence six blocks off in front of the portal: in sight all the time, never at the player. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingCooksSeen", tickLimit = 4000)
+    public void withAZombieInSightThatCannotComeItCooksAndGoesThroughWithAllOfIt(TestContext context) { cooksWithAMob(context, "Watched", true); }
+
+    private static void cooksWithAMob(TestContext context, String name, boolean fenced) {
+        var own = new net.minecraft.server.network.ServerPlayerEntity[1];
+        var zombie = new net.minecraft.entity.mob.ZombieEntity[1];
+        int[] seen = {0, 0};
+        run(context, name, 19, 0f, 0, OPEN, 3000, 1000, -1, cookingKit(own, 16, new ItemStack(Items.BEEF, 4)), player -> {
+            var world = context.getWorld();
+            if (player.getServerWorld() != world) return;
+            if (zombie[0] != null) {
+                seen[0]++;
+                if (zombie[0].isAlive() && player.canSee(zombie[0])) seen[1]++;
+                return;
+            }
+            boolean burns = false;
+            for (BlockPos c : BlockPos.iterate(player.getBlockPos().add(-6, -3, -6), player.getBlockPos().add(6, 3, 6))) {
+                var state = world.getBlockState(c);
+                burns |= state.isOf(Blocks.FURNACE) && state.get(net.minecraft.block.AbstractFurnaceBlock.LIT);
+            }
+            if (!burns) return;
+            BlockPos at = context.getAbsolutePos(fenced ? new BlockPos(3, 2, 13) : new BlockPos(0, 2, 0)); // On the floor: the ground round it lies two lower.
+            if (fenced) {
+                BlockPos wall = context.getAbsolutePos(new BlockPos(0, 3, 8));
+                FixtureGround.keep(context, wall.down(2), at.add(4, 1, 1));
+                // The plot's wall of barriers opened at eye height, one high: seen through, not gone through.
+                for (BlockPos c : BlockPos.iterate(wall, wall.add(7, 0, 0))) world.setBlockState(c, Blocks.AIR.getDefaultState());
+                for (BlockPos c : BlockPos.iterate(at.add(-1, -1, -1), at.add(1, -1, 1))) world.setBlockState(c, Blocks.STONE.getDefaultState());
+                for (BlockPos c : BlockPos.iterate(at.add(-1, 0, -1), at.add(1, 0, 1))) if (!c.equals(at)) world.setBlockState(c, Blocks.OAK_FENCE.getDefaultState());
+            }
+            zombie[0] = EntityType.ZOMBIE.create(world);
+            zombie[0].refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            zombie[0].equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // No burning by day.
+            zombie[0].setPersistent();
+            world.spawnEntity(zombie[0]);
+        }, (crossed, food, held, holds, lowest, done) -> {
+            KindredMod.LOGGER.info("COOKFIRST {}: its zombie {}, in sight in {} of {} ticks; {}", name, zombie[0] == null ? "never set" : zombie[0].isAlive() ? "alive" : "dead", seen[1], seen[0], done);
+            context.assertTrue(crossed >= 0, "Through to the Nether within 3000 ticks: " + done);
+            context.assertTrue(own[0].isAlive(), "Alive: " + done);
+            context.assertTrue(zombie[0] != null && seen[1] >= (fenced ? 200 : 1), "Its zombie in sight, " + seen[1] + " of " + seen[0] + " ticks: " + done);
+            context.assertTrue(done.contains("cooked beef (F-25c6j)") && !java.util.regex.Pattern.compile("\\d beef").matcher(done.substring(done.indexOf("food held"), done.indexOf("(F-25c6j)"))).find(),
+                    "Its beef cooked: " + done);
+            context.assertTrue(own[0].getInventory().count(Items.FURNACE) == 1, "Its furnace along: " + done);
+        });
+    }
+
     /** CROSS_NO_FUEL: the same as CROSS with nothing to burn: through within 600 ticks with its beef raw, as before. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingNoFuel", tickLimit = 3000)
     public void withNothingToBurnItGoesThroughWithItsMeatRaw(TestContext context) {
@@ -274,9 +328,15 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         run(context, name, food, saturation, bread, ground, watch, 1000, -1, kit, check);
     }
 
-    /** As above at {@code time} of day; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft,
                             java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, DepthCheck check) {
+        run(context, name, food, saturation, bread, ground, watch, time, lightLeft, kit, player -> { }, check);
+    }
+
+    /** As above at {@code time} of day, {@code each} run every tick; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> each, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -359,6 +419,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(time);
                     ticks[0]++;
+                    each.accept(player);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && trail.length() < 900) {
                         last[0] = progress;

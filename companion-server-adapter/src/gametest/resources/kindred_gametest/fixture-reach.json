@@ -1626,6 +1626,12 @@
    3,
    7
   ],
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": [
+   0,
+   0,
+   0,
+   7
+  ],
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": [
    0,
    21,
@@ -3065,6 +3071,7 @@
   "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativeblazegoesongametests.anothermobafteritstillstopsthesteptofightback": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge",
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
   "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",

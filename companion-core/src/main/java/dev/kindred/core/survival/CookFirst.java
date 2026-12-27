@@ -8,7 +8,7 @@ package dev.kindred.core.survival;
  * is near, no blow came for {@value #QUIET} ticks, by day or in its shelter, in the Overworld and on dry ground. With the bar at {@value #HUNGRY} or less one
  * piece is eaten raw first. The raw meal waits {@value #PIECE} ticks a piece and {@value #OVER} more at most; a mob or a blow lets it eat as before, and it goes
  * back for its furnace and its meat after. It waits only while the cooking is being done: with other steps given for {@value #IDLE} ticks it eats. Not had back in {@value #BACK_BY} ticks, both are let go. Over, refused or let go, no other for {@value #REST} ticks.
- * Before a crossing ({@link #crosses}) it is up to {@value #MOST_CROSSING} pieces, of any kinds, whatever the bar and whatever else it has, once a crossing.
+ * Before a crossing ({@link #crosses}) it is up to {@value #MOST_CROSSING} pieces, of any kinds, whatever else it has, once a crossing; till it is over the player doesn't go through.
  */
 public final class CookFirst {
     public static final int MOST = 4, MOST_CROSSING = 8, PIECE = 200, OVER = 200, QUIET = 200, HUNGRY = 6, REST = 1200, BACK_BY = 2400, IDLE = 60;
@@ -66,9 +66,12 @@ public final class CookFirst {
         mob = look.mob();
         if (on() || crossed || pressed(tick) || look.shutIn() || !look.overworld() || !look.dry() || look.dark() && !look.sheltered()) return false;
         if (look.raw() <= 0 || !look.furnace() || !look.fuel() || look.furnaceBusy() || !look.pickaxe()) return false;
+        // Too hungry to run: one piece as it is first, as for a meal; its only one is eaten so.
+        boolean one = look.bar() <= HUNGRY;
+        if (one && look.raw() == 1) return false;
         since = workedAt = tick;
-        pieces = Math.min(MOST_CROSSING, look.raw());
-        rawFirst = false;
+        pieces = Math.min(MOST_CROSSING, look.raw() - (one ? 1 : 0));
+        rawFirst = one;
         crossing = true;
         crossed = true;
         return true;

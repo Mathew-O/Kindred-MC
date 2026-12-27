@@ -4253,7 +4253,8 @@ final class PortalRunCampaign {
         // Its bed taken along before it leaves the pocket it slept in (F-25c6k8): before the climb for food below, which left
         // it standing, and the player's every later death woke it there.
         // Its meat cooked before it is eaten, once begun (F-25c4ea2): what is after it came first, above.
-        Optional<Task> cooks = cookFirstStep(body, tick);
+        // While it cooks for its crossing, with a mob in sight or a blow just now too: what they call for has had its say above, and the plan's next step is the portal.
+        Optional<Task> cooks = cookFirstStep(body, tick, cookFirst.crossing());
         if (cooks.isPresent()) {
             cookFirst.worked(tick);
             progress = stageLabel(stage) + ": its meat cooked first - " + cooks.get().label();
@@ -6656,7 +6657,7 @@ final class PortalRunCampaign {
         if (rawMeatHeld(body.entity()) == 0) return Optional.empty();
         if (!cookFirst.crosses(cookLook(body, false, dev.kindred.core.survival.CookFirst.MOST_CROSSING), lastTick)) return Optional.empty();
         cookBegins(body.entity(), "it goes through its portal", lastTick);
-        return cookFirstStep(body, lastTick);
+        return cookFirstStep(body, lastTick, false);
     }
 
     private dev.kindred.core.survival.CookFirst.Look cookLook(NativePlayerBody body, boolean other, int most) {
@@ -6707,17 +6708,17 @@ final class PortalRunCampaign {
 
     /**
      * The meal's cooking, once begun: its furnace set down, or its own close by, the meat in, a wait by it, the cooked meat out and the furnace taken along. With
-     * a mob or a blow it gives nothing, so that the plan fights or leaves as ever, and it comes back for both after. Night falling doesn't call it off: a furnace
+     * a mob or a blow it gives nothing, so that the plan fights or leaves as ever, and it comes back for both after; {@code pressed}: with those too. Night falling doesn't call it off: a furnace
      * with something in it is never broken, so it ends its cooking and takes both along first; it isn't begun with too little of the day left.
      */
-    private Optional<Task> cookFirstStep(NativePlayerBody body, long tick) {
+    private Optional<Task> cookFirstStep(NativePlayerBody body, long tick, boolean pressed) {
         var player = body.entity();
         var world = player.getServerWorld();
         if (world.getRegistryKey() == net.minecraft.world.World.NETHER) cookFirst.through();
         if (!cookFirst.on()) return Optional.empty();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || cookFirst.overdue(tick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "too long", tick);
         cookFirst.mob(seesHostile(player));
-        if (cookFirst.pressed(tick)) return Optional.empty();
+        if (!pressed && cookFirst.pressed(tick)) return Optional.empty();
         if (rawMeatHeld(player) < cookRaw) cookFirst.ate();
         if (cookAt == null) {
             var by = nearestWorkstation(player, Blocks.FURNACE, 16);
@@ -6730,7 +6731,11 @@ final class PortalRunCampaign {
             cookLit = tick;
         }
         if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
-            if (player.getInventory().count(Items.FURNACE) > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
+            if (player.getInventory().count(Items.FURNACE) > 0) {
+                if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
+                cookAt = null; // Nothing left standing.
+                return cookOver(dev.kindred.core.survival.CookFirst.End.REFUSED, "its meat eaten raw first, its furnace along", tick);
+            }
             // Taken up, its drop on the way into the bag.
             Optional<Task> drop = pickUpLoose(body);
             return drop.isPresent() && !setAside(drop.get()) ? drop : cookWaits(cookAt, "Wait for its furnace to come to it", tick);
@@ -6743,13 +6748,13 @@ final class PortalRunCampaign {
         }
         // Another kind of meat for its crossing, the last one out: in as well.
         if (cookLoaded && in.isEmpty() && out.isEmpty() && cookFirst.crossing() && cookIn < cookFirst.pieces() && rawMeatHeld(player) > 0) cookLoaded = false;
-        if (!cookLoaded) {
+        // Its raw meat eaten before it went in, with a mob near: nothing to load, and its furnace is taken along all the same.
+        if (!cookLoaded && rawMeatHeld(player) > 0) {
             ItemStack most = ItemStack.EMPTY;
             for (int slot = 0; slot < 36; slot++) {
                 ItemStack stack = player.getInventory().getStack(slot);
                 if (rawMeat(stack) && stack.getCount() > most.getCount()) most = stack;
             }
-            if (most.isEmpty()) return cookOver(dev.kindred.core.survival.CookFirst.End.REFUSED, "no raw meat left", tick);
             int count = Math.min(cookFirst.pieces() - cookIn, most.getCount());
             cookLit = tick;
             String label = "Cook " + count + " " + Registries.ITEM.getId(most.getItem()).getPath().replace('_', ' ');
@@ -6776,7 +6781,22 @@ final class PortalRunCampaign {
         if (!out.isEmpty()) {
             return cookStep(atWorkstation(player, cookAt, new Task("native_smelt", coords(cookAt, Map.of("action", "extract")), "Take the cooked meat")), tick);
         }
+        // On top of it, after a fight or a climb: off it first, or the furnace is refused it.
+        if (player.getBlockPos().down().equals(cookAt)) return cookStep(offTheFurnace(world, cookAt), tick);
         return cookStep(atWorkstation(player, cookAt, breakAt(cookAt, "Take its furnace along")), tick);
+    }
+
+    /** A cell beside it to stand in, on its level or the one above. */
+    private static Optional<Task> offTheFurnace(ServerWorld world, BlockPos furnace) {
+        for (BlockPos level : List.of(furnace, furnace.up())) {
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                BlockPos cell = level.offset(side);
+                if (world.getBlockState(cell).isAir() && world.getBlockState(cell.up()).isAir() && world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)) {
+                    return Optional.of(go(cell, 0.6, false, "Step off its furnace"));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /** The fuel its furnace is loaded with, as {@link #smeltItem} picks it; -1 for none. */
