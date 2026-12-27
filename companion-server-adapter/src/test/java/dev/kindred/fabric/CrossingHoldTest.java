@@ -146,6 +146,45 @@ class CrossingHoldTest {
         }
     }
 
+    /** A block every 100 ticks (or none) from {@code y} by night, each pass a climb of {@code step}: the first tick the look rests at, or -1. */
+    private static long restsAt(CrossingHold hold, long from, long ticks, int y, boolean gains, CrossingHold.Step step) {
+        for (long t = from; t <= from + ticks; t += STEP) {
+            assertNull(hold.pass(t, 13_000 + t - from, gains ? y + (int) ((t - from) / 100) : y, step, false));
+            if (!hold.looks(t + 1)) return t - from;
+        }
+        return -1;
+    }
+
+    /** Up at 68 by day in this hold and down again at -44 by night, as 20261030 Echo in e40c17 (F-25c4ea5). */
+    private static CrossingHold upByDayAndDownAgain() {
+        var hold = hold();
+        assertNull(hold.pass(0, 11_000, 68, CrossingHold.Step.OTHER, true));
+        assertNull(hold.pass(STEP, 11_020, -44, CrossingHold.Step.WORK, true));
+        assertNull(hold.pass(STEP + REST, 12_220, -44, CrossingHold.Step.OTHER, true)); // Its other work's turn over.
+        return hold;
+    }
+
+    @Test
+    void byNightAClimbFarBelowItsOldTopThatGainsIsNotRested() {
+        long after = STEP + REST + STEP;
+        assertEquals(-1, restsAt(upByDayAndDownAgain(), after, 8_000, -44, true, CrossingHold.Step.NIGHT_CLIMB));
+        // The day's climb there is as it was: rested, though it gains a block every 100 ticks.
+        assertEquals(IDLE, restsAt(upByDayAndDownAgain(), after, 8_000, -44, true, CrossingHold.Step.CLIMB), STEP);
+    }
+
+    @Test
+    void byNightAClimbThatGainsNothingRestsAsByDay() {
+        long after = STEP + REST + STEP;
+        assertEquals(IDLE, restsAt(upByDayAndDownAgain(), after, 8_000, -44, false, CrossingHold.Step.NIGHT_CLIMB), STEP);
+        var hold = hold();
+        assertEquals(IDLE, restsAt(hold, 0, 8_000, -44, false, CrossingHold.Step.NIGHT_CLIMB), STEP);
+        assertFalse(hold.looks(IDLE + REST - STEP));
+        assertTrue(hold.looks(IDLE + REST + STEP));
+        // After its rest the gain is counted from where it goes on, and with none it rests again.
+        assertEquals(IDLE, restsAt(hold, IDLE + REST + 2 * STEP, 8_000, -60, false, CrossingHold.Step.NIGHT_CLIMB), STEP);
+        assertEquals(-1, restsAt(hold, 2 * (IDLE + REST) + 8 * STEP, 8_000, -60, true, CrossingHold.Step.NIGHT_CLIMB));
+    }
+
     @Test
     void aHuntUpTopIsNotClimbing() {
         var hold = hold();
