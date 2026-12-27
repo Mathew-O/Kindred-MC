@@ -2,6 +2,7 @@ package dev.kindred.fabric;
 
 import dev.kindred.core.Actor;
 import dev.kindred.core.survival.SurvivalGoal;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -42,6 +43,30 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeSeekSeen", tickLimit = 2400)
     public void aFortressBricksUnseenTopIsNotWalkedToForBlazes(TestContext context) {
+        run(context, "Seeker", false);
+    }
+
+    /**
+     * STAGED: the player dies {@value #DIES} ticks into the watch and is put back in the Overworld. The watch ends then and says so (F-22c238). Without that, its
+     * sight lines were cast on from the Overworld's spawn to the room, a million blocks off, each block's chunk loaded on the way, until the server had no memory left:
+     * a player burned in lava so cost a CI shard its hour.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeSeekSeenGone", tickLimit = 2400)
+    public void aPlayerThatDiesThereEndsTheWatchAndIsNotLookedFromAfar(TestContext context) {
+        run(context, "Goner", true);
+    }
+
+    /** Ticks into the watch at which the player dies, and by which the watch has said so. */
+    static final int DIES = 40, SAID_BY = DIES + 20;
+
+    /** Why the watch is over before its time, or null: the player dead or out of the Nether (F-22c238). Asked before anything is looked at from its eyes. */
+    static String gone(net.minecraft.server.network.ServerPlayerEntity player, List<String> lines, String name) {
+        if (player == null || player.isDead() || lines.stream().anyMatch(line -> line.startsWith(name + " died at "))) return "Dead";
+        return player.getServerWorld().getRegistryKey() == World.NETHER ? null : "Out of the Nether";
+    }
+
+    private static void run(TestContext context, String name, boolean dies) {
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] middle = new BlockPos[1];
         long[] built = {-1};
@@ -49,13 +74,13 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
         StringBuilder steps = new StringBuilder();
         String[] last = {""};
         // A breach is latched: the timed runner tries a failed step again the next tick, and one that passes then is lost.
-        String[] breach = {null};
+        String[] breach = {null}, over = {null};
         StrongholdLeg.BrickPick[] judged = {null};
         String[] wrong = {null};
         Seen seen = new Seen();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Seeker"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -94,6 +119,15 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     long since = context.getTick() - built[0];
+                    // Latched, as a breach is, and asked first: nothing is looked at from the eyes of a player that is not there.
+                    if (over[0] == null && gone(player, lines, name) instanceof String why) over[0] = why + ", " + since + " ticks in: ";
+                    if (dies && over[0] != null) { // What the case is there for.
+                        KindredMod.LOGGER.info("Blaze-seek-seen fixture: {} its watch over: {}", name, over[0]);
+                        context.assertTrue(since <= SAID_BY, "Its watch over by " + SAID_BY + " ticks, not at " + since);
+                        f.runtime.stop();
+                        return;
+                    }
+                    context.assertTrue(over[0] == null, GameTestMessages.cap(over[0] + steps));
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
                         last[0] = progress;
@@ -119,6 +153,7 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                         if (why != null) breach[0] = "Asked for a brick's top it cannot see, " + since + " ticks in, at " + at.toShortString() + " (" + why + "): ";
                     }
                     context.assertTrue(breach[0] == null, GameTestMessages.cap(breach[0] + steps));
+                    if (dies && since == DIES) player.kill(); // The rest of the watch as for any player: what it does next is the question.
                     if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + progress);
                     context.assertTrue(rods[0], GameTestMessages.cap("Its plan reached Blaze rods: " + steps));
                     KindredMod.LOGGER.info("Blaze-seek-seen fixture: {} ticks watched, {} cells over bricks looked at, at {}; {}", since, seen.cells(), at.toShortString(),
