@@ -13,8 +13,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k48-woa, ref: c763728d96238a678449bfd863e3c6f3630ff2cd, runs: 10, kind: W1}
-          - {name: k48-wob, ref: c763728d96238a678449bfd863e3c6f3630ff2cd, runs: 10, kind: W1}
+          - {name: k48-a, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
+          - {name: k48-b, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
+          - {name: k48-c, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
+          - {name: k48-d, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 10, kind: G3}
+          - {name: k48-cl1, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X1}
+          - {name: k48-cl2, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X2}
+          - {name: k48-cl3, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X3}
+          - {name: k48-cl4, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X4}
+          - {name: k48-cl5, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X5}
+          - {name: k48-cl6, ref: 90852b0d3dc9088c5f2d5eef3cae9212633c460c, runs: 3, kind: X6}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +70,13 @@ jobs:
           if [ "${{ matrix.kind }}" = "D3" ]; then CLS="NativeLastPlaceGameTests NativeMovesOnAgainGameTests NativeSealedPortalGameTests NativeShelterPoolGameTests NativeStairsBackUpGameTests NativeUnderSnowGameTests NativeWayInGameTests NativeWoodTripGameTests"; fi
           if [ "${{ matrix.kind }}" = "W1" ]; then CLS=NativeOwnWayTurnGameTests; fi
           case "${{ matrix.name }}" in k48-wo*) sed -i '/^        if (heldFromItsOwnWay(.*return Optional.empty();$/d' companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java | cut -f2)" = 1;; esac
+          if [ "${{ matrix.kind }}" = "G3" ]; then CLS="NativeOwnWayTurnGameTests NativeHandClimbTurnGameTests NativeWayBackGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X1" ]; then CLS="NativeAirFirstGameTests NativeBringGameTests NativeCavernLedgeGameTests NativeCoverInLineGameTests NativeEndermanFightGameTests NativeFactionsEvalGameTests NativeGhastRestGameTests NativeHungryCrossingGameTests NativeLakeBedClimbGameTests NativeMagmaCubeGameTests NativeNightShelterGameTests NativePitFootGameTests NativePrepareSpareGameTests NativeRespawnCaveGameTests NativeSealedUnderSeaGameTests NativeSwimUpGameTests NativeTripKitGameTests NativeWakeAtLeftBedGameTests NativeWaterBoxGameTests NativeWayInGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X2" ]; then CLS="NativeBackOffLevelGameTests NativeBringWanderedGameTests NativeChatAskGameTests NativeCoveredWalkGameTests NativeFactionBaseGameTests NativeFallTopGameTests NativeHandPillarAsideGameTests NativeHungryTripGameTests NativeLastPlaceGameTests NativeMatchGameTests NativeObsidianPickupGameTests NativePoolGameTests NativeRefusedWallGameTests NativeRetraceLowerGameTests NativeShelterPoolGameTests NativeToldLavaGameTests NativeTunnelPocketGameTests NativeWalkBackGainsGameTests NativeWaterCutGameTests NativeWayUpDepthGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X3" ]; then CLS="NativeBaseGameTests NativeCastFloorAlongGameTests NativeClimbLoopGameTests NativeCraftRoomGameTests NativeFactionOpenWaterGameTests NativeFeetHeldUnderWaterGameTests NativeHazardEdgeGameTests NativeHuntDropGameTests NativeLavafallEscapeGameTests NativeMovesOnAgainGameTests NativeOneWideShaftGameTests NativePortalAboveGameTests NativeRelocateColumnGameTests NativeRimClimbGameTests NativeStairLandsFirstGameTests NativeToldTreesGameTests NativeUnderAlreadyGameTests NativeWalkOrClimbGameTests NativeWaterFightGameTests NativeWeaponGiveUpGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X4" ]; then CLS="NativeBedLeftGameTests NativeCastOwnSiteGameTests NativeCobwebHeadRoomGameTests NativeDiedOnTheWayGameTests NativeFactionPlayGameTests NativeFeetInGravelGameTests NativeHerdPairGameTests NativeHurtPearlGameTests NativeLedgeStepGameTests NativeNetherCoverageGameTests NativeOpenFallGameTests NativePortalCampaignGameTests NativeRelocateUpGameTests NativeRodsHomeGameTests NativeStrandedHighGameTests NativeToolsFirstGameTests NativeUnderLakeKeptGameTests NativeWallInWaterGameTests NativeWaterHillGameTests ReplayGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X5" ]; then CLS="NativeBedWetRoomGameTests NativeCastWalkBackGameTests NativeCompoundGameTests NativeDigBudgetGameTests NativeFactionSurfaceGameTests NativeFishSightGameTests NativeHoglinHoldGameTests NativeKeptClimbGameTests NativeLessonsGameTests NativeNetherHomeGameTests NativeOverworldGoldGameTests NativePortalNightfallGameTests NativeRescueRoundsGameTests NativeRoundTheWaterGameTests NativeStrandedReturnGameTests NativeTreeSightGameTests NativeUnreachedFoeGameTests NativeWatchGameTests NativeWaterOverGameTests NativeHandClimbSaidGameTests"; fi
+          if [ "${{ matrix.kind }}" = "X6" ]; then CLS="NativeBlazeWithdrawGameTests NativeCastWaterLostGameTests NativeCoverClimbGameTests NativeEndGameTests NativeFactionWaterRefusalGameTests NativeFortressBelowGameTests NativeHotFloorGameTests NativeKitOrderGameTests NativeLifeLookGameTests NativeNightClimbGameTests NativePickaxeFirstGameTests NativePortalWallGameTests NativeReserveClimbGameTests NativeSeabedWaterGameTests NativeStrongholdTravelGameTests NativeTripDownGameTests NativeVoiceGameTests NativeWaterAtHandGameTests NativeWayDownGuardGameTests"; fi
           KEEP=""
           if [ "${{ matrix.kind }}" = "C3" ]; then KEEP="anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked"; fi
           if [ "${{ matrix.kind }}" = "C1" ]; then KEEP="whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff"; fi
@@ -97,7 +112,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'F-25c6k48:\|OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
             if [ "${{ matrix.kind }}" = "PC" ]; then
               S=companion-server-adapter/src/corpus; cp joint/scenes/*.json $S/resources/data/kindred_corpus/gametest/corpus/; cp joint/scenes/*.gz $S/structures/
