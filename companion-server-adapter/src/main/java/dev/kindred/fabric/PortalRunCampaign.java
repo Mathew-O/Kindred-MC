@@ -1364,7 +1364,10 @@ final class PortalRunCampaign {
             exploreStalls = 0; // A few blocks on: try walking again.
             cutAdvances = 0;
         }
-        if (task != null && task.label().endsWith(OWN_WAY_BACK) && !"native_wait".equals(task.skill())) wayBackLegEnded("native_break".equals(task.skill()));
+        if (task != null && task.label().endsWith(OWN_WAY_BACK) && !"native_wait".equals(task.skill())) {
+            wayBackLegEnded("native_break".equals(task.skill()));
+            if ("native_goto".equals(task.skill())) ownWalk.ended(completed); // F-25c6k48.
+        }
         if (task != null && completed && "native_goto".equals(task.skill()) && task.label().endsWith(": back the way it came")) {
             retraceDone = true;
             retraceFrom = lastFeet; // Where it stood when the walk was chosen.
@@ -1751,6 +1754,7 @@ final class PortalRunCampaign {
         sealingOff.clear();
         trail.clear();
         handWalk.reset();
+        ownWalk.reset();
         waysIn.clear();
         wayFooting.clear();
         endWayBack();
@@ -10223,6 +10227,7 @@ final class PortalRunCampaign {
         if (!world.getRegistryKey().equals(wayBackWorld)) {
             endWayBack();
             wayBackWorld = world.getRegistryKey();
+            ownWalk.reset();
         }
         // In the air on a step of it, it is read from a little further off, and never worked out afresh.
         boolean midStep = !player.isOnGround() && !player.isTouchingWater();
@@ -10235,19 +10240,23 @@ final class PortalRunCampaign {
             wayGivenUpAt = -1; // The climb has brought it past the break.
             wayTries = wayClears = 0;
         }
+        long worked = -1;
         if (at < 0) {
             if (lastTick < wayVetoedUntil) return Optional.empty();
             long began = System.nanoTime();
             ownWayBack = dev.kindred.core.route.WayBack.shortest(way, brokenJoins);
             if (leadsDownForNothing(player, feet, world)) return Optional.empty();
-            KindredMod.LOGGER.info("{} its own way back from {} to daylight at {}: {} steps of the {} it took in, {} broken, worked out in {} us (F-25c6k16)",
-                    player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), ownWayBack.size(), way.size(),
-                    brokenJoins.size(), (System.nanoTime() - began) / 1000);
+            worked = (System.nanoTime() - began) / 1000;
             wayEndedAt = wayLegTo = -1;
             at = alongOwnWay(feet);
             if (at < 0) return Optional.empty();
         }
         if (at >= ownWayBack.size() - 1) return Optional.empty();
+        if (heldFromItsOwnWay(player, feet, ownWayBack.size() - 1 - at, daylight.y() > feet.y())) return Optional.empty();
+        if (worked >= 0) {
+            KindredMod.LOGGER.info("{} its own way back from {} to daylight at {}: {} steps of the {} it took in, {} broken, worked out in {} us (F-25c6k16)",
+                    player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), ownWayBack.size(), way.size(), brokenJoins.size(), worked);
+        }
         // Water over its way since: only what one breath swims, begun with a full one; more is a break at once. Its breath
         // comes first (the goal's own way up for air), so with its head under water and air short this has no say.
         int under = 0;
@@ -10291,7 +10300,28 @@ final class PortalRunCampaign {
             for (int i = at + 1; climbingByNight && i <= wayLegTo; i++) if (daylight.y() - ownWayBack.get(i).y() <= NIGHT_NEAR_SKY) wayLegTo = i;
         }
         wayOfferedAt = lastTick;
+        ownWalk.given(feet, ownWayBack.size() - 1 - at, lastTick);
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
+    }
+
+    /** Its own way back, held once it is asked for again from about where one began, no higher and no nearer daylight (F-25c6k48). */
+    private final dev.kindred.core.route.WalkBackHold ownWalk = new dev.kindred.core.route.WalkBackHold(true);
+
+    /**
+     * In plain terms: led back to a daylight that is no way up, and there again after its next steps, a player climbs on and is not led back a
+     * third time.
+     *
+     * Technical: F-25c6k48. Its last daylight is the foot of a hole open to the sky as often as the open ground, and any climb of its own that leaves
+     * that column was turned back to it: 21 to 225 times a stuck stay in fourteen stays of thirty games. F-25c6k33's rule, asked here with the
+     * steps {@code left} to daylight, by whatever way they were worked out. Once held it stays so while that daylight is no higher than its feet and it gets higher itself: let go three up,
+     * it was led all the way down again. Not in water: out of that it is always let.
+     */
+    private boolean heldFromItsOwnWay(ServerPlayerEntity player, Cell feet, int left, boolean higher) {
+        boolean held = ownWalk.holds(feet, left, lastTick, higher);
+        Cell from = ownWalk.tell();
+        if (from != null) KindredMod.LOGGER.info("F-25c6k48: {} isn't led back again from {}, {} from daylight: its own way back from {} got it nowhere, it climbs on",
+                player.getName().getString(), lastFeet.toShortString(), left, pos(from).toShortString());
+        return held && !player.isTouchingWater();
     }
 
     /**

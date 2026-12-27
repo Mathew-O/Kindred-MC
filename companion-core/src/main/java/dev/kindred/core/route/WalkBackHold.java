@@ -25,7 +25,18 @@ public final class WalkBackHold {
     /** Walks remembered, and for how long. */
     static final int KEPT = 8, REMEMBERED = 2 * TIME;
 
-    private record Begun(Cell at, long tick) { }
+    private record Begun(Cell at, int along, long tick) { }
+
+    /** Whether a walk asked for from about where one began is still none of that if it is further back along the way by then. */
+    private final boolean nearerGoes;
+
+    public WalkBackHold() { this(false); }
+
+    /**
+     * {@code nearerGoes}: for a way back that is followed to its end, down through its dips too, and comes by the same place twice (F-25c6k48): from
+     * near where a leg began it is held only no further back along the way than that leg was.
+     */
+    public WalkBackHold(boolean nearerGoes) { this.nearerGoes = nearerGoes; }
 
     private final ArrayDeque<Begun> begun = new ArrayDeque<>();
     /** The walk under way: where it began, and how far along the way in that is. */
@@ -39,13 +50,16 @@ public final class WalkBackHold {
     private boolean toTell;
 
     /** Asked at {@code feet}, {@code along} the way in, before a walk back is given: whether it is held. A walk under way goes on. */
-    public boolean holds(Cell feet, int along, long now) {
+    public boolean holds(Cell feet, int along, long now) { return holds(feet, along, now, true); }
+
+    /** The same; {@code higher}: whether the way back ends higher than {@code feet}. One that does not is no better for having climbed {@link #UP}. */
+    public boolean holds(Cell feet, int along, long now, boolean higher) {
         if (from != null && !ended) {
             if (now - givenAt <= GAP) return false;
             from = null; // Dropped for something else on its way.
         }
         if (from != null) {
-            begun.addLast(new Begun(from, now));
+            begun.addLast(new Begun(from, fromAlong, now));
             if (begun.size() > KEPT) begun.removeFirst();
             if (held == null && feet.y() <= from.y() && along >= fromAlong) hold(from, feet, now);
             from = null;
@@ -56,7 +70,7 @@ public final class WalkBackHold {
                 highest = feet.y();
                 since = now;
             }
-            if (feet.y() >= held.y() + UP || now - since >= TIME || across(held, feet) > AWAY) {
+            if (higher && feet.y() >= held.y() + UP || now - since >= TIME || across(held, feet) > AWAY) {
                 held = null;
                 begun.clear();
             }
@@ -64,7 +78,7 @@ public final class WalkBackHold {
         }
         begun.removeIf(walk -> now - walk.tick() > REMEMBERED);
         for (Begun walk : begun) {
-            if (feet.y() <= walk.at().y() && across(walk.at(), feet) <= SAME) {
+            if (feet.y() <= walk.at().y() && across(walk.at(), feet) <= SAME && !(nearerGoes && along < walk.along())) {
                 hold(walk.at(), feet, now);
                 return true;
             }

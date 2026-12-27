@@ -38,6 +38,35 @@ class WalkBackHoldTest {
         assertTrue(hold.holds(at(1, 0), 10, 30));
     }
 
+    /** F-25c6k48: a way that winds down comes by where a leg began, lower and further on; back there from no further on, it is held. */
+    @Test
+    void aWindingWayFollowedToItsEndIsNotHeld() {
+        for (boolean nearer : new boolean[] {true, false}) {
+            var own = new WalkBackHold(nearer);
+            own.given(at(0, 0), 40, 0);
+            own.ended(true);
+            assertEquals(!nearer, own.holds(at(2, -14), 26, 100), "nearer " + nearer);
+        }
+        var own = new WalkBackHold(true);
+        own.given(at(0, 0), 3, 0);
+        own.ended(true);
+        assertFalse(own.holds(at(3, 0), 0, 50));
+        assertTrue(own.holds(at(1, 0), 3, 90));
+    }
+
+    /** F-25c6k48: three up, a way back that ends lower than that is still held; one that ends higher is not. And neither for ever. */
+    @Test
+    void threeUpOnlyAWayThatEndsHigherIsLetGo() {
+        for (boolean higher : new boolean[] {true, false}) {
+            var own = new WalkBackHold(true);
+            own.given(at(0, 0), 3, 0);
+            own.ended(true);
+            assertTrue(own.holds(at(0, 0), 3, 50, higher));
+            assertEquals(!higher, own.holds(at(1, 3), 6, 400, higher), "higher " + higher);
+            assertFalse(own.holds(at(1, 3), 6, 400 + WalkBackHold.TIME, higher));
+        }
+    }
+
     /** Thirty level before it rises: every leg ends level, further back, and none is held. */
     @Test
     void aLongLevelWayIsWalkedToItsEnd() {
