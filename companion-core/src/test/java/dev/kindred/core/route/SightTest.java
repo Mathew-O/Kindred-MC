@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * reading of each rule.
  */
 class SightTest {
-    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS, PORTAL }
+    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS, PORTAL, GRAVEL, OBSIDIAN }
 
     /** Stone below Y 0 in a 64 square, air above it, but where a block is set; the square's chunks loaded. */
     static class Scene implements SightWorld {
@@ -50,6 +50,8 @@ class SightTest {
                 case WATER -> Sight.Kind.WATER;
                 case LAVA -> Sight.Kind.LAVA;
                 case PORTAL -> Sight.Kind.PORTAL;
+                case GRAVEL -> Sight.Kind.GRAVEL;
+                case OBSIDIAN -> Sight.Kind.OBSIDIAN;
                 default -> null;
             };
         }
@@ -156,6 +158,70 @@ class SightTest {
         var sight = new Sight();
         sweep(sight, scene, new Cell(0, -10, 0));
         assertEquals(java.util.Set.of(new Cell(4, -10, 2)), java.util.Set.copyOf(sight.all(Sight.Kind.PORTAL)));
+    }
+
+    /** Scans till the sweep under way has been read to its end. */
+    private static int scans(Sight sight, Scene scene, Cell feet) {
+        double[] eye = {feet.x() + 0.5, feet.y() + 1.62, feet.z() + 0.5};
+        for (int i = 1; i < 5000; i++) {
+            sight.scan(scene, eye, feet);
+            if (sight.swept()) return i;
+        }
+        return 5000;
+    }
+
+    @Test
+    void gravelIsKnownByAnOpenFaceInItsSightAndNotThroughRock() {
+        var scene = scene(); // The room two high at -10, its own walls the rock.
+        scene.set(20, -1, 0, Block.GRAVEL); // In the open ground, twenty off: a line to its middle meets the ground before it.
+        scene.set(-20, 2, 0, Block.GRAVEL).set(-20, 1, 0, Block.STONE).set(-20, 0, 0, Block.STONE); // In a wall's face.
+        scene.set(4, -11, 4, Block.GRAVEL).set(4, -11, -4, Block.OBSIDIAN); // In the room's floor, under the rock.
+        var above = new Sight();
+        sweep(above, scene, new Cell(0, 0, 0));
+        assertFalse(Sight.visible(scene, new double[] {0.5, 1.62, 0.5}, new Cell(20, -1, 0)), "the other kinds' line, to its middle, misses it");
+        assertEquals(java.util.Set.of(new Cell(20, -1, 0), new Cell(-20, 2, 0)), java.util.Set.copyOf(above.all(Sight.Kind.GRAVEL)), "in plain view, and none through the rock");
+        assertEquals(0, above.count(Sight.Kind.OBSIDIAN));
+        var below = new Sight();
+        sweep(below, scene, new Cell(0, -10, 0));
+        assertEquals(java.util.List.of(new Cell(4, -11, 4)), below.all(Sight.Kind.GRAVEL), "in the room, the room's own");
+        assertEquals(java.util.List.of(new Cell(4, -11, -4)), below.all(Sight.Kind.OBSIDIAN));
+        sweep(below, scene, new Cell(0, 0, 0));
+        assertTrue(below.knows(Sight.Kind.GRAVEL, new Cell(4, -11, 4)), "seen once and left, still known");
+    }
+
+    @Test
+    void whatItLaidBareOrPlacedItselfItHasSeen() {
+        var scene = new Scene();
+        scene.set(3, -5, 0, Block.AIR).set(4, -5, 0, Block.GRAVEL).set(3, -6, 0, Block.OBSIDIAN);
+        var sight = new Sight();
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)), "beside the cell it opened");
+        assertTrue(sight.knows(Sight.Kind.OBSIDIAN, new Cell(3, -6, 0)));
+    }
+
+    @Test
+    void aBlockSetBesideGravelTurnedAwayShowsItNothing() {
+        var scene = new Scene();
+        scene.set(4, -5, 0, Block.GRAVEL).set(5, -5, 0, Block.AIR).set(3, -5, 0, Block.PLANKS); // Its one open face is on the far side.
+        var sight = new Sight();
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+        scene.set(3, -5, 0, Block.GRAVEL).set(3, -4, 0, Block.AIR); // Gravel set down itself.
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(3, -5, 0)));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+    }
+
+    @Test
+    void aBeachHoldsUpNoSweep() {
+        var bare = new Scene();
+        int without = scans(new Sight(), bare, new Cell(0, 0, 0));
+        var beach = new Scene();
+        for (int x = -32; x < 32; x++) for (int z = -32; z < 32; z++) beach.set(x, -1, z, Block.GRAVEL);
+        var sight = new Sight();
+        int with = scans(sight, beach, new Cell(0, 0, 0));
+        assertTrue(with <= without, with + " scans to a sweep with a beach, " + without + " without");
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(x, -1, z)), "near by, in its first sweep: " + x + ", " + z);
     }
 
     @Test
