@@ -607,11 +607,11 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (spell) {
                         if (spellOut[0] == null) spellOut[0] = new Out(from[0]);
                         long since = context.getTick() - began[0];
-                        var staged = STAGED.get(state.get("player").getAsString());
-                        if (staged != null) staged.tick(body, since);
+                        var fixture = STAGED.get(state.get("player").getAsString());
+                        if (fixture != null) fixture.tick(body, since);
                         spellOut[0].tick(body.getPos(), context.getTick(), withoutStep(runtime, id[0]));
                         // Its goal's own progress: something gained since the scene began.
-                        boolean gained = staged != null ? staged.gained(since) : runtime.goalProgressTick(id[0]) > 0;
+                        boolean gained = fixture != null ? fixture.gained(since) : runtime.goalProgressTick(id[0]) > 0;
                         var verdict = spellOut[0].verdict(context.getTick(), since, gained, ticks);
                         context.assertTrue(verdict != Verdict.RUNNING, "Still running");
                         String how = switch (verdict) {
@@ -624,7 +624,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         };
                         KindredMod.LOGGER.info("Replay {} of {}: {}", run, name, how);
                         runtime.stop();
-                        if (staged != null) staged.judged(verdict, since);
+                        if (fixture != null) fixture.judged(verdict, since);
                         else if (verdict == Verdict.FAILED) failNow(context, "Replay " + run + ": " + how);
                         return;
                     }
