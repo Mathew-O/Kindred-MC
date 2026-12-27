@@ -1118,7 +1118,7 @@ final class PortalRunCampaign {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
-        stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1).
+        stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
@@ -1613,6 +1613,7 @@ final class PortalRunCampaign {
         }
         if (deathsSeen.size() >= 8) deathsSeen.removeFirst();
         deathsSeen.addLast(new Death(pos.toImmutable(), cause, stage, facts));
+        stronghold.died();
         event("died at " + pos.toShortString().replace(",", "") + ": " + cause + " (stage " + stageLabel(stage) + ")");
         // Counters start again from an empty inventory: progress is measured afresh.
         best.clear();
@@ -2110,6 +2111,12 @@ final class PortalRunCampaign {
                 && outUnderTheSky(dweller, planned.get(), tick)) {
             planned = daylightBelow(body);
             progress = stageLabel(stage) + ": nothing to do before daylight - " + planned.get().label();
+        }
+        // Log only (F-25c4ge1): waiting for day a while with a bed in its pack, its bed's own step held back, or none asked for.
+        if (planned.isEmpty() || !"Wait for daylight".equals(planned.get().label())) bedWaitFrom = -1;
+        else if (bedWaitFrom < 0) bedWaitFrom = tick;
+        else if (tick - bedWaitFrom >= BED_WAIT_SAID) {
+            bedKept(dweller, bedStepLabel != null ? "its step \"" + bedStepLabel + "\" is held back, and it waits for day" : bedKeptSaid.isEmpty() ? "it waits for day, no reason given" : "it waits for day");
         }
         // Its own shelter's seal from tonight is not its work's to break before daylight (F-25c4dl): it holds in it, its
         // way in closed, as above. The night in the bed it carries seals its pocket first and hands the night back when
@@ -4169,6 +4176,7 @@ final class PortalRunCampaign {
         // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
         boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
         Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
+        bedStepLabel = bedded.map(Task::label).orElse(null);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
             return bedded;
@@ -4404,7 +4412,9 @@ final class PortalRunCampaign {
             rimClimbFrom = null;
             rimClimbWorld = null;
         }
-        if (underground(player) || rim) {
+        // Kept to its climb out (F-35c3), part-way up a hole open to the sky, it is neither, for the ledge it has dug: on while walls stand round it.
+        // Nor is it when that climb has just ended and its way back down was refused it in this pass: on up from there too, or nothing was given it.
+        if (underground(player) || rim || stronghold.climbing() && walledIn(player) || stronghold.climbsOn(tick)) {
             Optional<Task> ownWay = rim ? Optional.empty() : wayBack(body, "Climb to find another way");
             if (ownWay.isPresent()) {
                 paced(tick);
@@ -4412,6 +4422,7 @@ final class PortalRunCampaign {
                 return ownWay;
             }
             Optional<Task> up = climb(body, "Climb to find another way");
+            stronghold.climbsOut(lastFeet, up.isPresent(), tick);
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.leftBehind(lastFeet.asLong(), lastTick + LEFT_BEHIND); // A dead end: do not step back down into it.
@@ -4427,6 +4438,9 @@ final class PortalRunCampaign {
                 }
                 return up;
             }
+        } else if (stronghold.climbedIntoTheOpen(lastFeet)) {
+            progress = stageLabel(stage) + ": climbed out - looks for its way from here"; // The next plan asks for it (F-35c3).
+            return Optional.empty();
         }
         // Stranded on a ledge or pillar with every way off a drop: take the shortest fall it can afford, as a player
         // jumps down rather than wait for ever.
@@ -5440,6 +5454,33 @@ final class PortalRunCampaign {
     /** When its line for a jump down refused for the piglins it sees was last said: at most once a second (F-25c6p1). */
     private long piglinJumpSaid = Long.MIN_VALUE / 2;
 
+    /**
+     * Rock at its eyes' or at its feet's height on three sides of four, within {@value #WALLS} blocks in a straight look: down in a hole,
+     * whatever is over it (F-35c3). At its feet too: a step below the rim its eyes are over it, and it was led back down from there.
+     */
+    private static boolean walledIn(ServerPlayerEntity player) {
+        return walled(player.getServerWorld(), player.getBlockPos().up()) || walled(player.getServerWorld(), player.getBlockPos());
+    }
+
+    /** Neither underground, nor below its own rim, nor walled in: nothing left to climb out of (F-35c3). */
+    static boolean outInTheOpen(ServerPlayerEntity player) { return !underground(player) && !enclosedBelowRim(player) && !walledIn(player); }
+
+    /** Whether any cell of the way last planned or given again is {@code one} (F-35c3): not its end alone, for a way may only pass through. */
+    boolean wayGoes(Predicate<Cell> one) { return wayCells.stream().anyMatch(key -> one.test(cell(BlockPos.fromLong(key)))); }
+
+    private static boolean walled(ServerWorld world, BlockPos from) {
+        int walls = 0;
+        for (Direction side : Direction.Type.HORIZONTAL) for (int k = 1; k <= WALLS; k++) {
+            BlockPos at = from.offset(side, k);
+            if (!world.getBlockState(at).isOpaqueFullCube(world, at)) continue;
+            walls++;
+            break;
+        }
+        return walls >= 3;
+    }
+
+    private static final int WALLS = 6;
+
     private Optional<Task> jumpDown(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
@@ -5471,7 +5512,7 @@ final class PortalRunCampaign {
                     // Water level with the floor it stands on is no drop: it would only wade in off the shore, and the swim
                     // out of the water takes it straight back to where it stood (F-25c4w: Echo, in a pocket it dug beside an
                     // underground lake in the live pair on 458d192, did that 107 times in twelve minutes).
-                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
+                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
                 if (!navigator.passable(landing)) break; // Lava and fire are not passable either.
@@ -5483,7 +5524,7 @@ final class PortalRunCampaign {
                     boolean byOne = affordable && safe && k > NativeNavigator.MAX_SAFE_DROP && !piglins.isEmpty()
                             && StrongholdLeg.landingByPiglin(new double[] {landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5}, piglins);
                     if (byOne) byPiglin++;
-                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
+                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
             }
@@ -15240,6 +15281,17 @@ final class PortalRunCampaign {
     /** Steps clear of its bed's room tonight, and the most a night (F-25c4di1d). */
     private int bedClearTries;
     static final int BED_CLEAR_TRIES = 3;
+    /** Log only (F-25c4ge1): its bed's step in the plan's last pass, null for none; since when it waits for day without a break, and after how long that is said. */
+    private String bedStepLabel;
+    private long bedWaitFrom = -1;
+    private static final int BED_WAIT_SAID = 400;
+    /** Log only (F-25c4ge1): why its bed stays in its pack tonight, each reason said once a night. */
+    private final Set<String> bedKeptSaid = new HashSet<>();
+
+    private void bedKept(ServerPlayerEntity player, String why) {
+        if (bedSlot(player) < 0 || !bedKeptSaid.add(why.replaceAll("-?\\d+", "#"))) return;
+        KindredMod.LOGGER.info("F-25c4ge1: {} at {} keeps its bed in its pack tonight: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), why, lastTick);
+    }
 
     /**
      * One of its bed's own steps has run, as the runtime saw it end. The one break of its bed on waking (F-25c4di1), however it
@@ -15403,6 +15455,7 @@ final class PortalRunCampaign {
             bedDownRefusals = 0;
             bedDownAgainAt = -1;
             bedClearTries = 0;
+            bedKeptSaid.clear();
             bedGoingAt = null;
             bedRoomFor = null;
             if (carriedBedAt == null || player.isSleeping()) return Optional.empty();
@@ -15427,12 +15480,17 @@ final class PortalRunCampaign {
         }
         bedOpenings = 0;
         bedDoorway = null;
-        if (!bedNights || homeInReach || stronghold.spawnByPortal(player) || bedTries >= BED_TRIES) return Optional.empty();
+        if (!bedNights || homeInReach || stronghold.spawnByPortal(player) || bedTries >= BED_TRIES) {
+            bedKept(player, !bedNights ? "its nights are not spent in bed" : homeInReach ? "its home bed is in reach" : bedTries >= BED_TRIES ? "lain down in it " + bedTries + " times tonight"
+                    : "it wakes by the End portal's bed");
+            return Optional.empty();
+        }
         if (nightWork(player)) {
             if (!"Up tonight for work only the night gives: ender pearls".equals(lastNightWork)) {
                 lastNightWork = "Up tonight for work only the night gives: ender pearls";
                 event(lastNightWork);
             }
+            bedKept(player, "up for work only the night gives");
             return Optional.empty();
         }
         lastNightWork = null;
@@ -15455,6 +15513,7 @@ final class PortalRunCampaign {
         if (!sheltered(player)) {
             Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night, its bed with it");
             if (dig.isPresent()) nightShelterAt = player.getBlockPos();
+            if (dig.isEmpty()) bedKept(player, "no way to dig in from here");
             return dig;
         }
         if (!player.isOnGround()) return Optional.empty();
@@ -15471,7 +15530,10 @@ final class PortalRunCampaign {
                     break;
                 }
             }
-            if (bedRoomFor == null) return Optional.empty(); // Nowhere to set it down tonight: the night as before.
+            if (bedRoomFor == null) {
+                bedKept(player, "nowhere beside it to set it down");
+                return Optional.empty(); // Nowhere to set it down tonight: the night as before.
+            }
         }
         var room = List.of(bedRoomFor.getFirst(), bedRoomFor.getFirst().up(), bedRoomFor.getLast(), bedRoomFor.getLast().up());
         Optional<Task> seal = seal(body, java.util.Set.copyOf(room));
@@ -15488,6 +15550,7 @@ final class PortalRunCampaign {
                 lastBedKept = note;
                 event(note);
             }
+            bedKept(player, "its pocket has a way in at " + waysIn.iterator().next().toShortString());
             return Optional.empty();
         }
         // The cells over the bed too: the one over its foot puts its head's cell in sight to dig, and a bed with ground
@@ -15518,7 +15581,10 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         // Refused where it would set it down (F-25c4di1c): not again for a while, and after a few, not tonight.
-        if (bedDownRefusals >= BED_DOWN_REFUSALS || lastTick < bedDownAgainAt) return Optional.empty();
+        if (bedDownRefusals >= BED_DOWN_REFUSALS || lastTick < bedDownAgainAt) {
+            if (bedDownRefusals >= BED_DOWN_REFUSALS) bedKept(player, "refused where it would set it down " + bedDownRefusals + " times");
+            return Optional.empty();
+        }
         // Its own body over the bed's cells (F-25c4di1d): vanilla sets no bed down where an entity stands in them, and its
         // body at the pocket's edge is one. It steps to its cell's middle first, a few times a night at most.
         var bedCells = new Box(foot).union(new Box(bedRoomFor.getLast()));
@@ -17313,6 +17379,7 @@ final class PortalRunCampaign {
 
     void taskInterrupted(Task task) {
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
+        stronghold.taskCutShort();
         if (task != null && task.equals(homeStep)) homeStep = null;
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
