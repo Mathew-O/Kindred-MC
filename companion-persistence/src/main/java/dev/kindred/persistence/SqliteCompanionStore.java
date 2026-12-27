@@ -284,6 +284,33 @@ public final class SqliteCompanionStore {
         }));
     }
 
+    /**
+     * A blocked native player's block lifted by an operator (F-31n): its phase ESTABLISHED again and its blocker cleared, its
+     * save receipt kept, and in the same transaction {@code lifted}, the Record's note of why it was blocked, what was
+     * checked and who lifted it, with a journal line. Only a BLOCKED player at {@code expectedRevision} is lifted; anything
+     * else is refused and nothing is written. The caller has checked its save against the record; no item is made.
+     */
+    public CompletableFuture<StoredNativePlayer> unblockNativePlayer(UUID id, long expectedRevision, WorldEvent lifted) {
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(lifted);
+        return submit(() -> transaction(() -> {
+            StoredNativePlayer current = requiredNative(id);
+            if (current.phase() != StoredNativePlayer.Phase.BLOCKED) {
+                throw new IllegalStateException("Only a blocked native player's block is lifted, not " + current.phase());
+            }
+            try (PreparedStatement update = database.prepareStatement(
+                    "UPDATE native_players SET phase='ESTABLISHED', blocker='', revision=revision+1 WHERE companion_id=? AND revision=? AND phase='BLOCKED'")) {
+                update.setString(1, id.toString());
+                update.setLong(2, expectedRevision);
+                if (update.executeUpdate() != 1) throw new ConcurrentModificationException("Native player revision changed");
+            }
+            insertWorldEvent(lifted);
+            String was = lifted.data().getOrDefault("blocked", current.blocker());
+            insertEvent(id, Instant.now(), "NATIVE_BODY_UNBLOCKED", ("was blocked: " + was + "; lifted by " + lifted.data().getOrDefault("by", "?")));
+            return requiredNative(id);
+        }));
+    }
+
     private StoredNativePlayer requiredNative(UUID id) throws SQLException {
         UUID controller;
         StoredNativePlayer.Phase phase;
