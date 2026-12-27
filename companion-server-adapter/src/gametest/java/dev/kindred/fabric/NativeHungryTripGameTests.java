@@ -140,6 +140,7 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                             if (homeAt[0] < 0) homeAt[0] = t;
                             if (home && again[0] < 0 && t - homeAt[0] >= STAY) { // STAGED: in again at its portal, which it takes to be where it comes in; by itself it comes in when its look for food at home is over, some time after its hold.
                                 player.teleport(context.getWorld().getServer().getWorld(World.NETHER), p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                                f.runtime.interruptForFixtures(f.id, "Set in again"); // No walk of the Overworld's goes on in there, as none does through a real portal.
                                 again[0] = t;
                                 throw new GameTestException("Set in again: " + t);
                             }
