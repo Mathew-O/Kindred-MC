@@ -150,6 +150,11 @@ final class PortalRunCampaign {
     private long logHoldSaidAt = Long.MIN_VALUE;
     private BlockPos lastFeet = BlockPos.ORIGIN;
     private final Map<Long, Integer> approaches = new HashMap<>();
+    /** Blocks it walked to and could mine from there: how often the try was given back (F-25c6k42); and those not walked back to since. */
+    private final Map<Long, Integer> triesGivenBack = new java.util.LinkedHashMap<>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<Long, Integer> eldest) { return size() > 256; }
+    };
+    private final Set<Long> notWalkedBackTo = new HashSet<>();
     private final Map<Task, Integer> repeatFailures = new HashMap<>();
     /**
      * Where its walks last found no way from, and how many in a row did, whatever they were for. After {@link
@@ -1677,6 +1682,8 @@ final class PortalRunCampaign {
         obsidianSite = null;
         exploreHeading = null;
         approaches.clear();
+        triesGivenBack.clear();
+        notWalkedBackTo.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
         waysIn.clear();
@@ -7665,6 +7672,14 @@ final class PortalRunCampaign {
             if (target.isEmpty()) return Optional.empty();
             BlockPos pos = target.get();
             if (breakableNow(body, pos, guarded)) {
+                // Its walk there did what it was for: no try. Called away from it, the next walk ends in reach again, not right beside it (F-25c6k42).
+                if (dev.kindred.core.route.WalksBack.givesBack(approaches.getOrDefault(pos.asLong(), 0), triesGivenBack.getOrDefault(pos.asLong(), 0))) {
+                    approaches.remove(pos.asLong());
+                    if (triesGivenBack.merge(pos.asLong(), 1, Integer::sum) == 1) {
+                        if (notWalkedBackTo.size() > 256) notWalkedBackTo.clear();
+                        notWalkedBackTo.add(pos.asLong());
+                    }
+                }
                 return Optional.of(new Task("native_break", coords(pos, Map.of("guarded", String.valueOf(guarded))),
                         "Mine " + what + " at " + pos.toShortString()));
             }
@@ -7686,6 +7701,10 @@ final class PortalRunCampaign {
                 // ground is within a walk's reach of it, so walk to the trunk's foot, where the rest of the tree shows.
                 if (pos.getY() - foot.getY() > 3) {
                     return Optional.of(go(foot, 1.5, false, "Walk to the foot of the trunk under the " + what + " at " + pos.toShortString()));
+                }
+                if (tries == 0 && notWalkedBackTo.remove(pos.asLong())) {
+                    KindredMod.LOGGER.info("F-25c6k42: {} walks back to {} at {} from {}: it could mine it from its stand before, so that walk is no try (tick {})", player.getName().getString(), what,
+                            pos.toShortString(), feet.toShortString(), lastTick);
                 }
                 double range = tries == 0 ? 3.5 : pos.getY() > feet.getY() ? 1.5 : 1.0;
                 return Optional.of(go(pos, range, false, "Walk to " + what + " at " + pos.toShortString()));
