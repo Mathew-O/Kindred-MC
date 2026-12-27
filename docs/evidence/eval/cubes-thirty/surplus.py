@@ -51,4 +51,20 @@ kn=[r for r in rows if r['bf'] is not None and r['af'] is not None]; print('dist
 print('after only',sum(r['af'] is not None and r['bf'] is None for r in rows),'before only',sum(r['bf'] is not None and r['af'] is None for r in rows))
 print('after within 5 (it began over 6)',sum(r['af'] is not None and r['af']<=5 for r in rows),'fights',sum(any(r['af'] is not None and r['af']<=5 for r in f) for f in F))
 print(collections.Counter(f[0]['mob'] for f in F))
+print('--- died after a drop')
+DE={}
+for b in('c16a','c16b','c17'):
+  for q in SEEDS:
+    L,tick=load('d',b,q)
+    for p in PL:
+      own=[(i,l) for i,l in enumerate(L) if l.startswith(p+' ')]
+      DE[b,q,p]=([(int(re.search(r'\(tick (\d+)',l)[1]),l,i) for i,l in own if l.startswith(p+' died at')],[(tick(i),i,re.search(r' goal at \S+ \S+ \S+: (.*)',l)[1]) for i,l in own if re.search(r' goal at \S+ \S+ \S+: ',l)])
+FB=re.compile('fight back - |rescue|Hole up')
+for f in F:
+  X,G=DE[f[0]['b'],f[0]['s'],f[0]['p']]
+  hit=[(x,r) for r in f for x in X if 0<=x[0]-(r['t']+r['dur'])<=200]
+  if not hit: continue
+  x,r=max(hit,key=lambda h:h[1]['t']); after=[g for t,i,g in G if r['t']+0<t and i<x[2] and t<=x[0]]
+  after=[g for g in after if 'Drop surplus' not in g]; other=[g for g in after if not FB.search(g)]
+  print(r['b'],r['s'],r['p'],x[0],'died',x[0]-r['t']-r['dur'],'after the last such drop of',r['dur'],'ticks |',re.sub(r'^.*?: ','',x[1])[:60],'| hp',r['hp'],'| drops in the last 200:',sum(0<=x[0]-q['t']<=200 for q in f),'| other steps between:',[re.sub(r'^End: ','',o)[:70] for o in other][:4])
 for f in F: print(f[0]['b'],f[0]['s'],f[0]['p'],f[0]['t'],f[0]['mob'],'n',len(f),'ticks',[r['dur'] for r in f][:14],'hp',f[0]['hp'],'d',[(r['bf'],r['af']) for r in f][:10])
