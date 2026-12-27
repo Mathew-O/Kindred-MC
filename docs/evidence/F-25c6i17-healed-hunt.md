@@ -399,7 +399,7 @@ On 88b08a6d0, which holds main's train 82 and #1125 (256b89dfc). One clash: two 
 
 ### The gate: passes, read by hand (2026-12-27, run 52151205820, 36bac7ace against main)
 
-#1125 was on main by then, so main is the other side. Three runs a side, 498 scenes on both: **115.3 failing a run with it, 114.0 on main, p = 0.416;** no death kind near its limit. Enderman deaths are in "other": 9 against 6.
+#1125 was on main by then, so main is the other side. Three runs a side, 498 scenes on both: **115.3 failing a run with it, 114.0 on main, p = 0.416;** no death kind near its limit. "Other", where a death by an enderman counts, is 9 against 6.
 
 **It says no broad harm and nothing of the rule itself:** no roof was built in the three runs. Its line came once, "finds no low roof".
 
@@ -407,7 +407,7 @@ On 88b08a6d0, which holds main's train 82 and #1125 (256b89dfc). One clash: two 
 
 | Scene, ten plays a side | With it | Main | |
 | --- | --- | --- | --- |
-| 303 Kindred 236,979 (e40c12) | 8 failed | 2 | p 0.0115, the limit 0.01: seven in or by lava before piglins, one a fall; main's two lava and a fall |
+| 303 Kindred 236,979 (e40c12) | 8 failed | 2 | p 0.0115, the limit 0.01. With it six in lava, one on hot ground, one by a fall; main one in lava, one by a fall |
 | 101 Sol 116,233 (e40a23) | 10 | 6 | p 0.043: zombies and a creeper by night, on both sides |
 
 - **No enderman and no pearl is named in any of the 40 plays,** and nothing in this change acts without one: the stand, its fight, the stop for it and the pearl step each ask for an enderman first. None of its lines came in either scene.
