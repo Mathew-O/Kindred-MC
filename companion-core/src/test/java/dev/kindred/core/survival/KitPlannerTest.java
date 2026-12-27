@@ -56,6 +56,30 @@ class KitPlannerTest {
         assertNotEquals(Action.MINE_IRON, toward(held(3, 0, 56, 0, 0, 1, true, false, false, 0), "shield").action());
     }
 
+    /** F-25c4gy: planks, tables carried, coal, raw iron, the pickaxe's tier, and the nearest tree. */
+    private static java.util.Optional<PortalRunPlanner.Step> wood(int planks, int tables, int coal, int raw, int tier, int tree) {
+        var s = new PortalRunSnapshot(0, planks, 0, 56, coal, raw, 0, 0, 0, 0, 0, 0, 0, 0, 0, tables, 1, 0, 12,
+                tier, 2, 2, 0, 0, false, false, false, 0, 20, true, true, 0, false, 0);
+        assertEquals(tables, s.craftingTables());
+        assertEquals(coal, s.coal());
+        return PortalRunPlanner.shieldWood(s, new WorldFacts(tree < 0 ? Map.of() : Map.of(WorldFacts.Source.TREE, tree), Set.of(WorldFacts.Method.DIG_FOR_STONE)));
+    }
+
+    @Test
+    void theShieldsWoodComesBeforeItsIronWithATreeNear() {
+        var step = wood(1, 0, 2, 0, 2, 24).orElseThrow();
+        assertEquals(Action.GATHER_LOGS, step.action());
+        assertEquals(3, step.count(), "ten wanted, one held");
+        assertEquals(2, wood(1, 1, 2, 0, 2, 8).orElseThrow().count(), "six with a table carried");
+        assertEquals(3, wood(0, 0, 0, 0, 2, 8).orElseThrow().count(), "eleven with no coal");
+        assertTrue(wood(10, 0, 2, 0, 2, 8).isEmpty(), "in hand");
+        assertTrue(wood(10, 0, 0, 0, 2, 8).isPresent(), "one plank more to smelt with");
+        assertTrue(wood(1, 0, 2, 0, 2, 25).isEmpty(), "the tree too far off");
+        assertTrue(wood(1, 0, 2, 0, 2, -1).isEmpty(), "no tree known");
+        assertTrue(wood(1, 0, 2, 1, 2, 8).isEmpty(), "iron in hand");
+        assertTrue(wood(1, 0, 2, 0, 1, 8).isEmpty(), "a stone pickaxe first");
+    }
+
     @Test
     void theChestplateWantsEightIngots() {
         var mine = toward(held(3, 0, 56, 0, 1, 2, true, false, false, 0), "iron_chestplate");
