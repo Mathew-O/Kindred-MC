@@ -954,6 +954,9 @@ final class PortalRunCampaign {
         return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
     }
 
+    /** Whether it is night to its own plan where it is (F-25c4gg's; kept, as F-25c6n31 and F-25c4ey4 call it). */
+    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
+
     /** What it holds toward its shield's wood, in planks' worth, and wants; whether a tree is near enough to begin, and how far off (F-25c4gy). */
     record WoodFirst(boolean lacks, boolean near, int held, int wanted, int treeOff) { }
 
