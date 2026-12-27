@@ -47,7 +47,7 @@ final class NativePlayerSkills {
     static SkillDescriptor descriptor(String id) {
         return switch (id) {
             // The optional point is what it waits on, looked at as it waits (E-33a).
-            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen", "tread"), Set.of(), Set.of(),
+            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen", "tread", "guard"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_eat" -> new SkillDescriptor(id, Set.of("slot"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -142,7 +142,7 @@ final class NativePlayerSkills {
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);
             case "native_discard" -> new SkillDescriptor(id, Set.of("slot", "count"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
-            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style", "pearl"), Set.of("move"), Set.of(),
+            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style", "pearl", "hold"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(25), Duration.ofSeconds(10), 0);
             case "native_bucket" -> new SkillDescriptor(id, Set.of("x", "y", "z", "mode"), Set.of(), Set.of("bucket"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.PLACE), Duration.ofSeconds(8), Duration.ofSeconds(8), 0);
@@ -302,6 +302,11 @@ final class NativePlayerSkills {
                 return new MovementSkills.Fallen(body, value, new net.minecraft.util.math.BlockPos(Integer.parseInt(arguments.get("x")),
                         Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))));
             }
+            // Behind its cover from a blaze, its shield up toward where it last saw it (F-25c6i3k).
+            if (Boolean.parseBoolean(arguments.get("guard"))) {
+                return new CoverGuardSkill(body, lease, value, net.minecraft.util.math.Vec3d.ofCenter(new BlockPos(Integer.parseInt(arguments.get("x")),
+                        Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z")))));
+            }
             if (habits == null || habits.gaze() == null) return new MovementSkills.Wait(value);
             Gaze.Point work = arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")
                     ? new Gaze.Point(Integer.parseInt(arguments.get("x")) + 0.5, Integer.parseInt(arguments.get("y")) + 0.5,
@@ -339,6 +344,7 @@ final class NativePlayerSkills {
                 || (task instanceof Attack attack && (intent == NativePlayerBody.Intent.ATTACK || intent == NativePlayerBody.Intent.SELECT_SLOT))
                 || (task instanceof Block block && intent == NativePlayerBody.Intent.BLOCK)
                 || (task instanceof Tread && intent == NativePlayerBody.Intent.MOVE)
+                || (task instanceof CoverGuardSkill && (intent == NativePlayerBody.Intent.MOVE || intent == NativePlayerBody.Intent.BLOCK))
                 || (task instanceof NativeWaitSkill && intent == NativePlayerBody.Intent.LOOK);
     }
 

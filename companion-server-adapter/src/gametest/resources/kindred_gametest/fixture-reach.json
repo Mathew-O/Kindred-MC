@@ -29,6 +29,14 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativeblazeupongametests.ablazedriftsrounditscoverandstrikeseightticksontheshieldisup": [
+   32,
+   32
+  ],
+  "nativeblazeupongametests.ablazedriftsrounditscoverandstrikesthreeticksontheshieldisup": [
+   32,
+   32
+  ],
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
    40,
    24
@@ -2767,6 +2775,8 @@
  },
  "reasons": {
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
+  "nativeblazeupongametests.ablazedriftsrounditscoverandstrikeseightticksontheshieldisup": "Nether hall round its plot's image, as NativeBlazeHurtGameTests' (F-22c151a): the hall slides with its portal landing while its size holds; 32 each way, for the other portals the staged crossing keeps (F-22c151c)",
+  "nativeblazeupongametests.ablazedriftsrounditscoverandstrikesthreeticksontheshieldisup": "Nether hall round its plot's image, as NativeBlazeHurtGameTests' (F-22c151a): the hall slides with its portal landing while its size holds; 32 each way, for the other portals the staged crossing keeps (F-22c151c)",
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
   "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",

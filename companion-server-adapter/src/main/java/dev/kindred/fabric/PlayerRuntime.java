@@ -2742,7 +2742,8 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")))
+                        .behindShield("true".equals(arguments.get("hold")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -3263,7 +3264,7 @@ final class PlayerRuntime {
                     || ("native_ignite_portal".equals(entry.skillId) && (intent == NativePlayerBody.Intent.IGNITE_PORTAL || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_organize_chest".equals(entry.skillId) && intent == NativePlayerBody.Intent.CHEST_ORGANIZE)
                     || (("native_toss".equals(entry.skillId) || "native_discard".equals(entry.skillId)) && intent == NativePlayerBody.Intent.TOSS)
-                    || ("native_wait".equals(entry.skillId) && (intent == NativePlayerBody.Intent.LOOK || intent == NativePlayerBody.Intent.MOVE)))
+                    || ("native_wait".equals(entry.skillId) && (intent == NativePlayerBody.Intent.LOOK || intent == NativePlayerBody.Intent.MOVE || intent == NativePlayerBody.Intent.BLOCK)))
                 && NativePlayerSkills.permits(entry.nativeTask, intent, target)
                 && territoryPermits(entry, intent, target)
                 && entry.activity != null && entry.activity.paid();

@@ -163,6 +163,52 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether it stays behind its shield, badly hurt, a blaze upon it (F-25c6i3k): the ticks with no blow and with the blaze out of reach, and the shield's wear. */
+    private boolean hold;
+    private int quiet, away, heldWear = -1;
+    /** How long it stays so with no blow come, and with the blaze out of reach. */
+    static final int HOLD_QUIET = 100, HOLD_AWAY = 10;
+    /** How soon after a blow its own swing comes: the shield is up and guarding again well before the next, 20 ticks on. */
+    private static final int SWING_AFTER = 4;
+
+    /** This fight, from behind its shield: it strikes only just after each blow it catches. */
+    NativeFightAction behindShield(boolean hold) {
+        this.hold = hold;
+        return this;
+    }
+
+    /** One tick behind its shield, facing the blaze (F-25c6i3k). */
+    private Step holdUp(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance, boolean visible, boolean ready) {
+        int wear = player.getOffHandStack().isOf(Items.SHIELD) ? player.getOffHandStack().getDamage() : -1;
+        // Begun just after the blow the wait caught, so that is one to strike after too.
+        boolean came = heldWear >= 0 ? wear > heldWear || player.hurtTime > 0 && player.hurtTime == player.maxHurtTime : player.age - player.getLastAttackedTime() <= SWING_AFTER;
+        heldWear = wear;
+        quiet = came ? 0 : quiet + 1;
+        // Knocked off by its own hit, or drifted off, a blaze alight is about to shoot: the shield stays up till it is dark and its last shot has landed.
+        // Down ten ticks after it was out of reach, four of six players that had caught the blow were shot dead. Dark, it rests five seconds: time for a block.
+        boolean shots = shotsDue(player, target, distance, visible) || visible && target.isOnFire();
+        away = visible && distance <= CoverGuardSkill.UPON || shots ? 0 : away + 1;
+        boolean second = CoverGuardSkill.seen(player).stream().anyMatch(blaze -> blaze != target);
+        if (away > HOLD_AWAY || quiet > HOLD_QUIET || second || !CoverGuardSkill.serves(player)) {
+            settle(second ? "A second blaze in sight; the shield down" : away > HOLD_AWAY ? "The blaze is out of reach; the shield down"
+                    : quiet > HOLD_QUIET ? "No blow in " + HOLD_QUIET + " ticks; the shield down" : "The shield serves no more", true);
+            return waiting();
+        }
+        boolean moved = body.move(issuedLease, 0, 0, false, false, CoverGuardSkill.toward(player, target.getPos()));
+        // Not at one alight: what it caught may be the first of three shots, six ticks apart, and the shield down for the next.
+        if (moved && ready && quiet <= SWING_AFTER && visible && !shots && reaches(player, target)) {
+            guard(false);
+            if (body.attack(issuedLease, targetId, slot)) hits++;
+            decision = "strike just after its blow";
+        } else {
+            guard(true);
+            decision = "behind the shield";
+        }
+        record(player, target, visible, distance);
+        if (!moved) settle("Movement authority denied", false);
+        return Step.running(Map.of("hits", String.valueOf(hits), "distance", String.format("%.1f", distance), "decision", decision), true);
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -225,6 +271,7 @@ final class NativeFightAction extends NativeRecordedAction {
         double distance = player.distanceTo(target);
         // A full swing (E-39e): vanilla scales a hit by 0.2 + 0.8 * charge², and a critical needs more than 0.9.
         boolean ready = player.getAttackCooldownProgress(0.5f) >= 1.0f;
+        if (hold) return holdUp(player, target, distance, visible, ready);
         var navigator = new NativeNavigator(player.getServerWorld());
         CreeperEntity hissing = hissingCreeper(player);
         boolean moved;
