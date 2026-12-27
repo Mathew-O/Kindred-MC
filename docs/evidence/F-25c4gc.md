@@ -3,7 +3,7 @@
 Date: 2026-12-26
 Agent / branch: Claude, CI SPEED (claude/f25c4gc-pickaxe-first-1227; the read on claude/ci-speed-1226-hungry-climb), at the lead's word; found by COMMS (`zombies-t74.md`, claude/zombies-t74-1226)
 Build: on F-25c6n31's head `75b10ef86` (#1133), which changes `pickaxeFirst`'s ground
-Status: open (rule *a* built, read and accepted by the lead at `ec8ae18e3`; the count under way)
+Status: open (rule *a* built, read and accepted by the lead at `ec8ae18e3`; counted: one bar missed, MAKINGS 38 of 40)
 
 ## The rule first asked about, dropped
 
@@ -197,3 +197,16 @@ Run 52113845892, main `e511f4021`: 70 deaths, 26 of them on this errand by the s
 - MAKINGS, A PLANK SHORT and A MOB AFTER IT 40 of 40 each, REAL 10 of 10. Without the rule MAKINGS and REAL red in at least 7 of 10 each.
 - Limits: MAKINGS a pickaxe within 200 ticks and its table within 200 more; REAL a pickaxe within 1,200. They don't move after the first play. A case any of whose plays comes within 10% of its limit is named.
 - A play lost to the machine is told and played again; any other red misses the bar.
+
+### The count, 27 December, at `21c116017`: 128 of 130, one bar missed
+
+| Case | Passed | Ticks | Without the rule |
+|---|---|---|---|
+| MAKINGS | **38 of 40** | made by 23 in the 38, over with the table back by 114; at 570 and 629 in the two | red 10 of 10, none in 1,200 |
+| A PLANK SHORT | 40 of 40 | watched 600 | |
+| A MOB AFTER IT | 40 of 40 | watched 300 | |
+| REAL, 606 Echo 177140 | 10 of 10 | made at 22 to 24 | red 10 of 10, none in 1,200 |
+
+- **The miss:** in two plays of MAKINGS the player held itself to be on top from the goal's start, under 20 of stone, and looked for animals ("hungry and on top"); the rule is asked below ground only. It walked up the stair, was below ground to itself later, and made its pickaxe then.
+- **Why:** `PortalRunCampaign.underground` goes by the sky's light at the player. The case lays its rock and starts the goal some ticks later, and the light of rock just laid comes after. `NativeCoveredWalkGameTests` and `NativeCensusReadsGameTests` wait for it; this case doesn't. A PLANK SHORT had one such start too, and passed. So it is read from the lines and the code; it has not been played with the wait.
+- No case comes within 10% of a limit but the two that missed it.
