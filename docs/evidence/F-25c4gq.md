@@ -1,6 +1,6 @@
 # F-25c4gq: afloat in its own shaft, one wide, a ledge one block too high
 
-Claude (COMMS), 2026-12-27, at the lead's word. Read, outlined, built; **counted, every bar met; the gate to come.**
+Claude (COMMS), 2026-12-27, at the lead's word. Read, outlined, built; **counted, every bar met; its gate passes.**
 
 **707 Sol in e40c15** (run 52034793102, build `2dd9f2885`): in the water at 301, 40, -192 from tick 15,104 to the game's end. 193 of the batch's 824 stuck minutes.
 
@@ -122,9 +122,9 @@ Out after 168 to 215 ticks, one block each time.
 
 **The water classes, three times each: 177 of 177.** LedgeStep, AirFirst, Cove, FallTop, LowTunnel, SeaShore, WaterExit; Pool, UnderAlready, OpenFall, SeenAir, BubbleColumn, DeepWalk, WaterBox. F-25c4fl's four put down two blocks, two, none and none each time, as on main.
 
-## The gate, as far as it is in
+## The gate
 
-Run 52053783969, `102cfe128` against `c9e38f071`, three runs a side in; its verdict still queued. `paired.py first` over the six: no more runs needed (p 0.56 over all scenes, no kind of death on the branch's side).
+Run 52053783969, `102cfe128` against `c9e38f071`, three runs a side: **passes, nothing over a threshold.** Over all 498 scenes 114.3 failing a run with it, 114.7 on main, p 0.558; no kind of death near its bar; none of the 11 scenes run alone, ten times a side, is worse by the gate's test. No death within 200 ticks after one of its own lines.
 
 **What I set before was wrong: three scenes of the corpus do have a shaft one wide,** and the rule spoke in each of them in all three branch runs. None died on either side.
 
@@ -138,4 +138,4 @@ The last water line came 1 to 5 s in for the first two, on both sides alike: the
 
 **The third is a shape this change does not help.** A lake under a roof of stone, one opening in the roof over the player: the water's top cell is under the roof, open water on three sides of it. A block would go in under the roof's edge, against the stone on the fourth side or the roof's underside. With its head out its eyes are over the roof's lower edge, so it sees neither, and a block goes only against a face it has seen. Two of the three runs said so ("sees no face for a block"), one that its ledge can't be dug. It has 94 cobblestone and three stone pickaxes. A way to try: dig the roof's edge first, then the stone behind is in sight. Read from the scene's blocks and the log, not tried: F-25c4gq1.
 
-Main `24691c45c` (train 79) merged in: the five cases once, 5 of 5.
+Main `24691c45c` (train 79) merged in: the five cases once, 5 of 5, and the unit tests, 2,034 with no failure.
