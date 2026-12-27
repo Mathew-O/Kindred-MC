@@ -732,6 +732,14 @@
   "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
    32,
    32
+  ],
+  "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": [
+   44,
+   32
+  ],
+  "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": [
+   44,
+   32
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -3111,6 +3119,12 @@
    4,
    4,
    4
+  ],
+  "nativebridgegametests.alightonitsbridgeoverlavaitbridgesoncrouched": [
+   1,
+   15,
+   2,
+   1
   ]
  },
  "reasons": {
@@ -3334,7 +3348,9 @@
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
-  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
+  "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)"
  },
  "runs": 12,
  "unanchored": [
