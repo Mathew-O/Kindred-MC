@@ -1087,6 +1087,7 @@ final class StrongholdLeg {
                 continue;
             }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            if (task.isPresent() && stage == StrongholdRunPlanner.Stage.NETHER && PortalRunCampaign.floorStep(step.why())) ownLook(player, s, p, task.get());
             boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
             if (spare) {
                 spareTried = true;
@@ -1190,6 +1191,9 @@ final class StrongholdLeg {
 
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
+        ownLookFrom = null; // A new life has a look of its own (F-25c4ea3).
+        ownLookNoneSince = -1;
+        ownLookOver = false;
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -1522,6 +1526,50 @@ final class StrongholdLeg {
         return edibleFood == 0 && (foodLevel <= HUNGRY_CROSSING || stage == StrongholdRunPlanner.Stage.NETHER && !crossingHoldOver);
     }
 
+    /** The floor's own look gives no step for this long, and it is over for this hold (F-25c4ea3). */
+    private static final int OWN_LOOK_NONE = 40;
+    /** Where that look began at this hold, and when; null with none on. How far out it has been, and since when it has given no step. */
+    private BlockPos ownLookFrom;
+    private long ownLookSince, ownLookNoneSince = -1;
+    private double ownLookFar;
+    /** ...and whether it is over for this hold, by giving nothing: the hold's look has it from then on. */
+    private boolean ownLookOver;
+
+    boolean ownLookOver() { return ownLookOver; }
+
+    /**
+     * The floor's own look for animals has the player at a crossing held for food (F-25c4ea3), alone, before the hold's: {@code task} is its step. The hold's clock runs
+     * meanwhile, by the same gains; run out, the hold is given up as ever, and it goes through once this look has ended.
+     */
+    private void ownLook(ServerPlayerEntity player, StrongholdRunSnapshot s, PortalRunSnapshot p, PortalRunCampaign.Task task) {
+        if (!overworld(player) || !campaign.ownLookFirst(player, p) || !crossingHeld(player, s.edibleFood() == 0, s.carriesRod(), s.hurt())) return;
+        long now = campaign.lastTick();
+        ownLookNoneSince = -1;
+        BlockPos feet = player.getBlockPos();
+        if (ownLookFrom == null) {
+            ownLookFrom = feet.toImmutable();
+            ownLookSince = now;
+            ownLookFar = 0;
+            KindredMod.LOGGER.info("F-25c4ea3: {} held at its crossing with nothing to eat (food {}): its own look first, from {}: {}", player.getName().getString(),
+                    s.foodLevel(), feet.toShortString(), task.label());
+        }
+        ownLookFar = Math.max(ownLookFar, Math.hypot(feet.getX() - ownLookFrom.getX(), feet.getZ() - ownLookFrom.getZ()));
+        String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.OTHER,
+                holdGains(player, s, p, PortalRunCampaign.position(task.args())));
+        if (why == null) return;
+        crossingHoldOver = true;
+        endHold(player, s, "let through hungry, " + why + ", once its own look has ended");
+    }
+
+    /** Its own look at this hold over (F-25c4ea3): said, and only by giving nothing not to be had again at it. */
+    private void ownLookEnds(ServerPlayerEntity player, String why) {
+        if (ownLookFrom != null) KindredMod.LOGGER.info("F-25c4ea3: {}'s own look over after {} ticks, {} blocks out at the farthest, at {}: {}", player.getName().getString(),
+                campaign.lastTick() - ownLookSince, (int) ownLookFar, player.getBlockPos().toShortString(), why);
+        if (ownLookNoneSince >= 0) ownLookOver = true;
+        ownLookFrom = null;
+        ownLookNoneSince = -1;
+    }
+
     /** Low with a rod in its bag (F-25c6i8). */
     private static boolean lowWithRod(ServerPlayerEntity player, boolean rod) { return rod && player.getHealth() < PortalRunCampaign.HURT_SPELL_END; }
 
@@ -1589,6 +1637,9 @@ final class StrongholdLeg {
         heldAte = "";
         heldLook = runningLook = null;
         crossingHold.reset();
+        ownLookFrom = null;
+        ownLookNoneSince = -1;
+        ownLookOver = false;
         lowIdleSince = -1;
         holdGains.reset();
     }
@@ -1635,6 +1686,14 @@ final class StrongholdLeg {
         if (!crossingHeld(player, s.edibleFood() == 0, s.carriesRod(), s.hurt())) {
             if (crossingHold.held()) crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.WORK, holdGains(player, s, p, null));
             return Optional.empty();
+        }
+        // Its own look first (F-25c4ea3), and this pass it gave nothing: over once that lasts, in the air or between two steps only a wait. Never by turns with the hold's.
+        if (campaign.ownLookFirst(player, p)) {
+            if (ownLookNoneSince < 0) ownLookNoneSince = now;
+            if (now - ownLookNoneSince < OWN_LOOK_NONE) return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look for food before going through"));
+            ownLookEnds(player, "it gives no step");
+        } else if (ownLookFrom != null) {
+            ownLookEnds(player, "spent, or not to be had now");
         }
         // First, food: game in sight, else the look for some. It has food: a wait while it eats and heals (F-25c6i8).
         Optional<PortalRunCampaign.Task> task = heals ? Optional.empty() : shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
