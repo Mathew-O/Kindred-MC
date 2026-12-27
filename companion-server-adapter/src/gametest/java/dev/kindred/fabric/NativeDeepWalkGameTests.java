@@ -135,12 +135,7 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
         var world = context.getWorld();
         int x0 = X0 - wider, z0 = Z0 - wider, nx = NX + 2 * wider, nz = NZ + 2 * wider;
         BlockPos min = new BlockPos(x0, Y0, z0).add(shift), max = new BlockPos(x0 + nx - 1, Y0 + NY - 1, z0 + nz - 1).add(shift);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            var air = Blocks.AIR.getDefaultState();
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         try (var names = NativeDeepWalkGameTests.class.getResourceAsStream(box + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativeDeepWalkGameTests.class.getResourceAsStream(box + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeDeepWalkGameTests::state).toArray(BlockState[]::new);
