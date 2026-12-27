@@ -35,19 +35,26 @@ final class NativePushSkill implements SkillBody {
     private final int maxTicks;
     /**
      * Set rolling and let roll (F-22c98c): walked into until the cart moves at {@link #SET_ROLLING}, then stepped back out of
-     * its bounds and never walked into again, until it has taken up what it meets. A cart takes up what lies within a fifth
+     * its bounds and not walked into again while it moves fast enough, until it has taken up what it meets. A cart takes up what lies within a fifth
      * of a block after its move only while it moves faster than a tenth; one moving more than a fifth a tick can step from
      * beyond that fifth into touching, which stops it dead, untaken. Pushed at a walk until it rolls on, about 0.25 a tick,
      * a bring's cart met the librarian's held boat 0.207 short and stopped dead against it, three pushes alike (CI on #429,
      * run 44936497582). Each tick a body stands in a cart's bounds shoves it on whatever the body's pace: at half a walk,
      * or stood still once it moved, a push still gave it 0.18 then 0.22 a tick; stepped back out of it, no more than a fifth.
+     * From close behind, though, with no speed of its own yet, a body is out of the cart after two of those shoves and leaves it at
+     * 0.094 a tick, too slow to take up anything (F-22c223): let roll at less than {@link #ROLLING}, it is walked into once more.
      */
     private final boolean gentle;
     private boolean started;
+    /** How fast the cart is to move before the body steps back out of it: {@link #ROLLING} once a first try has left it slower. */
+    private double enough = SET_ROLLING;
     private int ticks;
 
     /** How fast a gentle push's cart moves, blocks a tick, before the body steps back out of it. */
     static final double SET_ROLLING = 0.06;
+
+    /** How slowly a cart moves, blocks a tick, when it is as good as stopped: not gone after (F-22c223). */
+    static final double STOPPING = 0.02;
 
     /** Apart enough that a body no longer stands in a cart's bounds: a body's half-width and a cart's, and a little. */
     private static final double CLEAR = 0.85;
@@ -104,9 +111,15 @@ final class NativePushSkill implements SkillBody {
                 return Step.blocked("Too far from the cart to push it", true);
             }
             float yaw = (float) Math.toDegrees(Math.atan2(-(at.x - from.x), at.z - from.z));
-            // Set rolling, then let roll: walked into until the cart moves, then stepped back out of it, never walked into
-            // again. Each tick a body stands in a cart's bounds shoves it on, about 0.05 to 0.09 a tick whatever its pace.
-            if (started || speed >= SET_ROLLING) {
+            // Set rolling, then let roll: walked into until the cart moves, then stepped back out of it, not walked into again
+            // while it's fast enough. Each tick a body stands in a cart's bounds shoves it on, about 0.05 to 0.09 a tick whatever its pace.
+            // F-22c223: rolling, but too slowly to take anything up: after it, and set rolling again.
+            boolean away = velocity.x * (at.x - from.x) + velocity.z * (at.z - from.z) > 0;
+            if (started && gap >= CLEAR && away && speed < ROLLING && speed > STOPPING) {
+                started = false;
+                enough = ROLLING;
+            }
+            if (started || speed >= enough) {
                 started = true;
                 if (gap < CLEAR) {
                     if (!body.walk(lease.get(), -1f, 0f, false, false, yaw, 20f)) {
