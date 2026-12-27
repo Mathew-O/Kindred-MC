@@ -52,9 +52,12 @@ public final class LedgeStep {
                 for (Side side : ROUND) {
                     Cell ledge = stand.offset(side).up(2);
                     if (!ground.floor(ledge.down()) || !ground.open(ledge) || !ground.open(ledge.up())) continue;
-                    // One wide: the block to stand on could not go in under its body, and it has no cell to go aside to. {@link #shaft} answers then (F-25c4gq).
-                    if (far == 0 && aside(ground, stand, null).isEmpty()) return Optional.empty();
                     var against = ground.against(stand);
+                    // One wide, no cell to go aside to: right under it if there is a face there and it has bobbed clear in this very look, and
+                    // otherwise nothing; {@link #shaft} answers then (F-25c4gq).
+                    if (far == 0 && aside(ground, stand, null).isEmpty()) {
+                        return against.filter(face -> free.test(stand)).map(face -> new Step(stand, face, stand, ledge, true));
+                    }
                     if (against.isPresent()) {
                         var step = new Step(stand, against.get(), stand, ledge, true);
                         if (free.test(stand)) return Optional.of(step);

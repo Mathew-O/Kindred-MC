@@ -4897,6 +4897,10 @@ final class PortalRunCampaign {
     /** Since when none of a shaft's ledges can be dug, and for how long that is so before it is said. */
     private long shaftNoneSince = -1;
     private static final int SHAFT_NONE = 100;
+    /** Since when one of them can be dug and no block went in under it, for how long before that is said, and whether it was. */
+    private long shaftLaterSince = -1;
+    private static final int SHAFT_LATER = 600;
+    private boolean shaftLaterSaid;
     /** The cells and the faces of blocks it has seen about it this time in the water: it bobs, and they go in and out of its sight. */
     private final Set<Long> ledgeCells = new HashSet<>();
     /** Those it has seen the upper part of only, for the step in a shaft one wide (F-25c4gq). */
@@ -4977,8 +4981,18 @@ final class PortalRunCampaign {
             // One wide: no block under its own body and no cell aside, so one under a ledge it can dig, and the climb goes on from it (F-25c4gq).
             asShaft[0] = true;
             var shaft = dev.kindred.core.route.LedgeStep.shaft(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
-            if (shaft.isEmpty() || shaft.get().made()) return Optional.empty();
+            if (shaft.isEmpty() || shaft.get().made()) {
+                shaftLaterSince = -1;
+                return Optional.empty();
+            }
             step = shaft.get().step();
+            if (!step.isEmpty() || !shaft.get().later()) shaftLaterSince = -1;
+            else if (shaftLaterSince < 0) shaftLaterSince = lastTick;
+            else if (!shaftLaterSaid && lastTick - shaftLaterSince >= SHAFT_LATER) {
+                shaftLaterSaid = true;
+                KindredMod.LOGGER.info("F-25c4gq: {} at {} nothing put down in {} ticks: its shaft is one wide, and under a ledge it can dig it sees no face for a block, or is never clear of the cell",
+                        player.getName().getString(), player.getBlockPos().toShortString(), SHAFT_LATER);
+            }
             if (step.isEmpty()) {
                 if (shaft.get().later()) shaftNoneSince = -1;
                 else if (shaftNoneSince < 0) shaftNoneSince = lastTick;
@@ -5080,8 +5094,8 @@ final class PortalRunCampaign {
         outStandTries = 0;
         afloatSaid = null;
         ledgeUse.clear();
-        ledgeSaid = ledgeBareSaid = ledgeOverSaid = shaftWallSaid = shaftSaid = false;
-        shaftNoneSince = -1;
+        ledgeSaid = ledgeBareSaid = ledgeOverSaid = shaftWallSaid = shaftSaid = shaftLaterSaid = false;
+        shaftNoneSince = shaftLaterSince = -1;
         ledgeCells.clear();
         shaftCells.clear();
         ledgeFaces.clear();

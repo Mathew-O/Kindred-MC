@@ -130,6 +130,7 @@ class LedgeStepTest {
         assertTrue(LedgeStep.next(ground, TOP, LedgeStepTest::clear).isEmpty());
         solid.add(new Cell(0, 9, -1));
         assertTrue(LedgeStep.next(ground, TOP, LedgeStepTest::clear).isEmpty(), "its own column, and no cell aside");
+        assertEquals(TOP, LedgeStep.next(ground, TOP, c -> true).orElseThrow().put(), "bobbed clear of it, a face there: right under it");
     }
 
     @Test
