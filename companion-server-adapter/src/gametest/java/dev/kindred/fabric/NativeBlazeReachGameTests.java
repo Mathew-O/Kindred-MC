@@ -66,6 +66,18 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
         run(context, NEAR, LOW_PORTAL);
     }
 
+    /**
+     * STAGED: the far case, a portal standing in the Nether at y {@value #HIGH_PORTAL}, as CI's did: a hall would not fit under the
+     * bedrock there, and none was built, so no blaze was ever set (F-22c203).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeReachHigh", tickLimit = 2600)
+    public void aBlazeSeenBeyondReachIsClosedOnWhereItCameOutByTheRoof(TestContext context) {
+        run(context, FAR, HIGH_PORTAL);
+    }
+
+    /** The inside's lowest cell of the portal the high case finds standing in the Nether. */
+    static final int HIGH_PORTAL = 115;
+
     /** The inside's lowest cell of the portal the low case finds standing in the Nether. */
     static final int LOW_PORTAL = 78;
 

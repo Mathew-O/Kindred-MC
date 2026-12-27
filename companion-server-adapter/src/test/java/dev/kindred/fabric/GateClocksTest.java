@@ -16,7 +16,7 @@ class GateClocksTest {
         var clocks = new GateClocks(600, 12_000);
         long weaponGone = -1, shieldGone = -1;
         for (long t = OPENED; t < OPENED + WeaponHold.BOUND_TICKS + KitHold.FIRM_TICKS + 10; t++) {
-            var pass = clocks.pass(t, 1, false, true, false, 0);
+            var pass = clocks.pass(t, 1, false, true, false, 0, 0);
             if (t == OPENED) {
                 assertEquals(WeaponHold.Verdict.START, pass.weapon(), "both from the same pass");
                 assertEquals(List.of(KitHold.SHIELD), pass.kit().wanted());
@@ -37,21 +37,21 @@ class GateClocksTest {
     @Test
     void oneMadeLeavesTheOthersClockAlone() {
         var shielded = new GateClocks(600, 12_000);
-        shielded.pass(0, 1, false, true, false, 0);
-        assertEquals(WeaponHold.Verdict.THROUGH, shielded.pass(WeaponHold.BOUND_TICKS, 1, false, false, false, 0).weapon(), "a shield made on the way");
+        shielded.pass(0, 1, false, true, false, 0, 0);
+        assertEquals(WeaponHold.Verdict.THROUGH, shielded.pass(WeaponHold.BOUND_TICKS, 1, false, false, false, 0, 0).weapon(), "a shield made on the way");
         var armed = new GateClocks(600, 12_000);
-        armed.pass(0, 1, false, true, false, 0);
-        assertTrue(armed.pass(KitHold.FIRM_TICKS + 1, 1, true, true, false, 0).kit().deadline(), "a weapon made on the way");
+        armed.pass(0, 1, false, true, false, 0, 0);
+        assertTrue(armed.pass(KitHold.FIRM_TICKS + 1, 1, true, true, false, 0, 0).kit().deadline(), "a weapon made on the way");
         assertFalse(armed.weapon.over());
     }
 
     @Test
     void theCrossingEndsBothAndANewDeathStartsBoth() {
         var clocks = new GateClocks(600, 12_000);
-        clocks.pass(0, 1, false, true, false, 0);
+        clocks.pass(0, 1, false, true, false, 0, 0);
         clocks.reset();
         assertFalse(clocks.kit.firm());
-        var again = clocks.pass(50_000, 2, false, true, false, 0);
+        var again = clocks.pass(50_000, 2, false, true, false, 0, 0);
         assertEquals(WeaponHold.Verdict.START, again.weapon());
         assertEquals(List.of(KitHold.SHIELD), again.kit().wanted());
     }
@@ -59,7 +59,7 @@ class GateClocksTest {
     @Test
     void withNoDeathOnlyTheWeaponWaits() {
         var clocks = new GateClocks(600, 12_000);
-        var pass = clocks.pass(0, 0, false, true, true, 0);
+        var pass = clocks.pass(0, 0, false, true, true, 0, 0);
         assertEquals(WeaponHold.Verdict.START, pass.weapon());
         assertEquals(List.of(), pass.kit().wanted());
     }

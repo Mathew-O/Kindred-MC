@@ -15,7 +15,8 @@
     "LecternGoneMixin",
     "TestStructurePlacerMixin",
     "ChunkUpdatesAccess",
-    "ChunkUnloadsAccess"
+    "ChunkUnloadsAccess",
+    "ServerTicksAccess"
   ],
   "injectors": {
     "defaultRequire": 1
