@@ -13,16 +13,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k33-a, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
-          - {name: k33-b, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
-          - {name: k33-c, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
-          - {name: k33-d, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
-          - {name: k33-wo, ref: 788d97575b86be1cfb1f96746570a14d3d9644a2, runs: 10, kind: HT}
-          - {name: k33-cls, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 3, kind: HK}
+          - {name: k45-a, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 10, kind: PC}
+          - {name: k45-b, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 10, kind: PC}
+          - {name: k45-c, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 10, kind: PC}
+          - {name: k45-d, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 10, kind: PC}
+          - {name: k45-wo, ref: 9f868f510ec645c6a3d244b8a496801e8bbcc134, runs: 10, kind: PC}
+          - {name: k45-cl1, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 3, kind: P1}
+          - {name: k45-cl2, ref: 270cb80b6c4e3dcfe3fe46e05b7708a5b65affd9, runs: 3, kind: P2}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/f25c6k25-joint-1226
+          path: joint
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,6 +38,9 @@ jobs:
           git log -1 --format='%H %s'
           if [ "${{ matrix.name }}" = "wo" ]; then sed -i 's/^        return !inWaterHere(player, feet) \&\& portal.equals(farPortal) \&\& farFailed/        return false \&\& portal.equals(farPortal) \&\& farFailed/' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; git diff --stat; git diff | grep '^[+-] '; fi
           CLS=NativeRoundTheWaterGameTests
+          if [ "${{ matrix.kind }}" = "PC" ]; then CLS=NativeOwnPortalGameTests; fi
+          if [ "${{ matrix.kind }}" = "P1" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeEndLegWatchdogGameTests NativePortalDoorstepGameTests NativePortalLavaGameTests NativePortalNightfallGameTests NativePortalReturnGameTests NativePortalSightGameTests NativePortalStepOutGameTests NativePortalWalkInGameTests NativePortalWallGameTests NativePortalLightGameTests NativePortalCampaignGameTests NativeObstructedPortalGameTests NativeTeamPortalGameTests NativeToldPortalGameTests NativeFrameReturnGameTests NativeHalfCastFrameGameTests NativeHungryCrossingGameTests NativeHungryTripGameTests NativeStopCrossingGameTests NativeHomeStepGameTests"; fi
+          if [ "${{ matrix.kind }}" = "P2" ]; then CLS="NativeHomeFarGameTests NativeNetherHomeGameTests NativeNetherWayHomeGameTests NativeNetherCoverageGameTests NativeNetherSearchLoopGameTests NativeNetherGameTests NativeRodsHomeGameTests NativeLoadedLookGameTests NativeTripDownGameTests NativeRoundTheWaterGameTests NativeLastPlaceGameTests NativeKeptClimbGameTests NativeDryStartGameTests NativeWayInGameTests NativeBlazeHurtGameTests NativeGhastRestGameTests NativeBlazeWithdrawGameTests NativePrepareSpareGameTests NativeLifeLookGameTests NativeFoodFloorGameTests NativeAccountingGameTests NativeAtlasGameTests NativeEndGameTests NativeNavigationGameTests NativeObsidianPickupGameTests NativeObsidianSiteSeenGameTests NativeRespawnGameTests NativeActionGameTests NativeMiningGameTests"; fi
           if [ "${{ matrix.kind }}" = "HC" ]; then CLS="NativeHandClimbTurnGameTests NativeWayDownGuardGameTests"; fi
           if [ "${{ matrix.kind }}" = "HT" ]; then CLS=NativeHandClimbTurnGameTests; fi
           if [ "${{ matrix.kind }}" = "HK" ]; then CLS="NativeNightClimbGameTests NativeNightShelterDepthGameTests NativeReserveClimbGameTests NativeRetraceLowerGameTests NativeWalkBackGainsGameTests NativeWayBackGameTests NativeWayUpDepthGameTests NativeCastWalkBackGameTests NativeClimbLoopGameTests NativeCoverClimbGameTests NativeHandPillarAsideGameTests NativeKeptClimbGameTests NativeLakeBedClimbGameTests NativePillarInterruptGameTests NativeRimClimbGameTests NativeWalkOrClimbGameTests NativeWalkOrClimbApartGameTests"; fi
@@ -72,8 +80,17 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
+            if [ "${{ matrix.kind }}" = "PC" ]; then
+              S=companion-server-adapter/src/corpus; cp joint/scenes/*.json $S/resources/data/kindred_corpus/gametest/corpus/; cp joint/scenes/*.gz $S/structures/
+              rm -f companion-server-adapter/build/corpus-results.xml
+              KINDRED_CORPUS_ONLY=ga80-202-echo-82260 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/echo-$i.log 2>&1 || true
+              cp companion-server-adapter/build/corpus-results.xml out/echo-$i.xml 2>/dev/null || true
+              python3 -c "import xml.etree.ElementTree as E,sys;c=[x for x in E.parse('out/echo-$i.xml').iter('testcase') if x.get('name')=='corpus.ga80-202-echo-82260'];print('${{ matrix.name }} echo $i',len(c),'cases','FAILED '+(c[0].find('failure').get('message') or '')[:160].replace(chr(10),' ') if c and c[0].find('failure') is not None else 'passed' if c else 'NONE')" | tee -a out/summary.txt || echo "${{ matrix.name }} echo $i no xml" | tee -a out/summary.txt
+              grep -a 'F-25c6k45\|steps through the portal' out/echo-$i.log | cut -c1-240 | head -5 | tee -a out/echo.txt || true
+              gzip -f out/echo-$i.log
+            fi
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
       - if: always()
