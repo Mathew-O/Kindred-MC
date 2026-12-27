@@ -2,8 +2,8 @@
 
 Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A (claude/f25c4gz-wood-errand-1227, with F-25c4gz), at the lead's word
-Build: #1117's head `589c3182b` (F-25c4gy on train 81's main) and this change
-Status: in progress (criteria; no code yet)
+Build: #1117's head `589c3182b` (F-25c4gy on train 81's main), main merged in after train 82, and this change
+Status: in progress (code in, with the lead; nothing counted)
 
 ## The fault (the lead's read of arm B and arm A, ten games each)
 
@@ -56,8 +56,13 @@ less = comes back.
 
 ## Results
 
-- To come.
+- The code: `StrongholdRunPlanner.ironKept` (8 ingots, 9 with a shield wanted, while the kit wants an iron chestplate;
+  no iron sword, helmet or boots from them), `StrongholdRunSnapshot.armorSlots` and `freeFor` (which places are held,
+  iron or better, worn or carried; no piece for one already held), and `StrongholdLeg`'s line once a life.
+- JUnit: `ChestplateFirstTest` 4 of 4; the core and adapter suites, 1,878 tests, 0 failures.
+- The fixture and the counts: to come, after the lead has read the code.
 
 ## Remaining
 
-- All of it.
+- `NativePlateFirstGameTests` on the branch; the counts (main red, the change 19 of 20 then 40 of 40); one class round
+  with F-25c4gz; one short gate.

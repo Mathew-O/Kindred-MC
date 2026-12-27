@@ -45,10 +45,57 @@ Each of the 16 is read from its last respawn before its "would have crossed" lin
   - the chestplate;
   - a table left behind on the surface.
 
-**Arm B's own figure for the mark, over all later lives** (`climb_minutes.py`, game minutes from the console's own
-ticks): 64 later lives, 54 of them with a step toward iron. The time on "Climb toward the surface for logs" after a
-life's first step toward iron was 906 minutes in all, 14.2 a later life (median 2.1). The most was 8675309 Sol, 143 of its
-life's 205.
+**Arm B's own figure for the mark, over all later lives** (`climb_minutes.py`, game minutes): 64 later lives, 54 of
+them with a step toward iron. The time on "Climb toward the surface for logs" after a life's first step toward iron was
+741 minutes in all, 11.6 a later life (median 1.9). The most was 8675309 Sol, 128 of its life's 205.
+
+**Corrected 2026-12-27.** This page first said 906 minutes, 14.2 a later life. The script took its clock from every
+"tick N" in the console, and some of those lines name a tick to come (a deadline, "until tick N"); the clock went back
+11 times in seed 31102026 alone, and the minutes, summed line by line, counted the jumps as time. The scripts now read
+the clock only from "asked again at tick N" and "thinking at tick N", which always move on. The lead's own clock gives
+739.
+
+## The split of the 741 minutes (`split.py`)
+
+What the logs were for (the goal line and its F-25c6k3j makings line), in game minutes:
+
+| What for | Minutes |
+| --- | --- |
+| The chestplate's crafting table | 394 |
+| The shield's crafting table | 162 |
+| Sticks ("Wood: Gather logs for sticks") | 37 |
+| A pickaxe, no makings line | 33 |
+| The shield's planks | 32 |
+| At the portal ("Through the portal to the Nether") | 30 |
+| The sticks of the chestplate's pickaxe | 26 |
+| The pickaxe for the shield's iron | 14 |
+| The rest | 13 |
+
+Against F-25c4gy's cover: 7 minutes it would have fetched; 187 its purpose, but the tree known was farther than 24; 547
+not its wood. How each climb ended: logs in hand 26, a death 1, another step or the game's end 714.
+
+**The two tables' 556 minutes, by the step that came next** (the lead's question: did the climb end because it came to a
+table, or because it was called off?):
+
+| Next | The chestplate's table | The shield's table |
+| --- | --- | --- |
+| Out and on to the logs it climbed for | 117 | 52 |
+| Called off: flint | 18 | 52 |
+| Called off: night | 43 | 5 |
+| Called off: food | 28 | 0 |
+| Called off: no progress, tried elsewhere | 19 | 1 |
+| Called off: a fight | 11 | 10 |
+| Called off: water or lava | 3 | 11 |
+| Called off: inventory full | 10 | 0 |
+| Walked to a table, or home | 41 | 27 |
+| The game's end | 75 | 0 |
+| Other steps (walks, torches, a wall) | 30 | 4 |
+
+Called off: 243 minutes of the 556; at a table: 68. Most of the time a table climb ends, it ends for something else, and
+the table is still wanted after it; so the table taken along stands all the more (the lead).
+
+**The night's own pocket** (F-25c4hf, `night_pocket.py`): climbs whose step before was a night one, in later lives, any
+time: 128 climbs, 19 minutes, the longest 1.1. First filed as 120 minutes by the same wrong clock; F-25c4hf rests.
 
 ## The outline (approved, with the lead's two additions)
 
@@ -79,7 +126,9 @@ Built on F-25c4gy's code in `PortalRunPlanner` once that is on main, never besid
 - The code goes to the lead before the count; then a short gate.
 
 **The mark, the first ten full games with it (e40c18):** a later life's minutes on "Climb … for logs" after its first
-step toward iron. At most half of arm B's 14.2 = done; 80% or more = comes back.
+step toward iron, counted with `climb_minutes.py` on the old games and the new. 5.8 or fewer = done; 9.3 or more = comes
+back. It moved with its baseline, by the same rule as before (half = done, four fifths = back): first written from 14.2,
+the wrong clock's figure, now from 11.6. Set before anything is counted (the lead, 2026-12-27).
 
 ## Remaining
 
