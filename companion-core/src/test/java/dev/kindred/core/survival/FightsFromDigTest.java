@@ -44,4 +44,14 @@ class FightsFromDigTest {
         assertFalse(FightsFromDig.goesBack(4, 3.8, 6, true), "one of them nearer to the dig than it is");
         assertFalse(FightsFromDig.goesBack(0, 3, 6, false), "no way back that it knows");
     }
+
+    @Test
+    void oneWayBackInAtATime() {
+        assertTrue(FightsFromDig.goesBackIn(1201, false, false), "none for long");
+        assertTrue(FightsFromDig.goesBackIn(40, true, false), "still on its way");
+        assertFalse(FightsFromDig.goesBackIn(40, true, true), "it has been there, and came out again");
+        assertFalse(FightsFromDig.goesBackIn(40, false, false), "another cell");
+        assertFalse(FightsFromDig.goesBackIn(201, true, false), "not got there in time");
+        assertFalse(FightsFromDig.goesBackIn(1200, true, true));
+    }
 }

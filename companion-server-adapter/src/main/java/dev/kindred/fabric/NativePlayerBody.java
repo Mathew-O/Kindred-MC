@@ -285,6 +285,45 @@ final class NativePlayerBody implements BodyAdapter {
 
     void onTick(Runnable hook) { requireThread(); tickHook = Objects.requireNonNull(hook); }
 
+    /**
+     * Where a fault thrown in this player's turn goes on a real server (F-31m), or null where nothing is caught (game tests,
+     * evaluation games), the default.
+     */
+    private java.util.function.Consumer<RuntimeException> turnFault;
+
+    void onTurnFault(java.util.function.Consumer<RuntimeException> handler) { requireThread(); turnFault = handler; }
+
+    /** This player's turn: its runtime's decision, then what its eyes keep of the piglins about it. */
+    private void ownTurn() {
+        tickHook.run();
+        // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
+        // remembered where it last saw it.
+        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
+        PiglinFightLog.tick(player);
+        if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
+    }
+
+    /**
+     * Its turn, caught where armed (F-31m): a fault in it, on a real server, stops this player's action, not the server,
+     * and the body's own tick after it still runs. Where it is not armed (game tests, evaluation games) the fault goes up
+     * as before, and the test or the game goes red. An {@link Error} is never caught.
+     */
+    private void turn() {
+        var onFault = turnFault;
+        if (onFault == null) {
+            ownTurn();
+            return;
+        }
+        try {
+            ownTurn();
+        } catch (RuntimeException fault) {
+            onFault.accept(fault);
+        }
+    }
+
+    /** For fixtures (F-31m): one turn of this player, as its tick runs it, outside the server's tick. */
+    void turnForFixtures() { requireThread(); turn(); }
+
     long ticksRun() { return ticksRun; }
 
     dev.kindred.core.tactics.HealthBeliefs beliefs() { return beliefs; }
@@ -698,9 +737,11 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
     private BlockPos tooLongTo, turnedAt;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> turnedIn;
     void turnedBack(BlockPos air, BlockPos at) {
         tooLongTo = air;
         turnedAt = at;
+        turnedIn = player.getWorld().getRegistryKey();
         turning = true;
         sawEnd = null;
     }
@@ -711,13 +752,32 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
     boolean tooLongUnder(BlockPos air) {
+        forgetFarWay();
         if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
         return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
     }
     private static final int ELSEWHERE = 16;
 
     /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
-    BlockPos tooLongTo() { return tooLongTo; }
+    BlockPos tooLongTo() {
+        forgetFarWay();
+        return tooLongTo;
+    }
+
+    /**
+     * That way is forgotten in another world, or further than {@value #FAR_WAY} blocks from its air: a death has begun it again
+     * somewhere else (F-25c4eo1). Looked toward from there, with nothing in between, the sight line loaded or made every
+     * chunk on its way in one tick.
+     */
+    private void forgetFarWay() {
+        if (tooLongTo == null) return;
+        boolean elsewhere = !player.getWorld().getRegistryKey().equals(turnedIn);
+        if (!elsewhere && player.getBlockPos().isWithinDistance(tooLongTo, FAR_WAY)) return;
+        KindredMod.LOGGER.info("F-25c4eo1: {} forgets the way under water it turned back from to {}: {}", player.getName().getString(), tooLongTo.toShortString(),
+                elsewhere ? "another world" : Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(tooLongTo))) + " blocks off");
+        tooLongTo = null;
+    }
+    private static final int FAR_WAY = 128;
     void seesItsEnd() {
         sawEnd = tooLongTo;
         tooLongTo = null;
@@ -3093,12 +3153,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (connected && connection != null && !connection.open) disconnect();
         if (arbiter != null) arbiter.tick();
         ticksRun++;
-        tickHook.run();
-        // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
-        // remembered where it last saw it.
-        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
-        PiglinFightLog.tick(player);
-        if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
+        turn();
         if (!current(controls)
                 || ((forward != 0 || sideways != 0 || jump || sprint || rowForward || rowLeft || rowRight) && !gate.permits(controls, Intent.MOVE, null))
                 || (player.isUsingItem() && !gate.permits(controls, Intent.EAT, null) && !gate.permits(controls, Intent.BLOCK, null)

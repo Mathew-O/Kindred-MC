@@ -269,9 +269,11 @@ GAMETEST_MOD = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
 # tools/run-apart.sh <Class> [-Dkindred.x=y], which puts the entrypoint list back after (F-22c61).
 RUN_APART = {
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
+    'dev.kindred.fabric.NativeFishingFamishedGameTests': 'the nearly starved player with water far off (F-25c4ey3): told, no bar to pass',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
     'dev.kindred.fabric.NativeLowRoofRoomGameTests': 'the cave room under a low roof (F-25c6i17a), 77 of 80 where its bar allows one dead, parked until F-25c6i17h',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',
+    'dev.kindred.fabric.NativeWalkOrClimbApartGameTests': 'two of the four walk-or-climb cases (F-25c4fm), which main passed before F-35c3 too',
 }
 
 

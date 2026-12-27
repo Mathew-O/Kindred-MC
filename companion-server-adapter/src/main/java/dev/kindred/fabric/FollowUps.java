@@ -187,22 +187,29 @@ final class FollowUps {
             }
             if (!own.isEmpty()) gated.put(objective, own);
         }
-        // After a death, the kit the first crossing had (F-25c6k7): its tiers' clocks decide what is still wanted.
+        // After a death, the kit the first crossing had (F-25c6k7), never given up (F-25c4gt): the shield and the chestplate
+        // stay wanted till had; the trip's food keeps its deadline.
         List<String> kitWanted = List.of();
         if (atGate.contains(Objective.NETHER_TRIP)) {
             var pass = clocks.pass(now, campaign.deaths(), armed, p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots(), p.rawIron());
             weaponLine(pass.weapon(), player);
             var verdict = pass.kit();
             kitWanted = verdict.wanted();
-            if (verdict.kept()) {
-                KindredMod.LOGGER.info("F-25c6k7c: {} keeps on for an iron chestplate where it was given up before: {} since its death, a shield {}, iron {} and {} raw (tick {})",
-                        player.getName().getString(), campaign.lastDeath().filter(d -> d.facts() != null).map(d -> (player.getServerWorld().getTime() - d.facts().time()) / 1200 + " minutes").orElse("some time"),
-                        p.shields() == 0 ? "still to make" : "had", p.ironIngots(), p.rawIron(), now);
+            // Once a life each: where the clocks before F-25c4gt would have gone on without its kit, and when it has both.
+            if (verdict.wouldHaveCrossed() != null) {
+                long since = clocks.kit.sinceOpened(now);
+                KindredMod.LOGGER.info("F-25c4gt: {} would have crossed by the old {}, lacking {}: holds for them ({} ticks since its gate opened after its death, tick {})",
+                        player.getName().getString(), since > KitHold.FIRM_TICKS ? "firm deadline" : "chestplate's stall clock",
+                        String.join(" and ", verdict.wouldHaveCrossed().stream().map(KitHold::words).toList()), since, now);
+            }
+            if (verdict.hasBoth()) {
+                KindredMod.LOGGER.info("F-25c4gt: {} has both a shield and an iron chestplate, {} ticks since its gate opened after its death ({} since its death; tick {})",
+                        player.getName().getString(), clocks.kit.sinceOpened(now),
+                        campaign.lastDeath().filter(d -> d.facts() != null).map(d -> (player.getServerWorld().getTime() - d.facts().time()) + " ticks").orElse("some time"), now);
             }
             if (verdict.deadline()) {
-                // Everything still missing is waived together, the trip's food with the kit, in one line.
+                // The trip's food and the rest of what the gate still lacks are given up together, in one line; the kit is not.
                 var left = new ArrayList<String>();
-                for (String item : verdict.waived()) left.add(KitHold.words(item));
                 for (var chunk : gated.getOrDefault(Objective.NETHER_TRIP, List.of())) left.add(chunk.count() + " " + chunk.need().words(chunk.count()));
                 Gate gate = gates.computeIfAbsent(Objective.NETHER_TRIP, key -> new Gate());
                 gate.over = true;
@@ -211,15 +218,15 @@ final class FollowUps {
                     KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: {} (F-25c6k7)", player.getName().getString(), verdict.why(),
                             String.join(", ", left));
                 }
-            } else if (!verdict.waived().isEmpty()) {
-                KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: {} (F-25c6k7)", player.getName().getString(), verdict.why(),
-                        String.join(", ", verdict.waived().stream().map(KitHold::words).toList()));
             }
         }
         provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver, kitWanted,
                 clocks.weapon.over());
         return provisions;
     }
+
+    /** Its shield waits for day, its chestplate having the turn (F-25c4gg): the shield's own clock stands meanwhile. */
+    void shieldPassedOver() { clocks.kit.passOver(); }
 
     /** The task at this gate has begun, or its gathering is given up: what it still lacks goes unmet. */
     void end(Objective objective, ServerPlayerEntity player, String why) {

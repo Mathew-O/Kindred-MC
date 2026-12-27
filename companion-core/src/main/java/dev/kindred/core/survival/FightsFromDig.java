@@ -43,6 +43,18 @@ public final class FightsFromDig {
         return reach >= CROWD && off > OUT && off <= KEPT && !mobNearer && struckSince;
     }
 
+    /** Ticks one way back into its dig may take, and ticks from its start before another. */
+    public static final int BACK_IN_TAKES = 200, BACK_IN_ONCE = 1200;
+
+    /**
+     * Whether it goes back into its dig before it shuts itself in: {@code since} ticks after it last began to, {@code same} the cell it was
+     * going to then and it isn't {@code there} yet; or long enough after that one. Else it shuts itself in where it stands. With mobs beside
+     * its dig behind the rock, which count as in reach there, its work went on; some cells further they didn't, it went back in, and so to and fro.
+     */
+    public static boolean goesBackIn(long since, boolean same, boolean there) {
+        return since > BACK_IN_ONCE || same && !there && since <= BACK_IN_TAKES;
+    }
+
     /** Whether it looks about for another mob again, a second after its last look or later, on whatever tick it is asked. */
     public static boolean looksAgain(long lastLook, long now) { return now - lastLook >= 20; }
 

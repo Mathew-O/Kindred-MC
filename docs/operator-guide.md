@@ -270,7 +270,7 @@ See [M-01a](evidence/M-01a.md).
 
 See [M-04a](evidence/M-04a.md).
 
-When a native player dies, its current work settles first, vanilla drops its real inventory, and the same identity respawns about a second later at its bed or the world spawn. It goes back to pick its items up, the nearest first; a drop it cannot get to, in a hole or on a ledge, it passes over for the next, three at most (F-25c4s). Dead again before it has them back, on the way or by them, it leaves what it dropped that time too, rather than walk back into the place that has killed it twice (F-25c4v). After a mob kill it does so only once no hostile mob has them in sight, as the one that killed it may stand over them; it keeps away from them meanwhile, and the drops lie about five minutes. Nothing is restored. Restart while dead is not yet covered and needs reconciliation.
+When a native player dies, its current work settles first, vanilla drops its real inventory, and the same identity respawns about a second later at its bed or the world spawn. It goes back to pick its items up, the nearest first; a drop it cannot get to, in a hole or on a ledge, it passes over for the next, three at most (F-25c4s). Dead again before it has them back, on the way or by them, it leaves what it dropped that time too, rather than walk back into the place that has killed it twice (F-25c4v). After a mob kill it does so only once no hostile mob has them in sight, as the one that killed it may stand over them; it keeps away from them meanwhile, and the drops lie about five minutes. On its way to the End, it does not go into the Nether again after a death until it has a shield and an iron chestplate once more, however long that takes; the trip's food is still given up after its usual wait if it cannot be had (F-25c4gt). Nothing is restored. Restart while dead is not yet covered and needs reconciliation.
 
 ### Optional: a model strategist for the goal (F-19b, F-19d)
 The goal plays the same without any model. For development runs a model can be consulted as a strategist: it reads the player's own short report (stage, gear, health, recent deaths and their causes, danger zones, its notes) and picks how careful the player should be for the next five minutes: press on, play safe (no caving, backing off sooner) or surface and recover (climb out to daylight and heal first, then play safe). It may also name up to three places near the player's deaths or danger zones to avoid for a while. It never moves the player, gives items, writes code or decides the goal is done; every moment is still the local plan. It is asked only when something changed (the goal starting, a new stage, a death, a spell with no progress at most every two minutes, and otherwise every five minutes while progress changes), never per tick, off the game thread, and a slow or failed reply changes nothing. Switch it on with environment variables in the server's environment:
@@ -1151,6 +1151,29 @@ never written. The next start blocks that player; nothing is done again and no i
 
 On the walk, the kill caught 2 of the 8 (both digging andesite); both were settled `notdone`, and all 8 played on.
 
+### A player blocked while the server was running
+
+A player can also be blocked while the server runs: an action whose outcome could not be checked or written, or a fault
+with nothing to settle. `aiplayer native list` shows it `BLOCKED`, and the log has `Native player ... blocked: <why>`. An
+operator who joins is told once a start which AI players are not playing, and why.
+
+1. `aiplayer native status <name>` says why.
+2. `aiplayer native settle <name>` settles any action left, as above, choosing `done` or `notdone` where it asks. Then it
+   looks at the block itself (F-31n). It says why the player was blocked and checks its save against its record:
+   ```
+   Bram was blocked: Native action outcome requires reconciliation.
+   Checked: every action settled (1); its save is this player's; of this world, at the pinned version; its save carries
+   its recorded receipt; its save and its record both in minecraft:overworld; alive. Bram's block lifted (the console).
+   Connect it, then resume it.
+   ```
+   With nothing to settle it goes straight to the checks.
+3. Connect and resume it. It holds what its save holds; nothing is made. The lift is in the World Record
+   (`player.unblocked`: why it was blocked, what was checked, and who lifted it).
+
+**If a check fails,** it says which, for example `... but its save does not carry the receipt its record holds. Bram stays
+blocked.` Then the save is not the one Kindred last wrote, and nothing guesses which is right: see the next section. A
+dead body's save also stays blocked.
+
 ### After a crash: a player whose save and record disagree
 
 Rare. A player's own save (`world/playerdata`) and Kindred's record of it each say which dimension it is in. A crash in the
@@ -1162,7 +1185,8 @@ A normal stop or a disconnect does not do this.
   `Native save dimension differs from metadata; reconcile before loading`.
 - **What it means:** the player is kept out so that it is not put in the wrong place. Its save, with all it carries, is not
   touched, and the other players play on.
-- **`aiplayer native settle` does not help:** no action is waiting. No command repairs this one yet.
+- **`aiplayer native settle` does not help:** it checks the save, says `its save is in minecraft:the_nether and its record
+  in minecraft:overworld`, and leaves it blocked. No command repairs this one.
 - **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
   that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
   not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)
@@ -1172,6 +1196,37 @@ A normal stop or a disconnect does not do this.
   from before the crash is gone. For less at risk, set a shorter `backupInterval` (in seconds) in
   `config/textile_backup.json5`, and raise `backupsToKeep` with it. Before a Nether or End trip that matters, `/backup
   start` makes one at once (read the warning on it under "Backups" first).
+
+### A player whose turn keeps failing
+
+A bug in one player's decisions no longer stops the server (F-31m). On a server you run (not a game test, not an evaluation
+game), a fault thrown in a player's turn stops only that player's action, and everyone plays on.
+
+- **What you see in the server log:** each kind of fault once, with its stack:
+  `TURN FAULT: Bram's turn failed (1 of this kind, 1 in the last minute); its action is stopped and play goes on`,
+  then the same kind again on one line, at most once a minute: `TURN FAULT: Bram's turn failed again: java.lang.IllegalStateException:
+  ... (2 of this kind, 2 in the last minute)`. A fault is counted at most once a second. `TURN FAULT: the shared tick
+  failed ...` is work all the players share, not one player's.
+- **Where:** its turn, its own part of the work all players share, and what happens to its body (its death, its
+  harm, a hit, a gift). A fault in what is noted of its death does not stop it respawning; one in its harm does not stop
+  the damage.
+- **What it means:** the action it was doing was stopped as `aiplayer native stop` stops it. The game settled it at once:
+  done, not done, or left for you to settle; it is never done again by itself, and no item is made or lost. The player
+  carries on with its next decision.
+- **Five in a minute** (five separate seconds of failing): the player is taken out of the game as `aiplayer native
+  disconnect` takes it out; one that was dead respawns first. If the shared tick fails five times in a minute, every AI
+  player is taken out the same way, and its status says "The shared tick failed"; people play on. Its items are in
+  its save. The log says `TURN FAULT: Bram taken out of the game; connect it to play on (...)`, and `aiplayer native status
+  <name>` and `aiplayer native list` show the same reason. It does not come back by itself, after a wait or at the next
+  start.
+- **To bring it back:** read the fault's first stack in the log, and report it with the log if you can. Then `aiplayer
+  native connect <name>` and `aiplayer native resume <name>`, as at every start. If the same fault comes back at once, it
+  will be taken out again after five; leave it out until a build with the fault mended.
+- **If its last action was not plain** (still being written, or uncertain), or its save could not be written, it is blocked
+  instead (`BLOCKED` in `aiplayer native list`), and `aiplayer native status` says why. Settle it as under "A player blocked while the
+  server was running" (F-31n): `aiplayer native settle <name>` settles what is left and lifts the block once its save agrees
+  with its record. Do not edit or delete its save, and do not make a new player under its name.
+- The restart soak's report shows each start's count of these lines in red (the "Turn faults" column).
 
 ### Checking the World Record after a crash
 
