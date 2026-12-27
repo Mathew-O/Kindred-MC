@@ -13,8 +13,11 @@ import java.util.ArrayDeque;
  * over where that walk began, or {@link #TIME} ticks pass without its getting higher, or it is somewhere else.
  */
 public final class WalkBackHold {
-    /** Blocks up at which the walk back is worth another look, and ticks without getting higher after which it is too. */
-    public static final int UP = KeptClimb.UP, TIME = KeptClimb.TIME;
+    /**
+     * Blocks up at which the walk back is worth another look, and ticks without getting higher after which it is too: a step dug by hand in
+     * deepslate is three blocks of some 300 each.
+     */
+    public static final int UP = KeptClimb.UP, TIME = 1_200;
     /** Across from where one began, still about there; and farther than this it is somewhere else. */
     public static final int SAME = 3, AWAY = 16;
     /** Ticks without being given again after which a walk under way was dropped. */

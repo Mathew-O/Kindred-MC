@@ -72,11 +72,12 @@ class WalkBackHoldTest {
         walk(at(2, 0), 9);
         assertTrue(hold.holds(at(2, 0), 9, 0));
         assertTrue(hold.holds(at(2, 1), 9, 500));
-        assertTrue(hold.holds(at(2, 1), 9, 1_099));
-        assertFalse(hold.holds(at(2, 1), 9, 1_100));
-        assertFalse(hold.holds(at(2, 1), 9, 1_101));
+        assertTrue(hold.holds(at(2, 1), 9, 499 + WalkBackHold.TIME));
+        assertFalse(hold.holds(at(2, 1), 9, 500 + WalkBackHold.TIME));
+        assertFalse(hold.holds(at(2, 1), 9, 501 + WalkBackHold.TIME));
         walk(at(2, 0), 9);
         assertTrue(hold.holds(at(2, 0), 9, 2_000));
         assertFalse(hold.holds(at(40, 0), 9, 2_010));
+        assertTrue(WalkBackHold.TIME > 3 * 300, "A step by hand in deepslate");
     }
 }

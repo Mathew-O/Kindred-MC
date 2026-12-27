@@ -9321,7 +9321,9 @@ final class PortalRunCampaign {
      */
     private boolean stoodOnly;
 
+    /** One in a chunk that isn't loaded counts as stood in: a look at it would load it, on the server's thread. */
     private static boolean stands(ServerWorld world, BlockPos cell) {
+        if (!world.isChunkLoaded(cell)) return true;
         BlockPos floor = cell.down();
         return !world.getBlockState(floor).getCollisionShape(world, floor).isEmpty() || !world.getFluidState(cell).isEmpty()
                 || world.getBlockState(cell).isIn(BlockTags.CLIMBABLE) || !world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
@@ -9329,9 +9331,9 @@ final class PortalRunCampaign {
 
     /** How far along the way it came it stands: the first cell of it within a step of here. */
     private int alongTrail() {
-        int i = 0;
+        int i = 0, from = trail.size() - trailHere; // This dimension's cells only.
         for (BlockPos cell : trail) {
-            if (cell.getSquaredDistance(lastFeet) <= 2) return i;
+            if (i >= from && cell.getSquaredDistance(lastFeet) <= 2) return i;
             i++;
         }
         return i;

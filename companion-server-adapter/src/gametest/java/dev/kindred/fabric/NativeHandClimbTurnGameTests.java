@@ -34,6 +34,14 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
         run(context, "Floored", way, 3, 6, false, 6, Integer.MAX_VALUE);
     }
 
+    /** The same cave in deepslate, dug out of by hand: a step takes some 900 ticks, and no walk back begins in the middle of one. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "handTurnSlate", tickLimit = 2 * OUT_BY + 600)
+    public void inAHoleOfDeepslateItWalksBackOnceAndClimbs(TestContext context) {
+        List<BlockPos> way = new ArrayList<>();
+        for (int x = -WIDE; x <= 0; x++) way.add(new BlockPos(x, 0, 0));
+        run(context, "Slated", way, 3, 6, false, 1, Integer.MAX_VALUE, Blocks.DEEPSLATE, 2 * OUT_BY);
+    }
+
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "handTurnFallen", tickLimit = OUT_BY + 600)
     public void fallenIntoAHoleItGetsOut(TestContext context) {
         List<BlockPos> way = new ArrayList<>();
@@ -84,14 +92,15 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "handTurnHome", tickLimit = 2400)
     public void belowItsHomeItWalksBackOnceAndClimbs(TestContext context) {
+        String name = "Homed";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         AtomicInteger back = new AtomicInteger(), dug = new AtomicInteger(), wall = new AtomicInteger();
-        listen(context, "Homed", back, dug, wall);
+        listen(context, name, back, dug, wall);
         BlockPos base = context.getAbsolutePos(new BlockPos(40, 0, 40)).toImmutable(), start = base.up(5);
         int[] low = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Homed"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
@@ -132,7 +141,7 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
                     int up = player.getBlockY() - start.getY();
                     if (up >= 3 && low[0] < 0) low[0] = back.get();
                     context.assertTrue(up >= 6 && player.isOnGround(), "Not up home yet, " + up + " up after " + back.get() + " walks back and " + wall.get() + " to the wall");
-                    KindredMod.LOGGER.info("HANDTURN Homed: up home, {} walks back before it was three up, {} in all", low[0], back.get());
+                    KindredMod.LOGGER.info("HANDTURN {}: up home, {} walks back before it was three up, {} in all, {} blocks by hand", name, low[0], back.get(), dug.get());
                 })
                 .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -158,15 +167,20 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
 
     /**
      * {@code way}, oldest first, ending at its feet; {@code room}: how high the hole round them is; {@code deep}: how far up the top of the rock is; {@code lava} beside every step up from the last nine cells.
-     * Out under the sky on the ground's top by {@value #OUT_BY}, with at most {@code walks} walks back begun and {@code digs} blocks dug by hand.
+     * Out under the sky on the ground's top by {@value #OUT_BY}, with at most {@code walks} walks back begun before it is three up and {@code digs} blocks dug by hand.
      */
     private static void run(TestContext context, String name, List<BlockPos> way, int room, int deep, boolean lava, int walks, int digs) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, OUT_BY + 500);
+        run(context, name, way, room, deep, lava, walks, digs, Blocks.STONE, OUT_BY);
+    }
+
+    private static void run(TestContext context, String name, List<BlockPos> way, int room, int deep, boolean lava, int walks, int digs, Block rock, int by) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, by + 500);
         AtomicInteger back = new AtomicInteger(), dug = new AtomicInteger(), wall = new AtomicInteger();
         listen(context, name, back, dug, wall);
         BlockPos feet = context.getAbsolutePos(new BlockPos(48, 14, 40));
         List<BlockPos> cells = way.stream().map(feet::add).toList();
         long[] at = {-1};
+        int[] first = {-1}; // Its walks back before it was three up.
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -179,7 +193,7 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
                     int west = Math.min(-WIDE, way.stream().mapToInt(BlockPos::getX).min().orElse(0)) - 4;
                     BlockPos low = feet.add(west, -8, -WIDE - 4), high = feet.add(WIDE + 5, deep - 1, WIDE + 4);
                     FixtureGround.keep(context, low, high.up(6));
-                    for (BlockPos cell : BlockPos.iterate(low, high.up(6))) world.setBlockState(cell, (cell.getY() <= high.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState(), quiet);
+                    for (BlockPos cell : BlockPos.iterate(low, high.up(6))) world.setBlockState(cell, (cell.getY() <= high.getY() ? rock : Blocks.AIR).getDefaultState(), quiet);
                     if (room > 0) for (BlockPos cell : BlockPos.iterate(feet.add(-WIDE, 0, -WIDE), feet.add(WIDE, room - 1, WIDE))) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
                     for (BlockPos cell : cells) for (int y = 0; y < 3; y++) world.setBlockState(cell.up(y), Blocks.AIR.getDefaultState(), quiet);
                     if (lava) for (int x = -8; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 1; y <= 2; y++) {
@@ -205,17 +219,20 @@ public final class NativeHandClimbTurnGameTests implements FabricGameTest {
                     if (verdict[0] != null) return;
                     var player = f.player();
                     long t = context.getTick() - at[0];
+                    if (first[0] < 0 && player != null && player.getBlockY() >= feet.getY() + 3) first[0] = back.get();
                     boolean out = player != null && player.isOnGround() && player.getBlockY() >= feet.getY() + deep;
-                    String said = t + " ticks in, at " + (player == null ? "?" : player.getBlockPos().subtract(feet).toShortString()) + ", " + back.get() + " walks back, " + wall.get()
+                    String said = t + " ticks in, at " + (player == null ? "?" : player.getBlockPos().subtract(feet).toShortString()) + ", " + first[0] + " walks back before it was three up, " + back.get() + " in all, " + wall.get()
                             + " to the wall, " + dug.get() + " blocks by hand; " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    context.assertTrue(out || t > OUT_BY, "Not out yet: " + said);
+                    context.assertTrue(out || t > by, "Not out yet: " + said);
                     KindredMod.LOGGER.info("HANDTURN {} {}: {}", name, out ? "out" : "not out", said);
-                    verdict[0] = !out ? "Not out by " + OUT_BY + ": " + said : back.get() > walks ? "To and fro on its way out: " + said : dug.get() > digs ? "Dug where it could walk: " + said : "";
+                    verdict[0] = !out ? "Not out by " + by + ": " + said : first[0] > walks ? "To and fro on its way out: " + said : dug.get() > digs ? "Dug where it could walk: " + said : "";
                     f.runtime.stop();
                 })
-                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), verdict[0]))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
+                .createAndAdd(() -> {
+                    if (!verdict[0].isEmpty()) throw new net.minecraft.test.GameTestException(verdict[0]);
+                })
                 .completeIfSuccessful();
     }
 
