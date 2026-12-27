@@ -3317,6 +3317,156 @@ final class PlayerRuntime {
 
     /** The search past its own cell, for {@link #lavaBank(ServerPlayerEntity, BlockPos, java.util.function.Consumer)}. */
     private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
+        // In lava, one it can climb before any other (F-25c6n36): from lava one deep its hop ends 1.8 to 1.9 up, and at a bank two up beside it, taken for the nearest, it hopped until it was dead.
+        if (player.getServerWorld().getFluidState(feetPos).isIn(FluidTags.LAVA)) {
+            var climbed = lavaBankBeyond(player, feetPos, refused, bank -> climbsOutTo(player, feetPos, bank));
+            if (climbed.isPresent()) return climbed;
+        }
+        return lavaBankBeyond(player, feetPos, refused, bank -> true);
+    }
+
+    /**
+     * Whether it climbs out of the lava onto {@code bank} (F-25c6n36): its feet there at most one over the top cell of the lava it leaves, the last of it on the straight way there. The top of that lava, not
+     * its own feet: it may be deep down.
+     */
+    static boolean climbsOutTo(ServerPlayerEntity player, BlockPos feetPos, BlockPos bank) {
+        var world = player.getServerWorld();
+        Vec3d from = player.getPos(), to = Vec3d.ofBottomCenter(bank);
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.25)), top = lavaTop(world, feetPos);
+        for (int i = steps; i >= 0; i--) {
+            double t = (double) i / steps;
+            BlockPos column = BlockPos.ofFloored(from.x + (to.x - from.x) * t, feetPos.getY(), from.z + (to.z - from.z) * t);
+            if (column.getX() == bank.getX() && column.getZ() == bank.getZ() || !world.getFluidState(column).isIn(FluidTags.LAVA)) continue;
+            top = lavaTop(world, column);
+            break;
+        }
+        return bank.getY() <= top + 1;
+    }
+
+    /** The highest cell of the lava that stands at {@code at}. */
+    private static int lavaTop(net.minecraft.world.World world, BlockPos at) {
+        BlockPos up = at;
+        while (up.getY() < at.getY() + 16 && world.getFluidState(up.up()).isIn(FluidTags.LAVA)) up = up.up();
+        return up.getY();
+    }
+
+    /** Blocks it sets into lava to climb out on (F-25c6n36): what it makes its ways of, and the Nether's own stone. None that burns. */
+    private static final java.util.Set<net.minecraft.item.Item> LAVA_STEP = java.util.stream.Stream.concat(PortalRunCampaign.SEALING.stream(),
+            java.util.stream.Stream.of(Items.BLACKSTONE, Items.BASALT, Items.SMOOTH_BASALT)).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    /** A block for a step out of lava: the cell it goes into and the hotbar slot it is in (F-25c6n36). */
+    record LavaBlock(BlockPos cell, int slot) { }
+
+    /**
+     * In lava one deep, a block of its own to climb out on, as a person sets one (F-25c6n36): into the lava of the cell beside it, over a solid floor, the space over it open and its own body clear of it. The
+     * nearest such cell; null with a bank beside it that it climbs, with no block for it in its hotbar, or in deeper lava, where there is nothing to set it on. Beside it and not under it: with no wall to push
+     * against its swim ends 0.9 up, under the top of a block at its feet.
+     */
+    static LavaBlock lavaBlock(ServerPlayerEntity player, BlockPos feetPos) {
+        var world = player.getServerWorld();
+        if (!world.getFluidState(feetPos).isIn(FluidTags.LAVA) || world.getFluidState(feetPos.up()).isIn(FluidTags.LAVA)
+                || !world.getBlockState(feetPos.down()).isSideSolidFullSquare(world, feetPos.down(), net.minecraft.util.math.Direction.UP)) return null;
+        int slot = lavaStepSlot(player);
+        if (slot < 0) return null;
+        var navigator = new NativeNavigator(world);
+        BlockPos best = null;
+        double nearest = Double.MAX_VALUE;
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos cell = feetPos.offset(side);
+            for (BlockPos bank : new BlockPos[] {cell, cell.up()}) if (navigator.standable(bank) && world.getFluidState(bank).isEmpty() && world.getFluidState(bank.down()).isEmpty()) return null;
+            if (!takesLavaBlock(player, cell)) continue;
+            double off = Vec3d.ofBottomCenter(cell).squaredDistanceTo(player.getX(), cell.getY(), player.getZ());
+            if (off < nearest) {
+                nearest = off;
+                best = cell;
+            }
+        }
+        return best == null ? null : new LavaBlock(best.toImmutable(), slot);
+    }
+
+    private static boolean openOver(net.minecraft.world.World world, BlockPos cell) {
+        var state = world.getBlockState(cell);
+        return world.getFluidState(cell).isEmpty() && !state.isIn(BlockTags.FIRE) && state.getCollisionShape(world, cell).isEmpty();
+    }
+
+    /** The cell of lava its feet are in: its own, or over the soul sand it stands on (F-25c6n36). */
+    private static BlockPos feetInLava(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos(), over = SupportLevel.standsIn(player);
+        return player.getServerWorld().getFluidState(over).isIn(FluidTags.LAVA) ? over : feet;
+    }
+
+    /** On a block it set into the lava, within ten seconds of the last (F-25c6n36). */
+    private static BlockPos onLavaBlock(Entry entry, ServerPlayerEntity player) {
+        if (player == null || player.getServer().getTicks() - entry.lavaBlockToldAt > 200 || !player.isOnGround()) return null;
+        BlockPos on = supportOf(player);
+        return on.equals(entry.lavaBlockCell) || on.equals(entry.lavaBlockFirst) ? on.toImmutable() : null;
+    }
+
+    /**
+     * On a block it set into the lava, the dry ground beside that to go on to, or else the next such block (F-25c6n36): on the one block a mob's blow, or its own step in the fight, puts it back into the
+     * lava. Null off its blocks, or with neither.
+     */
+    private static BlockPos onFromLavaBlock(Entry entry, ServerPlayerEntity player) {
+        BlockPos on = onLavaBlock(entry, player);
+        if (on == null) return null;
+        BlockPos dry = dryBeside(player, on, entry);
+        if (dry != null) return dry;
+        BlockPos next = entry.lavaBlockCell;
+        return !on.equals(next) && next.getManhattanDistance(on) == 1 && player.getServerWorld().getBlockState(next).isSideSolidFullSquare(player.getServerWorld(), next, net.minecraft.util.math.Direction.UP)
+                && openOver(player.getServerWorld(), next.up()) && openOver(player.getServerWorld(), next.up(2)) ? next.up() : null;
+    }
+
+    /** The dry ground beside the top of {@code block}, level with it or one up, over neither lava nor a block of its own; or null. */
+    private static BlockPos dryBeside(ServerPlayerEntity player, BlockPos block, Entry entry) {
+        var world = player.getServerWorld();
+        var navigator = new NativeNavigator(world);
+        for (int up = 1; up <= 2; up++) for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos at = block.up(up).offset(side);
+            if (navigator.standable(at) && world.getFluidState(at.down()).isEmpty() && !at.down().equals(entry.lavaBlockCell) && !at.down().equals(entry.lavaBlockFirst)
+                    && (up == 1 || openOver(world, block.up(3)))) return at.toImmutable();
+        }
+        return null;
+    }
+
+    /** On its first block with no dry ground beside it, the lava beside that where a second leads to some (F-25c6n36); or null. */
+    private static LavaBlock secondLavaBlock(Entry entry, ServerPlayerEntity player) {
+        BlockPos on = onLavaBlock(entry, player);
+        int slot = on == null ? -1 : lavaStepSlot(player);
+        if (slot < 0) return null;
+        // The second being set, till it is.
+        if (on.equals(entry.lavaBlockFirst)) return entry.lavaBlockCell.getManhattanDistance(on) == 1 && takesLavaBlock(player, entry.lavaBlockCell) ? new LavaBlock(entry.lavaBlockCell, slot) : null;
+        if (entry.lavaBlockFirst != null) return null;
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos cell = on.offset(side);
+            if (takesLavaBlock(player, cell) && dryBeside(player, cell, entry) != null) return new LavaBlock(cell.toImmutable(), slot);
+        }
+        return null;
+    }
+
+    private static int lavaStepSlot(ServerPlayerEntity player) {
+        for (int s = 0; s < 9; s++) if (LAVA_STEP.contains(player.getInventory().getStack(s).getItem())) return s;
+        return -1;
+    }
+
+    /** Lava one deep over a solid floor, open over it, nobody in it. */
+    private static boolean takesLavaBlock(ServerPlayerEntity player, BlockPos cell) {
+        var world = player.getServerWorld();
+        return world.getFluidState(cell).isIn(FluidTags.LAVA) && world.getBlockState(cell).isReplaceable()
+                && world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), net.minecraft.util.math.Direction.UP)
+                && openOver(world, cell.up()) && openOver(world, cell.up(2)) && PortalRunCampaign.mayWork(player, cell)
+                && world.getOtherEntities(null, new net.minecraft.util.math.Box(cell), e -> e.isAlive() && !e.isSpectator() && e.intersectionChecked).isEmpty();
+    }
+
+    /** The block it set into the lava, while it still stands there to be climbed (F-25c6n36). */
+    private static BlockPos lavaBlockSet(Entry entry, ServerPlayerEntity player, BlockPos feetPos) {
+        BlockPos cell = entry.lavaBlockCell;
+        var world = player.getServerWorld();
+        return cell != null && cell.getY() == feetPos.getY() && cell.getSquaredDistance(feetPos) <= 2 && world.getBlockState(cell).isSideSolidFullSquare(world, cell, net.minecraft.util.math.Direction.UP)
+                && openOver(world, cell.up()) && openOver(world, cell.up(2)) ? cell : null;
+    }
+
+    /** The search past its own cell for a bank that {@code takes} allows. */
+    private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused, java.util.function.Predicate<BlockPos> takes) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         Vec3d eye = player.getEyePos();
@@ -3336,7 +3486,7 @@ final class PlayerRuntime {
                                 || !world.getFluidState(feet).isEmpty() || !world.getFluidState(feet.down()).isEmpty()) continue;
                         var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(feet),
                                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-                        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
+                        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS || !takes.test(feet)) continue;
                         if (distance < anyDistance) {
                             any = feet;
                             anyDistance = distance;
@@ -3675,6 +3825,8 @@ final class PlayerRuntime {
         double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
         if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
                 && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            // Soul sand at the bottom of a pool: the lava stands on it (F-25c6n36).
+            if (world.getFluidState(targetFeet.up()).isIn(FluidTags.LAVA)) return "lava over " + blockName(partial);
             var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
             return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
         }
@@ -4775,6 +4927,29 @@ final class PlayerRuntime {
             candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
             return candidates;
         }
+        BlockPos onward = onFromLavaBlock(entry, player);
+        if (onward != null) {
+            UUID taskId = UUID.nameUUIDFromBytes(("off_lava_block:" + entry.data.id() + ":" + onward.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            if (!entry.inspecting) entry.offLavaBlockTaskId = taskId;
+            candidates.add(new NativeTaskCandidate(candidate, "native_goto", Map.of("x", String.valueOf(onward.getX()), "y", String.valueOf(onward.getY()), "z", String.valueOf(onward.getZ()), "range", "0.5")));
+            return candidates;
+        }
+        LavaBlock second = mayEdit ? secondLavaBlock(entry, player) : null;
+        if (second != null) {
+            UUID taskId = UUID.nameUUIDFromBytes(("lava_block:" + entry.data.id() + ":" + second.cell().asLong() + ":2").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            if (!entry.inspecting) {
+                if (entry.lavaBlockFirst == null) entry.lavaBlockFirst = entry.lavaBlockCell;
+                entry.lavaBlockCell = second.cell();
+                entry.lavaBlockTaskId = taskId;
+            }
+            candidates.add(new NativeTaskCandidate(candidate, "native_place", Map.of("x", String.valueOf(second.cell().getX()), "y", String.valueOf(second.cell().getY()), "z", String.valueOf(second.cell().getZ()),
+                    "side", "up", "slot", String.valueOf(second.slot()))));
+            return candidates;
+        }
         if (isHazardousSituation(player) && !alightAlone) {
             String direction = retreatDirection(player);
             if (direction != null) {
@@ -4831,8 +5006,40 @@ final class PlayerRuntime {
             // In lava with lava on every side (F-25c6a): no cell beside it to step to, so it makes for the nearest dry
             // ground it can see, up and across, rather than giving up every task it begins as a hazard with nothing in
             // their place (E-40c3: seed 303 Kindred at the bottom of the Nether's lava sea for some 105,000 ticks).
+            // First, in lava one deep, a block of its own set beside it and climbed (F-25c6n36).
+            BlockPos lavaFeet = feetInLava(player);
+            BlockPos blockSet = candidates.isEmpty() ? lavaBlockSet(entry, player, lavaFeet) : null;
+            LavaBlock block = candidates.isEmpty() && blockSet == null && mayEdit ? lavaBlock(player, lavaFeet) : null;
+            // Not set within two seconds, it won't be: to a bank, as without it.
+            boolean anew = server.getTicks() - entry.lavaBlockToldAt > 100;
+            if (block != null && !anew && server.getTicks() - entry.lavaBlockSince > 40) block = null;
+            if (block != null) {
+                // The one being set is kept to, whichever cell is nearest by now.
+                boolean setting = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId) && runnerBusy(entry);
+                BlockPos cell = setting ? entry.lavaBlockCell : block.cell();
+                UUID taskId = setting ? entry.lavaBlockTaskId : UUID.nameUUIDFromBytes(("lava_block:" + entry.data.id() + ":" + cell.asLong() + ":" + server.getTicks()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                        dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                if (!entry.inspecting) {
+                    entry.lavaBlockTaskId = taskId;
+                    entry.lavaBlockCell = cell;
+                    entry.lavaBlockFirst = null;
+                    if (anew) entry.lavaBlockSince = server.getTicks();
+                    if (anew) KindredMod.LOGGER.info("F-25c6n36: {} in lava one deep at {}, {} health, no bank beside it: sets {} into it at {} to climb out on", entry.data.displayName(),
+                            lavaFeet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), Registries.ITEM.getId(player.getInventory().getStack(block.slot()).getItem()).getPath(), cell.toShortString());
+                    entry.lavaBlockToldAt = server.getTicks();
+                }
+                candidates.add(new NativeTaskCandidate(candidate, "native_place", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()), "z", String.valueOf(cell.getZ()),
+                        "side", "up", "slot", String.valueOf(block.slot()))));
+            } else if (blockSet != null) {
+                BlockPos on = blockSet.up();
+                UUID taskId = UUID.nameUUIDFromBytes(("lava_escape:" + entry.data.id() + ":" + on.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                        dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                candidates.add(new NativeTaskCandidate(candidate, "native_lava_escape", Map.of("x", String.valueOf(on.getX()), "y", String.valueOf(on.getY()), "z", String.valueOf(on.getZ()), "onto", "true")));
+            }
             if (candidates.isEmpty() && (player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA))) {
-                var bank = lavaBank(player, feetPos, why -> {
+                var bank = lavaBank(player, lavaFeet, why -> {
                     if (server.getTicks() - entry.lavaRefusedLoggedTick >= 200) {
                         entry.lavaRefusedLoggedTick = server.getTicks();
                         KindredMod.LOGGER.info("{} lava escape: {} (F-25c6l4)", entry.data.displayName(), why);
@@ -6469,6 +6676,9 @@ final class PlayerRuntime {
         // In lava, or over it, with a way out: the same, the way out first (F-25c6n34). In e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground,
         // until they were dead; none lived through a spell of lava with a fight in it.
         String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry.nativeBody.entity()) : null;
+        BlockPos onward = out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? onFromLavaBlock(entry, entry.nativeBody.entity()) : null;
+        if (onward != null) out = "off its block to " + onward.toShortString();
+        else if (out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null && secondLavaBlock(entry, entry.nativeBody.entity()) != null) out = "a second block to go on by";
         if (out != null && record) tellLavaFirst(entry, t.label(), out);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
                 urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame || out != null ? 90.0 : urgent ? 99.0 : 70.0,
@@ -6486,7 +6696,11 @@ final class PlayerRuntime {
         boolean in = player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA);
         if (!in && !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.LAVA)) return null;
         String cell = retreatDirection(player);
-        return cell != null ? "a step " + cell : in ? lavaBank(player, feet).map(bank -> "the dry ground at " + bank.toShortString()).orElse(null) : null;
+        if (cell != null) return "a step " + cell;
+        feet = feetInLava(player);
+        var block = lavaBlock(player, feet);
+        if (block != null) return "a block of its own at " + block.cell().toShortString();
+        return in ? lavaBank(player, feet).map(bank -> "the dry ground at " + bank.toShortString()).orElse(null) : null;
     }
 
     /** Said as a fight first gives way to the way out of lava, once a spell: no more until it has not done so for two seconds (F-25c6n34). */
@@ -9401,6 +9615,10 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor the walk off a hot floor that has no cell beside it to step to, crouched; nor, with no way off it, whatever it does there (F-25c6n15).
         boolean offHotFloor = (entry.hotFloorNoWay || entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)) && hotFloorHeld(body.entity());
+        // Nor the block it sets into the lava to climb out on (F-25c6n36).
+        boolean settingInLava = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId)
+                // Nor its walk from that block to the ground beside it.
+                || entry.offLavaBlockTaskId != null && entry.offLavaBlockTaskId.equals(entry.currentTaskId) && "native_goto".equals(entry.skillId) && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
         // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
@@ -9442,7 +9660,7 @@ final class PlayerRuntime {
         // A step back from a mob is no way out of lava (F-25c6n34): it doesn't jump. Begun a tick before the player was in, it pressed at the bank, one up, until the player was dead (303 Echo's moment, played again).
         String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(body.entity()) : null;
         if (usable && busy && outOfLava != null) tellLavaFirst(entry, "its step back from a mob", outOfLava);
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor && !settingInLava
                 || creeperThreat && !handlingCreeper || breakFall)
                 && (!"native_retreat".equals(entry.skillId) || outOfLava != null) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
@@ -22555,6 +22773,10 @@ final class PlayerRuntime {
         private BlockPos fireAtFeetCell;
         /** F-25c6n15's walk off a hot floor, which the hazard interrupt lets run; whether its last look found no way off; when its line was last said. */
         private UUID hotFloorTaskId;
+        /** The block being set into the lava to climb out on: its task, its cell, when that was last offered, and since when (F-25c6n36). */
+        private UUID lavaBlockTaskId, offLavaBlockTaskId;
+        private BlockPos lavaBlockCell, lavaBlockFirst;
+        private long lavaBlockToldAt = Long.MIN_VALUE / 2, lavaBlockSince = Long.MIN_VALUE / 2;
         private boolean hotFloorNoWay;
         private long hotFloorToldAt = Long.MIN_VALUE / 2;
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */

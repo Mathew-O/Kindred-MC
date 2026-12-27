@@ -351,6 +351,7 @@
       "dev.kindred.fabric.NativeKnowledgeCapGameTests",
       "dev.kindred.fabric.NativeKnownLogsKeptOutGameTests",
       "dev.kindred.fabric.NativeLavaFirstGameTests",
+      "dev.kindred.fabric.NativeLavaBlockGameTests",
       "dev.kindred.fabric.NativeMagmaCubeGameTests",
       "dev.kindred.fabric.NativeLavaProbeGameTests",
       "dev.kindred.fabric.NativeTableLoopGameTests",
