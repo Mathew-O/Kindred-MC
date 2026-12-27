@@ -451,6 +451,25 @@ class DiggerTest {
         assertTrue(step.isPresent() && step.get().contains("dig a pocket beside it"), "aside: " + step);
     }
 
+    /** F-25c4gp: a hole up through the ceiling comes first, as before (F-25c4be). */
+    @Test
+    void underALakesEdgeTheHoleOverheadComesFirst() {
+        var scene = pocket();
+        for (int y = 2; y <= 10; y++) scene.set(0, y, 0, Block.AIR);
+        for (Side side : Side.HORIZONTAL) scene.set(side.dx, 2, side.dz, Block.GRAVEL).set(2 * side.dx, 2, 2 * side.dz, Block.WATER);
+        assertEquals(Optional.of("pillar Up: pillar up into the hole over it"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
+    }
+
+    /** F-25c4gp: up on blocks of its own beside the water comes first, as before (F-25c4bf). */
+    @Test
+    void underALakesEdgeThePillarBesideTheWaterComesFirst() {
+        var scene = pocket();
+        for (int x = -1; x <= 1; x++) for (int z = 0; z <= 1; z++) for (int y = 0; y <= 10; y++) scene.set(x, y, z, Block.AIR);
+        scene.set(0, 2, -1, Block.GRAVEL).set(0, 2, -2, Block.WATER);
+        for (int y = 3; y <= 10; y++) scene.set(0, y, -1, Block.AIR);
+        assertEquals(Optional.of("pillar Up: pillar up beside the water"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
+    }
+
     /** A pocket under one block of stone, water over it everywhere in the scene (F-25c4dz). */
     private static Scene underAPool() {
         var scene = pocket();
