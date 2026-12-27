@@ -121,6 +121,7 @@
       "dev.kindred.fabric.NativePoolGameTests",
       "dev.kindred.fabric.NativeShelterPoolGameTests",
       "dev.kindred.fabric.NativeLedgeStepGameTests",
+      "dev.kindred.fabric.NativeShaftMiddleGameTests",
       "dev.kindred.fabric.NativeOneWideShaftGameTests",
       "dev.kindred.fabric.NativeLowTunnelGameTests",
       "dev.kindred.fabric.NativeUnderAlreadyGameTests",
