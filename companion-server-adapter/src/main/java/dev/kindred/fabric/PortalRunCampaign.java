@@ -15250,6 +15250,9 @@ final class PortalRunCampaign {
     /** The two cells, beside its pocket, its bed goes in tonight: chosen before the pocket is sealed, so left open. */
     private List<BlockPos> bedRoomFor;
     private Direction bedRoomWay;
+    /** The sides of its pocket that are no room for its bed tonight (F-25c4gw). */
+    private final dev.kindred.core.survival.BedSides bedSides = new dev.kindred.core.survival.BedSides();
+    static final String BED_ROOM_LABEL = "Room for its bed";
     /**
      * The bed it set down and was standing at its last death, the death's place and cause, and until when it may still be
      * woken there: on waking within reach of it, it takes the bed up (F-25c4di1).
@@ -15331,6 +15334,11 @@ final class PortalRunCampaign {
         // was offered again on the next tick, refused again: 10,958 times in ten game minutes on iteration 26's 20261030 Echo.
         if ((MORNING_BED_LABEL.equals(task.label()) || OPEN_BED_WAY_LABEL.equals(task.label())) && !completed && carriedBedAt != null) {
             setBedAside("its take-up refused");
+        }
+        // Refused running, that side is given up: home through its portal at night, a player stood in it and could not see past it to the cell
+        // it wanted dug, 3,601 times on main-t72c's 505 Echo (F-25c4gw).
+        if (bedRoomFor != null && task.label().startsWith(BED_ROOM_LABEL) && bedSides.ended(cell(bedRoomFor.getFirst()), completed, lastTick)) {
+            bedSideAside(bedOwner, dev.kindred.core.survival.BedSides.REFUSED + " ticks of breaks for it refused, the last: " + why);
         }
         StaleRetry.Verdict stale = StaleRetry.Verdict.OTHER;
         if (BED_DOWN_LABEL.equals(task.label()) && !completed && position(task.args()) != null) {
@@ -15465,6 +15473,7 @@ final class PortalRunCampaign {
             bedKeptSaid.clear();
             bedGoingAt = null;
             bedRoomFor = null;
+            bedSides.morning();
             if (carriedBedAt == null || player.isSleeping()) return Optional.empty();
             if (carriedBedAt.getSquaredDistance(player.getBlockPos()) > 24 * 24) {
                 carriedBedAt = null;
@@ -15529,8 +15538,11 @@ final class PortalRunCampaign {
         // the pocket sealed. Those are left open by the seal.
         if (bedRoomFor == null || !bedRoomFor.getFirst().equals(feet.offset(bedRoomWay)) && !bedRoomFor.contains(feet)) {
             bedRoomFor = null;
+            // Water in its own cell runs into any room dug beside it (F-25c4gw): main-t72c's 505 Sol asked 3,582 times for a cell so filled.
+            boolean wet = !world.getFluidState(feet).isEmpty() || !world.getFluidState(feet.up()).isEmpty();
             for (Direction way : Direction.Type.HORIZONTAL) {
                 BlockPos foot = feet.offset(way), head = foot.offset(way);
+                if (wet || bedSides.aside(cell(foot))) continue;
                 if (bedRoom(world, foot) && bedRoom(world, head) || enclosedForBed(world, feet, foot, head)) {
                     bedRoomFor = List.of(foot.toImmutable(), head.toImmutable());
                     bedRoomWay = way;
@@ -15538,7 +15550,8 @@ final class PortalRunCampaign {
                 }
             }
             if (bedRoomFor == null) {
-                bedKept(player, "nowhere beside it to set it down");
+                bedKept(player, wet ? "water in its pocket, which would run into its bed's room (F-25c4gw)" : bedSides.count() > 0
+                        ? "nowhere beside it to set it down, " + bedSides.count() + " sides of its pocket tried (F-25c4gw)" : "nowhere beside it to set it down");
                 return Optional.empty(); // Nowhere to set it down tonight: the night as before.
             }
         }
@@ -15563,6 +15576,11 @@ final class PortalRunCampaign {
         // The cells over the bed too: the one over its foot puts its head's cell in sight to dig, and a bed with ground
         // over either half is one vanilla will not let it lie in.
         for (BlockPos cell : room) {
+            // Filled since it was chosen, there is nothing to dig in it: that side is no room tonight, and another is tried (F-25c4gw).
+            if (!world.getFluidState(cell).isEmpty()) {
+                bedSideAside(bedOwner, "a fluid in it at " + cell.toShortString());
+                return carriedBedNight(body);
+            }
             // Dug without going after what drops, so it stays in its pocket.
             if (!world.getBlockState(cell).isAir()) {
                 // A cover on the line to it, a vein, lichen, a vine or a fern, as a player's swing meets it first: cleared first,
@@ -15576,9 +15594,9 @@ final class PortalRunCampaign {
                         KindredMod.LOGGER.info("F-25c4di1k: {} clears the {} on the line to its bed's room at {} (tick {})", player.getName().getString(), what,
                                 cover.toShortString(), lastTick);
                     }
-                    return Optional.of(clearAt(cover, "Room for its bed: clear the " + what + " in the way at " + cover.toShortString()));
+                    return Optional.of(clearAt(cover, BED_ROOM_LABEL + ": clear the " + what + " in the way at " + cover.toShortString()));
                 }
-                return Optional.of(clearAt(cell, "Room for its bed at " + cell.toShortString()));
+                return Optional.of(clearAt(cell, BED_ROOM_LABEL + " at " + cell.toShortString()));
             }
         }
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready the bed it carries"));
@@ -15603,6 +15621,13 @@ final class PortalRunCampaign {
         bedGoingAt = foot;
         return Optional.of(new Task("native_bed", Map.of("x", String.valueOf(foot.getX()), "y", String.valueOf(foot.getY() - 1),
                 "z", String.valueOf(foot.getZ()), "slot", String.valueOf(slot), "facing", bedRoomWay.asString()), BED_DOWN_LABEL));
+    }
+
+    /** The side its bed's room was chosen on is no room tonight: said, and none chosen (F-25c4gw). */
+    private void bedSideAside(String who, String why) {
+        KindredMod.LOGGER.info("F-25c4gw: {} makes no room for its bed at {} tonight: {} (tick {})", who, bedRoomFor.getFirst().toShortString(), why, lastTick);
+        bedSides.setAside(cell(bedRoomFor.getFirst()));
+        bedRoomFor = null;
     }
 
     /** Cells of the pocket it is in with its bed that it has seen open since it was in it (F-25c6k8). */
