@@ -26,7 +26,7 @@ By the code, and by prints in a local build on the three moments.
 | **A step dug out of its side** (`Digger.climb`) | it wants a solid block at the water's level to climb from. North, east and west there is water. South is its own dirt, but the wall over it **has the cave's water behind it** (301, 42, -190), and a block by water is never dug. That rule is right |
 | The watchdog's moves | each a swim under rock: refused for its breath, or swum and swum back |
 
-**Could it put the block under itself as it bobs?** Not as it floats there: over 4,159 ticks its feet never rose over 40.87; it would need 42.
+**Could it put the block under itself as it bobs?** Not as it floats there: over the 4,159 ticks of one replay its feet never rose over 40.87, and it would need 42. In the game itself they were in the cell at Y 42 now and then, while another step had its turn; for how long is not known.
 
 **Its bag:** 79 cobblestone, 16 granite, 12 andesite, 2 dirt, 32 gravel, two stone pickaxes and a wooden one, 4 logs, a table, a furnace, 2 raw iron, a shield. It lacked nothing.
 
