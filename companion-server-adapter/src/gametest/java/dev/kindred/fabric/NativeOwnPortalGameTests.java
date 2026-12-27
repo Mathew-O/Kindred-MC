@@ -134,6 +134,12 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
         var before = new StrongholdLeg(campaign);
         before.recall(gson.fromJson(older, PlayerMemoryStore.Memory.class));
         context.assertTrue(!before.portalLostForTest(), "An older file: not given up");
+        // Its place in the Nether, seen lit, is told so; an older file does not say, and that place is not one it can find gone out.
+        context.assertTrue(after.netherPortalSeenForTest(), "Seen lit still, after a restart: " + kept);
+        older.remove("netherPortalSeen");
+        var unsaid = new StrongholdLeg(campaign);
+        unsaid.recall(gson.fromJson(older, PlayerMemoryStore.Memory.class));
+        context.assertTrue(!unsaid.netherPortalSeenForTest() && unsaid.netherPortalForTest() != null, "An older file: the place kept, not said to be seen");
     }
 
     /**

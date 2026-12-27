@@ -45,8 +45,8 @@ final class PlayerMemoryStore implements AutoCloseable {
         Place overworldPortal, netherPortal, fortress, endPortal;
         /** It gave up its portal in the Overworld as out, and knows no other yet (F-25c6k45). Absent, so false, in older files. */
         boolean portalLost;
-        /** Its place in the Nether is where it stood as it came through, no portal seen there (F-25c6k45). Absent, so false, in older files. */
-        boolean netherPortalFeet;
+        /** It has seen a lit portal at its place in the Nether (F-25c6k45). Absent, so false, in older files: that place is never taken for one gone out. */
+        boolean netherPortalSeen;
         List<Flight> flights = new ArrayList<>();
         /** Where the flights cross (x, z), and whether an eye thrown close by pinned it. */
         double[] stronghold;

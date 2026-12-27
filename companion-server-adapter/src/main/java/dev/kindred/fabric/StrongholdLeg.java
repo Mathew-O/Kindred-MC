@@ -61,8 +61,11 @@ final class StrongholdLeg {
      * got there, and its saved memory is read after that first look. A guess never stands against a remembered portal.
      */
     private boolean netherPortalGuessed;
-    /** Its way home in the Nether is where it stood as it came through, no portal seen there (F-25c6k45): not one that can be seen to have gone out. */
-    private boolean netherPortalFeet;
+    /**
+     * It has seen a lit portal at its place in the Nether (F-25c6k45): only such a one can be seen to have gone out. Not so where it took the
+     * place from its own feet as it came through, nor from a save that does not say.
+     */
+    private boolean netherPortalSeen;
 
     /**
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
@@ -346,7 +349,7 @@ final class StrongholdLeg {
                 if (stoodIn.isPresent() || !firstLook || netherPortal == null) {
                     netherPortal = stoodIn.orElse(feet.toImmutable());
                     netherPortalGuessed = firstLook && stoodIn.isEmpty();
-                    netherPortalFeet = stoodIn.isEmpty();
+                    netherPortalSeen = stoodIn.isPresent();
                 }
             }
             if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
@@ -405,7 +408,7 @@ final class StrongholdLeg {
         into.overworldPortal = place("minecraft:overworld", overworldPortal);
         into.netherPortal = place("minecraft:the_nether", netherPortal);
         into.portalLost = portalLost;
-        into.netherPortalFeet = netherPortalFeet;
+        into.netherPortalSeen = netherPortalSeen;
         into.fortress = place("minecraft:the_nether", fortress);
         into.endPortal = place("minecraft:overworld", endPortal);
         into.flights = new ArrayList<>(flights.stream().map(f -> new PlayerMemoryStore.Flight(f.x(), f.z(), f.dx(), f.dz())).toList());
@@ -426,7 +429,7 @@ final class StrongholdLeg {
             }
             netherPortal = pos(memory.netherPortal);
             netherPortalGuessed = false;
-            netherPortalFeet = memory.netherPortalFeet;
+            netherPortalSeen = memory.netherPortalSeen;
         }
         if (fortress == null) fortress = pos(memory.fortress);
         if (endPortal == null) endPortal = pos(memory.endPortal);
@@ -2423,7 +2426,7 @@ final class StrongholdLeg {
             portalLost = true;
         } else {
             netherPortal = null;
-            netherPortalGuessed = netherPortalFeet = false;
+            netherPortalGuessed = netherPortalSeen = false;
         }
         memoryRevision++;
         KindredMod.LOGGER.info("F-25c6k45: {} forgets its portal at {} in {}: out, and not to be lit again", player.getName().getString(),
@@ -2968,16 +2971,22 @@ final class StrongholdLeg {
                 if (overworld(player)) overworldPortal = portal;
                 else {
                     netherPortal = portal;
-                    netherPortalGuessed = netherPortalFeet = false;
+                    netherPortalGuessed = false;
+                    netherPortalSeen = true;
                 }
                 memoryRevision++;
             }
+        }
+        if (nether(player) && !netherPortalSeen && portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)
+                && world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
+            netherPortalSeen = true;
+            memoryRevision++;
         }
         // Its own portal, seen to be out (F-25c6k45): lit again, or no way through any more. By its own look only. A place it only guessed at
         // (F-31k), or took from its own feet as it came through, stays what it is, but seen empty it is nothing to walk into, or to make a way to.
         if (portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)
                 && !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL) && PortalRunCampaign.portalSeenGone(player, portal)) {
-            if (!(nether(player) && (netherPortalGuessed || netherPortalFeet))) {
+            if (!(nether(player) && (netherPortalGuessed || !netherPortalSeen))) {
                 Optional<PortalRunCampaign.Task> light = lightAgain(body, portal);
                 if (light.isPresent()) return light;
                 forgetPortal(player, portal);
@@ -6191,13 +6200,17 @@ final class StrongholdLeg {
     /** Whether it gave up its portal in the Overworld, for the fixtures (F-25c6k45). */
     boolean portalLostForTest() { return portalLost; }
 
+    /** Whether it has seen a lit portal at its place in the Nether, for the fixtures (F-25c6k45). */
+    boolean netherPortalSeenForTest() { return netherPortalSeen; }
+
     /** The portal it knows in the Nether, or null, for the fixtures (F-25c6k45). */
     BlockPos netherPortalForTest() { return netherPortal; }
 
     /** A fixture's own Nether portal (F-25c4eo2), STAGED: as {@link #ownPortalForTest}, for the one it came out by. */
     void ownNetherPortalForTest(BlockPos cell) {
         netherPortal = cell.toImmutable();
-        netherPortalGuessed = netherPortalFeet = false;
+        netherPortalGuessed = false;
+        netherPortalSeen = true;
         dimension = "minecraft:the_nether";
         memoryRevision++;
     }
