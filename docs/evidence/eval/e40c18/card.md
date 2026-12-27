@@ -31,7 +31,6 @@
 | **[F-25c4bi2](../../F-25c4bi2.md)** | stuck windows on food with a full pack | 24 windows, 72 minutes in e40c17 | none: done. Two or more: it comes back. Beside it: at food 0 with its "nothing it may throw" line for five minutes or more |
 | **[F-25c6k35](../../F-25c6k35.md)** | deaths against two or more at once, below ground, begun at 14 health or more | some 8 in ten games | 4 or fewer: done. 7 or more: it comes back. Between: twenty games |
 | **[F-25c4eo5](../../F-25c4eo5.md)** | dives of four blocks or more from open water, by its page's count | 16 in 15 games | none: done. Three or more: it comes back. A player afloat on the spot under open sky over three minutes, twice or more: a row of its own |
-| **[F-25c4ge1](../../F-25c4ge1.md)** | nights a bed stays in the pack for "a way in" or "nowhere beside it" | | 5 or more: digging on joins the mends. Under 5: it rests |
 
 ## Marks over more games, counted so far
 
@@ -58,6 +57,7 @@
 - **Hoglins given up more than once:** "treed spell given up", the same hoglin.
   The last three from [STRONGHOLD's thirty games](../stuck-by-change/README.md).
 - How long F-25c4gt holds, and what the open holds do. Later lives that ask for an iron chestplate and make one (e40c17: 29 and 7), F-25c4he's base while it is not in.
+- **F-25c4ge1, already met, told late (RUNNER 2):** its mark was for the first ten full games with its lines, 5 nights or more for "a way in" or "nowhere beside it". Those were e40c15: 56 nights, 13 players, 7 games. Then 61 and 54 in e40c16's arms and 35 in e40c17. No page of mine said so. Here the same count is told.
 - F-25c4hg's lines: digging by hand that a pillar would have spared. Its mark waits for ten games with F-25c4gz in as well.
 - F-22c226's line at the start of each game, all heights.
 - Deaths by world and life; the longest stays, each by its goal lines from first to last.
