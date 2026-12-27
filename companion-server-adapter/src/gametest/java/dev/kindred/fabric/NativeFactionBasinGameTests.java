@@ -53,6 +53,7 @@ public final class NativeFactionBasinGameTests implements FabricGameTest {
     }
 
     private static void hollow(TestContext context, net.minecraft.block.Block wall, int cobblestone) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2900);
         var server = context.getWorld().getServer();
         ServerPlayerEntity[] ben = new ServerPlayerEntity[1];

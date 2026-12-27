@@ -35,6 +35,8 @@ public final class KindredMod implements ModInitializer {
     private static PlayerRuntime runtime;
     /** An unattended evaluation run, when {@code KINDRED_EVAL} asks for one (F-26): read here and nowhere else. */
     private static EvalBootstrap eval;
+    /** Whether this server plays an evaluation game ({@code KINDRED_EVAL}), where a fault is left to go red (F-31m). */
+    static boolean evaluating() { return eval != null; }
     /** Whether deaths are kept as replays (F-27): {@code KINDRED_REPLAYS=on|off}, on by default under an evaluation run. */
     private static boolean replays;
     /** Whether the players draw their own lessons from their deaths (E-46): {@code KINDRED_LESSONS=off} turns them off. */
@@ -102,9 +104,21 @@ public final class KindredMod implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(TickPauseLog::tickStarted);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
             // Work handed back from other threads first, every runtime's, as each tick starts (F-26a).
-            PlayerRuntime.runHandedBack(server);
             PlayerRuntime rt = runtime;
-            if (rt != null) rt.onServerTick(server);
+            if (!PlayerRuntime.turnCatchArmed()) {
+                PlayerRuntime.runHandedBack(server);
+                if (rt != null) rt.onServerTick(server);
+                return;
+            }
+            // On a real server a fault in the shared work is told and play goes on; in a game test or an evaluation game it
+            // goes up as before (F-31m).
+            try {
+                PlayerRuntime.runHandedBack(server);
+                if (rt != null) rt.onServerTick(server);
+            } catch (RuntimeException fault) {
+                if (rt != null) rt.sharedTickFault(fault);
+                else LOGGER.error("TURN FAULT: the shared tick failed with no runtime; play goes on", fault);
+            }
         });
         eval = EvalBootstrap.fromEnvironment().orElse(null);
         String replaysAsked = System.getenv("KINDRED_REPLAYS");
