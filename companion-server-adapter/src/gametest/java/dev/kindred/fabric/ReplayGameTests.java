@@ -557,6 +557,8 @@ public final class ReplayGameTests implements FabricGameTest {
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
                     if (goal != SurvivalGoal.NONE) context.assertTrue(runtime.startGoal(made[0], id[0], goal) == 1, "Its goal, " + goal + ", accepted");
+                    // The sea's top where its box stands here: a player knows that level (F-25c4eo6).
+                    if (goal != SurvivalGoal.NONE && state.has("origin")) runtime.campaignForTest(id[0]).seaTopForTest(boxOrigin.getY() + SeaWayOut.SEA_TOP - state.getAsJsonArray("origin").get(1).getAsInt());
                     // Its goal's own memory of the box, as the recorder kept it (F-27a): what it had set aside, given up and
                     // known. Put back into this replay's own goal, nothing else; what does not fit is dropped and logged.
                     if (state.has("memory") && state.get("memory").isJsonObject()) {

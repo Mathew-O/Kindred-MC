@@ -2002,6 +2002,10 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + DEEP_WATER_NO_WAY;
             given = Optional.empty();
         }
+        if (given.isPresent() && seaWay.keptFrom(body.entity(), given.get(), tick)) {
+            progress = stageLabel(stage) + ": up out of the sea, stays up";
+            given = body.entity().isTouchingWater() ? Optional.of(new Task("native_wait", Map.of("seconds", "1", "tread", "true"), SeaWayOut.LABEL + "stays up")) : Optional.empty();
+        }
         given = given.map(task -> coverFirst(body, task));
         lastGiven = given.orElse(null);
         lowSaid(body.entity(), tick);
@@ -3892,6 +3896,7 @@ final class PortalRunCampaign {
             trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
             trailDimension = here;
         }
+        seaWay.note(body.entity(), tick);
         noteWalkedDown(body.entity());
         noteWayIn(body.entity());
         waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), afloat(body.entity(), lastFeet), body.entity().isOnGround());
@@ -3971,6 +3976,13 @@ final class PortalRunCampaign {
         if (reconcile != null) return Optional.empty();
         // In deep water nothing else matters until it can breathe and stand: but a log it wants that it can cut from where
         // it swims, with breath to spare, it cuts there, treading water (F-25c4as).
+        // Its try at a way out through the sea is one spell, from the first block to the air (F-25c4eo6): no pillar, no walk out of the
+        // water back into its room.
+        Optional<Task> sea = seaWay.step(body, tick);
+        if (sea.isPresent()) {
+            progress = stageLabel(stage) + ": " + sea.get().label();
+            return sea;
+        }
         Optional<Task> air = surface(body);
         if (air.isPresent() && surfacing(air.get()) && position(air.get().args()) != null) {
             leavingWater.given(cell(body.entity().getBlockPos()), cell(position(air.get().args())), lastTick);
@@ -4672,6 +4684,7 @@ final class PortalRunCampaign {
 
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
+        seaWay.died();
         outOfTheWater();
         airMemory.forget();
         dryMemory.forget();
@@ -5538,7 +5551,7 @@ final class PortalRunCampaign {
     }
 
     /** Ticks {@code block} takes with its best tool or its hand, with its head as it is now, under water or not, and its feet on ground or afloat. */
-    private static int digTicks(NativePlayerBody body, BlockPos block) {
+    static int digTicks(NativePlayerBody body, BlockPos block) {
         var player = body.entity();
         var state = player.getServerWorld().getBlockState(block);
         float hardness = state.getHardness(player.getServerWorld(), block);
@@ -7113,11 +7126,16 @@ final class PortalRunCampaign {
         return new Task("native_break", coords(pos, Map.of()), label);
     }
 
+    /** A cell it set aside is its to work at again. */
+    void takeBack(BlockPos at) { if (cellsAside.blocked(at.asLong(), lastTick)) cellsAside.put(at.asLong(), lastTick); }
+
+    static Task waitFor(String label) { return new Task("native_wait", Map.of("seconds", "1"), label); }
+
     /**
      * A break whose drops wait on the ground: cells opened for a passage are walked through next anyway, and
      * chasing each drop would carry the player off the staircase or out of its working spot.
      */
-    private static Task clearAt(BlockPos pos, String label) {
+    static Task clearAt(BlockPos pos, String label) {
         return new Task("native_break", coords(pos, Map.of("collect", "false")), label);
     }
 
@@ -7385,7 +7403,7 @@ final class PortalRunCampaign {
     }
 
     /** A block this player could break right now from where it stands. */
-    private boolean breakableNow(NativePlayerBody body, BlockPos pos) {
+    boolean breakableNow(NativePlayerBody body, BlockPos pos) {
         return breakableNow(body, pos, false);
     }
 
@@ -7482,7 +7500,7 @@ final class PortalRunCampaign {
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 
-    private boolean handClearable(NativePlayerBody body, BlockPos pos) {
+    boolean handClearable(NativePlayerBody body, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
         var inventory = player.getInventory();
@@ -9495,6 +9513,12 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size() && !pickaxe; slot++) pickaxe = inventory.getStack(slot).isIn(ItemTags.PICKAXES);
         // With no pickaxe, or none that lasts the height to dig, out by its own steps first, under water too (F-25c6k16).
+        // Shut in below the sea for a while already, hurt and nothing to heal it: a look behind a block of its room before all of
+        // these, which had given it steps all that while and got it nowhere (F-25c4eo6). Its own night seal first.
+        if (!pickaxe) {
+            Optional<Task> sea = openShelter(body, label).isPresent() ? Optional.empty() : seaWay.asLastThing(body, lastTick);
+            if (sea.isPresent()) return sea;
+        }
         Optional<Task> ownWay = wayBack(body, label);
         if (ownWay.isPresent()) return ownWay;
         // Boxed into a hole, every walk out fails at once and sets the way it came aside. Without a pickaxe it
@@ -9510,7 +9534,7 @@ final class PortalRunCampaign {
         // along under the pool by hand and never opened its seal (that fixture, 3 of 3 on `d585600`).
         // With none of those, out through the roof and up through the sea, as below (F-25c4dg): the climb had just been out from
         // under the water when it pillared into its shaft, and this way was the one it was on.
-        if (!pickaxe && underWater) return openShelter(body, label).or(() -> climb(body, label)).or(() -> retrace(body, label)).or(() -> swimOut(body, label));
+        if (!pickaxe && underWater) return openShelter(body, label).or(() -> climb(body, label)).or(() -> retrace(body, label)).or(() -> seaWay.whenNothingIsLeft(body, lastTick));
         // With no pickaxe: a pillar if boxed in, then the way it came, then a stair by hand, stranded or not. The walks
         // that stranded it may have gone toward places it could not reach, not out of where it stands: the top of a
         // fixture's wall read as a cave floor, three walks there were refused, and stranded by them it punched a stair up
@@ -9522,7 +9546,7 @@ final class PortalRunCampaign {
         // Under open sky beside a rise of two whose top block is soft, a notch cut by hand before the walk back: on the floor
         // beside a raised strip of sand on stone, its way to the trees refused, Dune walked back the way it came 9 to 23 times
         // a run and came to its wood at 3,470 to 3,900 ticks in 11 of 20 copies, one never (F-22c90).
-        if (!pickaxe) return pillarOut(body, label).or(() -> notch(body, label)).or(() -> retrace(body, label)).or(() -> climb(body, label)).or(() -> swimOut(body, label));
+        if (!pickaxe) return pillarOut(body, label).or(() -> notch(body, label)).or(() -> retrace(body, label)).or(() -> climb(body, label)).or(() -> seaWay.whenNothingIsLeft(body, lastTick));
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
@@ -9633,56 +9657,11 @@ final class PortalRunCampaign {
         return false;
     }
 
-    /**
-     * Sealed in a dry shaft with the sea over its roof and no other way up: the block over its head opened by hand, so that
-     * the water comes in and it swims up ({@link #surface}). Only on its feet with its head's cell open; only a block it may
-     * break, by hand, not set aside, nor sand or gravel, which would come down on it, nor beside lava; only with water
-     * straight over that block reaching air within {@value #SWIM_UP} of its feet, as one breath swims; only with its breath
-     * full and half its health or more (F-25c4dg).
-     */
-    private Optional<Task> swimOut(NativePlayerBody body, String label) {
-        var player = body.entity();
-        var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
-        if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir()) return Optional.empty();
-        boolean low = player.getHealth() < player.getMaxHealth() / 2;
-        // Low, only when nothing it holds or waits for heals it (F-25c4eo6).
-        if (low && (foodPoints(player) > 0 || player.getHungerManager().getFoodLevel() >= 18)) return Optional.empty();
-        if (low && !Threats.in(world, player.getBoundingBox().expand(16), mob -> mob.isAlive() && (player.canSee(mob) || mob.getTarget() == player)).isEmpty()) return Optional.empty();
-        if (!passable(world, feet.up())) return Optional.empty();
-        // The roof first, then a side wall at its head's height, then at its feet's (F-25c4eo6).
-        for (int way = 0; way <= 8; way++) {
-            Direction side = way == 0 ? Direction.UP : Direction.fromHorizontal((way - 1) % 4);
-            BlockPos wall = way == 0 ? feet.up(2) : (way <= 4 ? feet.up() : feet).offset(side), beyond = wall.offset(side);
-            if (passable(world, wall) || blocked(wall) || way == 0 && world.getBlockState(wall).getBlock() instanceof net.minecraft.block.FallingBlock
-                    || way > 0 && world.getBlockState(wall.up()).getBlock() instanceof net.minecraft.block.FallingBlock
-                    || !world.getFluidState(beyond).isIn(FluidTags.WATER)) continue;
-            boolean lava = false;
-            for (Direction direction : Direction.values()) lava |= world.getFluidState(wall.offset(direction)).isIn(FluidTags.LAVA);
-            if (lava) continue;
-            BlockPos air = null;
-            for (int dy = 1; dy <= SWIM_UP; dy++) {
-                BlockPos cell = beyond.up(dy);
-                if (world.getFluidState(cell).isIn(FluidTags.WATER)) continue;
-                if (world.getFluidState(cell).isEmpty() && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) air = cell;
-                break;
-            }
-            if (air == null || air.getY() - feet.getY() > SWIM_UP) continue;
-            String what = label + ": open the " + (way == 0 ? "roof" : "wall") + " at " + wall.toShortString() + " and swim up";
-            Optional<Task> open = breakableNow(body, wall) ? Optional.of(clearAt(wall, what)) : handClearable(body, wall) ? Optional.of(clearAt(wall, what + " by hand")) : Optional.empty();
-            if (open.isEmpty()) continue;
-            if (lastTick - swimOutSaidAt >= 200) {
-                swimOutSaidAt = lastTick;
-                KindredMod.LOGGER.info("F-25c4eo6: {} at {} opens the {} at {} to swim up, air {} over its feet, health {}, food {}; that water seen before: {} (tick {})", player.getName().getString(),
-                        feet.toShortString(), way == 0 ? "roof" : "wall", wall.toShortString(), air.getY() - feet.getY(), player.getHealth(), player.getHungerManager().getFoodLevel(),
-                        knowledge.seenWaterColumn(beyond), lastTick);
-            }
-            return open;
-        }
-        return Optional.empty();
-    }
+    /** Shut in below the sea, a block opened to look for the way up through the water (F-25c4eo6; at first F-25c4dg's roof). */
+    private final SeaWayOut seaWay = new SeaWayOut(this);
 
-    private long swimOutSaidAt = Long.MIN_VALUE / 2;
+    void seaTopForTest(int y) { seaWay.seaTopForTest(y); }
+    int[] seaTriesForTest() { return seaWay.countsForTest(); }
 
     /** How far over its feet the air may be for a swim up out of a shaft or a sunk place: one breath's swim (F-25c4dg). */
     private static final int SWIM_UP = 20;
@@ -11116,7 +11095,7 @@ final class PortalRunCampaign {
         return new Task("native_wait", Map.of("seconds", "1"), label + ": let what falls settle");
     }
 
-    private static boolean passable(ServerWorld world, BlockPos pos) {
+    static boolean passable(ServerWorld world, BlockPos pos) {
         var state = world.getBlockState(pos);
         return state.getCollisionShape(world, pos).isEmpty() && !state.getFluidState().isIn(FluidTags.LAVA);
     }
@@ -17539,6 +17518,7 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         var held = body.entity();
         feetCanDig = surfacing(running) && feetHeldUnder(held) && breakableNow(body, BlockPos.ofFloored(held.getX(), held.getY() + 0.2, held.getZ()));
+        if (seaWay.stops(held, running, lastTick)) return SeaWayOut.TURNED;
         String stop = stopFor(body.entity(), running);
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step

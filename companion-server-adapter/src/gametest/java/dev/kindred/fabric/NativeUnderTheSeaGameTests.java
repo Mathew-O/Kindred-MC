@@ -23,10 +23,11 @@ import java.nio.file.Files;
  * Technical: F-25c4eo6, three kept moments: e40c15's 404 Sol, e40c16's 8675309 Kindred and 505 Echo, each the ground 33 by 17 by 33, its bag,
  * its health and hunger and its goal's memory. STAGED: the water goes on to the sea's top, Y 62, as 8675309's ground shows it; round the box
  * stone, and from the sea's top a shore of grass; the hour is held at noon; what lay dropped is left out.
- * Passes once it has stood on the shore or swum at the sea's top for {@value #STAYS} ticks on end within {@value #WITHIN}, alive.
+ * Passes once it is at the sea's top or on the shore within {@value #WITHIN} ticks and, never more than three lower in between, still up
+ * {@value #STAYS} later, alive.
  */
 public final class NativeUnderTheSeaGameTests implements FabricGameTest {
-    static final int WITHIN = 2_400, STAYS = 200, SEA = 62, SHORE = 4;
+    static final int WITHIN = 2_400, STAYS = 1_200, SEA = 62, SHORE = 4;
 
     @GameTest(templateName = "kindred_gametest:undersea-404", skyAccess = true, batchId = "underSea404", tickLimit = WITHIN + STAYS + 600)
     public void underTheLakesBedItOpensItsRoofAndSwimsUp(TestContext context) { play(context, "Seasol", "undersea-404"); }
@@ -45,7 +46,7 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
         Vec3d stand = new Vec3d(box.getX() + at.get(0).getAsDouble(), box.getY() + at.get(1).getAsDouble(), box.getZ() + at.get(2).getAsDouble());
         int top = SEA - state.getAsJsonArray("origin").get(1).getAsInt();
         long[] start = {0};
-        int[] up = {0}, first = {-1}, opened = {-1}, air = {300}, back = {0};
+        int[] up = {0}, first = {-1}, opened = {-1}, air = {300}, back = {0}, low = {0};
         float[] least = {20};
         String[] verdict = {null}, last = {""};
         StringBuilder seen = new StringBuilder();
@@ -77,6 +78,7 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
+                    f.runtime.campaignForTest(f.id).seaTopForTest(box.getY() + top);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.valueOf(state.get("goal").getAsString())) == 1, "Goal accepted");
                     var dropped = f.runtime.campaignForTest(f.id).restoreMemory(state.getAsJsonObject("memory"), box, DeathReplays.WIDTH, DeathReplays.HEIGHT,
                             world.getServer().getTicks(), state.get("dimension").getAsString());
@@ -100,8 +102,9 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                         if (high && first[0] < 0) first[0] = t;
                         if (!high && up[0] > 0) back[0]++;
                         up[0] = high ? up[0] + 1 : 0;
-                        if (up[0] >= STAYS) verdict[0] = "";
-                        else if (t > WITHIN && up[0] == 0) verdict[0] = first[0] < 0 ? "Still under after " + t + " ticks" : "Up at " + first[0] + " and down again " + back[0] + " time(s)";
+                        if (first[0] >= 0) low[0] = Math.min(low[0], player.getBlockY() - box.getY() - top);
+                        if (first[0] >= 0 && low[0] >= -3 && t >= first[0] + STAYS) verdict[0] = "";
+                        else if (t > WITHIN && first[0] < 0 || low[0] < -3) verdict[0] = first[0] < 0 ? "Still under after " + t + " ticks" : "Up at " + first[0] + " and down again " + back[0] + " time(s), " + -low[0] + " under the top";
                     }
                     context.assertTrue(verdict[0] != null, "Under the sea, " + t + " ticks on;" + seen);
                     KindredMod.LOGGER.info("UNDERSEA ({}): {}; {} ticks, its way opened from {}, up at {}, down again {} time(s), least breath {}, least health {}, at {}; steps:{}", name,
@@ -111,6 +114,100 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(name + ": " + verdict[0] + ";" + seen)))
+                .completeIfSuccessful();
+    }
+
+    /** What is behind the one roof block, stone everywhere else. */
+    private enum Behind { ROCK, CAVE, DROWNED }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaRock", tickLimit = 2_600)
+    public void rockBehindItsRoofItClosesItAgain(TestContext context) { looks(context, "Searock", Behind.ROCK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaCave", tickLimit = 2_600)
+    public void aDryCaveBehindItsRoofItClosesItAgain(TestContext context) { looks(context, "Seacave", Behind.CAVE); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaDrowned", tickLimit = 2_600)
+    public void aDrownedBehindItsRoofItClosesItAgain(TestContext context) { looks(context, "Seamob", Behind.DROWNED); }
+
+    /**
+     * STAGED: a room of three by three, two high, in stone, twelve under the sea's top as it is told, by day; five health, food for no
+     * healing, nothing to eat, cobblestone and no pickaxe. Its roof one block; behind it stone, a dry room, or the sea with a drowned in it.
+     * Passes 1,800 ticks after its goal: it opened to look at least once, closed each that let it nowhere again, and is alive. What its
+     * climb by hand digs besides, before and after its tries, is as on main.
+     */
+    private static void looks(TestContext context, String name, Behind behind) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2_500);
+        BlockPos o = context.getAbsolutePos(new BlockPos(24, 4, 24));
+        int half = 6, top = 12;
+        long[] start = {0};
+        int[] opened = {0};
+        var room = new java.util.HashSet<BlockPos>();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y <= 1; y++) room.add(o.add(x, y, z));
+        String[] verdict = {null};
+        var mob = new net.minecraft.entity.mob.DrownedEntity[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-half, -3, -half), o.add(half, top + 2, half));
+                    for (int x = -half; x <= half; x++) for (int z = -half; z <= half; z++) for (int y = -3; y <= top + 2; y++) {
+                        BlockPos at = o.add(x, y, z);
+                        boolean edge = Math.max(Math.abs(x), Math.abs(z)) >= half - 1;
+                        var state = Blocks.STONE.getDefaultState();
+                        if (room.contains(at)) state = Blocks.AIR.getDefaultState();
+                        else if (y > top) state = Blocks.AIR.getDefaultState();
+                        else if (!edge && y >= 3 && behind == Behind.DROWNED) state = Blocks.WATER.getDefaultState();
+                        else if (!edge && y >= 3 && y <= 5 && behind == Behind.CAVE) state = Blocks.AIR.getDefaultState();
+                        world.setBlockState(at, state);
+                    }
+                    long before = world.getTimeOfDay();
+                    FixtureGround.whenDone(context, () -> world.setTimeOfDay(before));
+                    world.setTimeOfDay(6_000);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 64));
+                    player.setHealth(5);
+                    player.getHungerManager().setFoodLevel(12);
+                    player.getHungerManager().setSaturationLevel(0);
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).seaTopForTest(o.getY() + top);
+                    start[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(6_000);
+                    var player = f.player();
+                    int t = (int) (context.getTick() - start[0]);
+                    if (behind == Behind.DROWNED && t >= 300 && (mob[0] == null || !mob[0].isAlive())) {
+                        mob[0] = net.minecraft.entity.EntityType.DROWNED.create(world);
+                        mob[0].refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 4, o.getZ() + 0.5, 0, 0);
+                        mob[0].setPersistent();
+                        world.spawnEntity(mob[0]);
+                    }
+                    if (player == null || !player.isAlive()) verdict[0] = "Died at tick " + t;
+                    else {
+                        if (t >= 1_800) {
+                            int[] tries = f.runtime.campaignForTest(f.id).seaTriesForTest();
+                            opened[0] = tries[0];
+                            verdict[0] = tries[0] == 0 ? "Nothing opened" : tries[2] > 0 ? "Left open" : tries[1] == 0 ? "Nothing closed" : "";
+                        }
+                    }
+                    context.assertTrue(verdict[0] != null, "Looks behind its blocks, " + t);
+                    KindredMod.LOGGER.info("UNDERSEA LOOKS ({}, {}): {}; {} tries, health {}, at {}", name, behind, verdict[0].isEmpty() ? "passed" : "failed: " + verdict[0], opened[0],
+                            player == null ? 0 : player.getHealth(), player == null ? "-" : player.getBlockPos().subtract(o).toShortString());
+                    if (mob[0] != null) mob[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(name + ": " + verdict[0])))
                 .completeIfSuccessful();
     }
 
