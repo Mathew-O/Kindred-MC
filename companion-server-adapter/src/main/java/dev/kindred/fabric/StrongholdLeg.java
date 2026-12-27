@@ -1192,6 +1192,7 @@ final class StrongholdLeg {
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
         ownLook.reset(); // A new life has a look of its own (F-25c4ea3).
+        pickaxeWait.reset(); // F-25c6n31.
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -2831,6 +2832,9 @@ final class StrongholdLeg {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // No way through without a pickaxe it could soon have (F-25c6n31): before the portal, the walk to it and the way down.
+        Optional<PortalRunCampaign.Task> first = pickaxeBeforeThePortal(body, policy, feet);
+        if (first.isPresent()) return first;
         if (world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
             // What it takes across, once an entry (F-25c6j): its food and saturation and the food it holds. In E-40's
             // consoles a crossing's food was never logged; three of seven crossings began at food 6 or less or saturation
@@ -3708,6 +3712,77 @@ final class StrongholdLeg {
     /** How near a mob after it keeps it from making its pickaxe (F-25c4fz), and how long it goes on asking for its table back. */
     private static final double PICKAXE_MOB_NEAR = 16;
     private static final int PICKAXE_TABLE_BACK = 200;
+    /** Its pickaxe before the portal (F-25c6n31), and how far off its own table and a tree may be for it. */
+    private final dev.kindred.core.survival.PickaxeWait pickaxeWait = new dev.kindred.core.survival.PickaxeWait();
+    static final int PICKAXE_TABLE_WITHIN = 32, PICKAXE_TREE_WITHIN = 64;
+    /** What a walk into the portal under way is stopped for (F-25c6n31). */
+    static final String PICKAXE_STOP = "No pickaxe, and one to be had; made before it goes through its portal";
+    /** Where it began to look for its wood, null while it has not. */
+    private BlockPos pickaxeWoodFrom;
+
+    /** Whether its pickaxe is being made before the portal, so that no walk into it goes on (F-25c6n31). */
+    boolean pickaxeBeforePortal(ServerPlayerEntity player) { return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0; }
+
+    /**
+     * In the Overworld on its way through its portal with no pickaxe held (F-25c6n31): a step toward a stone one, or empty to go on. By what it has:
+     * made as {@link #pickaxeFirst} makes it, with room made for it in a full pack, and its own table walked to within {@value #PICKAXE_TABLE_WITHIN}
+     * blocks; short of wood, by day and with the stone in its pack, a log of a tree it knows or sees within {@value #PICKAXE_TREE_WITHIN}. Asked
+     * before the portal's own walk and dig down, so before it has left the trees, and in the portal too: 11 of e40c16's 95 crossings were
+     * made without one, 4 with all it takes in the pack, one carried in by its walk 41 ticks after it had begun to make it; 7 of the 11 died over there
+     * without. It ends by {@link dev.kindred.core.survival.PickaxeWait}. With a mob after it nothing is made, and nothing is held.
+     */
+    private Optional<PortalRunCampaign.Task> pickaxeBeforeThePortal(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos feet) {
+        var player = body.entity();
+        if (!overworld(player)) {
+            pickaxeWait.reset();
+            return Optional.empty();
+        }
+        if (pickaxeUses(player) > 0) {
+            boolean was = pickaxeWait.on();
+            if (was) KindredMod.LOGGER.info("F-25c6n31: {} has its pickaxe, {} ticks after it began to make one before its portal", player.getName().getString(), pickaxeWait.spent());
+            pickaxeWait.reset();
+            pickaxeWoodFrom = null;
+            return Optional.empty(); // Its table back in hand is pickaxeFirst's, asked below.
+        }
+        if (PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR)) return Optional.empty();
+        var need = campaign.pickaxeNeed(body, PICKAXE_TABLE_WITHIN);
+        boolean day = !campaign.nightNow(player);
+        Optional<PortalRunCampaign.Task> step = Optional.empty();
+        String lacks = "";
+        if (need.makes()) {
+            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN));
+            lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
+        } else if (need.stone() >= 3 && day) {
+            if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
+            step = campaign.logFor(body, policy, pickaxeWoodFrom, PICKAXE_TREE_WITHIN);
+            lacks = "wood";
+        }
+        long now = campaign.lastTick();
+        var verdict = pickaxeWait.pass(now, step.isPresent(), day, need.worth());
+        switch (verdict) {
+            case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
+                    player.getName().getString(), lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
+            case OVER -> {
+                KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks of daylight; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
+                        step.isPresent() ? "nothing gained" : "nothing in reach", pickaxeWait.spent(), need.stone(), need.sticks(), need.planks(), need.logs(), feet.toShortString(), now);
+                pickaxeWoodFrom = null;
+            }
+            default -> { }
+        }
+        if (!pickaxeWait.on()) {
+            if (verdict == dev.kindred.core.survival.PickaxeWait.Verdict.NONE) pickaxeWoodFrom = null;
+            return Optional.empty();
+        }
+        // Not in the portal meanwhile, which would take it across.
+        if (player.getServerWorld().getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
+            Optional<PortalRunCampaign.Task> out = stepOut(body, feet, STEP_OUT_FOR_PICKAXE);
+            if (out.isPresent()) return out;
+        }
+        return step.isPresent() ? step : Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Its pickaxe before the portal: a moment"));
+    }
+
+    static final String STEP_OUT_FOR_PICKAXE = "Step out of the portal to make its pickaxe first";
+
     /** When it last had a step toward that pickaxe, or -1 once its table is back in hand (F-25c4fz). */
     private long pickaxeFirstAt = -1;
     /** Its line that a table out of reach keeps it from making one, said since it last held a pickaxe (F-25c4fz). */
@@ -3735,7 +3810,8 @@ final class StrongholdLeg {
         boolean tableNear = campaign.tableNear(body), table = tableNear;
         for (int s = 0; s < 36; s++) {
             var stack = player.getInventory().getStack(s);
-            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE)) cobble += stack.getCount();
+            // Blackstone too, as the recipe and the chain asked below take it (F-25c6n31): 404 Echo stood in the Nether with 36.
+            if (stack.isIn(net.minecraft.registry.tag.ItemTags.STONE_TOOL_MATERIALS)) cobble += stack.getCount();
             else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();

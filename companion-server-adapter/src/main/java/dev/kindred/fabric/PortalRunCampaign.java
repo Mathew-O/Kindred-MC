@@ -6425,6 +6425,54 @@ final class PortalRunCampaign {
         return nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 16).isPresent() || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
     }
 
+    /** What it holds toward a stone pickaxe, its own table within some way counted as at hand; whether that makes one, and whether its pack has no slot free (F-25c6n31). */
+    record PickaxeNeed(int stone, int sticks, int planks, int logs, boolean table, boolean full) {
+        boolean makes() { return dev.kindred.core.survival.DigBudget.makesOne(stone, sticks, planks, logs, table); }
+        /** More is nearer to one: its wood, by the sticks it comes to, and a table as the four planks it saves. */
+        int worth() { return sticks + 2 * planks + 8 * logs + (table ? 8 : 0); }
+    }
+
+    PickaxeNeed pickaxeNeed(NativePlayerBody body, int tableWithin) {
+        var inventory = body.entity().getInventory();
+        int stone = 0, sticks = 0, planks = 0, logs = 0;
+        boolean table = tableNear(body) || nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, tableWithin).isPresent(), full = true;
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty()) full = false;
+            else if (stack.isIn(ItemTags.STONE_TOOL_MATERIALS)) stone += stack.getCount();
+            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
+        }
+        return new PickaxeNeed(stone, sticks, planks, logs, table, full);
+    }
+
+    /** With a stone pickaxe's makings held and no craft of it to give: room for it in a full pack, else to its own table within {@code within} (F-25c6n31). */
+    Optional<Task> towardPickaxe(NativePlayerBody body, int within) {
+        var player = body.entity();
+        Optional<Task> room = distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "stone_pickaxe");
+        if (room.isPresent()) return room;
+        return nearestWorkstation(player, Blocks.CRAFTING_TABLE, within).filter(table -> eyeDistance(player, table) > 4.0)
+                .map(table -> go(table, 2.5, false, "Walk to the crafting table"));
+    }
+
+    /** A log of a tree it knows or sees, no further than {@code within} of {@code from}; never a climb or a search for one (F-25c6n31). */
+    Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        Predicate<BlockPos> near = log -> log.getSquaredDistance(from) <= (double) within * within;
+        Optional<Task> known = gather(body, WorldKnowledge.Kind.LOG, within, "logs", near);
+        if (known.isPresent() || lastTick - farTreeLookedAt < 100) return known;
+        // None it knows: a look over the skyline, which remembers the tree it sees.
+        farTreeLookedAt = lastTick;
+        var player = body.entity();
+        return knowledge.treeInView(player, within, log -> near.test(log) && !blocked(log) && !unreachable(log) && TerritoryGuard.mayChange(player, log)).isPresent()
+                ? gather(body, WorldKnowledge.Kind.LOG, within, "logs", near) : known;
+    }
+
+    private long farTreeLookedAt = Long.MIN_VALUE / 2;
+
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
     Optional<Task> craftAtTable(NativePlayerBody body, String item) {
         Optional<Task> made = craft(body, item);
@@ -17611,6 +17659,8 @@ final class PortalRunCampaign {
                 return PIGLIN_STOP;
             }
         }
+        // On its way into the portal as its pickaxe is begun (F-25c6n31): stopped, or it is carried in. On e40c16's 101 Kindred the walk went on 41 ticks.
+        if (throughPortal(running) && stronghold.pickaxeBeforePortal(player)) return StrongholdLeg.PICKAXE_STOP;
         if (running != null && StrongholdLeg.CLOSE_ON_ENDERMAN.equals(running.label()) && stronghold.endermanLost(player)) {
             KindredMod.LOGGER.info("F-25c6i11: {} gives up the enderman it walks up to: lost from sight", player.getName().getString());
             return "The enderman is lost from sight";
