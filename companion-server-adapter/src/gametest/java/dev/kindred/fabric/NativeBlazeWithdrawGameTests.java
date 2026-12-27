@@ -47,9 +47,9 @@ public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
     /** Ticks it is left in its portal as it comes out, before it is set in the hall. */
     static final int SETTLE = 10;
     /** The hall round the stand: this far west, east, north and south, and up to its roof; the passage's reach west. */
-    private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9, PASS = 7;
+    static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9, PASS = 7;
     /** Where its own portal stands from the hall's centre: in the passage's north arm, out of the blaze's sight. */
-    private static final int PORTAL_X = -WEST - 6, PORTAL_Z = -7;
+    static final int PORTAL_X = -WEST - 6, PORTAL_Z = -7;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWithdraw", tickLimit = 3400)
     public void badlyHurtWithNothingToEatItGetsOutOfTheBlazesSightAndGoesOn(TestContext context) {
