@@ -78,11 +78,17 @@ operator guide.
   changes neither that figure nor its bar (which every card says is the three players' stuck minutes added together over the
   length of one game, so it can pass 100%): digging by hand counts as progress there, so a player can spend an hour on its way
   up with a bare hand and score nothing. Its rule is in the script's head; [how it was checked](../../docs/evidence/eval/no-pickaxe.md).
+- **Which change in hand would have spoken at each death.** `deaths_by_change.py DIR [--csv OUT]` reads a batch's consoles and marks, for each death, the changes
+  whose own condition held before it; its rules are in its head, two batches read with it [here](../../docs/evidence/eval/deaths-by-change/README.md).
 - **The stuck minutes the official figure misses (E-40, F-25c4es).** `missed_stuck.py <run dir> <seeds,comma> [stays.json]` finds the
   stays in which a player repeats one step for hours and is not counted as stuck: 20 game minutes or more in one place, one step at
   least 90% of it, under a tenth of it counted. It prints official, missed and the two together for each seed. The official figure is
   not changed. **From e40c14 on every exit table has both, and the stuck bar is judged on the two together.** The rule was made after
   e40c13 was seen, so it decides nothing for that batch or an earlier one.
+- **The fourth stuck column.** `unclocked_stays.py <run dir> [seeds] [-v]` prints official, missed, the circles in neither, and the time held
+  under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
+- **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
+  change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items

@@ -47,7 +47,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   heading; or a second before the first is walked to its end or refused (it stands within {@value #THERE} of that target, or
  *   at the field's wall that way); or any look in the {@value #AFTER} ticks after "its one look for animals ended"; or that
  *   line comes twice, or not within {@value #CAP} ticks of the first look, a look's cap before the first iron
- *   pickaxe.</li>
+ *   pickaxe (two minutes until F-25c4ej's slice E gave each life three of its own, the lead's).</li>
  * </ul>
  * Staging of (a) amended before any counted run, the criteria unchanged: killed on its walk with no fight first, main's walk
  * ended with the body and its cell was set aside, so main never walked there again. Kindred died in the fights that had
@@ -58,7 +58,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * blocks off. Both counts are run again in full.
  */
 public final class NativeFoodLookEndGameTests implements FabricGameTest {
-    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, APART = 16, FIRST = 600, THERE = 5, CAP = 2400;
+    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, APART = 16, FIRST = 600, THERE = 5, CAP = 3600;
     private static final int DEATH = 0, FIGHT = 1, UNDISTURBED = 2;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodLookDeath", tickLimit = 2600)
@@ -278,7 +278,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
     }
 
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
-    private static void litFrame(ServerWorld world, BlockPos frame) {
+    static void litFrame(ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
             world.setBlockState(frame.south(a), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(frame.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());

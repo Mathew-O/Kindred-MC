@@ -65,6 +65,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalFinishesAWoundedZombieInReachRatherThanTurningItsBack(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -639,6 +640,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalKeepsAwayFromAZombieWhenUnarmed(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
         boolean[] fought = {false};
@@ -677,6 +679,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalTakesCoverFromASkeletonWhenUnarmed(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
         boolean[] fought = {false};
@@ -1251,6 +1254,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
     public void goalFightsAZombieInReachBeforeTakingCoverFromASkeleton(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -1369,17 +1373,26 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** How near a mob keeps a player with no shield out of a cave, as {@code PortalRunCampaign.quietAround} asks it. */
+    static final int EARSHOT = 16;
+
     /**
      * A dark L-shaped cave passage with iron ore out of sight around the corner, and no mob within earshot. At the
      * iron stage, with no shield yet, the goal lights the dark with a torch crafted from its own coal and a spare
      * stick, walks to the part of the cave it can see,
-     * spots the ore from the corner, and mines it, rather than digging a tunnel from where it stood.
+     * spots the ore from the corner, and mines it, rather than digging a tunnel from where it stood. In a batch of its own
+     * (F-22c191): with no shield it does not cave while a mob is within {@value #EARSHOT}, and a creeper of the case beside it
+     * stood 11 to 15 off in two reds. A failure names the nearest mob that came within that of it, how far and when.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1200)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "quietCave", tickLimit = 1200)
     public void goalExploresACaveAndMinesIronItCouldNotSeeAtFirst(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] ore = new BlockPos[1];
         int[] settle = new int[1];
+        double[] nearest = {Double.MAX_VALUE};
+        long[] goalAt = {-1};
+        String[] heard = {"none within " + EARSHOT};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Caver"))
@@ -1423,9 +1436,21 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(5, new ItemStack(Items.COAL, 4));
                     inventory.setStack(6, new ItemStack(Items.CRAFTING_TABLE));
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    goalAt[0] = context.getTick();
+                    context.runAtEveryTick(() -> {
+                        var player = f.player();
+                        if (player == null) return;
+                        for (var mob : Threats.in(player.getServerWorld(), new net.minecraft.util.math.Box(player.getBlockPos()).expand(EARSHOT), mob -> mob.isAlive())) {
+                            double off = mob.distanceTo(player);
+                            if (off >= nearest[0]) continue;
+                            nearest[0] = off;
+                            heard[0] = String.format(java.util.Locale.ROOT, "%s, %.1f off, %d ticks into the goal", net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath(),
+                                    off, context.getTick() - goalAt[0]);
+                        }
+                    });
                 })
                 .createAndAdd(() -> context.assertTrue(ItemMoves.count(f.player().getInventory(), Items.RAW_IRON) >= 1,
-                        "Found and mined the iron around the corner"))
+                        "Found and mined the iron around the corner; the nearest mob heard: " + heard[0]))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     context.assertFalse(world.getBlockState(ore[0]).isOf(Blocks.IRON_ORE), "The ore is gone");
@@ -4755,6 +4780,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void castOneObsidianInPlaceFromOwnBuckets(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -4806,6 +4832,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 300)
     public void castIsRefusedWhereTheWaterCouldNotBeTakenBack(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -4858,6 +4885,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void castPoursBesideLeavesRatherThanIntoThem(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -4945,7 +4973,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(2, new ItemStack(Items.IRON_CHESTPLATE));
                     inventory.setStack(3, new ItemStack(Items.BREAD, 8));
                     inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
-                    inventory.setStack(5, new ItemStack(Items.STICK, 4));
+                    // Sticks to spare: with four it wants a log for more wherever a tree stands within 24, behind a wall or not, and another
+                    // test's trees beside this plot, left standing, had it climb after them instead of casting (F-22c204).
+                    inventory.setStack(5, new ItemStack(Items.STICK, 64));
                     inventory.setStack(6, new ItemStack(Items.FLINT_AND_STEEL));
                     inventory.setStack(7, new ItemStack(Items.WATER_BUCKET));
                     inventory.setStack(8, new ItemStack(Items.BUCKET));

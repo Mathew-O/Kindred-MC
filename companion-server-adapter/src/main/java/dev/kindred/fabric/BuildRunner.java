@@ -6,6 +6,7 @@ import dev.kindred.core.construction.Blueprint;
 import dev.kindred.core.construction.BuildSite;
 import dev.kindred.core.construction.ConstructionPlanner;
 import dev.kindred.core.construction.Placement;
+import dev.kindred.core.construction.PlaceWalks;
 import dev.kindred.core.construction.Pos;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -109,10 +110,17 @@ final class BuildRunner {
     private final Set<Pos> pillarsAsked = new HashSet<>();
     /** Breaks refused in a row for nothing solid there (F-22c9). */
     private int goneInARow;
-    /** The last two blocks it set out to place, to see it walk to and fro between them. */
-    private Pos lastPlaceTo, placeToBefore;
-    /** The placement it last set out for, to make from the spot it walked to for it when the plan goes to and fro (F-22c10). */
-    private ConstructionPlanner.Step lastPlaceStep;
+    /**
+     * Its last walks over to place, to see it walk to and fro between two blocks (F-22c10), told only as such a walk ends,
+     * with that walk's own step (F-22c201): the runtime asks for the next step in mid-walk, and an ask past the middle,
+     * naming the other block, once moved the record on, so that the check never fired on arrival.
+     */
+    private final PlaceWalks<ConstructionPlanner.Step> placeWalks = new PlaceWalks<>();
+    /**
+     * The walks to place asked for, by their task's label, until the one that ran ends: its step, told to {@link #placeWalks}.
+     * Forgotten whole at 64 labels, the running walk's too: the guard then misses that one walk, which is harmless.
+     */
+    private final Map<String, ConstructionPlanner.Step> placeWalkSteps = new HashMap<>();
     /** The placement the to-and-fro guard chose to make from where it stands, held until that placement's task ends (F-22c15). */
     private ConstructionPlanner.Step heldPlace;
     /** The scaffold top last called out of reach to take down, the plan before: a second time running ends the build (F-22c47). */
@@ -757,16 +765,16 @@ final class BuildRunner {
                     if (done || !player.isOnGround() || !standing(player).equals(held.stance())) heldPlace = null;
                     else yield placeTask(player, held);
                 }
-                // Planned again for the block it set out for two walks ago, another between, and standing in the spot it
-                // walked to for the one between: that one is placed from here. Committed to the block planned again, it
+                // Planned again for the block it walked over for two walks ago, another between, and standing in the spot
+                // it walked to for the one between: that one is placed from here. Committed to the block planned again, it
                 // was never "at" that block's spot on arriving, and it walked between the two, 1,104 walks each way, a
-                // farm ward 195 of 480 placed at the end of its ticks (CI, PR #25) (F-22c10).
-                var between = lastPlaceStep;
-                if (step.target().equals(placeToBefore) && between != null && player.isOnGround()
-                        && standing(player).equals(between.stance())
-                        && !site.cell(between.target()).map(c -> c.state() != null && c.state().sameAs(between.spec())).orElse(false)) {
-                    lastPlaceTo = placeToBefore = null;
-                    lastPlaceStep = null;
+                // farm ward 195 of 480 placed at the end of its ticks (CI, PR #25) (F-22c10). The walks are those that ended
+                // (F-22c201): see placeWalks.
+                var between = player.isOnGround() ? placeWalks.between(step.target(), standing(player)) : null;
+                if (between != null && !site.cell(between.target()).map(c -> c.state() != null && c.state().sameAs(between.spec())).orElse(false)) {
+                    KindredMod.LOGGER.info("F-22c201: {} walked to and fro for {} and {}: places {} from where it stands", player.getName().getString(),
+                            step.target(), between.target(), between.target());
+                    placeWalks.clear();
                     lastStance = null;
                     stanceWalks = 0;
                     heldPlace = between;
@@ -788,17 +796,12 @@ final class BuildRunner {
                         lastStance = null;
                         yield Optional.of(wait("Another spot to place " + shortName(step.spec()) + " from, not " + step.stance()));
                     }
-                    // Set out again for the block it set out for two walks ago, another between: it walks to and fro,
-                    // and this time places it where it walks to. Committed to every placement walked to, the keep's
-                    // last roof blocks, and a cabin's, came to be left where no scaffold reached them. Asked again for
-                    // the same walk before it set out, as the runtime may ask, nothing changes.
-                    if (!step.target().equals(lastPlaceTo)) {
-                        if (step.target().equals(placeToBefore)) placeStep = step;
-                        placeToBefore = lastPlaceTo;
-                        lastPlaceTo = step.target();
-                        lastPlaceStep = step;
-                    }
-                    yield Optional.of(go(step.stance(), "To " + step.stance() + " to place " + shortName(step.spec()) + " at " + step.target() + " from " + feet));
+                    // The walk's own step, kept by its label until the walk that runs ends (taskFinished): nothing of the
+                    // record changes on asking, as the runtime may ask again and again, in mid-walk too (F-22c201).
+                    var walk = go(step.stance(), "To " + step.stance() + " to place " + shortName(step.spec()) + " at " + step.target() + " from " + feet);
+                    if (placeWalkSteps.size() >= 64) placeWalkSteps.clear();
+                    placeWalkSteps.put(walk.label(), step);
+                    yield Optional.of(walk);
                 }
                 lastStance = null;
                 stanceWalks = 0;
@@ -1126,6 +1129,16 @@ final class BuildRunner {
             Pos to = new Pos(Integer.parseInt(task.args().get("x")), Integer.parseInt(task.args().get("y")), Integer.parseInt(task.args().get("z")));
             stanceWalks = to.equals(lastStance) ? stanceWalks + 1 : 1;
             lastStance = to;
+            // The walk that ran, ended: told to the to-and-fro record now, with its own step (F-22c201). A walk back for
+            // the block it walked for two walks ago, another between, is committed to: there it places it, as planned
+            // when it set out. Committed to every placement walked to, the keep's last roof blocks, and a cabin's, came
+            // to be left where no scaffold reached them.
+            var walked = placeWalkSteps.get(task.label());
+            placeWalkSteps.clear();
+            if (walked != null) {
+                if (placeWalks.walkedBefore(walked.target())) placeStep = walked;
+                placeWalks.walked(walked.target(), walked.stance(), walked);
+            }
         }
         if ("native_goto".equals(task.skill()) && task.label().contains(OVER)) overFailed = completed ? 0 : overFailed + 1;
         if ("native_goto".equals(task.skill()) && !completed && task.label().startsWith("To ") && reason.contains("No walkable route")

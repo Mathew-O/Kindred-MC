@@ -179,13 +179,14 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
     }
 
     /** The player's fight, goal, rescue and death lines and the stuck spells, as logged. */
-    static List<String> watch(TestContext context, String name) {
+    /** As told below, and the lines that begin with its name and one of {@code also}. */
+    static List<String> watch(TestContext context, String name, String... also) {
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("blazeHurt-" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith(name + " fight ") || line.startsWith(name + " goal at ") || line.startsWith(name + " rescue: ") || line.startsWith(name + " died at ")
-                        || line.startsWith("Goal made no progress")) lines.add(line);
+                        || line.startsWith("Goal made no progress") || java.util.Arrays.stream(also).anyMatch(a -> line.startsWith(name + a))) lines.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);

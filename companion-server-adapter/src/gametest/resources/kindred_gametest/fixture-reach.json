@@ -20,6 +20,7 @@
   "nativefireedgegametests.intheedgeofafirewithnowheretostepitputsitout",
   "nativehazardedgegametests.acornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.onablockscorneroverthelavaitgetsofftheedgeratherthanfreeze",
+  "nativehazardedgegametests.onmagmatooacornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.withasidescelltosteptothesidesretreatisstilltheonetaken",
   "nativenethergametests.assignednetherwartpatchyieldsrecordednativedrops",
   "nativestrongholdtravelgametests.withnothingitcandoonthewaytotheenditstillendsinonestuckspell",
@@ -28,6 +29,10 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
+   40,
+   24
+  ],
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
    32,
    32
@@ -55,6 +60,46 @@
   "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit": [
    31,
    19
+  ],
+  "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": [
+   60,
+   60
+  ],
+  "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": [
+   60,
+   60
+  ],
+  "nativeblazerhythmgametests.twoblazesarefoughtasbefore": [
+   60,
+   60
+  ],
+  "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": [
+   60,
+   60
+  ],
+  "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": [
+   60,
+   60
+  ],
+  "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": [
+   60,
+   60
+  ],
+  "nativeflamebetweengametests.aflamebetweenitandazombieisgoneround": [
+   60,
+   60
+  ],
+  "nativeflamebetweengametests.aflamebetweenlavaandawallisnotgoneround": [
+   60,
+   60
+  ],
+  "nativeflamebetweengametests.aflameatitsfeetisleftandthefightgoeson": [
+   60,
+   60
+  ],
+  "nativeblazereachgametests.ablazeseenbeyondreachisclosedonwhereitcameoutbytheroof": [
+   69,
+   69
   ],
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": [
    69,
@@ -252,12 +297,40 @@
    31,
    19
   ],
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": [
+   170,
+   130
+  ],
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": [
+   170,
+   130
+  ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
    32
   ],
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": [
    380,
+   32
+  ],
+  "nativehungrytripgametests.homehungryandwellitdoesnotgostraightbackin": [
+   92,
+   32
+  ],
+  "nativehungrytripgametests.homehungryitdoesnotgostraightbackin": [
+   92,
+   32
+  ],
+  "nativehungrytripgametests.wellbutwithnothingtoeatitgoeshome": [
+   92,
+   32
+  ],
+  "nativehungrytripgametests.wellbutwithnothingtoeatfaroffitgoeshome": [
+   232,
+   32
+  ],
+  "nativehungrytripgametests.withbreaditstays": [
+   92,
    32
   ],
   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": [
@@ -380,6 +453,18 @@
    8,
    7
   ],
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout": [
+   26,
+   26
+  ],
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing": [
+   26,
+   26
+  ],
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst": [
+   26,
+   26
+  ],
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": [
    14,
    20
@@ -403,6 +488,30 @@
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": [
    12,
    20
+  ],
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava": [
+   26,
+   26
+  ],
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing": [
+   26,
+   26
   ],
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
    47,
@@ -445,6 +554,10 @@
    32
   ],
   "nativerodshomegametests.healthywitharoditstaysformore": [
+   32,
+   32
+  ],
+  "nativerodshomegametests.itsholdtohealgivenupitgoesthroughandisnotheldagain": [
    32,
    32
   ],
@@ -575,6 +688,12 @@
    21,
    20
   ],
+  "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": [
+   5,
+   18,
+   4,
+   4
+  ],
   "nativebridgegametests.ablockrefusedmidrunleavesitcrouchedattheedgenotinthepit": [
    1,
    15,
@@ -634,6 +753,12 @@
    3,
    0,
    0
+  ],
+  "nativebuildaskedmidwalkgametests.twoblocksplacedfromoppositesidesareplacednotwalkedbetweenwhenaskedmidwalk": [
+   8,
+   17,
+   8,
+   17
   ],
   "nativebuildbattlegametests.ahumanbuildermayplaceonitsownplotsflooronly": [
    10,
@@ -767,6 +892,12 @@
    27,
    26
   ],
+  "nativecoveredwalkgametests.upandaskingfornoneofitstreesitsaysoncewhichrulekeepsthemout": [
+   26,
+   27,
+   27,
+   26
+  ],
   "nativedeepportalgametests.alitportalfaroffanddeepiswalkedtobyitsstairandentered": [
    0,
    133,
@@ -833,6 +964,42 @@
    21,
    20
   ],
+  "nativehealedhuntgametests.atsixteenitbeginsthehuntasbefore": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativehealedhuntgametests.atfullhealthitbeginsthehuntasbefore": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativehealedhuntgametests.atthirteenfedithealsfirstandthenbeginsthehunt": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativehealedhuntgametests.atthirteenunfeditleavestheendermanandgoesonwithitswork": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": [
+   20,
+   21,
+   21,
+   20
+  ],
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": [
    20,
    21,
@@ -880,6 +1047,18 @@
    2,
    2,
    1
+  ],
+  "nativefactionbackoffgametests.acapturechosenonlandithaswalkedoffsinceisnotaskedwhereitstands": [
+   12,
+   12,
+   4,
+   4
+  ],
+  "nativefactionbackoffgametests.withitsislandoveritsborderittakesonlythelanditstandsonanditswaitcomes": [
+   12,
+   12,
+   4,
+   4
   ],
   "nativefactionbasingametests.afactionwalkoutofahollowwalledtwohighinstonedigsitswayoutandgetsthere": [
    22,
@@ -1061,6 +1240,12 @@
    0,
    7
   ],
+  "nativehotfloorgametests.inashaftonmagmaitgetsitselfoutanditstasksarenotcalledoffforgood": [
+   0,
+   7,
+   0,
+   7
+  ],
   "nativehearinggametests.aprimedcreeperwhosefirstticksareheldisstillheardhissing": [
    10,
    11,
@@ -1170,7 +1355,7 @@
    7
   ],
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": [
-   3,
+   13,
    3,
    3,
    7
@@ -1360,6 +1545,42 @@
    789,
    2,
    0
+  ],
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.itsgoldenbootsstayontothecrossing": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.seeinggoldorenearitswayitcrosseswithgoldenbootson": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.withnogoldoreseenitcrossesasbefore": [
+   0,
+   0,
+   0,
+   5
+  ],
+  "nativeoverworldgoldgametests.withtoolittlegoldthecrossingisnotheld": [
+   0,
+   0,
+   0,
+   5
   ],
   "nativepassagesealgametests.onezombiedownadarktunnelisfoughtnotsealedout": [
    0,
@@ -2129,6 +2350,12 @@
    2,
    0
   ],
+  "nativestaircornergametests.roundthecorneralongthefencesitsheadisclear": [
+   0,
+   3,
+   0,
+   1
+  ],
   "nativestairgametests.awalltenhighisclimbedbyastaircaseinonemovement": [
    0,
    13,
@@ -2146,6 +2373,36 @@
    9,
    2,
    1
+  ],
+  "nativestairlandsfirstgametests.acreeperslitfuseasitjumpsitlandsitsstepandstopsthen": [
+   8,
+   12,
+   5,
+   14
+  ],
+  "nativestairlandsfirstgametests.askeletonseenasitjumpsitlandsitsstepandfightsthen": [
+   8,
+   12,
+   5,
+   14
+  ],
+  "nativestairlandsfirstgametests.azombieinitsreachasitjumpsitlandsitsstepandfightsthen": [
+   8,
+   12,
+   5,
+   14
+  ],
+  "nativestairlandsfirstgametests.fallingpastitsstairisnotheld": [
+   8,
+   12,
+   5,
+   14
+  ],
+  "nativestairlandsfirstgametests.hitasitjumpsitlandsitsstepandstopsthen": [
+   8,
+   12,
+   5,
+   14
   ],
   "nativestairoverlavagametests.astairafterajogtothemouthoverlavadoesnotdropit": [
    3,
@@ -2435,6 +2692,24 @@
    5,
    14
   ],
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": [
+   8,
+   15,
+   7,
+   6
+  ],
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": [
+   8,
+   15,
+   7,
+   6
+  ],
   "nativewaterovergametests.climbingforlogsitkeepsawayfromthewaterasbefore": [
    23,
    24,
@@ -2491,6 +2766,9 @@
   ]
  },
  "reasons": {
+  "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
+  "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
+  "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
@@ -2500,6 +2778,16 @@
   "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.twoblazesarefoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeflamebetweengametests.aflamebetweenitandazombieisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeflamebetweengametests.aflamebetweenlavaandawallisnotgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeflamebetweengametests.aflameatitsfeetisleftandthefightgoeson": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativeblazereachgametests.ablazeseenbeyondreachisclosedonwhereitcameoutbytheroof": "the far case's hall, built at Y 64 under a portal staged high (F-22c203), its span the far case's",
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
@@ -2516,6 +2804,12 @@
   "nativecoverstalegametests.badlyhurtbyablazeapickupasitputsupcoveritputsthecoverupagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativeendermanfightgametests.anendermanfoughtindefenceislookedatasanymobis": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendermanfightgametests.anendermanfoughtisnotlookedintheeyeanddoesnotblinkaway": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.atsixteenitbeginsthehuntasbefore": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.atfullhealthitbeginsthehuntasbefore": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.atthirteenfedithealsfirstandthenbeginsthehunt": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.atthirteenunfeditleavestheendermanandgoesonwithitswork": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
@@ -2550,6 +2844,11 @@
   "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.nogoldisminedwhileapiglinisnear": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.withoutgoldapiglingoesfortheplayer": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativehungrytripgametests.homehungryandwellitdoesnotgostraightbackin": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+  "nativehungrytripgametests.homehungryitdoesnotgostraightbackin": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+  "nativehungrytripgametests.wellbutwithnothingtoeatitgoeshome": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+  "nativehungrytripgametests.wellbutwithnothingtoeatfaroffitgoeshome": "F-25c4ea1: a corridor 200 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+  "nativehungrytripgametests.withbreaditstays": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
@@ -2558,6 +2857,8 @@
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": "F-25c6p9: the hoglin toss fixture's netherrack floor, -8 to 14 round the plot, as that fixture's reach",
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
+  "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
+  "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",
@@ -2580,6 +2881,12 @@
   "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenethersearchloopgametests.onopengroundthesearchkeepsoneheadingandgainsground": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Its open ground is 440 east, 20 north, 380 south",
   "nativenethersearchloopgametests.onseed606sgroundatthelavaseasflooritgainsgroundoritsstalliscounted": "F-25c6v: from the fixture's geometry, not runs: the farthest it keeps from its stand, and the 8 a stand may lie off the image. Seed 606's box is 80 east, 20 north and south; the crossing's least is 32 (F-22c151c)",
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; reckoned as its sister cases'",
+  "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.itsgoldenbootsstayontothecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.seeinggoldorenearitswayitcrosseswithgoldenbootson": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.withnogoldoreseenitcrossesasbefore": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
+  "nativeoverworldgoldgametests.withtoolittlegoldthecrossingisnotheld": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
   "nativepiglingoldfirstgametests.carryingfiveingotsitstillmakesandwearsthehelmet": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.carryingfouringotsitmakesandwearsgoldenboots": "F-25c6p4: F-25c6p's own sealed hall, as its other cases keep it ([43, 12])",
   "nativepiglingoldfirstgametests.heldbypiglinsitremembersitgoesononcethememoryends": "F-25c6p2's REMEMBERED: F-25c6p's own sealed hall, as its three cases keep it ([43, 12]); the wall it raises is inside the hall",
@@ -2593,12 +2900,21 @@
   "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
   "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing": "Nether hall round the portal the player comes out of (F-22c151b), nine blocks each way of it; it slides with the portal's landing",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
@@ -2616,10 +2932,14 @@
   "nativerodshomegametests.badlyhurtwitharodthenhealeditstillgoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.badlyhurtwithnorodthenhealeditstaysasbefore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.healthywitharoditstaysformore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativerodshomegametests.itsholdtohealgivenupitgoesthroughandisnotheldagain": "F-25c4ea1: a lit portal of its own to come out by, on a brick floor; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
-  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image"
+  "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run"
  },
  "runs": 12,
  "unanchored": [
@@ -2646,12 +2966,21 @@
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever",
+  "nativeportallavagametests.withlavaalongbothsidesofitsportalitsetsablockinitandisout",
+  "nativeportallavagametests.withonesidedryitwalksoutthereandsetsnothing",
+  "nativeportallavagametests.withthedrygroundonlyeastitgoestothathalfoftheportalfirst",
   "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome",
   "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome",
   "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome",
   "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother",
   "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
   "nativeportalstepoutgametests.withonlyacellbyalavapoolitstepsthereasbefore",
+  "nativeportalwalkingametests.atonehealthwithlavaalongitsportalitsetsablockinitandgoeshome",
+  "nativeportalwalkingametests.hurtwhilepennedinitgoeshomefromwhereitstands",
+  "nativeportalwalkingametests.outoveroneblockandbackhomeoveronemore",
+  "nativeportalwalkingametests.withnoblocktosetandhurtitdoesnotstepinbesidethelava",
+  "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava",
+  "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
  ],
