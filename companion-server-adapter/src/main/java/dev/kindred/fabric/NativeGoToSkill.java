@@ -3,6 +3,7 @@ package dev.kindred.fabric;
 import dev.kindred.core.ActionLease;
 import dev.kindred.core.Checkpoint;
 import dev.kindred.core.SkillBody;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -1009,8 +1010,14 @@ final class NativeGoToSkill implements SkillBody {
         if (sprintJump) leapt = true;
         // Touching a wall at its side is no reason to jump beside lava, on the level (F-25c6n9) or on the way down (F-25c6n11): the
         // hop took it off the edge.
-        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next, null);
+        boolean flat = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)), brushes = flat && harmBy(next, next, null);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
+        // Nor with the lava two past its next step (F-25c6n35): the look above is one block round it, and a hop carries nearly two. 202 Kindred brushed a corner on its way home, hopped, and came down in a
+        // lavafall's foot in 12 of 20 plays. Held up there a while, it hops as ever.
+        if (flat && !brushes && grounded && ticksSinceProgress < HELD_UP && harmBy(hopsFrom(player, from, next), next, null)) {
+            brushes = true;
+            sayFarHop(player, next);
+        }
         // The way goes down through the water under it: down it swims, its breath enough for it (F-25c4eo). Swum up whenever
         // its head went under, a body at the top of a fall was lifted back each time it began to sink: on e40c13's 606 Sol
         // floated there for 228 minutes, sent to walk to dry ground at the fall's foot and refused 1,173 times.
@@ -1053,6 +1060,27 @@ final class NativeGoToSkill implements SkillBody {
     /** Said once a walk (F-25c4fn). */
     private boolean keptSaid;
     private boolean shortSaid;
+
+    /**
+     * Where a hop to {@code next} would be from, for the way it carries (F-25c6n35): the cell it is in; in that waypoint's own already, the step before; with neither, back along its own motion.
+     */
+    private static BlockPos hopsFrom(ServerPlayerEntity player, BlockPos from, BlockPos next) {
+        BlockPos feet = BlockPos.ofFloored(player.getX(), next.getY(), player.getZ());
+        if (feet.getX() != next.getX() || feet.getZ() != next.getZ()) return feet;
+        if (from != null && (from.getX() != next.getX() || from.getZ() != next.getZ())) return from;
+        var v = player.getVelocity();
+        return next.add(Math.abs(v.x) < 0.02 ? 0 : v.x > 0 ? -1 : 1, 0, Math.abs(v.z) < 0.02 ? 0 : v.z > 0 ? -1 : 1);
+    }
+
+    private long farHopSaidAt = Long.MIN_VALUE / 2;
+
+    /** Said where the longer look alone kept it from a hop, at most once a second (F-25c6n35). */
+    private void sayFarHop(ServerPlayerEntity player, BlockPos next) {
+        long now = player.getServerWorld().getTime();
+        if (now - farHopSaidAt < 20) return;
+        farHopSaidAt = now;
+        KindredMod.LOGGER.info("F-25c6n35: {} brushes a wall at {} on its way to {}: no hop, lava or fire within two blocks past it", player.getName().getString(), player.getBlockPos().toShortString(), next.toShortString());
+    }
 
     /** Whether its route jumps a gap from waypoint {@code i} to the next, as {@link #steer} jumps it: on one level, straight, two or three on, no stand between. */
     private boolean jumpsFrom(int i) {

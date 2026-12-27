@@ -52,6 +52,15 @@ import java.util.Set;
  * <li>Lavalane, Plainlane: at the far end; main at least 9 of 10, the change at least 19 of 20, and no run of the change longer
  * than main's slowest and a tenth.</li>
  * </ul>
+ *
+ * F-25c6n35: Homecorner, seed 202, Kindred at -28, 55, 8 in the Nether (e40c12, the kept moment 265419), 18 by 13 by 18 of its ground: off a step down it cuts a corner, touches the wall, and hops into a lavafall's foot
+ * two blocks past its next step. As it stood and with its food of 8. Not as recorded: overworld, day, no mobs, full health; the fall's column as sources, since one cut off from its source dries up there; the walk by itself
+ * to a cell further along the recorded way. Drycorner, the same with the lava taken out. Criteria, fixed before any counted run:
+ * <ul>
+ * <li>Homecorner: at that cell, never in lava. Kept if main fails at least 7 of 10 with the ground as it is laid here; the change 40 of 40.</li>
+ * <li>Drycorner: at that cell, and if it touched the wall on the ground, having hopped, as before; whether it touched it is told, as in some runs the walk doesn't (seen in the first trials, on both sides). Main at least
+ * 9 of 10, the change 40 of 40.</li>
+ * </ul>
  */
 public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     static final int WATCH = 600;
@@ -62,7 +71,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
 
     /** What a walk came to: where it was at its best, whether it had ended, and touched lava. */
 
-    record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks, int rises) { }
+    record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks, int rises, int brushed) { }
 
     @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSideFall", tickLimit = WATCH + 900)
     public void turningIntoAGapBesideALavafallItGoesThrough(TestContext context) {
@@ -79,6 +88,19 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSideRim", tickLimit = WATCH + 900)
     public void overAHoleOntoABlockWithLavaPastItItKeepsItsFooting(TestContext context) {
         run(context, "Lavarim", at606(44, 89, 38), at606(44, 89, 62), "2", true, Walked::ended);
+    }
+
+    private static BlockPos at202(int x, int y, int z) { return new BlockPos(x - 10, y - 3, z - 3); }
+
+    @GameTest(templateName = "kindred_gametest:homecorner-202", batchId = "lavaSideHome", tickLimit = WATCH + 900)
+    public void brushingACornerTwoBlocksFromLavaItDoesNotHop(TestContext context) { corner202(context, "Homecorner", false); }
+
+    @GameTest(templateName = "kindred_gametest:drycorner-202", batchId = "lavaSideDry", tickLimit = WATCH + 900)
+    public void brushingTheSameCornerWithNoLavaItHopsAsBefore(TestContext context) { corner202(context, "Drycorner", true); }
+
+    private static void corner202(TestContext context, String name, boolean hops) {
+        BlockPos to = at202(23, 7, 9);
+        run(context, name, at202(16, 8, 16), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.0 && (!hops || walked.rises > 0 || walked.brushed == 0));
     }
 
     /** The pool's corner in the wide plot; the ways lie on its surface, {@link #Y}. */
@@ -165,7 +187,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos from = context.getAbsolutePos(start), to = context.getAbsolutePos(goal);
         Walked[] walked = {null};
-        int[] tick = {0}, waiting = {0}, rises = {0};
+        int[] tick = {0}, waiting = {0}, rises = {0}, brushed = {0};
         double[] was = {Double.NaN};
         double[] least = {Double.MAX_VALUE};
         boolean[] logged = {false}, cut = {!name.equals("Interrupted")};
@@ -181,13 +203,13 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
                     // Standing: at rest 0.2 behind the middle of the block it is to jump from, facing the jump.
-                    boolean near = name.equals("Standing") || name.equals("Lowroof"), beside = name.equals("Beside");
-                    player.refreshPositionAndAngles(from.getX() + (name.equals("Standing") ? 0.3 : 0.5), from.getY(), from.getZ() + 0.5, near ? -90 : beside ? -102 : 90, 0);
+                    boolean near = name.equals("Standing") || name.equals("Lowroof"), beside = name.equals("Beside"), home = name.endsWith("corner");
+                    player.refreshPositionAndAngles(from.getX() + (name.equals("Standing") ? 0.3 : home ? 0.97 : 0.5), from.getY(), from.getZ() + (home ? 0.47 : 0.5), home ? 174 : near ? -90 : beside ? -102 : 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
                     player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(20);
+                    player.getHungerManager().setFoodLevel(home ? 8 : 20);
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
@@ -207,17 +229,18 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                         least[0] = Math.min(least[0], player.getZ());
                         if (player.getY() - was[0] > 0.3) rises[0]++;
                         was[0] = player.getY();
+                        if (player.isOnGround() && player.horizontalCollision) brushed[0]++;
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
                         boolean ended = tick[0] > 5 && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
                         if (trail.length() < 1500) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s ", player.getX() - from.getX(), player.getY() - from.getY(), player.getZ() - from.getZ(), player.isSprinting() ? "s" : ""));
-                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0], rises[0]);
+                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0], rises[0], brushed[0]);
                         if (lava || ended || tick[0] >= WATCH || pass.of(now)) walked[0] = now;
                     }
                     context.assertTrue(walked[0] != null, "Walking: " + tick[0]);
                 })
                 .createAndAdd(() -> {
                     boolean passed = !walked[0].lava && pass.of(walked[0]);
-                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, %d rises, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks, walked[0].rises,
+                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, %d rises, %d at a wall, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks, walked[0].rises, walked[0].brushed,
                             walked[0].at.x - from.getX(), walked[0].at.y - from.getY(), walked[0].at.z - from.getZ());
                     if (!logged[0]) {
                         logged[0] = true;
