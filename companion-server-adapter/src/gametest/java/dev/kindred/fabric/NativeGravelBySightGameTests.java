@@ -20,7 +20,7 @@ import java.util.List;
  * diamond pickaxe and its frame's blocks in its pack. The only gravel is the case's own.
  *
  * <p>ROCK: gravel in the floor of a sealed hollow, its nearest cell {@value #ROCK_DOWN} down and {@value #ROCK_ALONG} along, a face to the hollow's air and none to anywhere the player
- * can stand. It passes when {@value #WATCHED} ticks go by with no step of its toward it, and fails at the first. The others pass when it has dug a block of the
+ * can stand. It fails at its first step toward it, and passes when {@value #WATCHED} ticks have gone by with none and it doesn't know of it. The others pass when it has dug a block of the
  * case's gravel within {@value #WITHIN}: FLOOR, in the open floor {@value #OFF} off, its top alone bare; WALL, in the face of a wall; EDGE, at a
  * pool's rim; LEFT, seen in the open, then a wall 19 long and 6 high set before it, so that it is known and out of its sight. CAST, nine obsidian and a pool of lava: it
  * hardens the tenth itself, knows it, and mines it.
@@ -113,7 +113,7 @@ public final class NativeGravelBySightGameTests implements FabricGameTest {
                     boolean dug = gravel.stream().anyMatch(p -> world.getBlockState(p).isAir() || world.getBlockState(p).isOf(Blocks.WATER));
                     boolean toward = lines.stream().anyMatch(l -> gravel.stream().anyMatch(p -> l.contains("gravel at " + p.getX() + ", " + p.getY() + ", " + p.getZ())));
                     String failure = player == null || !player.isAlive() ? "The player died"
-                            : scene == Scene.ROCK ? knows || dug || toward ? "Knows gravel it never saw" : ticks >= WATCHED ? "" : null
+                            : scene == Scene.ROCK ? dug || toward ? "Makes for gravel it never saw" : ticks < WATCHED ? null : known[0] ? "Knows gravel it never saw" : ""
                             : scene == Scene.CAST ? obsidian(player) >= 10 ? "" : ticks >= WITHIN ? "Its own obsidian not mined" : null
                             : dug ? "" : ticks >= WITHIN ? "The gravel in its sight not dug" : null;
                     if (failure == null) throw new GameTestException("Watching: " + ticks);
