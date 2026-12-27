@@ -27,8 +27,8 @@
 | --- | --- | --- | --- |
 | **F-25c4gt** (the lead) | deaths over the ten games | 87, 64 | **75 or fewer: it stays. 87 or more: it comes back.** Between: told |
 | | games with a crossing after a death ([again.py](../e40c16/again.py)) | 8, 8 | fewer than 4: to the lead at once, whatever the deaths say |
-| **F-25c4ha** (the lead) | lives fed as they go down: 12 points or more in the bag, by `floor.py` of [its own read](https://github.com/Mathew-O/Kindred-MC/tree/claude/f25c4gy-wood-first-1227/docs/evidence/eval/first-lives) | all 41%, 22% (11 of 27, 7 of 32); later lives 2 of 7 in both | 40% or more: COMMS' row stays unbuilt |
-| **F-22c207** (the lead) | minutes on climbs with 6 turns or more, 1,200 ticks or more, 3 blocks up at most ([climbs.py](climbs.py)) | with a pickaxe 3.6, 16.8; without 45.0, 95.2 | 12 or fewer: done. 30 or more: it comes back |
+| **F-25c4ha** | spells of all lives in which the food floor is asked before going below, that end with 12 points or more in the bag as the player goes down (`floor.py` of [its own read](https://github.com/Mathew-O/Kindred-MC/tree/claude/f25c4gy-wood-first-1227/docs/evidence/eval/first-lives)) | 41%, 22% (11 of 27, 7 of 32) | **40% or more: it is built. Under 40: it stays unbuilt.** From 35 to 45%: the three batches' spells together go to the lead |
+| **F-22c207** | its mark is met and closed: 3.6 minutes in e40c16's arm A, the first ten full games with it, where 12 or fewer is done | | none here. **Told as F-25c6k33's base:** the same climbs without a pickaxe, 45.0 and 95.2 minutes ([climbs.py](climbs.py)) |
 | **F-25c4gg** | chestplates made at Prepare after a death, **only those with its line in the 12,000 ticks before** | 0, 1 | 5 or more: done. 1 or fewer: out, no further reprieve (the lead). Between: twenty games |
 | **F-25c4ea1, with F-25c4ea3** | Nether deaths of players that went in under 18 food with nothing to eat | 11, 3 | 1 or fewer: done. 4 or more: it comes back |
 | **F-25c4gn** | casts refused, against fish caught | 22 against 20; 38 against 102 | a quarter or fewer: done. As many or more: it comes back |
@@ -36,9 +36,7 @@
 | **F-25c6n24** | stuck minutes in the Nether with no pickaxe and the makings of one in the pack; 171.9 in main-t73 ([makings.py](makings.py), CENSUS 2's rule) | 0, 23.9 | 5 or fewer |
 
 `marks.py` here gives the first four, from the consoles; on main-t76, e40c15 and both arms of e40c16 it gives the figures those pages have.
-**Two of the lead's marks and their own pages differ, seen before any result:** both readings are given.
-- **F-22c207:** the lead's word is "by hand". Its page sets the same 12 and 30 for climbs *with* a pickaxe, in the first ten full games with it. It was already in e40c16 (#1082, train 80), and arm A there has 3.6 minutes. On main-t72c, t73 and t74 the script gives the page's figures: 284 such climbs, 48 of them stuck, 1.9 player hours.
-- **F-25c4ha:** the lead's word is later lives, and 40% or more leaves the row unbuilt. Its page counts all spells, and says of 40% or more "it is built". Later lives had seven spells in e40c16's twenty games, too few for a share.
+**Two marks were put right by the lead on 2026-12-27 at 13:17 UTC, before any result:** F-22c207's and F-25c4ha's go by their own pages, as above. What stood here before had F-22c207's for climbs by hand, and F-25c4ha's for later lives and the other way round.
 
 **F-25c6n24's mark was met by arm A without the change** (0 minutes; five stays, 42.8, had no pickaxe and no makings). So here 5 or fewer meets the mark and shows little by itself: the change's own lines are told beside it. A stay with no bag kept near it is named beside the figure. On main-t73 the script gives CENSUS 2's figures: 19 stays and 171.9, in all 25 and 254.7.
 
@@ -50,7 +48,7 @@
 - **Wood in the hold:** the share of its time on logs, 48% in arm B. F-25c4gz's mend is not in this build; its mark is for e40c18.
 - **Blocked players:** 1 and 0.
 - **F-25c4he, the base for e40c18** (the lead): later lives that ask for an iron chestplate, how many make one, and the iron boots, helmets and swords made before the first. The lead's count of e40c16, which [armour_iron.py](armour_iron.py) gives as well: arm A 41 asked, 9 made; arm B 39 and 17, ten lives with three pairs of boots. From the console: a life ends at "died at"; asked is a goal line that names "iron chestplate"; before it is before the life's first chestplate, or in a life without one.
-- **Spells "waiting for a feasible step" at Prepare:** 7 in arm A, 12 in arm B by the lead's count, whose rule is asked for. By `causes.py`'s stays 11 and 19; by goal lines that go on for 1,200 ticks 12 and 24.
+- **"Waiting for a feasible step" at Prepare,** by `causes.py`'s stays: 11 of 33 minutes together in arm A, 19 of 130 in arm B. For F-25c6k47, to see whether they shrink.
 - **A player still knows of gravel it has not seen** (F-22c215 is not in this build): an advantage it should not have, in this batch as in those beside it.
 - Deaths by world and life, hours in the Nether; the longest stays, each with player, ticks and place.
 - Lines of F-25c4go, F-25c4gp, F-25c4gq, F-25c6k25, F-25c6k42, F-25c4ey3 and F-25c6p14, which are open till a whole game shows them: where each acted, and what came of it.
