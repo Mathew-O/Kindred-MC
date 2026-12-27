@@ -1,6 +1,6 @@
 # F-25c4gy: a later life with iron and wood that made no shield
 
-Claude (COMMS), 2026-12-27, at the lead's word; found in [F-25c4gx's count](eval/spare-shield/README.md). A read, no code. The same thirty games: main-t74, main-t76, e40c15.
+Claude (COMMS), 2026-12-27, at the lead's word; found in [F-25c4gx's count](eval/spare-shield/README.md). Read; **the outline accepted, being built.** The same thirty games: main-t74, main-t76, e40c15.
 
 ## In short
 
@@ -65,6 +65,30 @@ The portal run's Iron stage has this rule already: "Planks for a shield, taken w
 - The sword before the shield, in 3.
 
 **What it can bring:** at most the 10 to 11 of the 23, a third of a life a game, and some minutes for the 75. **What a shield is worth is not shown:** p 0.062 in F-25c4gx's count, and none in the kit trial. If it is built, I'd judge it live by shields made per later life at Prepare: 73 of 143 before.
+
+## The lead's word, and the criteria (before any code or play)
+
+**Accepted 2026-12-27,** with these additions: not begun with under 1,500 ticks of daylight left; only trees it has seen, and the hurt, hungry and mob errands stay ahead; its wood is what it carries then; kept free of `KitHold`. The six at the Iron stage and the sword before the shield rest.
+
+**Two points of the outline settled here:**
+- **Fuel (3, case f).** With no coal, smelting one iron burns one plank. So with none in the pack it takes one plank's worth more, eleven with the table's four, still three logs at most. Nothing has to be forbidden then.
+- **"Daylight left"** runs to tick 12,500 of the day, or to 11,500 for a player that has the habit of sheltering early.
+
+**The staging, STAGED.** Killed with nothing held, awake on the plot at Prepare by day, its lit portal nine off. Its pack: stone sword, two stone pickaxes, food, cobblestone, a furnace, two coal, **one plank and no table,** as the 16 had it. Three oaks some ten blocks off. The iron is known, in a cave whose mouth is 14 off the other way: ten down by three ledges of three, which it can drop and not step back up.
+
+| Case | Passes when |
+| --- | --- |
+| (a) WOODY | the shield is in hand within a time set from ten trial plays of main, and it is made in the cave, not above ground |
+| (b) FAR: the trees 31 off | first step for the iron, its line never said, in 1,500 ticks |
+| (c) NIGHT: from 13,800 | its line never said in 1,500 ticks |
+| (c2) LATE: 1,300 ticks of day left | first step for the iron, its line never said in 1,200 ticks |
+| (d) WALLED: the oaks shut in bedrock, known | for the iron within 1,300 ticks, alive |
+| (e) TABLE: one carried | no more than two logs before the iron, the shield made in the cave |
+| (f) NOCOAL | the shield made in the cave, the wood fetched once |
+
+**Bars:** (a) main misses in at least 7 of 10, with it at least 19 of 20 of its forty, that is 38. (e) and (f) as (a), without a time: main 7 of 10, 38 of 40. (b), (c), (c2), (d) are guards: main 10 of 10, 40 of 40. The related classes three times. A gate only if six runs of the build say its line.
+
+**Live, over the first twenty full games with it:** shields in 62 % or more of the later lives sent for one at Prepare (73 of 143 before, 51 %): done. 51 % or fewer: it comes out.
 
 ## How far to trust it
 
