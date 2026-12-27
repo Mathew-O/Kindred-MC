@@ -61,7 +61,7 @@ Nothing changes where there is room aside, or where a wall is by water. At most 
 | F-25c4fl's own four, POCKET among them | as they are | as they are |
 | **Sol's three kept moments,** alone | 0 of 3 out | out |
 
-**Bars:** main red in at least 7 of 10; 40 of 40 with it; Sol's three moments 10 times each, out in at least 27 of 30; F-25c4fl's and F-25c4eo's water cases three times; one paired gate. **What reaches it in the gate:** the three 202-echo scenes use the ledge step, but with room aside. None of the corpus has a shaft one wide, so the gate can only say that nothing else breaks. Sol's three moments answer for the rule.
+**Bars:** main red in at least 7 of 10; 40 of 40 with it; Sol's three moments 10 times each, out in at least 27 of 30; F-25c4fl's and F-25c4eo's water cases three times; one paired gate. **What reaches it in the gate:** the three 202-echo scenes use the ledge step, but with room aside. None of the corpus has a shaft one wide, so the gate can only say that nothing else breaks (wrong: three have, see the gate below). Sol's three moments answer for the rule.
 
 ## Against what is open in the same code
 
@@ -121,3 +121,21 @@ Out after 168 to 215 ticks, one block each time.
 **Sol's three moments, ten times each: 28 of 30 out and alive;** the bar was 27. On main 0 of 3, in two looks at each. The two that do not count were out within some seconds as well, and mined coal at the end: their scene was over early, with 39 and 40 goal lines in all, so three water steps weighed more than one in twenty. The measure stands as it was set.
 
 **The water classes, three times each: 177 of 177.** LedgeStep, AirFirst, Cove, FallTop, LowTunnel, SeaShore, WaterExit; Pool, UnderAlready, OpenFall, SeenAir, BubbleColumn, DeepWalk, WaterBox. F-25c4fl's four put down two blocks, two, none and none each time, as on main.
+
+## The gate, as far as it is in
+
+Run 52053783969, `102cfe128` against `c9e38f071`, three runs a side in; its verdict still queued. `paired.py first` over the six: no more runs needed (p 0.56 over all scenes, no kind of death on the branch's side).
+
+**What I set before was wrong: three scenes of the corpus do have a shaft one wide,** and the rule spoke in each of them in all three branch runs. None died on either side.
+
+| Scene (player) | Main, 3 | With it, 3 |
+| --- | --- | --- |
+| `Rb00a6f7_1` | out in 3, by F-25c4fl's block under its own body | out in 3, by a block under the ledge |
+| `Rb012a34_1` | out in 3 | out in 3 |
+| `Rfe97a78_1`, world 202, tick 108666 | waits to the scene's end in 3 | waits to the scene's end in 3 |
+
+The last water line came 1 to 5 s in for the first two, on both sides alike: the new step costs no time there.
+
+**The third is a shape this change does not help.** A lake under a roof of stone, one opening in the roof over the player: the water's top cell is under the roof, open water on three sides of it. A block would go in under the roof's edge, against the stone on the fourth side or the roof's underside. With its head out its eyes are over the roof's lower edge, so it sees neither, and a block goes only against a face it has seen. Two of the three runs said so ("sees no face for a block"), one that its ledge can't be dug. It has 94 cobblestone and three stone pickaxes. A way to try: dig the roof's edge first, then the stone behind is in sight. Read from the scene's blocks and the log, not tried: F-25c4gq1.
+
+Main `24691c45c` (train 79) merged in: the five cases once, 5 of 5.
