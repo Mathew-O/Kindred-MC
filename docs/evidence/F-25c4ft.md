@@ -96,6 +96,8 @@ No wall was opened twice in any run. SHELTER and the rest are guards: they pass 
 
 F-25c4fp's head `0fe73e605` merged in, main `e511f4021` (train 82) in it. **Every own Java line is as counted and gated,** compared file by file; only lines round them moved. So the count and the gate stand, by the lead's word, and it was played once on the merge (`0653b2afa`): its own eight cases, F-25c4fp's seven and the 26 classes, **214 of 214** in 1,000 s.
 
+**Then on F-25c4fp's mended head** `7d0808aeb`, main `f40b54b92` (train 83) in it: own lines the same again, file by file. Its own cases, F-25c4fp's, and the two classes in which CI had found that change at fault (`NativeObsidianSiteSeenGameTests`, `NativeHazardEdgeGameTests`), once: **27 of 27.**
+
 **Not shown yet:** whole games; the mark is below. The gate had 20 walls opened, none twice, and two deaths some 210 ticks after one, both in a scene that fails 3 of 10 alone on either side.
 
 ## The mark, set before it lands: whole games
