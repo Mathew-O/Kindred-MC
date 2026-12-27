@@ -692,11 +692,9 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
     private BlockPos tooLongTo, turnedAt;
-    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> turnedIn;
     void turnedBack(BlockPos air, BlockPos at) {
         tooLongTo = air;
         turnedAt = at;
-        turnedIn = player.getWorld().getRegistryKey();
         turning = true;
         sawEnd = null;
     }
@@ -707,32 +705,13 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
     boolean tooLongUnder(BlockPos air) {
-        forgetFarWay();
         if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
         return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
     }
     private static final int ELSEWHERE = 16;
 
     /** The air at the end of that way now in its sight, from wherever it is: no longer too long for it. */
-    BlockPos tooLongTo() {
-        forgetFarWay();
-        return tooLongTo;
-    }
-
-    /**
-     * That way is forgotten in another world, or further than {@value #FAR_WAY} blocks from its air: a death has begun it again
-     * somewhere else (F-25c4eo1). Looked toward from there, with nothing in between, the sight line loaded or made every
-     * chunk on its way in one tick.
-     */
-    private void forgetFarWay() {
-        if (tooLongTo == null) return;
-        boolean elsewhere = !player.getWorld().getRegistryKey().equals(turnedIn);
-        if (!elsewhere && player.getBlockPos().isWithinDistance(tooLongTo, FAR_WAY)) return;
-        KindredMod.LOGGER.info("F-25c4eo1: {} forgets the way under water it turned back from to {}: {}", player.getName().getString(), tooLongTo.toShortString(),
-                elsewhere ? "another world" : Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(tooLongTo))) + " blocks off");
-        tooLongTo = null;
-    }
-    private static final int FAR_WAY = 128;
+    BlockPos tooLongTo() { return tooLongTo; }
     void seesItsEnd() {
         sawEnd = tooLongTo;
         tooLongTo = null;
