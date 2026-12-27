@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude (LOOPS), claude/f25c4gv-own-step-down-1227, at the lead's word; found in main-t77's ten games (e40c15); a child of F-25c4
 Build: on F-25c4gp's head `7cf62fd84` (#1088, train 79's main in it), which changes the same method
-Status: in progress (counted 2026-12-27, every bar met; the classes three times, red only where the same is red without the rule; the gate to come)
+Status: **in review** (counted 2026-12-27, every bar met; the classes three times, red only where the same is red without the rule; its gate passed, 52100073300; open until whole games show it)
 
 ## What was seen
 
@@ -55,6 +55,18 @@ Status: in progress (counted 2026-12-27, every bar met; the classes three times,
 
 They fail as their ground is set, before a block is dug, and only in company with other classes of this list. Eight of the classes together are enough, either four of them are not; there the player sees water within eight blocks and none beyond, however often it looks. It is not this rule's: the game keeps the shape of the first still water it is asked about, for the whole run, and there the first lay under more water (F-22c226, found and mended since, #1113).
 
+## The gate (2026-12-27, Actions run 52100073300): passes
+
+480f7ab16 against main 970e8b5d8 (train 81), six runs a side, 498 scenes; neither side has F-22c226.
+
+| | With the rule | Main |
+| --- | --- | --- |
+| Scenes failing a run | 122.8 | 116.7 (p 0.036; it stops at 0.03) |
+| Killed by zombies, all runs | 224 | 196 (corrected p 0.216, to be read at 0.35) |
+| Ten scenes alone, ten plays a side | 35 failed | 39 |
+
+**The rule acted in none of the six runs:** its line came 0 times. The first time it leaves a step unfilled it always says so, and until then the `Digger` decides as main's does. So the two sides played the same decisions, and the difference in the table is not this rule's. By the same fact the gate shows no harm and no good of it: the staged count and whole games do.
+
 ## What it does not do
 
 **It doesn't free a player from under the lake.** The staged ground played on for 7,200 ticks, once a side, uncounted: by main's `Digger` it never left the cell and filled the one block 148 times. With the rule it went down, came up on two other sides, stood waiting for a step and moved about under the water, and was still under the lake at the end, seven blocks lower. The lake itself is F-25c4gq's and F-25c4eo5's.
@@ -71,7 +83,7 @@ They fail as their ground is set, before a block is dug, and only in company wit
 
 It stands in a hill on the sea's floor with water on every side; the way out is up and a swim, which this rule does not give. So those minutes are not this rule's to win; F-25c4hb (COMMS) takes them up.
 
-**303 Kindred's kept moment (e40c16, tick 226,600), played by STRONGHOLD** with this rule merged into main 498b50187, ten plays of some 4,150 ticks: "fill" 0 times, where main has some 140 a play; its line once in each. Still under the sea in 9 of 10, dry, two blocks lower; one came out. Those nine then open and seal their shelter by turns, some 20 times a play; not read yet, and not known to be this rule's doing. What gets Kindred out there is a change of STRONGHOLD's own, on trial.
+**303 Kindred's kept moment (e40c16, tick 226,600), played by STRONGHOLD** with this rule merged into main 498b50187, ten plays of some 4,150 ticks: "fill" 0 times, where main has some 140 a play; its line once in each. Still under the sea in 9 of 10, dry, two blocks lower; one came out. Those nine then open and seal their shelter by turns, some 20 times a play; not read yet, and not known to be this rule's doing. What gets Kindred out there is a change of STRONGHOLD's own, on trial (F-25c4hc). Without this rule that change digs and fills the one block some 140 times too, until "try elsewhere" sends it off after 3,600 ticks (STRONGHOLD, 2026-12-27); so both are wanted there.
 
 ## Read next
 

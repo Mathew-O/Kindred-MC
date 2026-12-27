@@ -37,7 +37,9 @@ public final class NativeStopCrossingGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    // Its own portal to come out by, on dry ground (F-22c224): the game's own once stood over open lava, with no cell to step
+                    // out to, and the player waited in it.
+                    NetherHall.ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
                     context.getWorld().setTimeOfDay(1000);
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     f.player().refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
