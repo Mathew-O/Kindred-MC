@@ -1,0 +1,63 @@
+# Throwaway (LOOPS): F-25c6k42 counted. Never merged. Bars: docs/evidence/F-25c6k42.md.
+name: LOOPS walks back (F-25c6k42)
+on:
+  push:
+    branches: [claude/f25c6k42-count-1227]
+permissions:
+  contents: read
+env:
+  MAIN: "4e10996418f28af9a50eee8737a68582dcbfdc10"
+  OLD: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
+  BRANCH: "dceccd1f411db9d30519210a2b330e17c3372fde"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1}
+          - {side: branch, part: 2}
+          - {side: branch, part: 3}
+          - {side: branch, part: 4}
+          - {side: main, part: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && env.MAIN || matrix.side == 'old' && env.OLD || env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          G=companion-server-adapter/src/gametest
+          # Main is played by the branch's own cases: the fixture and its ground, and no line of the player's code.
+          if [ "${{ matrix.side }}" != branch ]; then
+            git checkout "$BRANCH" -- $G/java/dev/kindred/fabric/NativeWalksBackGameTests.java $G/resources/kindred_gametest/fixture-reach.json
+          fi
+          git log -1 --format='%H %s'; git status --short
+          python3 - <<'PY'
+          import json,re
+          j='companion-server-adapter/src/gametest/java/dev/kindred/fabric/'
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeWalksBackGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            echo "$i $(grep -c 'WALKSBACK' out/run-$i.log)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wb-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
