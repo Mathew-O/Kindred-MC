@@ -54,10 +54,30 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "heldNightZombie", tickLimit = WAITS + 600)
     public void heldForFoodHurtWithAZombieBesideItItLives(TestContext context) { run(context, "Hurtfare", Kind.ZOMBIE); }
 
+    /**
+     * Where the chamber's corner is in its field, and how far the rock goes past its start on every side: farther than a climb of {@value #DEPTH} steps can wander.
+     * First it was a plot's own few blocks: in 1 play of 40 the climb came out of the rock's side, one side open that no block could be set in, and it
+     * waited there as F-25c6k13 has it, so whether it shuts itself in was not asked.
+     */
+    private static final int DX = 26, DZ = 30, ROCK = DEPTH + 1;
+
+    private static BlockPos at(TestContext context, int x, int y, int z) { return context.getAbsolutePos(new BlockPos(DX + x, y, DZ + z)).toImmutable(); }
+
+    /** A lit portal in a chamber of its own, 8 by 8 and 6 high, as {@link NativeStrongholdGameTests#litPortal}, at its place in the field. */
+    private static void chamber(TestContext context) {
+        var world = context.getWorld();
+        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) for (int y = 2; y <= 7; y++) world.setBlockState(at(context, x, y, z), Blocks.AIR.getDefaultState());
+        for (int x = 2; x <= 5; x++) for (int y = 2; y <= 6; y++) if (x == 2 || x == 5 || y == 2 || y == 6) world.setBlockState(at(context, x, y, 3), Blocks.OBSIDIAN.getDefaultState());
+        var portal = Blocks.NETHER_PORTAL.getDefaultState().with(net.minecraft.block.NetherPortalBlock.AXIS, Direction.Axis.X);
+        for (int x = 3; x <= 4; x++) for (int y = 3; y <= 5; y++) {
+            world.setBlockState(at(context, x, y, 3), portal, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+    }
+
     /** The stair's cells from the chamber up, the last one in the open. */
     private static List<BlockPos> stair(TestContext context, int depth) {
         var way = new ArrayList<BlockPos>();
-        for (int k = 0; k <= depth; k++) way.add(context.getAbsolutePos(new BlockPos(8 + k, 2 + k, 7)).toImmutable());
+        for (int k = 0; k <= depth; k++) way.add(at(context, 8 + k, 2 + k, 7));
         return way;
     }
 
@@ -70,21 +90,21 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
         int[] on = {0}, near = {-1}, shut = {-1}, top = {Integer.MIN_VALUE};
         String[] verdict = {null}, last = {""};
         StringBuilder trail = new StringBuilder();
-        BlockPos start = context.getAbsolutePos(new BlockPos(6, 2, 7)).toImmutable();
+        BlockPos start = at(context, 6, 2, 7);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
-                    int far = 8 + depth + 3, roof = 1 + depth;
-                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-2, 0, -2)), context.getAbsolutePos(new BlockPos(far, roof + 5, 14)));
-                    for (int x = -1; x < far; x++) for (int z = -1; z <= 13; z++) {
-                        for (int y = 1; y < roof; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
-                        world.setBlockState(context.getAbsolutePos(new BlockPos(x, roof, z)), Blocks.GRASS_BLOCK.getDefaultState());
-                        for (int y = roof + 1; y <= roof + 5; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
+                    int west = 6 - ROCK, east = 8 + depth + ROCK / 2, north = 7 - ROCK, south = 7 + ROCK, roof = 1 + depth;
+                    FixtureGround.keep(context, at(context, west - 1, 0, north - 1), at(context, east + 1, roof + 5, south + 1));
+                    for (int x = west; x <= east; x++) for (int z = north; z <= south; z++) {
+                        for (int y = 1; y < roof; y++) world.setBlockState(at(context, x, y, z), Blocks.STONE.getDefaultState());
+                        world.setBlockState(at(context, x, roof, z), Blocks.GRASS_BLOCK.getDefaultState());
+                        for (int y = roof + 1; y <= roof + 5; y++) world.setBlockState(at(context, x, y, z), Blocks.AIR.getDefaultState());
                     }
-                    NativeStrongholdGameTests.litPortal(context);
+                    chamber(context);
                     for (BlockPos step : stair) for (int up = 0; up <= 2; up++) world.setBlockState(step.up(up), Blocks.AIR.getDefaultState());
                     world.setTimeOfDay(kind == Kind.BYDAY ? DAY : NIGHT);
                 })
@@ -106,13 +126,13 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
                     var campaign = f.runtime.campaignForTest(f.id);
                     if (kind != Kind.UNKNOWN) {
                         List<BlockPos> way = new ArrayList<>(stair.reversed());
-                        way.add(context.getAbsolutePos(new BlockPos(7, 2, 7)).toImmutable());
+                        way.add(at(context, 7, 2, 7));
                         way.add(start);
                         campaign.wayInForTest(start, way);
                     }
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     campaign.followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: the trip's gathering given up");
-                    if (kind == Kind.ZOMBIE) context.spawnEntity(EntityType.ZOMBIE, new BlockPos(1, 2, 6)).setPersistent();
+                    if (kind == Kind.ZOMBIE) context.spawnEntity(EntityType.ZOMBIE, new BlockPos(DX + 1, 2, DZ + 6)).setPersistent();
                 })
                 .createAndAdd(() -> {
                     // Decided once: a runner asks again each tick, and a failed case must not pass on a later one.
