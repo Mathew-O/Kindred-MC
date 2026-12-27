@@ -27,7 +27,18 @@ same: a chestplate on and four iron gives boots, and four more a second pair (`a
 - **(a)** While the kit still wants a chestplate: a sword, a helmet and boots only from iron beyond its eight, and beyond one
   more while a shield is wanted.
 - **(b)** In every life: no piece for a place it already has one as good for (iron or better), worn or carried.
-- **One line a life,** only when it holds iron back: `F-25c4he: <name> holds <n> iron for its chestplate ...`.
+- **Lines, once a life each** (the lead's read of 62e4379ac, item 2), naming every piece main would have asked for and this
+  rule does not:
+  - held back for the chestplate: `F-25c4he: <name> holds <n> iron for its chestplate[ and its shield]: no <pieces> from it
+    first (<n> iron held, tick <t>)`;
+  - refused for a place already held: `F-25c4he: <name> makes no <pieces>: a place it already has a piece for (<n> iron
+    held, tick <t>)`.
+  Said only while Prepare plans its crafts. The gate and RUNNER 2 read by these lines.
+- **The shield's ingot** (item 1): with nothing kept for a chestplate, it comes off what is left for helmet and boots, as on
+  main; with a kit of only the shield, or none, the pieces are main's.
+- **A helmet where main asked none** (item 3, added before any count): with a chestplate and boots held, main's count of two
+  pieces stopped the helmet and let a second pair through; by (b) its head is free and its feet are not, so it asks for a
+  helmet instead. The lead is for it; it is in the criteria and its JUnit case.
 
 ## Criteria, committed before any counted run
 
@@ -37,14 +48,23 @@ same: a chestplate on and four iron gives boots, and four more a second pair (`a
   - with a shield wanted as well, nine are kept;
   - beyond the reserve, the pieces as before;
   - boots never for a pair worn or carried, a helmet never for one worn or carried, in any life;
-  - with the places unknown (the snapshot's older makers), as before.
+  - with the places unknown (the snapshot's older makers), as before;
+  - with no chestplate wanted, kit `shield` or none, no shield held, 4 and 5 iron: the pieces as main's, nothing withheld;
+  - the withheld pieces named for the lines: 12 iron with the chestplate wanted (helmet and boots for the chestplate), a
+    chestplate and boots on with 4 iron (boots, a place held);
+  - a chestplate and boots on with 5 iron: a helmet, where main made a second pair.
 - **`NativePlateFirstGameTests` (new, STAGED):** killed and respawned on the plot. In its pack: an iron sword, a shield, a
   stone pickaxe, a crafting table, a furnace, coal, and four iron ingots; the other four iron ore set in sight on the plot,
   known.
   - **PLATE:** met when an iron chestplate is made before any iron helmet or boots, within the watch. Main at least 7 of 10
     with boots and no chestplate; the change 40 of 40.
-  - **WORN (guard):** as PLATE, with an iron chestplate worn. Met when there is never more than one pair of iron boots, worn
-    or carried. 40 of 40.
+  - **WORN (a case, no longer a guard; the lead, item 4):** as PLATE, with an iron chestplate worn and no food. Four ingots
+    make one pair on main as on the change, so once it holds its first pair it is handed four more (STAGED). Met when it
+    made its first pair and never holds more than one, worn or carried. Main at least 7 of 10 with a second pair; the
+    change 40 of 40.
+  - **The count** (fixed 2026-12-27, before any count): the fixture added the worn piece to the inventory's count, which
+    covers the armour slots already, so one worn pair read as two. The first WORN probes' "2 pairs" on the base were that.
+    Counted right, the base's WORN, as first staged, made one pair (one play, `3f2b5341f` with the fixed count).
 - **The classes:** one class round for this row and F-25c4gz together (the Prepare, kit and armour classes, named on the
   page with their times).
 - **The gate:** one short gate for the branch.

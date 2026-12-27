@@ -25,10 +25,12 @@ import java.util.List;
  * <ul>
  *   <li>PLATE: met when an iron chestplate is made before any iron helmet or boots, within {@value #WATCH} ticks. Main is to make
  *   boots and no chestplate at least 7 of 10; the change 40 of 40.</li>
- *   <li>WORN (guard): as PLATE with an iron chestplate worn and no food in its pack (the plot has no animals), so the trip's
- *   food holds it at the gate while it has the iron; with its kit whole and food in hand it goes through at once and makes no
- *   piece (the first staging, on the base, before any count). Met when it never holds more than one pair of iron boots, worn
- *   or carried, within {@value #WATCH} ticks.</li>
+ *   <li>WORN: as PLATE with an iron chestplate worn and no food in its pack (the plot has no animals), so the trip's food holds
+ *   it at the gate while it has the iron; with its kit whole and food in hand it goes through at once and makes no piece (the
+ *   first staging, on the base, before any count). Its four ingots make one pair on main as on the change, so once it holds
+ *   its first pair it is handed four more (STAGED, the lead's read of 2026-12-27). Met when it made its first pair and never
+ *   holds more than one, worn or carried, within {@value #WATCH} ticks. Main is to make the second pair at least 7 of 10; the
+ *   change 40 of 40.</li>
  * </ul>
  */
 public final class NativePlateFirstGameTests implements FabricGameTest {
@@ -44,8 +46,9 @@ public final class NativePlateFirstGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "plateWorn", tickLimit = WATCH + 1_600)
     public void withItsChestplateOnItMakesOnePairOfBootsAtMost(TestContext context) { run(context, "Plateworn", Scene.WORN); }
 
-    private static int count(ServerPlayerEntity player, Item item, EquipmentSlot slot) {
-        return player.getInventory().count(item) + (player.getEquippedStack(slot).isOf(item) ? 1 : 0);
+    /** Pieces held, worn or carried: the inventory's count covers its armour slots too, so a worn piece is not counted twice. */
+    private static int count(ServerPlayerEntity player, Item item) {
+        return player.getInventory().count(item);
     }
 
     private static void stage(ServerPlayerEntity player, Scene scene) {
@@ -62,7 +65,7 @@ public final class NativePlateFirstGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 900);
-        int[] ticks = {0}, plate = {-1}, piece = {-1}, boots = {0}, helmets = {0}, held = {0};
+        int[] ticks = {0}, plate = {-1}, piece = {-1}, boots = {0}, helmets = {0}, held = {0}, handed = {-1};
         String[] last = {""}, firstPiece = {""}, said = {null}, told = {null};
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         StringBuilder trail = new StringBuilder();
@@ -123,13 +126,18 @@ public final class NativePlateFirstGameTests implements FabricGameTest {
                         trail.append(" @").append(t).append(' ').append(progress).append(';');
                     }
                     if (player != null) {
-                        int b = count(player, Items.IRON_BOOTS, EquipmentSlot.FEET), h = count(player, Items.IRON_HELMET, EquipmentSlot.HEAD);
-                        int c = count(player, Items.IRON_CHESTPLATE, EquipmentSlot.CHEST);
+                        int b = count(player, Items.IRON_BOOTS), h = count(player, Items.IRON_HELMET);
+                        int c = count(player, Items.IRON_CHESTPLATE);
                         if (piece[0] < 0 && (b > 0 || h > 0)) {
                             piece[0] = t;
                             firstPiece[0] = b > 0 ? "boots" : "a helmet";
                         }
                         boots[0] = Math.max(boots[0], b);
+                        // WORN: its first pair held, four more ingots handed (STAGED), so a second pair is in its reach.
+                        if (scene == Scene.WORN && handed[0] < 0 && b >= 1) {
+                            handed[0] = t;
+                            player.getInventory().insertStack(new ItemStack(Items.IRON_INGOT, 4));
+                        }
                         helmets[0] = Math.max(helmets[0], h);
                         if (scene == Scene.PLATE && plate[0] < 0 && c > 0) plate[0] = t;
                         held[0] = player.getInventory().count(Items.IRON_INGOT) + player.getInventory().count(Items.RAW_IRON);
@@ -144,14 +152,14 @@ public final class NativePlateFirstGameTests implements FabricGameTest {
                         context.assertTrue(false, told[0]);
                         return;
                     }
-                    String summary = String.format(java.util.Locale.ROOT, "%s: a chestplate at %d, its first helmet or boots at %d (%s), most pairs of boots held %d, helmets %d, iron left %d%s; its lines %s; its steps:%s",
-                            scene, plate[0], piece[0], firstPiece[0].isEmpty() ? "none" : firstPiece[0], boots[0], helmets[0], held[0], said[0] == null ? "" : "; " + said[0], lines, trail);
+                    String summary = String.format(java.util.Locale.ROOT, "%s: a chestplate at %d, its first helmet or boots at %d (%s), most pairs of boots held %d, helmets %d, iron left %d, four more handed at %d%s; its lines %s; its steps:%s",
+                            scene, plate[0], piece[0], firstPiece[0].isEmpty() ? "none" : firstPiece[0], boots[0], helmets[0], held[0], handed[0], said[0] == null ? "" : "; " + said[0], lines, trail);
                     KindredMod.LOGGER.info("Plate first fixture {}: {}", name, GameTestMessages.cap(summary));
                     // Checked before its runtime is stopped: a failure leaves the stop to the harness, once. NativeTripKitGameTests checks
                     // after its own stop, and its failures read as the harness's second stop (a RejectedExecutionException).
-                    boolean met = scene == Scene.PLATE ? plate[0] >= 0 && (piece[0] < 0 || piece[0] > plate[0]) : boots[0] <= 1;
+                    boolean met = scene == Scene.PLATE ? plate[0] >= 0 && (piece[0] < 0 || piece[0] > plate[0]) : handed[0] >= 0 && boots[0] <= 1;
                     if (!met) {
-                        told[0] = (scene == Scene.PLATE ? "F-25c4he PLATE: its chestplate before any helmet or boots: " : "F-25c4he WORN: one pair of boots at most: ")
+                        told[0] = (scene == Scene.PLATE ? "F-25c4he PLATE: its chestplate before any helmet or boots: " : "F-25c4he WORN: its first pair, then no second: ")
                                 + GameTestMessages.cap(summary);
                         context.assertTrue(false, told[0]);
                     }
