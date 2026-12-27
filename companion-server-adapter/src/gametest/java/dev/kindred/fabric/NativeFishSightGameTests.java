@@ -28,12 +28,16 @@ import java.util.List;
  * PAIR: such a pool walled in stone three blocks off, and a pond in plain sight nine off. BANK: the pond two blocks off behind a wall
  * three high that it can walk round, and the pond's top told to it as water it has seen (STAGED: a player takes notice of water only on its
  * run, and would fish there before a wall could be put up). Within a cast's reach from the start, so that it is not walked nearer first.
- * Both pass when its bobber is on water within {@value #WITHIN} ticks.
+ * Both pass when its bobber is on water within {@value #WITHIN} ticks. SHUT, a guard on the rule alone, main not judged by it: BANK's pond
+ * walled in all round. After {@value #WITHIN} ticks it has gone to it once or twice, no more, and has been given another step of its run since.
  */
 public final class NativeFishSightGameTests implements FabricGameTest {
     static final int QUIET = 200, WITHIN = 600;
 
-    enum Scene { ROCK, PAIR, BANK }
+    enum Scene {
+        ROCK, PAIR, BANK, SHUT;
+        boolean told() { return this == BANK || this == SHUT; }
+    }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fishSightRock", tickLimit = 1600)
     public void atAPoolBehindRockItThrowsNoLine(TestContext context) { run(context, "Rocky", Scene.ROCK); }
@@ -43,6 +47,9 @@ public final class NativeFishSightGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fishSightBank", tickLimit = 1600)
     public void roundAWallItFishesInThePondItSaw(TestContext context) { run(context, "Banks", Scene.BANK); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fishSightShut", tickLimit = 1600)
+    public void atAPondWalledInAllRoundItGivesItUpAfterTwoWalks(TestContext context) { run(context, "Shutty", Scene.SHUT); }
 
     private static void fill(ServerWorld world, BlockPos o, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
         for (BlockPos pos : BlockPos.iterate(o.add(x0, y0, z0), o.add(x1, y1, z1))) world.setBlockState(pos, state);
@@ -57,7 +64,7 @@ public final class NativeFishSightGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1500);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_fish ");
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_fish ", " native_goto ");
         BlockPos o = context.getAbsolutePos(new BlockPos(12, 0, 12));
         long[] began = {-1};
         String[] verdict = {null};
@@ -69,7 +76,11 @@ public final class NativeFishSightGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeFishGameTests.field(context, o);
-                    if (scene != Scene.BANK) fill(world, o, 14, 5, 2, 18, 6, 6, Blocks.STONE.getDefaultState());
+                    if (!scene.told()) fill(world, o, 14, 5, 2, 18, 6, 6, Blocks.STONE.getDefaultState());
+                    if (scene == Scene.SHUT) {
+                        fill(world, o, 12, 7, 0, 20, 9, 8, Blocks.STONE.getDefaultState());
+                        fill(world, o, 13, 7, 1, 19, 9, 7, Blocks.AIR.getDefaultState());
+                    }
                     if (scene == Scene.ROCK) {
                         pool(world, o, 6);
                         fill(world, o, 6, 7, 4, 11, 8, 4, Blocks.AIR.getDefaultState());
@@ -90,7 +101,7 @@ public final class NativeFishSightGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                     player.refreshPositionAndAngles(o.getX() + 11.5, o.getY() + 7, o.getZ() + 4.5, -90, 30);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                    if (scene == Scene.BANK) {
+                    if (scene.told()) {
                         // STAGED: told of this world first, or its first look round would forget it again (F-27a14).
                         var knows = f.runtime.campaignForTest(f.id).knowledge();
                         knows.in(world.getRegistryKey().getValue().toString());
@@ -100,7 +111,7 @@ public final class NativeFishSightGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (context.getTick() - began[0] < 5) throw new GameTestException("Its first look round");
-                    if (scene == Scene.BANK && verdict[0] == null && f.runtime.campaignForTest(f.id).knowledge().all(WorldKnowledge.Kind.WATER).isEmpty())
+                    if (scene.told() && verdict[0] == null && f.runtime.campaignForTest(f.id).knowledge().all(WorldKnowledge.Kind.WATER).isEmpty())
                         verdict[0] = "STAGING ERROR: the pond it was told of forgotten";
                 })
                 .createAndAdd(() -> {
@@ -122,11 +133,16 @@ public final class NativeFishSightGameTests implements FabricGameTest {
         boolean other = lines.stream().anyMatch(l -> l.startsWith(name + " goal at ") && !l.contains("Fish for food"));
         var hook = player.fishHook;
         boolean onWater = hook != null && (hook.getWorld().getFluidState(hook.getBlockPos()).isIn(FluidTags.WATER) || hook.getWorld().getFluidState(hook.getBlockPos().down()).isIn(FluidTags.WATER));
+        long walks = lines.stream().filter(l -> l.startsWith(name + " native_goto ") && l.contains(PortalRunCampaign.TO_FISH_BY_MEMORY)).count();
+        int last = -1;
+        for (int i = 0; i < lines.size(); i++) if (lines.get(i).startsWith(name + " native_goto ") && lines.get(i).contains(PortalRunCampaign.TO_FISH_BY_MEMORY)) last = i;
+        boolean since = lines.stream().skip(last + 1).anyMatch(l -> l.startsWith(name + " goal at ") && !l.contains(" to fish") && !l.contains("Fish for food"));
         String failure;
-        if (scene == Scene.ROCK) failure = asked || hook != null ? "A line thrown at water it can't see" : after < QUIET ? null : other ? "" : "Given nothing to do";
+        if (scene == Scene.SHUT) failure = walks > 2 ? "To the water it has seen a third time" : after < WITHIN ? null : walks == 0 ? "STAGING ERROR: never went to the water it has seen" : since ? "" : "Given nothing else since";
+        else if (scene == Scene.ROCK) failure = asked || hook != null ? "A line thrown at water it can't see" : after < QUIET ? null : other ? "" : "Given nothing to do";
         else failure = onWater ? "" : after >= WITHIN ? "No line on the water" : null;
         if (failure == null) return null;
-        String told = String.format("%s: %d ticks after, %d casts refused, at %s, line %s", scene, after, refused, player.getBlockPos().toShortString(), hook == null ? "in" : "out at " + hook.getBlockPos().toShortString());
+        String told = String.format("%s: %d ticks after, %d casts refused, %d walks to water it has seen, at %s, line %s", scene, after, refused, walks, player.getBlockPos().toShortString(), hook == null ? "in" : "out at " + hook.getBlockPos().toShortString());
         KindredMod.LOGGER.info("Fish-sight fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
         return failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList()));
     }
