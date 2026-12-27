@@ -13103,7 +13103,8 @@ final class PortalRunCampaign {
                     Optional<Task> up = climb(body, "Cast: up out of the lava's reach for the frame");
                     if (up.isPresent()) return up;
                 }
-                return tunnel(body, "Cast: look for room for the frame");
+                // Not through a frame it let go and may take up again, nor its moulds, till those are given free: staged, this dig took a mould out (F-25c4hp).
+                return digger.tunnel(new Dig(body, keptFrames.cells(worldName(player))), "Cast: look for room for the frame", false);
             }
         }
         PortalSite site = portalSite;

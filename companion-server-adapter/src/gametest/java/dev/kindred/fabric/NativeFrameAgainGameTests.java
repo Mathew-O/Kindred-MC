@@ -24,9 +24,9 @@ import java.util.List;
  *
  * Technical: F-25c4hp. BESIDE is 404 Echo's kept moment in e40c16's arm B (run 52070287297, tick 53,360), a block from the stand of the frame it had let go at 46,245
  * with nine of ten cast, played by {@link ReplayGameTests#play}. A kept moment of that day holds no frame let go: the test puts it in, as let go from where it was.
- * Passes once the tenth stands in it within {@value #SOON} ticks. The rest STAGED in an open hall of stone, a frame in its middle with its moulds behind it. MOULDS: eight cast,
- * a diamond ore over its first top cell, so that it gives the frame up; passes when after {@value #WATCHED} ticks it has held another site and every obsidian and mould of
- * the first stands. ONCE: nine cast and no moulds, so that no stand can pour the tenth; let go, taken up again once, let go for good, and not again to
+ * Passes once the tenth stands in it within {@value #SOON} ticks. The rest STAGED in an open hall of stone, a frame in its middle with its moulds behind it. MOULDS: eight cast, the
+ * player three behind it, as 202 Sol gave its frame up in e40c17 at 97,549 and then took it from its other side, the moulds in its way: passes once it casts in another, or the ninth in
+ * this, every obsidian and mould of it still there. ONCE: nine cast and no moulds, so that no stand can pour the tenth, put in as let go; taken up again once, let go for good, and not again to
  * {@value #LONG} ticks. FEWER: the frame let go has six, the one it works on beside it seven: passes as the eighth is cast in that. NO_ROOM: shut in bedrock behind the
  * frame, the only site the one across its moulds: they are given free and it holds a site within {@value #LONG}. FAR_ROUND: a bedrock wall between, the frame six off
  * and forty steps round: passes as it casts in a frame of its own, the old one not taken up.
@@ -89,6 +89,12 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
         return n;
     }
 
+    /** Whether two sites' frames share no cell: the same frame taken from its other side does. */
+    private static boolean apart(PortalRunCampaign.PortalSite one, PortalRunCampaign.PortalSite other) {
+        for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) for (int b = 0; b <= 3; b++) if (one.at(a, up).equals(other.at(b, up))) return false;
+        return true;
+    }
+
     private static final int[][] ORDER = {{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {2, 4}}, CORNERS = {{0, 0}, {3, 0}, {0, 4}, {3, 4}};
     private static final int[][] MOULDS = {{0, 1}, {0, 2}, {0, 3}, {0, 4}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, {1, 0}, {1, 1}, {2, 1}};
 
@@ -107,7 +113,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
         // FEWER: the one it works on, six east of the other.
         var other = new PortalRunCampaign.PortalSite(o.add(5, 0, 0), Direction.EAST, Direction.NORTH, o.add(6, 0, 2));
         BlockPos start = switch (kind) {
-            case MOULDS, ONCE -> site.front(1, 0);
+            case MOULDS -> o.add(0, 0, -3);
+            case ONCE -> site.stand().add(0, 0, 4);
             case FEWER -> other.stand();
             case NO_ROOM -> o.add(0, 0, -3);
             case FAR_ROUND -> o.add(-3, 0, 8);
@@ -132,12 +139,11 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                     Block rock = kind == Case.NO_ROOM ? Blocks.BEDROCK : Blocks.STONE;
                     for (BlockPos p : BlockPos.iterate(min, max)) world.setBlockState(p, rock.getDefaultState());
                     // NO_ROOM: a room behind the frame, as wide as it, and the frame's own; nothing else.
-                    BlockPos low = kind == Case.NO_ROOM ? o.add(-1, 0, -4) : o.add(-12, 0, -12), high = kind == Case.NO_ROOM ? o.add(2, 6, 0) : o.add(12, 11, 12);
+                    BlockPos low = kind == Case.NO_ROOM ? o.add(-1, 0, -3) : o.add(-12, 0, -12), high = kind == Case.NO_ROOM ? o.add(2, 6, 0) : o.add(12, 11, 12);
                     for (BlockPos p : BlockPos.iterate(low, high)) world.setBlockState(p, Blocks.AIR.getDefaultState());
                     lay(context, site, before, kind != Case.ONCE);
                     if (kind == Case.FEWER) lay(context, other, 7, true);
-                    if (kind == Case.MOULDS) world.setBlockState(site.at(1, 5), Blocks.DEEPSLATE_DIAMOND_ORE.getDefaultState());
-                    if (kind == Case.NO_ROOM) for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) world.setBlockState(site.at(across, up), Blocks.STONE.getDefaultState());
+                    if (kind == Case.NO_ROOM) for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) world.setBlockState(site.at(across, up), Blocks.BEDROCK.getDefaultState());
                     if (kind == Case.FAR_ROUND) for (int x = -12; x <= 10; x++) for (int y = 0; y <= 11; y++) world.setBlockState(o.add(x, y, 4), Blocks.BEDROCK.getDefaultState());
                     if (kind != Case.NO_ROOM) for (int x : new int[]{-11, 11}) for (int z : new int[]{-11, 11}) world.setBlockState(o.add(x, 0, z), Blocks.GLOWSTONE.getDefaultState());
                     var player = f.player();
@@ -148,7 +154,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                     for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
                     ItemStack[] kit = {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.BREAD, 8), new ItemStack(Items.COBBLESTONE, 64),
                             new ItemStack(Items.LAVA_BUCKET), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.TORCH, 8), new ItemStack(Items.IRON_CHESTPLATE),
-                            new ItemStack(Items.IRON_INGOT, 3), new ItemStack(Items.FLINT)};
+                            new ItemStack(Items.IRON_INGOT, 3), new ItemStack(Items.FLINT), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STICK, 16),
+                            new ItemStack(Items.OAK_LOG, 16), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.LAVA_BUCKET), new ItemStack(Items.LAVA_BUCKET), new ItemStack(Items.LAVA_BUCKET)};
                     for (int i = 0; i < kit.length; i++) inventory.setStack(i, kit[i]);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
@@ -157,8 +164,7 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     var campaign = f.runtime.campaignForTest(f.id);
-                    if (kind == Case.MOULDS || kind == Case.ONCE) campaign.portalSiteForTest(site);
-                    else campaign.keptFrameForTest(f.player(), site, null);
+                    campaign.keptFrameForTest(f.player(), site, kind == Case.MOULDS ? start : null);
                     if (kind == Case.FEWER) campaign.portalSiteForTest(other);
                 })
                 .createAndAdd(() -> {
@@ -168,7 +174,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                         var held = f.runtime.campaignForTest(f.id) == null ? null : f.runtime.campaignForTest(f.id).portalSiteForTest();
                         if (held != null && !held.equals(site)) another[0] = true;
                         verdict[0] = judge(context, f, kind, site, other, held, before, budget, lines, ticks[0], another[0]);
-                        if (verdict[0] != null) KindredMod.LOGGER.info("FRAMEAGAIN {}: {} at {}, {} cast; {}", name, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], ticks[0], cast(context, site), said(lines));
+                        if (verdict[0] != null) KindredMod.LOGGER.info("FRAMEAGAIN {}: {} at {}, {} cast, its site {}; {}", name, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], ticks[0], cast(context, site),
+                                held == null ? "none" : held.origin().subtract(o).toShortString() + " facing " + held.toward(), said(lines));
                     }
                     if (verdict[0] == null) throw new GameTestException("Watching: " + ticks[0]);
                     context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(verdict[0] + " at " + ticks[0] + "; " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress() + "; " + said(lines)));
@@ -190,7 +197,7 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
             case MOULDS -> {
                 if (cast(context, site) < before) return "Its obsidian gone";
                 for (int[] c : MOULDS) if (!context.getWorld().getBlockState(site.at(c[0], c[1]).offset(site.toward())).isOf(Blocks.COBBLESTONE)) return "A mould gone";
-                return at < budget ? null : another ? "" : "No other site";
+                return cast(context, site) > before || held != null && apart(held, site) && cast(context, held) > 0 ? "" : at < budget ? null : another ? "None cast in the other" : "No other site";
             }
             case ONCE -> {
                 if (again > 1) return "Taken up twice";
