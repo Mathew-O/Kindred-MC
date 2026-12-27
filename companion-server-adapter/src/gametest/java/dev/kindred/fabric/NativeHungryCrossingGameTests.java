@@ -137,6 +137,55 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    /**
+     * CROSS (F-25c4ea2, part 2): about to go through with raw meat, a furnace and coal, it cooks the meat first. Its bag is 303 Echo's as it went through at tick
+     * 176,272 of e40c16's first arm (four beef, a furnace, 16 coal, food 19); its plan sent it home for food 7.5 minutes later.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingCooks", tickLimit = 4000)
+    public void withRawMeatAFurnaceAndCoalItCooksBeforeItGoesThrough(TestContext context) {
+        var own = new net.minecraft.server.network.ServerPlayerEntity[1];
+        run(context, "Caterer", 19, 0f, 0, OPEN, 3000, 1000, -1, cookingKit(own, 16, new ItemStack(Items.BEEF, 4)), (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within 3000 ticks: " + done);
+            context.assertTrue(done.contains("cooked beef (F-25c6j)") && !java.util.regex.Pattern.compile("\\d beef").matcher(done.substring(done.indexOf("food held"), done.indexOf("(F-25c6j)"))).find(),
+                    "Its beef cooked: " + done);
+            context.assertTrue(own[0].getInventory().count(Items.FURNACE) == 1, "Its furnace along: " + done);
+        });
+    }
+
+    /** CROSS_KINDS: the same with Echo's bag at tick 251,552, one porkchop, three beef and two rabbit: all three kinds cooked. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingCooksKinds", tickLimit = 4000)
+    public void withThreeKindsOfRawMeatItCooksThemAllBeforeItGoesThrough(TestContext context) {
+        var own = new net.minecraft.server.network.ServerPlayerEntity[1];
+        run(context, "Buffeter", 19, 0f, 0, OPEN, 3000, 1000, -1, cookingKit(own, 16, new ItemStack(Items.PORKCHOP, 1), new ItemStack(Items.BEEF, 3), new ItemStack(Items.RABBIT, 2)),
+                (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within 3000 ticks: " + done);
+            String bag = done.substring(done.indexOf("food held"), done.indexOf("(F-25c6j)"));
+            context.assertTrue(!java.util.regex.Pattern.compile("\\d (porkchop|beef|rabbit)").matcher(bag).find() && bag.contains("cooked"), "All its meat cooked: " + bag + "; " + done);
+            context.assertTrue(own[0].getInventory().count(Items.FURNACE) == 1, "Its furnace along: " + done);
+        });
+    }
+
+    /** CROSS_NO_FUEL: the same as CROSS with nothing to burn: through within 600 ticks with its beef raw, as before. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingNoFuel", tickLimit = 3000)
+    public void withNothingToBurnItGoesThroughWithItsMeatRaw(TestContext context) {
+        run(context, "Rawgoer", 20, 5f, 0, OPEN, WATCH, 1000, -1, cookingKit(new net.minecraft.server.network.ServerPlayerEntity[1], 0, new ItemStack(Items.BEEF, 4)), (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether within 600 ticks: " + done);
+            context.assertTrue(done.contains("4 beef"), "Its beef as it was: " + done);
+        });
+    }
+
+    /** The meat, a furnace and so much coal; no other fuel. */
+    private static java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> cookingKit(net.minecraft.server.network.ServerPlayerEntity[] own, int coal, ItemStack... meat) {
+        return player -> {
+            own[0] = player;
+            var inventory = player.getInventory();
+            inventory.remove(net.minecraft.block.entity.AbstractFurnaceBlockEntity::canUseAsFuel, -1, player.playerScreenHandler.getCraftingInput());
+            for (ItemStack stack : meat) inventory.insertStack(stack.copy());
+            inventory.insertStack(new ItemStack(Items.FURNACE));
+            if (coal > 0) inventory.insertStack(new ItemStack(Items.COAL, coal));
+        };
+    }
+
     /** The hold's own rule: nothing gained in this many ticks of daylight, and it is given up. */
     private static final int NOTHING_GAINED = 1800;
 

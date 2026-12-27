@@ -83,7 +83,7 @@ final class CookFirstTest {
         cook.over(CookFirst.End.REFUSED, 10);
         assertFalse(cook.holds(at(12), 9 + CookFirst.REST));
         assertTrue(cook.holds(at(12), 10 + CookFirst.REST));
-        cook.over(CookFirst.End.EATEN_COOKED, 3000);
+        cook.over(CookFirst.End.COOKED, 3000);
         assertTrue(cook.holds(at(12), 3000));
     }
 
@@ -92,5 +92,27 @@ final class CookFirstTest {
         cook.holds(at(12), 0);
         assertFalse(cook.overdue(CookFirst.BACK_BY));
         assertTrue(cook.overdue(CookFirst.BACK_BY + 1));
+    }
+
+    @Test
+    void beforeACrossingItCooksAllItHasUpToEightOnce() {
+        var bag = new Look(true, true, false, false, false, 20, 11, true, true, true, false, true);
+        assertTrue(cook.crosses(bag, 0));
+        assertTrue(cook.crossing());
+        assertEquals(CookFirst.MOST_CROSSING, cook.pieces());
+        cook.over(CookFirst.End.COOKED, 1700);
+        assertFalse(cook.crosses(bag, 1701), "once a crossing");
+        cook.through();
+        assertTrue(cook.crosses(bag, 9000));
+    }
+
+    @Test
+    void aMobPutsTheCrossingsCookingOffAndWithoutFuelThereIsNone() {
+        assertFalse(cook.crosses(new Look(true, true, false, false, true, 20, 4, false, true, true, false, true), 0));
+        assertTrue(cook.crosses(new Look(true, true, false, false, false, 20, 4, false, true, true, false, true), 1));
+        var other = new CookFirst();
+        assertFalse(other.crosses(new Look(true, true, false, false, false, 20, 4, false, true, false, false, true), 0));
+        assertFalse(other.crosses(new Look(true, true, true, false, false, 20, 4, false, true, true, false, true), 0), "night in the open");
+        assertFalse(other.on());
     }
 }

@@ -1,26 +1,28 @@
 package dev.kindred.core.survival;
 
 /**
- * In plain terms: a player about to eat its meat raw, with a furnace and something to burn in its bag and nothing after it, cooks it first and eats it then.
+ * In plain terms: a player about to eat its meat raw, with a furnace and something to burn in its bag and nothing after it, cooks it first and eats it then. About
+ * to go through its portal to the Nether, it cooks what raw meat it has before it goes.
  *
  * Technical: F-25c4ea2. The eating asks {@link #holds} before each raw meal; the plan carries out the cooking while {@link #on}. It begins only where nothing
  * is near, no blow came for {@value #QUIET} ticks, by day or in its shelter, in the Overworld and on dry ground. With the bar at {@value #HUNGRY} or less one
  * piece is eaten raw first. The raw meal waits {@value #PIECE} ticks a piece and {@value #OVER} more at most; a mob or a blow lets it eat as before, and it goes
  * back for its furnace and its meat after. Not had back in {@value #BACK_BY} ticks, both are let go. Over, refused or let go, no other for {@value #REST} ticks.
+ * Before a crossing ({@link #crosses}) it is up to {@value #MOST_CROSSING} pieces, of any kinds, whatever the bar and whatever else it has, once a crossing.
  */
 public final class CookFirst {
-    public static final int MOST = 4, PIECE = 200, OVER = 200, QUIET = 200, HUNGRY = 6, REST = 1200, BACK_BY = 2400;
+    public static final int MOST = 4, MOST_CROSSING = 8, PIECE = 200, OVER = 200, QUIET = 200, HUNGRY = 6, REST = 1200, BACK_BY = 2400;
 
     /** What the player sees of itself as it is about to eat: {@code raw} pieces of meat a furnace cooks, {@code other} better food in its bag. */
     public record Look(boolean overworld, boolean dry, boolean dark, boolean sheltered, boolean mob, int bar, int raw, boolean other, boolean furnace,
                        boolean fuel, boolean furnaceBusy, boolean pickaxe) { }
 
     /** Why it is over, for its line. */
-    public enum End { EATEN_COOKED, REFUSED, LET_GO, DIED }
+    public enum End { COOKED, REFUSED, LET_GO, DIED }
 
     private long since = Long.MIN_VALUE, blowAt = Long.MIN_VALUE / 2, restsUntil = Long.MIN_VALUE;
     private int pieces;
-    private boolean rawFirst, mob;
+    private boolean rawFirst, mob, crossing, crossed;
 
     /** A blow it took: no meal is begun so soon after. */
     public void blow(long tick) { blowAt = tick; }
@@ -52,8 +54,28 @@ public final class CookFirst {
         since = tick;
         pieces = Math.min(MOST, look.raw() - (one ? 1 : 0));
         rawFirst = one;
+        crossing = false;
         return true;
     }
+
+    /** Asked as its next step is through its lit portal to the Nether: whether it begins to cook first. A mob or a blow just now puts it off; anything else it lacks doesn't. */
+    public boolean crosses(Look look, long tick) {
+        mob = look.mob();
+        if (on() || crossed || pressed(tick) || !look.overworld() || !look.dry() || look.dark() && !look.sheltered()) return false;
+        if (look.raw() <= 0 || !look.furnace() || !look.fuel() || look.furnaceBusy() || !look.pickaxe()) return false;
+        since = tick;
+        pieces = Math.min(MOST_CROSSING, look.raw());
+        rawFirst = false;
+        crossing = true;
+        crossed = true;
+        return true;
+    }
+
+    /** Whether what it cooks is for a crossing. */
+    public boolean crossing() { return on() && crossing; }
+
+    /** Through, on the other side: the next crossing is another. */
+    public void through() { crossed = false; }
 
     /** The one raw piece eaten: the rest waits. */
     public void ate() { rawFirst = false; }
@@ -70,7 +92,10 @@ public final class CookFirst {
     public void over(End end, long tick) {
         since = Long.MIN_VALUE;
         rawFirst = false;
-        restsUntil = end == End.DIED ? Long.MIN_VALUE : end == End.EATEN_COOKED ? tick : tick + REST;
-        if (end == End.DIED) blowAt = Long.MIN_VALUE / 2;
+        restsUntil = end == End.DIED ? Long.MIN_VALUE : end == End.COOKED ? tick : tick + REST;
+        if (end == End.DIED) {
+            blowAt = Long.MIN_VALUE / 2;
+            crossed = false;
+        }
     }
 }
