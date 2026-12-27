@@ -39,7 +39,7 @@ public final class NativeFarPickGameTests implements FabricGameTest {
         run(context, "Farforest", new Scene(Blocks.WARPED_NYLIUM, WorldKnowledge.Kind.WARPED, 16, new int[] {FAR}, 0), "Walk into the warped forest for endermen", "");
     }
 
-    /** A guard, main passes it: one forest 40 off and one 320 off. The near one, looked at; none loaded for the far one. */
+    /** One forest 40 off and one 320 off. The near one first, looked at; none is loaded for the far one, which comes next: main loads there too. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farPickNearer", tickLimit = 1_500)
     public void ofTwoWarpedForestsItWalksToTheNearerOne(TestContext context) {
         run(context, "Nearforest", new Scene(Blocks.WARPED_NYLIUM, WorldKnowledge.Kind.WARPED, 16, new int[] {40, FAR}, 0), "Walk into the warped forest for endermen", "");
