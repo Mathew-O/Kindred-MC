@@ -31,13 +31,14 @@ import java.util.List;
  *
  * <p>Each passes when it comes into the Nether with a pickaxe held within {@value #WITHIN} ticks of its pack, and fails as it comes in without one. The
  * guards: NOTHING, stone and four sticks, no tree and no table: it goes through within {@value #SOON} ticks, as before. HELD, a stone pickaxe held: through
- * within {@value #SOON}, no other made and nothing said.
+ * within {@value #SOON}, no other made and nothing said. CHASED, TABLE's ground: once its making has begun a zombie is after it, one it doesn't fight (STAGED: in
+ * the stone under its feet, moved along with it, unhurt and out of its sight): it goes on through its portal without, and its way there isn't stopped once.
  */
 public final class NativePickaxeBeforePortalGameTests implements FabricGameTest {
     static final int OFF = 12, TABLE_OFF = 21, TREE_OFF = 40, DEEP = 10, WITHIN = 2400, SOON = 400;
 
     enum Scene {
-        CARRIED, FULL, TABLE, WOOD, NOTHING, HELD;
+        CARRIED, FULL, TABLE, WOOD, NOTHING, HELD, CHASED;
         boolean guard() { return this == NOTHING || this == HELD; }
         boolean deep() { return this == CARRIED || this == FULL || this == WOOD; }
     }
@@ -60,6 +61,9 @@ public final class NativePickaxeBeforePortalGameTests implements FabricGameTest 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "pickaxePortalHeld", tickLimit = SOON + 900)
     public void withAPickaxeItGoesThroughAsBefore(TestContext context) { run(context, "Held", Scene.HELD); }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "pickaxePortalChased", tickLimit = WITHIN + 900)
+    public void withAMobAfterItItsWayOnIsNotStopped(TestContext context) { run(context, "Chased", Scene.CHASED); }
+
     private static int count(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> of) {
         int n = 0;
         for (int s = 0; s < player.getInventory().size(); s++) if (of.test(player.getInventory().getStack(s))) n += player.getInventory().getStack(s).getCount();
@@ -78,6 +82,7 @@ public final class NativePickaxeBeforePortalGameTests implements FabricGameTest 
         long[] given = {-1};
         String[] verdict = {null};
         List<?>[] pack = new List<?>[1];
+        net.minecraft.entity.mob.ZombieEntity[] after = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -102,8 +107,8 @@ public final class NativePickaxeBeforePortalGameTests implements FabricGameTest 
                         for (BlockPos p : BlockPos.iterate(trunk.add(-2, 3, -2), trunk.add(2, 5, 2))) world.setBlockState(p, Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.DISTANCE, 1));
                         for (int up = 0; up < 5; up++) world.setBlockState(trunk.up(up), Blocks.OAK_LOG.getDefaultState());
                     }
-                    BlockPos table = scene == Scene.TABLE ? o.add(OFF - TABLE_OFF, 0, 2) : o.add(1 + down, 1 - down, 2); // In the wall by the last stair but one.
-                    if (scene == Scene.CARRIED || scene == Scene.FULL || scene == Scene.TABLE) {
+                    BlockPos table = scene == Scene.TABLE || scene == Scene.CHASED ? o.add(OFF - TABLE_OFF, 0, 2) : o.add(1 + down, 1 - down, 2); // In the wall by the last stair but one.
+                    if (scene == Scene.CARRIED || scene == Scene.FULL || scene == Scene.TABLE || scene == Scene.CHASED) {
                         world.setBlockState(table, Blocks.CRAFTING_TABLE.getDefaultState());
                         f.runtime.campaignForTest(f.id).placedWorkstation(table); // STAGED: its own, as one it set down.
                         f.runtime.campaignForTest(f.id).knowledge().in("minecraft:overworld");
@@ -138,15 +143,32 @@ public final class NativePickaxeBeforePortalGameTests implements FabricGameTest 
                 .createAndAdd(() -> {
                     context.assertTrue(verdict[0] == null, verdict[0]); // Once it has failed, it has failed.
                     var player = f.player();
-                    long after = context.getTick() - given[0];
+                    long ticks = context.getTick() - given[0];
                     boolean dead = player == null || !player.isAlive(), through = !dead && player.getServerWorld().getRegistryKey() == World.NETHER;
+                    if (scene == Scene.CHASED && !dead && !through && (after[0] != null || lines.stream().anyMatch(l -> l.startsWith("F-25c6n31") && l.contains("makes a pickaxe")))) {
+                        if (after[0] == null) {
+                            after[0] = net.minecraft.entity.EntityType.ZOMBIE.create(player.getServerWorld());
+                            after[0].setAiDisabled(true);
+                            after[0].setInvulnerable(true);
+                            after[0].setSilent(true);
+                            after[0].setNoGravity(true);
+                            after[0].setPersistent();
+                            after[0].refreshPositionAndAngles(player.getX(), o.getY() - 3, player.getZ(), 0, 0);
+                            player.getServerWorld().spawnEntity(after[0]);
+                            lines.clear();
+                        }
+                        after[0].refreshPositionAndAngles(player.getX(), o.getY() - 3, player.getZ(), 0, 0);
+                        after[0].setTarget(player);
+                    }
+                    long stops = lines.stream().filter(l -> l.contains("made before it goes through its portal [")).count();
                     int pickaxes = dead ? 0 : count(player, s -> s.isIn(ItemTags.PICKAXES));
                     boolean said = lines.stream().anyMatch(l -> l.startsWith("F-25c6n31"));
                     String failure = dead ? "The player died" : through ? scene == Scene.HELD ? said || !held(player).equals(pack[0]) ? "Its pack or its way changed" : ""
+                            : scene == Scene.CHASED ? after[0] == null ? "STAGING ERROR: through before its making began" : pickaxes > 0 ? "STAGING ERROR: made before it was after it" : stops > 0 ? "Its way on stopped" : ""
                             : scene == Scene.NOTHING || pickaxes > 0 ? "" : "Through without a pickaxe"
-                            : after >= (scene.guard() ? SOON : WITHIN) ? "Not through" : null;
-                    if (failure == null) throw new GameTestException("Watching: " + after);
-                    String told = scene + ": " + after + " ticks after its pack was given, " + (dead ? "" : "pickaxes, logs, planks, sticks, tables " + held(player)) + ", given " + pack[0];
+                            : ticks >= (scene.guard() ? SOON : WITHIN) ? "Not through" : null;
+                    if (failure == null) throw new GameTestException("Watching: " + ticks);
+                    String told = scene + ": " + ticks + " ticks after its pack was given, " + (scene == Scene.CHASED ? stops + " stops of its way with a mob after it, " : "") + (dead ? "" : "pickaxes, logs, planks, sticks, tables " + held(player)) + ", given " + pack[0];
                     KindredMod.LOGGER.info("Pickaxe-before-portal fixture: {}: {}", failure.isEmpty() ? "AS MEANT" : failure, told);
                     if (!failure.isEmpty()) verdict[0] = GameTestMessages.cap(failure + ": " + told + "; " + String.join("; ", lines.subList(Math.max(0, lines.size() - 8), lines.size())));
                     context.assertTrue(failure.isEmpty(), verdict[0]);

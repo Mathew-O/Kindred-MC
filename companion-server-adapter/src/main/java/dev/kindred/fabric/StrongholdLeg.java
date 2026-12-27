@@ -1156,6 +1156,7 @@ final class StrongholdLeg {
      * and, given one, whether it breaks a block and what it was, for the walk to the portal's clock and its line (F-25c6k5).
      */
     void taskStarted(PortalRunCampaign.Task task) {
+        if (task == null || !task.equals(pickaxeStep)) elsewhere(); // F-25c6n31.
         searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
         runningOnward = task != null && task == givenOnward ? task : null;
         runningLook = task != null && task.equals(heldLook) ? task : null;
@@ -3726,7 +3727,16 @@ final class StrongholdLeg {
     private BlockPos pickaxeWoodFrom;
 
     /** Whether its pickaxe is being made before the portal, so that no walk into it goes on (F-25c6n31). */
-    boolean pickaxeBeforePortal(ServerPlayerEntity player) { return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0; }
+    boolean pickaxeBeforePortal(ServerPlayerEntity player) {
+        // Asked what the step asks: with a mob after it the way on is given, and is not stopped either.
+        return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0 && !PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR);
+    }
+
+    /** The step toward that pickaxe last given out: any other task begun is not its time (F-25c6n31). */
+    private PortalRunCampaign.Task pickaxeStep;
+
+    /** A task of the runtime's own begun in the plan's place (F-25c6n31). */
+    void elsewhere() { pickaxeWait.elsewhere(campaign.lastTick()); }
 
     /**
      * In the Overworld on its way through its portal with no pickaxe held (F-25c6n31): a step toward a stone one, or empty to go on. By what it has:
@@ -3764,12 +3774,12 @@ final class StrongholdLeg {
             lacks = "wood";
         }
         long now = campaign.lastTick();
-        var verdict = pickaxeWait.pass(now, step.isPresent(), day, need.worth());
+        var verdict = pickaxeWait.pass(now, step.isPresent(), need.worth());
         switch (verdict) {
             case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
                     player.getName().getString(), lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
             case OVER -> {
-                KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks of daylight; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
+                KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
                         step.isPresent() ? "nothing gained" : "nothing in reach", pickaxeWait.spent(), need.stone(), need.sticks(), need.planks(), need.logs(), feet.toShortString(), now);
                 pickaxeWoodFrom = null;
                 keptWay.reset();
@@ -3783,9 +3793,11 @@ final class StrongholdLeg {
         // Not in the portal meanwhile, which would take it across.
         if (player.getServerWorld().getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
             Optional<PortalRunCampaign.Task> out = stepOut(body, feet, STEP_OUT_FOR_PICKAXE);
-            if (out.isPresent()) return out;
+            if (out.isPresent()) step = out;
         }
-        return step.isPresent() ? step : Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Its pickaxe before the portal: a moment"));
+        if (step.isEmpty()) step = Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Its pickaxe before the portal: a moment"));
+        pickaxeStep = step.get();
+        return step;
     }
 
     static final String STEP_OUT_FOR_PICKAXE = "Step out of the portal to make its pickaxe first";

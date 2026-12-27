@@ -2635,6 +2635,7 @@ final class PortalRunCampaign {
     void elsewhere() {
         answers.bump(); // A task of its own in the plan's place: a new decision due (F-25c6j8).
         leg.elsewhere();
+        stronghold.elsewhere(); // F-25c6n31.
     }
 
     /** The leg's clock, for the fixtures (F-25c6k3). */
