@@ -61,6 +61,11 @@ final class StrongholdLeg {
      * got there, and its saved memory is read after that first look. A guess never stands against a remembered portal.
      */
     private boolean netherPortalGuessed;
+    /**
+     * It has seen a lit portal at its place in the Nether (F-25c6k45): only such a one can be seen to have gone out. Not so where it took the
+     * place from its own feet as it came through, nor from a save that does not say.
+     */
+    private boolean netherPortalSeen;
 
     /**
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
@@ -227,6 +232,10 @@ final class StrongholdLeg {
     boolean active(ServerPlayerEntity player) {
         // Back from the End with nothing: the run's own early stages make a pickaxe again before the leg goes on.
         if (endFight.restocking() && !pickaxe(player)) return false;
+        // Its portal here forgotten for one that is out, and the Nether still ahead (F-25c6k45): the run's own stages make another. Having been
+        // through before, it would else stay on the leg, whose steps make none.
+        if (portalLost && overworldPortal == null && overworld(player) && (stage == StrongholdRunPlanner.Stage.NETHER || stage == StrongholdRunPlanner.Stage.PREPARE)
+                && campaign.litPortal(player).isEmpty() && seenPortal(player).isEmpty()) return false;
         return overworldPortal != null || netherPortal != null || player.getServerWorld().getRegistryKey() != World.OVERWORLD
                 || campaign.litPortal(player).isPresent() || seenPortal(player).isPresent();
     }
@@ -331,6 +340,7 @@ final class StrongholdLeg {
         if (overworld(player)) {
             if (overworldPortal == null) overworldPortal = campaign.litPortal(player).or(() -> seenPortal(player)).orElse(null);
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
+            if (overworldPortal != null) portalLost = false;
         } else if (nether(player)) {
             // Stood in a portal, that is its way home. Come through one with none about it, its feet, as before. On a first look
             // with none about it, its feet only when it remembers no other, and only as a guess (F-31k).
@@ -339,6 +349,7 @@ final class StrongholdLeg {
                 if (stoodIn.isPresent() || !firstLook || netherPortal == null) {
                     netherPortal = stoodIn.orElse(feet.toImmutable());
                     netherPortalGuessed = firstLook && stoodIn.isEmpty();
+                    netherPortalSeen = stoodIn.isPresent();
                 }
             }
             if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
@@ -396,6 +407,8 @@ final class StrongholdLeg {
         into.dragonKilled = endFight.dragonKilled();
         into.overworldPortal = place("minecraft:overworld", overworldPortal);
         into.netherPortal = place("minecraft:the_nether", netherPortal);
+        into.portalLost = portalLost;
+        into.netherPortalSeen = netherPortalSeen;
         into.fortress = place("minecraft:the_nether", fortress);
         into.endPortal = place("minecraft:overworld", endPortal);
         into.flights = new ArrayList<>(flights.stream().map(f -> new PlayerMemoryStore.Flight(f.x(), f.z(), f.dx(), f.dz())).toList());
@@ -409,12 +422,14 @@ final class StrongholdLeg {
     void recall(PlayerMemoryStore.Memory memory) {
         endFight.dragonKilled(memory.dragonKilled);
         if (overworldPortal == null) overworldPortal = pos(memory.overworldPortal);
+        if (overworldPortal == null) portalLost |= memory.portalLost;
         if ((netherPortal == null || netherPortalGuessed) && memory.netherPortal != null) {
             if (netherPortal != null) {
                 KindredMod.LOGGER.info("F-31k: its way home in the Nether is the portal it remembers, {}, not {} where it woke", pos(memory.netherPortal), netherPortal);
             }
             netherPortal = pos(memory.netherPortal);
             netherPortalGuessed = false;
+            netherPortalSeen = memory.netherPortalSeen;
         }
         if (fortress == null) fortress = pos(memory.fortress);
         if (endPortal == null) endPortal = pos(memory.endPortal);
@@ -2384,6 +2399,83 @@ final class StrongholdLeg {
         return clear;
     }
 
+    /** Whether the walk in found its way when last looked for, from where, into which portal, and when (F-25c6k45). */
+    private boolean walksIn;
+    private BlockPos walksInFrom, walksInto, walksInTold;
+    private long walksInAt = Long.MIN_VALUE / 2;
+
+    /**
+     * In plain terms: a portal open on one side is walked into by that side, whatever hangs over the other.
+     *
+     * Technical: F-25c6k45. {@link #stepUpInto} looks only at the stands with a block over them. e40c16's 202 Echo stood by the open side of
+     * its portal and was sent to the stand behind it, under rock and cut off by the portal itself, for 34 minutes. Asked of the walk's own
+     * search ({@link NativeGoToSkill#walkIntoPortalFinds}), once a second from one place; a walk in that was refused is not asked for again.
+     */
+    private boolean walksIn(ServerPlayerEntity player, BlockPos portal, BlockPos feet, PortalRunCampaign.Task walkIn) {
+        if (campaign.setAside(walkIn)) return false;
+        if (!feet.equals(walksInFrom) || !portal.equals(walksInto) || campaign.lastTick() - walksInAt >= 20) {
+            walksInFrom = feet.toImmutable();
+            walksInto = portal.toImmutable();
+            walksInAt = campaign.lastTick();
+            walksIn = NativeGoToSkill.walkIntoPortalFinds(player, portal);
+        }
+        if (walksIn && !portal.equals(walksInTold)) {
+            walksInTold = portal.toImmutable();
+            KindredMod.LOGGER.info("F-25c6k45: {} walks into its portal at {} by its open side, from {}", player.getName().getString(), portal.toShortString(), feet.toShortString());
+        }
+        return walksIn;
+    }
+
+    /**
+     * How near the place it remembers a lit portal it knows is that very portal (F-25c6k45): as far as the game itself looks round for one to
+     * come out by in the Nether, so that two apart are hardly ever nearer.
+     */
+    static final int PORTAL_BESIDE = 16;
+    /** The label of the steps that light a portal of its own that went out (F-25c6k45). */
+    static final String LIGHT_AGAIN = "Light its portal again";
+    /** Its portal in the Overworld was forgotten, seen out and not to be lit again, and no other is known since (F-25c6k45). Outlasts a restart. */
+    private boolean portalLost;
+
+    /**
+     * The portal it sees is out lit again (F-25c6k45), with flint and steel on it: back to within reach first, and only there is its frame
+     * judged, whole or not, by the game's own look at one. None where it is not whole, or where a step of it was refused of late.
+     */
+    private Optional<PortalRunCampaign.Task> lightAgain(NativePlayerBody body, BlockPos portal) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        int slot = PortalRunCampaign.hotbarSlot(body, Items.FLINT_AND_STEEL), anywhere = PortalRunCampaign.slotOf(body, Items.FLINT_AND_STEEL);
+        if (anywhere < 0) return Optional.empty();
+        boolean far = player.getEyePos().squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(portal)) > 4.5 * 4.5;
+        if (!far && net.minecraft.world.dimension.NetherPortal.getNewPortal(world, portal, Direction.Axis.X).isEmpty()) return Optional.empty();
+        PortalRunCampaign.Task step = far
+                ? PortalRunCampaign.go(portal, 2, false, LIGHT_AGAIN + ": back to it")
+                : slot < 0 ? campaign.swapToHotbar(body, anywhere, LIGHT_AGAIN + ": ready flint and steel")
+                : new PortalRunCampaign.Task("native_ignite_portal", Map.of("x", String.valueOf(portal.getX()), "y", String.valueOf(portal.getY()),
+                        "z", String.valueOf(portal.getZ()), "slot", String.valueOf(slot)), LIGHT_AGAIN);
+        if (campaign.setAside(step)) return Optional.empty();
+        if (!far && !portal.equals(lightTold)) {
+            lightTold = portal.toImmutable();
+            KindredMod.LOGGER.info("F-25c6k45: {} lights its portal at {} again, its frame whole", player.getName().getString(), portal.toShortString());
+        }
+        return Optional.of(step);
+    }
+
+    private BlockPos lightTold, guessTold;
+
+    /** A portal it sees is out, and can't light again, is no way through (F-25c6k45): forgotten, in this dimension only. */
+    private void forgetPortal(ServerPlayerEntity player, BlockPos portal) {
+        if (overworld(player)) {
+            overworldPortal = null;
+            portalLost = true;
+        } else {
+            netherPortal = null;
+            netherPortalGuessed = netherPortalSeen = false;
+        }
+        memoryRevision++;
+        KindredMod.LOGGER.info("F-25c6k45: {} forgets its portal at {} in {}: out, and not to be lit again", player.getName().getString(),
+                portal.toShortString(), player.getServerWorld().getRegistryKey().getValue().getPath());
+    }
+
     /** A hunt's own fight is running, by the task dispatched (F-25c6i17): its health is asked only as one begins. */
     private boolean huntRunning;
     /** The meetings with an enderman it wants, for their lines (F-25c6i17). */
@@ -2944,6 +3036,46 @@ final class StrongholdLeg {
         outShut.clear();
         outSpentAt = -1;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
+        // A lit portal it knows by the place it remembers is its portal (F-25c6k45): one that came through and stood in none as it first looked
+        // remembers its feet. The place is put right; taken for a portal that is out, its way home was forgotten with the portal in sight.
+        if (portal != null && world.isChunkLoaded(portal) && !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
+            BlockPos place = portal;
+            BlockPos beside = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, portal, b -> b.isWithinDistance(place, PORTAL_BESIDE)
+                    && world.isChunkLoaded(b) && world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(null);
+            if (beside != null) {
+                portal = beside.toImmutable();
+                if (overworld(player)) overworldPortal = portal;
+                else {
+                    netherPortal = portal;
+                    netherPortalGuessed = false;
+                    netherPortalSeen = true;
+                }
+                memoryRevision++;
+            }
+        }
+        if (nether(player) && !netherPortalSeen && portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)) {
+            // Lit there by its own look: a portal it has kept by sight at that very cell.
+            BlockPos place = portal;
+            if (world.getBlockState(place).isOf(Blocks.NETHER_PORTAL)
+                    && campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, place, place::equals).isPresent()) {
+                netherPortalSeen = true;
+                memoryRevision++;
+            }
+        }
+        // Its own portal, seen to be out (F-25c6k45): lit again, or no way through any more. By its own look only. A place it only guessed at
+        // (F-31k), or took from its own feet as it came through, stays what it is, but seen empty it is nothing to walk into, or to make a way to.
+        if (portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)
+                && !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL) && PortalRunCampaign.portalSeenGone(player, portal)) {
+            if (!(nether(player) && (netherPortalGuessed || !netherPortalSeen))) {
+                Optional<PortalRunCampaign.Task> light = lightAgain(body, portal);
+                if (light.isPresent()) return light;
+                forgetPortal(player, portal);
+            } else if (!portal.equals(guessTold)) {
+                guessTold = portal.toImmutable();
+                KindredMod.LOGGER.info("F-25c6k45: {} sees no portal at {}, where it took its way home to be", player.getName().getString(), portal.toShortString());
+            }
+            portal = null;
+        }
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
         }
@@ -3182,7 +3314,9 @@ final class StrongholdLeg {
             }
             // Its interior's foot a step up from its stand with no head room over the stand for the jump: to the stand, and
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
+            // Not where the walk in finds its way as things stand, by a side with nothing over it (F-25c6k45).
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
+            if (stepUp.isPresent() && walksIn(player, portal, feet, walkIn)) return Optional.of(walkIn);
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
         }
@@ -6271,10 +6405,26 @@ final class StrongholdLeg {
         memoryRevision++;
     }
 
+    /** The portal it knows in the Overworld, or null, for the fixtures (F-25c6k45). */
+    BlockPos ownPortalForTest() { return overworldPortal; }
+
+    /** Whether it gave up its portal in the Overworld, for the fixtures (F-25c6k45). */
+    boolean portalLostForTest() { return portalLost; }
+
+    /** A fixture's place in the Nether as an older save gives it (F-25c6k45), STAGED: known, and not said to be seen lit. */
+    void netherPortalUnsaidForTest() { netherPortalSeen = false; }
+
+    /** Whether it has seen a lit portal at its place in the Nether, for the fixtures (F-25c6k45). */
+    boolean netherPortalSeenForTest() { return netherPortalSeen; }
+
+    /** The portal it knows in the Nether, or null, for the fixtures (F-25c6k45). */
+    BlockPos netherPortalForTest() { return netherPortal; }
+
     /** A fixture's own Nether portal (F-25c4eo2), STAGED: as {@link #ownPortalForTest}, for the one it came out by. */
     void ownNetherPortalForTest(BlockPos cell) {
         netherPortal = cell.toImmutable();
         netherPortalGuessed = false;
+        netherPortalSeen = true;
         dimension = "minecraft:the_nether";
         memoryRevision++;
     }

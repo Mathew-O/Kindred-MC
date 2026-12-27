@@ -78,6 +78,13 @@ final class RoamingEdits {
             return "Containers and block entities are not broken autonomously";
         }
         if (state.isOf(Blocks.SPAWNER) || state.isOf(Blocks.NETHER_PORTAL) || state.isOf(Blocks.END_PORTAL_FRAME)) return "Protected structure block";
+        if (holdsPortal(world, pos, state)) {
+            if (frameToldAt.getOrDefault(player.getUuid(), 0L) + 60_000 <= System.currentTimeMillis()) {
+                frameToldAt.put(player.getUuid(), System.currentTimeMillis());
+                KindredMod.LOGGER.info("F-25c6k45: {} leaves {} standing, it holds up a lit portal", player.getName().getString(), pos.toShortString());
+            }
+            return "It holds up a lit portal";
+        }
         if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && piglinsAbout(player)) return "A piglin nearby would turn on the player for it";
         BlockPos support = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
         if (pos.equals(support) && !(underfoot && (landing(world, pos.down()) || treeBlock(state) && treeBlock(world.getBlockState(pos.down()))))) return "Would remove the block the player stands on";
@@ -89,6 +96,24 @@ final class RoamingEdits {
             if (!guarded && world.isChunkLoaded(near) && world.getFluidState(near).isIn(FluidTags.LAVA)) return "Breaking it would release lava";
         }
         return null;
+    }
+
+    /** When a frame left standing was last told of, by player: at most once a minute. */
+    private static final java.util.Map<java.util.UUID, Long> frameToldAt = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Obsidian in the frame of a lit portal, anyone's (F-25c6k45): over, under or at the end of one of its cells. Broken, the whole portal goes
+     * out. e40c16's 202 Echo climbed out through the side of its own. Obsidian before or behind a portal holds nothing up.
+     */
+    static boolean holdsPortal(net.minecraft.server.world.ServerWorld world, BlockPos pos, BlockState state) {
+        if (!state.isOf(Blocks.OBSIDIAN)) return false;
+        for (Direction direction : Direction.values()) {
+            BlockPos near = pos.offset(direction);
+            if (!world.isChunkLoaded(near)) continue;
+            BlockState cell = world.getBlockState(near);
+            if (cell.isOf(Blocks.NETHER_PORTAL) && (direction.getAxis().isVertical() || direction.getAxis() == cell.get(net.minecraft.block.NetherPortalBlock.AXIS))) return true;
+        }
+        return false;
     }
 
     /**
