@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; parts C and D of [F-25c4hk](F-25c4hk.md)'s outline
 Build: on F-25c4hk's head, with F-25c4gb and F-25c4du2 in it; main `2ba6daad4`
-Status: open (built, read by the lead at `e8282da40`; one change since, with the lead; not counted)
+Status: open (built, read and accepted by the lead at `831a06d0c`; the count to come)
 
 Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their players near them again with lava in hand, 3 blocks or more from where they had let go, within 37 to 738 ticks. 160,509 ticks went by to those players' next lit portals. Echo of 404 stood one block from nine obsidian and worked on another frame.
 
@@ -57,6 +57,12 @@ So the first form cost some 180 ticks. The four at some 975 against one are the 
 At `0f24466c5`, before that change, twenty plays a case: BESIDE 20 of 20, the tenth cast at tick 38 to 40, main red 20 of 20; ONCE, FEWER and NO ROOM 20 of 20 each; FAR ROUND 20 of 20 at 142 to 165, main at 149 to 163. The 22 casting classes, the four new ones and `ReplayGameTests`, once: 172 of 172. The adapter's unit tests: no failure.
 
 After it: OTHER SIDE 12 of 12, NO ROOM 2 of 2, BESIDE, ONCE, FEWER and FAR ROUND once each. BESIDE on F-25c4hk's head red 3 of 3.
+
+## The count, its rules set before its first play
+
+40 plays each of BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM and FAR ROUND, 40 of 40 each. The other side is F-25c4hk's head `6c4d03182`: BESIDE 20 plays, at least 14 red; OTHER SIDE and FAR ROUND 20 each, for their ticks. **OTHER SIDE's median more than 100 ticks over the other side's: to the lead before anything else.** FAR ROUND no more than 200 later, by the medians. A play lost to the machine is told and played again; any other red misses the bar. The classes twice after it.
+
+Told, no bar: in OTHER SIDE how many go the second way on each side, some 975 ticks; and in how many plays of each case the line "takes up again … by the site at" comes.
 
 ## The mark, the lead's, for its first thirty full games
 
