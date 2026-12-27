@@ -119,7 +119,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40));
         long from = scene == Scene.NIGHTFALL ? NIGHT : scene == Scene.EVENING ? LATE : DAY;
         int[] n = {0}, lines = {0}, iron = {-1}, shield = {-1}, cut = {0}, before = {-1}, had = {0}, mine = {-1}, trips = {0};
-        boolean[] below = {false}, chopping = {false};
+        boolean[] below = {false}, chopping = {false}, grown = {false};
         String[] first = {""}, failed = {null}, last = {""};
         StringBuilder trail = new StringBuilder();
         ServerPlayerEntity[] dead = {null};
@@ -180,7 +180,8 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
                     var player = f.player();
                     world.setTimeOfDay(from + t);
                     // The far trees only once it is on its way: with trees in sight as it wakes unarmed, its first steps are toward them.
-                    if (scene == Scene.FAR && t == 60) {
+                    if (scene == Scene.FAR && !grown[0] && t >= 60 && player.getBlockX() < o.getX() - 3) {
+                        grown[0] = true;
                         grow(world, o, scene);
                         for (BlockPos foot : feet(o, scene)) for (int y = 0; y < 5; y++) f.runtime.campaignForTest(f.id).knowledge().remember(WorldKnowledge.Kind.LOG, foot.up(y));
                     }
@@ -216,7 +217,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
                                 : scene == Scene.WOODY && shield[0] > WITHIN ? "Its shield after " + shield[0] + " ticks, over " + WITHIN
                                 : scene == Scene.TABLE && before[0] > 3 ? before[0] + " logs with a table carried"
                                 : scene == Scene.NOCOAL && trips[0] != 1 ? "Off for wood " + trips[0] + " times" : null;
-                        case FAR, EVENING -> lines[0] > 0 ? "Wood first" : !first[0].equals("MINE_IRON") ? "Its first step for the shield: " + first[0] : null;
+                        case FAR, EVENING -> scene == Scene.FAR && !grown[0] ? "The far trees never grown" : lines[0] > 0 ? "Wood first" : !first[0].equals("MINE_IRON") ? "Its first step for the shield: " + first[0] : null;
                         case NIGHTFALL -> lines[0] > 0 ? "Wood first by night" : null;
                         case WALLED -> mine[0] < 0 || mine[0] > WALLED_BY ? "For its iron at " + mine[0] : null;
                     };

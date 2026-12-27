@@ -79,12 +79,14 @@ The portal run's Iron stage has this rule already: "Planks for a shield, taken w
 | Case | Passes when |
 | --- | --- |
 | (a) WOODY | the shield is in hand within a time set from ten trial plays of main, and it is made in the cave, not above ground |
-| (b) FAR: the trees 31 off, grown 60 ticks in (with trees in sight as it wakes unarmed its first steps are toward them, on main too; changed before any count) | first step for the iron, its line never said, in 1,500 ticks |
+| (b) FAR: the trees 31 off, grown once it is on its way to the cave (with trees in sight as it wakes unarmed its first steps are toward them, on main too; changed before any count) | first step for the iron, its line never said, in 1,500 ticks |
 | (c) NIGHT: from 13,800 | its line never said in 1,500 ticks |
 | (c2) LATE: 1,300 ticks of day left | first step for the iron, its line never said in 1,200 ticks |
 | (d) WALLED: the oaks shut in bedrock, known | for the iron within 1,300 ticks, alive |
 | (e) TABLE: one carried | no more than three logs before the iron, the shield made in the cave (two asked for; the one it is on when it has them comes down too, as (a) cuts four for three; changed from two before any count) |
 | (f) NOCOAL | the shield made in the cave, the wood fetched once |
+
+**(a)'s time: 1,200 ticks,** from main's ten trial plays: a shield at 1,452 to 3,685, the middle one 1,470, every one of them made above ground. The change's own trials: 874 to 891, all in the cave.
 
 **Bars:** (a) main misses in at least 7 of 10, with it at least 19 of 20 of its forty, that is 38. (e) and (f) as (a), without a time: main 7 of 10, 38 of 40. (b), (c), (c2), (d) are guards: main 10 of 10, 40 of 40. The related classes three times. A gate only if six runs of the build say its line.
 
