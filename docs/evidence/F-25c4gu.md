@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (REFACTOR), at the lead's word; the largest group in [the read of 161 deaths](https://github.com/Mathew-O/Kindred-MC/pull/1078) that nothing reaches
-Status: read, the mark met (17 of 29 for 15); outline with the lead, no code
+Status: read, both marks met; the outline for the night is with the lead, no code. The closed dig (the first outline) rests till F-25c4gc's rule a is on main
 
 ## The question
 
@@ -79,3 +79,65 @@ From the consoles, each death by hand: the goals and lines of its last trouble (
 **What it can't promise:** they come up as hurt and as hungry. In F-25c4gh's count of thirty games 27 of 55 such lives ate again after getting away.
 
 **It touches** F-25c4gh (rests), F-25c6k35 (back into the dig) and F-25c4gc's rule a (the way on from behind a wall). It should come after the last.
+
+## By night the errand for food is not given, and nothing takes its place
+
+The lead's reading of `PortalRunCampaign`: "hurt and out of food" comes before all work, but only by day (`… && overworld && !dark`). By night, below ground, the player goes on with its work.
+
+**Checked against each game's own clock.** From the recordings' `timeOfDay`, as beds move the clock on; it agrees with "day" or "night" in all 101 death lines of the Overworld. Of the deaths the lead named:
+
+| Death | By its clock | Doing |
+|---|---|---|
+| main-t76 101 Echo 13168 | night | back down for iron |
+| main-t76 31102026 Kindred 68321 | night | mining iron |
+| main-t76 404 Sol 237169 | night | going elsewhere |
+| main-t76 707 Kindred 94778 | night | standing with no step |
+| e40c15 505 Sol 41312 | night | climbing "to find another way", between digs toward lava |
+| e40c15 20261030 Echo 96344 | 344 ticks into the day | smelting, after mining |
+| main-t76 8675309 Kindred 169042 | 1,042 ticks into the day | climbing for food, after 9 minutes of branch mine by night |
+
+### The count
+
+main-t76 and e40c15, twenty games: Overworld, below Y 62, by night, last told under 10 health and under 18 food, and nothing eaten since. [Clock](f25c4gu/night.py), [minutes and deaths](f25c4gu/nc.py), [nights](f25c4gu/nights.py). Health is told only now and then, so the minutes are an estimate; what is in the bag is known at the deaths only (nothing to eat in any where it was recorded).
+
+| Doing | Minutes | Deaths | Deaths in 100 min |
+|---|---|---|---|
+| Working | 95 | 5 | 5.2 |
+| Standing with no step | 37 | 1 | 2.7 |
+| **Both** | **132** | **6** | **4.5** |
+| Climbing (not for food: that isn't given by night) | 121 | 3 | 2.5 |
+| **Shut in** | **152** | **0** | **0** |
+
+- The five at work: main-t76 101 Echo, 31102026 Kindred, 404 Sol (237169), 505 Sol (16637), e40c15 8675309 Kindred (148057; F-25c6k35 reaches that one). Standing: main-t76 707 Kindred.
+- Climbing: main-t76 404 Sol (186568), e40c15 505 Sol, 8675309 Sol. Left out: 606 Kindred, met by day and dead 24 ticks into the night; 404 Echo, sand in its own tunnel; 707 Echo, on top.
+- **The mark (5 deaths, twice the shut-in rate) is met.** Were the rates the same, all six would fall in these 132 minutes about once in a hundred.
+
+### The morning after
+
+Nights with half a minute or more of the above, by what filled at least half of it:
+
+| | Nights | Dead that night | Dead by 2,000 of the day | Dead later that day | Lived the day |
+|---|---|---|---|---|---|
+| Working or standing | 26 | 4 | 3 | 4 | **15 (58%)** |
+| Shut in | 18 | 2 | 2 | 3 | **11 (61%)** |
+| Climbing | 13 | 0 | 1 | 1 | 11 |
+
+- The two of the shut-in nights that died by night had left their shelter: one tunnelled on for iron, one climbed.
+- One of the three working ones dead by 2,000 fell in the Nether.
+- **So the wait spares the night's deaths, and by the next evening little of it is left:** 58 against 61% is no difference in numbers this small. It comes up in the morning as hurt and unfed as it was.
+
+### Outline
+
+1. **When:** by night in the Overworld, below ground, by the errand's own test (under 10 health, nothing to eat, food under 18). No new threshold.
+2. **What:** it shuts itself in where it stands by the way it has (`holeUp`'s seal, four openings or fewer; else "back into the passage", a few blocks), then waits as in its night shelter ("nothing to do before daylight"). No new way of moving. `holeUp` ends after 2,400 ticks today; this wait runs to daylight.
+3. **Not:** where it can't be shut within a few blocks: on as today.
+4. **The way out:** first light, and the errand begins as today; something to eat; 10 health; water coming in; a mob in reach, which is fought as today.
+5. **Beside the others:**
+   - **F-25c4gg** (chestplate by night) leaves out exactly these players by its own rule, so the two never want the same moment. This one is asked first.
+   - **F-25c6k35** (fights from its dig) has the turn while a mob is by; this one when none is.
+6. **What it costs:** some 6.6 minutes of waiting a game, three players together; 12.7 if the climbs are stopped too.
+7. **In the stuck columns: none of the four.** The official clock skips "Wait for daylight", the fourth column leaves it out and prints it beside, it is no circle, and the third asks for 20 minutes of one step where a night has some 9. **So the official figure would fall by up to the 37 minutes of standing without anybody getting on:** to be said wherever it is read.
+8. **Judge it by who lives the next day out,** not by the night's deaths.
+
+F-25c4gd (the errand losing its turn) is another thing: there the errand is given by day and loses its turn; here it is not given at all.
+
