@@ -350,6 +350,14 @@ final class FixtureGround {
         return false;
     }
 
+    /** {@code context}'s test failed now, with {@code why}: an assertion in a timed step is only tried again, tick after tick, to the test's limit (F-22c238). */
+    static void failNow(TestContext context, String why) {
+        var failure = new net.minecraft.test.GameTestException(why);
+        var test = stateOf(context);
+        if (test != null) test.fail(failure);
+        throw failure;
+    }
+
     private static net.minecraft.test.GameTestState stateOf(TestContext context) {
         try {
             var field = TestContext.class.getDeclaredField("test");

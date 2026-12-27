@@ -127,7 +127,7 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                         f.runtime.stop();
                         return;
                     }
-                    context.assertTrue(over[0] == null, GameTestMessages.cap(over[0] + steps));
+                    if (over[0] != null) FixtureGround.failNow(context, GameTestMessages.cap(over[0] + steps));
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
                         last[0] = progress;
