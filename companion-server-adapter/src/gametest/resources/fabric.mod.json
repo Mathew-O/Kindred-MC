@@ -483,6 +483,7 @@
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
       "dev.kindred.fabric.NativeTripKitGameTests",
+      "dev.kindred.fabric.NativeHoldKitTrialGameTests",
       "dev.kindred.fabric.NativeFurnaceTakenGameTests",
       "dev.kindred.fabric.NativeHerdMemoryGameTests",
       "dev.kindred.fabric.NativeCrystalSightGameTests",

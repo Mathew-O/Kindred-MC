@@ -70,6 +70,14 @@ final class EvalBootstrap implements RunObserver {
     static Optional<EvalBootstrap> fromEnvironment() {
         String text = System.getenv("KINDRED_EVAL");
         if (text == null || text.isBlank()) return Optional.empty();
+        // TRIAL ONLY (F-25c4gt, never merged): "holdkit=on" in the scenario holds the shield and the chestplate after a death; taken out before the parse.
+        var parts = new java.util.ArrayList<String>();
+        for (String part : text.split(";")) {
+            if (part.replace(" ", "").equalsIgnoreCase("holdkit=on")) KitHold.holdKitTrial = true;
+            else if (!part.isBlank()) parts.add(part);
+        }
+        text = String.join(";", parts);
+        if (KitHold.holdKitTrial) KindredMod.LOGGER.info("Evaluation run: F-25c4gt TRIAL, the kit held after a death (no crossing without a shield and an iron chestplate)");
         try {
             var scenario = EvalScenario.parse(text);
             KindredMod.LOGGER.info("Evaluation run: {} ({})", scenario.asText(), scenario.earned() ? "earned" : "staged");

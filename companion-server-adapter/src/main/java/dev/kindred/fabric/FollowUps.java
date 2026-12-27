@@ -199,6 +199,18 @@ final class FollowUps {
                         player.getName().getString(), campaign.lastDeath().filter(d -> d.facts() != null).map(d -> (player.getServerWorld().getTime() - d.facts().time()) / 1200 + " minutes").orElse("some time"),
                         p.shields() == 0 ? "still to make" : "had", p.ironIngots(), p.rawIron(), now);
             }
+            // TRIAL ONLY (F-25c4gt): once a life each, where main would have gone on without its kit, and when it has both.
+            if (verdict.wouldHaveCrossed() != null) {
+                long since = clocks.kit.sinceOpened(now);
+                KindredMod.LOGGER.info("F-25c4gt: {} would have crossed by main's {}, lacking {}: holds for them ({} ticks since its gate opened after its death, tick {})",
+                        player.getName().getString(), since > KitHold.FIRM_TICKS ? "firm deadline" : "chestplate's stall clock",
+                        String.join(" and ", verdict.wouldHaveCrossed().stream().map(KitHold::words).toList()), since, now);
+            }
+            if (verdict.hasBoth()) {
+                KindredMod.LOGGER.info("F-25c4gt: {} has both a shield and an iron chestplate, {} ticks since its gate opened after its death ({} since its death; tick {})",
+                        player.getName().getString(), clocks.kit.sinceOpened(now),
+                        campaign.lastDeath().filter(d -> d.facts() != null).map(d -> (player.getServerWorld().getTime() - d.facts().time()) + " ticks").orElse("some time"), now);
+            }
             if (verdict.deadline()) {
                 // Everything still missing is waived together, the trip's food with the kit, in one line.
                 var left = new ArrayList<String>();
