@@ -28,6 +28,9 @@ import net.minecraft.world.World;
  * portal; then a closed hall of nether bricks laid round where it came out, {@value #HALL} each way, the portal kept, and the
  * player set {@value #OFF} from it. Its rod, its health and its food are set there. "Badly hurt" is five health, put back to
  * full three seconds later as if it had rested. The criteria are F-25c6i8's evidence page's, fixed before any count.
+ *
+ * <p>The hungry case's plot has a roof, the barrier a plot without {@code skyAccess} is closed with: under it the open floor reads as a pit, and
+ * a climb once begun is held. What the case shows about climbing holds under a roof only (F-22c207).
  */
 public final class NativeRodsHomeGameTests implements FabricGameTest {
     /** The hall's reach each way, and how far from where it came out the player is set. */
