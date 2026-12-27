@@ -144,6 +144,101 @@ public final class NativeHotbarSwapGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** The most changes between readying the table and readying the gravel it may make (F-25c4fr). */
+    private static final int TURNS_MOST = 5;
+
+    /**
+     * In plain terms: with a full hotbar, carrying a crafting table for a bow and gravel to dig over for flint, and no room
+     * for either where it stands, it does not put the one away for the other for ever; it goes on, and gets its flint.
+     *
+     * Technical: F-25c4fr. STAGED: morning held; flat stone, and the player on a stone column three high with nothing beside it,
+     * so that no cell in reach of a workstation's search has a floor. Hotbar: stone pickaxe, sword, axe, a stone shovel of
+     * Fortune III (staged so that gravel gives flint each time), bread, a water bucket, torches, cobblestone, dirt. In the
+     * backpack the table, gravel, and a bow's string and sticks. Iron ore in sight on the ground is its route's next step.
+     * Fails when the goal's step has changed between "Ready gravel" and "Ready crafting table" more than
+     * {@value #TURNS_MOST} times, or at the time limit with no flint.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "hotbarTurns", tickLimit = 2400)
+    public void withAFullHotbarItsTableAndItsGravelDoNotPutEachOtherAway(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
+        int[] ticks = new int[1], turns = new int[1];
+        String[] lastKind = {""}, last = {""};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Flinter"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(1000);
+                    BlockPos low = o.add(-FIELD, 0, -FIELD), high = o.add(FIELD, 13, FIELD);
+                    FixtureGround.keep(context, low, high);
+                    for (BlockPos c : BlockPos.iterate(low, high)) {
+                        world.setBlockState(c, (c.getY() < o.getY() + 4 ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                    }
+                    for (int up = 0; up < 3; up++) world.setBlockState(o.up(4 + up), Blocks.STONE.getDefaultState());
+                    for (int k = 0; k < 3; k++) world.setBlockState(o.add(7 + k, 4, 7), Blocks.IRON_ORE.getDefaultState());
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 7, o.getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(2, new ItemStack(Items.STONE_AXE));
+                    var shovel = new ItemStack(Items.STONE_SHOVEL);
+                    shovel.addEnchantment(world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+                            .entryOf(net.minecraft.enchantment.Enchantments.FORTUNE), 3);
+                    inventory.setStack(3, shovel);
+                    inventory.setStack(4, new ItemStack(Items.BREAD, 16));
+                    inventory.setStack(5, new ItemStack(Items.WATER_BUCKET));
+                    inventory.setStack(6, new ItemStack(Items.TORCH, 16));
+                    inventory.setStack(7, new ItemStack(Items.COBBLESTONE, 32));
+                    inventory.setStack(8, new ItemStack(Items.DIRT, 16));
+                    inventory.setStack(9, new ItemStack(Items.CRAFTING_TABLE));
+                    inventory.setStack(10, new ItemStack(Items.GRAVEL, 4));
+                    inventory.setStack(11, new ItemStack(Items.STRING, 3));
+                    inventory.setStack(12, new ItemStack(Items.STICK, 16));
+                    inventory.setStack(13, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(40, new ItemStack(Items.SHIELD));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockY() == o.getY() + 7, "On the column"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    context.assertTrue(player != null, "Its body is gone");
+                    ticks[0]++;
+                    String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    String kind = goal.contains("Ready gravel") ? "gravel" : goal.contains("Ready crafting table") ? "table" : "";
+                    if (!kind.isEmpty()) {
+                        if (!lastKind[0].isEmpty() && !kind.equals(lastKind[0])) turns[0]++;
+                        lastKind[0] = kind;
+                    }
+                    if (!goal.equals(last[0]) && seen.length() < 1200) {
+                        seen.append(ticks[0]).append(": ").append(goal.replaceAll("^[^:]*: ", "")).append(" @ ")
+                                .append(player.getBlockPos().subtract(o).toShortString()).append("; ");
+                    }
+                    last[0] = goal;
+                    String state = "tick " + ticks[0] + ", turns " + turns[0] + ": " + seen;
+                    if (turns[0] > TURNS_MOST) {
+                        context.throwGameTestException("The table and the gravel put each other away: " + state);
+                    }
+                    context.assertTrue(player.getInventory().count(Items.FLINT) > 0, "No flint yet: " + state);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("Hotbar turns: flint by {}, turns {}; {}", ticks[0], turns[0], seen);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     /**
      * A gap in its shelter's side at its feet, onto a cell with a one-block drop under it and rock all round: a way in to
      * seal, no cave to explore, and no floor there for a torch. Its torches near are taken away and the rest of its cell walled in, so

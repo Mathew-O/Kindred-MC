@@ -179,6 +179,20 @@ public final class NativeLifeFirstGameTests implements FabricGameTest {
     }
 
     /**
+     * A fence round the field, a little in from its edge, so that the herd stays on it (F-22c200): a cow struck there ran off the edge, the last in
+     * sight, and its player began its base with 31 food of the 32 this asks for. What is asked is its way back to the herd, not a chase below.
+     */
+    private static void rim(net.minecraft.server.world.ServerWorld world, BlockPos o) {
+        for (int i = -11; i <= 43; i++) for (BlockPos post : new BlockPos[] {o.add(i, 7, -11), o.add(i, 7, 43), o.add(-11, 7, i), o.add(43, 7, i)}) {
+            world.setBlockState(post, net.minecraft.block.Blocks.OAK_FENCE.getDefaultState(), 2);
+            world.setBlockState(post, net.minecraft.block.Block.postProcessState(world.getBlockState(post), world, post), 2);
+        }
+        for (int i = -11; i <= 43; i++) for (BlockPos post : new BlockPos[] {o.add(i, 7, -11), o.add(i, 7, 43), o.add(-11, 7, i), o.add(43, 7, i)}) {
+            world.setBlockState(post, net.minecraft.block.Block.postProcessState(world.getBlockState(post), world, post), 2);
+        }
+    }
+
+    /**
      * The hungry fixture, with {@code stored} loaves in a storage of its own (none: no storage), moved after its
      * first kill to {@code ledTo} off its origin (none: not moved).
      */
@@ -199,6 +213,7 @@ public final class NativeLifeFirstGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
+                    if (ledTo != null && ledTo.getY() == 7) rim(world, o);
                     world.setTimeOfDay(1000);
                     // The field is kept ticking by the ground's own rule: out of ticking ground the cows freeze, their hurt
                     // time never runs out, and every blow after the first is shrugged off.
