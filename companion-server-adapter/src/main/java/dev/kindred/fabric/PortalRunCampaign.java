@@ -933,10 +933,58 @@ final class PortalRunCampaign {
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
                                                                  java.util.function.Supplier<Optional<Task>> spareStone) {
+        return makingsFor(body, policy, item, spare, spareStone, 0);
+    }
+
+    /** The planner's next step toward {@code item} alone, no task made of it (F-25c4gg): what it lacks, asked without a look or a climb held. */
+    Optional<PortalRunPlanner.Step> stepToward(NativePlayerBody body, String item) {
+        return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
+    }
+
+    /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
+        return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
+    }
+
+    /**
+     * By night, coal to be searched for and iron it knows of (F-25c4gg): the iron first. The chestplate wants the same coal after it, so
+     * the search is put off, not lost. Let go first, it led a player up out of its cave into a pocket of its own over the iron, which
+     * then had no way back to it till day.
+     */
+    boolean ironBeforeCoal(ServerPlayerEntity player) {
+        if (!night(player.getServerWorld())) return false;
+        var known = facts(player);
+        return !known.knows(WorldFacts.Source.COAL_ORE) && known.knows(WorldFacts.Source.IRON_ORE);
+    }
+
+    /** Whether it is night to its own plan where it is (F-25c4gg). */
+    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
+
+    /** What its furnace has finished, taken out for {@code item} ({@link PortalRunPlanner#smeltedFirst}). */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> smeltedFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        var snapshot = snapshot(body);
+        return PortalRunPlanner.smeltedFirst(snapshot, item).flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+    }
+
+    /**
+     * Whether a step of its work waits for day where it is (F-25c4gg). By night only: logs, no deeper than where its climb for them stops
+     * till morning (farther down that climb goes on by night, F-25c6k16a, so logs are a step it can do now); and dug in for the night, what
+     * {@link #next}'s own holds would turn into a wait: a walk out under the sky (F-25c4cd), a break of tonight's seal (F-25c4dl).
+     */
+    boolean waitsForDay(ServerPlayerEntity player, PortalRunPlanner.Step step, Task task) {
+        if (!night(player.getServerWorld())) return false;
+        if (step.action() == PortalRunPlanner.Action.GATHER_LOGS) return !deepBelowSky(player);
+        if (task.label().equals("Wait for daylight")) return true;
+        return dugInForTheNight(player) && !passive(task) && !surfacing(task)
+                && (outUnderTheSky(player, task, lastTick) || breaksTonightsSeal(player, task, lastTick));
+    }
+
+    private Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
+                                                                         java.util.function.Supplier<Optional<Task>> spareStone, int kept) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare, kept)
                 .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
                         .map(task -> Map.entry(step, task)));
     }
@@ -11724,7 +11772,7 @@ final class PortalRunCampaign {
     /** The most nodes the night's look at a walk's way searches: a walk from a shelter is a short one. */
     private static final int WAY_NODES = 4_000;
     /** How long the answer for one walk's way holds before it is asked again (F-22c76): a held walk is planned again each tick. */
-    private static final int WAY_ASKED_FOR = 200;
+    static final int WAY_ASKED_FOR = 200;
     private BlockPos wayAskedTo;
     private long wayAskedUntil;
     private boolean wayAskedOut;
