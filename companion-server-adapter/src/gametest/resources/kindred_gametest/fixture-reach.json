@@ -309,7 +309,14 @@
    170,
    130
   ],
-<<<<<<< origin/main
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": [
+   24,
+   24
+  ],
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": [
+   24,
+   24
+  ],
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": [
    140,
    40
@@ -348,7 +355,8 @@
   ],
   "nativenetherwayhomegametests.badlyhurtwithanopenwalkitjustwalkshome": [
    56,
-=======
+   40
+  ],
   "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": [
    380,
    40
@@ -367,7 +375,6 @@
   ],
   "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
    380,
->>>>>>> origin/claude/f25c4eo2-loaded-look-1226
    40
   ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
@@ -1691,6 +1698,48 @@
    5,
    4
   ],
+  "nativeownportalgametests.alitportalsframeisnotbroken": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalbrokenasitcomesisforgotten": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalgoneoutwithitsframewholeislitagain": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalopenonbothsidesiswalkedintoasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.bytheopensideofitsportalitwalksin": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.obsidianbeforealitportalisminedasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.onethathasbeenthroughmakesanotherportal": [
+   4,
+   9,
+   5,
+   4
+  ],
   "nativeportalabovegametests.abovefivefouracross": [
    4,
    9,
@@ -2977,7 +3026,8 @@
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
   "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
-<<<<<<< origin/main
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": "F-25c6k45: a hall of netherrack 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": "F-25c6k45: a hall of netherrack 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": "F-25c6n24: open ground 32 by 17 under its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.hurtaboveitsportalitdigsdowntoit": "F-25c6n24: a block of netherrack 32 by 17 round its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
@@ -2988,13 +3038,11 @@
   "nativenetherwayhomegametests.overacaveitgoesasideandgetshome": "F-25c6n24: a block of netherrack 32 by 37 round its portal, a cave in it; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnomakingsitspackisleftasitwas": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.badlyhurtwithanopenwalkitjustwalkshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
-=======
   "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
->>>>>>> origin/claude/f25c4eo2-loaded-look-1226
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",

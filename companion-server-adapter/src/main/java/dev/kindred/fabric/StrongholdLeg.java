@@ -6074,6 +6074,10 @@ final class StrongholdLeg {
         memoryRevision++;
     }
 
+    BlockPos ownPortalForTest() { return overworldPortal; }
+    boolean portalLostForTest() { return false; }
+    BlockPos netherPortalForTest() { return netherPortal; }
+
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {
         if (overworldPortal == null && netherPortal == null) return;
