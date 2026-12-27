@@ -4,7 +4,7 @@ Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A, at the lead's word; read on claude/f25c4gt-kit-held-1227 (it rode with F-25c4gt's
 pull request); built on claude/f25c4gz-wood-errand-1227, on F-25c4he
 Build: #1117's head `589c3182b` (F-25c4gy), main after train 82 merged in, F-25c4he (`c8266fe20`), and this change
-Status: in progress (counted, every bar met; the classes 3 of 3; the gate under way)
+Status: in review (every bar met; the gate passed)
 
 ## The question
 
@@ -190,8 +190,11 @@ no climb and no tree search:
   `NativeWeaponGiveUpGameTests`, `NativePrepareMakingsGameTests`, `NativePrepareSpareGameTests`,
   `NativeFoodLookEndGameTests`, `NativeFurnaceTakenGameTests`, `NativeShieldWoodGameTests`, `NativePlateFirstGameTests` and
   `NativeTableAlongGameTests`: 34 of 34 cases in each round, 615, 617 and 609 s.
-- **The gate** (F-25c4he, this row and F-25c4gg's removal): run 52130077432, to come.
+- **The gate** (F-25c4he, F-25c4gz and F-25c4gg's removal, run 52130077432 at `9ea151c7b`): **passes**, 3 runs a side,
+  498 scenes on both; nothing over a threshold; 116.0 failing a run on the branch against 124.3 on main (p 0.965). To read:
+  e40a20-79a9aad-31102026-echo-82240, 9 against 5 of 10 alone (p 0.070). None of these rows' own lines printed in its
+  scenes, so it was not seen to act there; sent for a read.
 
 ## Remaining
 
-- The gate's verdict; the mark, in e40c18.
+- Review and merge; the mark, in e40c18.

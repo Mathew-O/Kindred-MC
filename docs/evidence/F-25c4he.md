@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A (claude/f25c4gz-wood-errand-1227, with F-25c4gz), at the lead's word
 Build: #1117's head `589c3182b` (F-25c4gy on train 81's main), main merged in after train 82, and this change
-Status: in progress (counted, every bar met; the classes 3 of 3; the gate under way)
+Status: in review (every bar met; the gate passed)
 
 ## The fault (the lead's read of arm B and arm A, ten games each)
 
@@ -89,8 +89,8 @@ less = comes back.
     boots before it); WORN 40 of 40 (one pair). Each play said its line: PLATE "holds 4 iron for its chestplate: no
     iron_boots from it first"; WORN "makes no iron_boots: a place it already has a piece for".
 - The classes three times, with F-25c4gz's (run 52130031264): 34 of 34 in each round, 615, 617 and 609 s. The gate: with
-  F-25c4gz's, run 52130077432, to come.
+  F-25c4gz's, run 52130077432: passes (see F-25c4gz's page).
 
 ## Remaining
 
-- The gate's verdict; the mark, in e40c18.
+- Review and merge; the mark, in e40c18.
