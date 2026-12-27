@@ -164,11 +164,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
         BlockPos p = context.getAbsolutePos(BlockPos.ORIGIN), o = new BlockPos((p.getX() >> 4 << 4) + 4008, 80, (p.getZ() >> 4 << 4) + 8), feet = o.add(0, -4, 0);
         BlockPos low = o.add(-6, -8, -6), top = o.add(6, 2, 6);
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
-        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
-            for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, low, top); // What ran out of it goes with it (F-22c232).
         Runnable pocket = () -> {
             for (BlockPos cell : BlockPos.iterate(low, o.add(6, -1, 6))) world.setBlockState(cell, Blocks.STONE.getDefaultState(), quiet);
             for (int up = 0; up <= 1; up++) for (int z = 0; z <= 1; z++) world.setBlockState(feet.add(0, up, z), Blocks.AIR.getDefaultState(), quiet);
@@ -253,11 +249,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
         BlockPos o = new BlockPos((p.getX() >> 4 << 4) + 4008, 80, (p.getZ() >> 4 << 4) + 8);
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
         BlockPos low = o.add(-REACH, -UNDER - 4, -REACH), top = o.add(REACH, 3, REACH);
-        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
-            for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, low, top); // What ran out of it goes with it (F-22c232).
         for (BlockPos cell : BlockPos.iterate(low, o.add(REACH, 0, REACH))) {
             int down = cell.getY() - o.getY();
             BlockState over = cover.at(cell.getX() - o.getX(), cell.getZ() - o.getZ());

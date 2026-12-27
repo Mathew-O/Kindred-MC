@@ -2742,7 +2742,8 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")))
+                        .fromItsDig(PortalRunCampaign.cellOf(arguments.get("by")), Integer.parseInt(arguments.getOrDefault("waited", "0")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -10254,15 +10255,6 @@ final class PlayerRuntime {
     /** Report state changes once, persist checkpoints on pause, and release the lease on every terminal state. */
     private void observeRunner(Entry entry) {
         if (entry.runner == null) return;
-        // An outcome its goal could not settle for itself, its ceiling opened under the water and the fill or the reseal not
-        // gone as planned: blocked for reconciliation, as an uncertain action is, and never tried again (F-35g).
-        if (entry.nativeState != null && entry.campaign != null && !entry.reconciliationBlocked) {
-            var unsettled = entry.campaign.reconciliation();
-            if (unsettled.isPresent()) {
-                nativeFailure(server.getCommandSource(), entry, "Goal outcome requires reconciliation", new IllegalStateException(unsettled.get()));
-                return;
-            }
-        }
         SkillRunner.State state = entry.runner.state();
         if (state == entry.lastRunnerState) return;
         entry.lastRunnerState = state;
