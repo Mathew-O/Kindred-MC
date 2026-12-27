@@ -36,7 +36,7 @@ STRONGHOLD's sum on e40c18 with every row in hand working wholly: 2 games under 
 
 | Row | The count | Before | Mark, from its page |
 | --- | --- | --- | --- |
-| **F-25c6k45** | **none on its page.** Told till the lead sets one: minutes a player waits at its own lit portal by F-25c6r1's line | some 92, two players, in e40c18 | |
+| **F-25c6k45** | minutes in which a player whose goal is to go in stands within four blocks of a lit portal it knows and doesn't go through, by whatever step, holds for food, bed, gold and mobs left out: [by_its_portal.py](by_its_portal.py) | **68.5 in e40c18,** 62.3 of them 101's; e40c17 3.8, e40c16's arms 64.9 and 5.4 | the lead's: 5 or fewer in ten games: done. 30 or more: back. Beside it: lit frames broken, "walks into its portal … by its open side", portals lit again or forgotten |
 | **F-25c4du2** | frames with 6 or more obsidian given up for "nothing it holds harvests it" | | none: done. One: back |
 | **F-25c4hn** | the most times one player sets the furnace down and takes it up empty with gold in its bag | 82; 344 in all, four games, the gold not looked at | no player over 3: done. One over 10: back. Golden boots no fewer than in e40c17 |
 | **F-25c4ea2** | crossings that go in raw with raw meat, furnace, fuel and pickaxe | | 1 or fewer: done. 4 or more: back |
@@ -49,7 +49,7 @@ STRONGHOLD's sum on e40c18 with every row in hand working wholly: 2 games under 
 | **F-25c4eo9** | a player drowned within two blocks of air it knew | | none: done. Any: to the lead |
 | **F-25c6k48** | stuck stays with 20 turns or more of its own way back, by `turns.py` | **6 stays, 18.0 minutes, 3 games** | 0 or 1: done. 2: read. 3 or more: back. Beside it: how often it acted, and in how many of those the player was three up within 600 ticks |
 | **F-25c4ea5** | minutes a held player stands by night, begun that night more than 8 below the sky it knows | 53.1 in e40c17, **149.9 in e40c18** | 28 or fewer: done. 44 or more: back. 3 or more deaths on such climbs: to the lead. Meals a hold: no fewer. Near-surface minutes beside it (26.0) |
-| **F-22c215**, step 2 | walks to stone or logs never seen | | 0: done. Any: back. First iron pickaxe at the median by 25 min; over 27: back. **These walks have no line in e40c18's build:** they can be judged only if this one has it |
+| **F-22c215**, step 2 | walks to stone or logs never seen | | 0: done. Any: back. First iron pickaxe at the median by 25 min; over 27: back. **These walks have no line in e40c18's build.** CENSUS 2 has the order for one, for step 1 and 2 alike; without it in this build both are not judged |
 | **F-25c6k35**, with its new line only | deaths that began by its dig with something on foot first | 3 of the 12 in e40c18 (LOOPS) | 2 or fewer: done. 3 with one same reason: an outline |
 
 ## A mark set anew after e40c18
