@@ -193,4 +193,23 @@ class KeptClimbTest {
         climb.reset();
         assertEquals(KeptClimb.End.FORGOTTEN, climb.tellEnded());
     }
+
+    /** F-22c207's stair: kept however high it gets; ended for want of a step or of height, its bottom is left to the walk back. */
+    @Test void withNoTopItIsKeptTillItIsRefusedOrGetsNoHigher() {
+        var climb = new KeptClimb(KeptClimb.NO_TOP);
+        climb.step(at(50), 0);
+        for (int y = 51; y <= 120; y++) assertTrue(climb.holds(at(y), true, (y - 50) * 500L), "at " + y);
+        climb.refused();
+        assertEquals(KeptClimb.End.REFUSED, climb.tellEnded());
+        assertFalse(climb.holds(at(120), true, 35_010));
+        climb.step(at(120), 35_010);
+        assertTrue(climb.holds(at(120), true, 35_010 + KeptClimb.TIME - 1), "another one, from higher up");
+        assertFalse(climb.holds(at(120), true, 35_010 + KeptClimb.TIME));
+        assertFalse(climb.holds(at(120), true, 35_700));
+        climb.step(at(120), 35_700);
+        assertFalse(climb.holds(at(120), true, 35_710), "no higher from there once: not kept to from there again");
+        climb.reset();
+        climb.step(at(120), 36_000);
+        assertTrue(climb.holds(at(120), true, 36_010));
+    }
 }

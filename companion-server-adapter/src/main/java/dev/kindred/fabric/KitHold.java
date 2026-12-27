@@ -22,6 +22,9 @@ final class KitHold {
     /** The firm tier's deadline: the p90 from a respawn to a shield, counted from the gate's opening, never restarted. */
     static final long FIRM_TICKS = 36_000;
 
+    /** The most that one gap between two passes counts as passed over (F-25c4gg): longer, and it was away from the gate, not at its chestplate. */
+    static final long PASSED_GAP = 1_200;
+
     static final String SHIELD = "shield";
     static final String CHESTPLATE = "iron_chestplate";
 
@@ -36,6 +39,9 @@ final class KitHold {
     private final long stallTicks;
     private int deathsSeen;
     private boolean active, softOver, over;
+    /** The shield was passed over at the last pass for want of day (F-25c4gg), and when that pass was. */
+    private boolean passedOver;
+    private long lastPass;
     /** The shield has been there since the re-arm, so the soft clock runs; the shield lost again does not stop it. */
     private boolean softBegun;
     private long firmSince, softSince;
@@ -69,7 +75,11 @@ final class KitHold {
             oldSince = now;
             oldIngots = ingotsHeld;
             oldOver = false;
+            passedOver = false; // Passed over before the death: not taken off the new clock.
         }
+        if (passedOver && now > lastPass) firmSince += Math.min(now - lastPass, PASSED_GAP);
+        passedOver = false;
+        lastPass = now;
         if (!active || over) return Verdict.NONE;
         if (!softBegun && !shieldMissing) {
             softBegun = true;
@@ -97,6 +107,14 @@ final class KitHold {
         if (shieldMissing) wanted.add(SHIELD);
         if (chest) wanted.add(CHESTPLATE);
         return new Verdict(wanted, List.of(), null, false, oldEnds);
+    }
+
+    /**
+     * The shield waits for day and the chestplate has its turn (F-25c4gg): the firm clock stands from this pass to the next. So a re-arm
+     * may last longer than {@link #FIRM_TICKS} by the nights in which it did that, and no more.
+     */
+    void passOver() {
+        passedOver = true;
     }
 
     /** While the firm tier holds: the trip's food is not given up by the gate's stall or idle clocks. */
