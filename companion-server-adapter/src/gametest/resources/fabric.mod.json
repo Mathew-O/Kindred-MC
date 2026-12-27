@@ -504,6 +504,7 @@
       "dev.kindred.fabric.NativeKitOrderGameTests",
       "dev.kindred.fabric.NativeShieldWoodGameTests",
       "dev.kindred.fabric.NativePlateFirstGameTests",
+      "dev.kindred.fabric.NativeTableAlongGameTests",
       "dev.kindred.fabric.NativeFurnaceTakenGameTests",
       "dev.kindred.fabric.NativeHerdMemoryGameTests",
       "dev.kindred.fabric.NativeFishingErrandGameTests",

@@ -1,10 +1,10 @@
-# F-25c4gz — The wood for everything still missing first, then down
+# F-25c4gz — Its table taken along when it goes off for the kit's iron
 
 Date: 2026-12-27
-Agent / branch: Claude, FACTIONS A, at the lead's word; read on claude/f25c4gt-kit-held-1227 (it rides with F-25c4gt's
-pull request); no code yet
-Build: none (a read); to be built on F-25c4gy's code in `PortalRunPlanner` once that is on main
-Status: open (read; outline approved; no code)
+Agent / branch: Claude, FACTIONS A, at the lead's word; read on claude/f25c4gt-kit-held-1227 (it rode with F-25c4gt's
+pull request); built on claude/f25c4gz-wood-errand-1227, on F-25c4he
+Build: #1117's head `589c3182b` (F-25c4gy), main after train 82 merged in, F-25c4he (`c8266fe20`), and this change
+Status: in progress (criteria and fixture; the code with the lead; nothing counted)
 
 ## The question
 
@@ -130,6 +130,47 @@ step toward iron, counted with `climb_minutes.py` on the old games and the new. 
 back. It moved with its baseline, by the same rule as before (half = done, four fifths = back): first written from 14.2,
 the wrong clock's figure, now from 11.6. Set before anything is counted (the lead, 2026-12-27).
 
+## The build (the lead's ruling, 2026-12-27), in place of the outline
+
+The split showed the tables, not the weapon's or the shield's wood, are the climbs: 394 + 162 of 741 minutes. So, no errand,
+no climb and no tree search:
+- **(a) Its table taken along** every time it goes off for the kit's iron (or the coal that smelts it) with the shield or
+  chestplate still wanted, whatever the table was set down for: its own, known, within 16, picked up in reach or walked
+  back to (600 ticks at most, then left as before). Prepare never reaches `pickUpWorkstation` there (its take-along fires
+  only when the plan's last step is a TRAVEL, and with the portal lit it is DONE), so it is `StrongholdLeg`'s kit path, where
+  F-25c4gy hooks, through `PortalRunCampaign.tableAlong`. One line a life: `F-25c4gz: <name> at <pos> takes its table
+  along: off for the <shield|chestplate>'s <iron|coal>`.
+- **(b) F-25c4gy's keep-rule widened to the chestplate:** no table set down for a chestplate it has not the makings of.
+- **`NativeTripKitGameTests`** checks before its runtime stops (the lead): a failure there read as a
+  RejectedExecutionException.
+
+## Criteria, committed before any counted run
+
+- **Fixture `NativeTableAlongGameTests` (new, STAGED from 303 Kindred's later life in arm B):** F-25c4gy's field, its lit
+  portal, the iron (nine ore) in the end wall of a known cave 27 or more from its table. Its pack kept through the death (the
+  game rule set for the death alone, so that its first decision on waking sees it): an iron sword, two stone pickaxes, a
+  shield, a furnace, coal, food and blocks, no wood; the kit wants its chestplate only. Its own table set down where it
+  wakes, known. Met when its first step toward iron is taken with its table carried and no step for logs ("Climb toward the
+  surface for logs", "Gather logs", "Walk to logs") follows within the watch.
+  - **TABLE:** trees only beyond 24 (three, 31 off), by day; watch 12,000 ticks.
+  - **NONE:** no tree anywhere; the same.
+  - **NIGHT:** as TABLE, woken at night; watched through the night and 12,000 ticks of the day after. **Open, to the lead:**
+    see below.
+- **Bars:** the base (F-25c4he's head, `c8266fe20`, with the fixture) to step for logs at least 7 of 10 in each scene; the
+  change 19 of 20, then 40 of 40.
+- **Probes before any count** (one play each, not counted): the base stepped for logs in all three (TABLE at 2,087 ticks,
+  NONE 2,080, NIGHT 2,342). The change: TABLE and NONE met (its table carried from tick 96, the chestplate made at 2,198 and
+  2,186, no step for logs); NIGHT not.
+- **NIGHT, as found:** woken at night it digs in beside its table and seals, then goes for its iron by branch mining out of
+  the shelter (F-25c4gg's night iron), and with the iron climbs for logs by night. Its table, four blocks off beyond the
+  seal, is not reached: walked back to by night, the shelter's own steps came first and the walk never went. The change as
+  it stands takes nothing along by night (tried again by day), and NIGHT is as the base. Two ways, for the lead: take the
+  table up before it seals itself in, while the kit's iron is its next step; or let NIGHT's bar be the logs alone over a
+  longer watch, without the table.
+- **The classes:** one class round for F-25c4he and this row together (the Prepare, kit and armour classes, with
+  `NativeTripKitGameTests` and `NativeShieldWoodGameTests`); one short gate for the branch.
+- **The mark** (e40c18): as above, 5.8 or fewer minutes a later life = done, 9.3 or more = back.
+
 ## Remaining
 
-- All the code, once F-25c4gy is on main.
+- The lead's read of the code and of NIGHT; the counts; the class round; the gate.
