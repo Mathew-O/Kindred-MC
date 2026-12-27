@@ -195,7 +195,9 @@ final class PortalRunCampaign {
     static final String OVERHEAD = "Water over its head";
     /** How far over its ceiling water it saw may lie for it to open its ceiling to it: the sea's four blocks, and as many again. */
     static final int OVERHEAD_DEPTH = 8;
-    /** Ticks a tunnel resealed under the water is given to drain before what is left in it is taken as something to reconcile. */
+    /** How often a fill, and a reseal, that did not go is tried in all, what came of each known (F-22c233); and how long it is at closing its opening at most. */
+    static final int OVERHEAD_FILLS = 2, OVERHEAD_SEALS = 5, OVERHEAD_CLOSING = 1200;
+    /** Ticks a tunnel resealed under the water is given to drain before it is let be with what is left in it. */
     static final int OVERHEAD_DRAIN = 400;
     private Overhead overhead;
     private BlockPos overheadOpening, overheadSource;
@@ -204,13 +206,11 @@ final class PortalRunCampaign {
     private boolean overheadOpenFailed;
     /** Why it closed the opening with its bucket still empty, its own choice and nothing to reconcile; null once filled. */
     private String overheadLeft;
-    /** Why its fill or its reseal did not go, if one did not; null while both have. */
+    /** Why its last fill or its last reseal did not go, how many of each did not, since when it closes the opening, and whether it has been back under it for that (F-22c233). */
     private String overheadFault;
-    /**
-     * An outcome it cannot settle for itself: its ceiling opened under the sea and the fill or the reseal not gone as
-     * planned (F-35g). Set once and never cleared here: the runtime blocks the player for reconciliation on it.
-     */
-    private String reconcile;
+    private int overheadFills, overheadSeals;
+    private long overheadSealSince, overheadSealFailedAt;
+    private boolean overheadBackTold, overheadWentBack;
     /**
      * When the water step last climbed toward the surface: the top of that staircase is still part of the climb. Long ago
      * at first as half the least long, as {@link #surfaceClimbTick}: the least long itself overflowed the hold's test.
@@ -1495,6 +1495,8 @@ final class PortalRunCampaign {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
         }
+        // A step over the water that did not go is its own count's to judge (F-22c233): its opening set aside here, a second try at closing it was never made.
+        if (overhead != null && overheadStep(task)) return;
         BlockPos pos = position(task.args());
         // A lava fill refused from where the player stood is first tried again from closer up; the source is set
         // aside only when that fails too, or a pool would run out of sources it will use.
@@ -2178,12 +2180,6 @@ final class PortalRunCampaign {
 
     private Optional<Task> nextTask(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         if (spellStart == 0) spellStart = tick;
-        // An opening under the water whose fill or reseal did not go as planned: nothing more until it is reconciled (F-35g).
-        if (reconcile != null) {
-            progress = stageLabel(stage) + ": held for reconciliation - " + reconcile;
-            lastActive = false;
-            return Optional.empty();
-        }
         // The dragon goal is won once it has seen the dragon die and is out of the End: nothing of the run is left to
         // do (staged dragon run 6, home after the credits, started over on iron with no portal of its own about).
         if (goal == SurvivalGoal.DRAGON && stronghold.endFight().dragonKilled() && body.entity().getWorld().getRegistryKey() != net.minecraft.world.World.END) {
@@ -2288,6 +2284,9 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
+        // Nor with its ceiling open to the water over it (F-22c233): a move elsewhere waits until that is closed or let be. Begun in the tick it opened it, e40c17's 606 Sol dug
+        // five blocks off, could not close the opening from there, and was out of the game for its last 216,000 ticks with nothing lost.
+        if (overhead != null) active = false;
         if (nightIn) {
             if (relocate != null) endRelocating();
             stuckClock = 0;
@@ -2519,6 +2518,7 @@ final class PortalRunCampaign {
     private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
         var player = body.entity();
         var world = player.getServerWorld().getRegistryKey();
+        if (overhead != null) return Optional.empty(); // Its ceiling open to the water: closed or let be first (F-22c233).
         if (legRelocate) {
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
                 KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
@@ -3968,7 +3968,6 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + opened.get().label();
             return opened;
         }
-        if (reconcile != null) return Optional.empty();
         // In deep water nothing else matters until it can breathe and stand: but a log it wants that it can cut from where
         // it swims, with breath to spare, it cuts there, treading water (F-25c4as).
         Optional<Task> air = surface(body);
@@ -11561,7 +11560,7 @@ final class PortalRunCampaign {
      * that cell, not something looked for. Every other condition as F-35g's.
      */
     private Optional<Task> openOverheadIf(NativePlayerBody body, boolean fromClimb) {
-        if (overhead != null || reconcile != null) return Optional.empty();
+        if (overhead != null || relocate != null) return Optional.empty(); // Nor on a move elsewhere, whose steps would go before its own (F-22c233).
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -11592,6 +11591,9 @@ final class PortalRunCampaign {
         overheadOpenFailed = false;
         overheadLeft = null;
         overheadFault = null;
+        overheadFills = overheadSeals = 0;
+        overheadBackTold = overheadWentBack = false;
+        overheadSealSince = Long.MIN_VALUE;
         overheadFromClimb = fromClimb;
         event("opens its ceiling at " + ceiling.toShortString() + (fromClimb ? " for the water over it on its climb for water" : " for the water it saw over it"), false);
         return Optional.of(openOverhead(ceiling));
@@ -11600,14 +11602,17 @@ final class PortalRunCampaign {
     /**
      * The next step with its ceiling opened for the water over it (F-35g), or none: the bucket filled from the source behind
      * the opening, the opening closed with a block of its own, then a wait while what came in drains from the cells it
-     * stood in. A fill or a reseal that did not go is an outcome it cannot settle for itself: it is held for
-     * reconciliation, never tried again. Closed again with its bucket still empty, its own choice, it lets that place be:
+     * stood in. A fill or a reseal that did not go is known for what it is by its buckets and by the opening (F-22c233): an
+     * outcome the action itself cannot vouch for holds the player there, and never comes here. So it is tried again, a few times,
+     * from under the opening if it was taken off from there, and else let be with a line. Before, any of these took the player
+     * out of the game for good, a fill cut short for a fire or a creeper too. Closed again with its bucket still empty, its own choice, it lets that place be:
      * when what it opened onto, in plain sight once open, is no source its bucket takes, or when its breath goes under the
      * water let in before it has filled the bucket.
      */
     private Optional<Task> overhead(NativePlayerBody body) {
-        if (overhead == null || reconcile != null) return Optional.empty();
+        if (overhead == null) return Optional.empty();
         var player = body.entity();
+        who = player.getName().getString();
         var world = player.getServerWorld();
         BlockPos opening = overheadOpening;
         if (overhead == Overhead.OPEN) {
@@ -11624,7 +11629,11 @@ final class PortalRunCampaign {
             }
         }
         if (overhead == Overhead.FILL) {
-            if (overheadFault != null || ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) > overheadBuckets) {
+            if (ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) > overheadBuckets) {
+                overhead = Overhead.SEAL;
+            } else if (overheadFills >= OVERHEAD_FILLS) {
+                KindredMod.LOGGER.info("F-22c233: {} closes its opening at {} with its bucket empty: {}", player.getName().getString(), opening.toShortString(), overheadFault);
+                overheadLeft = overheadFault;
                 overhead = Overhead.SEAL;
             } else if (player.getAir() < player.getMaxAir() * 5 / 6) {
                 // Its breath going under the water let in: closed again first, the bucket left for another time.
@@ -11648,9 +11657,23 @@ final class PortalRunCampaign {
         }
         if (overhead == Overhead.SEAL) {
             if (passable(world, opening)) {
-                if (overheadFault != null && overheadFault.startsWith("reseal")) return holdFor(overheadFault);
+                if (overheadSealSince == Long.MIN_VALUE) overheadSealSince = lastTick;
+                if (overheadSeals >= OVERHEAD_SEALS) return letOpeningBe(player, "open: " + overheadFault);
+                if (lastTick - overheadSealSince > OVERHEAD_CLOSING) return letOpeningBe(player, "open: not closed in " + OVERHEAD_CLOSING + " ticks");
+                if (overheadSeals > 0 && PlayerRuntime.inDeepWater(player) && player.getAir() < player.getMaxAir() * 2 / 3) return letOpeningBe(player, "open: its breath going, " + overheadFault);
+                // Something in the way, a fish most likely: a moment for it to be gone, between one try and the next.
+                if (overheadSeals > 0 && lastTick - overheadSealFailedAt < 10) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), OVERHEAD + ": a moment before it closes it"));
                 Optional<Task> seal = placeBlock(body, opening, OVERHEAD + ": reseal " + opening.toShortString());
-                return seal.isPresent() ? seal : holdFor("reseal of " + opening.toShortString() + " not possible from where it stands");
+                if (seal.isPresent()) return seal;
+                // Not from where it stands: taken off from under it, it goes back there to close it, once, with its breath to spare.
+                BlockPos under = opening.down(2);
+                if (overheadWentBack || player.getBlockPos().equals(under)) return letOpeningBe(player, "open: no way to close it from " + player.getBlockPos().toShortString());
+                if (PlayerRuntime.inDeepWater(player) && player.getAir() < player.getMaxAir() * 2 / 3) return letOpeningBe(player, "open: its breath going before it could close it");
+                if (!overheadBackTold) {
+                    overheadBackTold = true;
+                    KindredMod.LOGGER.info("F-22c233: {} goes back from {} to close its opening at {}", player.getName().getString(), player.getBlockPos().toShortString(), opening.toShortString());
+                }
+                return Optional.of(go(under, 0.5, false, OVERHEAD_BACK + opening.toShortString()));
             }
             if (overheadFromClimb && (waterOverSealSaid == Long.MIN_VALUE || lastTick - waterOverSealSaid >= 20)) {
                 waterOverSealSaid = lastTick;
@@ -11660,7 +11683,6 @@ final class PortalRunCampaign {
             overhead = Overhead.DRAIN;
             overheadTick = lastTick;
         }
-        if (overheadFault != null) return holdFor(overheadFault);
         // Closed, and its breath going in what came in: the way up for air and the rest of the plan first, the drain watched
         // still. Kept to its own steps under the water instead, it drowns: on the fixture, its fill given out again each
         // time it was stopped for deep water, it drowned 3 of 3.
@@ -11677,7 +11699,7 @@ final class PortalRunCampaign {
         BlockPos wet = own.stream().filter(cell -> cell.getY() < opening.getY() && world.getFluidState(cell).isIn(FluidTags.WATER)).findFirst().orElse(null);
         if (wet != null) {
             if (lastTick - overheadTick > OVERHEAD_DRAIN) {
-                return holdFor("water still in its tunnel at " + wet.toShortString() + " " + OVERHEAD_DRAIN + " ticks after it resealed");
+                return letOpeningBe(player, "closed: water still in its tunnel at " + wet.toShortString() + " " + OVERHEAD_DRAIN + " ticks on");
             }
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), OVERHEAD + ": let the tunnel drain"));
         }
@@ -11701,27 +11723,37 @@ final class PortalRunCampaign {
         return task != null && task.label().startsWith(OVERHEAD + ": ");
     }
 
-    /** Its fill or its reseal over the water, gone or not (F-35g): one that did not is the fault to reconcile. */
+    /** Its walk back under its opening, to close it (F-22c233). */
+    private static final String OVERHEAD_BACK = OVERHEAD + ": back under ";
+
+    /** A step over the water ended (F-35g): one that did not go is counted, and why; what came of it is seen from its buckets and the opening (F-22c233). */
     private void overheadFinished(Task task, boolean completed, String why) {
-        if (overhead == null || completed) return;
-        String reason = why == null || why.isBlank() ? "no reason given" : why;
+        if (overhead == null) return;
         String label = task.label();
-        if (label.startsWith(OVERHEAD + ": open ")) overheadOpenFailed = true;
-        else if (label.startsWith(OVERHEAD + ": fill ") && overheadFault == null) overheadFault = "fill from " + overheadSource.toShortString() + " did not go: " + reason;
-        else if (label.startsWith(OVERHEAD + ": reseal ")) overheadFault = "reseal of " + overheadOpening.toShortString() + " did not go: " + reason;
+        if (label.startsWith(OVERHEAD_BACK)) overheadWentBack = true;
+        if (completed) return;
+        String reason = why == null || why.isBlank() ? "no reason given" : why;
+        if (label.startsWith(OVERHEAD + ": open ")) {
+            overheadOpenFailed = true;
+        } else if (label.startsWith(OVERHEAD + ": fill ")) {
+            overheadFills++;
+            overheadFault = "fill from " + overheadSource.toShortString() + " did not go: " + reason;
+        } else if (label.startsWith(OVERHEAD + ": reseal ")) {
+            overheadSeals++;
+            overheadSealFailedAt = lastTick;
+            overheadFault = "reseal of " + overheadOpening.toShortString() + " did not go: " + reason;
+        }
+        if (!label.startsWith(OVERHEAD + ": open ") && !label.startsWith(OVERHEAD_BACK)) KindredMod.LOGGER.info("F-22c233: {} plays on after a step over the water that did not go: {}", who, overheadFault);
     }
 
-    /** Held for reconciliation over its opening under the water: said once, and nothing more done (F-35g). */
-    private Optional<Task> holdFor(String why) {
-        reconcile = "its ceiling opened under the water at " + overheadOpening.toShortString() + ": " + why;
+    /** Its opening under the water let be, {@code how} it is and why, and that block for a day (F-22c233): what water is in its tunnel is the climb's and the way up for air's to deal with. */
+    private Optional<Task> letOpeningBe(ServerPlayerEntity player, String how) {
+        KindredMod.LOGGER.info("F-22c233: {} lets its opening under the water at {} be, {}", player.getName().getString(), overheadOpening.toShortString(), how);
+        event("lets its opening under the water at " + overheadOpening.toShortString() + " be, " + how, false);
+        cellsAside.until(overheadOpening.asLong(), lastTick + 24_000);
         overhead = null;
-        event("held for reconciliation: " + reconcile);
-        progress = stageLabel(stage) + ": held for reconciliation - " + reconcile;
         return Optional.empty();
     }
-
-    /** What the goal cannot settle for itself and asks to be reconciled (F-35g); none in the ordinary way of things. */
-    Optional<String> reconciliation() { return Optional.ofNullable(reconcile); }
 
     /**
      * Night on the surface belongs to skeletons, so a player below ground with the water it wants up there waits for
