@@ -185,4 +185,40 @@ class KitHoldTest {
         made.pass(0, 1, true, true, 0, 0);
         assertFalse(made.pass(STALL + 1, 1, true, false, 0, 0).kept());
     }
+
+    @Test
+    void theFirmClockStandsWhileTheShieldIsPassedOverForWantOfDay() {
+        var hold = new KitHold(STALL);
+        hold.pass(0, 1, true, true, 0, 0);
+        hold.pass(1000, 1, true, true, 0, 0);
+        hold.passOver();
+        // A night of it, asked again at each pass: none of it counts.
+        for (long t = 1100; t <= 11_000; t += 100) {
+            assertFalse(hold.pass(t, 1, true, true, 0, 0).deadline());
+            if (t < 11_000) hold.passOver();
+        }
+        assertFalse(hold.pass(10_000 + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline(), "ten thousand ticks passed over");
+        assertTrue(hold.pass(10_001 + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline(), "and then its deadline");
+    }
+
+    @Test
+    void aDeathAfterAPassOverStartsTheNewClockAtOnce() {
+        var hold = new KitHold(STALL);
+        hold.pass(0, 1, true, true, 0, 0);
+        hold.passOver();
+        // Killed before the next pass, back at the gate 1,000 ticks on.
+        hold.pass(1000, 2, true, true, 0, 0);
+        assertFalse(hold.pass(1000 + KitHold.FIRM_TICKS, 2, true, true, 0, 0).deadline());
+        assertTrue(hold.pass(1001 + KitHold.FIRM_TICKS, 2, true, true, 0, 0).deadline(), "from the pass after its death, not later");
+    }
+
+    @Test
+    void aLongAbsenceAfterAPassOverCountsAsPassedOverForNoMoreThanItsGap() {
+        var hold = new KitHold(STALL);
+        hold.pass(0, 1, true, true, 0, 0);
+        hold.passOver();
+        hold.pass(9000, 1, true, true, 0, 0);
+        assertFalse(hold.pass(KitHold.PASSED_GAP + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline());
+        assertTrue(hold.pass(KitHold.PASSED_GAP + 1 + KitHold.FIRM_TICKS, 1, true, true, 0, 0).deadline());
+    }
 }

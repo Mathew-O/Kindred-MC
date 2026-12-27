@@ -10,10 +10,14 @@ package dev.kindred.core.route;
  * refused, or {@link #TIME} ticks pass without its getting higher. Back at the bottom it began from, within {@link #SAME} across, it is
  * begun again there at once for twice as far, to {@link #MOST} blocks; back there from that too, it is {@link #spent}, and the bottom is
  * left to what the goal does next. What else is due, a fight, food, air, is asked before it, as ever.
+ *
+ * <p>F-22c207 keeps a stair by it with {@link #NO_TOP}: no height at which it looks again. Ended and back at its bottom, it is spent at once.
  */
 public final class KeptClimb {
     /** Blocks up at which it looks for its way again, the first time; and the most. */
     public static final int UP = 3, MOST = 24;
+    /** For one kept however high it gets: farther than any climb there is. */
+    public static final int NO_TOP = 1_000;
     /** Ticks without getting higher before it is let go: a step dug by hand is three blocks of stone, some 450. */
     public static final int TIME = 600;
     /** Ticks after a climb's end for which its bottom is not jumped down to again: then it may be the only way off a ledge. */
@@ -39,18 +43,24 @@ public final class KeptClimb {
     /** The pit it is climbing out of: where the first of the climbs that followed one on another began. A ledge it climbs on from isn't its bottom. */
     private Cell pit;
     private int far, highest;
+    /** How far one goes the first time. */
+    private final int first;
     private long since, last, endedAt;
     /** Whether the last one ended with it up out of there, and not for want of a step. */
     private boolean gotOut;
     /** A jump, and a way, refused since the last climb ended has been told. */
     private boolean jumpTold, wayTold;
 
+    public KeptClimb() { this(UP); }
+
+    public KeptClimb(int first) { this.first = first; }
+
     /** A step of it was given at {@code feet} for want of any way: begun there, if none is kept. */
     public void step(Cell feet, long now) {
         last = now;
         if (held || spent && atBottom(feet)) return;
         if (!atBottom(feet)) {
-            far = UP;
+            far = first;
             spent = false;
         }
         if (!outOf(feet, now) || Math.abs(feet.x() - pit.x()) > MOST || Math.abs(feet.z() - pit.z()) > MOST) pit = feet; // Farther off it is another pit, however high it lies.
