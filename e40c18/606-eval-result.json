@@ -1,0 +1,71 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 606,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 15.449,
+  "items": {"windows": 14409, "gained": 17746, "paid": 17746, "lapsed": 834, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 66.9, "snapshotMicrosMax": 14812.1, "tagMicrosMean": 78.0, "tagMicrosMax": 12755.7, "bySource": {"container.take:furnace": 135, "pickup:class_1308.method_6099": 1, "pickup:class_1428.method_6007": 5, "pickup:class_1536.method_6957": 18, "pickup:class_1560.method_6099": 1, "pickup:class_2248.method_36993": 12943, "pickup:class_3222.method_7329": 4023, "pickup:class_52.method_331": 175, "screen:class_1707": 16, "screen:class_1714": 252, "screen:class_1723": 844, "use:item": 167}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 252, "class_1437.method_18056": 12, "class_1536.method_6957": 18, "class_1540.method_5773": 7, "class_1560.method_6099": 2, "class_2248.method_36993": 13056, "class_3222.method_7329": 434, "class_52.method_331": 204}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 8.89, "tickMsWorst": 1799.81, "tickMsWorstAt": 53178, "ticksOver50ms": 449, "ticksOver200ms": 13, "heapMbMax": 1172, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1340, "stone_tools": 7800, "iron_ingot": 19820, "iron_pickaxe": 43060, "nether_entered": 100000},
+      "deaths": [
+        {"tick": 102685, "cause": "Kindred tried to swim in lava", "x": 15, "y": 67, "z": -16, "light": 14, "timeOfDay": 12914, "dimension": "minecraft:the_nether", "hunger": 15, "underSky": false, "stage": "End: Fortress: Back through the portal for food - Wait in the portal (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 96520, "x": 257, "y": -54, "z": -27, "attempt": 1}, {"tick": 129300, "x": 262, "y": -54, "z": -53, "attempt": 1}, {"tick": 170020, "x": 257, "y": -54, "z": -27, "attempt": 1}, {"tick": 267740, "x": 235, "y": 52, "z": -49, "attempt": 1}, {"tick": 281760, "x": 252, "y": 63, "z": -80, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 11104,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 820, "stone_tools": 3400, "iron_ingot": 9160, "iron_pickaxe": 19680, "obsidian": 40835, "portal_lit": 53177, "nether_entered": 78540},
+      "deaths": [
+        {"tick": 125347, "cause": "Sol burned to death", "x": 15, "y": 67, "z": -16, "light": 14, "timeOfDay": 11576, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Fortress: heal before going on (tried elsewhere 5 times)", "stance": "PRESS_ON", "habits": "[]", "task": "Rest to heal"},
+        {"tick": 209342, "cause": "Sol burned to death", "x": 15, "y": 67, "z": -17, "light": 14, "timeOfDay": 4274, "dimension": "minecraft:the_nether", "hunger": 10, "underSky": false, "stage": "End: Fortress: waiting for a feasible step (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 71720, "x": 239, "y": 67, "z": -87, "attempt": 1}, {"tick": 82140, "x": 15, "y": 67, "z": -17, "attempt": 2}, {"tick": 85760, "x": 15, "y": 67, "z": -17, "attempt": 3}, {"tick": 89380, "x": 15, "y": 67, "z": -17, "attempt": 4}, {"tick": 93000, "x": 15, "y": 67, "z": -17, "attempt": 5}, {"tick": 159380, "x": 234, "y": 14, "z": -75, "attempt": 1}, {"tick": 164360, "x": 238, "y": -46, "z": -68, "attempt": 1}, {"tick": 190200, "x": 258, "y": 42, "z": -108, "attempt": 1}, {"tick": 194900, "x": 235, "y": 44, "z": -110, "attempt": 2}, {"tick": 217260, "x": 308, "y": 67, "z": -16, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 131,
+      "chunkLoads": 13390,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 640, "stone_tools": 6320, "iron_ingot": 13340, "iron_pickaxe": 22380, "obsidian": 67542, "portal_lit": 82372, "nether_entered": 100540},
+      "deaths": [
+        {"tick": 102910, "cause": "Echo burned to death", "x": 15, "y": 67, "z": -17, "light": 14, "timeOfDay": 13139, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Fortress: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Rest to heal"},
+        {"tick": 202084, "cause": "Echo burned to death", "x": 11, "y": 67, "z": -15, "light": 12, "timeOfDay": 10398, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Fortress: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Rest to heal"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 72500, "x": 220, "y": -55, "z": -64, "attempt": 1}, {"tick": 162820, "x": 250, "y": -10, "z": -91, "attempt": 1}, {"tick": 176400, "x": 242, "y": -19, "z": -89, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 15414,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

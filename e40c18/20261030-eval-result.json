@@ -1,0 +1,76 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 15.976,
+  "items": {"windows": 14409, "gained": 18524, "paid": 18524, "lapsed": 738, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 74.6, "snapshotMicrosMax": 11051.2, "tagMicrosMean": 78.3, "tagMicrosMax": 12536.9, "bySource": {"container.take:furnace": 62, "pickup:class_1308.method_6099": 2, "pickup:class_1428.method_6007": 1, "pickup:class_2248.method_36993": 12929, "pickup:class_3222.method_7329": 4906, "pickup:class_52.method_331": 155, "screen:class_1707": 61, "screen:class_1714": 145, "screen:class_1723": 878, "use:item": 123}, "dropsByOrigin": {"class_1308.method_6099": 2, "class_1428.method_6007": 114, "class_1540.method_5773": 18, "class_2248.method_36993": 12709, "class_3222.method_7329": 555, "class_4019.method_18289": 3, "class_4019.method_18291": 2, "class_4215.method_43392": 1, "class_52.method_331": 471, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.13, "tickMsWorst": 2440.45, "tickMsWorstAt": 87672, "ticksOver50ms": 1087, "ticksOver200ms": 20, "heapMbMax": 1071, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 400, "stone_tools": 2140, "iron_ingot": 18140, "iron_pickaxe": 27440, "diamond": 91920, "obsidian": 109760, "portal_lit": 111358, "nether_entered": 155320},
+      "deaths": [
+        {"tick": 70762, "cause": "Kindred was slain by Spider", "x": -106, "y": 70, "z": 6, "light": 15, "timeOfDay": 9839, "dimension": "minecraft:overworld", "hunger": 7, "underSky": true, "stage": "Iron: fight back - Fight spider", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 176470, "cause": "Kindred was slain by Piglin", "x": -13, "y": 37, "z": 76, "light": 2, "timeOfDay": 3960, "dimension": "minecraft:the_nether", "hunger": 13, "underSky": false, "stage": "End: Fortress: fight back - Take cover from piglin", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 213669, "cause": "Kindred was slain by Zombie", "x": 162, "y": 65, "z": 15, "light": 0, "timeOfDay": 14183, "dimension": "minecraft:overworld", "hunger": 3, "underSky": false, "stage": "End: Prepare: outmatched - Hole up: back into the passage", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 264832, "cause": "Kindred fell from a high place", "x": -91, "y": 39, "z": -43, "light": 8, "timeOfDay": 412, "dimension": "minecraft:overworld", "hunger": 11, "underSky": false, "stage": "End: Prepare: heal before going on", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 270215, "cause": "Kindred was slain by Zombie", "x": 12, "y": 79, "z": -28, "light": 0, "timeOfDay": 5795, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "End: Prepare: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 278199, "cause": "Kindred was blown up by Creeper", "x": -93, "y": 16, "z": -45, "light": 0, "timeOfDay": 13779, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "End: Prepare: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 282022, "cause": "Kindred was slain by Zombie", "x": -4, "y": 120, "z": -27, "light": 0, "timeOfDay": 17602, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 282950, "cause": "Kindred was slain by Zombie", "x": -45, "y": 121, "z": 4, "light": 4, "timeOfDay": 18530, "dimension": "minecraft:overworld", "hunger": 16, "underSky": true, "stage": "End: Prepare: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 207460, "x": 160, "y": 24, "z": 15, "attempt": 1}, {"tick": 269300, "x": 6, "y": 86, "z": -5, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 21606,
+      "chunkMinutes": 69321.5,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 700, "stone_tools": 2760, "iron_ingot": 17500, "iron_pickaxe": 30780, "obsidian": 73369, "portal_lit": 75500, "nether_entered": 87680},
+      "deaths": [
+        {"tick": 198016, "cause": "Sol hit the ground too hard", "x": -82, "y": 105, "z": -4, "light": 14, "timeOfDay": 12170, "dimension": "minecraft:overworld", "hunger": 4, "underSky": true, "stage": "End: Nether: hurt and out of food - Explore north for animals (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 10120, "x": 45, "y": 101, "z": 35, "attempt": 1}, {"tick": 79740, "x": 191, "y": -54, "z": 97, "attempt": 1}, {"tick": 83820, "x": 213, "y": -54, "z": 99, "attempt": 2}, {"tick": 91380, "x": 224, "y": -53, "z": 87, "attempt": 3}, {"tick": 101680, "x": 69, "y": 57, "z": 102, "attempt": 4}, {"tick": 106220, "x": 69, "y": 57, "z": 123, "attempt": 5}, {"tick": 180420, "x": 38, "y": 87, "z": 40, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 19057,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 1.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 860, "stone_tools": 5640, "iron_ingot": 23580, "iron_pickaxe": 63260, "obsidian": 91649, "portal_lit": 92801, "nether_entered": 272160},
+      "deaths": [
+        {"tick": 256535, "cause": "Echo was slain by Zombie", "x": 18, "y": 84, "z": 3, "light": 0, "timeOfDay": 5119, "dimension": "minecraft:overworld", "hunger": 6, "underSky": false, "stage": "End: Nether: fight back - Back off from zombie the way it came (tried elsewhere 6 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Back off from zombie the way it came"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 101680, "x": 173, "y": 4, "z": 14, "attempt": 1}, {"tick": 106560, "x": 173, "y": 4, "z": -7, "attempt": 2}, {"tick": 153120, "x": -17, "y": 65, "z": 135, "attempt": 1}, {"tick": 158520, "x": -28, "y": 65, "z": 189, "attempt": 2}, {"tick": 164320, "x": -36, "y": 66, "z": 139, "attempt": 3}, {"tick": 170280, "x": -3, "y": 62, "z": 121, "attempt": 4}, {"tick": 176520, "x": -15, "y": 64, "z": 124, "attempt": 5}, {"tick": 193720, "x": -44, "y": 65, "z": 123, "attempt": 6}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 22271,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 23,
+      "bridgeSeconds": 17.1
+    }
+  }
+}
