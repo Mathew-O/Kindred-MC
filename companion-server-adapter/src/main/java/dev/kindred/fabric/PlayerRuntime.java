@@ -13483,6 +13483,9 @@ final class PlayerRuntime {
         /** F-22c179: the try at holding it whose boat's item it went into the water for, and since when. */
         int wadedTry = -1;
         long wadedFrom;
+        /** F-22c220: the try whose boat's item is out of reach from the dry stand by it, and since when it has stood there. */
+        int stoodTry = -1;
+        long stoodFrom = -1;
         boolean wading;
         /**
          * The block of its own that stops the line's open end, beyond a rail of its own in the cell it pushes from, and
@@ -13831,7 +13834,19 @@ final class PlayerRuntime {
                     var stand = dry.isEmpty() ? dry : navigator.nearestReachableDryStand(water, 400, 3, dry.get()::equals)
                             .or(() -> navigator.nearestReachableDryStand(water, 400, 3, cell -> Math.abs(cell.getX() - lying.getX()) <= 2
                                     && Math.abs(cell.getZ() - lying.getZ()) <= 2));
-                    if (stand.isPresent()) return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                    // F-22c220: stood there a second with the item still lying, it is out of reach from there, and no walk to where it stands
+                    // brings it nearer: that stand is used up for this try, and it goes in for the boat as where there is none. Such a walk ends
+                    // well each time, so nothing else ended it: 1,996 of them, till the item was gone after five minutes.
+                    if (stand.isPresent() && b.stoodTry != b.boatTries) {
+                        if (!player.getBlockPos().equals(stand.get()) || !player.isOnGround()) b.stoodFrom = -1;
+                        else if (b.stoodFrom < 0) b.stoodFrom = now;
+                        if (b.stoodFrom < 0 || now - b.stoodFrom < STOOD_BY_BOAT)
+                            return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                        b.stoodTry = b.boatTries;
+                        KindredMod.LOGGER.info("{} bringing: F-22c220: stood at {} by its boat at {} for {} ticks, out of reach from there; in for it", entry.data.displayName(),
+                                stand.get().toShortString(), lying.toShortString(), now - b.stoodFrom);
+                        b.stoodFrom = -1;
+                    }
                     // Not short of breath or hurt, and not with a drowned in sight: the boat isn't worth that.
                     boolean unsafe = player.getAir() < player.getMaxAir() / 2 || player.getHealth() < player.getMaxHealth() * 0.6f
                             || !world.getEntitiesByClass(net.minecraft.entity.mob.DrownedEntity.class, player.getBoundingBox().expand(WADE_DROWNED), d -> d.isAlive() && player.canSee(d)).isEmpty();
@@ -13839,7 +13854,7 @@ final class PlayerRuntime {
                         b.wadedTry = b.boatTries;
                         b.wadedFrom = now;
                         b.wading = true;
-                        if (!unsafe) KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
+                        if (!unsafe && b.stoodTry != b.boatTries) KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
                                 lying.toShortString());
                     }
                     if (unsafe || now - b.wadedFrom > WADE_FOR_BOAT) {
@@ -15303,6 +15318,8 @@ final class PlayerRuntime {
     static final double BRING_REST_SPEED = 0.01;
     /** F-22c179: how long it goes into the water for its boat's item, in ticks, before the bring is given up. */
     static final int WADE_FOR_BOAT = 400;
+    /** How long it stands by its boat's item before it takes it as out of reach from there, in ticks (F-22c220). */
+    static final int STOOD_BY_BOAT = 20;
     /** F-22c179: how far off a drowned in sight keeps it out of the water, in blocks. */
     static final int WADE_DROWNED = 16;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
