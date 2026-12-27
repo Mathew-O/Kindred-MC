@@ -437,6 +437,82 @@ public final class StrongholdRunPlanner {
     /** The step that makes a sword, by its why (F-25c6j6). */
     public static final String SWORD = "A sword";
 
+    /** The iron kept for the kit's chestplate after a death, and for its shield beside it (F-25c4he); none while no chestplate is wanted. */
+    public static int ironKept(Provisions provisions) {
+        if (!provisions.kit().contains("iron_chestplate")) return 0;
+        return CHESTPLATE_INGOTS + (provisions.kit().contains("shield") ? 1 : 0);
+    }
+
+    /**
+     * The iron held back for the chestplate at this pass (F-25c4he), for its line: what it holds up to {@link #ironKept}, when a sword, a
+     * helmet or boots would have been asked for from it without; else 0.
+     */
+    public static int ironHeldBack(StrongholdRunSnapshot s, Provisions provisions) {
+        return withheld(s, provisions).forChestplate().isEmpty() ? 0 : Math.min(s.ironIngots(), ironKept(provisions));
+    }
+
+    /**
+     * What Prepare's iron would have gone into before F-25c4he and now does not, each for its reason, for the lines a gate and
+     * RUNNER 2 read: held back for the chestplate, or a place it already has a piece for.
+     */
+    public record Withheld(List<String> forChestplate, List<String> placeHeld) { }
+
+    /** As {@link Withheld}: the pieces main would have asked for at this pass and this rule does not. */
+    public static Withheld withheld(StrongholdRunSnapshot s, Provisions provisions) {
+        var now = ironPieces(s, provisions);
+        var forChestplate = new ArrayList<String>();
+        var placeHeld = new ArrayList<String>();
+        for (String item : ironPiecesBefore(s)) {
+            if (now.contains(item)) continue;
+            int slot = item.equals("iron_helmet") ? StrongholdRunSnapshot.HEAD : item.equals("iron_boots") ? StrongholdRunSnapshot.FEET : 0;
+            if (slot != 0 && !s.freeFor(slot)) placeHeld.add(item);
+            else forChestplate.add(item);
+        }
+        return new Withheld(List.copyOf(forChestplate), List.copyOf(placeHeld));
+    }
+
+    /** Prepare's iron pieces as asked for before F-25c4he: by the count of pieces held, whatever their places, nothing kept. */
+    static List<String> ironPiecesBefore(StrongholdRunSnapshot s) {
+        var out = new ArrayList<String>();
+        int iron = s.ironIngots();
+        if (s.swordTier() < 3 && iron >= 2) { out.add("iron_sword"); iron -= 2; }
+        if (s.shields() == 0 && iron >= 1) { out.add("shield"); iron -= 1; }
+        if (s.armorPieces() < 2 && iron >= 5) { out.add("iron_helmet"); iron -= 5; }
+        if (s.armorPieces() < 3 && iron >= 4) out.add("iron_boots");
+        return out;
+    }
+
+    /**
+     * Prepare's iron pieces (F-25c4he): a sword, a shield, a helmet and boots, in that order. While the kit wants its chestplate,
+     * the sword, helmet and boots only from iron beyond the chestplate's eight (nine with a shield wanted, whose ingot is among
+     * them); otherwise the shield's ingot comes off what is left for helmet and boots, as before. Never a piece for a place it
+     * already has one as good for.
+     */
+    static List<String> ironPieces(StrongholdRunSnapshot s, Provisions provisions) {
+        var out = new ArrayList<String>();
+        int kept = ironKept(provisions), iron = s.ironIngots(), spare = iron - kept;
+        boolean shieldKept = kept > 0 && provisions.kit().contains("shield");
+        if (s.swordTier() < 3 && spare >= 2) {
+            out.add("iron_sword");
+            iron -= 2;
+            spare -= 2;
+        }
+        if (s.shields() == 0 && iron >= 1) {
+            out.add("shield");
+            iron -= 1;
+            if (!shieldKept) spare -= 1;
+        }
+        if (s.freeFor(StrongholdRunSnapshot.HEAD) && spare >= 5) {
+            out.add("iron_helmet");
+            spare -= 5;
+        }
+        if (s.freeFor(StrongholdRunSnapshot.FEET) && spare >= 4) out.add("iron_boots");
+        return out;
+    }
+
+    /** The iron ingots in a chestplate (F-25c4he's reserve). */
+    static final int CHESTPLATE_INGOTS = 8;
+
     /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
     static boolean spareHandle(StrongholdRunSnapshot s) {
         return s.sticks() >= 2 || s.planks() >= 2 || s.logs() >= 1;
@@ -444,21 +520,19 @@ public final class StrongholdRunPlanner {
 
     private static void prepare(StrongholdRunSnapshot s, Provisions provisions, List<Step> steps) {
         Stage stage = Stage.PREPARE;
-        // Iron in hand goes into what keeps it alive over there first: a sword, a shield, then a helmet and boots.
-        int iron = s.ironIngots();
-        if (s.swordTier() < 3 && iron >= 2) {
-            steps.add(Step.craft("iron_sword", 1, stage, "An iron sword for blazes and endermen"));
-            iron -= 2;
+        // Iron in hand goes into what keeps it alive over there first: a sword, a shield, then a helmet and boots. While the kit after a
+        // death still wants its chestplate (F-25c4he), the sword, helmet and boots only from iron beyond the chestplate's eight, and one
+        // more while a shield is wanted: in arm B 20 later lives put 191 iron into them first, and 22 of 39 that asked for one made none.
+        // Never a piece for a place it already has one as good for, worn or carried (F-25c4he): asked for while fewer than three pieces
+        // were held, whatever their places, boots were made three times over. The rule is ironPieces's.
+        for (String item : ironPieces(s, provisions)) {
+            switch (item) {
+                case "iron_sword" -> steps.add(Step.craft("iron_sword", 1, stage, "An iron sword for blazes and endermen"));
+                case "shield" -> steps.add(Step.craft("shield", 1, stage, "A shield against fireballs"));
+                case "iron_helmet" -> steps.add(Step.craft("iron_helmet", 1, stage, "An iron helmet"));
+                default -> steps.add(Step.craft("iron_boots", 1, stage, "Iron boots"));
+            }
         }
-        if (s.shields() == 0 && iron >= 1) {
-            steps.add(Step.craft("shield", 1, stage, "A shield against fireballs"));
-            iron -= 1;
-        }
-        if (s.armorPieces() < 2 && iron >= 5) {
-            steps.add(Step.craft("iron_helmet", 1, stage, "An iron helmet"));
-            iron -= 5;
-        }
-        if (s.armorPieces() < 3 && iron >= 4) steps.add(Step.craft("iron_boots", 1, stage, "Iron boots"));
         // Food and blocks for the trip are the Nether trip's own needs in the queue, gathered at this gate.
         // The spare's stone first when it carries too little (F-25c6j5): the craft alone had no task with none held, and on
         // earned e40c9 Prepare waited to the run's end. Not once the spare is given up. Not without the handle either:
