@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (STRONGHOLD), claude/f25c4hc-shaft-middle-1227, at the lead's word; on train 81's head 1db2c046c
-Status: counted, every bar met; the kept moment is no bar any more (see 6); its gate under way
+Status: counted, every bar met; the kept moment is no bar any more (see 6); its gate passed
 
 ## What happens
 
@@ -47,7 +47,8 @@ The branch at a3294b8c1, main at 1db2c046c (train 81).
    4,160 ticks on both sides: **the branch 10 of 10 out,** 18 blocks off and dry, some 100 ticks after it was sent off; main sent off alike and 0 of 10 out. The trial's ten were the same. So this change ends the hanging in the shaft, and not the digging before it.
 7. **The classes,** 54 of them, 182 cases: 182 of 182, three times, on both sides. Their times are the same: 1,201 s against main's 1,204, by the medians. The new line came 66, 63 and 29 times a round.
 8. **Drowned: none,** on either side.
-9. The gate: to come.
+9. **The gate passes:** run 52100429318, a3294b8c1 against 1db2c046c, 498 scenes, three runs a side. 114.0 failing a run against 115.7, p = 0.665, no death kind near its line (drowned 14 and 14, water 3 and 3). The new line came 42, 40 and 38 times a run.
+   One scene was to be read, `e40a24-83321ac-707-sol-143252`, 5 against 1 of 10 alone (p 0.07): shot by a skeleton again after its respawn. **The new line comes in none of those five plays, nor in the other fifteen.** It is said wherever the rule acts, so the rule had no part in them.
 
 **6, once more, by the lead's word:** the bar stays at the suite's 3,600 ticks, and the moment is played on F-25c4gv's head 480f7ab16 (train 81 in it), alone and with this change. Up and more than eight blocks off at some time in them:
 
