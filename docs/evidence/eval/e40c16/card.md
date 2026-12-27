@@ -1,16 +1,16 @@
 # Probe card: e40c16, and beside it the trial of F-25c4gt
 
-**DRAFT until the builds are filled in.** Written by Claude (RUNNER 2), 2026-12-27, from the lead's words of that day, before either arm plays. Marks are the lead's or the row's own page's, each set before these games. No mark moves once a game has started.
+**Arm A's build filled in before its first game; arm B's follows before its own.** Written by Claude (RUNNER 2), 2026-12-27, from the lead's words of that day, before either arm plays. Marks are the lead's or the row's own page's, each set before these games. No mark moves once a game has started.
 
 | | |
 | --- | --- |
-| **Arm A, e40c16** | main with train 80 and #1058: `?` |
+| **Arm A, e40c16** | main with train 80 (`498b50187`) and #1058: `7f304b2f627f5eb4f84787968f08e582f750fe96` |
 | **Arm B, F-25c4gt's trial** | the same head and the trial's own lines, never to be merged: `?`. After a death no crossing without a shield and an iron chestplate, however long; first crossings, and the clocks of food, blocks, weapon and pickaxe, as today |
 | Checked before the start | #1072 (F-25c4gg), #1081 (F-25c4ea1) and #1058 (F-25c6n26, n22) are in both; B is A and the trial's lines by diff |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309, the same in both: twenty games |
 | Length, scenario | 288,000 ticks; `goal=dragon; ticks=288000; cap=24`, and in B `; holdkit=on`. No key |
 | Played on | GitHub's runners, twenty jobs |
-| Stop rule | none on results. A game cut short is no figure and is played again whole. **Void** if #1058's own CI goes red by its own code while they play (the lead). Nothing is read before all twenty are in |
+| Stop rule | none on results. A game cut short is no figure and is played again whole. **Void** if #1058's own CI goes red by its own code while they play (the lead). Nothing is read before all twenty are in. The arms start apart, A first (the lead): B's build came later |
 
 ## The trial: B against A
 
