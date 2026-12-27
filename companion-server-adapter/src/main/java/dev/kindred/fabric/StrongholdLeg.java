@@ -3764,7 +3764,9 @@ final class StrongholdLeg {
     private PortalRunCampaign.Task pickaxeStep;
 
     /** A task of the runtime's own begun in the plan's place (F-25c6n31). */
-    void elsewhere() { pickaxeWait.elsewhere(campaign.lastTick()); }
+    void elsewhere() {
+        if (pickaxeWait.on()) pickaxeWait.elsewhere(campaign.lastTick());
+    }
 
     /**
      * In the Overworld on its way through its portal with no pickaxe held (F-25c6n31): a step toward a stone one, or empty to go on. By what it has:
