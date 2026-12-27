@@ -384,7 +384,7 @@ So the fault is read from the code, not seen in play. With a real wooden sword t
 - **With the fixed order in all:** 4 of 200 dead in the counts, 1 of 180 on one machine; together 5 of 380, some 13 in 1,000. The one in 180 was the lucky side of that.
 - **What would mend it, not tried:** a block goes up every six ticks or so, where the game lets a player place one every four.
 
-**The lead's word on it:** the bar stays at one dead in 80 and is missed; no new bar for the same code. #1027 goes on with that written on it, for on main all ten die there. F-25c6i17a stays open with exactly this criterion unmet, and the cave-room case doesn't join CI; the other fifteen do. The gate still decides.
+**The lead's word on it:** the bar stays at one dead in 80 and is missed; no new bar for the same code. #1027 goes on with that written on it, for on main all ten die there. F-25c6i17a stays open with exactly this criterion unmet, and the cave-room case doesn't join CI; the other fifteen do. It is a class of its own, `NativeLowRoofRoomGameTests`, named with its reason in the list of classes run apart (`tools/support-batch-01/support.py`). The gate still decides.
 
 ## F-25c6i17h: a block of its roof every four ticks, not six (filed, no code)
 

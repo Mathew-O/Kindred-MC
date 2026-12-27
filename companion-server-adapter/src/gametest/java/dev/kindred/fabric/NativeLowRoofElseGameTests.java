@@ -33,7 +33,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
      * blows it is told it landed, and its own health then set to {@link #LOW}), the sword, pearls held, and who is there; the
      * floor soul sand or not, and the cobblestone it holds.
      */
-    private record Scene(String name, boolean room, float health, boolean nearlyDead, Item sword, int pearls, boolean after, int endermen, EntityType<? extends MobEntity> other, boolean soulSand, int blocks) {
+    record Scene(String name, boolean room, float health, boolean nearlyDead, Item sword, int pearls, boolean after, int endermen, EntityType<? extends MobEntity> other, boolean soulSand, int blocks) {
         Scene(String name, boolean room, float health, boolean nearlyDead, Item sword, int pearls, boolean after, int endermen) {
             this(name, room, health, nearlyDead, sword, pearls, after, endermen, null, false, 64);
         }
@@ -42,7 +42,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
     private static final float LOW = 9;
 
     /** What was seen: ticks watched, the player's death, the first enderman killed, a roof ever its answer, and that beside another mob. */
-    private static final class Seen {
+    static final class Seen {
         int ticks = -1, died = -1, killed = -1, roofed = -1, roofedBeside, beside, harmed = -1;
         Vec3d harmedAt;
         float lowest = 20, roofedAt;
@@ -53,11 +53,6 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofFinish", tickLimit = 2600)
     public void anEndermanNearlyDeadIsKilledAndItLives(TestContext context) {
         run(context, new Scene("Finisher", false, 12, true, Items.STONE_SWORD, 16, true, 1), 400, NativeLowRoofElseGameTests::killedAndAlive);
-    }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofOpen", tickLimit = 2600)
-    public void inACaveRoomItKillsTheEndermanFromUnderALowRoof(TestContext context) {
-        run(context, new Scene("Opener", true, 9, false, Items.STONE_SWORD, 16, true, 1), 900, NativeLowRoofElseGameTests::killedAndAlive);
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofSand", tickLimit = 2600)
@@ -108,7 +103,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
                 context1.assertTrue(seen.roofed < 0, name + ": under a roof at " + seen.roofed));
     }
 
-    private static void killedAndAlive(TestContext context, Seen seen, String name) {
+    static void killedAndAlive(TestContext context, Seen seen, String name) {
         context.assertTrue(seen.died < 0 && seen.killed > 0, name + ": died at " + seen.died + ", an enderman killed at " + seen.killed);
     }
 
@@ -117,9 +112,9 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
         context.assertTrue(seen.roofedBeside == 0, name + ": under a roof for " + seen.roofedBeside + " ticks with the other mob by");
     }
 
-    private interface Judge { void of(TestContext context, Seen seen, String name); }
+    interface Judge { void of(TestContext context, Seen seen, String name); }
 
-    private static void run(TestContext context, Scene scene, int watch, Judge judge) {
+    static void run(TestContext context, Scene scene, int watch, Judge judge) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         String name = scene.name();
         BlockPos[] origin = new BlockPos[1];

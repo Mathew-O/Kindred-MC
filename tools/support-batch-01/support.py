@@ -270,6 +270,7 @@ GAMETEST_MOD = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
 RUN_APART = {
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
+    'dev.kindred.fabric.NativeLowRoofRoomGameTests': 'the cave room under a low roof (F-25c6i17a), 77 of 80 where its bar allows one dead, parked until F-25c6i17h',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',
 }
 
