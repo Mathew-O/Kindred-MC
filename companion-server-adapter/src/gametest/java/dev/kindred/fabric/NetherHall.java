@@ -43,16 +43,21 @@ final class NetherHall {
     /**
      * A lit portal of the case's own to come out by, at its plot's place in the Nether, in cleared air on a brick floor (F-22c196). Left to
      * the game, one is made wherever the ground has room: 26 blocks north once, past the span the hall there is recorded with; and another test's can stand too near the roof
-     * for the hall (F-22c203). One such case per batch ({@link NativeFortressWalkGameTests#portal}).
+     * for the hall (F-22c203). Lava lying against that air is made brick first: it ran in over the floor and shut the player in its portal
+     * (F-22c224). One such case per batch ({@link NativeFortressWalkGameTests#portal}).
      */
     static void ownWayOut(TestContext context, BlockPos lit) {
         var nether = context.getWorld().getServer().getWorld(net.minecraft.world.World.NETHER);
         BlockPos p = NativeFortressWalkGameTests.standFor(lit);
-        FixtureGround.keep(context, nether, p.add(-4, -2, -4), p.add(4, 5, 5));
-        for (int cx = (p.getX() - 4) >> 4; cx <= (p.getX() + 4) >> 4; cx++) for (int cz = (p.getZ() - 4) >> 4; cz <= (p.getZ() + 5) >> 4; cz++) {
+        FixtureGround.keep(context, nether, p.add(-5, -3, -5), p.add(5, 6, 6));
+        for (int cx = (p.getX() - 5) >> 4; cx <= (p.getX() + 5) >> 4; cx++) for (int cz = (p.getZ() - 5) >> 4; cz <= (p.getZ() + 6) >> 4; cz++) {
             int x = cx, z = cz;
             nether.setChunkForced(x, z, true);
             FixtureGround.whenDone(context, () -> nether.setChunkForced(x, z, false));
+        }
+        for (BlockPos at : BlockPos.iterate(p.add(-5, -3, -5), p.add(5, 6, 6))) {
+            boolean edge = Math.abs(at.getX() - p.getX()) == 5 || at.getY() == p.getY() - 3 || at.getY() == p.getY() + 6 || at.getZ() == p.getZ() - 5 || at.getZ() == p.getZ() + 6;
+            if (edge && !nether.getFluidState(at).isEmpty()) nether.setBlockState(at, Blocks.NETHER_BRICKS.getDefaultState());
         }
         for (BlockPos at : BlockPos.iterate(p.add(-4, -2, -4), p.add(4, 5, 5))) {
             nether.setBlockState(at, (at.getY() < p.getY() ? Blocks.NETHER_BRICKS : Blocks.AIR).getDefaultState());
