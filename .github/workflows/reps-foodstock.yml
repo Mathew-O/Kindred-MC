@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i33's flame stage. Never merged.
-name: MODES F-25c6i33 flame
+# Throwaway (MODES): F-25c6i20 undone on F-25c6i33's flame stage. Never merged.
+name: MODES F-25c6i20 undone
 on:
   push:
-    branches: [claude/movement-1227-feet-count]
+    branches: [claude/movement-1227-feet-undone]
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: f1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 150d2e8db9b36a7fee9a5471e124b10519ff4bc2}
-          - {side: branch, part: f2, n: 20, classes: "NativeFlameBetweenGameTests", sha: 150d2e8db9b36a7fee9a5471e124b10519ff4bc2}
-          - {side: main, part: f1, n: 20, classes: "NativeFlameBetweenGameTests", sha: 0b83eed8a7b4d6a3a39e6c42f35073398baa3519}
+          - {side: mutant, part: f1, n: 10, classes: "NativeFlameBetweenGameTests", sha: d9906e113d52022a76b7774de446f57836d99d31}
     steps:
       - uses: actions/checkout@v4
         with:
