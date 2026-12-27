@@ -56,6 +56,15 @@ The hold is gone by then, so another of the gather's rules keeps those trees out
 | Planks set against all three trunks once it climbs, so all three are "built in" at the top | the line once, with that rule three times |
 | F-25c4cr3's own case, its trees free to take | no line |
 
-Both, with `NativeKnownLogsKeptOutGameTests` and `NativeLogsKeptOutGameTests`: 4 of 4 tests in each of five plays, on main `2dd9f2885`. The line came 15 to 20 ticks after the trees were let go. It has not been said in a whole game yet.
+Both, with `NativeKnownLogsKeptOutGameTests` and `NativeLogsKeptOutGameTests`: 4 of 4 tests in each of five plays, on main `2dd9f2885`. The line came 15 to 20 ticks after the trees were let go.
 
-**Read next:** the first ten whole games with it on main. It stays open until they say which rule it is.
+**Read (2026-12-27): twenty whole games of ten seeds, ten of e40c16 and ten of a trial of STRONGHOLD's (runs 52068583141 and 52070287297), all with this line.** Held trees were let go after 139 climbs. The line came four times:
+
+| Player | Where, and when after the trees were let go | The nearest three trees it knew (of 11, 160, 83 and 98) | Rule |
+| --- | --- | --- | --- |
+| Sol | -42, 102, 82, 98 ticks | 108 to 110 blocks off, at y 4 and 5 | beyond 64 |
+| Sol, in the other run | -34, 90, 64, 10 ticks | 90 to 93 off, the same trees | beyond 64 |
+| Kindred | 115, 66, -222, 808 ticks, still climbing | 8, 21 and 46 off | stranded after three refused walks, twice; built in |
+| Echo | 110, 97, 1, 10 ticks | 54 to 57 off | no landing under it; no trunk foot; no longer a log |
+
+So no one rule keeps them out. Twice the trees were too far away and rightly not asked for. It is also rarer than the count had it: 4 of 139 climbs, not 13 of 121. Why the count, made from outside by the logs, had more was not looked into. **No mend comes of it, and F-25c4gs1 is closed.** F-25c4gs is not to be built on these four.
