@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | **Build** | BUILD-LINE |
-| In it, new since e40c17 | trains 83 to 86. **Play:** F-22c215 step 1 (a player no longer knows of gravel it has not seen: an advantage the batches before had), F-22c219, F-22c221, F-22c228, F-22c229, F-22c233, F-25c4bi2, F-25c4eo2 part 3, F-25c4eo3, F-25c4eo5, F-25c4fp, F-25c4ft, F-25c4gv, F-25c4gy, F-25c4gz, F-25c4hc, F-25c4hd, F-25c4he, F-25c6i22, F-25c6i23, F-25c6i27, F-25c6k33, F-25c6k35, F-25c6k40, F-25c6n31, F-25c6n32. **Taken out:** F-25c4gg. **Lines only:** F-22c226's, F-25c4hg, F-25c6k41, F-25c4hm1 |
+| In it, new since e40c17 | trains 83 to 86. **Play:** F-22c215 step 1 (a player no longer knows of gravel it has not seen: an advantage the batches before had), F-22c219, F-22c221, F-22c226, F-22c228, F-22c229, F-22c233, F-25c4bi2, F-25c4eo2 part 3, F-25c4eo3, F-25c4eo5, F-25c4fp, F-25c4ft, F-25c4gv, F-25c4gy, F-25c4gz, F-25c4hc, F-25c4hd, F-25c4he, F-25c6i22, F-25c6i23, F-25c6i27, F-25c6k33, F-25c6k35, F-25c6k40, F-25c6n31, F-25c6n32. **Taken out:** F-25c4gg. **Lines only:** F-25c4hg, F-25c6k41, F-25c4hm1 |
 | **Not in it** | F-25c4ea1's clock left running, F-25c4ea2, F-25c4ea5, F-25c4eo6, F-25c6k24c, F-25c6k45, F-25c6k48, F-22c235 |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length, scenario | 288,000 ticks; `goal=dragon; ticks=288000; cap=24`; no key |
