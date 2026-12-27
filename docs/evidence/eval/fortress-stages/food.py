@@ -14,7 +14,7 @@ for r in ALL:
     f = [(u, int(m[1])) for u, x in q for m in [re.search(r"\bfood (\d+)\b", x)] if m and "food floor" not in x]
     h = [(u, float(m[1] or m[2])) for u, x in q for m in [re.search(r"\bhealth ([\d.]+)|\(([\d.]+) health\)", x)] if m]
     last = lambda a, u: next((v for w, v in reversed(a) if w <= u), None)
-    r.update(q=q, at=at, first=first, best=best, pts=pts, food=last(f, first) if first else None, hp=last(h, first) if first else None, f=f)
+    r.update(q=q, at=at, first=first, best=best, pts=pts, held=held, food=last(f, first) if first else None, hp=last(h, first) if first else None, f=f)
 F = [r for r in ALL if "seen" in r["at"]]
 g_ = lambda A: len({r["g"].path for r in A})
 print("ready going in:", collections.Counter(r["ready"] for r in F), "of the 48; of the rest of the trips:", collections.Counter(r["ready"] for r in ALL if r not in F))
@@ -69,6 +69,6 @@ print("rate: ready", [(k, sum(r["t"]["ended"] == "died" for r in F if r["ready"]
 if "--csv" in sys.argv:
     import csv
     with open(os.path.dirname(os.path.abspath(__file__)) + "/trips.csv", "w", newline="") as o:
-        c = csv.writer(o, lineterminator="\n"); c.writerow("batch,seed,player,went_in,minutes,ended,killer,ready,food_points_in,furthest,fortress_known,on_it,blaze_seen,blaze_fought,blaze_down,rod,asked_home,food_then,health_then".split(","))
+        c = csv.writer(o, lineterminator="\n"); c.writerow("batch,seed,player,went_in,minutes,ended,killer,ready,food_points_in,food_held,furthest,fortress_known,on_it,blaze_seen,blaze_fought,blaze_down,rod,asked_home,food_then,health_then".split(","))
         m = lambda r, u: "" if u is None else round((u-r["t"]["began"])/1200, 1)
-        for r in F: c.writerow([r["g"].path.split("/")[-3], r["g"].seed, r["t"]["player"], r["t"]["began"], round(r["t"]["ticks"]/1200, 1), r["t"]["ended"], cause(next((x for u, x in r["q"] if x.startswith(" died at")), "")), "yes" if r["ready"] else "no", r["pts"], NAMES[far(r["at"])], *(m(r, r["at"].get(n)) for n in ("seen", "on it", "blaze seen", "blaze fought", "blaze down", "rod in the bag")), m(r, r["first"]), r["food"] if r["first"] else "", r["hp"] if r["first"] else ""])
+        for r in F: c.writerow([r["g"].path.split("/")[-3], r["g"].seed, r["t"]["player"], r["t"]["began"], round(r["t"]["ticks"]/1200, 1), r["t"]["ended"], cause(next((x for u, x in r["q"] if x.startswith(" died at")), "")), "yes" if r["ready"] else "no", r["pts"], r["held"], NAMES[far(r["at"])], *(m(r, r["at"].get(n)) for n in ("seen", "on it", "blaze seen", "blaze fought", "blaze down", "rod in the bag")), m(r, r["first"]), r["food"] if r["first"] else "", r["hp"] if r["first"] else ""])
