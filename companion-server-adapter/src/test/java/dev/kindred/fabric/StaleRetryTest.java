@@ -79,4 +79,42 @@ class StaleRetryTest {
         assertEquals(StaleRetry.Verdict.RETRY, retry.refused(7, PLACED, 3));
         assertEquals(StaleRetry.Verdict.RETRY, retry.refused(7, PLACED, 2 + StaleRetry.WINDOW));
     }
+
+    /** Two retries, then a wait, three waits in all, whatever windows go by; then set aside, each third time (F-22c221). */
+    @Test
+    void aFramesBlockIsWaitedForThreeTimesAndNoMore() {
+        var retry = new StaleRetry();
+        long tick = 0;
+        for (int wait = 0; wait < StaleRetry.STILLS; wait++) {
+            assertEquals(StaleRetry.Verdict.RETRY, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            assertEquals(StaleRetry.Verdict.RETRY, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            assertEquals(StaleRetry.Verdict.WAIT, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            tick += 2 * StaleRetry.WINDOW;
+        }
+        for (int n = 0; n < 4; n++) {
+            assertEquals(StaleRetry.Verdict.RETRY, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            assertEquals(StaleRetry.Verdict.RETRY, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            assertEquals(StaleRetry.Verdict.SET_ASIDE, retry.refusedForFrame(1, 7, PLACED, tick += 5));
+            tick += 2 * StaleRetry.WINDOW;
+        }
+    }
+
+    @Test
+    void theWaitsAreTheCellsAndTheSitesAndABlockSetClearsThem() {
+        var retry = new StaleRetry();
+        for (int n = 0; n < 3 * StaleRetry.STILLS; n++) retry.refusedForFrame(1, 7, PLACED, n);
+        assertEquals(StaleRetry.Verdict.WAIT, third(retry, 1, 8, 20));
+        assertEquals(StaleRetry.Verdict.SET_ASIDE, third(retry, 1, 7, 30));
+        retry.completed(7);
+        assertEquals(StaleRetry.Verdict.WAIT, third(retry, 1, 7, 40));
+        for (int n = 50; n < 60; n++) retry.refusedForFrame(1, 7, PLACED, n);
+        assertEquals(StaleRetry.Verdict.WAIT, third(retry, 2, 7, 1_000));
+        assertEquals(StaleRetry.Verdict.OTHER, retry.refusedForFrame(2, 7, "Another task holds this resource claim", 1_010));
+    }
+
+    private static StaleRetry.Verdict third(StaleRetry retry, long site, long cell, long tick) {
+        retry.refusedForFrame(site, cell, PLACED, tick);
+        retry.refusedForFrame(site, cell, PLACED, tick + 1);
+        return retry.refusedForFrame(site, cell, PLACED, tick + 2);
+    }
 }
