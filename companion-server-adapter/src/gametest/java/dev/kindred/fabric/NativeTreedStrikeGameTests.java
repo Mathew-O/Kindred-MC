@@ -149,7 +149,7 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
         HoglinEntity[] hoglin = {null};
         long[] start = {-1};
         double[] pillar = new double[3];
-        String[] verdict = {null};
+        String[] verdict = {null}, left = {null};
         List<String>[] said = new List[] {null};
         ReplayGameTests.play(context, replay, scene, 1, replay.get("ticks").getAsInt(), body -> {
             said[0] = lines(context, body.getName().getString());
@@ -174,19 +174,28 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
             if (verdict[0] != null) return verdict[0];
             String name = body.getName().getString();
             long now = body.getServerWorld().getTime() - start[0];
-            if (!body.isAlive()) return verdict[0] = tell(label, name, now, "died", said[0]);
+            if (!body.isAlive()) return verdict[0] = tell(label, name, now, "died", said[0], body, left[0]);
             boolean off = Math.hypot(body.getX() - pillar[0], body.getZ() - pillar[2]) >= 1.0 && body.isOnGround();
-            if (!hoglin[0].isAlive() && off) return verdict[0] = tell(label, name, now, "", said[0]);
+            // Told, not judged (the lead's): as it first leaves its pillar, any other hoglin in sight, and how far.
+            if (left[0] == null && Math.hypot(body.getX() - pillar[0], body.getZ() - pillar[2]) >= 1.0) {
+                var others = body.getServerWorld().getEntitiesByClass(HoglinEntity.class, body.getBoundingBox().expand(16, 8, 16),
+                        h -> h.isAlive() && h != hoglin[0] && body.canSee(h));
+                left[0] = others.isEmpty() ? "none in sight" : others.size() + " in sight, the nearest "
+                        + String.format(Locale.ROOT, "%.1f", others.stream().mapToDouble(body::distanceTo).min().orElse(-1)) + " off";
+                KindredMod.LOGGER.info("F-25c6p9 fixture {}: {} leaves its pillar at {} ticks, health {}, the hoglin it was up for {}; another hoglin: {}",
+                        label, name, now, body.getHealth(), hoglin[0].isAlive() ? "alive" : "dead", left[0]);
+            }
+            if (!hoglin[0].isAlive() && off) return verdict[0] = tell(label, name, now, "", said[0], body, left[0]);
             if (now > WITHIN) return verdict[0] = tell(label, name, now, "not within " + WITHIN + " ticks: the hoglin "
-                    + (hoglin[0].isAlive() ? "alive" : "dead") + ", " + (off ? "off its pillar" : "on its pillar"), said[0]);
+                    + (hoglin[0].isAlive() ? "alive" : "dead") + ", " + (off ? "off its pillar" : "on its pillar"), said[0], body, left[0]);
             return null;
         });
     }
 
-    private static String tell(String label, String name, long now, String verdict, List<String> said) {
-        KindredMod.LOGGER.info("F-25c6p9 fixture {}: {} at {} ticks, {}; killed {}; hurt by a hoglin {}; {}", label, name, now,
-                verdict.isEmpty() ? "PASS" : "FAIL " + verdict, KILLED.values().stream().filter(k -> k.startsWith(name + " ")).toList(),
-                HURT_BY_HOGLIN.contains(name), said == null ? "no lines" : spells(said));
+    private static String tell(String label, String name, long now, String verdict, List<String> said, ServerPlayerEntity body, String left) {
+        KindredMod.LOGGER.info("F-25c6p9 fixture {}: {} at {} ticks, {}; killed {}; hurt by a hoglin {}; health at the end {}; leaving its pillar, another hoglin: {}; {}",
+                label, name, now, verdict.isEmpty() ? "PASS" : "FAIL " + verdict, KILLED.values().stream().filter(k -> k.startsWith(name + " ")).toList(),
+                HURT_BY_HOGLIN.contains(name), body.getHealth(), left == null ? "never left" : left, said == null ? "no lines" : spells(said));
         return verdict;
     }
 
