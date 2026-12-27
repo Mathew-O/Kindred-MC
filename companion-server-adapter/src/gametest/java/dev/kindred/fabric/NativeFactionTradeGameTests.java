@@ -40,6 +40,7 @@ public final class NativeFactionTradeGameTests implements FabricGameTest {
     /** Ada sells her spare cobblestone by her own choice; Bram, with his starting coins, buys some of it from the market. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionTradeMarket", tickLimit = 2400)
     public void anAiPlayerSellsItsSpareAndAnotherBuysFromTheMarket(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         UUID[] ids = new UUID[2], bodies = new UUID[2];
         long[] coins = new long[2];
@@ -101,6 +102,7 @@ public final class NativeFactionTradeGameTests implements FabricGameTest {
     /** Ben, a person, lists three diamonds; Bram, an AI player, bids on them: his bid is the listing's, his coins held. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionTradeBid", tickLimit = 1600)
     public void anAiPlayerBidsAtTheAuctionHouse(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1500);
         var server = context.getWorld().getServer();
         UUID[] bram = new UUID[2];
@@ -154,6 +156,7 @@ public final class NativeFactionTradeGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "factionTradeDefend", tickLimit = 2400)
     public void aCautiousPlayerWalksHomeWhenItsFactionIsExposed(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2300);
         UUID[] ada = new UUID[2];
         BlockPos[] home = new BlockPos[1];

@@ -8,7 +8,7 @@
 
 - **Stuck: 93.2 minutes a game,** against 65.3 and 103.8, on all four columns. The median game is 89.5, against 51.0. One game is under the bar of 24, as before.
 - **Two pictures make up 259 of the 755 minutes** that are official or missed: seed 606's three players shut in at their own portal by lava, and seed 404's three waiting through a whole day for daylight (both below).
-- **Deaths: 98, against 105 and 98.** In the Nether 32, against 42 and 36, by 56 crossings against 55 and 46. In the Overworld 66 against 63 and 62, **33 of them by zombies, against 20 and 22.**
+- **Deaths: 98, against 105 and 98.** In the Nether 30, against 42 and 35, by 56 crossings against 55 and 46. In the Overworld 68 against 63 and 63. **Zombies killed 35, against 20 and 23.** (Corrected 2026-12-26: this said 32 and 66, read from the crossings alone; the figures now are from each death's own world, by CI SPEED here and by CENSUS 2 in #1030 for the other two.)
 - First iron pickaxe 21.3 minutes; every game lit its portal and reached the Nether.
 
 ## The two counts the lead asked for

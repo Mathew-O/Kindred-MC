@@ -201,6 +201,7 @@ final class NativePlaceAction extends NativeRecordedAction {
         if (admission.take().isEmpty()) return waiting();
         try {
             boolean placed = body.placeBlock(lease.get(), slot, target, side, aim);
+            TurnFaultStage.afterEffect(body.entity()); // F-31m: a fixture's fault here, the world changed and nothing noted.
             var world = body.entity().getServerWorld();
             var state = world.getBlockState(placedPos);
             if (admission.phase() == ActionAdmission.Phase.CLOSED) {
