@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude (LOOPS), claude/f25c4gv-own-step-down-1227, at the lead's word; found in main-t77's ten games (e40c15); a child of F-25c4
 Build: on F-25c4gp's head `7cf62fd84` (#1088, train 79's main in it), which changes the same method
-Status: in progress (counted 2026-12-27, every bar met; the classes and the gate to come)
+Status: in progress (counted 2026-12-27, every bar met; the classes three times, red only where the same is red without the rule; the gate to come)
 
 ## What was seen
 
@@ -42,6 +42,18 @@ Status: in progress (counted 2026-12-27, every bar met; the classes and the gate
 | The staged case | **40,** gone down the step after 62 to 70 ticks | **fails 10,** one cell filled three times within 100 to 105 ticks |
 | Cells filled | none | - |
 | Its line | once in each | never |
+
+## The classes, three times (2026-12-27)
+
+31 classes that dig or climb, under water or up a stair, the staged case among them. **Two tests were red in every round, and red as well without the rule:** both of `NativeSeabedWaterGameTests`, "It saw the sea over its tunnel from the shore: 136 water seen".
+
+| | Rounds | Red |
+| --- | --- | --- |
+| With the rule | 3 | those two each time, nothing else |
+| 7cf62fd84, without it (30 classes) | 2 | the same two each time, nothing else |
+| `NativeSeabedWaterGameTests` alone, with the rule | 2 | none |
+
+They fail as their ground is set, before a block is dug, and only in company with other classes of this list. What it is that stays behind for them is being looked for; it is not this rule's.
 
 ## What it does not do
 
