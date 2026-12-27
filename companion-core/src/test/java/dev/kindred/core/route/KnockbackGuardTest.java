@@ -100,4 +100,30 @@ class KnockbackGuardTest {
         for (int z = -8; z <= 8; z++) for (int y = 0; y <= 1; y++) box.set(-2, y, z, RoutePlannerTest.Block.STONE);
         assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(new Navigator(box), X, Y, Z, BEHIND));
     }
+
+    /** F-25c6n32: from lava a light hitter's blow is read longer, longer still in a jump; a drop counts as lava only where told so. */
+    @Test
+    void aLightBlowIsReadLongerFromLava() {
+        assertTrue(KnockbackGuard.lightIntoLava(floor(2, null), X, Y, Z, BEHIND, false, false));
+        assertFalse(KnockbackGuard.lightIntoLava(floor(3, null), X, Y, Z, BEHIND, false, false));
+        assertTrue(KnockbackGuard.lightIntoLava(floor(3, null), X, Y, Z, BEHIND, true, false));
+        assertFalse(KnockbackGuard.lightIntoLava(floor(4, null), X, Y, Z, BEHIND, true, false));
+        assertFalse(KnockbackGuard.lightIntoLava(floor(null, 2), X, Y, Z, BEHIND, true, false));
+        assertTrue(KnockbackGuard.lightIntoLava(floor(null, 2), X, Y, Z, BEHIND, true, true));
+    }
+
+    /** F-25c6n32: in a cell of its own beside lava, a body that slides along a wall is in the lava once its side is. */
+    @Test
+    void aSideInTheLavaIsWading() {
+        var box = new RoutePlannerTest.Box();
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) box.set(x, -1, z, RoutePlannerTest.Block.STONE);
+        for (int x = -4; x <= 4; x++) box.set(x, 0, 1, RoutePlannerTest.Block.LAVA);
+        for (int y = 0; y <= 2; y++) box.set(-1, y, 0, RoutePlannerTest.Block.STONE);
+        var nav = new Navigator(box);
+        // Toward +z by 30 degrees from -x: the cell 0.6 ahead is the wall, and it slides to the lava.
+        assertTrue(nav.wades(0.4, 0, 0.6, 60, 0.6, 0.35));
+        assertFalse(nav.wades(0.4, 0, 0.6, 120, 0.6, 0.35));
+        assertFalse(nav.wades(0.4, 0, 0.6, 90, 0.6, 0.35));
+        assertTrue(nav.wades(0.4, 0, 0.6, 0, 0.6, 0.35));
+    }
 }

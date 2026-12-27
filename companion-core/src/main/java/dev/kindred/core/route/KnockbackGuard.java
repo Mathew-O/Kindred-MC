@@ -9,7 +9,8 @@ package dev.kindred.core.route;
  * heavy hitter has two longer lengths, a little over those: {@link #HEAVY_STANDING} from lava and {@link #HEAVY_JUMP} for the
  * jump. {@link #HEAVY} is the older one, kept for the step off a drop: 6.5 from every edge would have it backing about on the
  * Nether's ledges. A light hitter's {@link #LIGHT} is short of what was measured too (a zombie's 1.79, and 3.03 in a jump; a
- * big magma cube's 2.18): a known gap, left as it is.
+ * big magma cube's 2.18): from lava it has two longer lengths as well (F-25c6n32), {@link #LIGHT_STANDING} and {@link #LIGHT_JUMP}, and from any other edge
+ * the old one.
  */
 public final class KnockbackGuard {
     /** How far from a drop a light and a heavy hitter's blow is read to carry a body. */
@@ -18,6 +19,8 @@ public final class KnockbackGuard {
     public static final double HEAVY_STANDING = 6.5;
     /** How far it carries a body in a jump: how far from lava or a drop it jumps. */
     public static final double HEAVY_JUMP = 8.5;
+    /** How far a light hitter's blow carries a standing body, and one in a jump: kept from lava alone (F-25c6n32). */
+    public static final double LIGHT_STANDING = 2.4, LIGHT_JUMP = 3.3;
     private static final float[] HEAVY_FAN = {0, -45, 45, -90, 90};
     private static final float[] LIGHT_FAN = {0};
 
@@ -47,6 +50,11 @@ public final class KnockbackGuard {
         double nearest = Double.POSITIVE_INFINITY;
         for (float turn : HEAVY_FAN) nearest = Math.min(nearest, navigator.lavaAlong(x, y, z, away + turn, HEAVY_STANDING));
         return nearest;
+    }
+
+    /** Whether a light hitter's blow could carry a body into lava, standing or {@code jumping} (F-25c6n32); {@code drops}: a deep drop counts as lava. */
+    public static boolean lightIntoLava(Navigator navigator, double x, double y, double z, float away, boolean jumping, boolean drops) {
+        return navigator.lavaAlong(x, y, z, away, jumping ? LIGHT_JUMP : LIGHT_STANDING, drops) < Double.POSITIVE_INFINITY;
     }
 
     /** Whether a heavy hitter's blow, at the older length, could carry the body over an edge that is not lava's: a deep drop, or fire. */
