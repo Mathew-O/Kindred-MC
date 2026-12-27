@@ -38,6 +38,8 @@
 `marks.py` here gives the first four, from the consoles; on main-t76, e40c15 and both arms of e40c16 it gives the figures those pages have.
 **Two marks were put right by the lead on 2026-12-27 at 13:17 UTC, before any result:** F-22c207's and F-25c4ha's go by their own pages, as above. What stood here before had F-22c207's for climbs by hand, and F-25c4ha's for later lives and the other way round.
 
+**Added after the games, 2026-12-27, no mark moved:** F-25c4ea1's mark above is the older one. The lead had set a newer one on [the row's page](../../F-25c4ea1.md) that morning, before this run; [the read](notes.md) gives both.
+
 **F-25c6n24's mark was met by arm A without the change** (0 minutes; five stays, 42.8, had no pickaxe and no makings). So here 5 or fewer meets the mark and shows little by itself: the change's own lines are told beside it. A stay with no bag kept near it is named beside the figure. On main-t73 the script gives CENSUS 2's figures: 19 stays and 171.9, in all 25 and 254.7.
 
 **F-25c4gw's before:** main-t72c 7,299, a spell of 3,601 the longest; main-t76 42; e40c15 none; e40c16 A 3,600, all one spell; B 467, one spell.

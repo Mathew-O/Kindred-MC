@@ -44,6 +44,7 @@ A player still knows of gravel it has not seen (F-22c215 is not in this build), 
 | **F-25c4gw** | no refusal at all (3,600; 467) | no spell of them | **met** |
 | **F-25c6n24** | 0 minutes (0; 23.9) | 5 or fewer | **met** |
 
+- **F-25c4ea1, by its newer mark** (the lead, 2026-12-27). The row's own page has a newer mark, set before this run ([deaths a visit, hungry against fed, over twenty games](../../F-25c4ea1.md); it comes back at 1.5 times or more). By that one it doesn't come back so far: 6 deaths in 13 hungry visits (46%) against 13 in 16 fed ones (81%), COMMS' count; by time in the Nether 1.41 against 0.40 for 10,000 ticks. Judged after twenty games. The clock left running is mended all the same. Three more visits, two of them deaths, went in with an empty bag at a bar of 18 or more and are in neither group.
 - **F-25c4gt:** three of the ten games had more deaths than either arm of e40c16 (202, 303, 505). The mark has five deaths to spare; 606 had 3 against 12 and 6, and its lost player may be part of that.
 - **F-25c4gg:** its line came 13 times in 6 games, and no chestplate followed within 12,000 ticks.
 - **F-25c6n24's own lines:** a player set about making a pickaxe there 22 times, on 10 visits, and made one each time. From 4 of the 10 visits it came home; on 6 it died later, in none of them stuck by the clock's count for want of a pickaxe. "Digs down to its portal" came three times: two came home, one died. Three stays, 27.3 minutes, had no pickaxe and no makings. Every stay had a bag kept near it.
@@ -64,7 +65,7 @@ Both had been in once before and gone straight home by this rule. `HungryTrip` k
 - **Without those two the count would be four,** which still brings the row back.
 - **The other four** went in at food 13 to 16. Let in above food 6, a player turns home only when badly hurt or down to 6.
 - **Its own look (F-25c4ea3)** began 14 times. The 11 ends told are all "spent, or not to be had now".
-- **Hungry against fed, the measure its row asks for next:** 6 of 13 hungry visits ended in death, 15 of 19 others. In e40c16's two arms it was 14 of 38 and 34 of 50.
+- **Hungry against fed, the measure its row asks for next:** 6 of 13 hungry visits ended in death, 13 of 16 with food in the bag, and 2 of the 3 with none but a bar of 18 or more. In e40c16's two arms it was 14 of 38 and 34 of 50.
 
 ## A player blocked for good, by a third route: F-22c233
 
