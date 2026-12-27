@@ -4,7 +4,7 @@ Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A, at the lead's word; read on claude/f25c4gt-kit-held-1227 (it rode with F-25c4gt's
 pull request); built on claude/f25c4gz-wood-errand-1227, on F-25c4he
 Build: #1117's head `589c3182b` (F-25c4gy), main after train 82 merged in, F-25c4he (`c8266fe20`), and this change
-Status: in progress (criteria and fixture; the code with the lead; nothing counted)
+Status: in progress (criteria, fixture and code read by the lead; counts under way)
 
 ## The question
 
@@ -147,30 +147,36 @@ no climb and no tree search:
 ## Criteria, committed before any counted run
 
 - **Fixture `NativeTableAlongGameTests` (new, STAGED from 303 Kindred's later life in arm B):** F-25c4gy's field, its lit
-  portal, the iron (nine ore) in the end wall of a known cave 27 or more from its table. Its pack kept through the death (the
-  game rule set for the death alone, so that its first decision on waking sees it): an iron sword, two stone pickaxes, a
-  shield, a furnace, coal, food and blocks, no wood; the kit wants its chestplate only. Its own table set down where it
-  wakes, known. Met when its first step toward iron is taken with its table carried and no step for logs ("Climb toward the
-  surface for logs", "Gather logs", "Walk to logs") follows within the watch.
-  - **TABLE:** trees only beyond 24 (three, 31 off), by day; watch 12,000 ticks.
-  - **NONE:** no tree anywhere; the same.
-  - **NIGHT:** as TABLE, woken at night; watched through the night and 12,000 ticks of the day after. **Open, to the lead:**
-    see below.
-- **Bars:** the base (F-25c4he's head, `c8266fe20`, with the fixture) to step for logs at least 7 of 10 in each scene; the
-  change 19 of 20, then 40 of 40.
-- **Probes before any count** (one play each, not counted): the base stepped for logs in all three (TABLE at 2,087 ticks,
-  NONE 2,080, NIGHT 2,342). The change: TABLE and NONE met (its table carried from tick 96, the chestplate made at 2,198 and
-  2,186, no step for logs); NIGHT not.
-- **NIGHT, as found:** woken at night it digs in beside its table and seals, then goes for its iron by branch mining out of
-  the shelter (F-25c4gg's night iron), and with the iron climbs for logs by night. Its table, four blocks off beyond the
-  seal, is not reached: walked back to by night, the shelter's own steps came first and the walk never went. The change as
-  it stands takes nothing along by night (tried again by day), and NIGHT is as the base. Two ways, for the lead: take the
-  table up before it seals itself in, while the kit's iron is its next step; or let NIGHT's bar be the logs alone over a
-  longer watch, without the table.
-- **The classes:** one class round for F-25c4he and this row together (the Prepare, kit and armour classes, with
-  `NativeTripKitGameTests` and `NativeShieldWoodGameTests`); one short gate for the branch.
+  portal, the iron (nine ore) in the end wall of a known cave 27 or more from its table. Its own table set down where it
+  wakes, known. Killed with nothing; on waking given its pack (an iron sword, two stone pickaxes, a shield, a furnace,
+  coal, food and blocks, no wood; the kit wants its chestplate only), and what it began before that cut short
+  (`interruptForFixtures`), so that its next decision is made with the pack beside its table. Met when its first step
+  toward iron is taken with its table carried and no step for logs ("Climb toward the surface for logs", "Gather logs",
+  "Walk to logs") follows within 12,000 ticks.
+  - **TABLE:** trees only beyond 24 (three, 31 off), by day.
+  - **NONE:** no tree anywhere.
+- **Bars:** the base (F-25c4he's head, `c8266fe20`, with this fixture) to step for logs at least 7 of 10 in each; the change
+  40 of 40 in each.
+- **Not covered: woken at night, its table stays outside the seal** (the lead, 2026-12-27). It digs in beside its table,
+  seals, mines its iron out of the shelter, and with the iron climbs for logs by night: on the base, on the change, and with
+  F-25c4gg taken out (`c71248a7a`) the same. Not in the class, so it cannot stand red. Its size, read in arm B and e40c17
+  (`night_table.py`): of the climbs for a table's logs after a later life's first step toward iron, those that follow a
+  night dug in within 8 of its own table, set down that life and not taken up since: **arm B 47.6 minutes** (of 556: the
+  chestplate's 36.3, the shield's 11.3), **e40c17 17.1** (of 372: 11.8 and 5.3); **64.7 in all, under the lead's 100: it
+  rests**, no row of its own.
+- **Take-ups:** the same table spot taken up twice within 1,200 ticks is left down that long, with one line
+  (`F-25c4gz: <name> leaves its table at <pos> down for 1200 ticks ...`): against F-25c7a's rounds of set down and taken up.
+  Each take-up is said with its count in the life (`... has its table from <pos> in hand (<n> this life)`); the count
+  tells how often a life takes it up. The walk back is given 600 of the ticks in which it is asked for, then that table is
+  left.
+- **Probes before any count** (one play each, not counted): the base stepped for logs in both (TABLE at 2,087 ticks, NONE
+  2,080, on the first staging); the change met both on the final code (its table carried from tick 98, the chestplate at
+  2,185 and 2,192, one take-up a life).
+- **The classes:** three rounds for F-25c4he and this row together (the Prepare, kit and armour classes, with
+  `NativeTripKitGameTests` and `NativeShieldWoodGameTests`), with their times; one short gate for F-25c4he, this row and
+  F-25c4gg's removal.
 - **The mark** (e40c18): as above, 5.8 or fewer minutes a later life = done, 9.3 or more = back.
 
 ## Remaining
 
-- The lead's read of the code and of NIGHT; the counts; the class round; the gate.
+- The counts (TABLE and NONE), three class rounds, the short gate.

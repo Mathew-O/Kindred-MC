@@ -13,7 +13,6 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,8 +25,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * it stands, none carried, no wood held, and the iron it is going for far off below. The ground is F-25c4gy's field: its lit
  * portal, the iron (nine ore) in the end wall of a known cave whose mouth is 14 off, ten down by ledges of three, so 27 or more
  * from its table. Killed and respawned at the table, with its pack: an iron sword, two stone pickaxes, a shield, a
- * furnace, eight coal, twelve cooked beef and 56 cobblestone, so the kit wants only its chestplate: given before the death and
- * kept through it (the game rule set for the death alone), so that its first decision on waking is made with it. Read from its waking: the
+ * furnace, eight coal, twelve cooked beef and 56 cobblestone, so the kit wants only its chestplate. The pack is given as it
+ * wakes and what it began before that (woken with nothing: a weapon first, its logs far off) is cut short
+ * ({@code interruptForFixtures}), so that its next decision is made with the pack, beside its table. Read from its waking: the
  * first step toward iron, whether its table is carried then, and every later step whose goal is logs ("Climb toward the
  * surface for logs", "Gather logs", "Walk to logs"). The criteria are in F-25c4gz's evidence, committed before any counted run.
  * <ul>
@@ -35,29 +35,25 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   for logs follows within {@value #WATCH} ticks. The base (F-25c4he's head) is to step for logs at least 7 of 10; the change
  *   19 of 20, then 40 of 40.</li>
  *   <li>NONE: as TABLE with no tree anywhere. The same bars.</li>
- *   <li>NIGHT: as TABLE, woken at night. The same bars.</li>
+ * Woken at night, it seals itself in beside its table and goes for its iron out of the shelter: its table stays outside the
+ * seal, and that is not covered (the lead, 2026-12-27; see F-25c4gz's evidence).
  * </ul>
  * Its verdict is fixed before its runtime is stopped and kept for a retry (F-22c181); "Table along fixture &lt;name&gt;: ..."
  * once.
  */
 public final class NativeTableAlongGameTests implements FabricGameTest {
-    private static final long DAY = 1_000, NIGHT = 13_800;
+    private static final long DAY = 1_000;
     /** How long it is watched from its waking. */
     static final int WATCH = 12_000;
-    /** NIGHT's watch: through the night, which it sits out in its shelter, and {@value #WATCH} ticks of the day after. */
-    static final int NIGHT_WATCH = 10_200 + WATCH;
     private static final int WIDE = 34, DEEP = 14, HIGH = 8, MOUTH = 14, LONG = 12;
 
-    enum Scene { TABLE, NONE, NIGHT }
+    enum Scene { TABLE, NONE }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "tableAlong", tickLimit = WATCH + 1_200)
     public void offForItsChestplatesIronItTakesItsTableAlong(TestContext context) { play(context, "Tablealong", Scene.TABLE); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "tableAlongNone", tickLimit = WATCH + 1_200)
     public void withNoTreeAnywhereItTakesItsTableAlong(TestContext context) { play(context, "Tablenone", Scene.NONE); }
-
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "tableAlongNight", tickLimit = NIGHT_WATCH + 1_200)
-    public void byNightItTakesItsTableAlong(TestContext context) { play(context, "Tablenight", Scene.NIGHT); }
 
     /** How far down the cave's floor is, {@code in} blocks in from its mouth. */
     private static int down(int in) { return Math.min(10, 3 * (1 + in / 3)); }
@@ -130,10 +126,10 @@ public final class NativeTableAlongGameTests implements FabricGameTest {
     }
 
     private static void play(TestContext context, String name, Scene scene) {
-        int watch = scene == Scene.NIGHT ? NIGHT_WATCH : WATCH;
+        int watch = WATCH;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 1_000);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40));
-        long from = scene == Scene.NIGHT ? NIGHT : DAY;
+        long from = DAY;
         int[] n = {0}, firstIron = {-1}, logsAt = {-1}, plate = {-1};
         boolean[] tableAtIron = {false};
         String[] last = {""}, said = {null}, told = {null}, logsWhat = {""};
@@ -156,7 +152,6 @@ public final class NativeTableAlongGameTests implements FabricGameTest {
             logContext.updateLoggers();
             appender.stop();
             context.getWorld().setTimeOfDay(DAY);
-            context.getWorld().getGameRules().get(GameRules.KEEP_INVENTORY).set(false, context.getWorld().getServer());
         });
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -179,26 +174,24 @@ public final class NativeTableAlongGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     dead[0] = f.player();
                     var world = context.getWorld();
-                    // STAGED before the death, so that its first decision on waking sees them: its pack, kept through the death (the
-                    // game rule set for that moment only), so the kit wants its chestplate only and it holds no wood; its own table,
-                    // set down where it stands after its first iron, as 303 Kindred's was; the iron and trees it knows.
+                    // STAGED before the death: its own table, set down where it stands after its first iron, as 303 Kindred's was;
+                    // the iron and trees it knows.
                     world.setBlockState(table(o), Blocks.CRAFTING_TABLE.getDefaultState());
                     know(f, context, o, scene);
-                    pack(dead[0]);
-                    world.setTimeOfDay(from);
-                    world.getGameRules().get(GameRules.KEEP_INVENTORY).set(true, world.getServer());
+                    dead[0].getInventory().clear();
                     dead[0].kill();
                 })
                 .createAndAdd(() -> {
                     var fresh = f.player();
                     context.assertTrue(fresh != null && fresh != dead[0] && fresh.isAlive() && fresh.isOnGround(), "Respawned");
-                    var world = context.getWorld();
-                    world.getGameRules().get(GameRules.KEEP_INVENTORY).set(false, world.getServer());
-                    if (fresh.getInventory().count(Items.IRON_SWORD) == 0) pack(fresh); // Kept through the death; given again if not.
+                    pack(fresh);
                     fresh.setHealth(20);
                     fresh.getHungerManager().setFoodLevel(20);
                     fresh.getHungerManager().setSaturationLevel(5);
                     know(f, context, o, scene);
+                    // What it began before its pack was given (woken with nothing: a weapon first, its logs far off) is cut short, so
+                    // that its next decision is made with the pack, where it woke beside its table.
+                    f.runtime.interruptForFixtures(f.id, "STAGED: its pack given after its waking");
                     n[0] = 0;
                 })
                 .createAndAdd(() -> {
