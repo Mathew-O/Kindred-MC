@@ -47,7 +47,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
     };
 
     /** The sea's half width inside its walls: 41 by 41, about the open sea round where Kindred stood. */
-    private static final int SEA = 20;
+    static final int SEA = 20;
     /** "To the wall" lines allowed on the way: a few, not the run's thirty a spell. */
     private static final int TO_THE_WALL = 3;
 
@@ -79,7 +79,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
      * south, as its tunnels turn north and south elsewhere in the console (196 to 197 from -133 to -126, 189 to 190 from
      * -127 to -123).
      */
-    private static void sea(TestContext context, BlockPos o, boolean real, BlockState bed) {
+    static void sea(TestContext context, BlockPos o, boolean real, BlockState bed) {
         sea(context, o, o, real, bed);
     }
 
@@ -107,7 +107,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
     }
 
     /** Kindred's kit on 606 at that point, as made: the cast route's with both buckets empty, cobblestone to seal with or none. */
-    private static void kit(net.minecraft.server.network.ServerPlayerEntity player, boolean blocks) {
+    static void kit(net.minecraft.server.network.ServerPlayerEntity player, boolean blocks) {
         var inventory = player.getInventory();
         inventory.clear();
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
@@ -129,7 +129,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
      * sweep of what is round it, sight lines and all, until the water over its tunnel is among what it saw. Nothing is told
      * it; it saw the sea, not the seabed or what is under it.
      */
-    private static void seeTheSea(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, BlockPos tunnel) {
+    static void seeTheSea(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, BlockPos tunnel) {
         var player = f.player();
         player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 8, o.getZ() - SEA - 0.5, 0, 20);
         player.setVelocity(Vec3d.ZERO);
