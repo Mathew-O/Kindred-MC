@@ -260,6 +260,9 @@ public final class FixtureBounds {
         return player == null ? null : player.getGameProfile().getName();
     }
 
+    /** {@code test}'s structure laid and the room over it cleared, before its first step (F-22c204). */
+    public static void laid(GameTestState test) { FixtureGround.plotPlaced(test); }
+
     public static GameTestState placed(GameTestState test) {
         if (test != null) LIVE.add(test);
         return test;
@@ -308,6 +311,7 @@ public final class FixtureBounds {
         if (!test.isCompleted()) return;
         LIVE.remove(test);
         placement(test);
+        FixtureGround.plotEnded(test, KEPT.containsKey(test)); // Before what it kept is forgotten below, after its own listeners.
         var byPlayers = BY_PLAYERS.remove(test);
         if (byPlayers != null) report(test, byPlayers, "its players");
         KEPT.remove(test);
