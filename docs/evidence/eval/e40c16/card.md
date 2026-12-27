@@ -22,7 +22,8 @@ Sums over the ten games of each arm.
 | Portals lit in B | at least 8 of 10 | |
 | Stuck minutes, four columns, B of A | at most 115% | |
 
-- **Built needs all three.** Deaths between 75% and 90%: ten more games of each. Deaths at 75% or less with one of the other two missed is not said by the marks: it goes to the lead as it is.
+- **Built needs all three.** Deaths between 75% and 90%: ten more games of each. Deaths at 75% or less with one of the other two missed: not built, and to the lead as it is.
+- **The warning mark** (the lead, 2026-12-27, before the games): **games in which a player goes into the Nether again after a death, B against A** ([again.py](again.py)). Fewer than half of A's: the trial has bought its lives by staying at home, and it goes to the lead whatever the deaths say. Main-t74, main-t76 and e40c15 had 8 such games each, with 39, 22 and 24 crossings.
 - **What it can't show:** ten games an arm move much by themselves. Between main-t74, main-t76 and e40c15 deaths were 98, 76 and 85, and stuck minutes 93, 110 and 82 a game.
 
 **Told beside it, not judged:**
