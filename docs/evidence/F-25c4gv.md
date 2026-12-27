@@ -53,7 +53,7 @@ Status: in progress (counted 2026-12-27, every bar met; the classes three times,
 | 7cf62fd84, without it (30 classes) | 2 | the same two each time, nothing else |
 | `NativeSeabedWaterGameTests` alone, with the rule | 2 | none |
 
-They fail as their ground is set, before a block is dug, and only in company with other classes of this list. What it is that stays behind for them is being looked for; it is not this rule's.
+They fail as their ground is set, before a block is dug, and only in company with other classes of this list. Eight of the classes together are enough, either four of them are not; there the player sees water within eight blocks and none beyond, however often it looks. Why is not known; CI GREEN has it. It is not this rule's.
 
 ## What it does not do
 
