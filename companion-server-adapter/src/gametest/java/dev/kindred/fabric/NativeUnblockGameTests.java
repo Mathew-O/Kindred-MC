@@ -33,7 +33,9 @@ public final class NativeUnblockGameTests implements FabricGameTest {
         /** As NO_ROW, its save then in another dimension than its record. Stays blocked. */
         DIMENSION_DIFFERS,
         /** As UNCERTAIN_LIVE, the operator not yet choosing: an action left to settle. Stays blocked. */
-        ROW_LEFT
+        ROW_LEFT,
+        /** An action's outcome written UNCERTAIN while the server runs, settled and lifted with no stop and start. Lifted. */
+        UNCERTAIN_NOW
     }
 
     /**
@@ -76,6 +78,19 @@ public final class NativeUnblockGameTests implements FabricGameTest {
         run(context, Case.DIMENSION_DIFFERS);
     }
 
+    /**
+     * In plain terms: the same, with no restart: an operator settles it on the running server and it plays on at once.
+     *
+     * Technical: F-31n, the lead's case. STAGED: the craft's outcome written UNCERTAIN while the server runs (as a live
+     * uncertain outcome is: "Durable native action requires reconciliation", the store's phase BLOCKED); no stop or
+     * start; {@code settle} (not plain), {@code settle done}. Passes as UNCERTAIN_LIVE. On main {@code settle} answers that
+     * it has no action to settle (the ledger read at the start was clear) and the connect is refused.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "unblockNow", tickLimit = 2400)
+    public void aPlayerBlockedByAnUncertainActionIsSettledAndBackWithNoRestart(TestContext context) {
+        run(context, Case.UNCERTAIN_NOW);
+    }
+
     /** Guard: an action still left to settle; it stays blocked and connect refused. */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "unblockRowLeft", tickLimit = 2400)
     public void anActionStillLeftToSettleStaysBlocked(TestContext context) {
@@ -83,14 +98,22 @@ public final class NativeUnblockGameTests implements FabricGameTest {
     }
 
     private void run(TestContext context, Case staged) {
-        boolean live = staged == Case.UNCERTAIN_LIVE || staged == Case.ROW_LEFT;
-        boolean lifted = staged == Case.UNCERTAIN_LIVE || staged == Case.NO_ROW;
+        boolean now = staged == Case.UNCERTAIN_NOW;
+        boolean live = staged == Case.UNCERTAIN_LIVE || staged == Case.ROW_LEFT || now;
+        boolean lifted = staged == Case.UNCERTAIN_LIVE || staged == Case.NO_ROW || now;
         boolean[] failed = {false};
+        ActionRecord[] dispatched = {null};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> new dev.kindred.core.ActionAdmission.Writer() {
             @Override public CompletableFuture<ActionRecord> prepare(ActionRecord intent) { return writer.prepare(intent); }
             @Override public CompletableFuture<ActionRecord> transition(ActionRecord next, long expectedRevision) {
+                if ("native_craft".equals(next.kind()) && next.state() == ActionRecord.State.DISPATCHED) dispatched[0] = next;
+                // UNCERTAIN_NOW: the craft's outcome written uncertain, once, as a live uncertain outcome is.
+                if (now && "native_craft".equals(next.kind()) && next.state().terminal() && !failed[0] && dispatched[0] != null) {
+                    failed[0] = true;
+                    return writer.transition(dispatched[0].uncertain("F-31n staged: the outcome uncertain"), expectedRevision);
+                }
                 // The craft's outcome write fails, once, while the server runs.
-                if (live && "native_craft".equals(next.kind()) && next.state().terminal() && !failed[0]) {
+                if (live && !now && "native_craft".equals(next.kind()) && next.state().terminal() && !failed[0]) {
                     failed[0] = true;
                     return CompletableFuture.failedFuture(new IllegalStateException("F-31n staged: the outcome's write failed"));
                 }
@@ -120,10 +143,11 @@ public final class NativeUnblockGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     // What it held as it was taken out, saved with its body.
                     before[0] = InventoryEvidence.capture(body[0].getInventory()).description();
-                    f.runtime.stop();
+                    if (!now) f.runtime.stop();
                 })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Stopped"))
+                .createAndAdd(() -> context.assertTrue(now || f.runtime.shutdownComplete(), "Stopped"))
                 .createAndAdd(() -> {
+                    if (now) return; // UNCERTAIN_NOW: no stop and start.
                     if (staged == Case.RECEIPT_DIFFERS || staged == Case.DIMENSION_DIFFERS) {
                         Path save = server.getSavePath(WorldSavePath.PLAYERDATA).resolve(f.nativeId + ".dat");
                         try {
@@ -149,7 +173,7 @@ public final class NativeUnblockGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(!f.runtime.settlingForTest(f.id), "Settling"))
                 .createAndAdd(() -> {
-                    if (staged == Case.UNCERTAIN_LIVE) {
+                    if (staged == Case.UNCERTAIN_LIVE || now) {
                         int chose = f.runtime.settleNative(f.source, f.id, "done");
                         KindredMod.LOGGER.info("F-31n fixture {}: settle done returned {}", staged, chose);
                     }
@@ -167,15 +191,21 @@ public final class NativeUnblockGameTests implements FabricGameTest {
                     return connect == 0 ? null : "Connect accepted while blocked";
                 }))
                 .createAndAdd(() -> {
-                    if (lifted) context.assertTrue(f.player() != null, "Not yet connected");
+                    if (lifted) context.assertTrue(f.player() != null && f.runtime.nativeStatuses(Actor.console()).getFirst().connected(), "Not yet connected");
                 })
                 .createAndAdd(() -> kept(context, verdict, 1, () -> {
                     if (!lifted) return f.player() == null ? null : "In the game while blocked";
-                    String now = InventoryEvidence.capture(f.player().getInventory()).description();
-                    if (!now.equals(before[0])) return "Holds other than it held: " + now + " against " + before[0];
-                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
-                    return f.runtime.nativeSkill(f.source, f.id, "native_wait", 1) == 1 ? null : "A next task refused: " + f.runtime.nativeLastResult(f.id);
+                    String held = InventoryEvidence.capture(f.player().getInventory()).description();
+                    return held.equals(before[0]) ? null : "Holds other than it held: " + held + " against " + before[0];
                 }))
+                // Resumed as an operator resumes it, once its connection has settled (tried again until it is).
+                .createAndAdd(() -> {
+                    if (lifted) context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Not yet resumed");
+                })
+                .createAndAdd(() -> {
+                    if (lifted) context.assertTrue(f.runtime.nativeSkill(f.source, f.id, "native_wait", 1) == 1,
+                            "A next task refused: " + f.runtime.nativeStatuses(Actor.console()).getFirst().explanation());
+                })
                 .createAndAdd(() -> {
                     if (!lifted) return;
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
