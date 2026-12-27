@@ -26,7 +26,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeShieldWoodGameTests implements FabricGameTest {
     private static final long DAY = 1_000, LATE = 11_200, NIGHT = 13_800;
     /** Case (a)'s time, set from main's own trial plays before any count. */
-    private static final int WITHIN = 6_000;
+    private static final int WITHIN = 1_200;
     private static final int WATCH = 6_000, GUARD_WATCH = 1_500, LATE_WATCH = 1_200, WALLED_BY = 1_300;
     private static final int WIDE = 34, DEEP = 14, HIGH = 8, MOUTH = 14, LONG = 12;
 
