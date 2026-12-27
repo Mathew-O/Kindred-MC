@@ -7994,7 +7994,7 @@ final class PortalRunCampaign {
                 // the hold's climb out took turns, each walking it back from the other's, until the hold gave up and it
                 // went through hungry (#723's CI, NativeHungryCrossingGameTests Forager, job 157180318673).
                 : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && endGoal() && stronghold.active(player)
-                        && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) ? "its crossing held for food (F-25c6j1)"
+                        && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) && !ownLookFirst(player, s) ? "its crossing held for food (F-25c6j1)"
                 : null;
         if (not != null) {
             if ("below ground".equals(not) || "in a pit".equals(not)) {
@@ -8098,7 +8098,7 @@ final class PortalRunCampaign {
         climbTooLate = false;
         boolean iron = s.pickaxeTier() >= 3;
         if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
-                || endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel())
+                || endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) && !ownLookFirst(player, s)
                 || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
         // A spent look is forgotten for a new one only once there is time for it, by the look's clock and by the day.
         if (!foodStock.mayLook(lastTick, iron) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
@@ -8124,6 +8124,21 @@ final class PortalRunCampaign {
         if (foodStock.climbs(lastTick)) KindredMod.LOGGER.info("{} food floor: {} of {} edible, below ground; climbs out for its look from {} (F-25c4ej)",
                 player.getName().getString(), s.edibleFood(), PortalRunPlanner.FOOD_FLOOR, player.getBlockPos().toShortString());
         return up;
+    }
+
+    /**
+     * Whether the floor's own look for animals (F-25c4ea, F-25c4ej) is still to be had at a crossing held for food, and goes before the hold's (F-25c4ea3):
+     * by day, not hurt nor casting, over the hunger at which F-25c6j1's hold has always had it alone (the two walked each other back there), its look
+     * not spent and, below ground, its climb for it not. It keeps no heading it cannot walk; the hold's look digs on along one. The hold ends it for
+     * itself once it gives nothing ({@link StrongholdLeg#ownLookOver}).
+     */
+    boolean ownLookFirst(ServerPlayerEntity player, PortalRunSnapshot s) {
+        if (stronghold.ownLookOver() || player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING || s.edibleFood() > 0
+                || player.getHealth() < FLOOR_HEALTH || !player.getServerWorld().getDimension().hasSkyLight() || night(player.getServerWorld())
+                || obsidianSite != null || generator != null || generatorPlan != null) return false;
+        boolean iron = s.pickaxeTier() >= 3, afresh = floorSpent && (lastTick - floorSpentAt >= FoodStock.LOOK_EVERY || iron && !floorSpentIron);
+        if (floorSpent && !afresh || !foodStock.mayLook(lastTick, iron)) return false;
+        return !underground(player) && !inPit(player) || (afresh || foodStock.mayClimb(lastTick)) && (!afresh && foodStock.climbing() || dayToClimb(player));
     }
 
     /** Its climb for a look was not begun, for want of day: said in the floor's own line. */
