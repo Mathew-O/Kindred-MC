@@ -1,0 +1,68 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 606,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 14.593,
+  "items": {"windows": 14409, "gained": 18864, "paid": 18864, "lapsed": 921, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 74.7, "snapshotMicrosMax": 11515.7, "tagMicrosMean": 73.1, "tagMicrosMax": 2990.3, "bySource": {"container.take:furnace": 97, "pickup:class_1428.method_6007": 2, "pickup:class_1540.method_5773": 4, "pickup:class_2248.method_36993": 10719, "pickup:class_3222.method_7329": 7680, "pickup:class_52.method_331": 159, "screen:class_1707": 2, "screen:class_1714": 182, "screen:class_1723": 775, "use:item": 165}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 424, "class_1437.method_18056": 2, "class_1540.method_5773": 7, "class_1560.method_6099": 11, "class_2248.method_36993": 10912, "class_3222.method_7329": 439, "class_52.method_331": 201, "class_9817.method_60959": 1}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 8.69, "tickMsWorst": 1085.86, "tickMsWorstAt": 78364, "ticksOver50ms": 189, "ticksOver200ms": 11, "heapMbMax": 1247, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1120, "stone_tools": 3900, "iron_ingot": 23220, "iron_pickaxe": 32220, "obsidian": 77294, "portal_lit": 78363, "nether_entered": 79220},
+      "deaths": [
+        {"tick": 88832, "cause": "Kindred was burned to a crisp while fighting Blaze", "x": -103, "y": 53, "z": 307, "light": 0, "timeOfDay": 22930, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Blaze rods: Withdraw out of the blaze's sight", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Withdraw out of the blaze's sight"},
+        {"tick": 185756, "cause": "Kindred was slain by Zombie", "x": 162, "y": 19, "z": -68, "light": 0, "timeOfDay": 23854, "dimension": "minecraft:overworld", "hunger": 5, "underSky": false, "stage": "End: Nether: fight back - Back off from zombie the way it came (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 133400, "x": 164, "y": 14, "z": -83, "attempt": 1}, {"tick": 176540, "x": 166, "y": 19, "z": -74, "attempt": 2}, {"tick": 207340, "x": 277, "y": 33, "z": -107, "attempt": 1}, {"tick": 265360, "x": 171, "y": 44, "z": -67, "attempt": 2}, {"tick": 280140, "x": 180, "y": 51, "z": -75, "attempt": 3}, {"tick": 284200, "x": 177, "y": 51, "z": -74, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 39399,
+      "chunkLoads": 11424,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 95,
+      "bridgeSeconds": 73.5
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1080, "stone_tools": 3780, "iron_ingot": 8360, "iron_pickaxe": 36540, "obsidian": 68764, "portal_lit": 75016, "nether_entered": 92700},
+      "deaths": [
+        {"tick": 130477, "cause": "Sol tried to swim in lava to escape Magma Cube", "x": 136, "y": 63, "z": -60, "light": 15, "timeOfDay": 16575, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Fortress: fight back - Fight magma_cube (tried elsewhere 4 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 103280, "x": 39, "y": 78, "z": -8, "attempt": 1}, {"tick": 113740, "x": 39, "y": 79, "z": -12, "attempt": 2}, {"tick": 117640, "x": 40, "y": 78, "z": -40, "attempt": 3}, {"tick": 125680, "x": 31, "y": 87, "z": -37, "attempt": 4}, {"tick": 210560, "x": 43, "y": 78, "z": -12, "attempt": 1}, {"tick": 214180, "x": 43, "y": 78, "z": -12, "attempt": 2}, {"tick": 217800, "x": 43, "y": 78, "z": -12, "attempt": 3}, {"tick": 221420, "x": 43, "y": 78, "z": -12, "attempt": 4}, {"tick": 225040, "x": 43, "y": 78, "z": -12, "attempt": 5}, {"tick": 261540, "x": 341, "y": 44, "z": -131, "attempt": 6}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 2500,
+      "chunkLoads": 13329,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 28,
+      "bridgeSeconds": 18.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1220, "stone_tools": 5220, "iron_ingot": 9380, "iron_pickaxe": 29760, "obsidian": 78012, "portal_lit": 90030, "nether_entered": 108540},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 83480, "x": 316, "y": -54, "z": -135, "attempt": 1}, {"tick": 112140, "x": 43, "y": 78, "z": -12, "attempt": 1}, {"tick": 115760, "x": 43, "y": 78, "z": -12, "attempt": 2}, {"tick": 119380, "x": 43, "y": 78, "z": -12, "attempt": 3}, {"tick": 123000, "x": 43, "y": 78, "z": -12, "attempt": 4}, {"tick": 126620, "x": 43, "y": 78, "z": -12, "attempt": 5}, {"tick": 130960, "x": 325, "y": -48, "z": -130, "attempt": 6}, {"tick": 137760, "x": 43, "y": 78, "z": -12, "attempt": 7}, {"tick": 141380, "x": 43, "y": 78, "z": -12, "attempt": 8}, {"tick": 145000, "x": 43, "y": 78, "z": -12, "attempt": 9}, {"tick": 151920, "x": 264, "y": 43, "z": -140, "attempt": 10}, {"tick": 156440, "x": 269, "y": 43, "z": -140, "attempt": 11}, {"tick": 164900, "x": 43, "y": 78, "z": -12, "attempt": 12}, {"tick": 168520, "x": 43, "y": 78, "z": -12, "attempt": 13}, {"tick": 172120, "x": 43, "y": 78, "z": -12, "attempt": 14}, {"tick": 177820, "x": 290, "y": 44, "z": -155, "attempt": 15}, {"tick": 196760, "x": 43, "y": 78, "z": -12, "attempt": 16}, {"tick": 200360, "x": 43, "y": 78, "z": -12, "attempt": 17}, {"tick": 203980, "x": 43, "y": 78, "z": -12, "attempt": 18}, {"tick": 232780, "x": 43, "y": 78, "z": -12, "attempt": 19}, {"tick": 236400, "x": 43, "y": 78, "z": -12, "attempt": 20}, {"tick": 240020, "x": 43, "y": 78, "z": -12, "attempt": 21}, {"tick": 243720, "x": 327, "y": 66, "z": -149, "attempt": 22}, {"tick": 258780, "x": 43, "y": 78, "z": -12, "attempt": 23}, {"tick": 262400, "x": 43, "y": 78, "z": -12, "attempt": 24}, {"tick": 266000, "x": 43, "y": 78, "z": -12, "attempt": 25}, {"tick": 270320, "x": 323, "y": -52, "z": -132, "attempt": 26}, {"tick": 277280, "x": 43, "y": 78, "z": -12, "attempt": 27}, {"tick": 280900, "x": 43, "y": 78, "z": -12, "attempt": 28}, {"tick": 284520, "x": 43, "y": 78, "z": -12, "attempt": 29}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 16514,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 9,
+      "bridgeSeconds": 4.1
+    }
+  }
+}

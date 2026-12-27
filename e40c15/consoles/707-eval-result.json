@@ -1,0 +1,70 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 707,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 12550, "paid": 12550, "lapsed": 594, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 61.6, "snapshotMicrosMax": 7338.2, "tagMicrosMean": 75.3, "tagMicrosMax": 6058.9, "bySource": {"container.take:furnace": 57, "pickup:class_1540.method_5773": 1, "pickup:class_2248.method_36993": 9500, "pickup:class_3222.method_7329": 2779, "pickup:class_52.method_331": 75, "screen:class_1714": 96, "screen:class_1723": 582, "use:item": 54}, "dropsByOrigin": {"class_1428.method_6007": 51, "class_1540.method_5773": 6, "class_2248.method_36993": 9570, "class_3222.method_7329": 303, "class_52.method_331": 421}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.95, "tickMsWorst": 2566.58, "tickMsWorstAt": 84112, "ticksOver50ms": 647, "ticksOver200ms": 18, "heapMbMax": 1405, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 680, "stone_tools": 9880, "iron_ingot": 27240, "iron_pickaxe": 33180, "obsidian": 169968},
+      "deaths": [
+        {"tick": 287946, "cause": "Kindred was shot by Skeleton", "x": 21, "y": 75, "z": 122, "light": 0, "timeOfDay": 108, "dimension": "minecraft:overworld", "hunger": 6, "underSky": false, "stage": "Wood: fight back - Take cover from skeleton: to the middle", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 50980, "x": -61, "y": -56, "z": -113, "attempt": 1}, {"tick": 58180, "x": -79, "y": -56, "z": -113, "attempt": 2}, {"tick": 131740, "x": -58, "y": -56, "z": -338, "attempt": 1}, {"tick": 173580, "x": -182, "y": -56, "z": -256, "attempt": 1}, {"tick": 192200, "x": -211, "y": -56, "z": -243, "attempt": 1}, {"tick": 197420, "x": -55, "y": -56, "z": -167, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 11932,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1120, "stone_tools": 10400, "iron_ingot": 13200},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 20160, "x": 301, "y": 40, "z": -192, "attempt": 1}, {"tick": 24800, "x": 301, "y": 40, "z": -192, "attempt": 2}, {"tick": 29260, "x": 301, "y": 38, "z": -192, "attempt": 3}, {"tick": 33880, "x": 301, "y": 40, "z": -192, "attempt": 4}, {"tick": 38340, "x": 301, "y": 40, "z": -192, "attempt": 5}, {"tick": 42800, "x": 301, "y": 39, "z": -192, "attempt": 6}, {"tick": 47440, "x": 301, "y": 40, "z": -192, "attempt": 7}, {"tick": 52080, "x": 301, "y": 40, "z": -192, "attempt": 8}, {"tick": 56540, "x": 301, "y": 38, "z": -192, "attempt": 9}, {"tick": 61140, "x": 301, "y": 40, "z": -192, "attempt": 10}, {"tick": 65580, "x": 301, "y": 40, "z": -192, "attempt": 11}, {"tick": 70040, "x": 301, "y": 40, "z": -192, "attempt": 12}, {"tick": 74480, "x": 301, "y": 40, "z": -192, "attempt": 13}, {"tick": 78940, "x": 301, "y": 40, "z": -192, "attempt": 14}, {"tick": 83400, "x": 301, "y": 41, "z": -192, "attempt": 15}, {"tick": 87840, "x": 301, "y": 38, "z": -192, "attempt": 16}, {"tick": 92540, "x": 301, "y": 40, "z": -192, "attempt": 17}, {"tick": 97000, "x": 301, "y": 39, "z": -192, "attempt": 18}, {"tick": 101620, "x": 301, "y": 40, "z": -192, "attempt": 19}, {"tick": 106080, "x": 301, "y": 40, "z": -192, "attempt": 20}, {"tick": 110520, "x": 301, "y": 40, "z": -192, "attempt": 21}, {"tick": 115160, "x": 301, "y": 40, "z": -192, "attempt": 22}, {"tick": 119620, "x": 301, "y": 40, "z": -192, "attempt": 23}, {"tick": 124080, "x": 301, "y": 40, "z": -192, "attempt": 24}, {"tick": 128700, "x": 301, "y": 40, "z": -192, "attempt": 25}, {"tick": 133160, "x": 301, "y": 40, "z": -192, "attempt": 26}, {"tick": 137600, "x": 301, "y": 40, "z": -192, "attempt": 27}, {"tick": 142220, "x": 301, "y": 40, "z": -192, "attempt": 28}, {"tick": 146660, "x": 301, "y": 40, "z": -192, "attempt": 29}, {"tick": 151120, "x": 301, "y": 39, "z": -192, "attempt": 30}, {"tick": 155740, "x": 301, "y": 40, "z": -192, "attempt": 31}, {"tick": 160200, "x": 301, "y": 40, "z": -192, "attempt": 32}, {"tick": 164640, "x": 301, "y": 39, "z": -192, "attempt": 33}, {"tick": 169260, "x": 301, "y": 40, "z": -192, "attempt": 34}, {"tick": 173720, "x": 301, "y": 40, "z": -192, "attempt": 35}, {"tick": 178180, "x": 301, "y": 38, "z": -192, "attempt": 36}, {"tick": 182800, "x": 301, "y": 40, "z": -192, "attempt": 37}, {"tick": 187240, "x": 301, "y": 40, "z": -192, "attempt": 38}, {"tick": 191700, "x": 301, "y": 38, "z": -192, "attempt": 39}, {"tick": 196340, "x": 301, "y": 40, "z": -192, "attempt": 40}, {"tick": 200780, "x": 301, "y": 40, "z": -192, "attempt": 41}, {"tick": 205240, "x": 301, "y": 39, "z": -192, "attempt": 42}, {"tick": 209900, "x": 301, "y": 40, "z": -192, "attempt": 43}, {"tick": 214340, "x": 301, "y": 40, "z": -192, "attempt": 44}, {"tick": 218780, "x": 301, "y": 39, "z": -192, "attempt": 45}, {"tick": 223400, "x": 301, "y": 40, "z": -192, "attempt": 46}, {"tick": 227860, "x": 301, "y": 40, "z": -192, "attempt": 47}, {"tick": 232300, "x": 301, "y": 40, "z": -192, "attempt": 48}, {"tick": 236920, "x": 301, "y": 40, "z": -192, "attempt": 49}, {"tick": 241380, "x": 301, "y": 40, "z": -192, "attempt": 50}, {"tick": 245840, "x": 301, "y": 38, "z": -192, "attempt": 51}, {"tick": 250460, "x": 301, "y": 40, "z": -192, "attempt": 52}, {"tick": 254920, "x": 301, "y": 40, "z": -192, "attempt": 53}, {"tick": 259360, "x": 301, "y": 38, "z": -192, "attempt": 54}, {"tick": 263980, "x": 301, "y": 40, "z": -192, "attempt": 55}, {"tick": 268420, "x": 301, "y": 40, "z": -192, "attempt": 56}, {"tick": 272860, "x": 301, "y": 40, "z": -192, "attempt": 57}, {"tick": 277480, "x": 301, "y": 40, "z": -192, "attempt": 58}, {"tick": 281940, "x": 301, "y": 40, "z": -192, "attempt": 59}, {"tick": 286380, "x": 301, "y": 39, "z": -192, "attempt": 60}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 2019,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1700, "stone_tools": 4920, "iron_ingot": 13480, "iron_pickaxe": 47220, "obsidian": 60003, "portal_lit": 71965, "nether_entered": 84120},
+      "deaths": [
+        {"tick": 129138, "cause": "Echo was doomed to fall by Piglin", "x": 40, "y": 43, "z": -28, "light": 0, "timeOfDay": 9300, "dimension": "minecraft:the_nether", "hunger": 13, "underSky": false, "stage": "End: Fortress: waiting for a feasible step", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 174570, "cause": "Echo was shot by Skeleton", "x": 62, "y": 73, "z": 20, "light": 0, "timeOfDay": 6732, "dimension": "minecraft:the_nether", "hunger": 15, "underSky": false, "stage": "End: Fortress: fight back - Back off from skeleton the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 241710, "cause": "Echo was slain by Hoglin", "x": 30, "y": 73, "z": 73, "light": 5, "timeOfDay": 1872, "dimension": "minecraft:the_nether", "hunger": 11, "underSky": false, "stage": "End: Fortress: fight back - Fight hoglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 271220, "cause": "Echo was slain by Zombie", "x": 50, "y": 11, "z": 14, "light": 0, "timeOfDay": 7382, "dimension": "minecraft:overworld", "hunger": 6, "underSky": false, "stage": "End: Prepare: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 23424,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 19,
+      "bridgeSeconds": 14.1
+    }
+  }
+}
