@@ -81,7 +81,7 @@ By STRONGHOLD, asked:
 
 - **`LedgeStep.next` answers nothing** where the block to stand on would go in its own column and there is no cell aside to go to, by the test `upToTheLedge` uses for its move aside. So no first block is spent there. Nor does the first go into the one cell it could move aside to.
 - **`LedgeStep.shaft` answers then:** the water's top cell under a ledge whose block may be dug: the digger's own test, with a tool or by hand, no liquid by it, and nothing that falls in it or on it. Of two, the one it knows to be dry behind first. With such a block there already, or its wall already dug, no other is put down.
-- **What it knows there:** afloat its eyes are just under the ledge's lip, and the sight line to the middle of the cell over it is cut off by the lip; the first plays missed the ledge by that in 2 of 6. In a shaft one wide only, the upper part of the cell counts as well.
+- **What it knows there:** afloat its eyes are just under the ledge's lip, and the sight line to the middle of the cell over it is cut off by the lip; several of the first plays missed the ledge by that. In a shaft one wide only, the upper part of the cell counts as well.
 - **Its two lines,** once a time in the water: the block and the ledge it goes under; or "nothing put down", once no ledge could be dug for 100 ticks.
 
 **What is left:** with water behind every wall it waits, without end, as on main. That is not this row's.
