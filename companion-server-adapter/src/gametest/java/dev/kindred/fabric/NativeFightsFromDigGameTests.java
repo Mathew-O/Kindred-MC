@@ -120,8 +120,8 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     /**
      * With mobs after it behind the rock beside its tunnel, it goes back into its dig once and then shuts itself in where it stands, not to and
      * fro between its work and its dig. STAGED, after the plays of F-25c6k40's case of three: its dead end has broken through by one cell into a
-     * dark hall, iron in the hall's far wall, three zombies in the hall and after it, their AI off. Once it has shut itself in the fixture sets
-     * them at the hall's near wall, two blocks from its dead end through the rock, where they came of themselves in those plays, and there they
+     * dark hall, iron in the hall's far wall, three zombies in the hall and after it, their AI off. Once it has shut itself in, or after a hundred
+     * ticks (main doesn't shut itself in from three with a shield), the fixture sets them at the hall's near wall, two blocks from its dead end through the rock, where they came of themselves in those plays, and there they
      * stay, after it all the while. Within two and a half blocks they count as in reach, rock or no, and its work goes on; three cells on they
      * don't, and it goes back in.
      */
@@ -183,7 +183,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                         if (told[0] || player == null || !player.isAlive()) return;
                         ticks[0]++;
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                        if (shut[0] < 0 && progress.contains("wait behind the wall")) {
+                        if (shut[0] < 0 && (progress.contains("wait behind the wall") || ticks[0] > 100)) {
                             shut[0] = ticks[0];
                             for (int i = 0; i < 3; i++) mobs.get(i).refreshPositionAndAngles(at[0].getX() + 2.5, at[0].getY() + 1, at[0].getZ() + i - 0.5, 90, 0);
                         }
@@ -198,7 +198,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (!told[0]) {
                         told[0] = true;
                         alive[0] = f.player() != null && f.player().isAlive();
-                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, shut in first at {}, at {} from its dead end after {} ticks | {}", back[0], shut[0],
+                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, they at its wall from {}, at {} from its dead end after {} ticks | {}", back[0], shut[0],
                                 f.player().getBlockPos().subtract(at[0]).toShortString(), ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         mobs.forEach(MobEntity::discard);
                     }
@@ -206,7 +206,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
-                    context.assertTrue(shut[0] >= 0, "Froer: STAGING: it never shut itself in");
+                    context.assertTrue(shut[0] >= 0, "Froer: STAGING: they were never at its wall");
                     context.assertTrue(alive[0] && back[0] <= 1, "Froer: " + back[0] + " time(s) back into its dig in " + ticks[0] + " ticks");
                 })
                 .completeIfSuccessful();

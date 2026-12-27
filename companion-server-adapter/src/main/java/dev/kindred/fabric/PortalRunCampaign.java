@@ -16443,6 +16443,18 @@ final class PortalRunCampaign {
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 
+    /** Log only, once a spell (F-25c6k41): outmatched, and kept from shutting itself in by mobs in reach that it sees none of, with rock between. */
+    private void sayPressedThroughRock(ServerPlayerEntity player, List<? extends MobEntity> inReach) {
+        if (player.hurtTime > 0 || inReach.stream().anyMatch(player::canSee)) return;
+        if (lastTick - throughRockSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k41: {} is outmatched at {} and doesn't shut itself in: {} in reach, none in sight, the nearest {} off, health {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                    inReach.size(), String.format(java.util.Locale.ROOT, "%.1f", inReach.stream().mapToDouble(player::distanceTo).min().orElse(-1)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+        }
+        throughRockSaidAt = lastTick;
+    }
+
+    private long throughRockSaidAt = Long.MIN_VALUE / 2;
+
     /** Whether it may go back to {@code cell} now before it shuts itself in, one way back at a time ({@link dev.kindred.core.survival.FightsFromDig#goesBackIn}); noted as begun. */
     private boolean wayBackIn(BlockPos cell) {
         long since = lastTick - backInBegun;
@@ -16496,11 +16508,15 @@ final class PortalRunCampaign {
         var open = openings(world, feet);
         // A mob on foot already within reach is past any wall: fight it where the player stands. So is one it is
         // already fighting that a hit has only knocked a step or two back: it comes straight back.
-        boolean pressed = player.hurtTime > 0 || Threats.in(world, player.getBoundingBox().expand(4, 1.5, 4),
+        var inReach = Threats.in(world, player.getBoundingBox().expand(4, 1.5, 4),
                 mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob)
-                        && (player.squaredDistanceTo(mob) < 2.5 * 2.5 || mob.getUuid().equals(foe) && lastTick <= foeUntil), player, "hole up").size() > 0;
+                        && (player.squaredDistanceTo(mob) < 2.5 * 2.5 || mob.getUuid().equals(foe) && lastTick <= foeUntil), player, "hole up");
+        boolean pressed = player.hurtTime > 0 || !inReach.isEmpty();
         net.minecraft.entity.LivingEntity danger = outmatchedBy(player);
-        if (danger != null && pressed && !(danger instanceof CreeperEntity)) return Optional.empty();
+        if (danger != null && pressed && !(danger instanceof CreeperEntity)) {
+            sayPressedThroughRock(player, inReach);
+            return Optional.empty();
+        }
         if (danger != null) {
             markDanger(danger.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
             if (holedUpSince < 0) holedUpSince = lastTick;
@@ -16538,10 +16554,11 @@ final class PortalRunCampaign {
             // Where it could shut itself in but for its own body in the opening it came through, back once, and then to the middle of its cell
             // for the block to go in: it went to and fro between that cell and its work (F-25c6k35).
             boolean inItsOwnWay = sealable(open) && open.stream().anyMatch(cell -> player.getBoundingBox().intersects(new Box(cell)));
-            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug) && (!inItsOwnWay || wayBackIn(snug))) {
-                return Optional.of(go(snug, 0.3, true, "Hole up: back into the passage"));
+            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug)) {
+                if (!inItsOwnWay || wayBackIn(snug)) return Optional.of(go(snug, 0.3, true, "Hole up: back into the passage"));
+                // Only here, where the way back was held off: with none to take, what follows is as it was, its cover from what is after it among it (F-25c6i12).
+                return Optional.of(intoTheMiddle(feet, "Hole up: to the middle of its cell"));
             }
-            if (inItsOwnWay) return Optional.of(intoTheMiddle(feet, "Hole up: to the middle of its cell"));
             return Optional.empty(); // Nowhere to hole up: fight, run or back off as before.
         }
         // A look before going in: a cave that shows mobs the player is no match for yet is walled off from the
