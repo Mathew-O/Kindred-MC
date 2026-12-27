@@ -12,7 +12,7 @@ start rule were set again on 2026-12-23 (F-25c6k24 from "if it is there" to requ
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
 | Scenario | `goal=dragon; ticks=288000; cap=24` (earned; strategist off, no key) |
 | **The numbers it should move** | **stuck minutes, official plus missed: down.** Deaths a game hour: read by the same rule as before |
-| Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, a rise in deaths by the test, and a stay in water where the swim lifted a player (below), are told at once |
+| Stop rule | none on results: all ten seeds run. **A game cut short, by the server or by its runner, is not a figure:** its record says `complete` false or fewer than 288,000 ticks. It is in no sum, no median and no count, and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, a rise in deaths by the test, and a stay in water where the swim lifted a player (below), are told at once |
 
 **Every row below can be counted by script, or says where a person must read:** [the dry run on e40c14](dry-run.md), and what the lead settled from it. `read.sh` does it in one go.
 
@@ -59,6 +59,7 @@ The last two are told, not judged. So are two more by COMMS (`waits.py`, F-25c6k
 **The readers' commits, set before the cut** (the lead, 2026-12-26). `read.sh` is run with both, and reports a failure without them:
 
 - `KINDRED_EVAL_TOOLS`: a checkout of #1020 at `867c1e88166b1670f966e57eadd2726793955d04`. The fourth column is its `tools/eval/unclocked_stays.py`. #1020 lands together with this card afterwards.
+  Its head has since moved to `7eeb92a3aeeff309e1482f24c4f0ce92ed047f9e` (checked 2026-12-27). Everything between the two is pages: nothing under `tools/eval` differs, so the figures here stand and either commit reads the same.
 - `KINDRED_WAITS`: `docs/evidence/F-25c6k36-scripts/waits.py` at `5258711f7043166721bf2d3a7c2899bf84b0861d`. Told, not judged.
 
 If either commit changes before the cut, it is changed here, with e40c14 and main-t72c read again by it.
