@@ -210,3 +210,17 @@ Run 52113845892, main `e511f4021`: 70 deaths, 26 of them on this errand by the s
 - **The miss:** in two plays of MAKINGS the player held itself to be on top from the goal's start, under 20 of stone, and looked for animals ("hungry and on top"); the rule is asked below ground only. It walked up the stair, was below ground to itself later, and made its pickaxe then.
 - **Why:** `PortalRunCampaign.underground` goes by the sky's light at the player. The case lays its rock and starts the goal some ticks later, and the light of rock just laid comes after. `NativeCoveredWalkGameTests` and `NativeCensusReadsGameTests` wait for it; this case doesn't. A PLANK SHORT had one such start too, and passed. So it is read from the lines and the code; it has not been played with the wait.
 - No case comes within 10% of a limit but the two that missed it.
+
+### The cause, looked for in five uncounted plays
+
+MAKINGS with the goal started in the very tick the rock is laid. The expectation was "hungry and on top" and a late pickaxe. **It did not come: all five made it in time,** at 19 to 34 ticks. In one of the five the sky's light at the player was still 15 as the goal started, under 20 of stone; in the other four it was 0 by then.
+
+- **Shown:** the light can be behind as the goal starts.
+- **Not shown:** the miss itself. In that one play the light had come by the first choice.
+- **By the code nothing else gives it:** `underground` is false only if the sky is seen at the player's head, which is the light at 15, or if the player stands at the top of its column, which it did not.
+
+The light at the goal's start is in the case's line from now on.
+
+### The classes, three rounds, 27 December
+
+By CI's shard logs every class in which "makes a pickaxe" or "Climb toward the surface for food" comes (17), `ReplayGameTests`, #1133's two new ones, and this row's cases but MAKINGS. **190 of 190, three times,** in 844, 842 and 855 seconds of play; this row's three took 6 seconds. Files were read on the same machine beside them; no build and no other game.

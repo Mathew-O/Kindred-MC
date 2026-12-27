@@ -135,6 +135,8 @@ public final class NativeHungryPickaxeGameTests implements FabricGameTest {
                         context.getWorld().spawnEntity(zombie[0]);
                         zombie[0].setTarget(player);
                     }
+                    KindredMod.LOGGER.info("HUNGRYPICKAXE {}: sky light at the goal's start {}, sky seen {}", name, context.getWorld().getLightLevel(net.minecraft.world.LightType.SKY, player.getBlockPos().up()),
+                            context.getWorld().isSkyVisible(player.getBlockPos().up()));
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
