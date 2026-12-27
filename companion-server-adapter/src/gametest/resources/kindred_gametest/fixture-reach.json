@@ -29,6 +29,14 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": [
+   44,
+   32
+  ],
+  "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": [
+   44,
+   32
+  ],
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
    40,
    24
@@ -2896,6 +2904,8 @@
   ]
  },
  "reasons": {
+  "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
+  "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
   "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
