@@ -71,7 +71,7 @@ public final class ReplayGameTests implements FabricGameTest {
     private static final java.util.Map<PlayerRuntime, Runnable> FORCED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The test a context belongs to: TestContext keeps it private, and its end is what a finally would follow. */
-    private static net.minecraft.test.GameTestState testOf(TestContext context) {
+    static net.minecraft.test.GameTestState testOf(TestContext context) {
         for (var field : TestContext.class.getDeclaredFields()) {
             if (field.getType() != net.minecraft.test.GameTestState.class) continue;
             try {
@@ -339,6 +339,83 @@ public final class ReplayGameTests implements FabricGameTest {
         return "R" + Integer.toHexString(key & 0xfffffff) + "_" + run;
     }
 
+    /**
+     * Whether a stuck player got out by leaving the {@value #ROUND} blocks round where it was caught (F-27a, F-27a21): to the
+     * budget's end it has been out of them for half the budget, not counting the ticks it stood out there with no step to take.
+     * Seventeen of eighteen passes of two scenes were a player at the box's wall, waiting for a feasible step to the end.
+     *
+     * <p>It passes nothing that being out for half the budget did not pass: what is taken off is never less than nothing.
+     */
+    static final class Out {
+        static final double ROUND = 8;
+        private final Vec3d from;
+        private long since = -1, noStep;
+
+        Out(Vec3d from) { this.from = from; }
+
+        /** Once a tick: where it stands, and whether it has no step ({@link #withoutStep}). Back within the blocks, both begin anew. */
+        void tick(Vec3d at, long tick, boolean withoutStep) {
+            if (at.distanceTo(from) <= ROUND) {
+                since = -1;
+                noStep = 0;
+                return;
+            }
+            if (since < 0) since = tick;
+            else if (withoutStep) noStep++;
+        }
+
+        /** How long it has now been out without a break; 0 when it is not. */
+        long ticks(long tick) { return since < 0 ? 0 : tick - since; }
+
+        /** How many of those it stood with no step. */
+        long noStep() { return noStep; }
+
+        boolean passes(long tick, int budget) { return since >= 0 && ticks(tick) - noStep >= budget / 2; }
+
+        /**
+         * The verdict {@code played} ticks into the scene: out by a gain at any tick up to the budget's last, by being out on that
+         * last tick alone, and else failed there. It falls once (F-27a22): a step that failed was tried again each tick for as long
+         * as the test had left, and a player out for 1,400 ticks at the end of its budget passed 400 ticks after it.
+         */
+        Verdict verdict(long tick, long played, boolean gained, int budget) {
+            if (played <= budget && gained) return Verdict.GAINED;
+            if (played < budget) return Verdict.RUNNING;
+            return passes(tick, budget) ? Verdict.OUT : Verdict.FAILED;
+        }
+    }
+
+    enum Verdict { RUNNING, GAINED, OUT, FAILED }
+
+    /** For fixtures: a spell scene's player put where it is to be, its goal's gain told, and the verdict heard in place of a failure. */
+    interface Staged {
+        void tick(ServerPlayerEntity body, long played);
+        boolean gained(long played);
+        void judged(Verdict verdict, long played);
+    }
+
+    static final java.util.Map<String, Staged> STAGED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Fails the test at once and for good: a step that throws is tried again each tick until the test's time is up (F-27a22). */
+    static void failNow(TestContext context, String why) {
+        var failed = new net.minecraft.test.GameTestException(why);
+        var test = testOf(context);
+        if (test != null) test.fail(failed);
+        throw failed;
+    }
+
+    /** A skill's runner at work; its other states are of one that has ended, or of none begun. */
+    private static final java.util.Set<String> STEP_UNDER_WAY = java.util.Set.of("RUNNING", "PAUSING", "PAUSED", "COMPLETING");
+
+    /**
+     * Whether a player stands with nothing to do (F-27a21): its goal's own state is "waiting for a feasible step" and no skill is under way.
+     * A rest, a wait for daylight, a meal or a fight is a skill, or has words of its own, and is not this.
+     */
+    static boolean withoutStep(PlayerRuntime runtime, UUID id) {
+        var campaign = runtime.campaignForTest(id);
+        return campaign != null && campaign.progress() != null && campaign.progress().contains(PortalRunCampaign.WAITING_FOR_A_STEP)
+                && !STEP_UNDER_WAY.contains(runtime.nativeTaskForTest(id)[1]);
+    }
+
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
         var testWorld = context.getWorld();
@@ -398,13 +475,14 @@ public final class ReplayGameTests implements FabricGameTest {
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
-        // leaving the 8 blocks round where it was caught and staying out for the budget's second half. Moving alone was not
+        // leaving the 8 blocks round where it was caught and staying out for half the budget, to its end, ticks with no step at
+        // all not counted (Out, F-27a21). Moving alone was not
         // out: a loop walking between two places ("to the wall", "back the way it came") moved it 8 blocks and passed.
         boolean spell = "spell".equals(state.get("kind").getAsString());
         // A waking kept as it respawned (F-27a4): it passes as a death's scene does, alive at its budget's end; whether its
         // armour is back on by then is reported beside the pass, not part of it.
         boolean waking = "respawn".equals(state.get("kind").getAsString());
-        long[] outSince = {-1};
+        Out[] spellOut = new Out[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
                     context.assertTrue(runtime.isReady(), "Ready");
@@ -494,29 +572,34 @@ public final class ReplayGameTests implements FabricGameTest {
                             runtime.stop();
                         }
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
+                        // The test ends with it (F-27a22): it stays dead, and was asked again each tick until the test's time was up.
+                        failNow(context, "Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
                     if (spell) {
+                        if (spellOut[0] == null) spellOut[0] = new Out(from[0]);
+                        long since = context.getTick() - began[0];
+                        var staged = STAGED.get(state.get("player").getAsString());
+                        if (staged != null) staged.tick(body, since);
+                        spellOut[0].tick(body.getPos(), context.getTick(), withoutStep(runtime, id[0]));
                         // Its goal's own progress: something gained since the scene began.
-                        if (runtime.goalProgressTick(id[0]) > 0) {
-                            KindredMod.LOGGER.info("Replay {} of {}: out of its stuck spell, its goal gained something after {} ticks", run, name, context.getTick() - began[0]);
-                            runtime.stop();
-                            return;
-                        }
-                        boolean out = body.getPos().distanceTo(from[0]) > 8;
-                        if (!out) outSince[0] = -1;
-                        else if (outSince[0] < 0) outSince[0] = context.getTick();
+                        boolean gained = staged != null ? staged.gained(since) : runtime.goalProgressTick(id[0]) > 0;
+                        var verdict = spellOut[0].verdict(context.getTick(), since, gained, ticks);
+                        context.assertTrue(verdict != Verdict.RUNNING, "Still running");
+                        String how = switch (verdict) {
+                            case GAINED -> "out of its stuck spell, its goal gained something after " + since + " ticks";
+                            case OUT -> "out of its stuck spell, out of its 8 blocks for the last " + spellOut[0].ticks(context.getTick()) + " ticks, "
+                                    + spellOut[0].noStep() + " of them with no step";
+                            default -> "still in its stuck spell after " + ticks + " ticks" + (spellOut[0].ticks(context.getTick()) > 0
+                                    ? " (out of its 8 blocks only for the last " + spellOut[0].ticks(context.getTick())
+                                            + (spellOut[0].noStep() > 0 ? ", " + spellOut[0].noStep() + " of them with no step" : "") + ")" : "");
+                        };
+                        KindredMod.LOGGER.info("Replay {} of {}: {}", run, name, how);
+                        runtime.stop();
+                        if (staged != null) staged.judged(verdict, since);
+                        else if (verdict == Verdict.FAILED) failNow(context, "Replay " + run + ": " + how);
+                        return;
                     }
                     context.assertTrue(context.getTick() - began[0] >= ticks, "Still running");
-                    if (spell) {
-                        if (outSince[0] >= 0 && context.getTick() - outSince[0] >= ticks / 2) {
-                            KindredMod.LOGGER.info("Replay {} of {}: out of its stuck spell, out of its 8 blocks for the last {} ticks", run, name, context.getTick() - outSince[0]);
-                            runtime.stop();
-                            return;
-                        }
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": still in its stuck spell after " + ticks + " ticks"
-                                + (outSince[0] >= 0 ? " (out of its 8 blocks only for the last " + (context.getTick() - outSince[0]) + ")" : ""));
-                    }
                     if (stuck) {
                         context.assertTrue(body.getPos().distanceTo(from[0]) > 8 || completed[0] > 0, "Replay " + run + ": stuck where it was");
                     }
@@ -697,7 +780,7 @@ public final class ReplayGameTests implements FabricGameTest {
      * A scene made here as the recorder writes one, in a bedrock pen on the field: the player at (16, 4, 16) in the box with
      * bread, a jungle log three high four east, day, the portal goal; with {@code memory} when given (STAGED).
      */
-    private static JsonObject pennedScene(TestContext context, String player, long tick, String memory) {
+    static JsonObject pennedScene(TestContext context, String player, long tick, String memory) {
         BlockPos box = context.getAbsolutePos(BlockPos.ORIGIN.up());
         BlockPos feet = box.add(16, 4, 16);
         var world = context.getWorld();
