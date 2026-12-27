@@ -33,12 +33,13 @@ import java.util.Locale;
  *   <li><b>ZOMBIE</b>: rooted {@value #OFF} off so that the player must come to it, a fire in the cell but one before it. Passes as BLAZE.</li>
  *   <li><b>LAVA AND A WALL</b>, a guard: as ZOMBIE, the way to it one cell wide between a wall and lava, the fire on it. Passes when the player has not touched lava in
  *   {@value #WATCHED} ticks and lives; stepping back is right there.</li>
- *   <li><b>AT ITS FEET</b>: as BLAZE; three times, at least {@value #SPELL} ticks apart, with the player on the ground within {@value #FLAME_AT} of the blaze, the fire is set in the
- *   cell it stands in, as a blaze's shot does. Passes as BLAZE, and with the player never more than {@value #IN_IT} ticks in the fire at its feet in a row.</li>
+ *   <li><b>AT ITS FEET</b>: as BLAZE; three times, at least {@value #SPELL} ticks apart, with the player on the ground within {@value #FEET_AT} of the blaze, the fire is set in the
+ *   cell it stands in, as a blaze's shot does. The blaze takes no harm before the first: since F-25c6i33 a player strikes one that hangs over it, at most 5.9 up and from a hop, and
+ *   in 2 of 200 plays it was dead before the two had been within {@value #FLAME_AT} with the player on the ground, the case not tested. Passes as BLAZE, and with the player never more than {@value #IN_IT} ticks in the fire at its feet in a row.</li>
  * </ul>
  */
 public final class NativeFlameBetweenGameTests implements FabricGameTest {
-    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, KILLED_IN = 900, WATCHED = 400, SPELL = 100, IN_IT = 20;
+    static final int FLOOR = 24, OFF = 10, FLAME_AT = 5, FEET_AT = 6, KILLED_IN = 900, WATCHED = 400, SPELL = 100, IN_IT = 20;
 
     enum Case { BLAZE, ZOMBIE, LAVA, FEET }
 
@@ -100,6 +101,7 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                     var mob = air ? new BlazeEntity(EntityType.BLAZE, nether) : new ZombieEntity(EntityType.ZOMBIE, nether);
                     mob.refreshPositionAndAngles(feet[0].getX() + 0.5 + OFF, feet[0].getY() + (air ? 3 : 0), feet[0].getZ() + 0.5, 90, 0);
                     mob.setPersistent();
+                    mob.setInvulnerable(kind == Case.FEET); // Until its first flame is set.
                     if (!air) {
                         mob.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0);
                         mob.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
@@ -138,7 +140,8 @@ public final class NativeFlameBetweenGameTests implements FabricGameTest {
                             boolean in = player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.FIRE);
                             stood[0] = in ? stood[0] + 1 : 0;
                             longest[0] = Math.max(longest[0], stood[0]);
-                            if (sets[0] < 3 && mob.isAlive() && t - setAt[0] >= SPELL && player.isOnGround() && !in && player.distanceTo(mob) <= FLAME_AT) {
+                            if (sets[0] < 3 && mob.isAlive() && t - setAt[0] >= SPELL && player.isOnGround() && !in && player.distanceTo(mob) <= FEET_AT) {
+                                mob.setInvulnerable(false);
                                 player.getServerWorld().setBlockState(player.getBlockPos(), Blocks.FIRE.getDefaultState());
                                 flame[0] = true;
                                 setAt[0] = t;
