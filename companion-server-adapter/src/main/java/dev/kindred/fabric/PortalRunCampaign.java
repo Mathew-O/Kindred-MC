@@ -1134,6 +1134,9 @@ final class PortalRunCampaign {
         }
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
+        // Its own block put in: dug out as it clears the site, before the cast looks at the cell again (F-22c221).
+        if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith(DRAIN_FILL) && drainTold != Long.MIN_VALUE
+                && task.label().equals(DRAIN_FILL + BlockPos.fromLong(drainTold).toShortString())) drainFilled = true;
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
@@ -12076,6 +12079,17 @@ final class PortalRunCampaign {
     private static final long DRAIN_GAP = 60;
     /** The cell whose water is waited on, since when, the last tick it was, and the last cell the fill-in was told for. */
     private long drainCell = Long.MIN_VALUE, drainFrom, drainLast, drainTold = Long.MIN_VALUE;
+    /** Fills of one cell of one site that did not keep its water out before the site is given up (F-22c221). */
+    private static final int DRAIN_FILLS = 3;
+    private static final String DRAIN_FILL = "Cast: block the standing water at ";
+    /** The site {@code drainTold}'s cell was last filled for, whether a fill of it has been done since it was last seen wet, and how often its water has come back. */
+    private long drainSite;
+    private boolean drainFilled;
+    private int drainBack;
+    /** Game ticks at that cell since its water first came back; a time away from it counts for no more than {@code DRAIN_GAP}. */
+    private long drainOn;
+    /** Cells of frame sites whose water came back into every fill: a site with one of them is passed over (F-22c221). */
+    private final Set<Long> neverDrains = new java.util.HashSet<>();
 
     /**
      * The cast's bucket of lava: filled at a source it has seen (walked to a leg at a time when far off), else looked for
@@ -12322,17 +12336,42 @@ final class PortalRunCampaign {
                         drainCell = key;
                         drainFrom = lastTick;
                     }
+                    if (drainBack > 0) drainOn += Math.min(lastTick - drainLast, DRAIN_GAP);
                     drainLast = lastTick;
                     // Once its bound has passed the cell is not waited on again: a step along the frame to fill it from would
                     // otherwise start the wait over.
                     if (drainTold != key && lastTick - drainFrom < DRAIN_WAIT) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: let the water drain"));
+                    if (drainSite != siteKey(site) || drainTold != key) {
+                        drainSite = siteKey(site);
+                        drainFilled = false;
+                        drainBack = 0;
+                        drainOn = 0;
+                    }
+                    if (drainFilled) {
+                        drainFilled = false;
+                        drainBack++;
+                    }
+                    // Filled, dug out and wet again as often as that, its water comes from beside it, where no fill of the cell reaches: the site
+                    // goes, and any other that holds the cell. Filled again each time without an end, 404 Kindred did so some sixty times (F-22c221).
+                    // Or washed off its stand by that water, it does not get to the next fill: out of the water, a step closer and in it again, 500 ticks and
+                    // more in three of the staged scene's first ten plays.
+                    if (drainBack >= DRAIN_FILLS || drainOn > DRAIN_WAIT) {
+                        String why = "the water at " + open.toShortString() + " is back after " + drainBack + (drainBack == 1 ? " fill" : " fills") + (drainBack >= DRAIN_FILLS ? "" : " and not filled in again since") + "; the frame site at " + site.origin().toShortString() + " given up";
+                        KindredMod.LOGGER.info("F-22c221: {} {}", player.getName().getString(), why);
+                        event("Cast: " + why);
+                        neverDrains.add(key);
+                        abandonedSites.add(siteKey(site));
+                        clearTriedFrom.clear();
+                        portalSite = null;
+                        return Optional.empty();
+                    }
                     if (drainTold != key) {
                         drainTold = key;
                         String why = "the water at " + open.toShortString() + " has not drained in " + DRAIN_WAIT / 20 + " seconds; filling it in to dig it out";
                         KindredMod.LOGGER.info("{} cast: {}", player.getName().getString(), why);
                         event("Cast: " + why);
                     }
-                    Optional<Task> fill = within(body, site, at[0], open, () -> placeBlock(body, open, "Cast: block the standing water at " + open.toShortString()));
+                    Optional<Task> fill = within(body, site, at[0], open, () -> placeBlock(body, open, DRAIN_FILL + open.toShortString()));
                     if (fill.isPresent()) return fill;
                     // No block to fill it with, or none it can put there from here: the site is set aside, as one whose
                     // cell cannot be cleared is, and the plan chooses again, rather than wait on water that does not drain.
@@ -12782,7 +12821,7 @@ final class PortalRunCampaign {
         boolean sayNow = lastTick - siteMarkerAt >= 20;
         if (!own.isEmpty()) {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
-                    s -> !abandonedSites.contains(siteKey(s)) && !overOwn(s, own) && sameFrame(s, own));
+                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
                 if (sayNow) {
                     siteMarkerAt = lastTick;
@@ -12795,7 +12834,7 @@ final class PortalRunCampaign {
         }
         int[] passedOver = {0};
         Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
-            if (abandonedSites.contains(siteKey(s))) return false;
+            if (abandonedSites.contains(siteKey(s)) || neverDrains(s)) return false;
             if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
                 passedOver[0]++;
                 return false;
@@ -12933,6 +12972,15 @@ final class PortalRunCampaign {
 
     /** Sites given up because a cell could not be cleared; never chosen again in this run. */
     private final Set<Long> abandonedSites = new java.util.HashSet<>();
+
+    /** Whether a site has a cell whose water came back into every fill: in its frame, its opening, over its top or in its row in front (F-22c221). */
+    private boolean neverDrains(PortalSite site) {
+        if (neverDrains.isEmpty()) return false;
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) {
+            if (neverDrains.contains(site.at(across, up).asLong()) || neverDrains.contains(site.front(across, up).asLong())) return true;
+        }
+        return false;
+    }
 
     private static long siteKey(PortalSite site) {
         return site.origin().asLong() * 4 + site.toward().getHorizontal();

@@ -113,6 +113,7 @@
       "dev.kindred.fabric.NativeCoveGameTests",
       "dev.kindred.fabric.NativeFallTopGameTests",
       "dev.kindred.fabric.NativeCornerCurrentGameTests",
+      "dev.kindred.fabric.NativeCastWaterBackGameTests",
       "dev.kindred.fabric.NativeOpenFallGameTests",
       "dev.kindred.fabric.NativePoolGameTests",
       "dev.kindred.fabric.NativeShelterPoolGameTests",

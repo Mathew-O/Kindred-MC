@@ -394,12 +394,14 @@ final class NativeGoToSkill implements SkillBody {
             if (tread != null) return tread;
             body.stopInputs();
             shutOnArrival(player);
+            sayCaught();
             return Step.completed(Map.of("arrived", feet.toShortString()));
         }
         if (start == null) start = player.getPos();
         if (leg > 0 && player.isOnGround() && Math.hypot(player.getX() - start.x, player.getZ() - start.z) >= leg) {
             body.stopInputs();
             shutOnArrival(player);
+            sayCaught();
             return Step.completed(Map.of("leg", feet.toShortString()));
         }
         if (path == null || fresh) {
@@ -443,11 +445,13 @@ final class NativeGoToSkill implements SkillBody {
             body.stopInputs();
             if (pathComplete) {
                 shutOnArrival(player);
+                sayCaught();
                 return Step.completed(Map.of("arrived", feet.toShortString()));
             }
             // The partial route ends here; another plan from this vantage may see farther.
             if (!replan()) {
                 shutOnArrival(player);
+                sayCaught();
                 return Step.completed(Map.of("closest", feet.toShortString(), "partial", "true"));
             }
             next = path.get(index);
