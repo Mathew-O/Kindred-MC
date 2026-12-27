@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * In plain terms: how long a falling player's water step waits for its record to be saved, said once a fall, so that a fall that kills while it waits
+ * In plain terms: how long a falling player's water step, or a slow block of its cover, waits for its record to be saved, said once a fall, so that a fall that kills while it waits
  * can be told from a slow disk and from a full queue. It changes nothing.
  *
  * Technical: F-22c225, log only, on the test server only. A clutch may pour once two writes, one after the other, are done: the action's intent, then
@@ -35,6 +35,9 @@ public final class ClutchTimes {
     private static final ArrayDeque<Piece> LAST = new ArrayDeque<>();
     /** Set while a clutch's own write is being handed to its store, on the asking thread. */
     private static final ThreadLocal<Write> OWN = new ThreadLocal<>();
+
+    /** From this many ticks on, a placed block's two writes are told of as well: cover asked for at tick 10 stood at 29, not 22 (Offmiddle, #1154). */
+    private static final int SLOW = 3;
 
     private ClutchTimes() { }
 
@@ -64,7 +67,7 @@ public final class ClutchTimes {
         };
     }
 
-    /** {@code writer}, a clutch's two writes before it may pour told of. */
+    /** {@code writer}, the two writes told of before a clutch may pour, and before a block may go down where they took {@value #SLOW} ticks or more. */
     public static ActionAdmission.Writer told(MinecraftServer server, ActionAdmission.Writer writer) {
         return new ActionAdmission.Writer() {
             private ActionRecord intent;
@@ -73,7 +76,7 @@ public final class ClutchTimes {
             private int tick;
 
             @Override public CompletableFuture<ActionRecord> prepare(ActionRecord record) {
-                if (!"native_clutch".equals(record.kind())) return writer.prepare(record);
+                if (!"native_clutch".equals(record.kind()) && !"native_place".equals(record.kind())) return writer.prepare(record);
                 intent = record;
                 asked = System.nanoTime();
                 gc = collected();
@@ -88,6 +91,7 @@ public final class ClutchTimes {
                 long from = asked, collectedThen = gc;
                 int began = tick, between = server.getTicks();
                 var second = new Write();
+                boolean clutch = "native_clutch".equals(next.kind());
                 intent = null;
                 return own(second, () -> writer.transition(next, revision)).whenComplete((saved, failure) -> {
                     long now = System.nanoTime(), longest = second.began == 0 ? 0 : now - second.began;
@@ -95,8 +99,10 @@ public final class ClutchTimes {
                     synchronized (LAST) {
                         for (var piece : LAST) if (piece.ended() >= from) longest = Math.max(longest, piece.ran());
                     }
-                    KindredMod.LOGGER.info("Clutch written (F-22c225): asked at tick {}, {} ms and {} tick(s) on both written; the first {}; asked again {} tick(s) on; the second {}; "
-                            + "the longest single piece {}; collector {} ms", began, ms(now - from), server.getTicks() - began, one.said(), between - began, second.said(), ms(longest), collected() - collectedThen);
+                    // A block is placed thousands of times a run: only where its cover would come late by it.
+                    if (!clutch && server.getTicks() - began < SLOW) return;
+                    KindredMod.LOGGER.info("Written before a {} (F-22c225): asked at tick {}, {} ms and {} tick(s) on both written; the first {}; asked again {} tick(s) on; the second {}; "
+                            + "the longest single piece {}; collector {} ms", clutch ? "clutch" : "block", began, ms(now - from), server.getTicks() - began, one.said(), between - began, second.said(), ms(longest), collected() - collectedThen);
                 });
             }
         };
