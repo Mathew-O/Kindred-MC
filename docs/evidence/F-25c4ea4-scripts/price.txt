@@ -1,0 +1,38 @@
+30 games; home at food 6 or less: 26 of them a second time or more in one life: 3
+   A 101 Echo 260592 6 1 2091 0.0 let through hungry, its meal e
+   A 20261030 Kindred 171591 6 1 1800 0.0 let through hungry, nothing ga
+   A 20261030 Kindred 195094 6 2 0 0 died 19043 later
+   A 20261030 Sol 168458 5 1 25918 0.0 let through hungry, 12000 tick
+   A 404 Kindred 134084 6 1 21330 5.8 let through hungry, 12000 tick
+   A 606 Echo 106738 6 1 0 0 died 41864 later
+   A 707 Kindred 222071 6 1 17999 0.0 let through hungry, its meal e
+   A 8675309 Sol 170398 6 1 0 0 died 1108 later
+   B 202 Sol 235044 6 1 14526 2.9 let through hungry, 12000 tick
+   B 202 Sol 265608 1 2 17357 2.9 let through hungry, 12000 tick
+   B 20261030 Sol 223451 6 1 0 0 died 19836 later
+   B 31102026 Kindred 109684 6 1 22247 5.8 let through hungry, 12000 tick
+   B 404 Kindred 98157 5 1 14807 0.0 let through hungry, nothing ga
+   B 606 Kindred 178581 5 1 3657 0.0 let through hungry, nothing ga
+   B 606 Sol 84152 6 1 22848 5.9 let through hungry, 12000 tick
+   B 606 Echo 84112 6 1 0 0 died 146 later
+   B 606 Echo 225592 6 1 5786 0.0 let through hungry, nothing ga
+   B 707 Sol 229506 6 1 21712 6.0 let through hungry, 12000 tick
+   B 707 Echo 184639 6 1 0 0 died 6039 later
+   C 202 Echo 54681 5 1 0 0 died 48043 later
+   C 404 Echo 87422 5 1 12791 2.8 let through hungry, nothing ga
+   C 505 Echo 61666 1 1 21629 8.8 let through hungry, 12000 tick
+   C 505 Echo 91616 0 2 24583 2.9 let through hungry, 12000 tick
+   C 606 Echo 111496 0 1 20542 2.8 let through hungry, 12000 tick
+   C 707 Kindred 122623 6 1 13520 0.0 let through hungry, nothing ga
+   C 707 Sol 103756 6 1 0 0 none to the end
+holds after: 18 minutes median 14.7 mean 13.2; stuck minutes in them mean 2.59
+given up on a stale clock: 8
+   A 20261030 Kindred 191528 100 6 2
+   A 20261030 Sol 163840 62 6 1
+   A 20261030 Sol 245013 0 6 1
+   A 303 Sol 247799 76 3 1
+   B 707 Sol 278291 130 0 2
+   C 404 Echo 101987 66 3 2
+   C 505 Echo 88704 60 0 2
+   C 707 Kindred 147861 104 3 2
+price: 8 x 1.79 / 30 games = 0.48 stuck minutes a game, 2.4 minutes held a game
