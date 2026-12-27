@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4hj-slow-work-1227), at the lead's word; from STRONGHOLD's e40c17 table (#1144)
 Build: none; e40c17 (run 52113845892) and e40c16's arms A and B (52068583141, 52070287297) read
-Status: open (read; one cause meets the lead's mark, its outline with the lead; no code)
+Status: open (read; one cause meets the lead's mark; the ore over the frame is F-25c4du2, the frame set aside F-25c4hk, which is played before any code)
 
 **One cause stands out: a portal frame given up with 8 or 9 of its 10 obsidian cast, and another begun from nothing.** In thirty games 24 stuck minutes of the caster's, over four games; and 15 more of a teammate who waited meanwhile for the team's portal.
 
