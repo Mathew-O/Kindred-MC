@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p9 commit 2 part 1: its classes twice more, timed (ee21df3b6). Never merged.
+# Throwaway (FACTIONS A): F-25c6p9: NativeHoglinStopGameTests by itself, 20 a side, the change (ee21df3b) and main with the fixture (fa6f206c). Never merged.
 name: f25c6p9 count
 on:
   push:
@@ -13,8 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: classes-2, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeEdgeFightAirborneGameTests NativeEdgeFightControlGameTests NativeEdgeFightGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinStopGameTests NativeHoglinTossGameTests NativeHungryCrossingGameTests NativePillarInterruptGameTests NativePortalShelterGameTests NativeTacticalRefreshGameTests NativeTossLengthGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests NativeTreedStrikeGameTests, runs: 1}
-          - {name: classes-3, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeEdgeFightAirborneGameTests NativeEdgeFightControlGameTests NativeEdgeFightGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinStopGameTests NativeHoglinTossGameTests NativeHungryCrossingGameTests NativePillarInterruptGameTests NativePortalShelterGameTests NativeTacticalRefreshGameTests NativeTossLengthGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests NativeTreedStrikeGameTests, runs: 1}
+          - {name: hs-chg-1, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-chg-2, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-chg-3, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-chg-4, ref: ee21df3b697d92be0453ef3033e566ee2bc8571b, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-base-1, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-base-2, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-base-3, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeHoglinStopGameTests, runs: 5}
+          - {name: hs-base-4, ref: fa6f206c7bbb5fe0dab308eb14a3615910240cf9, cls: NativeHoglinStopGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +54,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -aE 'F-25c6p9 fixture [A-Z]+: .*(PASS|FAIL)|F-25c6p9 fixture [A-Z]+: .* leaves its pillar|GAME TESTS COMPLETE|required tests failed|^.*   - native' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
+            grep -aE 'F-25c6p9 fixture [A-Z]+: .*(PASS|FAIL)|F-25c6p9 fixture [A-Z]+: .* leaves its pillar|GAME TESTS COMPLETE|required tests failed|^.*   - native|Hoglin stop fixture' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
