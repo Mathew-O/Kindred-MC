@@ -39,7 +39,7 @@ public final class PortalRunPlanner {
     /** Iron ingots in a chestplate. */
     static final int CHESTPLATE_IRON = 8;
     /** Trees this close are worth a detour for a shield's wood or spare sticks; farther ones are not. */
-    static final int TREE_RANGE = 24;
+    public static final int TREE_RANGE = 24;
     /**
      * Before the work below, a tree this close is worth the walk for the stick reserve and the trip's wood: live run 68
      * went down a cave by spawn with two sticks, the nearest tree forty blocks off, and climbed fifty-five blocks for logs
@@ -938,6 +938,30 @@ public final class PortalRunPlanner {
         }
         if (s.pickaxeTier() < 2) return toward(s, facts, "stone_pickaxe", false);
         return ironFor(s, facts, iron);
+    }
+
+    /**
+     * The wood for the Nether trip's shield before its iron, while a tree stands within {@link #TREE_RANGE} (F-25c4gy), as the Iron stage
+     * takes it above: with a pickaxe that mines iron and no iron yet, the shield's planks, a table's where it carries none, and with no coal
+     * the one plank that smelts one iron. In thirty games 135 of 143 lives after a death went for that iron with too little wood for the
+     * shield; it was then smelted far from any tree, and in 16 of the 23 that never made one they had gone back for logs. Empty with that
+     * wood in hand, with iron, or with no tree so near. By day only, and its end, are the caller's.
+     */
+    public static Optional<Step> shieldWood(PortalRunSnapshot s, WorldFacts facts) {
+        Objects.requireNonNull(s);
+        Objects.requireNonNull(facts);
+        if (!shieldWoodShort(s) || facts.distance(WorldFacts.Source.TREE).orElse(Integer.MAX_VALUE) > TREE_RANGE) return Optional.empty();
+        return Optional.of(new Step(Action.GATHER_LOGS, "", (shieldWoodWanted(s) - s.woodUnits() + 3) / 4, Stage.DONE, "Gather logs for a shield before its iron"));
+    }
+
+    /** Whether it lacks that wood, wherever the trees are: begun, it goes on by this alone, for under a tree's own trunk no tree is in sight. */
+    public static boolean shieldWoodShort(PortalRunSnapshot s) {
+        return s.shields() == 0 && s.pickaxeTier() >= 2 && s.ironIngots() + s.rawIron() == 0 && s.woodUnits() < shieldWoodWanted(s);
+    }
+
+    /** The planks' worth {@link #shieldWood} asks for. */
+    public static int shieldWoodWanted(PortalRunSnapshot s) {
+        return SHIELD_PLANKS + (s.craftingTables() > 0 ? 0 : SPARE_TABLE_PLANKS) + (s.coal() > 0 ? 0 : 1);
     }
 
     /**

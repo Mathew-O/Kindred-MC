@@ -80,7 +80,7 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
         MobEntity[] mob = {null};
         BlockPos[] out = {null};
         long[] set = {-1}, hidden = {-1};
-        int[] seen = {0}, resting = {0}, restsOn = {0};
+        int[] seen = {0}, resting = {0}, restsOn = {0}, boxed = {0}, boxedSeen = {0};
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -138,6 +138,10 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                             boolean inSight = mob[0].isAlive() && NativeBlazeWithdrawGameTests.seen(mob[0], player);
                             if (inSight) seen[0]++;
                             else if (hidden[0] < 0 && t > 0) hidden[0] = t;
+                            if (shutIn(player)) {
+                                boxed[0]++;
+                                if (inSight) boxedSeen[0]++;
+                            }
                             if (inSight && (progress.contains("heal before going on") || progress.contains("Rest behind cover"))) resting[0]++;
                             if (inSight && player.getHealth() >= 10 && progress.contains("heal before going on")) restsOn[0]++;
                         }
@@ -148,8 +152,8 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                                 : dead ? "Died" : hidden[0] < 0 && t > HIDDEN_BY ? "Not out of its sight in " + HIDDEN_BY + " ticks"
                                 : hidden[0] >= 0 && t >= hidden[0] + (ghast && ground == Ground.CORNER ? ALIVE_ON_CORNER : ALIVE_ON) ? "" : null;
                         if (failure == null) throw new net.minecraft.test.GameTestException("Watching: " + t);
-                        String counts = String.format(Locale.ROOT, "%s, %s, %s: %d ticks in, first out of its sight at %d, in its sight %d ticks, resting there %d (%d at ten health or more), %d walk(s) out of it, %s, health %.1f; %s",
-                                name, ghast ? "ghast" : "blaze", ground, t, hidden[0], seen[0], resting[0], restsOn[0], walks, dead ? "dead" : "alive", player.getHealth(),
+                        String counts = String.format(Locale.ROOT, "%s, %s, %s: %d ticks in, first out of its sight at %d, in its sight %d ticks, resting there %d (%d at ten health or more), in its box %d and in its sight there %d, %d walk(s) out of it, %s, health %.1f; %s",
+                                name, ghast ? "ghast" : "blaze", ground, t, hidden[0], seen[0], resting[0], restsOn[0], boxed[0], boxedSeen[0], walks, dead ? "dead" : "alive", player.getHealth(),
                                 GameTestMessages.cap(String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList())));
                         verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts);
                         KindredMod.LOGGER.info("Ghast rest: {}: {}", failure.isEmpty() ? "PASS" : failure, counts);
@@ -160,6 +164,16 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** Told only (F-25c6i22): the eight cells beside its feet and head all shut, whatever is over it. */
+    private static boolean shutIn(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) for (int up = 0; up < 2; up++) {
+            BlockPos cell = player.getBlockPos().up(up).offset(side);
+            if (world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) return false;
+        }
+        return true;
     }
 
     /** Ticks in which it is through its portal, and those watched at home after for a block put up for the ghast. */
