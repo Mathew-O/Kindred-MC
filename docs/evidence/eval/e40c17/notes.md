@@ -20,7 +20,14 @@ Read by Claude (RUNNER 2) by the [card](card.md), whose marks stood before the f
 | Stuck | 19 | 45 | 63 | 17 | 38 | 44 | 81 | **280** | 33 | 58 |
 | Deaths | 6 | 10 | 7 | 10 | 3 | 13 | 8 | 3 | 3 | 7 |
 
-**606 lost a player for good** (below): 180 of its minutes. Without them the mean is 49.9; the median and the two seeds under 24 stay as they are. It also takes deaths away: 606 had 3.
+**606 lost a player for good** (F-22c233, below). Blocked, 606 Sol counts as stuck for its last 216,000 ticks, 180 minutes. Both ways:
+
+| | 606 | Ten games: mean | median | seeds under 24 |
+| --- | --- | --- | --- | --- |
+| As counted | 279.8 | **67.9** | **44.5** | **2** |
+| Without Sol's 216,000 ticks | 99.8 | 49.9 | 44.5 | 2 |
+
+606 had 3 deaths, and its lost player may be part of that.
 
 A player still knows of gravel it has not seen (F-22c215 is not in this build), an advantage it should not have, here as in the batches beside it.
 
@@ -59,7 +66,7 @@ Both had been in once before and gone straight home by this rule. `HungryTrip` k
 - **Its own look (F-25c4ea3)** began 14 times. The 11 ends told are all "spent, or not to be had now".
 - **Hungry against fed, the measure its row asks for next:** 6 of 13 hungry visits ended in death, 15 of 19 others. In e40c16's two arms it was 14 of 38 and 34 of 50.
 
-## A player blocked for good, by a third route
+## A player blocked for good, by a third route: F-22c233
 
 **606 Sol, tick 72100, alive, for 216,000 ticks:** three quarters of its game.
 1. On its climb for water it began to open its ceiling at 216, 46, -158 for the water above (F-35g, F-25c4dz).
