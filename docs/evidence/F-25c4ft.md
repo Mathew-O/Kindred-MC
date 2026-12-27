@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (COMMS), `claude/f25c4ft-own-shelter-1223`, at the lead's word; from F-25c4fp's fixture
 Build: on F-25c4fp's branch (`ac797a47e`), itself on main `125f8881f` (train 68)
-Status: in progress; criteria below committed before the fixture and the code
+Status: in review (2026-12-27): counted, its gate passed, on F-25c4fp's head with main `e511f4021`; the criteria below were committed before the fixture and the code
 
 ## The fault
 
@@ -91,3 +91,9 @@ No wall was opened twice in any run. SHELTER and the rest are guards: they pass 
 
 - **A wall opened 20 times, none twice** within 1,200 ticks and 8 blocks.
 - **Two deaths within 1,200 ticks of one, named:** both `e40c1-eed2dc5-101-sol-13531`, whole runs 1 and 2, shot by a skeleton some 210 ticks after it opened its wall. Played alone, that scene failed 3 of 10 on each side.
+
+## On F-25c4fp's landing head (2026-12-27)
+
+F-25c4fp's head `0fe73e605` merged in, main `e511f4021` (train 82) in it. **Every own Java line is as counted and gated,** compared file by file; only lines round them moved. So the count and the gate stand, by the lead's word, and it was played once on the merge (`0653b2afa`): its own eight cases, F-25c4fp's seven and the 26 classes, **214 of 214** in 1,000 s.
+
+**Not shown yet:** whole games. The gate had 20 walls opened, none twice, and two deaths some 210 ticks after one, both in a scene that fails 3 of 10 alone on either side.
