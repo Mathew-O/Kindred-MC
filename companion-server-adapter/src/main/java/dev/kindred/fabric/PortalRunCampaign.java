@@ -2891,6 +2891,7 @@ final class PortalRunCampaign {
     private boolean ownWaterBeside(ServerPlayerEntity player) {
         return obsidianWater != null && ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) == 0
                 && setAside.entrySet().stream().anyMatch(e -> e.getValue() > lastTick && e.getKey().label().startsWith("Obsidian: "))
+                && eyeDistance(player, obsidianWater) <= REACH + 1 // Far off, its cell is not read: that would load its chunk.
                 && player.getServerWorld().getFluidState(obsidianWater).isIn(FluidTags.WATER) && player.getServerWorld().getFluidState(obsidianWater).isStill()
                 && NativeBucketAction.fillAim(player, obsidianWater).isPresent();
     }
