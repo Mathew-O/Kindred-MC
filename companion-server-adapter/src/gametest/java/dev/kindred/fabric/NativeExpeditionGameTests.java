@@ -176,6 +176,12 @@ public final class NativeExpeditionGameTests implements FabricGameTest {
                     context.assertTrue(urgentReturn.isPresent(), "Urgent return candidate generated on nightfall");
                     context.assertTrue(urgentReturn.get().arguments().get("direction").equals("west"), "Return route traverses west toward shelter");
 
+                    // Looked at here, as it turns for home: once the walk has ended it may be there already, and no longer
+                    // returning. Its own walk home is three blocks and can start before the two asked for below (F-22c216).
+                    var turned = f.runtime.getExpeditionState(f.id);
+                    context.assertTrue(turned.status() == ExpeditionStatus.RETURNING, "Expedition state transitioned to RETURNING");
+                    context.assertTrue(turned.returnReason() == ReturnReason.NIGHT, "Return reason is NIGHT");
+
                     // Execute urgent traverse return
                     context.assertTrue(f.runtime.nativeTraverse(f.source, f.id, "west", 2) == 1, "Return traverse initiated");
                 })
@@ -203,9 +209,13 @@ public final class NativeExpeditionGameTests implements FabricGameTest {
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
                     context.assertTrue(activity.phase().equals("IDLE") && activity.work().startsWith("Completed native_traverse"), "Return traverse step completed");
 
+                    // Two blocks nearer home at least, of the five it was off; still on its way, or home.
+                    double off = Math.hypot(f.player().getX() - homePos.getX() - 0.5, f.player().getZ() - homePos.getZ() - 0.5);
                     var expState = f.runtime.getExpeditionState(f.id);
-                    context.assertTrue(expState.status() == ExpeditionStatus.RETURNING, "Expedition state transitioned to RETURNING");
-                    context.assertTrue(expState.returnReason() == ReturnReason.NIGHT, "Return reason is NIGHT");
+                    KindredMod.LOGGER.info("Nightfall return: {} off home as its walk ended, {}", String.format("%.2f", off), expState.status());
+                    context.assertTrue(off <= 3.5, "Nearer home after its walk: " + off + " off");
+                    context.assertTrue(expState.status() == ExpeditionStatus.RETURNING && expState.returnReason() == ReturnReason.NIGHT
+                            || expState.status() == ExpeditionStatus.IDLE_AT_BASE && off <= 2.5, "On its way home by night, or home: " + expState.status() + ", " + off + " off");
 
                     context.getWorld().setTimeOfDay(1000L);
                     f.runtime.stop();

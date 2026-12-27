@@ -65,6 +65,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalFinishesAWoundedZombieInReachRatherThanTurningItsBack(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -639,6 +640,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalKeepsAwayFromAZombieWhenUnarmed(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
         boolean[] fought = {false};
@@ -677,6 +679,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void goalTakesCoverFromASkeletonWhenUnarmed(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
         boolean[] fought = {false};
@@ -1251,6 +1254,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
     public void goalFightsAZombieInReachBeforeTakingCoverFromASkeleton(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         net.minecraft.entity.mob.SkeletonEntity[] skeleton = new net.minecraft.entity.mob.SkeletonEntity[1];
         net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
@@ -1382,6 +1386,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "quietCave", tickLimit = 1200)
     public void goalExploresACaveAndMinesIronItCouldNotSeeAtFirst(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] ore = new BlockPos[1];
         int[] settle = new int[1];
@@ -4775,6 +4780,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void castOneObsidianInPlaceFromOwnBuckets(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -4826,6 +4832,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 300)
     public void castIsRefusedWhereTheWaterCouldNotBeTakenBack(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -4878,6 +4885,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
     public void castPoursBesideLeavesRatherThanIntoThem(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] target = new BlockPos[1];
         context.createTimedTaskRunner()
