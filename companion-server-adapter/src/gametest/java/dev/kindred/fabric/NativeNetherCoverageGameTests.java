@@ -62,6 +62,10 @@ import java.util.function.Consumer;
  * WOKE, STAGED: the same room and clock, its goal given there, so its way home is only a guess. Asked: no turn back in
  * {@value #WOKE_SPELLS} watchdog spells.
  *
+ * WALLED and WINDOWED (F-22c214), STAGED: WOKE with a lit portal of the case's own outside the room, {@value #PORTAL_OFF} from its middle in a cell of air walled in bedrock. WALLED:
+ * solid wall between; asked: it never knows of the portal, and no turn back, as WOKE. WINDOWED: that wall open one high at its eyes, too low to go through; asked: it knows of
+ * the portal and turns back on its clock, for it has seen a way home. Fixed before any count: without the change WALLED fails at least 7 of 10 and WINDOWED passes; with it, both 40 of 40.
+ *
  * Every case but WOKE: its End goal and kit, its crossing (a lit portal and ground to come out on), its place, and the mobs
  * (taken away each second).
  */
@@ -466,12 +470,23 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
      * would never search again. STAGED: CLOCK's sealed room, put there before its goal is given; its watchdog's clock short.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageWoke", tickLimit = CLOCK_WATCH + 2400)
-    public void withItsWayHomeOnlyGuessedItDoesNotTurnBack(TestContext context) {
-        String name = "Woken";
+    public void withItsWayHomeOnlyGuessedItDoesNotTurnBack(TestContext context) { woke(context, "Woken"); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageWalled", tickLimit = CLOCK_WATCH + 2400)
+    public void aPortalBehindAWallIsNotKnownNorTurnedBackTo(TestContext context) { woke(context, "Walled"); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageWindowed", tickLimit = CLOCK_WATCH + 2400)
+    public void aPortalInItsSightIsKnownAndTurnedBackTo(TestContext context) { woke(context, "Windowed"); }
+
+    /** How far from the room's middle WALLED's and WINDOWED's portal stands. */
+    static final int PORTAL_OFF = 7;
+
+    private static void woke(TestContext context, String name) {
+        boolean portal = !name.equals("Woken"), seen = name.equals("Windowed");
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, CLOCK_WATCH + 2300);
         BlockPos[] feet = new BlockPos[1];
         long[] set = {-1};
-        int[] ticks = {-1};
+        int[] ticks = {-1}, known = {-1};
         var decided = new Decided();
         var turns = Turns.watch(context, name, "clock", () -> ticks[0]);
         var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
@@ -485,6 +500,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                     BlockPos stand = NativeFortressWalkGameTests.standFor(context.getAbsolutePos(new BlockPos(3, 2, 3)));
                     int ix = ((stand.getX() + 40) >> 3) << 3, iz = ((stand.getZ() - 16) >> 3) << 3;
                     feet[0] = NativeEndLegWatchdogGameTests.sealedRoom(context, nether, ix, iz);
+                    if (portal) portalOutside(context, nether, feet[0], seen);
                     var player = f.player();
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     player.teleport(nether, feet[0].getX() + 0.5, feet[0].getY(), feet[0].getZ() + 0.5, java.util.Set.of(), 0, 0);
@@ -502,12 +518,19 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                     if (decided.again()) return;
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), name + " died");
+                    if (known[0] < 0 && portal && f.runtime.campaignForTest(f.id).knowledge().knows(WorldKnowledge.Kind.PORTAL, feet[0].east(PORTAL_OFF))) known[0] = ticks[0];
                     int spells = watchdog.spells().size();
                     long watched = context.getTick() - set[0];
                     if (turns.first() == null && spells < WOKE_SPELLS && watched < CLOCK_WATCH) throw new GameTestException("Watching: " + progress(f));
-                    KindredMod.LOGGER.info("Nether coverage (WOKE): {} watchdog spell(s) in {} ticks, turned back {}; {}", spells, watched,
-                            turns.first() == null ? "never" : turns.first(), progress(f));
+                    KindredMod.LOGGER.info("Nether coverage ({}): {} watchdog spell(s) in {} ticks, turned back {}{}; {}", portal ? name : "WOKE", spells, watched,
+                            turns.first() == null ? "never" : turns.first(), !portal ? "" : known[0] < 0 ? ", its portal never known" : ", its portal known from tick " + known[0], progress(f));
                     decided.once(() -> {
+                        if (seen) {
+                            context.assertTrue(known[0] >= 0, "WINDOWED: the portal in its sight never known");
+                            context.assertTrue(turns.first() != null, "WINDOWED: no turn back in " + spells + " watchdog spell(s), a portal in its sight");
+                            return;
+                        }
+                        context.assertTrue(known[0] < 0, "WALLED: a portal behind the wall known at tick " + known[0]);
                         context.assertTrue(turns.first() == null, "WOKE: turned back after " + spells + " watchdog spell(s) with no portal known");
                         context.assertTrue(spells >= WOKE_SPELLS, "WOKE: " + spells + " watchdog spell(s) in " + CLOCK_WATCH + " ticks, " + WOKE_SPELLS + " wanted");
                     });
@@ -516,6 +539,18 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /** A lit portal {@value #PORTAL_OFF} east of {@code feet}, in a cell of air of its own walled in bedrock; the room's wall between, open one high at the eyes with {@code window}. */
+    private static void portalOutside(TestContext context, ServerWorld nether, BlockPos feet, boolean window) {
+        BlockPos min = feet.add(3, -2, -4), max = feet.add(PORTAL_OFF + 3, 5, 5);
+        FixtureGround.keep(context, nether, min, max);
+        for (BlockPos c : BlockPos.iterate(min, max)) {
+            boolean shell = c.getX() == min.getX() || c.getX() == max.getX() || c.getY() == min.getY() || c.getY() == max.getY() || c.getZ() == min.getZ() || c.getZ() == max.getZ();
+            boolean open = window && c.getX() == min.getX() && c.getY() == feet.getY() + 1 && Math.abs(c.getZ() - feet.getZ()) <= 1;
+            nether.setBlockState(c, (shell && !open ? Blocks.BEDROCK : Blocks.AIR).getDefaultState(), net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+        NativeFortressWalkGameTests.portal(context, nether, feet.east(PORTAL_OFF));
     }
 
     // ---------------------------------------------------------------- shared
