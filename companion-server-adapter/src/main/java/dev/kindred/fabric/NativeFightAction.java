@@ -894,13 +894,22 @@ final class NativeFightAction extends NativeRecordedAction {
     /**
      * Whether its foe is in a blow's reach from the eyes, though farther than {@link #STRIKE_RANGE} by the feet, with no getting nearer (F-25c6i33): over it by
      * {@link #OVERHEAD}, or the step toward it refused. In e40c16 303 Kindred stood under a blaze on a fence for its last two fights, in reach for 421 of 425 ticks, and never
-     * swung. Any other foe is closed in on as before, for the critical blow; a creeper is not struck so, and a heavy hitter keeps its rules by lava.
+     * swung. Any other foe is closed in on as before, for the critical blow; a creeper is not struck so, nor a slime or a magma cube, which are over it only in
+     * their jump; and a heavy hitter keeps its rules by lava.
      */
     private boolean atArmsReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, float yaw, double distance, boolean visible) {
         if (player.isOnGround()) groundY = player.getY();
-        if (!visible || distance <= STRIKE_RANGE || target instanceof CreeperEntity || heavy(target) || !reaches(player, target)) return false;
-        if (target.getY() - (Double.isNaN(groundY) ? player.getY() : groundY) >= OVERHEAD) return true;
-        return player.isOnGround() && !footing(player, navigator, yaw, WALK_ON) && !(navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) != null);
+        if (!visible || distance <= STRIKE_RANGE || target instanceof CreeperEntity || target instanceof net.minecraft.entity.mob.SlimeEntity || heavy(target)
+                || !reaches(player, target)) return false;
+        if (overhead(player, target)) return true;
+        // Standing still at the edge, a blow throws it backward: not with lava or a drop there. It steps back, as before.
+        return player.isOnGround() && !footing(player, navigator, yaw, WALK_ON) && !(navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) != null)
+                && !intoLava(player, navigator, target, yaw + 180, false) && safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);
+    }
+
+    /** Whether its foe's feet are {@link #OVERHEAD} or more over the ground it last stood on, or over its own feet in a fight begun in the air. */
+    private boolean overhead(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target) {
+        return target.getY() - (Double.isNaN(groundY) ? player.getY() : groundY) >= OVERHEAD;
     }
 
     /**
@@ -908,7 +917,7 @@ final class NativeFightAction extends NativeRecordedAction {
      * jump: it stands and waits for the swing there, its shield up if it has one.
      */
     private boolean strikeAtArmsReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, float yaw, double distance, boolean ready) {
-        boolean over = target.getY() - groundY >= OVERHEAD, moved;
+        boolean over = overhead(player, target), moved;
         int before = hits;
         if (over) moved = strikeInReach(player, target, navigator, yaw, ready);
         else {
