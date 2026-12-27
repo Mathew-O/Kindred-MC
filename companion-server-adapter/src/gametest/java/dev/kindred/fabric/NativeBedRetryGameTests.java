@@ -88,8 +88,11 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
                     world.setWeather(12_000, 0, false, false);
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + standZ, 180, 10);
                     player.setVelocity(Vec3d.ZERO);
-                    stage.accept(o);
                 })
+                // Dark in the closed pocket first (F-22c213b): the daylight of the open air that was here before the rock is still what is
+                // read for some ticks, and a roof opened meanwhile passed for lit before the light had gone and come back.
+                .createAndAdd(() -> context.assertTrue(!context.getWorld().isSkyVisible(o.up()), "The daylight from before its pocket still in it"))
+                .createAndAdd(() -> stage.accept(o))
                 .createAndAdd(() -> {
                     // The light works itself out over the ticks after the pocket is built, and whether a player is under ground goes by
                     // it: woken before, it thought itself in the open and began to dig down (F-22c213a).

@@ -1,0 +1,2012 @@
+batch,seed,player,tick,item,how,furnace,coal,wood,raw_left,y,raw,fuel,could,gain,to_mob,since_mob,food_before
+t76,101,Kindred,6020,porkchop,told,,0,1,2,71,True,1,False,0,127,,
+t76,101,Kindred,6218,porkchop,told,,0,1,1,72,True,1,False,0,42904,71,20
+t76,101,Kindred,6387,beef,told,,0,1,0,72,True,1,False,0,42735,240,20
+t76,101,Kindred,6553,beef,by points,,0,1,0,72,True,1,False,0,42569,406,20
+t76,101,Kindred,31476,beef,told,held,1,1,0,76,True,1,True,5,17646,25329,
+t76,101,Kindred,31756,beef,told,held,1,1,2,80,True,1,True,5,17366,25609,
+t76,101,Kindred,31792,beef,told,held,1,1,1,80,True,1,True,5,17330,25645,
+t76,101,Kindred,51810,not known,,,1,1,0,75,False,1,False,0,21221,2675,
+t76,101,Kindred,75956,cooked_beef,by points,,1,0,0,-5,False,1,False,0,60,100,18
+t76,101,Kindred,79533,cooked_mutton,told,,1,0,0,5,False,1,False,0,2146,244,20
+t76,101,Kindred,82047,rotten_flesh,by rule,,1,0,0,16,False,1,False,0,34,81,19
+t76,101,Kindred,183611,cooked_chicken,told,,1,0,0,54,False,1,False,0,,101100,
+t76,101,Sol,6744,porkchop,told,,0,1,3,63,True,1,False,0,4920,930,
+t76,101,Sol,6904,porkchop,told,,0,1,2,63,True,1,False,0,4760,1090,
+t76,101,Sol,9572,porkchop,told,,0,1,1,59,True,1,False,0,2092,3758,
+t76,101,Sol,11864,beef,told,,0,1,0,40,True,1,False,0,895,64,19
+t76,101,Sol,12109,rotten_flesh,told,,0,1,0,37,False,1,False,0,650,309,19
+t76,101,Sol,12358,rotten_flesh,told,,0,1,0,34,False,1,False,0,401,558,19
+t76,101,Sol,12595,rotten_flesh,told,,0,1,0,31,False,1,False,0,164,795,
+t76,101,Sol,50349,porkchop,told,,0,0,0,77,True,0,False,0,60036,23061,
+t76,101,Sol,51782,mutton,told,,0,0,4,63,True,0,False,0,58603,24494,
+t76,101,Sol,52447,mutton,told,,0,0,3,68,True,0,False,0,57938,25159,
+t76,101,Sol,56275,mutton,told,,0,1,5,63,True,1,False,0,54110,28987,
+t76,101,Sol,66018,mutton,told,,0,1,3,24,True,1,False,0,44367,38730,
+t76,101,Sol,88735,not known,,held,1,1,0,63,False,1,False,0,21650,61447,
+t76,101,Sol,101732,mutton,told,held,1,1,8,70,True,1,True,4,8653,74444,
+t76,101,Sol,106682,porkchop,told,held,1,1,7,70,True,1,True,5,3703,79394,
+t76,101,Sol,109473,porkchop,told,held,1,1,6,70,True,1,True,5,912,82185,
+t76,101,Sol,110651,cooked_porkchop,told,held,1,1,6,75,False,1,False,0,2042,258,20
+t76,101,Sol,113399,cooked_porkchop,told,held,1,1,6,65,False,1,False,0,350,25,17
+t76,101,Sol,113668,cooked_porkchop,told,held,1,1,6,65,False,1,False,0,81,294,17
+t76,101,Sol,114035,porkchop,told,held,1,1,5,65,True,1,True,5,5,2,17
+t76,101,Sol,114217,porkchop,told,held,1,1,4,65,True,1,True,5,,84,17
+t76,101,Sol,114412,porkchop,told,held,1,1,2,65,True,1,True,5,,279,17
+t76,101,Sol,114583,porkchop,told,held,1,1,1,65,True,1,True,5,,450,17
+t76,101,Sol,114736,porkchop,told,held,1,1,0,65,True,1,True,5,,603,
+t76,101,Sol,114911,beef,by points,held,1,1,0,65,True,1,True,5,,778,
+t76,101,Echo,6414,porkchop,told,,0,1,3,61,True,1,False,0,4515,44,19
+t76,101,Echo,6573,porkchop,told,,0,1,2,63,True,1,False,0,4356,203,19
+t76,101,Echo,6756,porkchop,told,,1,1,0,63,True,1,False,0,4173,386,19
+t76,101,Echo,6949,beef,by points,,1,1,0,63,True,1,False,0,3980,579,19
+t76,101,Echo,45130,rotten_flesh,told,held,1,1,0,39,False,1,False,0,46356,477,7
+t76,101,Echo,45173,rotten_flesh,told,held,1,1,0,39,False,1,False,0,46313,520,7
+t76,101,Echo,83087,not known,,held,1,1,0,82,False,1,False,0,8399,38434,
+t76,101,Echo,83370,mutton,told,held,1,1,0,78,True,1,True,4,8116,38717,
+t76,101,Echo,83546,mutton,told,held,1,1,0,78,True,1,True,4,7940,38893,
+t76,101,Echo,83739,porkchop,told,held,1,1,2,78,True,1,True,5,7747,39086,
+t76,101,Echo,83764,porkchop,told,held,1,1,0,78,True,1,True,5,7722,39111,
+t76,101,Echo,83786,beef,by points,held,1,1,0,78,True,1,True,5,7700,39133,
+t76,101,Echo,83945,beef,told,held,1,1,0,78,True,1,True,5,7541,39292,
+t76,101,Echo,85261,mutton,told,held,1,0,5,75,True,1,True,4,6225,40608,
+t76,101,Echo,87688,mutton,told,held,1,1,7,32,True,1,True,4,3798,43035,
+t76,101,Echo,93415,cooked_beef,by points,held,1,1,0,36,False,1,False,0,4,12,17
+t76,101,Echo,95686,cooked_beef,by points,held,1,1,0,31,False,1,False,0,3322,108,16
+t76,101,Echo,107186,cooked_beef,by points,held,1,1,0,35,False,1,False,0,2811,2977,
+t76,101,Echo,131640,cooked_beef,by points,held,1,1,8,64,False,1,False,0,2256,48,20
+t76,101,Echo,134333,cooked_beef,by points,held,1,1,8,51,False,1,False,0,2,17,20
+t76,101,Echo,145861,beef,by points,,0,0,2,72,True,0,False,0,26272,7268,
+t76,101,Echo,147775,beef,told,,0,1,7,70,True,1,False,0,24358,9182,
+t76,101,Echo,149205,mutton,told,,0,0,10,84,True,0,False,0,22928,10612,
+t76,101,Echo,150647,mutton,told,,0,0,9,66,True,0,False,0,21486,12054,
+t76,101,Echo,152451,mutton,told,,0,1,8,68,True,1,False,0,19682,13858,
+t76,101,Echo,164258,mutton,told,,1,1,7,58,True,1,False,0,7875,25665,
+t76,101,Echo,166035,beef,by rule,,1,1,6,63,True,1,False,0,6098,27442,
+t76,101,Echo,172573,beef,told,,1,1,6,64,True,1,False,0,2766,440,20
+t76,101,Echo,175494,beef,told,,1,1,5,22,True,1,False,0,6,4,20
+t76,101,Echo,175686,beef,told,within 16,1,1,4,20,True,1,True,5,692,86,19
+t76,101,Echo,176304,beef,told,,1,1,3,64,True,1,False,0,74,704,
+t76,101,Echo,176741,porkchop,told,,1,1,3,66,True,1,False,0,21363,363,
+t76,101,Echo,178169,mutton,told,,1,1,4,64,True,1,False,0,19935,1791,
+t76,101,Echo,180003,mutton,told,,1,1,5,64,True,1,False,0,18101,3625,
+t76,101,Echo,182272,mutton,told,,1,1,5,72,True,1,False,0,15832,5894,
+t76,101,Echo,184831,porkchop,told,,1,1,6,61,True,1,False,0,13273,8453,
+t76,101,Echo,188062,porkchop,told,,1,1,7,75,True,1,False,0,10042,11684,
+t76,101,Echo,190935,porkchop,told,,1,1,5,45,True,1,False,0,7169,14557,
+t76,101,Echo,195997,porkchop,told,,1,1,6,22,True,1,False,0,2107,19619,
+t76,101,Echo,198344,porkchop,told,,1,1,4,37,True,1,False,0,,125,18
+t76,101,Echo,198387,porkchop,told,,1,1,3,37,True,1,False,0,,168,18
+t76,101,Echo,198904,beef,by points,,1,1,3,39,True,1,False,0,,685,
+t76,202,Kindred,6547,mutton,told,,0,1,8,87,True,1,False,0,16655,3104,
+t76,202,Kindred,13813,mutton,told,,1,1,8,38,True,1,False,0,9389,10370,
+t76,202,Kindred,25562,not known,,,1,1,0,16,False,1,False,0,2293,40,19
+t76,202,Kindred,33053,not known,,,1,1,0,19,False,1,False,0,693,82,20
+t76,202,Kindred,37277,not known,,,1,1,0,19,False,1,False,0,399,46,16
+t76,202,Kindred,41947,not known,,held,1,1,0,19,False,1,False,0,10,41,16
+t76,202,Kindred,61908,mutton,told,,1,1,5,19,True,1,False,0,,18581,
+t76,202,Sol,5860,mutton,told,,0,1,2,67,True,1,False,0,37913,,
+t76,202,Sol,13603,mutton,told,,1,1,2,44,True,1,False,0,30170,,
+t76,202,Sol,45910,apple,by rule,held,0,1,0,5,False,1,False,0,34,1812,
+t76,202,Sol,52537,rotten_flesh,by rule,held,0,1,0,-4,False,1,False,0,1637,1536,
+t76,202,Sol,61091,cooked_mutton,told,held,0,1,0,-20,False,1,False,0,93275,6913,
+t76,202,Sol,122220,cooked_mutton,told,held,0,1,0,-54,False,1,False,0,32146,68042,
+t76,202,Sol,154633,rotten_flesh,told,held,0,1,0,71,False,1,False,0,67414,262,12
+t76,202,Sol,154665,rotten_flesh,told,held,0,1,0,71,False,1,False,0,67382,294,12
+t76,202,Sol,156107,porkchop,told,held,0,1,2,70,True,1,True,5,65940,1736,
+t76,202,Sol,168017,porkchop,told,held,0,1,6,32,True,1,True,5,54030,13646,19
+t76,202,Sol,170585,porkchop,told,held,0,1,5,40,True,1,True,5,51462,16214,
+t76,202,Sol,172097,porkchop,told,held,0,1,4,37,True,1,True,5,49950,17726,
+t76,202,Sol,173198,porkchop,told,held,0,1,3,40,True,1,True,5,48849,18827,
+t76,202,Sol,186733,beef,by points,held,0,1,2,52,True,1,True,5,35314,32362,
+t76,202,Sol,227072,rotten_flesh,told,held,0,1,2,66,False,1,False,0,10009,4985,
+t76,202,Sol,235852,chicken,told,held,0,1,1,64,True,1,True,4,1229,13765,
+t76,202,Sol,241350,chicken,told,held,0,1,0,56,True,1,True,4,100,4268,
+t76,202,Sol,241882,porkchop,told,held,0,1,2,61,True,1,True,5,30459,374,8
+t76,202,Sol,241920,porkchop,told,held,0,1,1,61,True,1,True,5,30421,412,8
+t76,202,Sol,241957,porkchop,told,held,0,1,0,61,True,1,True,5,30384,449,8
+t76,202,Echo,8143,mutton,told,,0,1,3,62,True,1,False,0,12345,,
+t76,202,Echo,20835,cooked_beef,by points,held,1,1,0,16,False,1,False,0,166,35,20
+t76,202,Echo,22274,cooked_beef,by points,held,1,1,0,16,False,1,False,0,19,31,19
+t76,202,Echo,48975,rotten_flesh,by rule,,1,1,0,-36,False,1,False,0,2316,2383,
+t76,202,Echo,49243,rotten_flesh,by rule,,1,1,0,-50,False,1,False,0,2048,2651,
+t76,202,Echo,51727,rotten_flesh,told,,1,1,0,-49,False,1,False,0,10,119,19
+t76,202,Echo,52023,rotten_flesh,told,,1,1,0,-51,False,1,False,0,872,283,20
+t76,202,Echo,52252,not known,,,1,1,0,-53,False,1,False,0,643,512,20
+t76,202,Echo,53066,not known,,,1,1,0,-50,False,1,False,0,1047,164,17
+t76,202,Echo,79475,beef,told,,0,1,2,70,True,1,False,0,24627,16086,
+t76,202,Echo,104703,cooked_beef,by points,held,1,1,0,31,False,1,False,0,280,62,14
+t76,202,Echo,108985,cooked_beef,by points,held,1,1,0,-19,False,1,False,0,5859,59,16
+t76,202,Echo,109233,cooked_beef,by points,held,1,1,0,-15,False,1,False,0,5611,307,16
+t76,202,Echo,117798,cooked_beef,by points,held,1,1,0,36,False,1,False,0,16569,189,20
+t76,202,Echo,136074,mutton,told,held,1,1,13,69,True,1,True,4,4933,1490,
+t76,202,Echo,137839,mutton,told,held,1,1,19,67,True,1,True,4,3168,3255,
+t76,202,Echo,143115,mutton,told,held,1,1,18,45,True,1,True,4,3186,1408,
+t76,202,Echo,146000,mutton,told,held,1,1,16,47,True,1,True,4,301,4293,
+t76,202,Echo,146044,mutton,told,held,1,1,15,47,True,1,True,4,257,4337,
+t76,202,Echo,148907,mutton,told,held,1,1,14,47,True,1,True,4,1874,2604,
+t76,202,Echo,243039,mutton,told,held,1,1,16,45,True,1,True,4,715,87,20
+t76,202,Echo,243351,mutton,told,held,1,1,15,45,True,1,True,4,403,399,20
+t76,202,Echo,243385,mutton,told,held,1,1,14,45,True,1,True,4,369,433,20
+t76,202,Echo,243656,porkchop,by rule,held,1,1,12,53,True,1,True,5,98,704,
+t76,20261030,Kindred,264128,beef,by points,,0,1,0,81,True,1,False,0,5504,55526,
+t76,20261030,Sol,17919,rotten_flesh,told,within 16,0,1,0,20,False,1,False,0,11193,116,12
+t76,20261030,Sol,17945,rotten_flesh,told,within 16,0,1,0,20,False,1,False,0,11167,142,12
+t76,20261030,Sol,18249,rotten_flesh,told,within 16,0,1,0,22,False,1,False,0,10863,446,12
+t76,20261030,Sol,18512,chicken,told,within 16,0,1,0,23,True,1,True,4,10600,709,
+t76,20261030,Sol,29722,rotten_flesh,told,held,1,1,0,83,False,1,False,0,21678,91,14
+t76,20261030,Sol,29917,rotten_flesh,told,held,1,1,0,86,False,1,False,0,21483,286,14
+t76,20261030,Sol,51593,rotten_flesh,told,held,0,1,0,-50,False,1,False,0,52,182,13
+t76,20261030,Sol,51631,rotten_flesh,told,held,0,1,0,-50,False,1,False,0,14,220,13
+t76,20261030,Sol,65603,porkchop,told,held,0,1,1,40,True,1,True,5,24,21,9
+t76,20261030,Sol,65661,porkchop,told,held,0,1,0,40,True,1,True,5,6,23,9
+t76,20261030,Sol,97106,rotten_flesh,told,held,0,1,0,64,False,1,False,0,48,24,12
+t76,20261030,Sol,136679,mutton,told,,0,0,0,71,True,0,False,0,19466,2079,
+t76,20261030,Sol,136714,not known,,,0,0,0,71,False,0,False,0,19431,2114,
+t76,20261030,Sol,137210,mutton,told,,0,0,0,70,True,0,False,0,18935,2610,
+t76,20261030,Sol,137225,not known,,,0,0,0,70,False,0,False,0,18920,2625,
+t76,20261030,Sol,137721,mutton,told,,0,0,0,72,True,0,False,0,18424,3121,
+t76,20261030,Sol,138137,mutton,told,,0,1,0,70,True,1,False,0,18008,3537,
+t76,20261030,Sol,138300,mutton,told,,0,1,0,69,True,1,False,0,17845,3700,
+t76,20261030,Sol,138339,not known,,,0,1,0,69,False,1,False,0,17806,3739,
+t76,20261030,Sol,138892,mutton,told,,0,1,0,64,True,1,False,0,17253,4292,
+t76,20261030,Sol,138932,not known,,,0,1,0,64,False,1,False,0,17213,4332,
+t76,20261030,Sol,140844,beef,told,,0,1,0,67,True,1,False,0,15301,6244,
+t76,20261030,Sol,142461,mutton,told,,0,1,3,68,True,1,False,0,13684,7861,
+t76,20261030,Sol,145195,mutton,told,,0,1,3,70,True,1,False,0,10950,10595,
+t76,20261030,Sol,148036,rabbit,told,,0,0,2,66,True,0,False,0,8109,13436,
+t76,20261030,Sol,148228,porkchop,by rule,,0,0,1,66,True,0,False,0,7917,13628,
+t76,20261030,Sol,153773,porkchop,told,,1,0,0,54,True,1,False,0,2372,19173,
+t76,20261030,Sol,156323,beef,by points,,1,0,0,72,True,1,False,0,1531,175,20
+t76,20261030,Sol,158988,rotten_flesh,told,,1,0,0,75,False,1,False,0,1628,168,15
+t76,20261030,Sol,159198,rotten_flesh,told,,1,0,0,75,False,1,False,0,1418,378,15
+t76,20261030,Sol,161238,rotten_flesh,told,,1,1,0,91,False,1,False,0,,301,15
+t76,20261030,Sol,161452,rotten_flesh,told,,1,1,0,69,False,1,False,0,,515,15
+t76,20261030,Sol,162602,mutton,told,,1,1,0,66,True,1,False,0,,1665,
+t76,20261030,Sol,163093,chicken,told,,1,1,0,65,True,1,False,0,,2156,
+t76,20261030,Sol,173946,chicken,told,,1,0,1,32,True,1,False,0,,13009,
+t76,20261030,Sol,173980,chicken,told,,1,0,0,32,True,1,False,0,,13043,
+t76,20261030,Echo,50035,chicken,told,held,1,1,0,116,True,1,True,4,128644,40521,
+t76,20261030,Echo,51414,mutton,told,held,1,1,0,88,True,1,True,4,127265,41900,
+t76,20261030,Echo,51432,not known,,held,1,1,0,88,False,1,False,0,127247,41918,
+t76,20261030,Echo,51561,not known,,held,1,1,0,89,False,1,False,0,127118,42047,
+t76,20261030,Echo,51692,not known,,held,1,1,0,91,False,1,False,0,126987,42178,
+t76,20261030,Echo,222597,not known,,held,0,1,0,-54,False,1,False,0,27931,43535,
+t76,20261030,Echo,222618,not known,,held,0,1,0,-54,False,1,False,0,27910,43556,
+t76,20261030,Echo,222638,not known,,held,0,1,0,-54,False,1,False,0,27890,43576,
+t76,20261030,Echo,258551,beef,told,held,0,1,2,77,True,1,True,5,4166,3271,13
+t76,20261030,Echo,258580,beef,told,held,0,1,1,77,True,1,True,5,4137,3300,13
+t76,20261030,Echo,258610,beef,told,held,0,1,0,77,True,1,True,5,4107,3330,13
+t76,20261030,Echo,258915,beef,told,held,0,1,0,76,True,1,True,5,3802,3635,13
+t76,20261030,Echo,259839,porkchop,told,held,0,1,0,67,True,1,True,5,2878,4559,
+t76,20261030,Echo,260307,porkchop,told,held,0,1,1,73,True,1,True,5,2410,5027,
+t76,20261030,Echo,262499,mutton,told,held,0,1,4,64,True,1,True,4,218,7219,
+t76,20261030,Echo,266557,porkchop,told,held,0,1,3,122,True,1,True,5,8764,3834,
+t76,20261030,Echo,270060,porkchop,told,held,0,1,2,71,True,1,True,5,5261,7337,
+t76,20261030,Echo,272275,porkchop,told,held,0,1,1,64,True,1,True,5,3046,9552,
+t76,20261030,Echo,275916,porkchop,told,held,0,1,0,94,True,1,True,5,,130,16
+t76,20261030,Echo,275952,beef,by points,held,0,1,0,94,True,1,True,5,,166,16
+t76,20261030,Echo,283299,cod,told,held,0,1,0,62,True,1,True,3,,7513,
+t76,20261030,Echo,283659,not known,,held,0,1,0,63,False,1,False,0,,7873,
+t76,20261030,Echo,284240,salmon,told,held,0,1,0,62,True,1,True,4,,8454,
+t76,20261030,Echo,285210,salmon,told,held,0,1,0,62,True,1,True,4,,9424,
+t76,303,Kindred,35740,mutton,told,held,1,1,3,111,True,1,True,4,6456,33833,
+t76,303,Kindred,38902,mutton,told,held,1,0,6,25,True,1,True,4,3294,36995,
+t76,303,Kindred,46716,not known,,held,1,0,0,18,False,1,False,0,28752,4160,
+t76,303,Kindred,63144,cooked_mutton,told,held,1,0,0,99,False,1,False,0,12324,20588,
+t76,303,Kindred,73114,beef,told,held,1,0,1,116,True,1,True,5,2354,30558,
+t76,303,Kindred,75983,beef,told,held,1,0,0,71,True,1,True,5,2764,141,16
+t76,303,Kindred,76017,cooked_beef,told,held,1,0,0,71,False,1,False,0,2730,175,16
+t76,303,Kindred,76360,cooked_beef,told,held,1,0,0,75,False,1,False,0,2387,518,16
+t76,303,Kindred,85711,cooked_beef,by rule,held,1,0,0,117,False,1,False,0,23334,6964,
+t76,303,Kindred,91120,cooked_mutton,told,held,1,0,0,93,False,1,False,0,17925,12373,
+t76,303,Kindred,109724,cooked_mutton,told,held,1,0,0,36,False,1,False,0,756,27,16
+t76,303,Kindred,109990,cooked_mutton,told,held,1,0,0,36,False,1,False,0,490,293,16
+t76,303,Kindred,110247,cooked_mutton,told,held,1,0,0,38,False,1,False,0,233,550,
+t76,303,Kindred,110943,cooked_beef,by points,held,1,0,0,40,False,1,False,0,2231,258,17
+t76,303,Kindred,178426,rabbit,told,held,0,0,0,101,True,0,False,0,14983,65053,5
+t76,303,Kindred,178594,mutton,told,held,0,0,0,104,True,0,False,0,14815,65221,
+t76,303,Kindred,178918,rabbit,told,held,0,0,0,99,True,0,False,0,14491,65545,
+t76,303,Kindred,179046,porkchop,told,held,0,0,1,99,True,0,False,0,14363,65673,
+t76,303,Kindred,179076,porkchop,told,held,0,0,0,99,True,0,False,0,14333,65703,
+t76,303,Kindred,179410,mutton,told,held,0,0,1,100,True,0,False,0,13999,66037,
+t76,303,Kindred,185917,mutton,told,held,0,0,4,70,True,0,False,0,7492,72544,
+t76,303,Kindred,188277,mutton,told,held,0,0,3,72,True,0,False,0,5132,74904,
+t76,303,Kindred,195382,porkchop,told,held,0,0,4,73,True,0,False,0,1123,1386,
+t76,303,Kindred,196834,beef,told,held,0,0,3,73,True,0,False,0,9,12,18
+t76,303,Kindred,197015,beef,told,held,0,0,2,73,True,0,False,0,1938,151,18
+t76,303,Kindred,198780,beef,told,held,0,0,1,71,True,0,False,0,173,1916,
+t76,303,Kindred,201055,beef,told,held,0,0,0,76,True,0,False,0,4949,861,
+t76,303,Kindred,202956,beef,by points,held,0,0,0,72,True,0,False,0,3048,2762,
+t76,303,Kindred,231923,beef,told,held,0,0,1,107,True,0,False,0,22157,25614,9
+t76,303,Kindred,231963,beef,told,held,0,0,0,107,True,0,False,0,22117,25654,9
+t76,303,Kindred,232000,beef,by points,held,0,0,0,107,True,0,False,0,22080,25691,9
+t76,303,Kindred,236475,mutton,told,held,0,0,0,98,True,0,False,0,17605,30166,
+t76,303,Kindred,236888,rabbit,told,held,0,0,0,114,True,0,False,0,17192,30579,
+t76,303,Kindred,237066,beef,by points,held,0,0,0,108,True,0,False,0,17014,30757,
+t76,303,Kindred,237747,mutton,told,held,0,0,0,116,True,0,False,0,16333,31438,
+t76,303,Kindred,254292,rotten_flesh,told,held,0,0,0,98,False,0,False,0,23972,208,11
+t76,303,Kindred,254493,beef,by points,held,0,0,0,107,True,0,False,0,23771,409,11
+t76,303,Kindred,255442,beef,told,held,0,0,2,115,True,0,False,0,22822,1358,
+t76,303,Kindred,255471,beef,told,held,0,0,1,115,True,0,False,0,22793,1387,
+t76,303,Kindred,255765,beef,by points,held,0,0,0,106,True,0,False,0,22499,1681,
+t76,303,Kindred,258714,mutton,told,held,0,0,4,95,True,0,False,0,19550,4630,
+t76,303,Kindred,265754,beef,told,held,0,0,3,95,True,0,False,0,12510,11670,
+t76,303,Kindred,278560,rabbit,told,held,0,0,1,114,True,0,False,0,,105,18
+t76,303,Kindred,286951,rabbit,told,held,0,0,0,95,True,0,False,0,,8496,
+t76,303,Sol,5773,mutton,told,,0,1,4,90,True,1,False,0,24446,4288,
+t76,303,Sol,30814,cooked_beef,by points,held,1,1,0,-9,False,1,False,0,508,80,18
+t76,303,Sol,43691,cooked_beef,by points,held,1,1,0,57,False,1,False,0,2592,195,20
+t76,303,Sol,43939,cooked_beef,by points,held,1,1,0,57,False,1,False,0,2344,443,20
+t76,303,Sol,47937,rotten_flesh,by rule,held,1,1,0,73,False,1,False,0,8,9,20
+t76,303,Sol,54874,mutton,told,,0,1,6,79,True,1,False,0,5864,5716,
+t76,303,Sol,60780,mutton,told,,0,1,5,40,True,1,False,0,17480,42,
+t76,303,Sol,68357,mutton,told,,0,1,4,46,True,1,False,0,9903,7619,
+t76,303,Sol,70880,mutton,told,,0,1,4,101,True,1,False,0,7380,10142,
+t76,303,Sol,73804,beef,told,,0,1,3,102,True,1,False,0,4456,13066,
+t76,303,Sol,77429,mutton,told,,0,0,5,95,True,0,False,0,831,16691,
+t76,303,Sol,80055,mutton,told,,0,0,4,48,True,0,False,0,20955,1318,16
+t76,303,Sol,80099,mutton,told,,0,0,3,32,True,0,False,0,20911,1362,16
+t76,303,Sol,80444,beef,told,,0,0,2,59,True,0,False,0,20566,1707,16
+t76,303,Sol,80626,beef,told,,0,0,1,65,True,0,False,0,20384,1889,
+t76,303,Sol,82437,beef,told,,0,0,0,94,True,0,False,0,18573,3700,
+t76,303,Sol,91806,porkchop,told,,0,0,0,95,True,0,False,0,9204,13069,
+t76,303,Sol,92284,mutton,told,,0,0,1,99,True,0,False,0,8726,13547,
+t76,303,Sol,96491,mutton,told,,0,0,4,61,True,0,False,0,4519,17754,
+t76,303,Sol,99320,porkchop,by rule,,0,0,3,43,True,0,False,0,1690,20583,
+t76,303,Sol,101428,porkchop,told,,0,0,2,119,True,0,False,0,16203,412,19
+t76,303,Sol,102637,porkchop,told,,0,0,4,98,True,0,False,0,14994,1621,
+t76,303,Sol,106203,porkchop,told,,0,0,4,10,True,0,False,0,11428,5187,
+t76,303,Sol,108479,porkchop,told,,0,0,3,96,True,0,False,0,9152,7463,
+t76,303,Sol,111741,porkchop,told,,0,0,5,-4,True,0,False,0,5890,10725,
+t76,303,Sol,114028,porkchop,told,,0,0,4,113,True,0,False,0,3603,13012,
+t76,303,Sol,117503,porkchop,told,,0,0,3,119,True,0,False,0,128,16487,
+t76,303,Sol,117912,porkchop,told,,0,0,3,112,True,0,False,0,10815,278,20
+t76,303,Sol,118070,porkchop,told,,0,0,2,109,True,0,False,0,10657,436,20
+t76,303,Sol,119312,porkchop,told,,0,0,3,116,True,0,False,0,9415,1678,
+t76,303,Sol,129050,rabbit,told,,0,0,3,41,True,0,False,0,2890,323,
+t76,303,Sol,131864,rabbit,told,,0,0,2,56,True,0,False,0,76,3137,
+t76,303,Sol,132215,beef,told,,0,0,1,50,True,0,False,0,8529,74,18
+t76,303,Sol,132407,beef,told,,0,0,0,55,True,0,False,0,8337,266,18
+t76,303,Sol,132629,beef,by points,,0,0,0,56,True,0,False,0,8115,488,18
+t76,303,Sol,149048,beef,told,,0,1,2,79,True,1,False,0,5643,7077,
+t76,303,Sol,149080,beef,told,,0,1,1,79,True,1,False,0,5611,7109,
+t76,303,Sol,152969,beef,told,,0,1,6,82,True,1,False,0,1722,10998,
+t76,303,Sol,154468,beef,told,,0,1,5,58,True,1,False,0,223,12497,
+t76,303,Sol,154766,beef,told,,0,1,3,58,True,1,False,0,105,75,20
+t76,303,Sol,154958,porkchop,told,,0,1,2,59,True,1,False,0,548,87,20
+t76,303,Sol,155146,porkchop,told,,0,1,1,59,True,1,False,0,360,275,20
+t76,303,Sol,155328,beef,by points,,0,1,1,59,True,1,False,0,178,457,20
+t76,303,Sol,155634,chicken,told,,0,1,0,60,True,1,False,0,12853,128,19
+t76,303,Sol,167632,beef,told,,0,1,1,75,True,1,False,0,855,12126,
+t76,303,Sol,167667,beef,told,,0,1,0,75,True,1,False,0,820,12161,
+t76,303,Sol,177226,beef,told,,0,1,2,92,True,1,False,0,16653,74,19
+t76,303,Sol,177839,beef,told,,0,1,1,93,True,1,False,0,16040,687,
+t76,303,Sol,180124,beef,told,,0,1,0,93,True,1,False,0,13755,2972,
+t76,303,Sol,180594,rotten_flesh,told,,0,1,0,93,False,1,False,0,13285,3442,
+t76,303,Sol,185335,porkchop,told,,0,0,1,78,True,0,False,0,8544,8183,
+t76,303,Sol,185371,porkchop,told,,0,0,0,78,True,0,False,0,8508,8219,
+t76,303,Sol,185629,porkchop,told,,0,0,0,77,True,0,False,0,8250,8477,
+t76,303,Sol,188869,mutton,told,,0,0,7,52,True,0,False,0,5010,11717,
+t76,303,Sol,193909,mutton,told,,0,0,6,60,True,0,False,0,15813,30,
+t76,303,Sol,207792,mutton,told,,0,0,5,68,True,0,False,0,1930,13913,
+t76,303,Sol,209219,mutton,told,,0,0,4,72,True,0,False,0,503,15340,
+t76,303,Sol,213426,porkchop,told,,0,0,3,75,True,0,False,0,11016,3531,
+t76,303,Sol,217353,porkchop,told,,0,0,2,98,True,0,False,0,7089,7458,
+t76,303,Sol,222124,porkchop,told,,0,0,3,42,True,0,False,0,2318,12229,
+t76,303,Sol,223719,porkchop,told,,0,0,2,73,True,0,False,0,723,13824,
+t76,303,Sol,224767,porkchop,told,,0,0,1,72,True,0,False,0,28,71,18
+t76,303,Sol,224943,porkchop,told,,0,0,0,72,True,0,False,0,258,148,20
+t76,303,Sol,225509,beef,by points,,0,0,0,72,True,0,False,0,132,3,17
+t76,303,Sol,225757,rotten_flesh,told,,0,0,0,72,False,0,False,0,1,43,20
+t76,303,Sol,258012,mutton,told,,0,1,0,110,True,1,False,0,,577,9
+t76,303,Sol,258041,not known,,,0,1,0,110,False,1,False,0,,606,9
+t76,303,Sol,258600,rabbit,told,,0,1,0,92,True,1,False,0,,1165,
+t76,303,Sol,259778,mutton,told,,0,1,0,88,True,1,False,0,,2343,
+t76,303,Sol,259978,mutton,told,,0,1,1,89,True,1,False,0,,2543,
+t76,303,Sol,260014,mutton,told,,0,1,0,89,True,1,False,0,,2579,
+t76,303,Sol,263999,mutton,told,,0,1,4,109,True,1,False,0,,6564,
+t76,303,Sol,266254,mutton,told,,0,1,3,104,True,1,False,0,,8819,
+t76,303,Sol,286517,mutton,told,,1,1,2,-45,True,1,False,0,,29082,
+t76,303,Echo,13979,not known,,within 16,1,1,0,19,False,1,False,0,43731,,
+t76,303,Echo,38557,chicken,by rule,,1,0,1,90,True,1,False,0,19153,,
+t76,303,Echo,47899,cooked_beef,by points,held,1,0,0,84,False,1,False,0,9811,,
+t76,303,Echo,57735,cooked_beef,by points,held,1,1,6,72,False,1,False,0,370,25,19
+t76,303,Echo,58126,beef,told,held,1,1,5,72,True,1,True,5,2,21,19
+t76,303,Echo,58421,cooked_beef,by points,held,1,1,5,71,False,1,False,0,6,22,19
+t76,303,Echo,58747,beef,told,held,1,1,4,71,True,1,True,5,3502,114,20
+t76,303,Echo,58909,beef,by rule,held,1,1,3,71,True,1,True,5,3340,276,20
+t76,303,Echo,59809,rabbit,by rule,held,1,1,2,68,True,1,True,2,2440,1176,
+t76,303,Echo,62446,rabbit,told,held,1,1,1,73,True,1,True,2,836,197,
+t76,303,Echo,63637,beef,by points,held,1,1,1,73,True,1,True,5,1587,287,20
+t76,303,Echo,65333,beef,by points,held,1,1,1,79,True,1,True,5,2347,106,18
+t76,303,Echo,67869,cooked_mutton,told,held,1,1,1,70,False,1,False,0,362,31,20
+t76,303,Echo,68749,chicken,by rule,held,1,1,0,70,True,1,True,4,43,50,20
+t76,303,Echo,68986,not known,,held,1,1,0,70,False,1,False,0,48,71,20
+t76,303,Echo,72636,mutton,told,,0,1,5,82,True,1,False,0,22837,3477,
+t76,303,Echo,78557,mutton,told,,0,1,7,24,True,1,False,0,16916,9398,
+t76,303,Echo,80325,mutton,told,,0,1,6,19,True,1,False,0,15148,11166,
+t76,303,Echo,80624,mutton,told,,0,1,4,19,True,1,False,0,14849,11465,
+t76,303,Echo,85238,mutton,told,,0,1,3,19,True,1,False,0,10235,16079,
+t76,303,Echo,88228,porkchop,by rule,,0,1,2,77,True,1,False,0,7245,19069,
+t76,303,Echo,90754,porkchop,told,,0,1,1,109,True,1,False,0,4719,21595,
+t76,303,Echo,93515,mutton,told,,0,0,4,110,True,0,False,0,1958,24356,
+t76,303,Echo,96766,mutton,told,,0,0,3,111,True,0,False,0,8742,1288,
+t76,303,Echo,97646,mutton,told,,0,0,3,93,True,0,False,0,7862,2168,
+t76,303,Echo,97682,mutton,told,,0,0,2,93,True,0,False,0,7826,2204,
+t76,303,Echo,101997,mutton,told,,1,0,3,109,True,1,False,0,3511,6519,
+t76,303,Echo,105058,mutton,told,within 16,0,1,2,110,True,1,True,4,450,9580,
+t76,303,Echo,105947,porkchop,by rule,,0,1,1,93,True,1,False,0,4403,430,20
+t76,303,Echo,110351,rabbit,told,,0,1,0,73,True,1,False,0,5,1,
+t76,303,Echo,118864,mutton,told,,1,1,8,43,True,1,False,0,12708,8163,
+t76,303,Echo,125229,mutton,told,,1,1,10,80,True,1,False,0,6343,14528,
+t76,303,Echo,131243,mutton,told,,1,1,10,64,True,1,False,0,329,20542,
+t76,303,Echo,131946,mutton,told,,1,1,9,73,True,1,False,0,9144,127,19
+t76,303,Echo,131976,mutton,told,,1,1,8,73,True,1,False,0,9114,157,19
+t76,303,Echo,132208,porkchop,by rule,,1,1,7,72,True,1,False,0,8882,389,19
+t76,303,Echo,132608,beef,told,,1,1,6,70,True,1,False,0,8482,789,
+t76,303,Echo,132809,beef,told,,1,1,5,70,True,1,False,0,8281,990,
+t76,303,Echo,133007,beef,by points,,1,1,5,70,True,1,False,0,8083,1188,
+t76,303,Echo,141460,chicken,told,,1,1,4,73,True,1,False,0,9095,110,17
+t76,303,Echo,141673,rotten_flesh,told,,1,1,4,70,False,1,False,0,8882,323,17
+t76,303,Echo,141841,beef,told,,1,1,4,64,True,1,False,0,8714,491,17
+t76,303,Echo,142217,rotten_flesh,told,,1,1,4,60,False,1,False,0,8338,867,
+t76,303,Echo,143713,porkchop,told,,1,1,6,80,True,1,False,0,6842,2363,
+t76,303,Echo,147868,porkchop,told,,1,1,7,67,True,1,False,0,2687,6518,
+t76,303,Echo,151521,porkchop,told,,1,1,7,74,True,1,False,0,121,964,
+t76,303,Echo,151982,beef,told,,1,1,6,73,True,1,False,0,248,182,20
+t76,303,Echo,152172,beef,told,,1,1,5,73,True,1,False,0,58,372,20
+t76,303,Echo,152407,chicken,told,,1,1,4,73,True,1,False,0,383,46,17
+t76,303,Echo,152684,chicken,told,,1,1,3,73,True,1,False,0,106,323,17
+t76,303,Echo,153251,chicken,told,,1,1,2,73,True,1,False,0,10,63,17
+t76,303,Echo,153438,chicken,told,,1,1,1,73,True,1,False,0,40,36,16
+t76,303,Echo,153690,chicken,told,,1,1,0,73,True,1,False,0,5186,57,17
+t76,303,Echo,156761,beef,told,,1,1,0,88,True,1,False,0,2115,3128,12
+t76,303,Echo,157174,porkchop,told,,1,1,2,95,True,1,False,0,1702,3541,15
+t76,303,Echo,157204,porkchop,told,,1,1,1,95,True,1,False,0,1672,3571,15
+t76,303,Echo,157594,beef,by points,,1,0,0,62,True,1,False,0,1282,3961,15
+t76,303,Echo,158278,beef,told,,1,0,1,90,True,1,False,0,598,4645,
+t76,303,Echo,158506,beef,told,,1,0,0,87,True,1,False,0,370,4873,
+t76,303,Echo,159936,mutton,told,,1,0,3,102,True,1,False,0,29399,1056,
+t76,303,Echo,162206,porkchop,told,,1,0,4,105,True,1,False,0,27129,3326,
+t76,303,Echo,162532,porkchop,told,,1,0,3,108,True,1,False,0,26803,3652,
+t76,303,Echo,163934,porkchop,told,,1,0,5,87,True,1,False,0,25401,5054,
+t76,303,Echo,165857,porkchop,told,,1,0,3,84,True,1,False,0,23478,6977,
+t76,303,Echo,166092,beef,told,,1,0,2,84,True,1,False,0,23243,7212,
+t76,303,Echo,167002,beef,told,,1,0,1,88,True,1,False,0,22333,8122,
+t76,303,Echo,171412,porkchop,told,,1,0,2,113,True,1,False,0,17923,12532,
+t76,303,Echo,173216,mutton,told,,1,0,5,112,True,1,False,0,16119,14336,
+t76,303,Echo,177025,porkchop,told,,1,0,4,110,True,1,False,0,12310,18145,
+t76,303,Echo,179709,porkchop,told,,1,0,3,113,True,1,False,0,9626,20829,
+t76,303,Echo,183644,porkchop,told,,1,0,2,117,True,1,False,0,5691,24764,
+t76,303,Echo,185855,porkchop,told,,1,0,4,88,True,1,False,0,3480,26975,
+t76,303,Echo,188613,beef,told,,1,0,3,52,True,1,False,0,722,29733,
+t76,303,Echo,189641,beef,told,,1,0,2,73,True,1,False,0,31,58,18
+t76,303,Echo,195318,beef,told,,0,1,0,111,True,1,False,0,2394,5362,
+t76,303,Echo,239862,beef,told,,0,1,0,96,True,1,False,0,9321,9440,
+t76,303,Echo,240151,beef,by points,,0,1,0,93,True,1,False,0,9032,9729,
+t76,303,Echo,240337,porkchop,told,,0,1,2,95,True,1,False,0,8846,9915,
+t76,303,Echo,240363,porkchop,told,,0,1,1,95,True,1,False,0,8820,9941,
+t76,303,Echo,240405,porkchop,told,,0,1,0,95,True,1,False,0,8778,9983,
+t76,303,Echo,240961,chicken,told,,0,1,0,96,True,1,False,0,8222,10539,
+t76,303,Echo,241428,porkchop,told,,0,1,0,86,True,1,False,0,7755,11006,
+t76,303,Echo,243112,mutton,told,,0,1,5,101,True,1,False,0,6071,12690,
+t76,303,Echo,245418,porkchop,told,,0,1,3,74,True,1,False,0,3765,14996,
+t76,303,Echo,246099,mutton,told,,0,1,2,73,True,1,False,0,3084,15677,
+t76,303,Echo,247853,mutton,told,,0,1,1,73,True,1,False,0,1330,17431,
+t76,303,Echo,248928,mutton,told,,0,1,0,77,True,1,False,0,255,18506,
+t76,303,Echo,249625,beef,by points,,0,1,0,72,True,1,False,0,13,12,17
+t76,303,Echo,279752,rotten_flesh,told,,0,1,0,70,False,1,False,0,,104,9
+t76,303,Echo,279782,rotten_flesh,told,,0,1,0,70,False,1,False,0,,134,9
+t76,303,Echo,280394,porkchop,told,,0,1,0,76,True,1,False,0,,746,
+t76,303,Echo,282262,rotten_flesh,told,,0,1,0,105,False,1,False,0,,2614,
+t76,303,Echo,282455,rotten_flesh,told,,0,1,0,105,False,1,False,0,,2807,
+t76,303,Echo,288011,porkchop,told,,0,1,0,98,True,1,False,0,,8363,
+t76,31102026,Kindred,5138,rabbit,told,,0,1,2,72,True,1,False,0,3756,,
+t76,31102026,Kindred,6722,rabbit,told,,0,1,2,71,True,1,False,0,2172,,
+t76,31102026,Kindred,8897,rabbit,told,,0,1,1,71,True,1,False,0,446,3,19
+t76,31102026,Kindred,9069,rabbit,told,,0,1,0,76,True,1,False,0,274,175,19
+t76,31102026,Kindred,10186,rabbit,told,,0,1,0,71,True,1,False,0,55255,760,
+t76,31102026,Kindred,10432,rabbit,told,,0,1,0,69,True,1,False,0,55009,1006,
+t76,31102026,Kindred,11027,rabbit,told,,0,1,0,78,True,1,False,0,54414,1601,
+t76,31102026,Kindred,27605,rabbit,told,,0,1,0,71,True,1,False,0,37836,18179,
+t76,31102026,Kindred,27917,rabbit,told,,0,1,0,69,True,1,False,0,37524,18491,
+t76,31102026,Kindred,31284,rabbit,told,,0,1,2,78,True,1,False,0,34157,21858,
+t76,31102026,Kindred,34790,rabbit,told,,0,1,1,70,True,1,False,0,30651,25364,
+t76,31102026,Kindred,36556,rabbit,told,,0,1,0,66,True,1,False,0,28885,27130,
+t76,31102026,Kindred,49958,rabbit,told,,0,1,0,72,True,1,False,0,15483,40532,
+t76,31102026,Kindred,53848,rabbit,told,,0,1,1,69,True,1,False,0,11593,44422,
+t76,31102026,Kindred,58475,rabbit,told,,0,1,2,43,True,1,False,0,6966,49049,
+t76,31102026,Kindred,58638,rabbit,told,,0,1,1,43,True,1,False,0,6803,49212,
+t76,31102026,Kindred,58810,rabbit,told,,0,1,0,43,True,1,False,0,6631,49384,
+t76,31102026,Kindred,59388,beef,by points,,0,1,0,43,True,1,False,0,6053,49962,
+t76,31102026,Kindred,80096,rabbit,told,,0,0,2,81,True,0,False,0,2875,24,
+t76,31102026,Kindred,83420,rabbit,told,,0,0,1,62,True,0,False,0,384,27,
+t76,31102026,Kindred,83454,rabbit,told,,0,0,0,62,True,0,False,0,350,61,
+t76,31102026,Kindred,97696,beef,by points,,0,0,0,68,True,0,False,0,1083,966,
+t76,31102026,Kindred,127653,rabbit,told,,0,0,0,66,True,0,False,0,77,33,12
+t76,31102026,Kindred,145785,beef,by points,,0,0,0,74,True,0,False,0,105356,17771,
+t76,31102026,Kindred,154327,rabbit,told,,0,0,0,62,True,0,False,0,96814,26313,
+t76,31102026,Kindred,265309,beef,by points,,0,0,0,64,True,0,False,0,8788,1214,
+t76,31102026,Kindred,267935,rabbit,told,,0,0,0,71,True,0,False,0,6162,3840,
+t76,31102026,Kindred,268776,rabbit,told,,0,0,0,64,True,0,False,0,5321,4681,
+t76,31102026,Kindred,271631,rabbit,told,,0,0,0,65,True,0,False,0,2466,7536,
+t76,31102026,Kindred,272250,rabbit,told,,0,0,0,73,True,0,False,0,1847,8155,
+t76,31102026,Kindred,273459,rabbit,told,,0,0,0,64,True,0,False,0,638,9364,
+t76,31102026,Sol,8337,rabbit,told,held,0,1,3,26,True,1,True,2,90333,,
+t76,31102026,Sol,29296,rabbit,told,held,1,1,0,71,True,1,True,2,69374,,
+t76,31102026,Sol,47938,rabbit,told,held,1,1,0,60,True,1,True,2,50732,,
+t76,31102026,Sol,50677,rabbit,told,held,1,1,1,69,True,1,True,2,47993,,
+t76,31102026,Sol,83019,not known,,,1,0,0,26,False,1,False,0,15651,,
+t76,31102026,Sol,98933,not known,,,1,0,0,39,False,1,False,0,6013,262,20
+t76,31102026,Sol,105157,not known,,,1,0,0,67,False,1,False,0,26,83,17
+t76,31102026,Sol,105619,not known,,,1,0,0,67,False,1,False,0,99,247,17
+t76,31102026,Sol,106110,not known,,,1,0,0,68,False,1,False,0,10,37,17
+t76,31102026,Sol,144880,rabbit,told,,0,0,0,74,True,0,False,0,23101,10741,
+t76,31102026,Sol,145257,rabbit,told,,0,0,0,70,True,0,False,0,22724,11118,
+t76,31102026,Sol,145403,rabbit,told,,0,0,0,69,True,0,False,0,22578,11264,
+t76,31102026,Sol,146504,rabbit,told,,0,0,0,72,True,0,False,0,21477,12365,
+t76,31102026,Sol,149984,beef,by points,,0,0,0,72,True,0,False,0,17997,15845,
+t76,31102026,Sol,151828,rabbit,told,,0,0,0,66,True,0,False,0,16153,17689,
+t76,31102026,Sol,153719,rabbit,told,,0,0,0,70,True,0,False,0,14262,19580,
+t76,31102026,Sol,156468,rabbit,told,,0,1,2,70,True,1,False,0,11513,22329,
+t76,31102026,Sol,168382,rabbit,told,,0,1,1,62,True,1,False,0,12,40,
+t76,31102026,Sol,169363,rabbit,told,,0,1,0,73,True,1,False,0,13,37,
+t76,31102026,Sol,171343,rabbit,told,,0,1,0,63,True,1,False,0,1088,1198,
+t76,31102026,Sol,173089,beef,by points,,0,1,0,67,True,1,False,0,157,24,
+t76,31102026,Sol,175374,rabbit,told,,0,1,3,64,True,1,False,0,24133,1812,19
+t76,31102026,Sol,177914,rabbit,told,,0,1,2,63,True,1,False,0,21593,4352,
+t76,31102026,Sol,180015,rabbit,told,,0,1,2,69,True,1,False,0,19492,6453,
+t76,31102026,Sol,191995,rabbit,told,,0,1,1,68,True,1,False,0,7512,18433,
+t76,31102026,Sol,192227,rabbit,told,,0,1,0,65,True,1,False,0,7280,18665,
+t76,31102026,Sol,192398,beef,by points,,0,1,0,68,True,1,False,0,7109,18836,
+t76,31102026,Echo,3247,rabbit,told,,0,0,1,70,True,0,False,0,45041,,
+t76,31102026,Echo,5858,rabbit,told,,0,1,1,72,True,1,False,0,42430,,
+t76,31102026,Echo,11324,rabbit,told,,0,1,2,48,True,1,False,0,36964,,
+t76,31102026,Echo,24938,not known,,within 16,1,1,0,17,False,1,False,0,23350,,
+t76,31102026,Echo,52645,not known,,held,1,1,0,31,False,1,False,0,622,189,18
+t76,31102026,Echo,76224,not known,,held,1,1,0,27,False,1,False,0,3,17,12
+t76,31102026,Echo,171907,rabbit,told,,0,0,2,72,True,0,False,0,54501,14791,
+t76,31102026,Echo,174069,rabbit,told,,0,0,2,62,True,0,False,0,52339,16953,
+t76,31102026,Echo,178304,rabbit,told,,0,0,2,75,True,0,False,0,48104,21188,
+t76,31102026,Echo,179056,rabbit,told,,0,0,1,62,True,0,False,0,47352,21940,
+t76,31102026,Echo,179223,rabbit,told,,0,0,0,63,True,0,False,0,47185,22107,
+t76,31102026,Echo,195868,beef,by points,,0,0,0,67,True,0,False,0,30540,38752,
+t76,31102026,Echo,199430,rabbit,told,,0,0,0,62,True,0,False,0,26978,42314,
+t76,31102026,Echo,200304,rabbit,told,,0,0,0,67,True,0,False,0,26104,43188,
+t76,31102026,Echo,203092,rabbit,told,,0,0,1,68,True,0,False,0,23316,45976,
+t76,31102026,Echo,224995,rabbit,told,,0,0,2,69,True,0,False,0,1413,67879,
+t76,31102026,Echo,226833,rabbit,told,,0,0,2,72,True,0,False,0,28,3,
+t76,31102026,Echo,240527,rabbit,told,,0,0,2,62,True,0,False,0,1368,58,20
+t76,31102026,Echo,240708,rabbit,told,,0,0,1,63,True,0,False,0,1187,239,20
+t76,31102026,Echo,240897,rabbit,told,,0,0,0,63,True,0,False,0,998,428,20
+t76,31102026,Echo,248200,rabbit,told,,0,0,0,69,True,0,False,0,,4485,
+t76,31102026,Echo,251069,beef,by points,,0,0,0,72,True,0,False,0,,7354,6
+t76,31102026,Echo,271403,beef,by points,,0,0,0,75,True,0,False,0,,27688,5
+t76,31102026,Echo,272853,beef,by points,,0,0,0,69,True,0,False,0,,29138,
+t76,31102026,Echo,273433,beef,by points,,0,0,0,77,True,0,False,0,,29718,
+t76,31102026,Echo,274667,beef,by points,,0,0,0,74,True,0,False,0,,30952,
+t76,404,Kindred,28486,cooked_beef,told,within 16,1,1,0,17,False,1,False,0,10482,134,18
+t76,404,Kindred,47660,cooked_beef,by rule,held,1,1,0,-6,False,1,False,0,5191,3900,
+t76,404,Kindred,53013,cooked_beef,told,held,1,1,0,63,False,1,False,0,3496,159,20
+t76,404,Kindred,56901,cooked_beef,told,held,1,1,0,61,False,1,False,0,15381,86,19
+t76,404,Kindred,73598,melon_slice,told,held,1,1,0,62,False,1,False,0,2110,45,16
+t76,404,Kindred,73632,melon_slice,told,held,1,1,0,62,False,1,False,0,2076,79,16
+t76,404,Kindred,76984,cooked_beef,told,held,1,1,0,40,False,1,False,0,12,36,17
+t76,404,Kindred,77399,melon_slice,told,held,1,1,0,51,False,1,False,0,63,52,17
+t76,404,Kindred,77435,melon_slice,told,held,1,1,0,51,False,1,False,0,27,88,17
+t76,404,Kindred,77805,cooked_beef,by points,held,1,1,0,52,False,1,False,0,66,18,17
+t76,404,Kindred,80108,melon_slice,told,held,1,1,0,54,False,1,False,0,2033,2035,
+t76,404,Kindred,82453,melon_slice,told,held,1,1,0,55,False,1,False,0,8957,308,20
+t76,404,Kindred,82489,melon_slice,told,held,1,1,0,55,False,1,False,0,8921,344,20
+t76,404,Kindred,105869,chicken,told,,0,1,0,53,True,1,False,0,596,122,15
+t76,404,Kindred,105931,rotten_flesh,told,,0,1,0,54,False,1,False,0,534,184,15
+t76,404,Kindred,106191,rotten_flesh,told,,0,1,0,55,False,1,False,0,274,444,15
+t76,404,Kindred,150569,chicken,told,,0,1,0,66,True,1,False,0,1306,272,3
+t76,404,Kindred,152166,chicken,told,,0,1,0,70,True,1,False,0,247,157,
+t76,404,Kindred,203365,rotten_flesh,told,,0,1,0,-48,False,1,False,0,3,21,12
+t76,404,Kindred,203413,rotten_flesh,told,,0,1,0,-48,False,1,False,0,2,24,12
+t76,404,Sol,57745,porkchop,told,held,0,1,1,67,True,1,True,5,14900,49134,
+t76,404,Sol,57776,porkchop,told,held,0,1,0,67,True,1,True,5,14869,49165,
+t76,404,Sol,57815,beef,by points,held,0,1,0,67,True,1,True,5,14830,49204,
+t76,404,Sol,58097,porkchop,told,held,0,1,1,69,True,1,True,5,14548,49486,
+t76,404,Sol,58124,porkchop,told,held,0,1,0,69,True,1,True,5,14521,49513,
+t76,404,Sol,73110,porkchop,told,held,0,1,4,18,True,1,True,5,206,82,20
+t76,404,Sol,74513,porkchop,told,held,0,1,3,18,True,1,True,5,32,14,
+t76,404,Sol,76436,porkchop,told,held,0,1,2,26,True,1,True,5,8728,407,20
+t76,404,Sol,86324,porkchop,told,held,0,1,1,35,True,1,True,5,922,114,17
+t76,404,Sol,86535,porkchop,told,held,0,1,0,40,True,1,True,5,711,325,17
+t76,404,Sol,87056,beef,by points,held,0,1,0,47,True,1,True,5,190,846,
+t76,404,Sol,87434,apple,told,held,0,1,0,44,False,1,False,0,3597,183,17
+t76,404,Sol,102025,chicken,told,,0,1,2,5,True,1,False,0,17656,37,16
+t76,404,Sol,119813,chicken,told,held,0,0,1,59,True,0,False,0,5536,130,14
+t76,404,Sol,119851,chicken,told,held,0,0,0,59,True,0,False,0,5498,168,14
+t76,404,Sol,203760,not known,,,0,1,0,-4,False,1,False,0,12348,3356,
+t76,404,Sol,225704,rotten_flesh,told,,0,1,0,-2,False,1,False,0,2889,124,6
+t76,404,Sol,225793,rotten_flesh,told,,0,1,0,-3,False,1,False,0,2800,213,6
+t76,404,Sol,225827,rotten_flesh,told,,0,1,0,-3,False,1,False,0,2766,247,6
+t76,404,Sol,281404,rotten_flesh,told,,0,1,0,39,False,1,False,0,2265,3508,16
+t76,404,Sol,288082,rotten_flesh,told,,0,1,0,65,False,1,False,0,,41,16
+t76,404,Echo,99334,porkchop,told,,0,1,0,64,True,1,False,0,44971,1422,
+t76,404,Echo,99709,chicken,told,,0,1,0,63,True,1,False,0,44596,1797,11
+t76,404,Echo,100116,beef,told,,0,1,2,62,True,1,False,0,44189,2204,
+t76,404,Echo,100146,beef,told,,0,1,1,62,True,1,False,0,44159,2234,
+t76,404,Echo,100186,beef,told,,0,1,0,62,True,1,False,0,44119,2274,
+t76,404,Echo,104824,porkchop,told,,0,1,1,68,True,1,False,0,39481,6912,
+t76,404,Echo,104855,porkchop,told,,0,1,0,68,True,1,False,0,39450,6943,
+t76,404,Echo,105887,porkchop,told,,0,1,0,68,True,1,False,0,38418,7975,
+t76,404,Echo,106127,apple,told,,0,1,0,67,False,1,False,0,38178,8215,
+t76,404,Echo,150068,salmon,told,,0,1,0,62,True,1,False,0,6636,610,4
+t76,404,Echo,152679,not known,,,0,1,0,62,False,1,False,0,4025,3221,
+t76,404,Echo,152914,cod,told,,0,1,0,61,True,1,False,0,3790,3456,
+t76,404,Echo,154181,cod,told,,0,1,0,63,True,1,False,0,2523,4723,
+t76,404,Echo,179961,cod,told,,0,1,0,62,True,1,False,0,682,1128,
+t76,404,Echo,192919,cod,told,,0,1,0,61,True,1,False,0,19446,12260,
+t76,404,Echo,193409,cod,told,,0,1,1,61,True,1,False,0,18956,12750,
+t76,404,Echo,193437,cod,told,,0,1,0,61,True,1,False,0,18928,12778,
+t76,404,Echo,193907,cod,told,,0,1,0,61,True,1,False,0,18458,13248,
+t76,404,Echo,195003,cod,told,,0,1,0,61,True,1,False,0,17362,14344,
+t76,404,Echo,196901,cod,told,,0,1,0,61,True,1,False,0,15464,16242,
+t76,404,Echo,197313,salmon,told,,0,1,0,61,True,1,False,0,15052,16654,
+t76,505,Kindred,16536,cooked_beef,by points,within 16,1,1,0,4,False,1,False,0,41744,,
+t76,505,Kindred,64205,cooked_beef,by points,held,0,1,0,53,False,1,False,0,1939,856,
+t76,505,Kindred,70308,cooked_beef,by points,held,0,1,0,46,False,1,False,0,1265,322,19
+t76,505,Kindred,71944,cooked_beef,by points,held,0,1,0,45,False,1,False,0,26,46,19
+t76,505,Kindred,72316,cooked_beef,by points,held,0,1,0,45,False,1,False,0,5,3,19
+t76,505,Kindred,72620,cooked_beef,by points,held,0,1,0,45,False,1,False,0,49,13,
+t76,505,Kindred,102550,porkchop,told,,0,1,10,24,True,1,False,0,21276,90,20
+t76,505,Kindred,102739,porkchop,told,,0,1,9,25,True,1,False,0,21087,279,20
+t76,505,Kindred,102958,porkchop,told,,0,1,8,18,True,1,False,0,20868,498,20
+t76,505,Kindred,103135,porkchop,told,,0,1,6,23,True,1,False,0,20691,675,
+t76,505,Kindred,114267,beef,by points,,0,1,9,72,True,1,False,0,9559,11807,
+t76,505,Kindred,119056,mutton,told,,0,1,10,18,True,1,False,0,4770,16596,
+t76,505,Kindred,119090,mutton,told,,0,1,9,18,True,1,False,0,4736,16630,
+t76,505,Kindred,138993,chicken,told,,1,1,8,16,True,1,False,0,394,38,11
+t76,505,Kindred,139030,chicken,told,,1,1,7,16,True,1,False,0,357,75,11
+t76,505,Kindred,139064,chicken,told,,1,1,6,16,True,1,False,0,323,109,11
+t76,505,Kindred,139099,chicken,told,,1,1,5,16,True,1,False,0,288,144,11
+t76,505,Kindred,139511,chicken,told,,1,1,4,29,True,1,False,0,2,3,16
+t76,505,Kindred,139743,chicken,told,,1,1,3,28,True,1,False,0,2,34,17
+t76,505,Kindred,140006,chicken,told,,1,1,2,30,True,1,False,0,51,22,17
+t76,505,Kindred,145733,mutton,told,,0,1,7,64,True,1,False,0,33101,5545,
+t76,505,Kindred,157257,mutton,told,,0,1,6,30,True,1,False,0,21577,17069,
+t76,505,Kindred,169516,mutton,told,,0,1,6,55,True,1,False,0,9318,29328,
+t76,505,Kindred,178926,mutton,told,,0,1,8,19,True,1,False,0,51924,88,19
+t76,505,Kindred,194030,mutton,told,,1,1,7,61,True,1,False,0,36820,15192,
+t76,505,Kindred,218628,mutton,told,,1,0,6,-6,True,1,False,0,12222,39790,
+t76,505,Kindred,223077,mutton,told,,1,0,5,-6,True,1,False,0,7773,44239,
+t76,505,Kindred,229281,porkchop,told,,1,0,3,-4,True,1,False,0,1569,50443,
+t76,505,Kindred,231192,porkchop,told,,1,0,2,24,True,1,False,0,6,37,19
+t76,505,Kindred,231476,beef,told,,1,0,1,25,True,1,False,0,5,13,19
+t76,505,Kindred,231681,beef,by points,,1,0,1,17,True,1,False,0,4552,71,19
+t76,505,Kindred,232082,chicken,told,,1,0,0,13,True,1,False,0,4151,472,19
+t76,505,Kindred,241789,mutton,told,,0,1,2,24,True,1,False,0,15781,3554,
+t76,505,Kindred,246263,mutton,told,,0,1,1,64,True,1,False,0,11307,8028,
+t76,505,Kindred,254526,not known,,,1,1,0,19,False,1,False,0,3044,16291,
+t76,505,Kindred,257851,rotten_flesh,told,,1,1,0,7,False,1,False,0,10119,175,17
+t76,505,Kindred,258143,rotten_flesh,told,,1,1,0,10,False,1,False,0,9827,467,17
+t76,505,Kindred,263864,beef,told,,1,1,1,76,True,1,False,0,4106,6188,
+t76,505,Kindred,263887,beef,told,,1,1,0,76,True,1,False,0,4083,6211,
+t76,505,Kindred,264732,mutton,told,,1,1,1,75,True,1,False,0,3238,7056,
+t76,505,Kindred,264758,mutton,told,,1,1,0,75,True,1,False,0,3212,7082,
+t76,505,Kindred,265084,beef,by points,,1,1,0,72,True,1,False,0,2886,7408,
+t76,505,Kindred,283470,chicken,told,,1,0,0,66,True,1,False,0,,1535,
+t76,505,Kindred,284016,porkchop,told,within 16,1,0,1,63,True,1,True,5,,2081,
+t76,505,Kindred,284047,porkchop,told,within 16,1,0,0,63,True,1,True,5,,2112,
+t76,505,Kindred,284366,beef,by points,within 16,1,0,0,63,True,1,True,5,,2431,
+t76,505,Sol,8486,porkchop,told,,0,1,3,39,True,1,False,0,3576,1793,
+t76,505,Sol,8666,porkchop,told,,0,1,2,39,True,1,False,0,3396,1973,
+t76,505,Sol,8841,porkchop,told,,0,1,1,39,True,1,False,0,3221,2148,
+t76,505,Sol,12933,porkchop,told,,0,1,0,30,True,1,False,0,2926,62,16
+t76,505,Sol,12969,beef,by points,,0,1,0,30,True,1,False,0,2890,98,16
+t76,505,Sol,29777,porkchop,told,,0,1,2,64,True,1,False,0,24176,11526,
+t76,505,Sol,29960,porkchop,told,,0,1,1,65,True,1,False,0,23993,11709,
+t76,505,Sol,30121,porkchop,told,,0,1,0,64,True,1,False,0,23832,11870,
+t76,505,Sol,54157,cooked_beef,by points,held,0,1,0,-27,False,1,False,0,264,122,14
+t76,505,Sol,102587,rotten_flesh,told,,0,1,0,-40,False,1,False,0,2,28,7
+t76,505,Sol,102675,rotten_flesh,told,,0,1,0,-43,False,1,False,0,13874,86,11
+t76,505,Sol,102711,rotten_flesh,told,,0,1,0,-43,False,1,False,0,13838,122,11
+t76,505,Sol,117269,rotten_flesh,told,,0,1,0,-6,False,1,False,0,2343,239,17
+t76,505,Sol,119762,rotten_flesh,told,,0,1,0,32,False,1,False,0,297,87,16
+t76,505,Sol,137318,beef,told,,1,1,0,71,True,1,False,0,3617,14451,
+t76,505,Sol,137534,beef,told,,1,1,0,71,True,1,False,0,3401,14667,
+t76,505,Sol,137856,beef,told,,1,1,1,73,True,1,False,0,3079,14989,
+t76,505,Sol,137892,beef,by points,,1,1,0,73,True,1,False,0,3043,15025,
+t76,505,Sol,138264,porkchop,told,,1,1,1,74,True,1,False,0,2671,15397,
+t76,505,Sol,139061,porkchop,told,,1,1,2,73,True,1,False,0,1874,16194,
+t76,505,Sol,139307,porkchop,told,,1,1,1,72,True,1,False,0,1628,16440,
+t76,505,Sol,139516,beef,told,,1,1,3,72,True,1,False,0,1419,16649,
+t76,505,Sol,141054,beef,told,,1,1,2,63,True,1,False,0,2417,115,18
+t76,505,Sol,143911,beef,told,,1,1,1,28,True,1,False,0,5,6,17
+t76,505,Sol,143974,porkchop,told,,1,1,0,29,True,1,False,0,22,6,19
+t76,505,Sol,144225,beef,by points,,1,1,0,29,True,1,False,0,3,4,19
+t76,505,Sol,144524,rotten_flesh,told,,1,1,0,29,False,1,False,0,274,296,17
+t76,505,Sol,224699,beef,told,,0,1,2,78,True,1,False,0,23600,17802,
+t76,505,Sol,224734,beef,told,,0,1,0,78,True,1,False,0,23565,17837,
+t76,505,Sol,224763,beef,by points,,0,1,0,78,True,1,False,0,23536,17866,
+t76,505,Sol,225020,beef,told,,0,1,1,79,True,1,False,0,23279,18123,
+t76,505,Sol,225052,beef,told,,0,1,0,79,True,1,False,0,23247,18155,
+t76,505,Sol,225211,beef,told,,0,1,0,78,True,1,False,0,23088,18314,
+t76,505,Sol,225564,beef,told,,0,1,2,82,True,1,False,0,22735,18667,
+t76,505,Sol,225824,beef,told,within 16,0,1,1,82,True,1,True,5,22475,18927,
+t76,505,Sol,234070,beef,told,held,0,1,0,4,True,1,True,5,14229,27173,
+t76,505,Echo,24534,cooked_beef,by points,held,1,1,0,29,False,1,False,0,50,199,17
+t76,505,Echo,25701,cooked_beef,by points,held,1,1,0,23,False,1,False,0,33,32,17
+t76,505,Echo,28042,cooked_beef,by points,held,1,1,0,23,False,1,False,0,1892,2298,
+t76,505,Echo,33050,cooked_beef,by points,held,1,1,0,31,False,1,False,0,243,2378,
+t76,505,Echo,33316,cooked_beef,by points,held,1,1,0,31,False,1,False,0,5,23,
+t76,505,Echo,35747,rotten_flesh,told,held,1,1,0,21,False,1,False,0,7009,588,17
+t76,505,Echo,36010,rotten_flesh,told,held,1,1,0,22,False,1,False,0,6746,851,
+t76,505,Echo,51622,carrot,told,,0,1,0,28,False,1,False,0,6206,120,17
+t76,505,Echo,51965,rotten_flesh,told,,0,1,0,30,False,1,False,0,5863,463,17
+t76,505,Echo,58541,rotten_flesh,told,,0,1,0,-24,False,1,False,0,15,6,13
+t76,505,Echo,82468,porkchop,told,,0,1,0,36,True,1,False,0,13240,23692,
+t76,505,Echo,96166,chicken,told,held,1,1,0,73,True,1,True,4,3806,451,18
+t76,505,Echo,96306,beef,by points,held,1,1,0,75,True,1,True,5,3666,591,18
+t76,505,Echo,96586,beef,told,held,1,1,2,73,True,1,True,5,3386,871,
+t76,505,Echo,97892,mutton,told,held,1,1,12,75,True,1,True,4,2080,2177,
+t76,505,Echo,100080,mutton,told,held,1,0,13,52,True,1,True,4,128,102,19
+t76,505,Echo,103627,rotten_flesh,told,held,1,1,3,27,False,1,False,0,142,133,18
+t76,505,Echo,104164,rotten_flesh,told,held,1,1,3,27,False,1,False,0,194,60,16
+t76,505,Echo,104424,rotten_flesh,told,held,1,1,3,28,False,1,False,0,13,32,16
+t76,505,Echo,104985,rotten_flesh,told,held,1,1,3,31,False,1,False,0,1135,92,15
+t76,505,Echo,106232,chicken,told,held,1,1,2,32,True,1,True,4,4,9,16
+t76,505,Echo,106489,chicken,told,held,1,1,1,32,True,1,True,4,27286,236,18
+t76,505,Echo,106760,chicken,told,held,1,1,0,32,True,1,True,4,27015,507,18
+t76,505,Echo,123044,porkchop,told,held,1,1,0,73,True,1,True,5,10731,16791,
+t76,505,Echo,123072,beef,by points,held,1,1,0,73,True,1,True,5,10703,16819,
+t76,505,Echo,123376,porkchop,told,held,1,1,1,74,True,1,True,5,10399,17123,
+t76,505,Echo,123411,porkchop,told,held,1,1,0,74,True,1,True,5,10364,17158,
+t76,505,Echo,123766,porkchop,told,held,1,1,1,74,True,1,True,5,10009,17513,
+t76,505,Echo,123977,porkchop,told,held,1,1,0,73,True,1,True,5,9798,17724,
+t76,505,Echo,126126,beef,told,held,1,1,2,72,True,1,True,5,7649,19873,
+t76,505,Echo,127996,porkchop,told,held,1,1,3,60,True,1,True,5,5779,21743,
+t76,505,Echo,133880,porkchop,told,held,1,1,2,54,True,1,True,5,108,101,17
+t76,505,Echo,134793,beef,told,held,1,1,1,28,True,1,True,5,8044,280,17
+t76,505,Echo,135023,beef,told,held,1,1,0,21,True,1,True,5,7814,510,17
+t76,505,Echo,135283,rotten_flesh,told,held,1,1,0,21,False,1,False,0,7554,770,19
+t76,505,Echo,142327,rotten_flesh,told,held,1,1,0,19,False,1,False,0,510,7814,6
+t76,505,Echo,166656,beef,told,,1,1,1,65,True,1,False,0,10689,20875,
+t76,505,Echo,166680,beef,by points,,1,1,0,65,True,1,False,0,10665,20899,
+t76,505,Echo,167629,porkchop,told,,1,1,2,70,True,1,False,0,9716,21848,
+t76,505,Echo,167663,beef,by points,,1,1,2,70,True,1,False,0,9682,21882,
+t76,505,Echo,167798,porkchop,told,,1,1,2,70,True,1,False,0,9547,22017,
+t76,505,Echo,177801,porkchop,told,,1,1,4,-16,True,1,False,0,666,47,19
+t76,505,Echo,177977,porkchop,told,,1,1,3,-16,True,1,False,0,490,223,19
+t76,505,Echo,178185,porkchop,told,,1,1,2,-16,True,1,False,0,282,431,19
+t76,505,Echo,180576,beef,by points,,1,1,2,-16,True,1,False,0,9185,80,17
+t76,505,Echo,180851,chicken,told,,1,1,1,-14,True,1,False,0,8910,355,17
+t76,505,Echo,191644,chicken,told,,1,1,0,53,True,1,False,0,358,1389,
+t76,505,Echo,191687,porkchop,told,,1,1,2,52,True,1,False,0,315,1432,15
+t76,505,Echo,191728,porkchop,told,,1,1,1,52,True,1,False,0,274,1473,15
+t76,505,Echo,191928,porkchop,told,,1,1,0,52,True,1,False,0,74,1673,15
+t76,505,Echo,192268,porkchop,told,,1,1,1,47,True,1,False,0,935,184,17
+t76,505,Echo,192444,beef,by points,,1,1,0,47,True,1,False,0,759,360,17
+t76,505,Echo,200308,mutton,told,,0,1,6,73,True,1,False,0,901,6994,
+t76,505,Echo,207721,mutton,told,,0,1,5,48,True,1,False,0,10264,6413,
+t76,505,Echo,214482,beef,told,,1,0,11,27,True,1,False,0,3503,13174,
+t76,505,Echo,218257,beef,by points,,1,0,11,16,True,1,False,0,308,221,20
+t76,505,Echo,219144,mutton,told,,1,0,10,18,True,1,False,0,3566,577,20
+t76,505,Echo,223158,mutton,told,,1,0,9,42,True,1,False,0,32259,190,20
+t76,505,Echo,223194,mutton,told,,1,0,8,42,True,1,False,0,32223,226,20
+t76,505,Echo,245580,mutton,told,,1,0,7,72,True,1,False,0,9837,22612,
+t76,505,Echo,248732,beef,told,,1,1,11,77,True,1,False,0,6685,25764,
+t76,505,Echo,250759,mutton,told,,1,1,9,60,True,1,False,0,4658,27791,
+t76,505,Echo,266310,mutton,told,,0,1,3,74,True,1,False,0,,10502,
+t76,505,Echo,267588,mutton,told,,0,1,8,73,True,1,False,0,,11780,
+t76,505,Echo,280979,mutton,told,,0,1,10,73,True,1,False,0,,25171,
+t76,505,Echo,281866,mutton,told,,0,1,10,68,True,1,False,0,,26058,
+t76,505,Echo,288092,mutton,told,,0,1,9,41,True,1,False,0,,32284,
+t76,606,Kindred,9601,mutton,told,,0,1,8,46,True,1,False,0,35777,,
+t76,606,Kindred,21335,mutton,told,,1,1,2,13,True,1,False,0,24043,,
+t76,606,Kindred,45391,not known,,held,0,1,0,32,False,1,False,0,16103,13,19
+t76,606,Kindred,45644,not known,,held,0,1,0,34,False,1,False,0,15850,266,19
+t76,606,Kindred,87013,not known,,held,1,1,0,66,False,1,False,0,27361,13769,
+t76,606,Kindred,108429,cooked_beef,by points,held,1,1,0,25,False,1,False,0,5945,35185,
+t76,606,Kindred,122175,cooked_porkchop,told,held,0,0,0,91,False,0,False,0,27436,3411,
+t76,606,Kindred,131848,cooked_porkchop,told,held,0,0,0,91,False,0,False,0,17763,13084,
+t76,606,Kindred,154419,chicken,told,,0,1,0,72,True,1,False,0,5381,1333,
+t76,606,Kindred,162536,porkchop,told,,0,0,2,97,True,0,False,0,1586,2733,
+t76,606,Kindred,162571,porkchop,told,,0,0,1,97,True,0,False,0,1551,2768,
+t76,606,Kindred,162607,beef,by points,,0,0,1,97,True,0,False,0,1515,2804,
+t76,606,Kindred,167844,chicken,told,,0,0,0,21,True,0,False,0,8208,1394,
+t76,606,Kindred,193299,porkchop,told,,0,1,1,72,True,1,False,0,1308,9767,0
+t76,606,Kindred,193331,porkchop,told,,0,1,0,72,True,1,False,0,1276,9799,0
+t76,606,Kindred,193779,chicken,told,,0,1,0,75,True,1,False,0,828,10247,
+t76,606,Kindred,193890,beef,told,,0,1,0,77,True,1,False,0,717,10358,
+t76,606,Kindred,193916,beef,by points,,0,1,0,77,True,1,False,0,691,10384,
+t76,606,Kindred,194106,chicken,told,,0,1,0,75,True,1,False,0,501,10574,
+t76,606,Kindred,194194,beef,told,,0,1,1,75,True,1,False,0,413,10662,
+t76,606,Kindred,194235,beef,told,,0,1,0,75,True,1,False,0,372,10703,
+t76,606,Kindred,194745,beef,by points,,0,1,0,47,True,1,False,0,1475,74,17
+t76,606,Kindred,198034,mutton,told,,0,1,2,71,True,1,False,0,13618,1550,
+t76,606,Kindred,198062,chicken,by rule,,0,1,0,71,True,1,False,0,13590,1578,
+t76,606,Kindred,198243,beef,told,,0,1,2,72,True,1,False,0,13409,1759,
+t76,606,Kindred,214196,porkchop,told,,0,1,3,-14,True,1,False,0,42,256,18
+t76,606,Kindred,214470,porkchop,told,,0,1,2,-13,True,1,False,0,8996,85,17
+t76,606,Kindred,216423,beef,told,,0,1,1,68,True,1,False,0,7043,2038,
+t76,606,Kindred,219725,porkchop,told,,0,1,1,-15,True,1,False,0,3741,5340,
+t76,606,Kindred,223993,rotten_flesh,told,,0,1,1,-15,False,1,False,0,467,307,19
+t76,606,Kindred,224337,rotten_flesh,told,,0,1,1,-10,False,1,False,0,123,651,19
+t76,606,Kindred,228570,rotten_flesh,told,,0,1,1,-16,False,1,False,0,11211,197,13
+t76,606,Kindred,228613,chicken,told,,0,1,0,-16,True,1,False,0,11168,240,13
+t76,606,Sol,8722,porkchop,told,,1,1,8,37,True,1,False,0,30662,,
+t76,606,Sol,24919,not known,,within 16,0,1,0,17,False,1,False,0,14465,,
+t76,606,Sol,44481,rotten_flesh,by rule,held,1,1,0,-14,False,1,False,0,1902,31,16
+t76,606,Sol,44905,not known,,held,1,1,0,-25,False,1,False,0,1478,455,
+t76,606,Sol,47115,rotten_flesh,by rule,held,1,1,0,-25,False,1,False,0,50,79,19
+t76,606,Sol,47716,rotten_flesh,by rule,held,1,1,0,-30,False,1,False,0,26,25,20
+t76,606,Sol,48156,not known,,held,1,1,0,-26,False,1,False,0,12,35,
+t76,606,Sol,49734,cooked_beef,by points,held,1,1,0,-18,False,1,False,0,175,94,18
+t76,606,Sol,68692,cooked_porkchop,told,held,1,1,0,-45,False,1,False,0,11892,251,14
+t76,606,Sol,85654,cooked_porkchop,told,held,1,1,0,91,False,1,False,0,4649,113,15
+t76,606,Sol,99489,rotten_flesh,told,held,1,1,0,92,False,1,False,0,6497,76,11
+t76,606,Sol,99519,rotten_flesh,told,held,1,1,0,92,False,1,False,0,6467,106,11
+t76,606,Sol,99800,rotten_flesh,told,held,1,1,0,87,False,1,False,0,6186,387,11
+t76,606,Sol,100094,rotten_flesh,told,held,1,1,0,88,False,1,False,0,5892,681,
+t76,606,Sol,104207,rotten_flesh,told,held,1,1,0,91,False,1,False,0,1779,4794,
+t76,606,Sol,152947,porkchop,told,,0,1,2,73,True,1,False,0,14375,2153,
+t76,606,Sol,152986,porkchop,told,,0,1,1,73,True,1,False,0,14336,2192,
+t76,606,Sol,153401,porkchop,told,,0,1,1,70,True,1,False,0,13921,2607,
+t76,606,Sol,154784,mutton,told,,0,1,9,71,True,1,False,0,12538,3990,
+t76,606,Sol,157007,mutton,told,,0,1,8,64,True,1,False,0,10315,6213,
+t76,606,Sol,158778,mutton,told,,0,1,6,65,True,1,False,0,8544,7984,
+t76,606,Sol,160351,mutton,told,,0,1,5,70,True,1,False,0,6971,9557,
+t76,606,Sol,167445,porkchop,told,within 16,0,1,4,21,True,1,True,5,4,7,
+t76,606,Sol,167619,mutton,told,within 16,0,1,3,22,True,1,True,4,231,83,20
+t76,606,Sol,170287,mutton,told,within 16,0,1,2,28,True,1,True,4,18457,2437,
+t76,606,Sol,170324,beef,by rule,within 16,0,1,1,28,True,1,True,5,18420,2474,
+t76,606,Sol,170568,beef,told,within 16,0,1,0,31,True,1,True,5,18176,2718,
+t76,606,Sol,173449,beef,by points,,0,1,0,69,True,1,False,0,15295,5599,
+t76,606,Sol,199297,rotten_flesh,told,,1,1,0,-14,False,1,False,0,6283,109,8
+t76,606,Sol,199381,rotten_flesh,told,,1,1,0,-14,False,1,False,0,6199,193,8
+t76,606,Sol,199404,rotten_flesh,told,,1,1,0,-14,False,1,False,0,6176,216,8
+t76,606,Sol,218276,rotten_flesh,told,,1,1,0,-13,False,1,False,0,287,306,11
+t76,606,Sol,218306,rotten_flesh,told,,1,1,0,-13,False,1,False,0,257,336,11
+t76,606,Sol,248218,beef,told,,0,0,0,70,True,0,False,0,1234,793,
+t76,606,Sol,248255,beef,by points,,0,0,0,70,True,0,False,0,1197,830,
+t76,606,Sol,248858,porkchop,told,,0,1,0,68,True,1,False,0,594,1433,
+t76,606,Sol,272291,rotten_flesh,told,,1,1,0,66,False,1,False,0,560,177,15
+t76,606,Sol,272535,rotten_flesh,told,within 16,0,1,0,67,False,1,False,0,316,421,15
+t76,606,Sol,279473,mutton,told,,0,1,1,71,True,1,False,0,,6617,
+t76,606,Sol,279496,mutton,told,,0,1,0,71,True,1,False,0,,6640,
+t76,606,Sol,279665,mutton,told,,0,1,0,72,True,1,False,0,,6809,
+t76,606,Echo,14056,beef,told,,1,1,4,20,True,1,False,0,25137,,
+t76,606,Echo,17398,beef,told,within 16,1,1,3,19,True,1,True,5,21795,,
+t76,606,Echo,26896,cooked_chicken,told,within 16,1,1,0,19,False,1,False,0,12297,,
+t76,606,Echo,40141,cooked_porkchop,told,held,0,1,0,58,False,1,False,0,329,225,20
+t76,606,Echo,59604,cooked_porkchop,told,held,1,1,11,-47,False,1,False,0,65,7,19
+t76,606,Echo,150475,beef,told,,0,1,1,64,True,1,False,0,353,12228,0
+t76,606,Echo,150507,beef,told,,0,1,0,64,True,1,False,0,321,12260,0
+t76,606,Echo,151320,beef,told,,0,1,0,65,True,1,False,0,151,226,6
+t76,606,Echo,151785,beef,told,,0,1,0,64,True,1,False,0,17585,252,9
+t76,606,Echo,151971,beef,told,,0,1,0,64,True,1,False,0,17399,438,12
+t76,606,Echo,152009,beef,by points,,0,1,0,64,True,1,False,0,17361,476,12
+t76,606,Echo,161642,beef,told,,0,1,2,68,True,1,False,0,7728,10109,
+t76,606,Echo,161679,beef,told,,0,1,0,68,True,1,False,0,7691,10146,
+t76,606,Echo,161715,beef,by points,,0,1,0,68,True,1,False,0,7655,10182,
+t76,606,Echo,161974,beef,told,,0,1,3,68,True,1,False,0,7396,10441,
+t76,606,Echo,162167,beef,told,,0,1,4,68,True,1,False,0,7203,10634,
+t76,606,Echo,162706,beef,told,,0,1,3,66,True,1,False,0,6664,11173,
+t76,606,Echo,169453,beef,told,,0,1,5,83,True,1,False,0,20598,77,18
+t76,606,Echo,185411,beef,told,,0,1,3,-50,True,1,False,0,4640,16035,
+t76,606,Echo,190544,beef,told,,0,1,2,52,True,1,False,0,2,36,19
+t76,606,Echo,190850,beef,told,,0,1,1,52,True,1,False,0,100,36,17
+t76,606,Echo,191236,beef,told,,0,1,0,45,True,1,False,0,20580,33,17
+t76,606,Echo,191445,beef,by points,,0,1,0,46,True,1,False,0,20371,242,17
+t76,606,Echo,227387,beef,told,,0,1,1,64,True,1,False,0,8943,2598,
+t76,606,Echo,227410,beef,told,,0,1,0,64,True,1,False,0,8920,2621,
+t76,606,Echo,227567,beef,told,,0,1,0,64,True,1,False,0,8763,2778,
+t76,606,Echo,227883,porkchop,told,,0,1,2,64,True,1,False,0,8447,3094,
+t76,606,Echo,227921,porkchop,told,,0,1,1,64,True,1,False,0,8409,3132,
+t76,606,Echo,228200,porkchop,told,,0,1,0,64,True,1,False,0,8130,3411,
+t76,606,Echo,229076,porkchop,told,,0,1,2,68,True,1,False,0,7254,4287,
+t76,606,Echo,229107,porkchop,told,,0,1,1,68,True,1,False,0,7223,4318,
+t76,606,Echo,229486,porkchop,told,,0,1,3,64,True,1,False,0,6844,4697,
+t76,606,Echo,229526,porkchop,told,,0,1,2,64,True,1,False,0,6804,4737,
+t76,606,Echo,230573,porkchop,told,,0,1,0,60,True,1,False,0,5757,5784,
+t76,606,Echo,236719,beef,by points,,0,1,0,14,True,1,False,0,5564,315,19
+t76,707,Kindred,6750,rabbit,told,,0,1,0,64,True,1,False,0,13070,,
+t76,707,Kindred,10602,beef,by points,,1,1,0,59,True,1,False,0,9218,,
+t76,707,Kindred,51922,rabbit,told,held,1,1,0,73,True,1,True,2,5995,12063,
+t76,707,Kindred,53108,rabbit,told,held,1,1,0,64,True,1,True,2,4809,13249,
+t76,707,Kindred,53510,rabbit,told,held,1,1,0,63,True,1,True,2,4407,13651,
+t76,707,Kindred,53677,rabbit,told,held,1,1,0,64,True,1,True,2,4240,13818,
+t76,707,Kindred,54523,rabbit,told,held,1,1,0,67,True,1,True,2,3394,14664,
+t76,707,Kindred,57996,rabbit,told,held,1,1,0,12,True,1,True,2,144,75,17
+t76,707,Kindred,79415,rotten_flesh,told,,0,1,0,11,False,1,False,0,3968,84,13
+t76,707,Kindred,79446,rotten_flesh,told,,0,1,0,11,False,1,False,0,3937,115,13
+t76,707,Kindred,105402,beef,by points,,0,1,0,23,True,1,False,0,7771,10595,
+t76,707,Kindred,124822,rotten_flesh,told,,0,1,0,44,False,1,False,0,80,62,12
+t76,707,Kindred,124855,rotten_flesh,told,,0,1,0,44,False,1,False,0,47,95,12
+t76,707,Kindred,148508,rotten_flesh,told,,0,1,0,79,False,1,False,0,15,25,4
+t76,707,Kindred,149562,beef,by points,,0,1,0,78,True,1,False,0,18208,1024,
+t76,707,Kindred,150470,rabbit,told,,0,1,0,74,True,1,False,0,17300,1932,
+t76,707,Kindred,150984,rabbit,told,,0,1,0,73,True,1,False,0,16786,2446,
+t76,707,Kindred,151135,rabbit,told,,0,1,0,74,True,1,False,0,16635,2597,
+t76,707,Kindred,167917,rotten_flesh,told,,0,1,0,80,False,1,False,0,1473,144,12
+t76,707,Kindred,167958,rotten_flesh,told,,0,1,0,80,False,1,False,0,1432,185,16
+t76,707,Sol,4801,beef,by points,,0,1,0,63,True,1,False,0,32,5,19
+t76,707,Sol,73932,beef,by points,,1,1,0,70,True,1,False,0,28053,45799,
+t76,707,Sol,74532,rabbit,told,,1,1,0,63,True,1,False,0,27453,46399,
+t76,707,Sol,77770,beef,by points,,1,0,0,65,True,1,False,0,24215,49637,
+t76,707,Sol,79845,rabbit,told,,1,0,0,64,True,1,False,0,22140,51712,
+t76,707,Sol,97851,rabbit,told,,1,0,0,120,True,1,False,0,4134,69718,
+t76,707,Sol,98262,rabbit,told,,1,0,0,115,True,1,False,0,3723,70129,
+t76,707,Sol,98439,rabbit,told,,1,0,0,117,True,1,False,0,3546,70306,
+t76,707,Sol,99454,rabbit,told,,1,0,0,124,True,1,False,0,2531,71321,
+t76,707,Sol,99721,rabbit,told,,1,0,0,121,True,1,False,0,2264,71588,
+t76,707,Sol,102333,beef,by points,,1,0,0,63,True,1,False,0,4941,230,14
+t76,707,Sol,103234,rabbit,told,,1,0,0,67,True,1,False,0,4040,1131,
+t76,707,Sol,107949,rabbit,told,,1,0,0,109,True,1,False,0,11754,670,19
+t76,707,Sol,129760,rotten_flesh,told,,1,1,0,-17,False,1,False,0,4071,66,16
+t76,707,Sol,203026,rabbit,told,,0,0,0,120,True,0,False,0,12536,26652,
+t76,707,Sol,204067,rabbit,told,,0,0,0,118,True,0,False,0,11495,27693,
+t76,707,Sol,204311,rabbit,told,,0,0,0,110,True,0,False,0,11251,27937,
+t76,707,Sol,220257,rabbit,told,,0,1,2,116,True,1,False,0,4721,4258,
+t76,707,Sol,225077,rabbit,told,,0,0,1,115,True,0,False,0,15273,96,18
+t76,707,Sol,230237,rabbit,told,,0,0,0,99,True,0,False,0,10113,5256,
+t76,707,Sol,242277,rabbit,told,,1,0,0,73,True,1,False,0,1511,1924,
+t76,707,Sol,245746,rabbit,told,,1,0,3,-13,True,1,False,0,64,66,18
+t76,707,Sol,245973,rabbit,told,,1,0,2,-14,True,1,False,0,8135,77,19
+t76,707,Sol,246154,rabbit,told,,1,0,1,-9,True,1,False,0,7954,258,19
+t76,707,Sol,246357,rabbit,told,,1,0,0,-9,True,1,False,0,7751,461,19
+t76,707,Sol,246589,rotten_flesh,told,,1,0,0,-8,False,1,False,0,7519,693,
+t76,707,Sol,254501,rotten_flesh,told,,1,0,0,36,False,1,False,0,190,154,14
+t76,707,Echo,15210,not known,,held,1,1,0,19,False,1,False,0,11076,,
+t76,707,Echo,27884,rotten_flesh,told,held,0,1,0,48,False,1,False,0,845,158,20
+t76,707,Echo,28164,rotten_flesh,told,held,0,1,0,50,False,1,False,0,565,438,17
+t76,707,Echo,28435,rotten_flesh,told,held,0,1,0,50,False,1,False,0,294,709,17
+t76,707,Echo,29221,rotten_flesh,told,held,1,1,0,39,False,1,False,0,2,3,16
+t76,707,Echo,31362,not known,,held,1,1,0,46,False,1,False,0,233,171,16
+t76,707,Echo,31820,rotten_flesh,told,held,1,1,0,49,False,1,False,0,42,46,17
+t76,707,Echo,48501,rabbit,told,held,1,1,0,67,True,1,True,2,806,16604,
+t76,707,Echo,49330,rabbit,told,held,1,1,0,64,True,1,True,2,17,8,16
+t76,707,Echo,53520,rabbit,told,,0,0,0,65,True,0,False,0,25309,2695,
+t76,707,Echo,56005,rabbit,told,,0,1,0,63,True,1,False,0,22824,5180,
+t76,707,Echo,56828,rabbit,told,,0,1,0,69,True,1,False,0,22001,6003,
+t76,707,Echo,57394,rabbit,told,,0,1,0,63,True,1,False,0,21435,6569,
+t76,707,Echo,64928,beef,by points,,1,1,0,18,True,1,False,0,13901,14103,
+t76,707,Echo,80211,potato,told,held,1,1,0,-19,False,1,False,0,1307,133,17
+t76,707,Echo,80370,rotten_flesh,told,held,1,1,0,-24,False,1,False,0,1148,292,17
+t76,707,Echo,106749,rotten_flesh,told,,0,1,0,54,False,1,False,0,83,63,7
+t76,707,Echo,106782,rotten_flesh,told,,0,1,0,54,False,1,False,0,50,96,7
+t76,707,Echo,106817,rotten_flesh,told,,0,1,0,54,False,1,False,0,15,131,7
+t76,707,Echo,107105,rotten_flesh,told,,0,1,0,54,False,1,False,0,82,269,19
+t76,707,Echo,107515,rotten_flesh,told,,0,1,0,51,False,1,False,0,58,97,17
+t76,707,Echo,107725,rotten_flesh,told,,0,1,0,52,False,1,False,0,11805,56,17
+t76,707,Echo,107960,rotten_flesh,told,,1,1,0,49,False,1,False,0,11570,291,17
+t76,707,Echo,125944,rotten_flesh,told,,1,1,0,71,False,1,False,0,10581,5052,
+t76,707,Echo,155943,rotten_flesh,told,,0,1,0,68,False,1,False,0,13811,184,6
+t76,707,Echo,169423,beef,by points,,1,0,0,118,True,1,False,0,331,13664,
+t76,707,Echo,170257,rabbit,told,,1,0,0,118,True,1,False,0,810,191,11
+t76,707,Echo,171820,rotten_flesh,told,,1,1,0,67,False,1,False,0,26,12,14
+t76,707,Echo,172074,rotten_flesh,told,,1,1,0,57,False,1,False,0,130,32,14
+t76,707,Echo,174467,rotten_flesh,told,,1,1,0,69,False,1,False,0,6089,908,
+t76,707,Echo,174504,rotten_flesh,told,,1,1,0,69,False,1,False,0,6052,945,
+t76,707,Echo,178808,rabbit,told,,1,1,0,111,True,1,False,0,1748,5249,
+t76,707,Echo,202343,rotten_flesh,told,,0,0,0,61,False,0,False,0,18364,52,13
+t76,707,Echo,202370,rotten_flesh,told,,0,0,0,61,False,0,False,0,18337,79,13
+t76,8675309,Kindred,33062,not known,,held,1,1,0,15,False,1,False,0,27659,,
+t76,8675309,Kindred,133574,rotten_flesh,told,held,1,1,0,-45,False,1,False,0,20484,160,7
+t76,8675309,Kindred,154350,rotten_flesh,told,held,0,1,0,-54,False,1,False,0,1181,156,8
+t76,8675309,Kindred,172748,apple,told,,0,1,0,45,False,1,False,0,164,121,20
+t76,8675309,Kindred,177932,beef,told,,0,1,0,93,True,1,False,0,1444,5020,
+t76,8675309,Kindred,178936,beef,told,,0,1,1,119,True,1,False,0,440,6024,
+t76,8675309,Kindred,178964,beef,told,,0,1,0,119,True,1,False,0,412,6052,
+t76,8675309,Kindred,179382,chicken,told,,0,1,0,119,True,1,False,0,19,6,17
+t76,8675309,Sol,4803,porkchop,by rule,,0,1,4,64,True,1,False,0,55473,,
+t76,8675309,Sol,6390,porkchop,told,,0,1,7,71,True,1,False,0,53886,,
+t76,8675309,Sol,8465,beef,by points,,0,1,7,73,True,1,False,0,51811,,
+t76,8675309,Sol,26057,not known,,within 16,0,1,0,20,False,1,False,0,34219,,
+t76,8675309,Sol,60920,cooked_chicken,told,held,1,1,0,-28,False,1,False,0,176,38,19
+t76,8675309,Sol,69461,cooked_chicken,told,held,1,1,0,-40,False,1,False,0,5,10,16
+t76,8675309,Sol,69826,cooked_chicken,told,held,1,1,0,-40,False,1,False,0,21,282,20
+t76,8675309,Sol,71027,cooked_chicken,told,held,1,1,0,-33,False,1,False,0,11,11,17
+t76,8675309,Sol,71422,cooked_chicken,told,held,1,1,0,-33,False,1,False,0,35,296,19
+t76,8675309,Sol,71938,potato,told,held,1,1,0,-38,False,1,False,0,36,6,19
+t76,8675309,Sol,72315,rotten_flesh,told,held,1,1,0,-33,False,1,False,0,36,5,17
+t76,8675309,Sol,72553,rotten_flesh,told,held,1,1,0,-34,False,1,False,0,947,159,18
+t76,8675309,Sol,72766,rotten_flesh,told,held,1,1,0,-36,False,1,False,0,734,372,18
+t76,8675309,Sol,73009,rotten_flesh,told,held,1,1,0,-38,False,1,False,0,491,615,18
+t76,8675309,Sol,73250,rotten_flesh,told,held,1,1,0,-32,False,1,False,0,250,856,
+t76,8675309,Sol,73487,rotten_flesh,told,held,1,1,0,-35,False,1,False,0,13,1093,
+t76,8675309,Sol,73844,rotten_flesh,told,held,1,1,0,-33,False,1,False,0,31,18,17
+t76,8675309,Sol,74113,rotten_flesh,told,held,1,1,0,-25,False,1,False,0,18,78,17
+t76,8675309,Sol,74493,rotten_flesh,told,held,1,1,0,-33,False,1,False,0,28,29,17
+t76,8675309,Sol,74762,rotten_flesh,told,held,1,1,0,-33,False,1,False,0,13,29,17
+t76,8675309,Sol,89679,rotten_flesh,told,held,0,1,0,-15,False,1,False,0,3909,2513,
+t76,8675309,Sol,89713,rotten_flesh,told,held,0,1,0,-15,False,1,False,0,3875,2547,
+t76,8675309,Sol,94301,rotten_flesh,told,held,0,1,0,-2,False,1,False,0,638,96,12
+t76,8675309,Sol,94332,rotten_flesh,told,held,0,1,0,-2,False,1,False,0,607,127,12
+t76,8675309,Sol,103653,rotten_flesh,told,,0,1,0,-3,False,1,False,0,4,32,9
+t76,8675309,Sol,104540,rotten_flesh,told,,0,1,0,-3,False,1,False,0,15999,121,12
+t76,8675309,Sol,104588,rotten_flesh,told,,0,1,0,-3,False,1,False,0,15951,169,16
+t76,8675309,Sol,104846,rotten_flesh,told,,0,1,0,-3,False,1,False,0,15693,427,17
+t76,8675309,Sol,121178,cod,told,,0,1,0,63,True,1,False,0,8701,577,15
+t76,8675309,Sol,121225,rotten_flesh,told,,0,1,0,62,False,1,False,0,8654,624,15
+t76,8675309,Sol,121907,salmon,told,,0,1,0,62,True,1,False,0,7972,1306,
+t76,8675309,Sol,122481,not known,,,0,1,0,62,False,1,False,0,7398,1880,
+t76,8675309,Sol,122893,cod,told,,0,1,0,62,True,1,False,0,6986,2292,
+t76,8675309,Sol,123953,not known,,,0,1,0,62,False,1,False,0,5926,3352,
+t76,8675309,Sol,124519,not known,,,0,1,0,62,False,1,False,0,5360,3918,
+t76,8675309,Sol,130096,not known,,held,0,1,0,-3,False,1,False,0,608,35,19
+t76,8675309,Echo,5719,mutton,told,,0,1,5,66,True,1,False,0,1961,,
+t76,8675309,Echo,7565,mutton,told,,0,1,4,57,True,1,False,0,115,,
+t76,8675309,Echo,7929,chicken,by rule,,0,1,2,58,True,1,False,0,56329,249,20
+t76,8675309,Echo,8287,chicken,told,,0,1,1,57,True,1,False,0,55971,607,
+t76,8675309,Echo,23535,not known,,held,0,1,0,19,False,1,False,0,40723,15855,
+t76,8675309,Echo,64439,not known,,held,1,1,0,-3,False,1,False,0,126,170,20
+t76,8675309,Echo,90121,potato,told,held,0,1,0,26,False,1,False,0,6617,129,8
+t76,8675309,Echo,90169,rotten_flesh,told,held,0,1,0,24,False,1,False,0,6569,177,8
+t76,8675309,Echo,99561,porkchop,told,held,1,0,1,66,True,1,True,5,21087,2585,
+t76,8675309,Echo,99598,porkchop,told,held,1,0,0,66,True,1,True,5,21050,2622,
+t76,8675309,Echo,155902,porkchop,told,,0,1,4,85,True,1,False,0,1498,37,18
+t76,8675309,Echo,156069,porkchop,told,,0,1,3,85,True,1,False,0,1331,204,18
+t76,8675309,Echo,156305,porkchop,told,,0,1,2,85,True,1,False,0,1095,440,18
+t76,8675309,Echo,156556,beef,told,,0,1,1,84,True,1,False,0,844,691,
+t76,8675309,Echo,157619,chicken,told,held,1,1,0,87,True,1,True,4,35548,203,18
+t76,8675309,Echo,197157,chicken,told,held,0,1,1,73,True,1,True,4,31377,3987,
+t76,8675309,Echo,200817,chicken,by rule,within 16,0,1,0,21,True,1,True,4,27717,7647,
+t76,8675309,Echo,201109,not known,,within 16,0,1,0,21,False,1,False,0,27425,7939,
+t76,8675309,Echo,229684,rotten_flesh,told,held,0,1,0,-45,False,1,False,0,659,139,17
+t76,8675309,Echo,229936,rotten_flesh,told,held,0,1,0,-47,False,1,False,0,407,391,17
+t76,8675309,Echo,260993,rotten_flesh,told,held,0,1,0,-52,False,1,False,0,201,595,7
+t76,8675309,Echo,280787,rotten_flesh,told,held,0,1,0,-31,False,1,False,0,2,5,7
+t76,8675309,Echo,280879,rotten_flesh,told,held,0,1,0,-32,False,1,False,0,2553,90,11
+c15,101,Kindred,10709,porkchop,told,,1,1,4,20,True,1,False,0,3838,81,16
+c15,101,Kindred,10744,porkchop,told,,1,1,3,20,True,1,False,0,3803,116,16
+c15,101,Kindred,11051,porkchop,told,,1,1,2,23,True,1,False,0,3496,423,16
+c15,101,Kindred,11262,beef,told,,1,1,1,23,True,1,False,0,3285,634,16
+c15,101,Kindred,11440,mutton,told,,1,1,0,23,True,1,False,0,3107,812,
+c15,101,Kindred,11804,rotten_flesh,told,,1,1,0,23,False,1,False,0,2743,1176,
+c15,101,Kindred,19359,rotten_flesh,told,within 16,1,1,0,23,False,1,False,0,35,6,15
+c15,101,Kindred,19558,rotten_flesh,told,within 16,1,1,0,23,False,1,False,0,5674,162,19
+c15,101,Kindred,24188,porkchop,told,,1,1,0,80,True,1,False,0,1044,4792,
+c15,101,Kindred,25617,porkchop,told,,1,1,3,33,True,1,False,0,48,133,19
+c15,101,Kindred,25901,porkchop,told,,1,1,2,31,True,1,False,0,19,20,17
+c15,101,Kindred,27109,porkchop,told,,1,1,1,33,True,1,False,0,146,35,17
+c15,101,Kindred,27414,porkchop,told,,1,1,0,38,True,1,False,0,171,153,17
+c15,101,Kindred,28130,rotten_flesh,told,,1,1,0,36,False,1,False,0,35,21,
+c15,101,Kindred,30310,porkchop,told,,1,1,2,64,True,1,False,0,5756,1859,
+c15,101,Kindred,30340,porkchop,told,,1,1,0,64,True,1,False,0,5726,1889,
+c15,101,Kindred,35920,porkchop,told,,1,1,5,28,True,1,False,0,146,7469,
+c15,101,Kindred,37222,porkchop,told,,1,1,4,44,True,1,False,0,5487,1153,
+c15,101,Kindred,41490,porkchop,told,,1,1,3,36,True,1,False,0,1219,5421,
+c15,101,Kindred,46919,porkchop,told,,0,0,2,70,True,0,False,0,30674,3706,
+c15,101,Kindred,48866,mutton,told,,0,0,5,63,True,0,False,0,28727,5653,
+c15,101,Kindred,52613,mutton,told,,0,1,5,66,True,1,False,0,24980,9400,
+c15,101,Kindred,56645,porkchop,by rule,,0,1,3,58,True,1,False,0,20948,13432,
+c15,101,Kindred,77814,cooked_beef,by points,held,1,1,0,18,False,1,False,0,73,212,17
+c15,101,Kindred,95103,not known,,held,0,0,0,72,False,0,False,0,21577,7201,
+c15,101,Kindred,105353,cooked_beef,by points,held,0,0,0,73,False,0,False,0,11327,17451,
+c15,101,Kindred,115433,beef,told,held,0,0,2,72,True,0,False,0,1247,27531,
+c15,101,Kindred,117979,beef,told,held,0,0,1,64,True,0,False,0,12069,1299,
+c15,101,Kindred,130319,beef,told,held,0,0,0,75,True,0,False,0,8663,21,18
+c15,101,Kindred,139068,cooked_beef,by points,held,0,0,0,71,False,0,False,0,62,32,19
+c15,101,Kindred,153045,beef,told,held,0,0,0,64,True,0,False,0,24078,6208,
+c15,101,Kindred,153265,mutton,told,held,0,0,0,63,True,0,False,0,23858,6428,
+c15,101,Kindred,153630,porkchop,told,held,0,0,1,71,True,0,False,0,23493,6793,
+c15,101,Kindred,153656,porkchop,told,held,0,0,0,71,True,0,False,0,23467,6819,
+c15,101,Kindred,154241,beef,told,held,0,0,2,77,True,0,False,0,22882,7404,
+c15,101,Kindred,154541,beef,told,held,0,0,0,74,True,0,False,0,22582,7704,
+c15,101,Kindred,154732,beef,told,held,0,0,2,78,True,0,False,0,22391,7895,
+c15,101,Kindred,154922,beef,told,held,0,0,1,75,True,0,False,0,22201,8085,
+c15,101,Kindred,155107,beef,told,held,0,0,2,78,True,0,False,0,22016,8270,
+c15,101,Kindred,156213,mutton,told,held,0,0,2,70,True,0,False,0,20910,9376,
+c15,101,Kindred,157909,mutton,told,held,0,0,1,71,True,0,False,0,19214,11072,
+c15,101,Kindred,162275,mutton,told,held,0,0,2,67,True,0,False,0,14848,15438,
+c15,101,Kindred,163124,mutton,told,held,0,0,2,64,True,0,False,0,13999,16287,
+c15,101,Kindred,165179,beef,told,held,0,0,5,75,True,0,False,0,11944,18342,
+c15,101,Kindred,168265,beef,told,held,0,0,4,79,True,0,False,0,8858,21428,
+c15,101,Kindred,171247,beef,told,held,0,0,3,76,True,0,False,0,5876,24410,
+c15,101,Kindred,173170,beef,told,held,0,0,2,71,True,0,False,0,3953,26333,
+c15,101,Kindred,177274,beef,told,held,0,0,1,35,True,0,False,0,7,41,18
+c15,101,Kindred,178520,beef,by points,held,0,0,1,24,True,0,False,0,20,442,20
+c15,101,Kindred,202400,porkchop,told,held,0,0,4,76,True,0,False,0,2096,23856,
+c15,101,Kindred,204690,porkchop,told,held,0,0,5,17,True,0,False,0,111,191,18
+c15,101,Kindred,207376,mutton,told,held,0,0,4,59,True,0,False,0,11823,2572,
+c15,101,Kindred,218835,salmon,told,held,0,0,4,74,True,0,False,0,364,14031,
+c15,101,Kindred,220519,cod,told,held,0,0,3,73,True,0,False,0,3989,1313,
+c15,101,Kindred,222091,porkchop,by rule,held,0,0,2,-21,True,0,False,0,2417,2885,
+c15,101,Kindred,224293,porkchop,told,held,0,0,1,65,True,0,False,0,215,5087,
+c15,101,Kindred,224852,beef,by points,held,0,0,1,67,True,0,False,0,59,19,17
+c15,101,Kindred,225173,chicken,told,held,0,0,0,68,True,0,False,0,1112,261,17
+c15,101,Sol,10717,porkchop,told,,1,1,2,33,True,1,False,0,2796,148,19
+c15,101,Sol,10875,porkchop,told,,1,1,1,33,True,1,False,0,2638,306,19
+c15,101,Sol,18824,cooked_beef,by points,held,1,1,0,31,False,1,False,0,1149,136,15
+c15,101,Sol,23681,cooked_beef,by points,within 16,1,1,0,38,False,1,False,0,6888,231,20
+c15,101,Sol,34224,porkchop,told,held,1,1,3,25,True,1,True,5,226,275,20
+c15,101,Sol,34767,porkchop,told,held,1,1,2,26,True,1,True,5,376,127,18
+c15,101,Sol,35528,porkchop,told,held,1,1,1,26,True,1,True,5,120,98,18
+c15,101,Sol,37814,porkchop,told,held,1,1,0,33,True,1,True,5,7,18,19
+c15,101,Sol,38323,beef,by points,held,1,1,0,31,True,1,True,5,29,14,17
+c15,101,Sol,38604,rotten_flesh,told,held,1,1,0,31,False,1,False,0,398,190,17
+c15,101,Sol,41085,rotten_flesh,told,held,1,1,0,32,False,1,False,0,107,41,14
+c15,101,Sol,41525,rotten_flesh,told,held,1,1,0,30,False,1,False,0,30,44,16
+c15,101,Sol,41896,rotten_flesh,told,held,1,1,0,29,False,1,False,0,7,14,17
+c15,101,Sol,42168,rotten_flesh,told,held,1,1,0,22,False,1,False,0,499,194,19
+c15,101,Sol,42407,rotten_flesh,told,within 16,1,1,0,22,False,1,False,0,260,433,19
+c15,101,Sol,42804,rotten_flesh,told,within 16,1,1,0,19,False,1,False,0,13544,134,17
+c15,101,Sol,56675,rotten_flesh,told,,0,1,0,2,False,1,False,0,33,128,10
+c15,101,Sol,56706,rotten_flesh,told,,0,1,0,2,False,1,False,0,2,159,10
+c15,101,Sol,57247,rotten_flesh,told,within 16,0,1,0,-8,False,1,False,0,4168,475,
+c15,101,Sol,61515,rotten_flesh,told,,0,0,0,60,False,0,False,0,32482,96,15
+c15,101,Sol,61967,porkchop,told,,0,0,0,67,True,0,False,0,32030,548,15
+c15,101,Sol,62484,mutton,told,,0,0,3,69,True,0,False,0,31513,1065,
+c15,101,Sol,65098,mutton,told,,0,0,7,67,True,0,False,0,28899,3679,
+c15,101,Sol,68054,mutton,told,,0,0,8,66,True,0,False,0,25943,6635,
+c15,101,Sol,70294,mutton,told,,0,0,7,63,True,0,False,0,23703,8875,
+c15,101,Sol,72135,mutton,told,,0,0,6,65,True,0,False,0,21862,10716,
+c15,101,Sol,75050,porkchop,told,,0,0,5,63,True,0,False,0,18947,13631,
+c15,101,Sol,77202,porkchop,told,,0,0,5,84,True,0,False,0,16795,15783,
+c15,101,Sol,79176,porkchop,told,,0,0,4,69,True,0,False,0,14821,17757,
+c15,101,Sol,79469,porkchop,told,,0,0,4,64,True,0,False,0,14528,18050,
+c15,101,Sol,82610,mutton,told,within 16,1,1,7,24,True,1,True,4,11387,21191,
+c15,101,Sol,94020,porkchop,told,,0,1,6,52,True,1,False,0,68,23,
+c15,101,Sol,94373,porkchop,told,,0,1,5,48,True,1,False,0,48,285,
+c15,101,Sol,94823,porkchop,told,,0,1,4,46,True,1,False,0,4388,402,
+c15,101,Sol,96089,porkchop,told,,0,1,3,41,True,1,False,0,3122,1668,
+c15,101,Sol,97266,porkchop,told,,0,1,2,68,True,1,False,0,1945,2845,
+c15,101,Sol,98765,beef,by points,,0,1,2,65,True,1,False,0,446,4344,
+c15,101,Sol,99580,chicken,told,,0,1,1,75,True,1,False,0,782,333,20
+c15,101,Sol,100779,chicken,told,,0,1,0,76,True,1,False,0,3,35,16
+c15,101,Sol,117220,porkchop,told,,0,0,1,86,True,0,False,0,17502,2273,
+c15,101,Sol,117243,porkchop,told,,0,0,0,86,True,0,False,0,17479,2296,
+c15,101,Sol,117281,beef,by points,,0,0,0,86,True,0,False,0,17441,2334,
+c15,101,Sol,118589,beef,by points,,0,0,0,81,True,0,False,0,16133,3642,
+c15,101,Sol,135039,porkchop,told,,0,1,6,23,True,1,False,0,22,25,
+c15,101,Sol,135777,porkchop,told,,0,1,4,25,True,1,False,0,81,62,
+c15,101,Sol,135871,beef,told,,0,1,3,25,True,1,False,0,6,13,
+c15,101,Sol,136613,beef,told,,0,1,2,25,True,1,False,0,45,11,16
+c15,101,Sol,136685,beef,told,,0,1,1,24,True,1,False,0,105,27,16
+c15,101,Sol,152447,beef,by points,,0,0,0,75,True,0,False,0,24795,2645,
+c15,101,Sol,153038,porkchop,told,,0,0,1,64,True,0,False,0,24204,3236,
+c15,101,Sol,153070,porkchop,told,,0,0,0,64,True,0,False,0,24172,3268,
+c15,101,Sol,153097,beef,by points,,0,0,0,64,True,0,False,0,24145,3295,
+c15,101,Sol,153992,beef,told,,0,0,1,77,True,0,False,0,23250,4190,
+c15,101,Sol,158292,beef,told,,0,0,0,70,True,0,False,0,18950,8490,
+c15,101,Sol,161199,beef,by points,,0,0,0,75,True,0,False,0,16043,11397,
+c15,101,Sol,169222,apple,told,,0,0,0,67,False,0,False,0,8020,19420,
+c15,101,Sol,169356,mutton,told,,0,0,1,66,True,0,False,0,7886,19554,
+c15,101,Sol,169395,mutton,told,,0,0,0,66,True,0,False,0,7847,19593,
+c15,101,Sol,169664,beef,told,,0,0,1,64,True,0,False,0,7578,19862,
+c15,101,Sol,169702,beef,told,,0,0,0,64,True,0,False,0,7540,19900,
+c15,101,Sol,179744,beef,told,,0,1,6,-54,True,1,False,0,129,2373,
+c15,101,Sol,179985,beef,told,,0,1,5,57,True,1,False,0,54,84,19
+c15,101,Sol,180296,beef,told,,0,1,4,57,True,1,False,0,980,214,20
+c15,101,Sol,181521,beef,told,,0,1,3,39,True,1,False,0,25,29,
+c15,101,Sol,181779,mutton,told,,0,1,1,37,True,1,False,0,889,219,
+c15,101,Sol,181808,mutton,told,,0,1,0,37,True,1,False,0,860,248,
+c15,101,Sol,182949,not known,,,0,1,0,44,False,1,False,0,7,41,
+c15,101,Sol,268851,chicken,told,,0,1,0,65,True,1,False,0,10474,3705,
+c15,101,Sol,269795,porkchop,told,,0,1,0,64,True,1,False,0,9530,4649,
+c15,101,Sol,269827,beef,by points,,0,1,0,64,True,1,False,0,9498,4681,
+c15,101,Sol,270214,porkchop,told,,0,1,1,66,True,1,False,0,9111,5068,
+c15,101,Sol,270246,porkchop,told,,0,1,0,66,True,1,False,0,9079,5100,
+c15,101,Sol,271032,beef,by points,,0,1,0,67,True,1,False,0,8293,5886,
+c15,101,Sol,271340,porkchop,told,,0,1,0,65,True,1,False,0,7985,6194,
+c15,101,Sol,272084,porkchop,told,,0,1,2,71,True,1,False,0,7241,6938,
+c15,101,Sol,272253,porkchop,told,,0,1,1,72,True,1,False,0,7072,7107,
+c15,101,Sol,272791,porkchop,told,,0,1,1,70,True,1,False,0,6534,7645,
+c15,101,Sol,274990,mutton,told,,0,1,5,70,True,1,False,0,4335,9844,
+c15,101,Sol,277118,mutton,told,within 16,0,1,6,3,True,1,True,4,2207,11972,
+c15,101,Sol,278850,mutton,told,,0,1,5,55,True,1,False,0,475,13704,
+c15,101,Sol,280341,porkchop,told,,0,1,4,41,True,1,False,0,522,32,
+c15,101,Sol,281059,porkchop,told,,0,1,3,37,True,1,False,0,96,33,
+c15,101,Sol,283366,porkchop,told,,0,1,2,60,True,1,False,0,281,1461,
+c15,101,Sol,283939,porkchop,told,,0,1,1,66,True,1,False,0,,288,20
+c15,101,Sol,284680,beef,by points,,0,1,0,68,True,1,False,0,,1029,
+c15,101,Echo,4025,porkchop,told,,0,1,2,72,True,1,False,0,12053,,
+c15,101,Echo,6444,porkchop,told,,0,1,1,72,True,1,False,0,9634,,
+c15,101,Echo,16325,cooked_beef,by points,,0,1,0,20,False,1,False,0,1022,126,18
+c15,101,Echo,21363,cooked_beef,by points,,0,1,0,11,False,1,False,0,3,23,16
+c15,101,Echo,30738,potato,told,,0,1,0,25,False,1,False,0,4487,1879,
+c15,101,Echo,35375,rotten_flesh,by rule,held,1,1,0,17,False,1,False,0,15180,146,15
+c15,101,Echo,51313,rotten_flesh,by rule,held,1,0,0,-51,False,1,False,0,131,176,17
+c15,101,Echo,52636,rotten_flesh,by rule,held,1,0,0,-47,False,1,False,0,2068,67,17
+c15,101,Echo,105669,rotten_flesh,by rule,held,1,0,0,78,False,1,False,0,4173,50617,
+c15,101,Echo,120118,porkchop,by rule,held,1,0,2,65,True,1,True,5,3792,80,20
+c15,101,Echo,125129,porkchop,told,held,1,0,1,55,True,1,True,5,6114,1055,
+c15,101,Echo,131265,porkchop,told,held,1,0,0,34,True,1,True,5,2341,22,
+c15,101,Echo,132340,beef,by points,held,1,0,0,39,True,1,True,5,1266,1097,
+c15,101,Echo,137605,beef,told,,0,1,8,70,True,1,False,0,20000,3787,
+c15,101,Echo,150145,beef,told,,1,1,8,67,True,1,False,0,7460,16327,
+c15,101,Echo,151835,mutton,told,,1,1,11,78,True,1,False,0,5770,18017,
+c15,101,Echo,153509,mutton,told,,1,1,13,74,True,1,False,0,4096,19691,
+c15,101,Echo,155137,mutton,told,,1,1,12,81,True,1,False,0,2468,21319,
+c15,101,Echo,165383,porkchop,told,,0,0,0,63,True,0,False,0,21337,7572,
+c15,101,Echo,165655,porkchop,told,,0,0,1,63,True,0,False,0,21065,7844,
+c15,101,Echo,165693,porkchop,told,,0,0,0,63,True,0,False,0,21027,7882,
+c15,101,Echo,166413,mutton,told,,0,0,1,72,True,0,False,0,20307,8602,
+c15,101,Echo,166446,mutton,told,,0,0,0,72,True,0,False,0,20274,8635,
+c15,101,Echo,179042,mutton,told,,1,1,5,19,True,1,False,0,7678,21231,
+c15,101,Echo,183471,mutton,told,,1,1,4,56,True,1,False,0,3249,25660,
+c15,101,Echo,188436,potato,told,within 16,1,1,4,64,False,1,False,0,42,1539,
+c15,101,Echo,199372,potato,told,,1,1,4,63,False,1,False,0,400,10892,
+c15,101,Echo,199927,porkchop,told,,1,1,3,75,True,1,False,0,2615,150,19
+c15,101,Echo,200089,porkchop,told,,1,1,2,72,True,1,False,0,2453,312,19
+c15,101,Echo,201481,potato,told,,1,1,2,67,False,1,False,0,1061,1704,
+c15,101,Echo,202956,potato,told,,1,1,2,29,False,1,False,0,15670,44,17
+c15,101,Echo,202992,potato,told,,1,1,2,29,False,1,False,0,15634,80,17
+c15,101,Echo,203187,potato,told,,1,1,2,29,False,1,False,0,15439,275,17
+c15,101,Echo,203225,bread,by rule,,1,1,2,29,False,1,False,0,15401,313,17
+c15,101,Echo,203265,bread,told,,1,1,2,29,False,1,False,0,15361,353,17
+c15,101,Echo,215298,beef,told,,1,1,1,57,True,1,False,0,3328,12386,
+c15,101,Echo,218763,beef,told,,1,1,0,73,True,1,False,0,6048,137,
+c15,101,Echo,220526,bread,told,,1,1,0,78,False,1,False,0,4285,1900,
+c15,101,Echo,224949,bread,told,,1,1,0,50,False,1,False,0,782,95,20
+c15,101,Echo,225195,bread,told,,1,1,0,49,False,1,False,0,536,341,20
+c15,101,Echo,225869,bread,told,,1,1,0,56,False,1,False,0,36,43,19
+c15,101,Echo,226089,bread,told,,1,1,0,52,False,1,False,0,853,164,20
+c15,101,Echo,226297,bread,told,,1,1,0,52,False,1,False,0,645,372,20
+c15,101,Echo,229077,rotten_flesh,by rule,,1,1,0,65,False,1,False,0,952,143,20
+c15,101,Echo,233621,not known,,,1,1,0,79,False,1,False,0,4247,32,17
+c15,202,Kindred,7139,mutton,told,,0,1,5,63,True,1,False,0,18755,,
+c15,202,Kindred,13981,not known,,,1,1,0,45,False,1,False,0,11913,,
+c15,202,Kindred,27165,rotten_flesh,by rule,held,1,1,0,20,False,1,False,0,6,20,18
+c15,202,Kindred,35745,cooked_beef,by points,held,1,1,0,-18,False,1,False,0,391,80,15
+c15,202,Kindred,38075,cooked_beef,by points,held,1,1,0,-50,False,1,False,0,1753,103,20
+c15,202,Kindred,44347,rotten_flesh,told,,1,1,0,-36,False,1,False,0,982,242,18
+c15,202,Kindred,45622,rotten_flesh,told,,1,1,0,-46,False,1,False,0,405,95,15
+c15,202,Kindred,46554,rotten_flesh,told,,1,1,0,-48,False,1,False,0,371,197,17
+c15,202,Kindred,46759,rotten_flesh,told,,1,1,0,-41,False,1,False,0,166,402,17
+c15,202,Kindred,48223,rotten_flesh,told,within 16,1,1,0,-50,False,1,False,0,179,99,15
+c15,202,Kindred,48677,rotten_flesh,told,within 16,1,1,0,-50,False,1,False,0,3474,186,18
+c15,202,Kindred,51807,rotten_flesh,told,,1,1,0,-52,False,1,False,0,344,3316,
+c15,202,Kindred,51843,rotten_flesh,told,,1,1,0,-52,False,1,False,0,308,3352,
+c15,202,Kindred,52331,rotten_flesh,told,within 16,1,1,0,-51,False,1,False,0,355,155,17
+c15,202,Kindred,53383,rotten_flesh,told,,1,1,0,-34,False,1,False,0,1,9,16
+c15,202,Kindred,53604,rotten_flesh,told,,1,1,0,-36,False,1,False,0,10,39,16
+c15,202,Kindred,53902,rotten_flesh,told,,1,1,0,-35,False,1,False,0,33,33,16
+c15,202,Kindred,54311,cooked_beef,by rule,,1,1,0,-36,False,1,False,0,18959,220,17
+c15,202,Kindred,98182,mutton,told,,1,1,0,69,True,1,False,0,5011,23519,
+c15,202,Kindred,104663,mutton,told,,1,1,1,63,True,1,False,0,95664,1470,
+c15,202,Kindred,104699,mutton,told,,1,1,0,63,True,1,False,0,95628,1506,
+c15,202,Kindred,106000,chicken,told,,1,1,0,68,True,1,False,0,94327,2807,
+c15,202,Kindred,113166,not known,,,1,1,0,62,False,1,False,0,87161,9973,
+c15,202,Kindred,113651,salmon,told,,1,1,0,62,True,1,False,0,86676,10458,
+c15,202,Kindred,115729,not known,,,1,1,0,62,False,1,False,0,84598,12536,
+c15,202,Kindred,136058,mutton,told,,1,1,1,70,True,1,False,0,64269,32865,
+c15,202,Kindred,136080,mutton,told,,1,1,0,70,True,1,False,0,64247,32887,
+c15,202,Kindred,136308,chicken,told,,1,1,0,69,True,1,False,0,64019,33115,
+c15,202,Kindred,136404,chicken,told,,1,1,0,68,True,1,False,0,63923,33211,
+c15,202,Kindred,136603,mutton,told,,1,1,1,65,True,1,False,0,63724,33410,
+c15,202,Kindred,136633,mutton,told,,1,1,0,65,True,1,False,0,63694,33440,
+c15,202,Kindred,137316,chicken,told,,1,1,0,69,True,1,False,0,63011,34123,
+c15,202,Kindred,137604,mutton,told,,1,1,0,69,True,1,False,0,62723,34411,
+c15,202,Kindred,137636,not known,,,1,1,0,69,False,1,False,0,62691,34443,
+c15,202,Kindred,137855,not known,,,1,1,0,70,False,1,False,0,62472,34662,
+c15,202,Kindred,138126,chicken,by rule,,1,1,0,68,True,1,False,0,62201,34933,
+c15,202,Kindred,138436,not known,,,1,1,0,71,False,1,False,0,61891,35243,
+c15,202,Kindred,138849,mutton,told,,1,1,1,63,True,1,False,0,61478,35656,
+c15,202,Kindred,189949,not known,,held,1,0,0,-54,False,1,False,0,10378,86756,
+c15,202,Kindred,200609,porkchop,told,held,1,1,5,71,True,1,True,5,739,234,19
+c15,202,Kindred,201930,porkchop,told,held,1,1,3,65,True,1,True,5,3251,526,19
+c15,202,Kindred,203029,porkchop,told,held,1,1,2,55,True,1,True,5,2152,1625,
+c15,202,Kindred,205276,porkchop,told,held,1,1,1,-49,True,1,True,5,556,84,13
+c15,202,Kindred,205298,beef,by points,held,1,1,1,-49,True,1,True,5,534,106,13
+c15,202,Kindred,207254,rotten_flesh,told,held,1,1,1,-41,False,1,False,0,13,180,18
+c15,202,Kindred,207629,rotten_flesh,told,held,1,1,1,-41,False,1,False,0,19,86,16
+c15,202,Kindred,207875,rotten_flesh,told,held,1,1,1,-36,False,1,False,0,239,185,20
+c15,202,Kindred,208349,rotten_flesh,told,held,1,1,1,-50,False,1,False,0,433,112,18
+c15,202,Kindred,209426,rotten_flesh,by rule,held,1,1,0,-52,False,1,False,0,4,3,16
+c15,202,Kindred,210671,rotten_flesh,told,held,1,1,0,-41,False,1,False,0,124,349,20
+c15,202,Kindred,211032,rotten_flesh,told,held,1,1,0,-47,False,1,False,0,394,137,17
+c15,202,Kindred,211464,rotten_flesh,told,held,1,1,0,-50,False,1,False,0,22,38,17
+c15,202,Kindred,211730,rotten_flesh,told,held,1,1,0,-36,False,1,False,0,31,131,18
+c15,202,Kindred,211947,rotten_flesh,told,held,1,1,0,-39,False,1,False,0,110,183,20
+c15,202,Kindred,214650,not known,,held,1,1,0,-50,False,1,False,0,485,154,19
+c15,202,Kindred,232546,mutton,told,,0,1,1,26,True,1,False,0,51094,4329,
+c15,202,Kindred,232826,mutton,told,,0,1,0,25,True,1,False,0,50814,4609,
+c15,202,Kindred,272862,beef,told,,0,1,0,65,True,1,False,0,10778,44645,
+c15,202,Kindred,273086,beef,told,,0,1,0,64,True,1,False,0,10554,44869,
+c15,202,Kindred,273303,beef,told,,0,1,2,66,True,1,False,0,10337,45086,
+c15,202,Kindred,273342,beef,told,,0,1,1,66,True,1,False,0,10298,45125,
+c15,202,Kindred,273374,beef,told,,0,1,0,66,True,1,False,0,10266,45157,
+c15,202,Kindred,277934,mutton,told,,0,0,11,62,True,0,False,0,5706,49717,
+c15,202,Kindred,279851,mutton,told,,0,0,10,53,True,0,False,0,3789,51634,
+c15,202,Kindred,283827,mutton,told,,1,0,9,49,True,1,False,0,,183,20
+c15,202,Kindred,284087,mutton,told,,1,0,8,50,True,1,False,0,,443,20
+c15,202,Sol,8424,mutton,told,,0,1,5,45,True,1,False,0,1870,,
+c15,202,Sol,42899,not known,,held,1,0,0,-47,False,1,False,0,24834,32360,
+c15,202,Sol,145040,cooked_mutton,told,held,1,0,0,54,False,1,False,0,33410,77298,
+c15,202,Sol,164383,cooked_mutton,told,held,1,0,0,-23,False,1,False,0,14067,96641,
+c15,202,Sol,242563,apple,told,held,1,0,0,-54,False,1,False,0,42589,34252,
+c15,202,Sol,265830,cooked_mutton,told,held,1,0,0,63,False,1,False,0,19322,57519,
+c15,202,Sol,276328,rabbit,told,held,1,0,1,64,True,1,True,2,8824,68017,
+c15,202,Sol,277845,mutton,told,held,1,0,5,76,True,1,True,4,7307,69534,
+c15,202,Sol,279062,cooked_mutton,by rule,held,1,0,10,67,False,1,False,0,6090,70751,
+c15,202,Sol,281975,beef,told,held,1,0,9,63,True,1,True,5,3177,73664,19
+c15,202,Sol,284078,mutton,told,held,1,0,15,70,True,1,True,4,1074,75767,
+c15,202,Sol,285244,mutton,told,held,1,0,14,49,True,1,True,4,,89,19
+c15,202,Echo,24061,mutton,told,held,1,1,1,66,True,1,True,4,16463,,
+c15,202,Echo,27292,mutton,told,held,1,1,5,64,True,1,True,4,13232,,
+c15,202,Echo,29616,mutton,told,held,1,1,4,70,True,1,True,4,10908,,
+c15,202,Echo,37921,mutton,told,held,1,1,3,-13,True,1,True,4,2603,,
+c15,202,Echo,39650,mutton,told,held,1,1,2,-12,True,1,True,4,874,,
+c15,202,Echo,40633,mutton,by rule,held,1,1,1,-16,True,1,True,4,55,19,19
+c15,202,Echo,42285,rotten_flesh,by rule,held,1,1,1,-25,False,1,False,0,693,150,20
+c15,202,Echo,46385,mutton,told,held,1,1,0,-18,True,1,True,4,472,209,19
+c15,202,Echo,47004,rotten_flesh,by rule,held,1,1,0,-18,False,1,False,0,511,127,19
+c15,202,Echo,77390,cooked_chicken,told,,0,1,0,-54,False,1,False,0,1384,29774,
+c15,202,Echo,83738,carrot,told,,0,1,0,-49,False,1,False,0,2356,2070,
+c15,202,Echo,87007,cooked_chicken,told,,0,1,0,-50,False,1,False,0,245,112,18
+c15,202,Echo,92995,carrot,told,,0,1,0,-49,False,1,False,0,2857,204,19
+c15,202,Echo,95990,cooked_chicken,by rule,,0,1,0,-34,False,1,False,0,1249,131,16
+c15,202,Echo,101376,carrot,told,,0,1,0,-50,False,1,False,0,5,12,20
+c15,202,Echo,132821,cooked_chicken,told,,0,1,0,-15,False,1,False,0,8234,31125,
+c15,202,Echo,144834,cooked_chicken,told,held,1,0,0,-37,False,1,False,0,15,258,20
+c15,202,Echo,146797,rotten_flesh,by rule,held,1,0,0,-20,False,1,False,0,246,67,18
+c15,202,Echo,147261,rotten_flesh,told,held,1,0,0,-17,False,1,False,0,954,218,17
+c15,202,Echo,159849,beef,told,,0,1,2,68,True,1,False,0,9229,11100,
+c15,202,Echo,159896,beef,told,,0,1,1,68,True,1,False,0,9182,11147,
+c15,202,Echo,178267,cooked_beef,by points,held,1,1,0,29,False,1,False,0,,96,17
+c15,202,Echo,260451,cooked_chicken,told,held,1,1,0,-54,False,1,False,0,,82280,
+c15,202,Echo,282109,cooked_mutton,told,held,1,1,1,64,False,1,False,0,,103938,
+c15,20261030,Kindred,56778,rotten_flesh,told,held,0,1,0,31,False,1,False,0,5237,228,4
+c15,20261030,Kindred,58629,rotten_flesh,told,held,0,1,0,27,False,1,False,0,3386,2079,
+c15,20261030,Kindred,195417,porkchop,told,,0,0,1,73,True,0,False,0,2215,28395,6
+c15,20261030,Kindred,195450,porkchop,told,,0,0,0,73,True,0,False,0,2182,28428,6
+c15,20261030,Kindred,195752,beef,by points,,0,0,0,72,True,0,False,0,1880,28730,
+c15,20261030,Kindred,200661,rotten_flesh,told,,0,0,0,82,False,0,False,0,3561,554,15
+c15,20261030,Kindred,261850,not known,,,0,1,0,72,False,1,False,0,4309,3546,
+c15,20261030,Kindred,263043,beef,by points,,0,1,0,78,True,1,False,0,3116,4739,
+c15,20261030,Kindred,264003,beef,told,,0,1,2,78,True,1,False,0,2156,5699,
+c15,20261030,Kindred,264033,beef,told,,0,1,0,78,True,1,False,0,2126,5729,
+c15,20261030,Kindred,264240,beef,by points,,0,1,0,78,True,1,False,0,1919,5936,
+c15,20261030,Kindred,272274,rotten_flesh,told,,0,1,0,93,False,1,False,0,12999,734,
+c15,20261030,Sol,51643,mutton,told,held,1,1,0,88,True,1,True,4,,,
+c15,20261030,Sol,51677,not known,,held,1,1,0,88,False,1,False,0,,,
+c15,20261030,Sol,51953,mutton,told,held,1,1,0,93,True,1,True,4,,,
+c15,20261030,Sol,52252,mutton,told,held,1,1,0,93,True,1,True,4,,,
+c15,20261030,Sol,58111,mutton,told,held,1,1,2,64,True,1,True,4,,,
+c15,20261030,Sol,72577,mutton,told,held,1,1,4,94,True,1,True,4,,,
+c15,20261030,Sol,75066,mutton,told,held,1,1,3,68,True,1,True,4,,,
+c15,20261030,Sol,138103,not known,,held,0,1,0,-54,False,1,False,0,,,
+c15,20261030,Sol,202354,cooked_mutton,told,held,0,1,0,120,False,1,False,0,,,
+c15,20261030,Echo,77566,rotten_flesh,told,held,1,1,0,-27,False,1,False,0,46,34,13
+c15,20261030,Echo,96069,rotten_flesh,told,held,1,1,0,-32,False,1,False,0,208,67,4
+c15,20261030,Echo,96110,rotten_flesh,told,held,1,1,0,-32,False,1,False,0,167,108,8
+c15,20261030,Echo,96230,rotten_flesh,told,held,1,1,0,-32,False,1,False,0,47,228,12
+c15,303,Kindred,38676,cooked_beef,told,held,1,1,0,19,False,1,False,0,4672,6551,
+c15,303,Kindred,43972,cooked_beef,told,held,1,1,0,0,False,1,False,0,1746,248,20
+c15,303,Kindred,46887,cooked_beef,told,held,1,1,0,4,False,1,False,0,499,279,20
+c15,303,Kindred,48140,cooked_beef,told,held,1,1,0,-8,False,1,False,0,1296,63,20
+c15,303,Kindred,76210,cooked_beef,by points,held,1,1,0,-54,False,1,False,0,11371,2685,
+c15,303,Kindred,88258,potato,told,held,1,1,0,0,False,1,False,0,808,183,17
+c15,303,Kindred,88366,rotten_flesh,told,held,1,1,0,0,False,1,False,0,700,291,17
+c15,303,Kindred,88614,rotten_flesh,told,held,1,1,1,2,False,1,False,0,452,539,17
+c15,303,Kindred,88870,rotten_flesh,told,held,1,1,1,0,False,1,False,0,196,795,17
+c15,303,Kindred,89136,rotten_flesh,told,held,1,1,1,-6,False,1,False,0,2020,64,17
+c15,303,Kindred,89501,rotten_flesh,told,held,1,1,1,-26,False,1,False,0,1655,429,17
+c15,303,Kindred,91519,rotten_flesh,told,held,1,1,1,-15,False,1,False,0,16524,217,18
+c15,303,Kindred,91766,rotten_flesh,told,held,1,1,1,-15,False,1,False,0,16277,464,18
+c15,303,Kindred,108204,rotten_flesh,told,held,1,1,1,-10,False,1,False,0,222,156,7
+c15,303,Kindred,108251,rotten_flesh,told,held,1,1,1,-10,False,1,False,0,175,203,7
+c15,303,Kindred,109323,rotten_flesh,told,held,1,1,1,2,False,1,False,0,351,93,13
+c15,303,Kindred,109357,rotten_flesh,told,held,1,1,1,2,False,1,False,0,317,127,17
+c15,303,Kindred,151777,cooked_beef,by points,held,0,1,0,29,False,1,False,0,7519,19052,
+c15,303,Kindred,190117,cooked_beef,told,held,1,1,0,-54,False,1,False,0,32098,30774,
+c15,303,Kindred,223231,cooked_beef,told,held,1,1,0,-18,False,1,False,0,673,214,17
+c15,303,Kindred,223518,cooked_beef,told,held,1,1,0,-13,False,1,False,0,386,501,17
+c15,303,Kindred,224815,potato,told,held,1,1,0,-15,False,1,False,0,495,80,17
+c15,303,Kindred,224996,rotten_flesh,told,held,1,1,0,-16,False,1,False,0,314,261,17
+c15,303,Kindred,225522,rotten_flesh,told,held,1,1,0,-17,False,1,False,0,11,90,16
+c15,303,Kindred,225817,rotten_flesh,told,held,1,1,0,-19,False,1,False,0,3175,104,17
+c15,303,Kindred,233606,rotten_flesh,told,held,1,1,0,-13,False,1,False,0,387,32,17
+c15,303,Kindred,233992,rotten_flesh,told,held,1,1,0,-12,False,1,False,0,1,418,17
+c15,303,Kindred,234226,rotten_flesh,told,held,1,1,0,-12,False,1,False,0,113,0,20
+c15,303,Kindred,234718,rotten_flesh,told,held,1,1,0,-17,False,1,False,0,542,102,16
+c15,303,Kindred,243406,porkchop,told,,0,0,0,95,True,0,False,0,,7639,
+c15,303,Kindred,244868,mutton,told,,0,0,6,95,True,0,False,0,,9101,
+c15,303,Kindred,246682,mutton,told,,0,0,7,87,True,0,False,0,,10915,
+c15,303,Kindred,248884,mutton,told,,0,0,7,104,True,0,False,0,,13117,
+c15,303,Kindred,252049,mutton,told,,0,1,6,109,True,1,False,0,,16282,
+c15,303,Kindred,254306,mutton,told,,0,1,5,45,True,1,False,0,,18539,
+c15,303,Kindred,260721,porkchop,told,,0,1,4,91,True,1,False,0,,24954,
+c15,303,Kindred,266946,porkchop,told,,0,1,3,32,True,1,False,0,,31179,
+c15,303,Kindred,269919,mutton,told,,0,1,4,43,True,1,False,0,,34152,
+c15,303,Kindred,272367,beef,by rule,,0,1,2,71,True,1,False,0,,36600,
+c15,303,Kindred,276750,porkchop,told,,0,1,3,96,True,1,False,0,,40983,
+c15,303,Kindred,279863,porkchop,told,,0,1,2,83,True,1,False,0,,44096,
+c15,303,Sol,4081,mutton,told,,0,1,7,94,True,1,False,0,14773,,
+c15,303,Sol,17869,cooked_beef,by points,within 16,1,1,0,20,False,1,False,0,985,,
+c15,303,Sol,18971,not known,,within 16,1,1,0,21,False,1,False,0,15385,117,20
+c15,303,Sol,33547,chicken,by rule,,1,0,0,109,True,1,False,0,809,14693,
+c15,303,Sol,44038,cooked_mutton,told,,1,0,11,73,False,1,False,0,9,111,20
+c15,303,Sol,44297,cooked_mutton,told,,1,0,11,73,False,1,False,0,548,250,20
+c15,303,Sol,44548,cooked_mutton,told,,1,0,11,73,False,1,False,0,297,501,20
+c15,303,Sol,45983,mutton,told,,1,0,10,94,True,1,False,0,633,1135,
+c15,303,Sol,46998,cooked_mutton,told,,1,0,10,90,False,1,False,0,1707,241,20
+c15,303,Sol,50325,mutton,told,,1,0,9,64,True,1,False,0,1695,1039,
+c15,303,Sol,51549,mutton,told,,1,0,8,61,True,1,False,0,471,2263,
+c15,303,Sol,52305,mutton,told,,1,0,7,67,True,1,False,0,3,8,19
+c15,303,Sol,52609,beef,by rule,,1,0,6,67,True,1,False,0,3501,301,20
+c15,303,Sol,53063,beef,told,,1,0,5,67,True,1,False,0,3047,755,
+c15,303,Sol,53239,beef,told,,1,0,4,67,True,1,False,0,2871,931,
+c15,303,Sol,53409,beef,by points,,1,0,4,67,True,1,False,0,2701,1101,
+c15,303,Sol,53660,chicken,told,,1,0,3,67,True,1,False,0,2450,1352,
+c15,303,Sol,53920,chicken,told,,1,0,2,68,True,1,False,0,2190,1612,
+c15,303,Sol,56285,chicken,told,,1,0,1,67,True,1,False,0,219,99,19
+c15,303,Sol,56779,chicken,told,,1,0,0,68,True,1,False,0,23,37,17
+c15,303,Sol,68996,mutton,told,,0,1,6,70,True,1,False,0,17955,11634,
+c15,303,Sol,87807,beef,told,,0,0,5,63,True,0,False,0,5,19,19
+c15,303,Sol,88147,beef,told,,0,0,4,61,True,0,False,0,27,335,17
+c15,303,Sol,88356,beef,told,,0,0,3,63,True,0,False,0,543,28,17
+c15,303,Sol,88554,porkchop,told,,0,0,2,63,True,0,False,0,345,226,17
+c15,303,Sol,88748,rotten_flesh,by rule,,0,0,1,63,False,0,False,0,151,420,
+c15,303,Sol,89279,rotten_flesh,told,,0,0,1,62,False,0,False,0,58,70,17
+c15,303,Sol,95680,mutton,told,,0,0,10,96,True,0,False,0,5179,6270,
+c15,303,Sol,97780,mutton,told,,0,1,11,102,True,1,False,0,3079,8370,
+c15,303,Sol,102018,mutton,told,,0,1,10,113,True,1,False,0,4607,67,19
+c15,303,Sol,104876,beef,by rule,within 16,0,1,9,116,True,1,True,5,1749,2925,
+c15,303,Sol,106764,beef,told,,0,0,8,88,True,0,False,0,11753,114,19
+c15,303,Sol,106946,beef,told,,0,0,7,87,True,0,False,0,11571,296,19
+c15,303,Sol,114432,beef,told,,1,0,6,91,True,1,False,0,4085,7782,19
+c15,303,Sol,121229,beef,told,within 16,1,0,5,118,True,1,True,5,5856,2704,
+c15,303,Sol,125766,porkchop,told,,1,0,4,80,True,1,False,0,1319,7241,
+c15,303,Sol,133949,mutton,told,,0,1,5,94,True,1,False,0,25261,4535,
+c15,303,Sol,138451,mutton,told,,0,1,4,105,True,1,False,0,20759,9037,
+c15,303,Sol,140903,beef,by rule,,0,1,3,52,True,1,False,0,18307,11489,
+c15,303,Sol,152899,mutton,told,,1,0,4,105,True,1,False,0,6311,23485,
+c15,303,Sol,157999,mutton,told,,0,1,3,15,True,1,False,0,1211,28585,
+c15,303,Sol,160511,beef,told,,0,1,2,20,True,1,False,0,239,42,19
+c15,303,Sol,161374,beef,told,,0,1,1,21,True,1,False,0,1295,547,19
+c15,303,Sol,162910,beef,told,,1,1,0,2,True,1,False,0,7,6,19
+c15,303,Sol,163434,beef,by points,,1,1,0,-2,True,1,False,0,194,78,17
+c15,303,Sol,164063,rotten_flesh,told,,1,1,0,-4,False,1,False,0,5256,58,17
+c15,303,Sol,164330,rotten_flesh,told,within 16,1,1,0,-5,False,1,False,0,4989,325,17
+c15,303,Sol,202860,beef,told,,0,0,2,108,True,0,False,0,509,30358,
+c15,303,Sol,202893,beef,told,,0,0,1,108,True,0,False,0,476,30391,
+c15,303,Sol,202931,beef,told,,0,0,0,108,True,0,False,0,438,30429,
+c15,303,Sol,220028,beef,told,,0,1,8,62,True,1,False,0,13,59,16
+c15,303,Echo,6280,mutton,told,,0,1,8,83,True,1,False,0,29659,,
+c15,303,Echo,36387,not known,,held,1,1,0,-9,False,1,False,0,11,12,16
+c15,303,Echo,90020,beef,told,held,1,1,1,79,True,1,True,5,2624,42513,
+c15,303,Echo,90032,beef,told,held,1,1,0,79,True,1,True,5,2612,42525,
+c15,303,Echo,90349,beef,by points,held,1,1,0,85,True,1,True,5,2295,42842,
+c15,303,Echo,90639,beef,told,held,1,1,0,92,True,1,True,5,2005,43132,
+c15,303,Echo,97984,beef,told,held,1,1,4,83,True,1,True,5,16950,5340,
+c15,303,Echo,102154,beef,told,held,1,1,6,73,True,1,True,5,12780,9510,
+c15,303,Echo,104698,beef,told,held,1,1,5,81,True,1,True,5,10236,12054,
+c15,303,Echo,106905,beef,told,held,1,1,4,65,True,1,True,5,8029,14261,
+c15,303,Echo,109686,porkchop,told,held,1,1,4,80,True,1,True,5,5248,17042,
+c15,303,Echo,112538,beef,told,held,1,1,6,74,True,1,True,5,2396,19894,
+c15,303,Echo,116000,beef,told,held,1,1,5,77,True,1,True,5,13369,994,
+c15,303,Echo,118731,beef,told,held,1,1,4,83,True,1,True,5,10638,3725,
+c15,303,Echo,122228,porkchop,told,held,1,1,3,67,True,1,True,5,7141,7222,
+c15,303,Echo,124172,porkchop,told,held,1,1,2,69,True,1,True,5,5197,9166,
+c15,303,Echo,126530,porkchop,told,held,1,1,1,81,True,1,True,5,2839,11524,
+c15,303,Echo,129676,beef,by points,held,1,1,1,74,True,1,True,5,6275,286,19
+c15,303,Echo,136363,chicken,told,held,1,1,0,68,True,1,True,4,49,42,6
+c15,303,Echo,139938,mutton,told,,0,0,6,90,True,0,False,0,11841,3515,
+c15,303,Echo,152988,mutton,told,,0,0,5,112,True,0,False,0,26234,691,
+c15,303,Echo,154903,mutton,told,,0,1,6,91,True,1,False,0,24319,2606,
+c15,303,Echo,161664,rabbit,told,,0,1,5,73,True,1,False,0,17558,9367,
+c15,303,Echo,167081,mutton,told,,0,1,3,91,True,1,False,0,12141,14784,
+c15,303,Echo,167626,mutton,told,,0,0,2,65,True,0,False,0,11596,15329,
+c15,303,Echo,170763,mutton,told,,1,0,1,93,True,1,False,0,8459,18466,
+c15,303,Echo,174654,mutton,told,,1,0,3,69,True,1,False,0,4568,22357,
+c15,303,Echo,175956,porkchop,by rule,,1,0,2,72,True,1,False,0,3266,23659,
+c15,303,Echo,177722,porkchop,told,,1,0,1,76,True,1,False,0,1500,25425,
+c15,303,Echo,178698,porkchop,told,,1,0,0,74,True,1,False,0,524,26401,
+c15,303,Echo,179307,beef,by points,,1,0,0,74,True,1,False,0,167,85,20
+c15,303,Echo,184727,mutton,told,,0,0,4,116,True,0,False,0,5914,4485,
+c15,303,Echo,189028,mutton,told,,0,1,3,50,True,1,False,0,1613,8786,
+c15,303,Echo,193744,porkchop,by rule,,0,1,2,96,True,1,False,0,4513,3100,
+c15,303,Echo,198356,porkchop,told,,0,1,2,84,True,1,False,0,6135,87,17
+c15,303,Echo,198556,beef,told,,0,1,1,86,True,1,False,0,5935,287,17
+c15,303,Echo,200835,beef,told,,0,1,0,102,True,1,False,0,3656,2566,
+c15,303,Echo,202557,beef,by points,,0,1,0,113,True,1,False,0,1934,4288,
+c15,303,Echo,204723,rotten_flesh,told,,0,1,0,63,False,1,False,0,19,40,
+c15,303,Echo,220270,rotten_flesh,told,,0,1,0,-6,False,1,False,0,40965,112,11
+c15,303,Echo,261726,beef,told,,0,1,0,71,True,1,False,0,4987,485,13
+c15,303,Echo,262169,porkchop,told,,0,1,1,76,True,1,False,0,4544,928,
+c15,303,Echo,262200,porkchop,told,,0,1,0,76,True,1,False,0,4513,959,
+c15,303,Echo,262803,beef,told,,0,1,2,77,True,1,False,0,3910,1562,
+c15,303,Echo,262840,beef,told,,0,1,1,77,True,1,False,0,3873,1599,
+c15,303,Echo,264335,porkchop,told,,0,1,5,73,True,1,False,0,2378,3094,20
+c15,303,Echo,266924,porkchop,told,,0,1,4,74,True,1,False,0,223,71,17
+c15,303,Echo,267090,porkchop,told,,0,1,3,74,True,1,False,0,57,237,17
+c15,303,Echo,267255,porkchop,told,,0,1,2,73,True,1,False,0,57,42,20
+c15,303,Echo,267448,porkchop,told,,0,1,1,73,True,1,False,0,,103,20
+c15,303,Echo,267620,beef,by points,,0,1,0,73,True,1,False,0,,275,20
+c15,303,Echo,269083,porkchop,told,,0,1,1,73,True,1,False,0,,1738,16
+c15,303,Echo,269110,porkchop,told,,0,1,0,73,True,1,False,0,,1765,16
+c15,303,Echo,269318,beef,by points,,0,1,0,73,True,1,False,0,,1973,
+c15,31102026,Kindred,5015,rabbit,told,,0,1,2,74,True,1,False,0,24564,,
+c15,31102026,Kindred,7294,rabbit,told,,0,1,1,72,True,1,False,0,22285,,
+c15,31102026,Kindred,8286,rabbit,told,,0,1,1,73,True,1,False,0,21293,,
+c15,31102026,Kindred,20381,not known,,held,0,1,0,19,False,1,False,0,9198,,
+c15,31102026,Kindred,31126,not known,,held,0,1,0,37,False,1,False,0,27005,1543,
+c15,31102026,Kindred,50440,beef,by points,held,1,1,0,75,True,1,True,5,7691,20857,
+c15,31102026,Kindred,50593,rabbit,told,held,1,1,0,78,True,1,True,2,7538,21010,
+c15,31102026,Kindred,50752,rabbit,told,held,1,1,0,74,True,1,True,2,7379,21169,
+c15,31102026,Kindred,173872,rabbit,told,,0,0,0,68,True,0,False,0,5024,2313,
+c15,31102026,Kindred,177361,beef,by points,,0,0,0,71,True,0,False,0,1535,5802,
+c15,31102026,Kindred,187774,rotten_flesh,told,,0,0,0,83,False,0,False,0,5,27,
+c15,31102026,Kindred,221376,beef,by points,,0,0,0,64,True,0,False,0,54431,4654,
+c15,31102026,Kindred,222015,rabbit,told,,0,0,0,70,True,0,False,0,53792,5293,
+c15,31102026,Kindred,222364,beef,by points,,0,0,0,63,True,0,False,0,53443,5642,
+c15,31102026,Kindred,243495,rabbit,told,,0,0,0,67,True,0,False,0,32312,26773,
+c15,31102026,Kindred,244454,beef,by points,,0,0,0,71,True,0,False,0,31353,27732,
+c15,31102026,Kindred,252175,beef,by points,,0,0,0,70,True,0,False,0,23632,35453,6
+c15,31102026,Kindred,269581,rabbit,told,,0,0,0,82,True,0,False,0,6226,52859,5
+c15,31102026,Kindred,270066,beef,by points,,0,0,0,69,True,0,False,0,5741,53344,
+c15,31102026,Sol,4498,rabbit,told,,0,1,2,71,True,1,False,0,32997,,
+c15,31102026,Sol,10206,rabbit,told,,1,1,2,30,True,1,False,0,27289,,
+c15,31102026,Sol,12693,rabbit,told,,1,1,1,28,True,1,False,0,24802,,
+c15,31102026,Sol,18492,rabbit,told,,1,1,0,14,True,1,False,0,19003,,
+c15,31102026,Sol,48409,rotten_flesh,told,,0,0,0,64,False,0,False,0,58147,157,17
+c15,31102026,Sol,49717,rabbit,told,,0,0,0,62,True,0,False,0,56839,1465,
+c15,31102026,Sol,50889,rabbit,told,,0,0,0,74,True,0,False,0,55667,2637,
+c15,31102026,Sol,52198,rabbit,told,,0,0,0,72,True,0,False,0,54358,3946,
+c15,31102026,Sol,52376,rabbit,told,,0,0,0,72,True,0,False,0,54180,4124,
+c15,31102026,Sol,53213,rabbit,told,,0,0,0,72,True,0,False,0,53343,4961,
+c15,31102026,Sol,54073,rabbit,told,,0,0,0,71,True,0,False,0,52483,5821,
+c15,31102026,Sol,54464,rabbit,told,,0,0,0,72,True,0,False,0,52092,6212,
+c15,31102026,Sol,58138,rabbit,told,,0,1,1,68,True,1,False,0,48418,9886,
+c15,31102026,Sol,73486,rabbit,told,,0,1,1,65,True,1,False,0,33070,25234,
+c15,31102026,Sol,76781,rabbit,told,,0,1,1,73,True,1,False,0,29775,28529,
+c15,31102026,Sol,79989,rabbit,told,,0,1,1,72,True,1,False,0,26567,31737,
+c15,31102026,Sol,82418,rabbit,told,,0,1,1,71,True,1,False,0,24138,34166,
+c15,31102026,Sol,96304,rabbit,told,,0,1,1,69,True,1,False,0,10252,48052,
+c15,31102026,Sol,100103,rabbit,told,,0,1,1,70,True,1,False,0,6453,51851,
+c15,31102026,Sol,103705,rabbit,told,,0,1,1,82,True,1,False,0,2851,55453,
+c15,31102026,Sol,106338,rabbit,told,,0,1,1,69,True,1,False,0,218,58086,
+c15,31102026,Sol,107560,rabbit,told,,0,1,1,75,True,1,False,0,21057,368,
+c15,31102026,Sol,122109,rabbit,told,,0,1,0,62,True,1,False,0,6508,14917,
+c15,31102026,Sol,125183,rabbit,told,,0,1,1,78,True,1,False,0,3434,17991,
+c15,31102026,Sol,128513,rabbit,told,,0,1,1,63,True,1,False,0,104,21321,
+c15,31102026,Sol,131731,rabbit,told,,0,1,0,72,True,1,False,0,12792,193,
+c15,31102026,Sol,145259,rabbit,told,,0,1,1,72,True,1,False,0,8096,594,
+c15,31102026,Sol,147827,rabbit,told,,0,1,0,72,True,1,False,0,5528,3162,
+c15,31102026,Sol,151522,rabbit,told,,0,1,2,68,True,1,False,0,1833,6857,
+c15,31102026,Sol,154147,rabbit,told,,0,1,2,71,True,1,False,0,708,33,
+c15,31102026,Sol,154180,rabbit,told,,0,1,1,70,True,1,False,0,675,66,
+c15,31102026,Sol,154629,rabbit,told,,0,1,0,78,True,1,False,0,226,515,
+c15,31102026,Sol,155145,beef,by points,,0,1,0,74,True,1,False,0,17125,197,
+c15,31102026,Sol,168833,rabbit,told,,0,1,2,72,True,1,False,0,3437,13885,
+c15,31102026,Sol,172143,rabbit,told,,0,1,3,-15,True,1,False,0,127,17195,
+c15,31102026,Sol,172691,rabbit,told,,0,1,2,38,True,1,False,0,18113,215,20
+c15,31102026,Sol,182309,rabbit,told,,0,1,1,48,True,1,False,0,8495,9833,
+c15,31102026,Sol,186297,rabbit,told,,0,1,0,44,True,1,False,0,4507,13821,
+c15,31102026,Sol,218628,rabbit,told,,0,0,1,71,True,0,False,0,45675,3800,
+c15,31102026,Sol,221876,rabbit,told,,0,0,0,74,True,0,False,0,42427,7048,
+c15,31102026,Sol,225594,rabbit,told,,0,0,0,72,True,0,False,0,38709,10766,
+c15,31102026,Sol,228615,rabbit,told,,0,0,0,72,True,0,False,0,35688,13787,
+c15,31102026,Sol,244394,beef,by points,,0,0,0,70,True,0,False,0,19909,29566,
+c15,31102026,Sol,246763,beef,by points,,0,0,0,73,True,0,False,0,17540,31935,
+c15,31102026,Echo,4883,rabbit,told,,0,1,2,72,True,1,False,0,152497,,
+c15,31102026,Echo,7662,rabbit,told,,0,1,2,67,True,1,False,0,149718,,
+c15,31102026,Echo,13133,rabbit,told,,0,1,3,47,True,1,False,0,144247,,
+c15,31102026,Echo,45010,not known,,held,1,1,0,16,False,1,False,0,112370,,
+c15,31102026,Echo,64207,cooked_rabbit,told,,1,1,0,-25,False,1,False,0,93173,,
+c15,31102026,Echo,107363,rabbit,told,,0,1,1,71,True,1,False,0,50017,,
+c15,31102026,Echo,121448,rabbit,told,,0,1,1,72,True,1,False,0,35932,,
+c15,31102026,Echo,124587,rabbit,told,,0,1,1,64,True,1,False,0,32793,,
+c15,31102026,Echo,128150,rabbit,told,,0,1,1,60,True,1,False,0,29230,,
+c15,31102026,Echo,130713,cooked_rabbit,told,,0,1,1,75,False,1,False,0,26667,,
+c15,31102026,Echo,145654,rabbit,told,,0,1,0,70,True,1,False,0,11726,,
+c15,31102026,Echo,148093,beef,by points,,0,1,0,71,True,1,False,0,9287,,
+c15,31102026,Echo,154444,beef,by points,,0,1,0,64,True,1,False,0,2936,,
+c15,31102026,Echo,155880,rabbit,told,,0,1,0,68,True,1,False,0,1500,,
+c15,31102026,Echo,176694,beef,by points,,0,1,0,70,True,1,False,0,26331,741,
+c15,31102026,Echo,177064,beef,by points,,0,1,0,63,True,1,False,0,25961,1111,
+c15,31102026,Echo,178152,beef,by points,,0,1,0,73,True,1,False,0,24873,2199,
+c15,31102026,Echo,180284,rabbit,told,,0,1,0,65,True,1,False,0,22741,4331,
+c15,31102026,Echo,192496,rabbit,told,,0,1,0,69,True,1,False,0,10529,16543,
+c15,31102026,Echo,195152,rabbit,told,,0,1,0,64,True,1,False,0,7873,19199,
+c15,31102026,Echo,196401,rabbit,told,,0,1,0,64,True,1,False,0,6624,20448,17
+c15,31102026,Echo,197503,beef,by points,,0,1,0,64,True,1,False,0,5522,21550,
+c15,31102026,Echo,198215,rabbit,told,,0,1,0,66,True,1,False,0,4810,22262,
+c15,31102026,Echo,198546,beef,by points,,0,1,0,65,True,1,False,0,4479,22593,
+c15,31102026,Echo,200585,rabbit,told,,0,1,3,-15,True,1,False,0,2440,24632,
+c15,31102026,Echo,202793,rabbit,told,,0,1,2,40,True,1,False,0,232,26840,
+c15,31102026,Echo,221127,rabbit,told,,0,0,0,70,True,0,False,0,3989,3408,
+c15,31102026,Echo,241992,beef,by points,,0,0,0,69,True,0,False,0,3431,15215,
+c15,31102026,Echo,266124,rabbit,told,,0,0,0,72,True,0,False,0,,1838,
+c15,31102026,Echo,268300,rabbit,told,,0,0,0,67,True,0,False,0,,4014,
+c15,31102026,Echo,270148,beef,by points,,0,0,0,55,True,0,False,0,,5862,
+c15,404,Kindred,19252,not known,,held,0,1,0,6,False,1,False,0,68974,2224,
+c15,404,Kindred,144344,carrot,told,,0,1,0,63,False,1,False,0,206,105,14
+c15,404,Kindred,144409,rotten_flesh,told,,0,1,0,63,False,1,False,0,141,170,14
+c15,404,Kindred,145840,rotten_flesh,told,,0,1,0,61,False,1,False,0,6377,32,16
+c15,404,Kindred,146161,rotten_flesh,told,,0,1,0,63,False,1,False,0,6056,353,17
+c15,404,Kindred,147284,rotten_flesh,told,,0,1,0,58,False,1,False,0,4933,1476,
+c15,404,Kindred,149979,not known,,,0,1,0,71,False,1,False,0,2238,4171,
+c15,404,Kindred,150201,mutton,told,,0,1,0,68,True,1,False,0,2016,4393,
+c15,404,Kindred,151349,chicken,told,,0,1,0,66,True,1,False,0,868,5541,
+c15,404,Kindred,192219,melon_slice,told,within 16,1,1,0,64,False,1,False,0,4,10,16
+c15,404,Kindred,192748,melon_slice,told,,1,1,0,64,False,1,False,0,139,71,17
+c15,404,Sol,19858,not known,,held,0,1,0,19,False,1,False,0,11394,,
+c15,404,Sol,80700,rotten_flesh,told,held,1,1,0,-17,False,1,False,0,5590,137,6
+c15,404,Sol,80735,rotten_flesh,told,held,1,1,0,-17,False,1,False,0,5555,172,6
+c15,404,Echo,38533,rotten_flesh,told,held,1,1,0,1,False,1,False,0,408,42,16
+c15,404,Echo,38755,rotten_flesh,told,held,1,1,0,1,False,1,False,0,186,264,16
+c15,404,Echo,40411,rotten_flesh,told,held,1,1,0,-19,False,1,False,0,664,117,16
+c15,404,Echo,82111,beef,told,held,1,1,1,64,True,1,True,5,3027,3585,
+c15,404,Echo,82145,beef,told,held,1,1,0,64,True,1,True,5,2993,3619,
+c15,404,Echo,82560,beef,told,held,1,1,1,63,True,1,True,5,2578,4034,
+c15,404,Echo,82588,beef,told,held,1,1,0,63,True,1,True,5,2550,4062,
+c15,404,Echo,82626,beef,by points,held,1,1,0,63,True,1,True,5,2512,4100,
+c15,404,Echo,82794,beef,told,held,1,1,2,63,True,1,True,5,2344,4268,
+c15,404,Echo,82832,beef,told,held,1,1,1,63,True,1,True,5,2306,4306,
+c15,404,Echo,83110,beef,told,held,1,1,0,63,True,1,True,5,2028,4584,
+c15,404,Echo,83438,beef,told,held,1,1,1,64,True,1,True,5,1700,4912,
+c15,404,Echo,85348,beef,told,held,1,1,0,28,True,1,True,5,6,7,17
+c15,404,Echo,88223,rotten_flesh,told,held,1,1,0,29,False,1,False,0,1316,2365,
+c15,404,Echo,88509,rotten_flesh,told,held,1,1,0,29,False,1,False,0,1030,2651,
+c15,404,Echo,88786,rotten_flesh,told,held,1,1,0,29,False,1,False,0,753,2928,
+c15,404,Echo,109185,rotten_flesh,told,held,0,1,0,0,False,1,False,0,20895,119,17
+c15,404,Echo,109515,rotten_flesh,told,held,0,1,0,-2,False,1,False,0,20565,449,17
+c15,404,Echo,111674,rotten_flesh,told,held,0,1,0,-4,False,1,False,0,18406,2608,
+c15,404,Echo,148965,rotten_flesh,told,,0,1,0,12,False,1,False,0,1811,161,6
+c15,404,Echo,156318,rotten_flesh,told,,1,0,0,-5,False,1,False,0,1960,131,6
+c15,404,Echo,156349,rotten_flesh,told,,1,0,0,-5,False,1,False,0,1929,162,6
+c15,404,Echo,276337,rotten_flesh,told,within 16,0,1,0,32,False,1,False,0,364,1427,
+c15,404,Echo,277063,rotten_flesh,told,,0,1,0,18,False,1,False,0,,54,16
+c15,404,Echo,277332,rotten_flesh,told,,0,1,0,13,False,1,False,0,,323,16
+c15,404,Echo,277578,rotten_flesh,told,,0,1,0,3,False,1,False,0,,569,16
+c15,505,Kindred,8264,porkchop,told,,0,1,7,58,True,1,False,0,7,28,18
+c15,505,Kindred,8573,porkchop,told,,0,1,6,63,True,1,False,0,47,32,20
+c15,505,Kindred,8971,porkchop,told,,0,1,5,67,True,1,False,0,8421,18,20
+c15,505,Kindred,9021,beef,by points,,0,1,4,73,True,1,False,0,8371,68,20
+c15,505,Kindred,9488,rotten_flesh,told,,0,1,4,68,False,1,False,0,7904,535,
+c15,505,Kindred,9706,rotten_flesh,told,,0,1,4,69,False,1,False,0,7686,753,
+c15,505,Kindred,9993,chicken,told,,0,1,3,69,True,1,False,0,7399,1040,
+c15,505,Kindred,17465,chicken,told,,1,1,2,53,True,1,False,0,1,1,15
+c15,505,Kindred,17593,chicken,told,,1,1,1,54,True,1,False,0,1564,121,17
+c15,505,Kindred,17838,chicken,told,,1,1,0,54,True,1,False,0,1319,366,17
+c15,505,Kindred,26944,porkchop,told,held,1,1,2,75,True,1,True,5,3224,3852,
+c15,505,Kindred,26980,porkchop,told,held,1,1,1,75,True,1,True,5,3188,3888,
+c15,505,Kindred,27208,porkchop,told,held,1,1,2,76,True,1,True,5,2960,4116,
+c15,505,Kindred,27392,mutton,told,held,1,1,3,76,True,1,True,4,2776,4300,
+c15,505,Kindred,27638,mutton,told,held,1,1,3,75,True,1,True,4,2530,4546,
+c15,505,Kindred,27909,mutton,told,held,1,1,6,75,True,1,True,4,2259,4817,
+c15,505,Kindred,28162,mutton,told,held,1,1,8,75,True,1,True,4,2006,5070,
+c15,505,Kindred,30352,mutton,told,held,1,1,11,16,True,1,True,4,6,119,20
+c15,505,Kindred,30896,mutton,told,held,1,1,10,3,True,1,True,4,1245,29,19
+c15,505,Kindred,31267,mutton,told,held,1,1,9,3,True,1,True,4,874,400,19
+c15,505,Kindred,31282,mutton,told,held,1,1,8,3,True,1,True,4,859,415,19
+c15,505,Kindred,31531,mutton,told,held,1,1,7,3,True,1,True,4,610,664,
+c15,505,Kindred,31793,mutton,told,held,1,1,6,1,True,1,True,4,348,926,
+c15,505,Kindred,31833,rotten_flesh,by rule,held,1,1,6,1,False,1,False,0,308,966,
+c15,505,Kindred,32293,rotten_flesh,told,held,1,1,6,15,False,1,False,0,5802,140,17
+c15,505,Kindred,32620,chicken,told,held,1,1,5,19,True,1,True,4,5475,467,17
+c15,505,Kindred,38236,not known,,held,1,1,0,27,False,1,False,0,18,136,16
+c15,505,Kindred,44592,not known,,held,1,1,0,8,False,1,False,0,309,30,17
+c15,505,Kindred,52858,rotten_flesh,by rule,held,1,1,0,-14,False,1,False,0,634,433,20
+c15,505,Kindred,82952,rotten_flesh,by rule,held,0,1,0,-52,False,1,False,0,15881,22722,
+c15,505,Kindred,100495,rotten_flesh,by rule,held,0,1,0,36,False,1,False,0,71,372,
+c15,505,Kindred,102518,rotten_flesh,by rule,held,0,1,0,41,False,1,False,0,1694,63,19
+c15,505,Kindred,104959,porkchop,told,held,0,1,1,56,True,1,True,5,1139,26,16
+c15,505,Kindred,104987,porkchop,told,held,0,1,0,56,True,1,True,5,1111,54,16
+c15,505,Kindred,105341,rotten_flesh,told,held,0,1,0,56,False,1,False,0,757,408,17
+c15,505,Kindred,105619,not known,,held,0,1,0,56,False,1,False,0,479,686,17
+c15,505,Kindred,105835,porkchop,told,held,0,1,2,55,True,1,True,5,263,902,20
+c15,505,Kindred,106024,porkchop,told,held,0,1,4,55,True,1,True,5,74,1091,20
+c15,505,Kindred,106278,porkchop,told,held,0,1,3,60,True,1,True,5,839,70,18
+c15,505,Kindred,106466,porkchop,told,held,0,1,4,55,True,1,True,5,651,258,18
+c15,505,Kindred,106711,porkchop,told,held,0,1,3,51,True,1,True,5,406,503,18
+c15,505,Kindred,107024,porkchop,told,held,0,1,2,53,True,1,True,5,93,816,
+c15,505,Kindred,107286,porkchop,told,held,0,1,4,54,True,1,True,5,894,120,19
+c15,505,Kindred,107445,porkchop,told,held,0,1,3,54,True,1,True,5,735,279,19
+c15,505,Kindred,107634,porkchop,told,held,0,1,2,52,True,1,True,5,546,468,19
+c15,505,Kindred,107843,porkchop,told,held,0,1,1,52,True,1,True,5,337,677,
+c15,505,Kindred,124155,mutton,told,,0,1,13,63,True,1,False,0,22353,2505,
+c15,505,Kindred,131816,mutton,told,,0,1,12,15,True,1,False,0,14692,10166,
+c15,505,Kindred,146231,mutton,told,,1,0,11,25,True,1,False,0,277,24581,
+c15,505,Kindred,147854,mutton,told,,1,0,12,36,True,1,False,0,1419,133,20
+c15,505,Kindred,148218,mutton,told,,1,0,11,36,True,1,False,0,1055,497,20
+c15,505,Kindred,148241,mutton,told,,1,0,10,36,True,1,False,0,1032,520,20
+c15,505,Kindred,148547,mutton,told,,1,0,9,40,True,1,False,0,726,826,
+c15,505,Kindred,148579,porkchop,by rule,,1,0,8,40,True,1,False,0,694,858,
+c15,505,Kindred,148824,porkchop,told,,1,0,7,40,True,1,False,0,449,1103,
+c15,505,Kindred,148993,porkchop,told,,1,0,6,40,True,1,False,0,280,1272,
+c15,505,Kindred,150453,porkchop,told,,1,0,5,43,True,1,False,0,3620,1178,
+c15,505,Kindred,150651,porkchop,told,,1,0,4,43,True,1,False,0,3422,1376,
+c15,505,Kindred,153682,porkchop,told,,1,0,3,40,True,1,False,0,391,4407,
+c15,505,Kindred,154379,beef,by points,,1,0,3,38,True,1,False,0,346,306,
+c15,505,Kindred,158488,chicken,told,,1,0,2,36,True,1,False,0,2798,42,
+c15,505,Kindred,160574,chicken,told,,1,0,1,35,True,1,False,0,712,2128,
+c15,505,Kindred,160606,chicken,told,,1,0,0,35,True,1,False,0,680,2160,
+c15,505,Kindred,200273,porkchop,told,,1,1,1,72,True,1,False,0,15313,1518,
+c15,505,Kindred,200322,porkchop,told,,1,1,0,72,True,1,False,0,15264,1567,
+c15,505,Kindred,200499,beef,told,,1,1,0,72,True,1,False,0,15087,1744,
+c15,505,Kindred,200953,porkchop,told,,1,1,2,71,True,1,False,0,14633,2198,
+c15,505,Kindred,200989,porkchop,told,,1,1,1,71,True,1,False,0,14597,2234,
+c15,505,Kindred,201215,porkchop,told,,1,1,6,71,True,1,False,0,14371,2460,
+c15,505,Kindred,201739,porkchop,told,,1,1,4,71,True,1,False,0,13847,2984,
+c15,505,Kindred,201778,beef,told,,1,1,3,69,True,1,False,0,13808,3023,
+c15,505,Kindred,203302,beef,told,,1,1,4,72,True,1,False,0,12284,4547,
+c15,505,Kindred,215698,beef,told,,1,1,6,71,True,1,False,0,282,109,18
+c15,505,Kindred,215945,beef,told,,1,1,5,65,True,1,False,0,35,356,18
+c15,505,Kindred,216220,beef,told,,1,1,4,66,True,1,False,0,46050,147,20
+c15,505,Kindred,216444,porkchop,told,,1,1,4,67,True,1,False,0,45826,371,20
+c15,505,Kindred,217032,beef,told,,1,1,6,64,True,1,False,0,45238,959,
+c15,505,Kindred,219031,porkchop,told,,1,1,7,62,True,1,False,0,43239,2958,
+c15,505,Kindred,222683,porkchop,told,,1,1,6,61,True,1,False,0,39587,6610,
+c15,505,Kindred,222859,beef,told,,1,1,5,61,True,1,False,0,39411,6786,
+c15,505,Kindred,223688,beef,told,,1,1,4,62,True,1,False,0,38582,7615,
+c15,505,Kindred,246354,porkchop,told,,1,1,4,61,True,1,False,0,15916,30281,
+c15,505,Kindred,264013,porkchop,told,,1,1,4,50,True,1,False,0,169,1687,
+c15,505,Kindred,264397,porkchop,told,,1,1,5,46,True,1,False,0,2640,116,20
+c15,505,Kindred,265268,porkchop,told,,1,1,4,47,True,1,False,0,1769,987,
+c15,505,Kindred,265298,beef,by points,,1,1,4,47,True,1,False,0,1739,1017,
+c15,505,Kindred,265587,chicken,told,,1,1,3,46,True,1,False,0,1450,1306,
+c15,505,Kindred,267216,chicken,told,,1,1,2,34,True,1,False,0,2246,58,18
+c15,505,Kindred,267453,chicken,told,,1,1,1,40,True,1,False,0,2009,295,18
+c15,505,Kindred,267759,chicken,told,,1,1,0,40,True,1,False,0,1703,601,18
+c15,505,Kindred,270807,porkchop,told,,1,1,0,49,True,1,False,0,229,64,10
+c15,505,Kindred,270840,beef,by points,,1,1,0,49,True,1,False,0,196,97,10
+c15,505,Sol,5200,porkchop,told,,0,1,4,63,True,1,False,0,5907,,
+c15,505,Sol,5395,porkchop,told,,0,1,3,63,True,1,False,0,5712,,
+c15,505,Sol,6346,beef,told,,0,1,1,66,True,1,False,0,4761,,
+c15,505,Sol,6524,beef,told,,0,1,0,66,True,1,False,0,4583,,
+c15,505,Sol,6698,beef,by points,,0,1,0,66,True,1,False,0,4409,,
+c15,505,Sol,11424,rotten_flesh,told,,1,1,0,17,False,1,False,0,18022,115,17
+c15,505,Sol,11647,rotten_flesh,told,,1,1,0,17,False,1,False,0,17799,338,17
+c15,505,Sol,29933,carrot,told,held,0,1,0,27,False,1,False,0,392,70,6
+c15,505,Sol,29980,rotten_flesh,told,held,0,1,0,27,False,1,False,0,345,117,9
+c15,505,Sol,30012,rotten_flesh,told,held,0,1,0,27,False,1,False,0,313,149,13
+c15,505,Sol,87819,beef,told,,0,1,4,16,True,1,False,0,220,79,19
+c15,505,Sol,89198,beef,told,,0,1,2,3,True,1,False,0,6576,268,16
+c15,505,Sol,89229,beef,told,,0,1,1,3,True,1,False,0,6545,299,16
+c15,505,Sol,91131,beef,told,,0,1,0,3,True,1,False,0,4643,2201,
+c15,505,Sol,91330,beef,by points,,0,1,0,3,True,1,False,0,4444,2400,
+c15,505,Sol,91584,rotten_flesh,told,,0,1,0,3,False,1,False,0,4190,2654,
+c15,505,Sol,105386,beef,by points,,0,1,0,75,True,1,False,0,4726,9307,
+c15,505,Sol,105484,mutton,told,,0,1,1,76,True,1,False,0,4628,9405,
+c15,505,Sol,105524,mutton,told,,0,1,0,76,True,1,False,0,4588,9445,
+c15,505,Sol,106313,mutton,told,,0,1,4,72,True,1,False,0,3799,10234,
+c15,505,Sol,120624,mutton,told,,1,1,8,66,True,1,False,0,2366,139,19
+c15,505,Sol,129196,mutton,told,,1,1,8,39,True,1,False,0,295,1304,20
+c15,505,Sol,134305,mutton,told,,1,1,7,47,True,1,False,0,445,4504,
+c15,505,Sol,135797,beef,told,,1,1,10,50,True,1,False,0,451,22,17
+c15,505,Sol,135962,beef,told,,1,1,8,50,True,1,False,0,286,187,17
+c15,505,Sol,136156,beef,told,,1,1,7,50,True,1,False,0,92,381,17
+c15,505,Sol,136314,beef,told,,1,1,9,48,True,1,False,0,17,12,20
+c15,505,Sol,136467,beef,told,,1,1,8,48,True,1,False,0,24,9,20
+c15,505,Sol,136626,porkchop,told,,1,1,7,48,True,1,False,0,2252,5,20
+c15,505,Sol,136776,porkchop,told,,1,1,6,48,True,1,False,0,2102,155,20
+c15,505,Sol,137015,porkchop,told,,1,1,5,46,True,1,False,0,1863,394,
+c15,505,Sol,140898,porkchop,told,,1,1,4,48,True,1,False,0,486,170,19
+c15,505,Sol,142645,porkchop,told,,1,1,3,44,True,1,False,0,24,42,18
+c15,505,Sol,148537,beef,told,,1,1,6,41,True,1,False,0,2272,1326,
+c15,505,Sol,152449,beef,told,,1,1,4,54,True,1,False,0,719,29,17
+c15,505,Sol,152628,porkchop,told,,1,1,3,54,True,1,False,0,540,208,17
+c15,505,Sol,152799,porkchop,told,,1,1,2,54,True,1,False,0,369,379,17
+c15,505,Sol,152961,porkchop,told,,1,1,1,54,True,1,False,0,207,541,17
+c15,505,Sol,153702,beef,by points,,1,1,1,51,True,1,False,0,29,71,18
+c15,505,Sol,154038,rotten_flesh,told,,1,1,1,54,False,1,False,0,771,265,17
+c15,505,Sol,155980,chicken,told,,1,1,0,51,True,1,False,0,1018,150,16
+c15,505,Sol,171134,beef,told,,1,1,8,69,True,1,False,0,3477,8569,
+c15,505,Sol,173170,mutton,told,,1,1,7,67,True,1,False,0,1441,10605,
+c15,505,Sol,174855,mutton,told,,1,1,6,43,True,1,False,0,145,99,
+c15,505,Sol,175751,beef,told,,1,1,5,33,True,1,False,0,2134,639,
+c15,505,Sol,178183,carrot,told,held,0,1,5,34,False,1,False,0,1322,80,16
+c15,505,Sol,178221,beef,told,held,0,1,3,33,True,1,True,5,1284,118,16
+c15,505,Sol,178636,beef,told,held,0,1,2,54,True,1,True,5,869,533,16
+c15,505,Sol,178802,beef,told,held,0,1,1,55,True,1,True,5,703,699,
+c15,505,Sol,178980,beef,told,held,0,1,0,59,True,1,True,5,525,877,
+c15,505,Sol,179136,beef,by points,held,0,1,0,61,True,1,True,5,369,1033,
+c15,505,Sol,192196,rotten_flesh,told,held,0,1,0,75,False,1,False,0,127,298,20
+c15,505,Sol,192671,rotten_flesh,told,held,0,1,0,72,False,1,False,0,2,8,16
+c15,505,Sol,193063,mutton,told,held,0,1,0,72,True,1,True,4,3711,346,20
+c15,505,Sol,193325,mutton,told,held,0,1,0,69,True,1,True,4,3449,608,
+c15,505,Sol,196180,beef,told,held,0,1,8,74,True,1,True,5,594,3463,
+c15,505,Sol,200440,porkchop,told,,0,1,6,31,True,1,False,0,89,80,17
+c15,505,Sol,200898,porkchop,told,,0,1,5,48,True,1,False,0,2658,363,19
+c15,505,Sol,203941,porkchop,told,,0,1,4,45,True,1,False,0,7,6,17
+c15,505,Sol,204206,porkchop,told,,0,1,3,51,True,1,False,0,173,156,20
+c15,505,Sol,204384,porkchop,told,,0,1,2,55,True,1,False,0,6,5,20
+c15,505,Sol,204599,porkchop,told,,0,1,1,51,True,1,False,0,1954,209,20
+c15,505,Sol,204945,beef,by points,,0,1,1,56,True,1,False,0,1608,555,20
+c15,505,Sol,207107,rotten_flesh,told,,0,1,5,53,False,1,False,0,1175,68,17
+c15,505,Sol,207342,porkchop,told,,0,1,3,53,True,1,False,0,940,303,17
+c15,505,Sol,207506,porkchop,told,,0,1,2,53,True,1,False,0,776,467,17
+c15,505,Sol,207684,porkchop,told,,0,1,1,45,True,1,False,0,598,645,17
+c15,505,Sol,207872,beef,by points,,0,1,1,44,True,1,False,0,410,833,
+c15,505,Sol,208146,rotten_flesh,told,,0,1,1,42,False,1,False,0,136,1107,
+c15,505,Sol,208592,rotten_flesh,told,,0,1,1,42,False,1,False,0,558,303,17
+c15,505,Sol,209045,rotten_flesh,told,,0,1,1,42,False,1,False,0,105,756,17
+c15,505,Sol,209449,chicken,told,,0,1,0,44,True,1,False,0,16,293,17
+c15,505,Sol,250599,rotten_flesh,told,,0,1,0,18,False,1,False,0,6557,382,15
+c15,505,Sol,263874,rotten_flesh,told,,1,1,0,31,False,1,False,0,45,18,7
+c15,505,Sol,269003,porkchop,told,,1,1,0,75,True,1,False,0,,4973,
+c15,505,Sol,271915,porkchop,told,,1,1,1,73,True,1,False,0,,7885,
+c15,505,Sol,271945,porkchop,told,,1,1,0,73,True,1,False,0,,7915,
+c15,505,Sol,271985,beef,by points,,1,1,0,73,True,1,False,0,,7955,
+c15,505,Sol,273258,mutton,told,,1,1,0,76,True,1,False,0,,9228,
+c15,505,Sol,273393,porkchop,told,,1,1,2,75,True,1,False,0,,9363,
+c15,505,Sol,273672,porkchop,told,,1,1,1,75,True,1,False,0,,9642,
+c15,505,Sol,273871,porkchop,told,,1,1,0,75,True,1,False,0,,9841,
+c15,505,Echo,6717,porkchop,told,within 16,0,1,0,54,True,1,True,5,1846,234,20
+c15,505,Echo,6923,cooked_beef,by points,within 16,0,1,0,54,False,1,False,0,1640,440,20
+c15,505,Echo,9350,cooked_beef,by points,,0,1,0,27,False,1,False,0,19,135,19
+c15,505,Echo,19549,cooked_beef,by points,,1,1,0,26,False,1,False,0,136,90,15
+c15,505,Echo,20633,rotten_flesh,told,,1,1,0,26,False,1,False,0,4,18,17
+c15,505,Echo,20789,carrot,told,,1,1,0,27,False,1,False,0,8,18,19
+c15,505,Echo,27938,rotten_flesh,told,within 16,1,1,0,30,False,1,False,0,1637,80,16
+c15,505,Echo,28155,rotten_flesh,told,within 16,1,1,0,26,False,1,False,0,1420,297,16
+c15,505,Echo,30625,rotten_flesh,told,within 16,1,1,0,27,False,1,False,0,48,13,15
+c15,505,Echo,30961,rotten_flesh,told,,1,1,0,26,False,1,False,0,31,26,16
+c15,505,Echo,31408,rotten_flesh,told,,1,1,0,32,False,1,False,0,2266,17,16
+c15,505,Echo,31712,rotten_flesh,told,,1,1,0,32,False,1,False,0,1962,321,16
+c15,505,Echo,32010,rotten_flesh,told,,1,1,0,32,False,1,False,0,1664,619,
+c15,505,Echo,32254,rotten_flesh,told,,1,1,0,32,False,1,False,0,1420,863,
+c15,505,Echo,34999,rotten_flesh,told,held,1,1,0,30,False,1,False,0,7781,136,15
+c15,505,Echo,35200,rotten_flesh,told,within 16,1,1,0,26,False,1,False,0,7580,337,15
+c15,505,Echo,35418,rotten_flesh,told,within 16,1,1,0,26,False,1,False,0,7362,555,15
+c15,505,Echo,35852,rotten_flesh,told,within 16,1,1,0,17,False,1,False,0,6928,989,
+c15,505,Echo,43013,rotten_flesh,told,,1,1,0,-47,False,1,False,0,4827,134,13
+c15,505,Echo,43043,rotten_flesh,told,,1,1,0,-47,False,1,False,0,4797,164,13
+c15,505,Echo,48183,rotten_flesh,told,,1,1,0,43,False,1,False,0,5,23,17
+c15,505,Echo,48405,rotten_flesh,told,,1,1,0,43,False,1,False,0,614,125,20
+c15,505,Echo,48630,rotten_flesh,told,,1,1,0,43,False,1,False,0,389,350,20
+c15,505,Echo,62472,porkchop,told,,1,1,1,55,True,1,False,0,88,20,15
+c15,505,Echo,62502,beef,by points,,1,1,0,55,True,1,False,0,58,50,15
+c15,505,Echo,74510,porkchop,told,,0,1,3,73,True,1,False,0,30216,376,20
+c15,505,Echo,84165,porkchop,told,,0,1,2,62,True,1,False,0,20561,10031,
+c15,505,Echo,112358,porkchop,told,,1,0,1,48,True,1,False,0,1573,76,
+c15,505,Echo,114045,porkchop,told,,1,0,0,51,True,1,False,0,815,66,19
+c15,505,Echo,114249,beef,by points,,1,0,0,55,True,1,False,0,611,270,19
+c15,505,Echo,127469,porkchop,told,,0,1,1,75,True,1,False,0,8962,1374,
+c15,505,Echo,127495,porkchop,told,,0,1,0,75,True,1,False,0,8936,1400,
+c15,505,Echo,128204,mutton,told,,0,1,0,74,True,1,False,0,8227,2109,
+c15,505,Echo,129068,chicken,told,,0,1,0,75,True,1,False,0,7363,2973,
+c15,505,Echo,129564,chicken,told,,0,1,0,73,True,1,False,0,6867,3469,
+c15,505,Echo,129778,chicken,told,,0,1,0,71,True,1,False,0,6653,3683,
+c15,505,Echo,130276,chicken,told,,0,1,0,65,True,1,False,0,6155,4181,
+c15,505,Echo,148528,porkchop,told,,0,1,1,74,True,1,False,0,23600,3957,
+c15,505,Echo,148569,porkchop,told,,0,1,0,74,True,1,False,0,23559,3998,
+c15,505,Echo,149288,beef,told,,0,1,0,72,True,1,False,0,22840,4717,
+c15,505,Echo,151278,cod,told,,0,1,0,62,True,1,False,0,20850,6707,
+c15,505,Echo,151901,salmon,told,,0,1,0,62,True,1,False,0,20227,7330,
+c15,505,Echo,152170,not known,,,0,1,0,62,False,1,False,0,19958,7599,
+c15,505,Echo,153484,not known,,,0,1,0,62,False,1,False,0,18644,8913,
+c15,505,Echo,154169,cod,told,,0,1,0,61,True,1,False,0,17959,9598,
+c15,505,Echo,156221,cod,told,,0,1,1,73,True,1,False,0,15907,11650,
+c15,505,Echo,168936,mutton,told,,0,1,8,67,True,1,False,0,3192,24365,
+c15,505,Echo,172026,mutton,told,,0,1,9,50,True,1,False,0,102,27455,
+c15,505,Echo,173406,mutton,told,,0,1,8,56,True,1,False,0,724,180,20
+c15,505,Echo,173451,mutton,told,,0,1,7,56,True,1,False,0,679,225,20
+c15,505,Echo,173680,beef,told,,0,1,6,50,True,1,False,0,450,454,20
+c15,505,Echo,173845,beef,told,,0,1,5,50,True,1,False,0,285,619,
+c15,505,Echo,174101,beef,told,,0,1,4,53,True,1,False,0,29,875,
+c15,505,Echo,182488,beef,told,,0,1,2,50,True,1,False,0,7475,8105,
+c15,505,Echo,184292,beef,told,,0,1,1,51,True,1,False,0,5671,9909,
+c15,505,Echo,189674,beef,told,,0,1,1,51,True,1,False,0,289,15291,
+c15,505,Echo,190191,beef,told,,0,1,0,49,True,1,False,0,7486,223,20
+c15,505,Echo,197791,cooked_porkchop,told,,0,1,0,53,False,1,False,0,71,110,12
+c15,505,Echo,198723,cooked_porkchop,told,,0,1,0,51,False,1,False,0,507,111,20
+c15,505,Echo,216888,porkchop,told,,0,1,1,71,True,1,False,0,19394,920,
+c15,505,Echo,220574,porkchop,told,,0,1,5,52,True,1,False,0,15708,4606,
+c15,505,Echo,220739,porkchop,told,,0,1,4,52,True,1,False,0,15543,4771,
+c15,505,Echo,221408,beef,told,,0,1,3,52,True,1,False,0,14874,5440,
+c15,505,Echo,221609,beef,told,,0,1,2,53,True,1,False,0,14673,5641,
+c15,505,Echo,224013,mutton,told,,1,1,4,74,True,1,False,0,12269,8045,
+c15,505,Echo,226123,beef,told,,1,1,3,47,True,1,False,0,10159,10155,
+c15,505,Echo,228854,mutton,told,,1,1,2,48,True,1,False,0,7428,12886,
+c15,505,Echo,232691,beef,told,,1,1,1,48,True,1,False,0,3591,16723,
+c15,505,Echo,236044,beef,told,,1,1,0,48,True,1,False,0,238,20076,
+c15,505,Echo,236491,beef,by points,,1,1,0,59,True,1,False,0,5384,167,20
+c15,505,Echo,236749,rotten_flesh,told,,1,1,0,54,False,1,False,0,5126,425,20
+c15,505,Echo,243518,cooked_beef,by points,within 16,1,1,0,63,False,1,False,0,3090,1633,
+c15,505,Echo,247221,porkchop,told,,1,1,0,52,True,1,False,0,1770,33,18
+c15,505,Echo,247752,beef,by points,,1,1,0,34,True,1,False,0,1239,564,18
+c15,505,Echo,248039,rotten_flesh,told,,1,1,0,46,False,1,False,0,952,851,
+c15,505,Echo,249194,porkchop,told,,1,1,1,36,True,1,False,0,101,49,16
+c15,505,Echo,249235,porkchop,told,,1,1,0,36,True,1,False,0,60,90,16
+c15,505,Echo,271059,rotten_flesh,told,,0,1,0,33,False,1,False,0,3183,115,13
+c15,505,Echo,273404,rotten_flesh,told,,0,1,0,33,False,1,False,0,838,2460,
+c15,606,Kindred,53359,chicken,told,held,1,1,0,85,True,1,True,4,2764,75,6
+c15,606,Kindred,53813,chicken,told,held,1,1,0,85,True,1,True,4,2310,529,6
+c15,606,Kindred,55083,porkchop,told,held,1,1,1,97,True,1,True,5,1040,1799,
+c15,606,Kindred,55113,porkchop,told,held,1,1,0,97,True,1,True,5,1010,1829,
+c15,606,Kindred,58627,mutton,told,held,1,1,0,90,True,1,True,4,5664,1150,16
+c15,606,Kindred,58658,not known,,held,1,1,0,90,False,1,False,0,5633,1181,
+c15,606,Kindred,60003,porkchop,told,held,1,1,2,68,True,1,True,5,4288,2526,
+c15,606,Kindred,60201,porkchop,told,held,1,1,1,68,True,1,True,5,4090,2724,
+c15,606,Kindred,60400,porkchop,told,held,1,1,0,68,True,1,True,5,3891,2923,
+c15,606,Kindred,61054,porkchop,told,held,1,1,0,68,True,1,True,5,3237,3577,
+c15,606,Kindred,61245,porkchop,told,held,1,1,1,69,True,1,True,5,3046,3768,
+c15,606,Kindred,61401,porkchop,told,held,1,1,0,67,True,1,True,5,2890,3924,
+c15,606,Kindred,61590,beef,by points,held,1,1,0,65,True,1,True,5,2701,4113,
+c15,606,Kindred,64643,rotten_flesh,told,held,1,1,0,16,False,1,False,0,311,88,17
+c15,606,Kindred,64912,rotten_flesh,told,held,1,1,0,17,False,1,False,0,42,357,17
+c15,606,Kindred,75754,rotten_flesh,told,held,1,1,0,-44,False,1,False,0,3301,48,11
+c15,606,Kindred,75774,rotten_flesh,told,held,1,1,0,-44,False,1,False,0,3281,68,11
+c15,606,Kindred,88964,rotten_flesh,told,held,1,1,0,54,False,1,False,0,30,43,6
+c15,606,Kindred,88979,rotten_flesh,told,held,1,1,0,54,False,1,False,0,15,58,6
+c15,606,Kindred,93651,mutton,told,,0,1,4,71,True,1,False,0,89157,4647,
+c15,606,Kindred,99303,mutton,told,,0,1,5,18,True,1,False,0,83505,10299,
+c15,606,Kindred,104702,mutton,told,,1,1,4,68,True,1,False,0,78106,15698,
+c15,606,Kindred,123461,porkchop,told,,1,1,3,19,True,1,False,0,59347,34457,
+c15,606,Kindred,126236,porkchop,told,,1,1,2,19,True,1,False,0,56572,37232,
+c15,606,Kindred,126452,beef,told,,1,1,1,19,True,1,False,0,56356,37448,
+c15,606,Kindred,143457,beef,told,,1,1,0,13,True,1,False,0,39351,54453,
+c15,606,Sol,12447,mutton,told,held,0,1,5,22,True,1,True,4,48379,,
+c15,606,Sol,15456,mutton,told,held,1,1,4,22,True,1,True,4,45370,,
+c15,606,Sol,52672,cooked_beef,by rule,held,1,1,1,63,False,1,False,0,8154,,
+c15,606,Sol,64420,rotten_flesh,by rule,held,1,1,1,-23,False,1,False,0,65280,100,19
+c15,606,Sol,96906,rotten_flesh,by rule,held,1,1,1,80,False,1,False,0,32794,32586,
+c15,606,Sol,109292,cooked_chicken,told,held,1,1,1,80,False,1,False,0,20408,44972,
+c15,606,Sol,115283,cooked_chicken,told,held,1,1,1,78,False,1,False,0,14417,50963,
+c15,606,Sol,124256,cooked_chicken,told,held,1,1,1,80,False,1,False,0,5444,59936,
+c15,606,Sol,139271,porkchop,told,,0,1,1,71,True,1,False,0,2933,878,
+c15,606,Sol,139303,porkchop,told,,0,1,0,71,True,1,False,0,2901,910,
+c15,606,Sol,139490,porkchop,told,,0,1,2,71,True,1,False,0,2714,1097,
+c15,606,Sol,139783,porkchop,told,,0,1,0,71,True,1,False,0,2421,1390,
+c15,606,Sol,139969,beef,by points,,0,1,0,71,True,1,False,0,2235,1576,
+c15,606,Sol,140669,beef,by points,,0,1,0,72,True,1,False,0,1535,2276,
+c15,606,Sol,141643,chicken,told,,0,1,0,67,True,1,False,0,561,3250,
+c15,606,Sol,142215,beef,told,,0,1,0,75,True,1,False,0,9,11,
+c15,606,Sol,142648,chicken,told,,0,1,0,78,True,1,False,0,3897,213,
+c15,606,Sol,142949,chicken,told,,0,1,0,75,True,1,False,0,3596,514,
+c15,606,Sol,143443,beef,told,,0,1,1,77,True,1,False,0,3102,1008,
+c15,606,Sol,145216,mutton,told,,0,1,5,72,True,1,False,0,1329,2781,
+c15,606,Sol,146932,porkchop,told,,0,1,4,47,True,1,False,0,42559,224,17
+c15,606,Sol,147115,porkchop,told,,0,1,3,49,True,1,False,0,42376,407,17
+c15,606,Sol,147300,porkchop,by rule,,0,1,1,49,True,1,False,0,42191,592,17
+c15,606,Sol,186721,mutton,told,,0,0,3,65,True,0,False,0,2770,40013,
+c15,606,Sol,188795,mutton,told,,0,1,8,67,True,1,False,0,696,42087,
+c15,606,Sol,189608,mutton,told,,0,1,7,23,True,1,False,0,4,17,17
+c15,606,Sol,189701,mutton,told,,0,1,6,23,True,1,False,0,1548,89,19
+c15,606,Sol,189909,mutton,told,,0,1,5,22,True,1,False,0,1340,297,19
+c15,606,Sol,197134,porkchop,told,,0,1,7,58,True,1,False,0,70348,5665,
+c15,606,Sol,228675,porkchop,told,,0,1,7,-31,True,1,False,0,38807,37206,
+c15,606,Sol,279123,porkchop,told,,0,1,6,12,True,1,False,0,49,234,20
+c15,606,Sol,279417,porkchop,told,,0,1,5,10,True,1,False,0,,59,19
+c15,606,Sol,279696,porkchop,told,,0,1,4,10,True,1,False,0,,338,19
+c15,606,Sol,280055,rotten_flesh,told,,0,1,4,11,False,1,False,0,,697,
+c15,606,Sol,280412,rotten_flesh,told,,0,1,4,12,False,1,False,0,,1054,
+c15,606,Echo,18485,not known,,held,0,1,0,36,False,1,False,0,34975,,
+c15,606,Echo,54586,not known,,held,0,1,0,12,False,1,False,0,416,106,17
+c15,606,Echo,55305,rotten_flesh,by rule,held,0,1,0,8,False,1,False,0,2933,195,20
+c15,606,Echo,75587,rotten_flesh,by rule,held,1,1,0,-54,False,1,False,0,2449,15954,
+c15,606,Echo,149092,cooked_mutton,told,held,1,1,0,43,False,1,False,0,36975,52266,
+c15,606,Echo,154216,cooked_mutton,told,held,1,1,0,43,False,1,False,0,31851,57390,
+c15,606,Echo,172705,cooked_mutton,told,held,1,1,0,-34,False,1,False,0,13362,75879,16
+c15,606,Echo,210994,cooked_mutton,told,held,1,0,0,70,False,1,False,0,12312,24924,
+c15,606,Echo,245218,cooked_mutton,told,held,0,0,0,70,False,0,False,0,9151,21446,
+c15,606,Echo,254561,cooked_porkchop,told,held,0,1,0,13,False,1,False,0,30928,76,17
+c15,707,Kindred,4415,beef,by points,,0,1,0,63,True,1,False,0,24075,,
+c15,707,Kindred,6504,rabbit,told,,0,1,0,65,True,1,False,0,21986,,
+c15,707,Kindred,8813,rabbit,told,,0,1,0,66,True,1,False,0,19677,,
+c15,707,Kindred,195850,rotten_flesh,told,held,0,1,0,-56,False,1,False,0,19908,162,0
+c15,707,Kindred,216019,rotten_flesh,told,held,0,1,0,8,False,1,False,0,32064,252,3
+c15,707,Kindred,216051,rotten_flesh,told,held,0,1,0,8,False,1,False,0,32032,284,3
+c15,707,Kindred,243709,rabbit,told,held,0,1,0,64,True,1,True,2,4374,27942,
+c15,707,Kindred,246826,rabbit,told,held,0,1,0,78,True,1,True,2,1257,31059,
+c15,707,Kindred,269485,beef,by points,held,0,1,0,121,True,1,True,5,3492,20707,
+c15,707,Kindred,270755,beef,by points,held,0,1,0,68,True,1,True,5,2222,21977,
+c15,707,Sol,4317,beef,by points,,0,1,0,70,True,1,False,0,,,
+c15,707,Sol,5745,beef,by points,,0,1,0,65,True,1,False,0,,,
+c15,707,Sol,7108,rabbit,told,,0,1,0,66,True,1,False,0,,,
+c15,707,Sol,8751,rabbit,told,,0,1,0,61,True,1,False,0,,,
+c15,707,Echo,51753,rabbit,told,,1,1,0,71,True,1,False,0,19944,,
+c15,707,Echo,52418,beef,by points,,1,1,0,66,True,1,False,0,19279,,
+c15,707,Echo,59040,rabbit,told,,1,1,0,66,True,1,False,0,12657,,
+c15,707,Echo,59652,beef,by points,,1,1,0,67,True,1,False,0,12045,,
+c15,707,Echo,72868,rabbit,told,,1,1,0,68,True,1,False,0,5327,1169,
+c15,707,Echo,73982,rabbit,told,,1,1,0,71,True,1,False,0,4213,2283,
+c15,707,Echo,74322,rabbit,told,,1,1,0,77,True,1,False,0,3873,2623,
+c15,707,Echo,75799,rabbit,told,,1,1,0,63,True,1,False,0,2396,4100,
+c15,707,Echo,76929,rabbit,told,,1,1,0,73,True,1,False,0,1266,5230,
+c15,707,Echo,79012,rabbit,told,,1,1,3,71,True,1,False,0,5390,707,
+c15,707,Echo,81890,rabbit,told,,1,1,2,70,True,1,False,0,2512,3585,
+c15,707,Echo,84893,rabbit,told,,1,1,2,77,True,1,False,0,1460,28,17
+c15,707,Echo,84930,rabbit,told,,1,1,1,77,True,1,False,0,1423,65,17
+c15,707,Echo,85212,rabbit,told,,1,1,0,77,True,1,False,0,1141,347,17
+c15,707,Echo,85416,beef,by points,,1,1,0,75,True,1,False,0,937,551,17
+c15,707,Echo,101440,beef,by points,,1,1,0,121,True,1,False,0,25620,13230,
+c15,707,Echo,102448,beef,by points,,1,1,0,119,True,1,False,0,24612,14238,
+c15,707,Echo,102731,rabbit,told,,1,1,0,111,True,1,False,0,24329,14521,
+c15,707,Echo,103120,beef,by points,,1,1,0,111,True,1,False,0,23940,14910,
+c15,707,Echo,103490,beef,by points,,1,1,0,119,True,1,False,0,23570,15280,
+c15,707,Echo,105339,rabbit,told,,1,1,2,63,True,1,False,0,21721,17129,
+c15,707,Echo,107232,rabbit,told,,1,1,2,81,True,1,False,0,19828,19022,
+c15,707,Echo,120424,rabbit,told,,1,1,1,74,True,1,False,0,6636,32214,
+c15,707,Echo,122202,rabbit,told,,1,1,0,72,True,1,False,0,4858,33992,
+c15,707,Echo,124121,beef,by points,,1,1,0,72,True,1,False,0,2939,35911,
+c15,707,Echo,145599,rabbit,told,,0,1,0,72,True,1,False,0,287,16290,
+c15,707,Echo,147259,rabbit,told,,0,1,1,63,True,1,False,0,22015,1365,
+c15,707,Echo,149153,rabbit,told,,0,1,1,65,True,1,False,0,20121,3259,
+c15,707,Echo,151397,rabbit,told,within 16,0,1,1,41,True,1,True,2,17877,5503,
+c15,707,Echo,155733,rabbit,told,within 16,1,1,0,37,True,1,True,2,13541,9839,
+c15,707,Echo,169601,beef,by points,,1,1,0,77,True,1,False,0,135,327,18
+c15,707,Echo,224728,beef,by points,,0,0,0,121,True,0,False,0,16989,31966,
+c15,707,Echo,225707,beef,by points,,0,0,0,118,True,0,False,0,16010,32945,
+c15,707,Echo,226908,rabbit,told,,0,0,0,109,True,0,False,0,14809,34146,
+c15,707,Echo,247294,rabbit,told,,0,0,0,123,True,0,False,0,10862,3496,
+c15,707,Echo,248572,rabbit,told,,0,0,0,74,True,0,False,0,9584,4774,
+c15,707,Echo,267199,rotten_flesh,told,,1,1,0,16,False,1,False,0,1672,279,6
+c15,8675309,Kindred,7479,mutton,told,,0,1,3,42,True,1,False,0,1112,,
+c15,8675309,Kindred,7789,mutton,told,,0,1,2,42,True,1,False,0,802,,
+c15,8675309,Kindred,7812,mutton,told,,0,1,1,42,True,1,False,0,779,,
+c15,8675309,Kindred,8146,chicken,told,,0,1,0,42,True,1,False,0,445,,
+c15,8675309,Kindred,54646,mutton,told,held,1,1,0,104,True,1,True,4,54904,46055,
+c15,8675309,Kindred,54906,mutton,told,held,1,1,0,104,True,1,True,4,54644,46315,
+c15,8675309,Kindred,55068,mutton,told,held,1,1,0,104,True,1,True,4,54482,46477,
+c15,8675309,Kindred,55235,mutton,told,held,1,1,1,100,True,1,True,4,54315,46644,
+c15,8675309,Kindred,55269,not known,,held,1,1,0,100,False,1,False,0,54281,46678,
+c15,8675309,Kindred,56592,beef,told,held,1,1,0,114,True,1,True,5,52958,48001,
+c15,8675309,Kindred,61589,beef,told,held,1,1,11,32,True,1,True,5,47961,52998,
+c15,8675309,Kindred,87047,cooked_chicken,told,held,1,1,0,-28,False,1,False,0,22503,78456,
+c15,8675309,Kindred,131556,rotten_flesh,told,,0,1,0,32,False,1,False,0,59,195,20
+c15,8675309,Kindred,131807,rotten_flesh,told,,0,1,0,36,False,1,False,0,17,57,20
+c15,8675309,Kindred,132230,rotten_flesh,told,,0,1,0,37,False,1,False,0,160,45,
+c15,8675309,Kindred,151547,rotten_flesh,told,,0,1,0,31,False,1,False,0,12,34,17
+c15,8675309,Kindred,173804,chicken,told,,0,0,2,71,True,0,False,0,6,16,17
+c15,8675309,Kindred,174066,chicken,told,,0,0,1,65,True,0,False,0,148,29,17
+c15,8675309,Kindred,174368,chicken,told,,0,0,0,65,True,0,False,0,6036,108,17
+c15,8675309,Kindred,181727,mutton,told,,0,0,0,75,True,0,False,0,3090,1283,
+c15,8675309,Kindred,182073,mutton,told,,0,0,1,78,True,0,False,0,2744,1629,
+c15,8675309,Kindred,182107,mutton,told,,0,0,0,78,True,0,False,0,2710,1663,
+c15,8675309,Kindred,182719,mutton,told,,0,0,1,88,True,0,False,0,2098,2275,
+c15,8675309,Kindred,182758,mutton,told,,0,0,0,88,True,0,False,0,2059,2314,
+c15,8675309,Kindred,184586,mutton,told,,0,0,1,88,True,0,False,0,231,4142,
+c15,8675309,Kindred,184617,mutton,told,,0,0,0,88,True,0,False,0,200,4173,
+c15,8675309,Kindred,200962,apple,told,,0,0,0,64,False,0,False,0,1163,16120,
+c15,8675309,Kindred,221891,porkchop,told,,0,1,0,72,True,1,False,0,17091,12746,
+c15,8675309,Kindred,221932,beef,by points,,0,1,0,72,True,1,False,0,17050,12787,
+c15,8675309,Kindred,222049,porkchop,told,,0,1,0,72,True,1,False,0,16933,12904,
+c15,8675309,Kindred,223133,beef,told,,0,1,0,74,True,1,False,0,15849,13988,
+c15,8675309,Sol,6756,beef,by rule,,0,1,1,63,True,1,False,0,48505,,
+c15,8675309,Sol,16773,beef,told,,0,1,3,19,True,1,False,0,38488,,
+c15,8675309,Sol,55387,cooked_beef,by points,held,1,1,0,15,False,1,False,0,27934,122,16
+c15,8675309,Sol,73586,not known,,held,1,1,0,59,False,1,False,0,9735,18321,
+c15,8675309,Sol,83140,cooked_beef,by points,held,1,1,0,51,False,1,False,0,181,27875,
+c15,8675309,Sol,83181,not known,,held,1,1,0,51,False,1,False,0,140,27916,
+c15,8675309,Sol,83775,cooked_beef,by points,held,1,1,5,63,False,1,False,0,2933,258,20
+c15,8675309,Sol,91062,porkchop,told,held,1,1,9,37,True,1,True,5,3358,234,20
+c15,8675309,Sol,91235,porkchop,told,held,1,1,8,38,True,1,True,5,3185,407,20
+c15,8675309,Sol,91390,porkchop,told,held,1,1,7,47,True,1,True,5,3030,562,20
+c15,8675309,Sol,93219,porkchop,told,held,1,1,6,41,True,1,True,5,1201,2391,
+c15,8675309,Sol,94941,porkchop,told,held,1,1,5,41,True,1,True,5,139,230,19
+c15,8675309,Sol,109978,rotten_flesh,told,held,0,0,0,35,False,0,False,0,390,95,12
+c15,8675309,Sol,110004,rotten_flesh,told,held,0,0,0,35,False,0,False,0,364,121,12
+c15,8675309,Sol,117510,rotten_flesh,told,,0,1,0,33,False,1,False,0,24,40,16
+c15,8675309,Sol,117858,rotten_flesh,told,,0,1,0,33,False,1,False,0,6909,71,17
+c15,8675309,Sol,118118,rotten_flesh,told,within 16,0,0,0,33,False,0,False,0,6649,331,17
+c15,8675309,Sol,129383,porkchop,told,,0,0,1,66,True,0,False,0,6500,3176,
+c15,8675309,Sol,129413,porkchop,told,,0,0,0,66,True,0,False,0,6470,3206,
+c15,8675309,Sol,129435,beef,by points,,0,0,0,66,True,0,False,0,6448,3228,
+c15,8675309,Sol,131043,chicken,told,,0,0,0,65,True,0,False,0,4840,4836,
+c15,8675309,Sol,185127,rotten_flesh,told,,1,1,0,-44,False,1,False,0,97,45,6
+c15,8675309,Sol,185161,rotten_flesh,told,,1,1,0,-44,False,1,False,0,63,79,6
+c15,8675309,Sol,185192,rotten_flesh,told,,1,1,0,-44,False,1,False,0,32,110,6
+c15,8675309,Sol,185421,rotten_flesh,told,,1,1,0,-43,False,1,False,0,218,131,17
+c15,8675309,Sol,199360,rotten_flesh,told,,0,1,0,37,False,1,False,0,139,139,17
+c15,8675309,Sol,199631,rotten_flesh,told,,0,1,0,35,False,1,False,0,814,127,17
+c15,8675309,Sol,205694,chicken,told,,0,1,0,119,True,1,False,0,16428,4987,
+c15,8675309,Sol,205911,beef,told,,0,1,2,119,True,1,False,0,16211,5204,
+c15,8675309,Sol,205947,beef,told,,0,1,1,119,True,1,False,0,16175,5240,
+c15,8675309,Sol,205983,beef,told,,0,1,0,119,True,1,False,0,16139,5276,
+c15,8675309,Sol,206695,beef,told,,0,1,1,115,True,1,False,0,15427,5988,
+c15,8675309,Sol,206901,beef,told,,0,1,1,116,True,1,False,0,15221,6194,
+c15,8675309,Sol,207068,beef,told,,0,1,0,119,True,1,False,0,15054,6361,
+c15,8675309,Sol,207720,chicken,told,,0,1,0,119,True,1,False,0,14402,7013,
+c15,8675309,Sol,222713,rotten_flesh,told,,0,0,0,92,False,0,False,0,6876,81,13
+c15,8675309,Sol,222749,rotten_flesh,told,,0,0,0,92,False,0,False,0,6840,117,13
+c15,8675309,Sol,230651,rotten_flesh,told,,0,1,0,-52,False,1,False,0,369,1053,
+c15,8675309,Sol,283074,chicken,told,,1,1,0,119,True,1,False,0,,25313,
+c15,8675309,Sol,283695,apple,told,,1,1,0,116,False,1,False,0,,25934,
+c15,8675309,Sol,284449,beef,told,,1,1,0,115,True,1,False,0,,26688,
+c15,8675309,Echo,4772,mutton,told,,0,1,6,65,True,1,False,0,62195,,
+c15,8675309,Echo,7741,mutton,told,,0,1,9,68,True,1,False,0,59226,,
+c15,8675309,Echo,30308,porkchop,told,,1,1,8,17,True,1,False,0,36659,,
+c15,8675309,Echo,67121,cooked_porkchop,told,,1,1,0,-44,False,1,False,0,25,81,17
+c15,8675309,Echo,115298,cooked_porkchop,told,held,0,1,0,-42,False,1,False,0,422,90,20
+c15,8675309,Echo,116075,cooked_beef,by points,held,0,1,0,-36,False,1,False,0,1586,153,20
+c15,8675309,Echo,128537,cooked_chicken,told,held,0,1,0,38,False,1,False,0,22264,105,17
+c15,8675309,Echo,185471,cooked_chicken,told,held,1,1,0,-54,False,1,False,0,757,157,16
+c15,8675309,Echo,186679,cooked_chicken,told,held,1,1,0,48,False,1,False,0,4,4,19
+c15,8675309,Echo,205142,chicken,told,,0,1,0,64,True,1,False,0,20690,6508,
+c15,8675309,Echo,208249,chicken,told,,0,1,0,67,True,1,False,0,17583,9615,
+c15,8675309,Echo,208470,chicken,told,,0,1,0,67,True,1,False,0,17362,9836,
+c15,8675309,Echo,234857,chicken,told,,0,1,0,74,True,1,False,0,13018,3747,
+c15,8675309,Echo,248515,beef,by points,,0,1,0,65,True,1,False,0,9363,100,3
