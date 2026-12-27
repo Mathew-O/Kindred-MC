@@ -13889,7 +13889,7 @@ final class PortalRunCampaign {
         cornerTo = null;
         ghastSeenAt = ghastRestSince = Long.MIN_VALUE / 2;
         if (ghastRestTold) KindredMod.LOGGER.info("F-25c6i13: {} ends that rest: a death, or another world", ghastRestName);
-        ghastHidFrom = ghastTold = ghastRestTold = inPortalTold = false;
+        ghastHidFrom = ghastTold = ghastRestTold = inPortalTold = roofTold = false;
     }
 
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> ghastWorld;
@@ -13981,7 +13981,7 @@ final class PortalRunCampaign {
         }
         if (lastTick - ghastSeenAt > GHAST_ABOUT) {
             ghastRestSince = lastTick;
-            ghastTold = inPortalTold = false;
+            ghastTold = inPortalTold = roofTold = false;
         }
         ghastSeenAt = lastTick;
         ghastSeenFrom = player.getBlockPos().toImmutable();
@@ -14011,7 +14011,7 @@ final class PortalRunCampaign {
      */
     private boolean inBox(ServerPlayerEntity player) {
         var open = openings(player.getServerWorld(), player.getBlockPos());
-        return open.size() <= BOX_GAPS && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
+        return open.size() <= BOX_GAPS && !roofToClose(player) && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
     }
 
     /** The ways in still open, of nine, with which it counts as in its box; and the ticks after which a refused one is tried again. */
@@ -14029,14 +14029,51 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         Vec3d toward = ghast == null ? Vec3d.ZERO : ghast.getEyePos().subtract(player.getEyePos()).normalize();
-        for (BlockPos cell : openings(world, feet).stream().sorted(java.util.Comparator.comparingDouble(
-                c -> -Vec3d.ofCenter(c).subtract(player.getEyePos()).dotProduct(toward))).toList()) {
+        // The roof before the sides turned from the ghast (F-25c6i22): it flies over sooner than round, and closed last the roof was its way to see in.
+        for (BlockPos cell : openings(world, feet).stream().sorted(java.util.Comparator.comparingDouble(c -> {
+            double facing = Vec3d.ofCenter(c).subtract(player.getEyePos()).dotProduct(toward);
+            return -(c.equals(feet.up(2)) ? Math.max(facing, 0.01) : facing);
+        })).toList()) {
             Long refused = coverRefused.get(cell.asLong());
             if (refused != null && lastTick - refused < GAP_AGAIN || occupied(world, cell) || new Box(cell).intersects(player.getBoundingBox())) continue;
             Optional<Task> place = placeBlock(body, cell, "Take cover from ghast");
+            if (place.isEmpty() && cell.equals(feet.up(2))) place = roofWall(body, feet, toward);
             if (place.isPresent()) return place;
         }
         return Optional.empty();
+    }
+
+    /** Whether its roof was told of in this spell, with a wall for it or too few blocks. */
+    private boolean roofTold;
+
+    /**
+     * With nothing beside the cell over its head to set a roof against, a third block on one of its walls first, the side toward the ghast before the others
+     * (F-25c6i22): the walls are two high, and without it a ghast flew over and shot in. Empty with no such wall yet, or with fewer than two blocks, the wall's and the roof's.
+     */
+    private Optional<Task> roofWall(NativePlayerBody body, BlockPos feet, Vec3d toward) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var tops = Direction.Type.HORIZONTAL.stream().map(side -> feet.up(2).offset(side)).filter(top -> !opening(world, top.down()) && opening(world, top) && !occupied(world, top))
+                .filter(top -> coverRefused.getOrDefault(top.asLong(), Long.MIN_VALUE / 2) + GAP_AGAIN <= lastTick)
+                .sorted(java.util.Comparator.comparingDouble(top -> -Vec3d.ofCenter(top).subtract(player.getEyePos()).dotProduct(toward))).toList();
+        if (tops.isEmpty()) return Optional.empty();
+        boolean enough = wayBlocks(player) >= 2;
+        if (!roofTold) {
+            roofTold = true;
+            KindredMod.LOGGER.info("F-25c6i22: {} shuts itself in from a ghast and has nothing to set a roof against: {}", player.getName().getString(),
+                    enough ? "a third block on one wall, then the roof" : "too few blocks for a wall and a roof, left open");
+        }
+        if (!enough) return Optional.empty();
+        return tops.stream().map(top -> placeBlock(body, top, "Take cover from ghast")).flatMap(Optional::stream).findFirst();
+    }
+
+    /** Whether the cell over its head is open and it could still close it: such a box is not shut (F-25c6i22). */
+    private boolean roofToClose(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos(), roof = feet.up(2);
+        var world = player.getServerWorld();
+        if (!opening(world, roof)) return false;
+        boolean against = Direction.Type.HORIZONTAL.stream().anyMatch(side -> !opening(world, roof.offset(side))) || !opening(world, roof.up());
+        return wayBlocks(player) >= (against ? 1 : 2) && !occupied(world, roof) && coverRefused.getOrDefault(roof.asLong(), Long.MIN_VALUE / 2) + GAP_AGAIN <= lastTick;
     }
 
     /**
@@ -15065,8 +15102,8 @@ final class PortalRunCampaign {
             }
             String label = "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
             Optional<Task> place = placeBlock(body, cell, label);
-            // Nothing to set it against in the open: build up from the block below it first.
-            if (place.isEmpty() && !cell.down().equals(feet) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
+            // Nothing to set it against in the open: build up from the block below it first; never from its own head's cell, for one over its head (F-25c6i22).
+            if (place.isEmpty() && !cell.down().equals(feet) && !cell.down().equals(feet.up()) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
             // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
             if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
                 place = placeBlock(body, cell.down(2), label);
