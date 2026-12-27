@@ -47,6 +47,12 @@ public final class Navigator {
         public Cell end() { return nodes.isEmpty() ? null : nodes.getLast(); }
     }
 
+    /**
+     * What a slantwise step past a floor that burns costs over its own length (F-25c6n27): dearer than any way round up to this many blocks
+     * longer, and still open where there is none. A body going slantwise has its middle over the corner of the block it passes.
+     */
+    public static final double PAST_FIRE_COST = 8;
+
     /** One move from a stand: where it ends, and what it costs. */
     public record Move(Cell to, double cost) { }
 
@@ -97,6 +103,25 @@ public final class Navigator {
     private Set<Cell> entering = Set.of();
     /** How many stands of one portal are taken for its own: the widest a portal's inside may be. */
     static final int PORTAL_WIDTH = 21;
+
+    /** Whether a floor that burns whoever stands on it upright (magma) may be crossed, for {@link #overHotFloor}. */
+    private boolean overHotFloor;
+
+    /**
+     * A walk off hot ground (F-25c6n15): a floor of magma is one it may cross, crouched, on the way to one that does not burn. Never where it ends: {@link
+     * #coolStand}. Fire is not crossed, nor lava.
+     */
+    public Navigator overHotFloor() {
+        overHotFloor = true;
+        standables.clear();
+        costs.clear();
+        return this;
+    }
+
+    /** A stand whose floor does not burn: where a walk off hot ground ends (F-25c6n15). */
+    public boolean coolStand(Cell feet) {
+        return standable(feet) && !terrain.scorches(feet.x(), feet.y() - 1, feet.z());
+    }
 
     /**
      * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that stand and those beside it in the
@@ -348,6 +373,7 @@ public final class Navigator {
     public List<Move> moves(Cell from) {
         var moves = new ArrayList<Move>(12);
         boolean inWater = swimmable(from);
+        int stands = 0; // Which of its four sides are stands, by x + 1 or z + 4 (F-25c6n27): the straight steps come first and have asked.
         for (int[] d : HORIZONTAL) {
             boolean diagonal = d[0] != 0 && d[1] != 0;
             Cell flat = from.add(d[0], 0, d[1]);
@@ -359,8 +385,13 @@ public final class Navigator {
                     || !crosses(from, 0, d[1], 0, 1) || !crosses(from.add(0, 0, d[1]), d[0], 0, 0, 1)
                     : !crosses(from, d[0], d[1], 0, 1)) continue;
             double base = diagonal ? 1.414 : 1.0;
-            if (clear(flat) && (standable(flat) || swimmable(flat))) {
-                moves.add(new Move(flat, base * terrainCost(flat)));
+            boolean clear = clear(flat), stand = clear && standable(flat);
+            if (stand && !diagonal) stands |= 1 << (d[0] != 0 ? d[0] + 1 : d[1] + 4);
+            if (stand || clear && swimmable(flat)) {
+                // A side that is a stand has no floor that burns, and needs no second look: every search asks this of every slant.
+                boolean pastFire = diagonal && !overHotFloor && ((stands & 1 << d[0] + 1) == 0 && burningFloor(from.add(d[0], 0, 0))
+                        || (stands & 1 << d[1] + 4) == 0 && burningFloor(from.add(0, 0, d[1])));
+                moves.add(new Move(flat, base * terrainCost(flat) + (pastFire ? PAST_FIRE_COST : 0)));
                 continue;
             }
             if (diagonal) continue;
@@ -558,6 +589,12 @@ public final class Navigator {
         return known == 1;
     }
 
+    /** Whether what a body at {@code feet} would stand on burns it: a magma block, not a fire a level down with nothing to stand on. */
+    private boolean burningFloor(Cell feet) {
+        int x = feet.x(), y = feet.y() - 1, z = feet.z();
+        return terrain.scorches(x, y, z) && terrain.supports(x, y, z);
+    }
+
     private boolean computeStandable(Cell feet) {
         if (!clear(feet) || lavaAt(feet.up(2))) return false;
         for (Side side : Side.HORIZONTAL) {
@@ -566,7 +603,7 @@ public final class Navigator {
         Cell below = feet.down();
         if (!loaded(below)) return false;
         int x = below.x(), y = below.y(), z = below.z();
-        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return false;
+        if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return overHotFloor && terrain.scorches(x, y, z) && terrain.supports(x, y, z);
         if (terrain.fluid(x, y, z) == Terrain.Fluid.LAVA) return false;
         if (!terrain.supports(x, y, z)) return false;
         if (terrain.belowLava(x, y, z)) {

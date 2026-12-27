@@ -41,6 +41,25 @@ public final class NativeFishGameTests implements FabricGameTest {
         fish(context, true);
     }
 
+    /** The field, forty by thirty-six from twelve off {@code o}, grass at six up, and its pond, five by five and two deep, from 14, 2 to 18, 6. */
+    static void field(TestContext context, BlockPos o) {
+        var world = context.getWorld();
+        FixtureGround.keep(context, o.add(-12, 0, -12), o.add(28, 24, 24));
+        for (int cx = (o.getX() - 12) >> 4; cx <= (o.getX() + 28) >> 4; cx++) {
+            for (int cz = (o.getZ() - 12) >> 4; cz <= (o.getZ() + 24) >> 4; cz++) world.setChunkForced(cx, cz, true);
+        }
+        for (int x = -12; x <= 28; x++) for (int z = -12; z <= 24; z++) {
+            for (int y = 0; y <= 3; y++) world.setBlockState(o.add(x, y, z), Blocks.STONE.getDefaultState());
+            for (int y = 4; y <= 5; y++) world.setBlockState(o.add(x, y, z), Blocks.DIRT.getDefaultState());
+            world.setBlockState(o.add(x, 6, z), Blocks.GRASS_BLOCK.getDefaultState());
+            for (int y = 7; y <= 24; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+        }
+        // A pond five by five and two deep, ten blocks east of where it stands, open to the sky.
+        for (int x = 14; x <= 18; x++) for (int z = 2; z <= 6; z++) for (int y = 5; y <= 6; y++) {
+            world.setBlockState(o.add(x, y, z), Blocks.WATER.getDefaultState());
+        }
+    }
+
     /**
      * Builds a field with a pond, leaves the player hungry with a rod (or string and sticks to make one) and
      * checks that it fishes.
@@ -56,20 +75,7 @@ public final class NativeFishGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    FixtureGround.keep(context, o.add(-12, 0, -12), o.add(28, 24, 24));
-                    for (int cx = (o.getX() - 12) >> 4; cx <= (o.getX() + 28) >> 4; cx++) {
-                        for (int cz = (o.getZ() - 12) >> 4; cz <= (o.getZ() + 24) >> 4; cz++) world.setChunkForced(cx, cz, true);
-                    }
-                    for (int x = -12; x <= 28; x++) for (int z = -12; z <= 24; z++) {
-                        for (int y = 0; y <= 3; y++) world.setBlockState(o.add(x, y, z), Blocks.STONE.getDefaultState());
-                        for (int y = 4; y <= 5; y++) world.setBlockState(o.add(x, y, z), Blocks.DIRT.getDefaultState());
-                        world.setBlockState(o.add(x, 6, z), Blocks.GRASS_BLOCK.getDefaultState());
-                        for (int y = 7; y <= 24; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
-                    }
-                    // A pond five by five and two deep, ten blocks east of where it stands, open to the sky.
-                    for (int x = 14; x <= 18; x++) for (int z = 2; z <= 6; z++) for (int y = 5; y <= 6; y++) {
-                        world.setBlockState(o.add(x, y, z), Blocks.WATER.getDefaultState());
-                    }
+                    field(context, o);
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     var inventory = player.getInventory();

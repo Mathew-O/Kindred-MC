@@ -127,6 +127,8 @@ public final class NativeCastWalkBackGameTests implements FabricGameTest {
         String[] verdict = {null};
         boolean[] gaveUp = {false}, afterHold = {false};
         StringBuilder seen = new StringBuilder();
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -218,7 +220,7 @@ public final class NativeCastWalkBackGameTests implements FabricGameTest {
                             verdict[0] = within("It gave the frame site up at " + at + " after " + watched[0] + " ticks: " + seen + " now " + progress);
                         }
                         context.assertTrue(verdict[0] == null, String.valueOf(verdict[0]));
-                        context.assertTrue(watched[0] <= BUDGET || world.getBlockState(next).isOf(Blocks.OBSIDIAN),
+                        limit.holds(context, watched[0] <= BUDGET || world.getBlockState(next).isOf(Blocks.OBSIDIAN),
                                 within("The next cell not cast after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
                         context.assertTrue(world.getBlockState(next).isOf(Blocks.OBSIDIAN), "Not cast yet");
                         return;
@@ -255,7 +257,7 @@ public final class NativeCastWalkBackGameTests implements FabricGameTest {
                         }
                     }
                     context.assertTrue(verdict[0] == null, String.valueOf(verdict[0]));
-                    context.assertTrue(watched[0] <= BUDGET || gaveUp[0], within("The shut-in frame not given up after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
+                    limit2.holds(context, watched[0] <= BUDGET || gaveUp[0], within("The shut-in frame not given up after " + BUDGET + " ticks: " + seen + " now " + progress + " @ " + at));
                     context.assertTrue(gaveUp[0] && held != null && !held.equals(site), "Not cast anew yet");
                 })
                 .createAndAdd(() -> {

@@ -26,7 +26,12 @@ import net.minecraft.world.World;
  * the time it goes on with no headway after that is latched, still stuck time
  * ({@link PortalRunCampaign#legLatchedTicks}). What each asks for: a stuck spell on its stage, counted where the metrics
  * see it, within {@link PortalRunCampaign#STUCK_TICKS} and some of the goal; then, watched for two more clocks, no second
- * spell, one set-aside and one move elsewhere; never through the portal.
+ * spell; never through the portal.
+ *
+ * <p>What a stall is tried with (F-25c4fu; the lead's ruling, 2026-12-23): before, one set-aside and one move elsewhere for the spell, and nothing after
+ * them however long the stall went on. Now each further clock of it brings another move elsewhere, and what the step was at is set aside again: the next
+ * leg end, the next corner of the dig, the next cut. So, over the two more clocks: one spell and one "Goal made no progress" move as before; one or two
+ * further moves, never one a tick; and one set-aside for the spell and one for each further move.
  *
  * STAGED, in both: the scene raised 105 above the test's floor, on stone, inside a closed shell of barrier (floor, walls,
  * roof), which nothing may dig or earn and no mob spawns on; a lit portal handed over as its own inside it (the leg is
@@ -150,7 +155,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                             stage, name, firstSpell[0], ticks[0] - firstSpell[0], count(lines, spellLine), counted, setAside, rescues, latched,
                             latchedAtSpell[0] - latchedBefore[0], stillLines, lines);
                     context.assertTrue(counted == 1, "One stuck spell counted in stuckSpells over the three clocks: " + counted);
-                    context.assertTrue(setAside == 1, "Set aside once: " + lines);
+                    furtherMoves(context, name, setAside, lines);
                     context.assertTrue(rescues == counted, "One move elsewhere for each spell: " + rescues + " for " + counted);
                     context.assertTrue(stillLines <= 1, "The stall past its spell logged at most once: " + lines);
                     context.assertTrue(!across[0], "Never across");
@@ -174,7 +179,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
      * and, once they are spent, its cut through the stronghold with the heading turned) had no bound; now its headway is
      * brick cells walked to ({@code StrongholdLeg.roomCells}). The criterion fixed before any run: a stuck spell on the
      * search for the portal room within {@link PortalRunCampaign#STUCK_TICKS} + 2,400 ticks of the goal; then, over two
-     * more clocks, exactly one, one set-aside (the cut turned), one move elsewhere. STAGED: raised 105 above the test's
+     * more clocks, exactly one, one set-aside (the cut turned) and one move elsewhere for it and for each further move (F-25c4fu). STAGED: raised 105 above the test's
      * floor, a box of stone {@value #ROOM_REACH} out each way inside a closed shell of barrier, a pocket of air round its
      * feet with its lit portal in it, handed over as its own; the End fight's kit; the stronghold's estimate set at its
      * feet ({@code strongholdEstimateForTest}); and one stone brick written into its knowledge as seen
@@ -273,7 +278,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
      * dimension), its headway the campaign's own progress: something gained or new ground
      * ({@code PortalRunCampaign.progressMarks}). The criterion fixed before any run: a stuck spell on
      * {@code waiting for a feasible step (Return)} within {@link PortalRunCampaign#STUCK_TICKS} + 2,400 ticks of its shell;
-     * then, over two more clocks, exactly one, one set-aside line (nothing of its own: its steps), one move elsewhere.
+     * then, over two more clocks, exactly one, one set-aside line (nothing of its own: its steps) and one move elsewhere for it and for each further move (F-25c4fu).
      * STAGED: across on its own End goal through a lit portal as the fortress test crosses; then, at the height it came
      * out at, a closed hall of bedrock ({@link NetherHall#build}, the portal it came out of cleared, every block put back),
      * which nothing may dig and no sight line crosses;
@@ -406,7 +411,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                             + "{} set aside, {} move(s) elsewhere, {} latched tick(s) after the spell, {} still-without-headway line(s);{} lines {}",
                     stage, name, firstSpell, ticks - firstSpell, count(lines, spellLine), counted, setAside, rescues, latched, stillLines, extra, lines);
             context.assertTrue(counted == 1, "One stuck spell counted in stuckSpells over the three clocks: " + counted);
-            context.assertTrue(setAside == 1, "Set aside once: " + lines);
+            furtherMoves(context, name, setAside, lines);
             context.assertTrue(rescues == counted, "One move elsewhere for each spell: " + rescues + " for " + counted);
             context.assertTrue(stillLines <= 1, "The stall past its spell logged at most once: " + lines);
             context.assertTrue(!left, "Never through a portal");
@@ -462,6 +467,13 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
     }
 
     /** {@code name}'s F-25c6k3 lines, and the campaign's "Goal made no progress … on its way to the End" lines, as logged. */
+    /** Over the two more clocks (F-25c4fu): one or two further moves elsewhere, and a set-aside for the spell and for each of them. */
+    private static void furtherMoves(TestContext context, String name, long setAside, java.util.List<String> lines) {
+        long further = count(lines, name + " leg moves elsewhere again, ");
+        context.assertTrue(further >= 1 && further <= 2, "One or two further moves over two more clocks: " + further + " - " + lines);
+        context.assertTrue(setAside == 1 + further, "Set aside once for the spell and once for each further move: " + setAside + " for " + further + " - " + lines);
+    }
+
     private static void watch(TestContext context, String name, java.util.List<String> lines) {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("strongholdLeg-" + name, null, null, true,
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {

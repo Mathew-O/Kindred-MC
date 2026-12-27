@@ -103,3 +103,138 @@ is changed, nor any bar. Main ×10 and the change ×40 are counted again from ze
 
 **Not touched by this:** the reading of the consoles and captures, the unit tests, and the classes, none of which use this ground.
 
+## The count, on the right ground (2026-12-23)
+
+From zero, on `d25930523` (code `985a74682`), against main `125f8881f` (train 68) with this fixture and its test hooks only. The box had as many open cells as its capture leaves out in every case.
+
+| Case | Main | This change |
+| --- | --- | --- |
+| **KINDRED** | 0 of 10: 1,800 ticks where it stood, no step | **40 of 40** |
+| **ECHO** | 0 of 10: the same | **40 of 40** |
+| **MOB, HEALING, FURNACE, EDGE** | not a bar: main has no such rule | **40 of 40 each** |
+| **CLOCK** | not a bar | **40 of 40** |
+
+A step of its own plan was done 1,088 to 1,106 ticks in. No case made a second early move in the forty.
+
+**The classes, 45, ×3** (244 cases a round, on `985a74682`; none uses the ground above): 243, 243 and 244 passed. Both reds are `NativeClosedShelterGameTests`:
+
+- **The stone ledge** (its own bar was 19 of 20): shot dead by its penned skeleton at tick 512, before any early move. On CI it fails 4 of 113 plays, on four branches without this change (CI GREEN's count).
+- **The ledge with its old cell set aside:** not closed in within 900 ticks. No early move and no line of this change in that run. On CI 0 of 113. **So it is compared, 10 runs of the class a side, before it is called not this change's.** The class has since become a row of its own, F-22c186.
+
+
+## The paired gate stops it (51394980720, 2026-12-24), and what its two scenes show
+
+`8443cc773` against main `125f8881f`, three runs a side: 136.0 failing scenes a run here, 140.0 there, p = 0.815, no kind of death over. **Stopped by two scenes played alone:** `diag-holepit-079bdc2-202-kindred-74540`, 10 failed against 0, and `e40a20-79a9aad-707-echo-80020`, 9 against 2.
+
+**Both sides of both scenes read, all 40 plays.** In each the player branch mines for lava at Y -54 until it comes to the wall of the replay's box, 16 blocks off, where there is nothing it may dig and its plan has no step.
+
+| Scene | Main's passes | This change |
+|---|---|---|
+| 202 Kindred | 10. **9 end standing at the wall with no step,** for 400 to 1,320 ticks, to the end; 1 at work | moved off the wall in 10 of 10, at tick 2,521 to 3,136; within 8 of its start again 65 to 140 ticks later, at work to the end |
+| 707 Echo | 8, **all 8 standing at the wall with no step** for some 1,540 ticks to the end | moved on in 10 of 10; in 9 its mine brings it within 8 of its start by tick 3,826 to 4,029; 1 passed |
+
+**A replay of a stuck spell passes** when its goal gains something, or when the player is more than 8 blocks from its start for the last 1,800 ticks (`ReplayGameTests`, F-27a). Standing still at the wall is 16 off, so it passes; working on, past where it began, does not. **So the change does there what the row is for, and is failed for it.** A live
+game has no such wall.
+
+**The excess is this change's all the same:** it acted in every one of the 19 failed plays. So the verdict stands as **stopped**.
+
+**The lead's ruling (2026-12-26):** the judge changes, not the player: F-27a21, CI SPEED's, as it was this change the judge stopped. This code stays as it is. With F-27a21 on main: main in, and one new gate, with no new count if its own Java is the same by patch-id. If that gate stops it, for any scene, it is stopped.
+
+Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 failed against 6 (p = 0.15), of the same shape in part; `e40a14-80b7150-101-echo-75842`, acted in 5, none of them failed, 5 against 8.
+
+## The one new gate stops it for one scene, and the rule written for that (52100006509, 2026-12-27)
+
+`81e01fc52` (main in, own Java lines unchanged) against main `970e8b5d8`: 118.7 failing scenes a run here, 119.0 there, p = 0.556, no kind of death over. **Stopped by `diag-holepit-079bdc2-202-kindred-74540` alone, 9 failed of 10 against 0.** The other eight scenes played alone are even; `707-echo-80020` isn't among them any more.
+
+**The lead's rule of 26 December, for this scene and no other:** it may be settled by 20 plays alone a side. Cleared if the branch's median of ticks with no step is at most half of main's and its deaths are not more. Otherwise the stop stands and the row closes. No third gate.
+
+**How it is played and counted, written before any of the forty:**
+- **The gate's own two commits,** unchanged, 20 plays each, side by side on one machine: `KINDRED_CORPUS_ONLY=<the scene>` with `runCorpus`, each from an empty corpus world, 3,600 ticks a play, as the gate plays it. A play whose server ends before its verdict is made again and named here.
+- **A tick with no step:** from the console line "<player> goal at ...: ... waiting for a feasible step" to its next "goal at" line that says anything else. That line is written each time those words change. The clock is the test server's own, one line every 20 ticks.
+- **The spell:** the whole play, from "made in" to its verdict. Every play counts, passed or failed; those that pass are told apart as well.
+- **The script:** [standing.py](f25c4fp/standing.py). Tried on the gate's own twenty plays of this scene, which are not among the forty: within 20 ticks of the judge's own number in all ten of main's. There main's median was 1,310 and this change's 200, so what the forty will show is half known already.
+
+### The forty plays: cleared by that rule
+
+| | Main, 20 | This change, 20 |
+|---|---|---|
+| **Ticks with no step, median** | **1,290** (0 to 1,640) | **200** (0 to 200) |
+| of the plays that pass | 990 (16) | 0 (4) |
+| of the plays that fail | 1,560 (4) | 200 (16) |
+| **Died** | **0** | **0** |
+| Failed by the judge | 4 | 16 |
+
+200 is under half of 1,290, and no deaths on either side. None of the forty was lost or made again. **The judge itself would still stop it:** 16 failed against 4.
+
+| Play | Main: no step | Judge | This change: no step | Moves on at | Judge |
+|---|---|---|---|---|---|
+| 1 | 1440 | passes | 200 | 2320 | fails |
+| 2 | 980 | passes | 200 | 2320 | fails |
+| 3 | 1620 | passes | 0 | - | passes |
+| 4 | 1500 | fails | 200 | 3420 | fails |
+| 5 | 1520 | fails | 0 | - | passes |
+| 6 | 1600 | fails | 0 | - | passes |
+| 7 | 1640 | fails | 200 | 2940 | fails |
+| 8 | 1520 | passes | 200 | 2320 | fails |
+| 9 | 0 | passes | 200 | 2500 | fails |
+| 10 | 1000 | passes | 0 | - | passes |
+| 11 | 0 | passes | 200 | 2480 | fails |
+| 12 | 0 | passes | 200 | 2240 | fails |
+| 13 | 1220 | passes | 200 | 2500 | fails |
+| 14 | 1580 | passes | 200 | 2660 | fails |
+| 15 | 0 | passes | 200 | 2180 | fails |
+| 16 | 0 | passes | 200 | 2340 | fails |
+| 17 | 1520 | passes | 200 | 2480 | fails |
+| 18 | 0 | passes | 200 | 2240 | fails |
+| 19 | 1360 | passes | 200 | 2700 | fails |
+| 20 | 940 | passes | 200 | 2300 | fails |
+
+**Is it standing under another name? No.** By [doing.py](f25c4fp/doing.py), over the last 1,400 ticks of a play, when both have come to the wall of the box (medians):
+
+| | Main | This change |
+|---|---|---|
+| Blocks broken | 4 | 20.5 |
+| New places its goal lines name | 2 | 35 |
+
+- It goes back to the room it began in, digs a new tunnel out of it, looks through the cave there and digs down again. That is why it fails: it is within 8 blocks of its start.
+
+**What speaks against it:**
+- It gains nothing by it here: the box holds no lava, and part of the ground is ground it has been over.
+- By the judge itself it would be stopped again, 16 failed against 4, as it works within 8 blocks of its start. A later gate has this change on both sides; a weekly run that sets this week's main against last week's may name the scene once, and this is why.
+- "Look around", also a wait, is 223 ticks a play against main's 146. The count doesn't include it. With it added this change is still far under half.
+- What the forty would show was half known, from the gate's own twenty plays: 1,310 against 200.
+
+**The lead's word (2026-12-27): cleared, the PR for train 84.**
+
+## The mark, set before it lands: whole games
+
+Minutes a player stands with no step, by [live.py](f25c4fp/live.py): the same rule as above, stands of 200 ticks and more, every player of a game together. e40c16's twenty games, before this change (A, B: its two arms):
+
+| Game | Minutes stood | Stands | The longest, minutes, whose |
+|---|---|---|---|
+| A 101 | 9.8 | 33 | 2.9, Sol |
+| A 202 | 11.6 | 14 | 1.7, Sol |
+| A 303 | 5.7 | 9 | 1.0, Sol |
+| A 404 | 12.4 | 10 | 3.0, Echo |
+| A 505 | 27.0 | 16 | 3.5, Echo |
+| A 606 | 13.4 | 17 | 1.3, Kindred |
+| A 707 | 9.3 | 10 | 3.0, Sol |
+| A 8675309 | 14.1 | 24 | 1.9, Sol |
+| A 20261030 | 7.0 | 7 | 3.0, Sol |
+| A 31102026 | 4.4 | 7 | 1.0, Echo |
+| B 101 | 10.8 | 13 | 2.1, Sol |
+| B 202 | 7.3 | 11 | 1.0, Sol |
+| B 303 | 18.9 | 45 | 1.0, Kindred |
+| B 404 | 8.3 | 11 | 3.0, Sol |
+| B 505 | 23.6 | 39 | 2.9, Kindred |
+| B 606 | 8.5 | 11 | 3.7, Echo |
+| B 707 | 5.9 | 4 | 2.5, Kindred |
+| B 8675309 | 97.7 | 137 | 3.0, Kindred |
+| B 20261030 | 20.1 | 27 | 2.0, Sol |
+| B 31102026 | 7.2 | 7 | 3.1, Sol |
+
+20 games: 322.9 minutes, 16.1 a game, median 10.3
+
+**The mark:** over the first ten full games with it, at most half as many minutes a game, **8.1**: done. Four fifths or more, **12.9**: it comes back. Between the two: told, and pooled with the next ten.
+
+**To read it by:** one game, B 8675309, holds 98 of the 323 minutes, its Kindred sealed in under the sea (F-25c4eo6 is about that). Without it the other nineteen have 11.9 a game. So the median, 10.3, is to be told beside the mean. The ticks are read between the console's own anchors, so a stand is not exact to the tick.

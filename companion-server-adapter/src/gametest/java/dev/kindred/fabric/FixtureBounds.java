@@ -245,6 +245,14 @@ public final class FixtureBounds {
         return null;
     }
 
+    /** Whether {@code pos} lies in the plot or the kept ground of a test still running other than {@code self} (F-22c185). */
+    static boolean liveElsewhere(GameTestState self, BlockPos pos) {
+        double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
+        for (var box : othersPlots(self)) if (box.contains(x, y, z)) return true;
+        for (var box : othersKept(self)) if (box.contains(x, y, z)) return true;
+        return false;
+    }
+
     /** The player whose own step is running now, by name; null for none (F-22c84). */
     static String actingName() {
         var player = ACTING.get();

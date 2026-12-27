@@ -54,7 +54,12 @@ final class PlayerMemoryStore implements AutoCloseable {
          * search for the portal room has walked to (F-25c6k3, slice f): the search's headway. Absent in older files.
          */
         List<Long> roomCells = new ArrayList<>();
+        /** The beds it set down for a night and has not taken back up (F-25c6k8, part b), the oldest first. Absent in older files. */
+        List<NightBed> nightBeds = new ArrayList<>();
     }
+
+    /** A bed it set down for a night: its head's cell and its kind, by its block's id. */
+    record NightBed(String dimension, int x, int y, int z, String kind) { }
 
     /**
      * A base the player built or is building (M-01c): its stage ({@code cabin}, {@code house}, {@code manor}), where
@@ -240,7 +245,15 @@ final class PlayerMemoryStore implements AutoCloseable {
         String player = "";
         List<StoreSighting> seen = new ArrayList<>();
         List<StoreCount> stores = new ArrayList<>();
+        /** The chests it placed itself (F-25c6i10a); none in a file written before them. */
+        List<PlacedChestMemory> placed = new ArrayList<>();
     }
+
+    /**
+     * A chest it placed itself (F-25c6i10a): its world and place, and its placement's own id, which the mark on the chest
+     * bears. What it put in is kept in that mark, on the chest, and never here.
+     */
+    record PlacedChestMemory(String world, int x, int y, int z, String placement) { }
 
     /**
      * What it knows of its stores, or none (no file: it knows nothing of them); read off the game thread. A file that
@@ -271,6 +284,15 @@ final class PlayerMemoryStore implements AutoCloseable {
                     if (each.counts().entrySet().stream().anyMatch(c -> c.getKey() == null || c.getValue() == null || c.getValue() <= 0)) continue;
                     kept.stores.add(each);
                 }
+                for (var each : read.placed == null ? List.<PlacedChestMemory>of() : read.placed) {
+                    if (each == null || each.world() == null || each.placement() == null) continue;
+                    try {
+                        UUID.fromString(each.placement());
+                    } catch (IllegalArgumentException notAnId) {
+                        continue;
+                    }
+                    kept.placed.add(each);
+                }
                 return kept;
             } catch (IOException | RuntimeException unreadable) {
                 LOG.warn("What {} knows of its stores could not be read; it is set aside and none is held: {}", name, unreadable.toString());
@@ -295,6 +317,7 @@ final class PlayerMemoryStore implements AutoCloseable {
             merged.player = memory.player;
             merged.seen.addAll(memory.seen);
             merged.stores.addAll(memory.stores);
+            merged.placed.addAll(memory.placed);
             var file = readQuietly(storesFile(id), StoreMemory.class);
             if (file != null) {
                 var places = new java.util.HashSet<String>();
@@ -306,6 +329,11 @@ final class PlayerMemoryStore implements AutoCloseable {
                 for (var each : memory.stores) stores.add(each.world() + "," + each.x() + "," + each.y() + "," + each.z());
                 for (var each : file.stores == null ? List.<StoreCount>of() : file.stores) {
                     if (each != null && stores.add(each.world() + "," + each.x() + "," + each.y() + "," + each.z())) merged.stores.add(each);
+                }
+                var placements = new java.util.HashSet<String>();
+                for (var each : memory.placed) placements.add(each.placement());
+                for (var each : file.placed == null ? List.<PlacedChestMemory>of() : file.placed) {
+                    if (each != null && each.placement() != null && placements.add(each.placement())) merged.placed.add(each);
                 }
             }
             String json;
@@ -585,6 +613,7 @@ final class PlayerMemoryStore implements AutoCloseable {
             }
             if (memory == null) memory = new Memory();
             if (memory.flights == null) memory.flights = new ArrayList<>();
+            if (memory.nightBeds == null) memory.nightBeds = new ArrayList<>();
             memory.player = name;
             memory.id = id.toString();
             return memory;

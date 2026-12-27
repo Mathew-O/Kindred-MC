@@ -103,3 +103,5 @@ Written by hand; `scene_history.py --out` keeps this section. No gate above conf
 - **Standing** means it fails often on both builds, so a failure there says little about a branch.
 - Ten games a side show only a large change. 2 and 5 of 10 miss the mark; they do not prove the scene is no worse. No more rounds are played to settle it: the paired gate (F-27a12) plays it on both sides each time.
 - The two that always fail, a shooter and a zombie, are worth playing again when F-25c6p6 has a build. Whether they are that fault has not been looked at.
+
+- **How a "stuck spell" scene fails** (`diag-factions303-079bdc2-303-echo-27140`, read 2026-12-23, F-25c6n12): for the player being back within 8 blocks of its start with less than half the 3,600 ticks left, not for being held. That player walks about a flooded wood all the time.

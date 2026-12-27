@@ -47,6 +47,10 @@ package dev.kindred.core.survival;
  *                          pickaxe (F-25c6j6)
  * @param sticks            sticks carried (F-25c6j5)
  * @param foodPoints        the points the food gives, as it is (F-25c4ej)
+ * @param rodsHome          in the Nether with a rod in its bag, it has been badly hurt, or under sixteen health with nothing
+ *                          to eat, since it came: home with what it has (F-25c6i8)
+ * @param huntsPearls       well enough to begin an enderman fight for its pearl, or in one already ({@link PearlHunt#may},
+ *                          F-25c6i17)
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
@@ -55,9 +59,23 @@ public record StrongholdRunSnapshot(
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
         boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
-        int foodPoints) {
+        int foodPoints, boolean rodsHome, boolean huntsPearls) {
 
-    /** As before F-25c6j6 and F-25c4ej: its weapon is its sword, its food counted by items only. */
+    /** As before F-25c6i17: well enough for the enderman fight. */
+    public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+                                 int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
+                                 int blazeRods, int blazePowder, int enderPearls, int eyes,
+                                 boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+                                 int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+                                 boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks,
+                                 int weaponTier, int foodPoints, boolean rodsHome) {
+        this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
+                blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
+                strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
+                weaponTier, foodPoints, rodsHome, true);
+    }
+
+    /** As before F-25c6j6 and F-25c4ej: its weapon is its sword, its food counted by items only, and nothing sending its rods home. */
     public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
                                  int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
                                  int blazeRods, int blazePowder, int enderPearls, int eyes,
@@ -67,10 +85,23 @@ public record StrongholdRunSnapshot(
         this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
                 blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
                 strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
-                swordTier, edibleFood * PortalRunSnapshot.POINTS_AN_ITEM);
+                swordTier, edibleFood * PortalRunSnapshot.POINTS_AN_ITEM, false);
     }
 
     public enum Dimension { OVERWORLD, NETHER, END }
+
+    /**
+     * Whether it goes home with its rods (F-25c6i8): sent home, and with a portal here to go to. With none known the way
+     * home has no step to give, and it does as it would without.
+     */
+    public boolean goesHomeWithRods() {
+        return rodsHome && portalKnown && dimension == Dimension.NETHER;
+    }
+
+    /** Whether it carries a blaze rod's worth: a rod, or the two powder of one (F-25c6i8). */
+    public boolean carriesRod() {
+        return blazeRods > 0 || blazePowder >= 2;
+    }
 
     /** Eyes it has or can make now from what it carries: one per pearl, two per rod or powder. */
     public int eyesPossible() {

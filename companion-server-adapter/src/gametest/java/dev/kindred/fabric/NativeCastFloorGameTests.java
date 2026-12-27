@@ -231,6 +231,7 @@ public final class NativeCastFloorGameTests implements FabricGameTest {
         int[] watched = new int[1];
         StringBuilder seen = new StringBuilder();
         String[] last = {""}, lit = {null};
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Lighter"))
@@ -320,7 +321,7 @@ public final class NativeCastFloorGameTests implements FabricGameTest {
                             var state = world.getBlockState(cell);
                             if ((state.isOf(Blocks.TORCH) || state.isOf(Blocks.WALL_TORCH)) && !clearSet.contains(cell)) outside = cell.toImmutable();
                         }
-                        context.assertTrue(watched[0] <= 300 || outside != null, "No torch lit clear of the cast in 300 ticks, every spot it tries in its way: " + seen + " now " + progress);
+                        limit.holds(context, watched[0] <= 300 || outside != null, "No torch lit clear of the cast in 300 ticks, every spot it tries in its way: " + seen + " now " + progress);
                         context.assertTrue(outside != null, "Not lit yet");
                         KindredMod.LOGGER.info("Cast dark torch (corner): a torch lit clear of the cast at {}, tick {}", outside.toShortString(), watched[0]);
                         return;

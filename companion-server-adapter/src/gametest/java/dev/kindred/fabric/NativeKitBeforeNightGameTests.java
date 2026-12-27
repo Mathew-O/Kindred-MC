@@ -135,6 +135,7 @@ public final class NativeKitBeforeNightGameTests implements FabricGameTest {
         ServerPlayerEntity[] dead = {null};
         int[] deaths = {0}, woken = {0}, after = {0};
         StringBuilder seen = new StringBuilder(), lost = new StringBuilder();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Waker"))
@@ -197,7 +198,7 @@ public final class NativeKitBeforeNightGameTests implements FabricGameTest {
                     // Then the night's shelter, as before.
                     context.getWorld().setTimeOfDay(14_000);
                     context.assertTrue(deaths[0] == 0 && f.player().isAlive(), "It died again: " + seen);
-                    context.assertTrue(++after[0] <= SHELTER || seen.indexOf("Dig in for the night") >= 0, "Not dug in for the night " + SHELTER
+                    limit.holds(context, ++after[0] <= SHELTER || seen.indexOf("Dig in for the night") >= 0, "Not dug in for the night " + SHELTER
                             + " ticks after its kit was back: " + seen);
                     context.assertTrue(seen.indexOf("Dig in for the night") >= 0, "Not yet");
                 })

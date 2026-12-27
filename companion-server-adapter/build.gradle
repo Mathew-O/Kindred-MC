@@ -79,6 +79,8 @@ loom {
             source sourceSets.corpus
             vmArg '-Dfabric-api.gametest'
             vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('corpus-results.xml').get().asFile}"
+            // A measuring run's settings (kindred.heldPlanCheck), passed on as for the gametest run above.
+            System.properties.findAll { it.key.toString().startsWith('kindred.') }.each { vmArg "-D${it.key}=${it.value}" }
             runDir 'build/corpus'
         }
     }

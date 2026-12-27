@@ -42,6 +42,13 @@ public final class TerritoryGuard {
         return Territory.Chunk.at(world.getRegistryKey().getValue().toString(), pos.getX(), pos.getZ());
     }
 
+    /** Whether the land {@code pos} is on is {@code player}'s to work, by its chunk alone: no block there is read, far off as it may be. */
+    static boolean mayWork(ServerPlayerEntity player, BlockPos pos) {
+        var world = player.getServerWorld();
+        for (var service : of(world)) if (!service.mayChange(player, chunk(world, pos))) return false;
+        return true;
+    }
+
     /** Whether {@code player} may break, place or use the block at {@code pos} (and a double chest's other half). */
     public static boolean mayChange(ServerPlayerEntity player, BlockPos pos) {
         var world = player.getServerWorld();

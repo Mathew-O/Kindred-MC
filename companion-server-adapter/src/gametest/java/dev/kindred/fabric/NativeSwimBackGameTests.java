@@ -81,6 +81,8 @@ public final class NativeSwimBackGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2500);
         BlockPos[] at = new BlockPos[1];
         long[] set = {-1}, onPad = {-1}, swimBack = {-1};
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Floater"))
@@ -148,10 +150,11 @@ public final class NativeSwimBackGameTests implements FabricGameTest {
                         // The mechanism, not only the outcome: in this staging main's explore can take it to the pad by chance
                         // (its heading turned back toward home), so what is asserted is that its plan is the swim back.
                         if (swimBack[0] < 0 && progress(f).contains(SWIM_BACK)) swimBack[0] = since;
-                        context.assertTrue(swimBack[0] >= 0 || since <= PLANNED, "Its plan the swim back to where it stood dry within "
+                        limit.holds(context, swimBack[0] >= 0 || since <= PLANNED, "Its plan the swim back to where it stood dry within "
                                 + PLANNED + " ticks of being set out: " + progress(f) + " at " + since + " ticks");
+                        limit2.still(context);
                         if (!dry) {
-                            context.assertTrue(since <= BOUND, "Out of the water within " + BOUND + " ticks: at " + player.getBlockPos().subtract(at[0]).toShortString()
+                            limit2.holds(context, since <= BOUND, "Out of the water within " + BOUND + " ticks: at " + player.getBlockPos().subtract(at[0]).toShortString()
                                     + " from the pool's middle; " + progress(f));
                             throw new net.minecraft.test.GameTestException("Not out yet: " + progress(f));
                         }

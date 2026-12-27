@@ -62,6 +62,8 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
         boolean[] logged = {false};
         BlockPos[] room = new BlockPos[1];
         var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -113,7 +115,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     if (dog.size() < THIRD_SPELLS && ticks[0] < WATCH) throw new GameTestException("Watching: " + dog.size() + " spell(s)");
                     KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}; moves ended {}", dog.size(), ticks[0],
                             WatchdogSpells.describe(dog), watchdog.describeMoveEnds());
-                    context.assertTrue(dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
+                    limit2.holds(context, dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
                             + " ticks, " + THIRD_SPELLS + " wanted: " + WatchdogSpells.describe(dog) + "; " + progress(f)));
                     WatchdogSpells.assertAlong(context, dog);
                     watchdog.assertMovesRunTheirClock(context, dog, THIRD_CLOCK);
@@ -134,7 +136,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     if (!spell && watched < WATCH) throw new GameTestException("Watching: " + doing);
                     if (!logged[0]) KindredMod.LOGGER.info("End leg watchdog (STALL): spell {}, {} ticks; {}", spell, watched, doing);
                     logged[0] = true;
-                    context.assertTrue(spell, GameTestMessages.cap("STALL: no stuck spell in " + WATCH + " ticks sealed in; "
+                    limit.holds(context, spell, GameTestMessages.cap("STALL: no stuck spell in " + WATCH + " ticks sealed in; "
                             + campaign.lastEvents(4) + "; " + doing));
                     f.runtime.stop();
                 })
@@ -201,7 +203,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
     }
 
     /** A sealed bedrock room, 5 by 3 by 5 inside, its inside's corner at {@code ix, FEET_Y, iz}; returns its middle's feet. */
-    private static BlockPos sealedRoom(TestContext context, ServerWorld nether, int ix, int iz) {
+    static BlockPos sealedRoom(TestContext context, ServerWorld nether, int ix, int iz) {
         BlockPos min = new BlockPos(ix - 1, FEET_Y - 1, iz - 1), max = new BlockPos(ix + 5, FEET_Y + 3, iz + 5);
         forced(context, nether, new BlockPos(ix + 2, FEET_Y, iz + 2), 8);
         FixtureGround.keep(context, nether, min, max);
