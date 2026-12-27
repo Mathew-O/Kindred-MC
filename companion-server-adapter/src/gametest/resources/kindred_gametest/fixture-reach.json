@@ -3017,6 +3017,42 @@
    5,
    5,
    4
+  ],
+  "nativetreedstrikegametests.onthegroundwithahoglinafterititgoesupoutofitsreachasbefore": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.threeabovewithgroundbesideitspillaronehigherittakesnoblock": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.treedaboveahoglinwithonlypickaxesitstrikesitdeadwithoneandcomesdown": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativetreedstrikegametests.treedthreeaboveahoglinittakesitsownblockdownastepstrikesitdeadandcomesdown": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativetreedstrikegametests.twoabovewithasworditstrikeswiththeswordasbefore": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": [
+   6,
+   5,
+   6,
+   9
   ]
  },
  "reasons": {
@@ -3236,7 +3272,13 @@
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
-  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativetreedstrikegametests.onthegroundwithahoglinafterititgoesupoutofitsreachasbefore": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.threeabovewithgroundbesideitspillaronehigherittakesnoblock": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.treedaboveahoglinwithonlypickaxesitstrikesitdeadwithoneandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
+  "nativetreedstrikegametests.treedthreeaboveahoglinittakesitsownblockdownastepstrikesitdeadandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
+  "nativetreedstrikegametests.twoabovewithasworditstrikeswiththeswordasbefore": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests"
  },
  "runs": 12,
  "unanchored": [

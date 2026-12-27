@@ -411,6 +411,7 @@
       "dev.kindred.fabric.NativeHazardSpellLogGameTests",
       "dev.kindred.fabric.NativeTreedSpellLogGameTests",
       "dev.kindred.fabric.NativeTreedEyeReachGameTests",
+      "dev.kindred.fabric.NativeTreedStrikeGameTests",
       "dev.kindred.fabric.NativeHoglinHoldGameTests",
       "dev.kindred.fabric.NativeHoglinFlipGameTests",
       "dev.kindred.fabric.NativeHoglinTossGameTests",
