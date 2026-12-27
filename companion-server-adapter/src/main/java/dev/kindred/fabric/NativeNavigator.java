@@ -105,6 +105,9 @@ final class NativeNavigator {
     /** The positions its last dry-stand search expanded (M-06k9). */
     int lastDryStandExpanded() { return core.lastDryStandExpanded(); }
 
+    /** The way its last dry-stand search went (F-25c4eo5). */
+    java.util.List<BlockPos> lastDryStandWay() { return core.lastDryStandWay().stream().map(NativeNavigator::pos).toList(); }
+
     /** This navigator's view of the world's per-cell facts, read through its own cache of the blocks (F-35e). */
     Terrain terrain() { return terrain; }
 
@@ -223,6 +226,10 @@ final class NativeNavigator {
      */
     java.util.Optional<BlockPos> nearestDryStand(BlockPos from, int radius, int vertical) {
         return core.nearestDryStand(cell(from), radius, vertical).map(NativeNavigator::pos);
+    }
+
+    java.util.Optional<BlockPos> nearestDryStand(BlockPos from, int radius, int up, int down) {
+        return core.nearestDryStand(cell(from), radius, up, down).map(NativeNavigator::pos);
     }
 
     /**
