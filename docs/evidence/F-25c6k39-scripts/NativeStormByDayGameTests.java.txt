@@ -1,0 +1,112 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+/** A look for F-25c6k39: what an AI player does in a thunderstorm at noon. It judges nothing. */
+public final class NativeStormByDayGameTests implements FabricGameTest {
+    private static final long NOON = 6_000;
+    private static final int WATCH = 2_400, WIDE = 34, DEEP = 14, HIGH = 8, TREE_OFF = 20;
+
+    private enum Scene { CLEAR, STONE, LOGS, BED, BELOW }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "stormClear", tickLimit = 3_600)
+    public void clear(TestContext context) { day(context, "Clearnoon", Scene.CLEAR); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "stormStone", tickLimit = 3_600)
+    public void stone(TestContext context) { day(context, "Stormstone", Scene.STONE); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "stormLogs", tickLimit = 3_600)
+    public void logs(TestContext context) { day(context, "Stormlogs", Scene.LOGS); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "stormBed", tickLimit = 3_600)
+    public void bed(TestContext context) { day(context, "Stormbed", Scene.BED); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "stormBelow", tickLimit = 3_600)
+    public void below(TestContext context) { day(context, "Stormbelow", Scene.BELOW); }
+
+    private static void day(TestContext context, String name, Scene scene) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3_400);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40)), start = scene == Scene.BELOW ? o.down(8) : o;
+        int[] n = {0}, dark = {0}, darkFrom = {-1}, waited = {0}, dug = {-1}, slept = {-1}, got = {-1}, max = {0};
+        String[] last = {""};
+        StringBuilder trail = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos low = o.add(-WIDE, -DEEP, -WIDE), high = o.add(WIDE, HIGH, WIDE);
+                    FixtureGround.keep(context, low, high);
+                    for (BlockPos cell : BlockPos.iterate(low, high)) {
+                        int down = o.getY() - cell.getY();
+                        world.setBlockState(cell, (down <= 0 ? Blocks.AIR : down <= 3 ? Blocks.DIRT : Blocks.STONE).getDefaultState());
+                    }
+                    if (scene == Scene.LOGS) for (int y = 0; y <= 3; y++) world.setBlockState(o.add(TREE_OFF, y, 0), Blocks.OAK_LOG.getDefaultState());
+                    if (scene == Scene.BELOW) {
+                        for (int x = 0; x <= 5; x++) for (int y = 0; y <= 1; y++) world.setBlockState(start.add(x, y, 0), Blocks.AIR.getDefaultState());
+                        for (int x = 3; x <= 5; x++) world.setBlockState(start.add(x, 0, 1), Blocks.IRON_ORE.getDefaultState());
+                    }
+                    var player = f.player();
+                    var held = player.getInventory();
+                    held.clear();
+                    for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
+                    ItemStack[] kit = scene == Scene.LOGS ? new ItemStack[0] : scene == Scene.BELOW
+                            ? new ItemStack[] {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16),
+                                    new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.FURNACE), new ItemStack(Items.COAL, 16), new ItemStack(Items.BREAD, 16)}
+                            : new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.WOODEN_SWORD), new ItemStack(Items.STICK, 8), new ItemStack(Items.OAK_LOG, 16),
+                                    new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.BREAD, 16), scene == Scene.BED ? new ItemStack(Items.WHITE_BED) : ItemStack.EMPTY};
+                    for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
+                    if (scene == Scene.BELOW) held.setStack(40, new ItemStack(Items.SHIELD));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    if (scene == Scene.CLEAR) world.setWeather(24_000, 0, false, false);
+                    else world.setWeather(0, 24_000, true, true);
+                    world.setTimeOfDay(NOON);
+                    player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && (scene == Scene.CLEAR || context.getWorld().isNight()), "In place, the storm full"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    if (scene == Scene.LOGS) {
+                        var knowledge = f.runtime.campaignForTest(f.id).knowledge();
+                        knowledge.in(context.getWorld().getRegistryKey().getValue().toString());
+                        for (int y = 0; y <= 3; y++) knowledge.remember(WorldKnowledge.Kind.LOG, o.add(TREE_OFF, y, 0));
+                    }
+                })
+                .createAndAdd(() -> {
+                    int t = n[0]++;
+                    var world = context.getWorld();
+                    var player = f.player();
+                    max[0] = Math.max(max[0], world.getAmbientDarkness());
+                    if (world.isNight()) { dark[0]++; if (darkFrom[0] < 0) darkFrom[0] = t; }
+                    var bots = f.runtime.panelBots(Actor.console());
+                    String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
+                    if (!progress.equals(last[0])) {
+                        last[0] = progress;
+                        if (dug[0] < 0 && progress.contains("Dig in for the night")) dug[0] = t;
+                        if (trail.length() < 1800) trail.append(' ').append(t).append(" @").append(player.getBlockPos().subtract(o).toShortString()).append(' ').append(progress).append(';');
+                    }
+                    if (last[0].endsWith("Wait for daylight")) waited[0]++;
+                    if (slept[0] < 0 && player.isSleeping()) slept[0] = t;
+                    if (got[0] < 0 && (scene == Scene.LOGS ? player.getInventory().count(Items.OAK_LOG) > 0 : scene == Scene.BELOW ? player.getInventory().count(Items.RAW_IRON) > 0
+                            : player.getInventory().count(Items.STONE_PICKAXE) > 0)) got[0] = t;
+                    context.assertTrue(t >= WATCH || !player.isAlive(), "Watching: " + t);
+                    KindredMod.LOGGER.info("Storm by day ({}): {} ticks, night for {} of them from {}, darkness at most {}, now {} at time {}; dig given at {}, waited for daylight {} ticks, asleep at {}, first gain at {}, health {}; steps:{}", name, t,
+                            dark[0], darkFrom[0], max[0], world.isThundering() ? "thunder" : "none", world.getTimeOfDay(), dug[0], waited[0], slept[0], got[0], Math.round(player.getHealth()), trail);
+                    world.setWeather(12_000, 0, false, false);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+}
