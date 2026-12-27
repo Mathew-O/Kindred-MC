@@ -453,6 +453,7 @@
       "dev.kindred.fabric.NativeFoodLookEndGameTests",
       "dev.kindred.fabric.NativeLifeLookGameTests",
       "dev.kindred.fabric.NativeArmFirstGameTests",
+      "dev.kindred.fabric.NativeBlazeGoesOnGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeHomeFarGameTests",
       "dev.kindred.fabric.NativeHungryTripGameTests",
