@@ -78,6 +78,9 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() - 0.5, o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {

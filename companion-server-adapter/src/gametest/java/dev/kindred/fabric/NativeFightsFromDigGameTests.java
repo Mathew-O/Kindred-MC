@@ -87,14 +87,17 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     player.setHealth(10);
                     player.getHungerManager().setFoodLevel(4);
                     player.getHungerManager().setSaturationLevel(0);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     context.runAtEveryTick(() -> {
                         if (zombie[0] == null || !zombie[0].isAlive() || f.player() == null) return;
-                        if (!after[0]) after[0] = p.equals(snug(f)) && f.player().getBlockPos().equals(p);
+                        if (!after[0]) after[0] = at[0].equals(snug(f)) && f.player().getBlockPos().equals(at[0]);
                         if (!after[0]) return;
                         ticks[0]++;
                         zombie[0].setTarget(f.player());
-                        most[0] = Math.max(most[0], f.player().getBlockX() - p.getX());
+                        most[0] = Math.max(most[0], f.player().getBlockX() - at[0].getX());
                         boolean now = f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("back into the passage");
                         if (now && !stepping[0]) back[0]++;
                         stepping[0] = now;
@@ -174,6 +177,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "In its pocket"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     if (ticks[0] >= 0) return;
                     ticks[0] = 0;
@@ -271,6 +275,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "In its tunnel"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     waited[0] = context.getWorld().getServer().getTicks();
