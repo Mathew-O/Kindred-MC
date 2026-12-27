@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gp-lake-edge-1227), at the lead's word; from main-t76's run 52014239859; a child of F-25c4
 Build: main `4e109964` (train 76), then `2dd9f288` (train 77) taken in before the count, `c9e38f07` (train 78) after it and before the gate
-Status: open (counted, every bar met; the gate against main still to come)
+Status: in review (counted, every bar met; the gate against main passed, its line not reached there)
 
 ## What was seen
 
@@ -63,7 +63,11 @@ As built, in the lead's order of 27 December:
 | The 14 classes | 151 of 151, three times; its line once a round, in the staged case |
 | The whole core suite | 1,485 of 1,485 |
 
-Train 78 was merged in after this. It doesn't touch `Digger`; the case and the 14 classes are played once more on the merged code.
+On train 78's main, merged in after this (it doesn't touch `Digger`): the case and the 14 classes once more, 151 of 151, its line once.
+
+**The gate, 27 December: passes** (run 52043763570, `2458bbe6` against main `c9e38f07`), and that says no broad harm, nothing more. 113.0 scenes failing a run with it, 114.3 on main (p 0.635); no death kind and none of fifteen scenes alone over its line. **Its line came 0 times** in the branch's three whole runs and in its plays of single scenes: **not reached**, by the bar above. So the gate says nothing of the rule at work; the staged case alone shows that. (The bar says six whole runs; the gate made three a side, and only the branch's can print the line.)
+
+**To watch for in full games:** the line "climb: under the lake's edge at ... (F-25c4gp)", and whether the player is out after it.
 
 ## What this can't tell
 
