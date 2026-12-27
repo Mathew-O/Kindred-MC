@@ -11,6 +11,7 @@
 - **Deaths: 76, against 105 and 98.** Overworld 49 (63 and 67), Nether 27 (42 and 31). Two things to hold beside it: a player that stands still for an hour seldom dies, and there were 37 trips into the Nether against 55 and 56. **An hour in the Nether is no safer than in main-t74: 2.45 deaths against 2.52** (3.76 in main-t73).
 - **F-25c6k7c did not do what it was for: 1 plate at Prepare after a death.** By the mark, 1 or fewer goes back to the lead.
 - First iron pickaxe 21.8 minutes; every game lit its portal and reached the Nether. None finished the dragon.
+- **Added 2026-12-27, missed here at first:** 20261030 Sol was blocked at tick 198939 ("Native action outcome requires reconciliation") and did nothing for the last 89,000 ticks ([e40c16's read](../e40c16/notes.md)). So this batch's deaths are a little low.
 
 ## F-25c6k7c, by its mark
 
