@@ -66,8 +66,11 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
                     build(context.getWorld(), o, scene);
                     var player = f.player();
                     player.getInventory().clear();
-                    player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
-                    if (scene != Scene.BARE) player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 7));
+                    // BARE has no pickaxe either: with one it mines itself a stone to put down.
+                    if (scene != Scene.BARE) {
+                        player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                        player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 7));
+                    }
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() - 0.5, o.getZ() + 0.5, -90, 0);
