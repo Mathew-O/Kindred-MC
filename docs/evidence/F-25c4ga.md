@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Agent / branch: Claude (REFACTOR), `claude/f25c4ga-cast-stands-1226`, on main `241d95675`, at the lead's word
-Status: counted, every bar met. The gate, one with F-25c6k32 and F-25c6l2a, and CI are to come.
+Status: counted, every bar met; its gate passed (below). In train 76. Remaining: a live run that shows it.
 
 ## The fault
 
@@ -40,3 +40,8 @@ The cast's classes, thirteen of them with this one: three times, no failure.
 | With the lead's further mend: on a stand, the cell in reach and nothing to do for it from any, nothing is given instead of the dig along | 4 | 1, with 123 steps closer |
 
 The further mend isn't enough for 40 of 40, so it is left out and the circle has a row of its own.
+
+## The gate
+
+Corpus gate 51987189685 on `ec5dcbcae` (F-25c6k32, F-25c6l2a and F-25c4ga together): **passed.** 110.0 failing scenes a run with them, 112.7 on main, p = 0.739. In the three whole runs its line stands in none of the 498 scenes, so the gate says nothing for or against it.
+The one scene it sends for a read, `f29e-on-4h-202-sol-244548`, failed 5 of 10 alone with them and 1 of 10 on main; none of the three changes' lines is in any of those ten plays.
