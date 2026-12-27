@@ -95,11 +95,11 @@ Official and missed minutes; a stay goes on while the gaps are 1,200 ticks or le
 | F-25c6k5 | minutes, gravel and long walks together | 75 | 6 | met |
 | F-25c6k24c | ten minutes or more by a hole with a bucket: build it | 10 | 0 (1.6 without) | not built |
 | F-25c6p1 | Nether deaths by a piglin, a visit; told above 5 in 40 | none | 9 of 47 | **told: above it** |
-| F-25c4ez | on purpose, minutes in water; under 10 closes the row | 10 | 6, of stays of five minutes or more | for the lead |
+| F-25c4ez | on purpose, minutes in water; under 10 closes the row | 10 | 6, of stays of five minutes or more | closed, nothing built |
 
 **Own walk, the six the words give.** e40c14's six were walks, not fights. One here is a walk for certain, three the log doesn't settle, two are not. The mark allows three of 47.
 - **Its own walk:** 505 Kindred 271535 backed off a piglin over an edge.
-- **Not settled:** 8675309 Kindred 109640 fell 26 from the end of its own bridge into lava, a magma cube in reach that had hit it. 8675309 Kindred 245122 fell 9 into lava from where it was cutting its way south, a hoglin in the fight. 505 Kindred 108891 came off its pillar, two up from a hoglin, into lava. Each may have been knocked off.
+- **Not settled:** 8675309 Kindred 109640 fell 26 from the end of its own bridge into lava, a magma cube in reach that had hit it. 8675309 Kindred 245122 fell 9 into lava from where it was cutting its way south, a hoglin in the fight. 505 Kindred 108891 came off its pillar, two up from a hoglin, into lava. Each may have been knocked off. **Counted once more on the next ten games by the same reading, both batches together then (the lead).**
 - **Not:** 101 Echo 133805 burned with a piglin and a ghast on it, 303 Sol 57348 in a blaze's fire.
 
 Counted, no mark: 32 nights dug in for by brushing the snow off, 25 with no death in the 12,000 ticks after; 10 lines of a dig lost to a cover; 12 meetings a pearl hunt opened, all at 16 health or more, 3 pearls, none dead by it.
