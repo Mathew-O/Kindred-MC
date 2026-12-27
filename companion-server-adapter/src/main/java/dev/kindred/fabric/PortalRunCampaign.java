@@ -1177,6 +1177,10 @@ final class PortalRunCampaign {
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
+        // Arrived or refused (F-25c4gn): with water in sight then, the next look ends the row. One cut short by something else says nothing.
+        if (task != null && fishTo != null && TO_FISH_BY_MEMORY.equals(task.label()) && (completed || why != null && (why.startsWith("No walkable route") || why.startsWith("Route to ")))) {
+            fishByMemory.ended(cell(fishTo), tick);
+        }
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         heldPlans.removeIf(held -> held.task.filter(given -> given.equals(task)).isPresent()); // The step a plan gave is over: planned afresh (F-25c6k1b).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
@@ -18135,11 +18139,21 @@ final class PortalRunCampaign {
         return reachSaid.add(what + animal.getUuid());
     }
 
+    /** Sight lines one look for water to fish in casts at most (F-25c4gn): the nearest pool may be all behind rock, and another in plain sight. */
+    static final int FISH_LOOKS = 48;
+    /** Within this of water it has seen, and still not seeing it, it is no nearer to a cast by walking (F-25c4gn). */
+    private static final double FISH_BESIDE = 3;
+    static final String TO_FISH = "To the water to fish", TO_FISH_BY_MEMORY = "To the water it has seen, to fish";
+    private final dev.kindred.core.survival.FishByMemory fishByMemory = new dev.kindred.core.survival.FishByMemory();
+    private BlockPos fishTo; // The remembered water its last such walk was to.
+    private long fishSightSaid = Long.MIN_VALUE / 2;
+
     /**
-     * Fishing for food (E-05), as players fish: still open water within twelve blocks, and its rod to hand (one made of
-     * two string and three sticks it holds, at a table close by or one it puts down, when it has none), to where it can
-     * cast onto the water, and a
-     * cast; empty without a rod or the makings of one, or without water.
+     * Fishing for food (E-05), as players fish: the nearest still open water within twelve blocks whose top it sees from where it stands, at
+     * most {@value #FISH_LOOKS} sight lines a look (F-25c4gn); its rod to hand (one made of two string and three sticks it holds, at a table
+     * close by or one it puts down, when it has none); to where it can cast onto the water, and a cast. With none in sight, to the nearest it
+     * has seen that near, till it sees it again; two such walks to one pond that end with none in sight, and not to it for a while. Empty without a rod or the makings of one, or without such water. Before, the nearest water in
+     * the world's own blocks was cast at, seen or not: main-t74's 202 Sol threw its line at a pool behind solid stone, time and again.
      */
     Optional<Task> fish(NativePlayerBody body) {
         var player = body.entity();
@@ -18148,16 +18162,27 @@ final class PortalRunCampaign {
         int rod = -1;
         for (int slot = 0; slot < 36 && rod < 0; slot++) if (inventory.getStack(slot).isOf(Items.FISHING_ROD)) rod = slot;
         if (rod < 0 && !rodMakings(player)) return Optional.empty();
-        BlockPos feet = player.getBlockPos(), water = null;
-        double best = Double.MAX_VALUE;
+        BlockPos feet = player.getBlockPos();
+        var open = new java.util.ArrayList<BlockPos>();
         for (BlockPos pos : BlockPos.iterate(feet.add(-12, -3, -12), feet.add(12, 1, 12))) {
-            var fluid = world.getFluidState(pos);
-            if (!fluid.isIn(FluidTags.WATER) || !fluid.isStill() || !world.getBlockState(pos.up()).isAir()) continue;
-            double d = feet.getSquaredDistance(pos);
             // Not the water underfoot: a cast a few blocks out.
-            if (d < 4 || d >= best) continue;
-            best = d;
-            water = pos.toImmutable();
+            if (feet.getSquaredDistance(pos) >= 4 && fishable(world, pos)) open.add(pos.toImmutable());
+        }
+        open.sort(java.util.Comparator.comparingDouble(feet::getSquaredDistance));
+        // What is in those blocks rules out only what could not be the answer; the water taken is one its eyes reach.
+        BlockPos seen = WorldKnowledge.looks(player, FISH_LOOKS).firstSeen(open, pos -> true).orElse(null);
+        if (seen != null) fishByMemory.saw();
+        BlockPos water = seen != null ? seen : knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, pos -> Math.abs(pos.getX() - feet.getX()) <= 12
+                && Math.abs(pos.getZ() - feet.getZ()) <= 12 && pos.getY() - feet.getY() >= -3 && pos.getY() - feet.getY() <= 1
+                && feet.getSquaredDistance(pos) > FISH_BESIDE * FISH_BESIDE && !blocked(pos) && !fishByMemory.rests(cell(pos), lastTick)).orElse(null);
+        if (!open.isEmpty() && !open.getFirst().equals(seen)) {
+            if (lastTick - fishSightSaid >= 200) {
+                KindredMod.LOGGER.info("F-25c4gn: {} at {} does not see the nearest water, {} off: {}", player.getName().getString(), feet.toShortString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(feet.getSquaredDistance(open.getFirst()))),
+                        seen != null ? "it fishes in the water it sees at " + seen.toShortString() : water != null ? "it goes to the water it has seen at " + water.toShortString()
+                                : fishByMemory.rests(cell(open.getFirst()), lastTick) ? "it leaves the water it has seen here, " + dev.kindred.core.survival.FishByMemory.WALKS + " walks to it and none in sight" : "no fishing here");
+            }
+            fishSightSaid = lastTick;
         }
         if (water == null) return Optional.empty();
         if (rod < 0) return craftAtTable(body, "fishing_rod");
@@ -18174,10 +18199,21 @@ final class PortalRunCampaign {
             }
             return Optional.of(ready);
         }
-        if (Math.sqrt(best) > 6) return Optional.of(go(water, 4.0, true, "To the water to fish"));
+        // Out of its sight: on till it sees it, not only to within a cast of it.
+        if (seen == null) {
+            fishTo = water;
+            return Optional.of(go(water, 2.0, true, TO_FISH_BY_MEMORY));
+        }
+        if (feet.getSquaredDistance(water) > 6 * 6) return Optional.of(go(water, 4.0, true, TO_FISH));
         readiedAt.put(Items.FISHING_ROD, (long) world.getServer().getTicks()); // A cast may last longer than the mark does (F-25c4gk).
         return Optional.of(new Task("native_fish", Map.of("x", String.valueOf(water.getX()), "y", String.valueOf(water.getY()),
                 "z", String.valueOf(water.getZ()), "slot", String.valueOf(rod), "seconds", "60"), "Fish for food"));
+    }
+
+    /** Still water with air over it. */
+    private static boolean fishable(ServerWorld world, BlockPos pos) {
+        var fluid = world.getFluidState(pos);
+        return fluid.isIn(FluidTags.WATER) && fluid.isStill() && world.getBlockState(pos.up()).isAir();
     }
 
     /** No fishing rod, and the two string and three sticks to make one. */
