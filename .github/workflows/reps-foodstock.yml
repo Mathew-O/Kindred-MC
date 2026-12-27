@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i22's count and classes. Never merged.
-name: MODES F-25c6i22 count
+# Throwaway (MODES): F-25c6i23's count and classes. Never merged.
+name: MODES F-25c6i23 count
 on:
   push:
-    branches: [claude/movement-1227-roof-count]
+    branches: [claude/movement-1227-two-blazes-count]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: p1, n: 10, classes: "NativeGhastRestGameTests", sha: a20f404066a6f91d4366c7ee4256581ce9cadbe3}
-          - {side: main, part: p2, n: 10, classes: "NativeGhastRestGameTests", sha: a20f404066a6f91d4366c7ee4256581ce9cadbe3}
-          - {side: branch, part: p1, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
-          - {side: branch, part: p2, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
-          - {side: branch, part: p3, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
-          - {side: branch, part: p4, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
-          - {side: branch, part: k1, n: 3, classes: "NativeCoverCellGameTests NativeCoverMiddleGameTests NativeCoverStaleGameTests NativeCoverClimbGameTests NativeCoveredWalkGameTests NativeCoverBlazeCloseGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
-          - {side: branch, part: k2, n: 3, classes: "NativeBlazeWorldCoverGameTests NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests NativeBlazeHurtGameTests NativeHoglinBlazeCoverGameTests NativeBedRoomCoverGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: i18, part: p1, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
+          - {side: i18, part: p2, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
+          - {side: i18, part: p3, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
+          - {side: i18, part: p4, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,6 +60,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: roof-${{ matrix.side }}-${{ matrix.part }}
+          name: two-${{ matrix.side }}-${{ matrix.part }}
           path: out/
           retention-days: 7
