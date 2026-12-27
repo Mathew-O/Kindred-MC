@@ -408,12 +408,7 @@ public final class NativePoolGameTests implements FabricGameTest {
     static void lay(TestContext context, Ground ground, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(ground.x0(), ground.y0(), ground.z0()).add(shift), max = new BlockPos(ground.x0() + ground.nx() - 1, ground.y0() + ground.ny() - 1, ground.z0() + ground.nz() - 1).add(shift);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            var air = Blocks.AIR.getDefaultState();
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         try (var names = NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativePoolGameTests::state).toArray(BlockState[]::new);
