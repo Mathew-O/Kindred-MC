@@ -6,7 +6,8 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i31. A read, n
 - **They turn while they are well.** 28 of the 33 turned at food 16 or 17 of 20, 11 of those at 18 health or more: the bag is empty and the bar is just under what heals.
 - **They go in with too little.** In the middle case 12 food points, such as four raw porkchops. The turn comes after 7 minutes.
 - **What kills them is no one thing.** Blazes 8 of 32, in 5 games; six other killers share the rest.
-- **The mark** (one cause at one stage that ended 12 or more, in 8 games or more) **is met if a turn for home counts as the end:** 19 in 10 games. If only a trip that came home by it counts, it is 14 in 7 games, and missed by one.
+- **The mark** (one cause at one stage that ended 12 or more, in 8 games or more) **is missed, by the lead's ruling:** only a trip that came home by it counts, 14 in 7 games. By the turn itself it would be 19 in 10.
+- **What came of it, by the lead's count: they carry the food raw.** 16 points a trip in the 48 as held, 32 had the same meat been cooked. That is F-25c4ea2's now.
 
 ## How far they got
 
