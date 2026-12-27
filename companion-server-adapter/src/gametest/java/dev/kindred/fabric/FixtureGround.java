@@ -19,6 +19,12 @@ import java.util.Map;
  * pen, and penned a cow not its own (full run 20 on 2026-10-24). A fixture that fails is put back as its test ends: its
  * field left laid lay under the next test placed beside it (a failed bring left its hall and line where the pit test
  * after it stood, full run 53 on 2026-10-29).
+ *
+ * <p>A fixture that kills its player to stage a later life: what it holds on waking is not what it held at the death. The
+ * game copies the inventory into the new body only if keepInventory holds when the body respawns, a tick or more after
+ * the death; set and put back within the death's own step, the pack is lost (F-25c4gz). keepInventory is the whole
+ * server's rule, so it is not set at all: the pack is given on waking, and what the player began before that is cut short
+ * with {@code PlayerRuntime.interruptForFixtures} ({@code NativeTableAlongGameTests}).
  */
 final class FixtureGround {
     /**
