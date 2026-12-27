@@ -539,6 +539,7 @@
       "dev.kindred.fabric.NativeCrystalSightGameTests",
       "dev.kindred.fabric.NativeCrystalCageGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
+      "dev.kindred.fabric.NativeHurtDropGameTests",
       "dev.kindred.fabric.NativeDragonSightGameTests",
       "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
       "dev.kindred.fabric.NativeReplayGroundGameTests",
