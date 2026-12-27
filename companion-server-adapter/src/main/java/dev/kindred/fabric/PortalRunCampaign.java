@@ -2,6 +2,7 @@ package dev.kindred.fabric;
 
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.guide.TaskQueue;
+import dev.kindred.core.route.FrameWater;
 import dev.kindred.core.route.Cell;
 import dev.kindred.core.route.DigTerrain;
 import dev.kindred.core.route.Digger;
@@ -1195,6 +1196,8 @@ final class PortalRunCampaign {
         }
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
+        // Its own block put in: dug out as it clears the site, before the cast looks at the cell again (F-22c221).
+        if (task != null && completed && "native_place".equals(task.skill()) && drainCell != null && task.label().equals(DRAIN_FILL + drainCell.toShortString())) frameWater.filled(drainCell.asLong());
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
@@ -1490,12 +1493,41 @@ final class PortalRunCampaign {
             walkUpBoundSaid.clear();
         }
         if (completed || task == null || fightCut) return;
-        // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
-        if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
+        BlockPos pos = position(task.args());
+        // A placement refused with nothing placed, its inventory changed meanwhile, is tried again at once, not set aside:
+        // a frame's mould or corner set aside was passed over for two minutes while the cast stepped from stand to stand for
+        // it, 267 times, and its watchdog moved it off with no way back (F-25c4ct); cover set aside left the hold behind no
+        // block, fireballed (F-25c6i3g); a seal, a bed or a build's block set aside left a pocket open, a night without its
+        // bed, or a build waiting at its only stance (F-25c4eg). A cell refused so again and again is set aside after
+        // StaleRetry's few, as any other refusal.
+        StaleRetry.Verdict stale = bedStale != StaleRetry.Verdict.OTHER ? bedStale
+                : !"native_place".equals(task.skill()) || pos == null ? StaleRetry.Verdict.OTHER
+                : portalSite != null && task.label().startsWith("Cast: ") ? staleRetry.refusedForFrame(siteKey(portalSite), pos.asLong(), why, tick)
+                : staleRetry.refused(pos.asLong(), why, tick);
+        boolean staleRetried = stale == StaleRetry.Verdict.RETRY || stale == StaleRetry.Verdict.WAIT;
+        if (stale == StaleRetry.Verdict.WAIT) castStillUntil = tick + StaleRetry.STILL;
+        if (stale == StaleRetry.Verdict.WAIT || stale == StaleRetry.Verdict.SET_ASIDE && task.label().startsWith("Cast: ")) {
+            KindredMod.LOGGER.info("F-22c221: {} {}: its inventory changes under each try; {}", logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
+                    stale == StaleRetry.Verdict.WAIT ? "waits a second for it to be still" : "waited for " + StaleRetry.STILLS + " times, set aside, and the frame's site given up");
+            // Its cell set aside, the cast has nothing else to give: it stood before the frame 2,400 ticks for the same corner.
+            if (stale == StaleRetry.Verdict.SET_ASIDE && portalSite != null) {
+                abandonedSites.add(siteKey(portalSite));
+                clearTriedFrom.clear();
+                portalSite = null;
+            }
+        }
+        if (stale != StaleRetry.Verdict.OTHER) {
+            // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
+            KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
+                    logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
+                    pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
+        }
+        // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
+        // again or waited for: its corner was set aside so at the third all the same, the wait given for nothing (F-22c221).
+        if (!(staleRetried && task.label().startsWith("Cast: ")) && repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
         }
-        BlockPos pos = position(task.args());
         // A lava fill refused from where the player stood is first tried again from closer up; the source is set
         // aside only when that fails too, or a pool would run out of sources it will use.
         // Asked for air first (F-25c4fw): the place is not out of its reach, and is not set aside.
@@ -1505,21 +1537,6 @@ final class PortalRunCampaign {
         // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
         boolean walk = "native_goto".equals(task.skill()) && task.label().startsWith("Walk to");
         boolean pool = walk && (task.label().startsWith("Walk to water") || task.label().startsWith("Walk to lava"));
-        // A placement refused with nothing placed, its inventory changed meanwhile, is tried again at once, not set aside:
-        // a frame's mould or corner set aside was passed over for two minutes while the cast stepped from stand to stand for
-        // it, 267 times, and its watchdog moved it off with no way back (F-25c4ct); cover set aside left the hold behind no
-        // block, fireballed (F-25c6i3g); a seal, a bed or a build's block set aside left a pocket open, a night without its
-        // bed, or a build waiting at its only stance (F-25c4eg). A cell refused so again and again is set aside after
-        // StaleRetry's few, as any other refusal.
-        StaleRetry.Verdict stale = bedStale != StaleRetry.Verdict.OTHER ? bedStale
-                : "native_place".equals(task.skill()) && pos != null ? staleRetry.refused(pos.asLong(), why, tick) : StaleRetry.Verdict.OTHER;
-        boolean staleRetried = stale == StaleRetry.Verdict.RETRY;
-        if (stale != StaleRetry.Verdict.OTHER) {
-            // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
-            KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
-                    logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
-                    pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
-        }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
         // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
@@ -12527,12 +12544,25 @@ final class PortalRunCampaign {
     private final Map<Long, Integer> fillRefusals = new HashMap<>();
     /** Spots a cast was refused or failed from since the last one that worked; the next try is from somewhere else. */
     private final Set<Long> castFailedStands = new java.util.HashSet<>();
-    /** Game ticks a frame cell's water is waited on to drain before it is filled in (F-22c128). */
-    private static final long DRAIN_WAIT = 200;
-    /** A gap in the waiting this long, in game ticks, and the wait on that cell starts over. */
-    private static final long DRAIN_GAP = 60;
-    /** The cell whose water is waited on, since when, the last tick it was, and the last cell the fill-in was told for. */
-    private long drainCell = Long.MIN_VALUE, drainFrom, drainLast, drainTold = Long.MIN_VALUE;
+    /** The wait on a frame cell's water, its fills, and when its site is given up (F-22c128, F-22c221). */
+    private final FrameWater frameWater = new FrameWater();
+    private static final String DRAIN_FILL = "Cast: block the standing water at ";
+    /** For the fixtures (F-22c221): whether {@code task} is passed over at {@code tick}, itself or its cell set aside. */
+    boolean passedOverForTest(Task task, long tick) {
+        lastTick = tick;
+        BlockPos pos = position(task.args());
+        return setAside.getOrDefault(task, Long.MIN_VALUE) > tick || pos != null && blocked(pos);
+    }
+
+    /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
+    private long castStillUntil = Long.MIN_VALUE;
+    /** A site was just given up for its water: a walk for it still under way ends ({@link #WET_SITE_STOP}). */
+    private boolean wetSiteLeft;
+    static final String WET_SITE_STOP = "Its frame site given up for the water in it; the walk there is over";
+    /** The cell last asked to be filled in for its water. */
+    private BlockPos drainCell;
+    /** Cells of frame sites whose water came back into every fill: a site with one of them is passed over (F-22c221). */
+    private final Set<Long> neverDrains = new java.util.HashSet<>();
 
     /**
      * The cast's bucket of lava: filled at a source it has seen (walked to a leg at a time when far off), else looked for
@@ -12738,6 +12768,7 @@ final class PortalRunCampaign {
             clearTriedFrom.clear();
             nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
+            if (portalSite != null) wetSiteLeft = false;
             if (portalSite == null) {
                 // No site will do within three blocks of lava, and along a lava lake's shore none is found: a few steps up
                 // into the rock over it instead, out of the lava's reach. In the live pair on 458d192 Echo, its lava in hand
@@ -12751,6 +12782,8 @@ final class PortalRunCampaign {
             }
         }
         PortalSite site = portalSite;
+        // Drops still falling into its arms, each refusing the frame's block it was about to set: a moment till they are in (F-22c221).
+        if (lastTick < castStillUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, things still fall into its arms"));
         // Clearing the site walks it to the stand, or beside a cell the stand does not show, as each cell needs: a walk
         // back to the stand first, asked for again on every step of a walk elsewhere, undid those (F-25c4aj).
         Optional<Task> clear = clearPortalSite(body, site, "Cast");
@@ -12768,28 +12801,41 @@ final class PortalRunCampaign {
             // 64c298d Sol cast eight of its ten frame blocks at Y=-54 and was refused the top two for its last seven
             // minutes (F-25c4ai).
             for (BlockPos open : at[1] == 4 ? List.of(cell, cell.up(), site.front(at[0], 5)) : List.of(cell, cell.up())) {
-                if (world.getBlockState(open).isAir()) continue;
+                if (world.getBlockState(open).isAir()) {
+                    frameWater.dry(siteKey(site), open.asLong(), lastTick);
+                    continue;
+                }
                 if (!world.getFluidState(open).isEmpty()) {
                     // Water left by the last cast drains in a moment; water that is still there after a while is no cast's, a
                     // source or a flow from elsewhere, and is filled in with a block of its own, which the clearing digs out
                     // after. Waited on without bound, on 707 Echo in E-40's iteration 30 (`e40a30r-63b97ac`) it stood "Cast:
                     // let the water drain" for five and a half minutes, one block of its frame cast (F-22c128).
                     long key = open.asLong();
-                    if (drainCell != key || lastTick - drainLast > DRAIN_GAP) {
-                        drainCell = key;
-                        drainFrom = lastTick;
+                    var step = frameWater.wet(siteKey(site), key, lastTick);
+                    if (step == FrameWater.Step.WAIT) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: let the water drain"));
+                    // Filled, dug out and wet again three times, its water comes from beside it, where no fill of the cell reaches: the site goes, and any
+                    // other that holds the cell. Filled again each time without an end, 404 Kindred did so some sixty times. Or washed off its stand by that
+                    // water, it does not get to the next fill: 500 ticks and more in three of the staged scene's first ten plays (F-22c221).
+                    if (step == FrameWater.Step.GIVE_UP) {
+                        int back = frameWater.back(key);
+                        String why = "the water at " + open.toShortString() + " is back after " + back + (back == 1 ? " fill" : " fills")
+                                + (back >= FrameWater.FILLS ? "" : " and not filled in again since") + "; the frame site at " + site.origin().toShortString() + " given up";
+                        KindredMod.LOGGER.info("F-22c221: {} {}", player.getName().getString(), why);
+                        event("Cast: " + why);
+                        neverDrains.add(key);
+                        wetSiteLeft = true;
+                        abandonedSites.add(siteKey(site));
+                        clearTriedFrom.clear();
+                        portalSite = null;
+                        return Optional.empty();
                     }
-                    drainLast = lastTick;
-                    // Once its bound has passed the cell is not waited on again: a step along the frame to fill it from would
-                    // otherwise start the wait over.
-                    if (drainTold != key && lastTick - drainFrom < DRAIN_WAIT) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: let the water drain"));
-                    if (drainTold != key) {
-                        drainTold = key;
-                        String why = "the water at " + open.toShortString() + " has not drained in " + DRAIN_WAIT / 20 + " seconds; filling it in to dig it out";
+                    if (step == FrameWater.Step.FIRST_FILL) {
+                        String why = "the water at " + open.toShortString() + " has not drained in " + FrameWater.WAIT / 20 + " seconds; filling it in to dig it out";
                         KindredMod.LOGGER.info("{} cast: {}", player.getName().getString(), why);
                         event("Cast: " + why);
                     }
-                    Optional<Task> fill = within(body, site, at[0], open, () -> placeBlock(body, open, "Cast: block the standing water at " + open.toShortString()));
+                    drainCell = open.toImmutable();
+                    Optional<Task> fill = within(body, site, at[0], open, () -> placeBlock(body, open, DRAIN_FILL + open.toShortString()));
                     if (fill.isPresent()) return fill;
                     // No block to fill it with, or none it can put there from here: the site is set aside, as one whose
                     // cell cannot be cleared is, and the plan chooses again, rather than wait on water that does not drain.
@@ -13239,7 +13285,7 @@ final class PortalRunCampaign {
         boolean sayNow = lastTick - siteMarkerAt >= 20;
         if (!own.isEmpty()) {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
-                    s -> !abandonedSites.contains(siteKey(s)) && !overOwn(s, own) && sameFrame(s, own));
+                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
                 if (sayNow) {
                     siteMarkerAt = lastTick;
@@ -13252,7 +13298,7 @@ final class PortalRunCampaign {
         }
         int[] passedOver = {0};
         Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
-            if (abandonedSites.contains(siteKey(s))) return false;
+            if (abandonedSites.contains(siteKey(s)) || neverDrains(s)) return false;
             if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
                 passedOver[0]++;
                 return false;
@@ -13390,6 +13436,15 @@ final class PortalRunCampaign {
 
     /** Sites given up because a cell could not be cleared; never chosen again in this run. */
     private final Set<Long> abandonedSites = new java.util.HashSet<>();
+
+    /** Whether a site has a cell whose water came back into every fill: in its frame, its opening, over its top or in its row in front (F-22c221). */
+    private boolean neverDrains(PortalSite site) {
+        if (neverDrains.isEmpty()) return false;
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) {
+            if (neverDrains.contains(site.at(across, up).asLong()) || neverDrains.contains(site.front(across, up).asLong())) return true;
+        }
+        return false;
+    }
 
     private static long siteKey(PortalSite site) {
         return site.origin().asLong() * 4 + site.toward().getHorizontal();
@@ -17725,6 +17780,15 @@ final class PortalRunCampaign {
         }
         if (stop == null && running != null && stopsForCover(body, running)) return COVER_STOP;
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
+        // A step closer to the frame begun just before its site was given up went on for the old stand through that water, 330 ticks against the current, in
+        // one of the second count's forty plays (F-22c221).
+        if (wetSiteLeft) {
+            wetSiteLeft = false;
+            if (running.label().startsWith("Cast: ")) {
+                KindredMod.LOGGER.info("F-22c221: {} ends its walk to the frame site given up - {}", body.entity().getName().getString(), running.label());
+                return WET_SITE_STOP;
+            }
+        }
         // On by a way longer than its breath, and the goal's latest step is to air it has come to see (F-25c4fw): the walk ends for that.
         if (body.goesOnUnder() && body.entity().isSubmergedInWater() && lastGiven != null && UP_FOR_AIR.equals(lastGiven.label()) && !UP_FOR_AIR.equals(running.label())) {
             KindredMod.LOGGER.info("F-25c4fw: {} at {} its walk ends for the air it has come to see (breath {}, health {}) - {}", body.entity().getName().getString(),
