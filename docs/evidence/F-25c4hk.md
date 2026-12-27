@@ -127,3 +127,15 @@ From letting go to that player's next lit portal, in ticks: frame 1 3,762; frame
 | NONE (guard) | from three below, nothing cast | given up as before within 1,200, no going back | 40 of 40 |
 
 BESIDE, MOULDS, ONCE and FEWER above are F-25c4hp's.
+
+### Tried, twenty plays a case, not counted
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| BELOW | 20 of 20, the ninth at tick 1,585 to 1,618 | red 20 of 20 |
+| OVERHEAD | 20 of 20, at 27 to 30 | red 20 of 20, given up by tick 7 |
+| ABOVE | 20 of 20, the ninth cast at 429 to 437, never let go | 20 of 20 by the case: let go with its reason at 20 to 26, eight cast in it |
+| FAR | 20 of 20 | not played |
+| NONE | 20 of 20, given up by tick 17 | not played |
+
+The 22 casting classes, F-25c4gb's, F-25c4du2's and this one, once: 152 of 152.
