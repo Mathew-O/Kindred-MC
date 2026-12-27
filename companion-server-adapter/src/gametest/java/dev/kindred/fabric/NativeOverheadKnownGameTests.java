@@ -28,13 +28,15 @@ import java.util.Locale;
  *   after the player first tries.</li>
  *   <li><b>FISH STAYS</b>: the cod never goes: the opening is let be, and the player plays on.</li>
  *   <li><b>TAKEN OFF</b>: once its bucket is filled the player is set {@value #AWAY} blocks along its tunnel, as a blow or a fight would take it: it goes back and closes it.</li>
+ *   <li><b>DIES</b>: once its bucket is filled the player is killed under its open ceiling. Passes when it has come back, and {@value #AFTER} ticks on is alive, not held, and
+ *   has not once been given a step of its opening.</li>
  * </ul>
- * Each passes when, {@value #ON} ticks after its ceiling was opened, the player is in the world, alive and not held for a reconcile, and, but for FISH STAYS, the opening closed.
+ * Each of the others passes when, {@value #ON} ticks after its ceiling was opened, the player is in the world, alive and not held for a reconcile, and, but for FISH STAYS, the opening closed.
  */
 public final class NativeOverheadKnownGameTests implements FabricGameTest {
-    static final int OFF = 12, AWAY = 7, STAYS = 20, ON = 1200, OPEN_BY = 1200;
+    static final int OFF = 12, AWAY = 7, AFTER = 200, STAYS = 20, ON = 1200, OPEN_BY = 1200;
 
-    private enum Case { ELSEWHERE, FISH, FISH_STAYS, TAKEN_OFF }
+    private enum Case { ELSEWHERE, FISH, FISH_STAYS, TAKEN_OFF, DIES }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "overheadKnown1", tickLimit = 3200)
     public void aMoveElsewhereBegunAsItsCeilingOpensWaitsUntilItIsClosed(TestContext context) { run(context, "Overaway", Case.ELSEWHERE); }
@@ -48,12 +50,17 @@ public final class NativeOverheadKnownGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "overheadKnown4", tickLimit = 3200)
     public void takenOffFromUnderItsOpeningItGoesBackAndClosesIt(TestContext context) { run(context, "Overback", Case.TAKEN_OFF); }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "overheadKnown5", tickLimit = 3200)
+    public void deadUnderItsOpeningItWakesToItsPlanNotToTheOpening(TestContext context) { run(context, "Overdies", Case.DIES); }
+
     private static void run(TestContext context, String name, Case which) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3100);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
         BlockPos[] opening = {null};
         CodEntity[] cod = {null};
-        long[] began = {-1}, opened = {-1}, tried = {-1}, lost = {-1};
+        net.minecraft.entity.Entity[] killed = {null};
+        int[] steps = {0};
+        long[] began = {-1}, opened = {-1}, tried = {-1}, woke = {-1}, lost = {-1};
         String[] last = {""}, verdict = {null};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -66,7 +73,7 @@ public final class NativeOverheadKnownGameTests implements FabricGameTest {
                     FixtureGround.keep(context, o.add(-sea - 2, -4, -sea - 2), o.add(sea + 2, 10, sea + 2));
                     NativeSeabedWaterGameTests.sea(context, o, which == Case.FISH || which == Case.FISH_STAYS, Blocks.DIRT.getDefaultState());
                     // Open to walk off along, as Sol dug itself five blocks off.
-                    if (which == Case.ELSEWHERE || which == Case.TAKEN_OFF) for (int x = 2; x <= OFF; x++) for (int y = 0; y <= 1; y++) context.getWorld().setBlockState(o.add(x, y, 0), Blocks.AIR.getDefaultState());
+                    if (which == Case.ELSEWHERE || which == Case.TAKEN_OFF || which == Case.DIES) for (int x = 2; x <= OFF; x++) for (int y = 0; y <= 1; y++) context.getWorld().setBlockState(o.add(x, y, 0), Blocks.AIR.getDefaultState());
                     context.getWorld().setTimeOfDay(6000);
                     NativeSeabedWaterGameTests.kit(f.player(), true);
                     NativeSeabedWaterGameTests.seeTheSea(context, f, o, o);
@@ -85,8 +92,9 @@ public final class NativeOverheadKnownGameTests implements FabricGameTest {
                     long now = context.getTick();
                     var player = f.player();
                     boolean held = f.runtime.reconciliationBlockedForFixtures(f.id);
-                    if (held && lost[0] < 0) lost[0] = now;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    // Held by its goal, it is lost already: the runtime takes it out only as its next step ends, and it has none.
+                    if ((held || progress.contains("held for reconciliation")) && lost[0] < 0) lost[0] = now;
                     if (!progress.equals(last[0])) seen.append(now - began[0]).append(": ").append(progress).append("; ");
                     last[0] = progress;
                     int at = progress.indexOf("Water over its head: open ");
@@ -115,6 +123,26 @@ public final class NativeOverheadKnownGameTests implements FabricGameTest {
                     }
                     if (tried[0] < 0 && cod[0] != null && progress.contains("Water over its head: reseal ")) tried[0] = now;
                     if (which == Case.FISH && tried[0] >= 0 && now - tried[0] >= STAYS) cod[0].discard();
+                    if (which == Case.DIES) {
+                        if (tried[0] < 0 && player != null && player.getInventory().count(Items.WATER_BUCKET) > 0) {
+                            tried[0] = now;
+                            killed[0] = player;
+                            player.damage(player.getDamageSources().outOfWorld(), 1000);
+                            throw new GameTestException("Killed");
+                        }
+                        if (tried[0] >= 0 && woke[0] < 0 && player != null && player != killed[0] && player.isAlive()) woke[0] = now;
+                        // From the tick after: on the waking tick its panel still tells its last step.
+                        if (woke[0] >= 0 && now > woke[0] && progress.contains("Water over its head")) steps[0]++;
+                        if (lost[0] < 0 && (woke[0] < 0 || now - woke[0] < AFTER) && now - opened[0] < ON) throw new GameTestException("Until it has woken: " + (now - opened[0]));
+                        boolean fine = lost[0] < 0 && woke[0] >= 0 && steps[0] == 0 && player != null && player.isAlive();
+                        String said = String.format(Locale.ROOT, "%s; woke %d ticks after its death; %d ticks with a step of its opening since; %s", lost[0] >= 0 ? "held for a reconcile" : "not held",
+                                woke[0] < 0 ? -1 : woke[0] - tried[0], steps[0], seen.length() > 500 ? "..." + seen.substring(seen.length() - 500) : seen);
+                        KindredMod.LOGGER.info("Overhead-known fixture ({}): {}; {}", name, fine ? "PASS" : "FAIL", GameTestMessages.cap(said));
+                        verdict[0] = fine ? "" : GameTestMessages.cap(said);
+                        context.assertTrue(fine, verdict[0]);
+                        f.runtime.stop();
+                        return;
+                    }
                     boolean dead = player != null && !player.isAlive();
                     if (lost[0] < 0 && !dead && now - opened[0] < ON) throw new GameTestException("Watching: " + (now - opened[0]));
                     boolean closed = !context.getWorld().getBlockState(opening[0]).getCollisionShape(context.getWorld(), opening[0]).isEmpty();

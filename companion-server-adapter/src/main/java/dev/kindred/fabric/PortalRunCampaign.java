@@ -211,6 +211,9 @@ final class PortalRunCampaign {
     private int overheadFills, overheadSeals;
     private long overheadSealSince, overheadSealFailedAt;
     private boolean overheadBackTold, overheadWentBack;
+    /** Whether a move elsewhere held back for its opening has been told, and the ceiling last not opened for one under way (F-22c233). */
+    private boolean overheadMoveTold;
+    private BlockPos overheadNotOpened;
     /**
      * When the water step last climbed toward the surface: the top of that staircase is still part of the climb. Long ago
      * at first as half the least long, as {@link #surfaceClimbTick}: the least long itself overflowed the hold's test.
@@ -1686,6 +1689,7 @@ final class PortalRunCampaign {
         stuckClock = 0;
         stuckLevel = 0;
         relocate = null;
+        overhead = null; // Its opening under the water is behind it with the life it opened it in (F-22c233).
         obsidianSite = null;
         exploreHeading = null;
         approaches.clear();
@@ -2284,9 +2288,6 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
-        // Nor with its ceiling open to the water over it (F-22c233): a move elsewhere waits until that is closed or let be. Begun in the tick it opened it, e40c17's 606 Sol dug
-        // five blocks off, could not close the opening from there, and was out of the game for its last 216,000 ticks with nothing lost.
-        if (overhead != null) active = false;
         if (nightIn) {
             if (relocate != null) endRelocating();
             stuckClock = 0;
@@ -2334,8 +2335,12 @@ final class PortalRunCampaign {
                 tryRecipe(body.entity());
             }
             // The watchdog's spell is still three minutes: a move begun early for a rescue is counted as one only then.
+            // With its ceiling open to the water over it the clock runs on, but a move elsewhere waits until that is closed or let be (F-22c233). Begun in the tick it opened
+            // it, e40c17's 606 Sol dug five blocks off, could not close the opening from there, and was out of the game for its last 216,000 ticks with nothing lost.
+            boolean openAbove = overhead != null;
+            if (openAbove && (relocate != null || stuckClock > stuckTicks)) moveWaits(body.entity());
             if (relocate != null && relocateEarly && stuckClock > stuckTicks) countSpell();
-            else if (relocate == null && stuckClock > stuckTicks) {
+            else if (relocate == null && stuckClock > stuckTicks && !openAbove) {
                 // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
                 // in another world there, every third spell (relocateFor's level % 3).
                 boolean endLeg = endGoal() && stronghold.active(body.entity());
@@ -2348,7 +2353,7 @@ final class PortalRunCampaign {
                     legRelocateSince = tick;
                 }
             }
-            if (relocate == null && stuckClock <= stuckTicks && pacing()) {
+            if (relocate == null && stuckClock <= stuckTicks && !openAbove && pacing()) {
                 // Pacing a ledge: its move elsewhere begins now, not at the end of the spell (F-35k). It is counted as a spell
                 // only then, as a move begun for a rescue is.
                 relocateFor(stuckLevel + 1 + pacedMoves++);
@@ -2357,7 +2362,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("{} paces a ledge at {} with every way off it a drop or water; trying {} now", body.entity().getName().getString(),
                         lastFeet.toShortString(), relocate.toShortString());
             }
-            Optional<Task> away = relocateStep(body);
+            Optional<Task> away = openAbove ? Optional.empty() : relocateStep(body);
             // The frame site given up by its move back just now: the plan was made for that site, its fallback a climb away.
             // Nothing is given out this tick; the next plans the cast anew (F-25c4bx4).
             if (strandedGivenUp) {
@@ -2518,7 +2523,6 @@ final class PortalRunCampaign {
     private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
         var player = body.entity();
         var world = player.getServerWorld().getRegistryKey();
-        if (overhead != null) return Optional.empty(); // Its ceiling open to the water: closed or let be first (F-22c233).
         if (legRelocate) {
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
                 KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
@@ -2585,6 +2589,11 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, {}; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
                     player.getName().getString(), leg.worked(), h.stage(), at, LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()),
                     legLatchedTicks);
+        }
+        // Its ceiling open to the water: its clock has run on above, the move its spell brings waits until that is closed or let be (F-22c233).
+        if (overhead != null) {
+            if (leg.worked() > stuckTicks) moveWaits(player);
+            return Optional.empty();
         }
         // Its one spell brought one move elsewhere, and nothing after it: in a pit over its portal a player went round for
         // 13,000 ticks, counted as stuck and left to it (F-25c4fu). Another move for every further clock, the next heading
@@ -11560,7 +11569,7 @@ final class PortalRunCampaign {
      * that cell, not something looked for. Every other condition as F-35g's.
      */
     private Optional<Task> openOverheadIf(NativePlayerBody body, boolean fromClimb) {
-        if (overhead != null || relocate != null) return Optional.empty(); // Nor on a move elsewhere, whose steps would go before its own (F-22c233).
+        if (overhead != null) return Optional.empty();
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -11582,7 +11591,17 @@ final class PortalRunCampaign {
         if (block < 0) return Optional.empty();
         if (!Threats.in(world, player.getBoundingBox().expand(COVER_MOB_NEAR),
                 mob -> mob.isAlive() && player.canSee(mob), player, "water overhead").isEmpty()) return Optional.empty();
+        // Nor on a move elsewhere, whose steps would go before its own (F-22c233).
+        if (relocate != null) {
+            if (!ceiling.equals(overheadNotOpened)) {
+                overheadNotOpened = ceiling.toImmutable();
+                KindredMod.LOGGER.info("F-22c233: {} does not open its ceiling at {} for the water over it: on a move elsewhere to {}", player.getName().getString(), ceiling.toShortString(), relocate.toShortString());
+            }
+            return Optional.empty();
+        }
         if (block >= 9) return Optional.of(swapToHotbar(body, block, "Ready a block"));
+        overheadNotOpened = null;
+        overheadMoveTold = false;
         overhead = Overhead.OPEN;
         overheadOpening = ceiling.toImmutable();
         overheadSource = ceiling.up().toImmutable();
@@ -11615,6 +11634,10 @@ final class PortalRunCampaign {
         who = player.getName().getString();
         var world = player.getServerWorld();
         BlockPos opening = overheadOpening;
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) {
+            overhead = null; // Its opening is in another world (F-22c233).
+            return Optional.empty();
+        }
         if (overhead == Overhead.OPEN) {
             if (passable(world, opening)) {
                 overhead = Overhead.FILL;
@@ -11743,7 +11766,14 @@ final class PortalRunCampaign {
             overheadSealFailedAt = lastTick;
             overheadFault = "reseal of " + overheadOpening.toShortString() + " did not go: " + reason;
         }
-        if (!label.startsWith(OVERHEAD + ": open ") && !label.startsWith(OVERHEAD_BACK)) KindredMod.LOGGER.info("F-22c233: {} plays on after a step over the water that did not go: {}", who, overheadFault);
+        if (!label.startsWith(OVERHEAD + ": open ") && !label.startsWith(OVERHEAD_BACK) && !reason.startsWith("The player died")) KindredMod.LOGGER.info("F-22c233: {} plays on after a step over the water that did not go: {}", who, overheadFault);
+    }
+
+    /** Said once an opening: a move elsewhere is due and waits for it (F-22c233). */
+    private void moveWaits(ServerPlayerEntity player) {
+        if (overheadMoveTold) return;
+        overheadMoveTold = true;
+        KindredMod.LOGGER.info("F-22c233: {} holds back its move elsewhere until its opening under the water at {} is closed or let be", player.getName().getString(), overheadOpening.toShortString());
     }
 
     /** Its opening under the water let be, {@code how} it is and why, and that block for a day (F-22c233): what water is in its tunnel is the climb's and the way up for air's to deal with. */
