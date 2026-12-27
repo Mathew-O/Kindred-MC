@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.mob.CreeperEntity;
@@ -30,12 +29,15 @@ import java.util.Locale;
  * sword, food 20, no shield. The foe is held (no mind of its own, no gravity), so that no blow falls and only the player's own steps move it. The fight asked for directly
  * and again whenever it ends, as the hunts in those games did.
  * <ul>
- * <li>Portalhop (606 Sol, 125192): the frame of 606's portal, two panes along z (a sign in each, as {@link NativeLavaFootingGameTests}' Frame has), a lavafall down its east side and
- * lava running thin on its west; an enderman 13.9 west, 6 south and 9 up. {@value #WATCH} ticks.</li>
- * <li>Pillarhop (303 Kindred, 282048): two blocks of its own by a fortress's wall, lava 14 under them; a blaze 9.7 north and 4 up. {@value #WATCH} ticks.</li>
+ * <li>Portalhop (606 Sol, 125192): the frame of 606's portal, two panes along z (a sign in each, as {@link NativeLavaFootingGameTests}' Frame has), lava down its east side and
+ * lava level with the feet on its west; an enderman 13.9 west, 6 south and 9 up. {@value #WATCH} ticks.</li>
+ * <li>Pillarhop (303 Kindred, 282048): two blocks of its own by a fortress's wall, lava 14 under them; begun as in the game, 1.18 up in a pillar's hop that was cut; a blaze 9.7 north and
+ * 4 up, moved as it moved there. {@value #WATCH} ticks.</li>
  * <li>Creeperstep: a dry lane three wide, a step one high three blocks along it, the player between it and a creeper 2 off, its fuse lit.</li>
- * <li>Wallhop: dry rock three long, a wall behind and a drop of six before it, an enderman 10 off over the drop. {@value #WALL} ticks.</li>
+ * <li>Wallhop: the same lane with no way on, a wall in the step's place. {@value #WALL} ticks, before the creeper goes off.</li>
  * </ul>
+ * Restaged once, before any count: main never went in in three trials a case. The lava by the portal had been laid as if it ran, with nothing to feed it, and dried up; the blaze stood
+ * still and the player began on its feet; and by an edge with a plain wall behind it the player never came to the wall.
  * Asserted (the criteria, committed before any run):
  * <ul>
  * <li>Portalhop: never in lava. Pillarhop: never off its two blocks. For each, main goes in at least 14 times in 20 (its missing line is not counted
@@ -45,7 +47,7 @@ import java.util.Locale;
  * </ul>
  */
 public final class NativeFightHopGameTests implements FabricGameTest {
-    static final int WATCH = 400, WALL = 200;
+    static final int WATCH = 400, WALL = 25;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightHopPortal", tickLimit = WATCH + 400)
     public void inItsPortalBetweenLavaItNeverHopsOffTheFrameIntoIt(TestContext context) { run(context, "Portalhop"); }
@@ -59,8 +61,6 @@ public final class NativeFightHopGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightHopWall", tickLimit = WATCH + 400)
     public void besideAWallWithNoLavaItHopsAsBefore(TestContext context) { run(context, "Wallhop"); }
 
-    private static BlockState lava(int level) { return Blocks.LAVA.getDefaultState().with(FluidBlock.LEVEL, level); }
-
     /** The ground round {@code o}, the player's own cell; {@code clear} puts air back. */
     private static void ground(ServerWorld world, BlockPos o, String name, boolean clear) {
         for (int x = -16; x <= 16; x++) for (int z = -16; z <= 16; z++) for (int y = -17; y <= 14; y++) {
@@ -72,19 +72,16 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     boolean frame = x == 0 && z >= -1 && z <= 2 && y >= -1 && y <= 3;
                     if (frame) block = (y == -1 || y == 3 || z == -1 || z == 2 ? Blocks.OBSIDIAN : y == 0 ? Blocks.OAK_SIGN : Blocks.AIR).getDefaultState();
                     else if (y < 0 || x > 1) block = Blocks.BASALT.getDefaultState();
-                    else if (x == 1) block = z >= -1 && z <= 2 ? lava(8) : Blocks.BASALT.getDefaultState();
-                    else if (y == 0 && x >= -4 && x < 0) block = lava(Math.min(7, 5 - x - 1));
+                    else if (x == 1) block = (z >= -1 && z <= 2 ? Blocks.LAVA : Blocks.BASALT).getDefaultState();
+                    else if (y == 0 && x >= -4 && x < 0) block = Blocks.LAVA.getDefaultState();
                 }
                 case "Pillarhop" -> {
-                    if (y <= -14) block = lava(0);
+                    if (y <= -14) block = Blocks.LAVA.getDefaultState();
                     else if (x == 1 && z >= -6 && z <= 1 && y <= 8) block = Blocks.NETHER_BRICKS.getDefaultState();
                     else if (x == 0 && (z == 0 || z == 1) && y < 0) block = Blocks.NETHERRACK.getDefaultState();
                 }
-                case "Creeperstep" -> {
-                    if (Math.abs(z) > 1 || y < 0 || x < -5 || x >= 3 && y < 1) block = Blocks.BLACKSTONE.getDefaultState();
-                }
                 default -> {
-                    if (Math.abs(z) > 1 && x >= 0 || x >= 3 || y < 0 && x >= 0 || y < -6) block = Blocks.BLACKSTONE.getDefaultState();
+                    if (Math.abs(z) > 1 || y < 0 || x < -5 || x >= 3 && (y < 1 || name.equals("Wallhop"))) block = Blocks.BLACKSTONE.getDefaultState();
                 }
             }
             world.setBlockState(o.add(x, y, z), block, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
@@ -92,7 +89,7 @@ public final class NativeFightHopGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name) {
-        boolean portal = name.equals("Portalhop"), pillar = name.equals("Pillarhop"), creeper = name.equals("Creeperstep"), wall = name.equals("Wallhop");
+        boolean portal = name.equals("Portalhop"), pillar = name.equals("Pillarhop"), wall = name.equals("Wallhop"), creeper = !portal && !pillar;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
@@ -118,7 +115,7 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     FixtureGround.keep(context, nether, o[0].add(-17, -18, -17), o[0].add(17, 15, 17));
                     ground(nether, o[0], name, false);
                     FixtureGround.whenDone(context, () -> ground(nether, o[0], name, true));
-                    player.teleport(nether, o[0].getX() + (portal ? 0.47 : wall ? 1.5 : 0.5), o[0].getY(), o[0].getZ() + (portal ? 0.34 : 0.5), portal ? 66 : pillar ? 180 : 90, 0);
+                    player.teleport(nether, o[0].getX() + (portal ? 0.47 : 0.5), o[0].getY(), o[0].getZ() + (portal ? 0.34 : 0.5), portal ? 66 : pillar ? 180 : 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
                     var inventory = player.getInventory();
@@ -139,18 +136,23 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     foe[0].setPersistent();
                     foe[0].setAiDisabled(true);
                     foe[0].setNoGravity(true);
-                    Vec3d at = portal ? new Vec3d(-13.44, 9, 6.39) : pillar ? new Vec3d(0.4, 4, -9.25) : creeper ? new Vec3d(-1.5, 0, 0.5) : new Vec3d(-8.5, 0, 0.5);
+                    Vec3d at = portal ? new Vec3d(-13.44, 9, 6.39) : pillar ? new Vec3d(0.4, 4, -9.25) : new Vec3d(-1.5, 0, 0.5);
                     foe[0].refreshPositionAndAngles(o[0].getX() + at.x, o[0].getY() + at.y, o[0].getZ() + at.z, -90, 0);
                     nether.spawnEntity(foe[0]);
                     if (foe[0] instanceof CreeperEntity lit) lit.ignite();
                     context.assertTrue(f.runtime.nativeFight(f.source, f.id, foe[0].getUuid(), 0) == 1, "Fight requested");
                     fights[0]++;
+                    if (pillar) { // Its pillar's hop, cut: at the height and with the fall the game's recording has.
+                        f.player().teleport(nether, o[0].getX() + 0.5, o[0].getY() + 1.18, o[0].getZ() + 0.5, 180, 0);
+                        f.player().setVelocity(0, -0.083, 0);
+                    }
                     was[0] = f.player().getY();
                 })
                 .createAndAdd(() -> {
                     if (verdict[0] != null) return;
                     var player = f.player();
                     tick[0]++;
+                    if (pillar && tick[0] == 8) foe[0].refreshPositionAndAngles(o[0].getX() + 0.31, o[0].getY() + 4, o[0].getZ() - 8.87, -90, 0); // As it moved in the game.
                     double x = player.getX() - o[0].getX(), y = player.getY() - o[0].getY(), z = player.getZ() - o[0].getZ();
                     if (stood[0] && !player.isOnGround() && player.getY() - was[0] > 0.3) hops[0]++;
                     stood[0] = player.isOnGround();
@@ -158,7 +160,7 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     if (up[0] == 0 && player.isOnGround() && y >= 0.99) up[0] = tick[0];
                     boolean died = !player.isAlive(), off = player.isInLava() || pillar && y < -1.5;
                     trail.addLast(String.format(Locale.ROOT, "%d:%.2f/%.2f/%.2f%s", tick[0], x, y, z, player.isOnGround() ? "g" : "a"));
-                    if (trail.size() > 40) trail.removeFirst();
+                    if (trail.size() > 60) trail.removeFirst();
                     if (!died && !off && foe[0].isAlive()) {
                         if (!creeper) foe[0].setTarget(player);
                         if (!f.runtime.nativeActivityStatus(Actor.console(), f.id).work().startsWith("Running") && tick[0] - asked[0] > 5) {
@@ -166,14 +168,14 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                             if (f.runtime.nativeFight(f.source, f.id, foe[0].getUuid(), 0) == 1) fights[0]++;
                         }
                     }
-                    context.assertTrue(off || died || tick[0] >= (creeper ? 60 : wall ? WALL : WATCH), "The fight goes on: " + tick[0]);
+                    context.assertTrue(off || died || tick[0] >= (wall ? WALL : creeper ? 60 : WATCH), "The fight goes on: " + tick[0]);
                     String report = String.format(Locale.ROOT, "in lava or off its ground %s, died %s; %d ticks, %d fights, %d hops, up the step at %d; at %.2f %.2f %.2f; %d lines of F-25c6n40's%s",
                             off, died, tick[0], fights[0], hops[0], up[0], x, y, z, said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
                     KindredMod.LOGGER.info("Fight hop ({}): {}", name, report);
-                    if (off || died) KindredMod.LOGGER.info("Fight hop trail ({}): {}", name, String.join(" ", trail));
+                    KindredMod.LOGGER.info("Fight hop trail ({}): {}", name, String.join(" ", trail));
                     String failure = off ? "Into the lava or over the side" : died ? "Died"
                             : (portal || pillar) && said.isEmpty() ? "Its line was never said: the hop was not asked for"
-                            : creeper && (up[0] == 0 || up[0] > 30) ? "Not up the step in time"
+                            : creeper && !wall && (up[0] == 0 || up[0] > 30) ? "Not up the step in time"
                             : wall && hops[0] == 0 ? "It never hopped"
                             : !portal && !pillar && !said.isEmpty() ? "It minded a hop on dry ground" : "";
                     verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + report);
