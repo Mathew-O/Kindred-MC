@@ -30,4 +30,16 @@ final class TreedClub {
         }
         return best;
     }
+
+    /**
+     * The slot to hold for a blow with the hand, when {@link #choose} gives none (the lead's mend): with no slot given the
+     * blow is struck with whatever is selected, after its climb most likely the tool just spared. An empty hotbar slot, else
+     * one holding what does not wear (blocks, food); -1 when every slot holds a tool, so no blow is struck.
+     * {@code empty[s]} and {@code wears[s]} for hotbar slots 0 to 8.
+     */
+    static int hand(boolean[] empty, boolean[] wears) {
+        for (int s = 0; s < empty.length; s++) if (empty[s]) return s;
+        for (int s = 0; s < wears.length; s++) if (!wears[s]) return s;
+        return -1;
+    }
 }

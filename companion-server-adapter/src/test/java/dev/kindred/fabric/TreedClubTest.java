@@ -34,4 +34,17 @@ class TreedClubTest {
         assertEquals(-1, TreedClub.choose(List.of(new TreedClub.Tool(3, 1.0, 59, true))));
         assertEquals(-1, TreedClub.choose(List.of()));
     }
+
+    @Test
+    void theHandIsAnEmptySlotElseOneThatDoesNotWearElseNoBlow() {
+        boolean[] none = new boolean[9];
+        boolean[] allTools = {true, true, true, true, true, true, true, true, true};
+        boolean[] emptyAtFour = new boolean[9];
+        emptyAtFour[4] = true;
+        boolean[] blocksAtTwo = allTools.clone();
+        blocksAtTwo[2] = false;
+        assertEquals(4, TreedClub.hand(emptyAtFour, blocksAtTwo));
+        assertEquals(2, TreedClub.hand(none, blocksAtTwo));
+        assertEquals(-1, TreedClub.hand(none, allTools));
+    }
 }

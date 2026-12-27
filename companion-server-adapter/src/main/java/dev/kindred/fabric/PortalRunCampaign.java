@@ -16023,7 +16023,17 @@ final class PortalRunCampaign {
             tools.add(new TreedClub.Tool(s, Weapons.mainHandDamage(stack), stack.getMaxDamage() - stack.getDamage(), another));
         }
         int slot = TreedClub.choose(tools);
-        if (slot >= 0) args.put("slot", String.valueOf(slot));
+        if (slot < 0) {
+            // The hand: a slot that holds nothing that wears, so the spared tool is not struck with after all.
+            boolean[] empty = new boolean[9], wears = new boolean[9];
+            for (int s = 0; s < 9; s++) {
+                empty[s] = inventory.getStack(s).isEmpty();
+                wears[s] = inventory.getStack(s).isDamageable();
+            }
+            slot = TreedClub.hand(empty, wears);
+            if (slot < 0) return new Task("native_wait", Map.of("seconds", "2"), OUT_OF_REACH + ": wait it out");
+        }
+        args.put("slot", String.valueOf(slot));
         return new Task("native_attack", Map.copyOf(args), label);
     }
 
