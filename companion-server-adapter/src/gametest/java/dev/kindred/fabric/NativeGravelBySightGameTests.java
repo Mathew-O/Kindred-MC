@@ -22,7 +22,7 @@ import java.util.List;
  * <p>ROCK: gravel in the floor of a sealed hollow, its nearest cell {@value #ROCK_DOWN} down and {@value #ROCK_ALONG} along, a face to the hollow's air and none to anywhere the player
  * can stand. It passes when {@value #WATCHED} ticks go by with no step of its toward it, and fails at the first. The others pass when it has dug a block of the
  * case's gravel within {@value #WITHIN}: FLOOR, in the open floor {@value #OFF} off, its top alone bare; WALL, in the face of a wall; EDGE, at a
- * pool's rim; LEFT, seen in the open and then walled round, so that it is known and out of its sight. CAST, nine obsidian and a pool of lava: it
+ * pool's rim; LEFT, seen in the open, then a wall 19 long and 6 high set before it, so that it is known and out of its sight. CAST, nine obsidian and a pool of lava: it
  * hardens the tenth itself, knows it, and mines it.
  */
 public final class NativeGravelBySightGameTests implements FabricGameTest {
@@ -81,7 +81,7 @@ public final class NativeGravelBySightGameTests implements FabricGameTest {
                     if (scene == Scene.ROCK) for (BlockPos p : BlockPos.iterate(o.add(ROCK_ALONG, -ROCK_DOWN - 1, 0), o.add(ROCK_ALONG + 2, -ROCK_DOWN, 2))) world.setBlockState(p, Blocks.AIR.getDefaultState());
                     if (scene == Scene.WALL) for (BlockPos p : BlockPos.iterate(o.add(OFF, 0, -6), o.add(OFF + 2, 4, 6))) world.setBlockState(p, Blocks.STONE.getDefaultState());
                     if (scene == Scene.EDGE) for (BlockPos p : BlockPos.iterate(o.add(OFF + 1, -2, -2), o.add(OFF + 5, -1, 2))) world.setBlockState(p, Blocks.WATER.getDefaultState());
-                    if (scene == Scene.CAST) world.setBlockState(o.add(6, -1, 0), Blocks.LAVA.getDefaultState());
+                    if (scene == Scene.CAST) world.setBlockState(o.add(3, -1, 0), Blocks.LAVA.getDefaultState());
                     for (BlockPos p : gravel) world.setBlockState(p, Blocks.GRAVEL.getDefaultState());
                     f.player().requestTeleport(o.getX() + 0.5, o.getY(), o.getZ() + 0.5); // STAGED.
                     world.setTimeOfDay(1000);
@@ -108,8 +108,7 @@ public final class NativeGravelBySightGameTests implements FabricGameTest {
                     long ticks = context.getTick() - began[0];
                     var knowledge = f.runtime.campaignForTest(f.id) == null ? null : f.runtime.campaignForTest(f.id).knowledge();
                     boolean knows = knowledge != null && gravel.stream().anyMatch(p -> knowledge.knows(WorldKnowledge.Kind.GRAVEL, p));
-                    if (scene == Scene.LEFT && knows && !known[0]) for (BlockPos p : BlockPos.iterate(o.add(OFF - 3, 0, -4), o.add(OFF + 4, 4, 5))) // STAGED: out of its sight from now.
-                        if (p.getX() == o.getX() + OFF - 3 || p.getX() == o.getX() + OFF + 4 || p.getZ() == o.getZ() - 4 || p.getZ() == o.getZ() + 5) world.setBlockState(p, Blocks.STONE.getDefaultState());
+                    if (scene == Scene.LEFT && knows && !known[0]) for (BlockPos p : BlockPos.iterate(o.add(OFF - 3, 0, -9), o.add(OFF - 3, 5, 9))) world.setBlockState(p, Blocks.STONE.getDefaultState()); // STAGED: out of its sight from now.
                     known[0] |= knows;
                     boolean dug = gravel.stream().anyMatch(p -> world.getBlockState(p).isAir() || world.getBlockState(p).isOf(Blocks.WATER));
                     boolean toward = lines.stream().anyMatch(l -> gravel.stream().anyMatch(p -> l.contains("gravel at " + p.getX() + ", " + p.getY() + ", " + p.getZ())));
