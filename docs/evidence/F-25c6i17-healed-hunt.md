@@ -397,7 +397,27 @@ On 88b08a6d0, which holds main's train 82 and #1125 (256b89dfc). One clash: two 
 | With F-25c6i17 | 0 | 129 |
 | 256b89dfc, without it | 1 | 128 |
 
-The gate is next: this head against #1125's, by the lead's word, so that both sides hold what it will land with.
+### The gate: passes, read by hand (2026-12-27, run 52151205820, 36bac7ace against main)
+
+#1125 was on main by then, so main is the other side. Three runs a side, 498 scenes on both: **115.3 failing a run with it, 114.0 on main, p = 0.416;** no death kind near its limit. Enderman deaths are in "other": 9 against 6.
+
+**It says no broad harm and nothing of the rule itself:** no roof was built in the three runs. Its line came once, "finds no low roof".
+
+**Two of the thirteen scenes run alone stood near the limit, and were read play by play:**
+
+| Scene, ten plays a side | With it | Main | |
+| --- | --- | --- | --- |
+| 303 Kindred 236,979 (e40c12) | 8 failed | 2 | p 0.0115, the limit 0.01: seven in or by lava before piglins, one a fall; main's two lava and a fall |
+| 101 Sol 116,233 (e40a23) | 10 | 6 | p 0.043: zombies and a creeper by night, on both sides |
+
+- **No enderman and no pearl is named in any of the 40 plays,** and nothing in this change acts without one: the stand, its fight, the stop for it and the pearl step each ask for an enderman first. None of its lines came in either scene.
+- So both sides played the same rules there. Among thirteen scenes, one at 0.0115 or less comes by chance in some 14 gates of 100.
+
+**One death by an enderman 15 ticks after a line** (8675309 Kindred 20,101, run 1), told by the gate and not asked to be read: at 4 health, a skeleton, a zombie and an enderman after it, the rule found nothing to set a block against, said so, and the player backed off as main does. In the first gate the same scene had the same death.
+
+### Main taken in again (2026-12-27, train 85)
+
+Two clashes, both sides kept: the fight under its roof beside the step away from lava (E-07e4), and the stop for the roof beside a jump over a gap. Under its roof the fight takes that branch first, so the step from lava is never asked there. The change's own lines are the same before and after; CI is the check on it.
 
 ## F-25c6i17h: a block of its roof every four ticks, not six (filed, no code)
 

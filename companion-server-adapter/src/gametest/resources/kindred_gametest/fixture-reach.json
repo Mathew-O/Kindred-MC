@@ -29,6 +29,14 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": [
+   44,
+   32
+  ],
+  "nativeblazegoesongametests.anothermobafteritstillstopsthesteptofightback": [
+   44,
+   32
+  ],
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
    40,
    24
@@ -688,6 +696,26 @@
   "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
    380,
    40
+  ],
+  "nativelavafootinggametests.onaledgeoverlavaacubeneverthrowsitoff": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.backingoffinitsportalsframeitneverstepsintothelavabesideit": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.afteracubeacrossagapitnevergoesdownintothelava": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.withnolavaaboutitfightsacubeasbefore": [
+   32,
+   32
+  ],
+  "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
+   32,
+   32
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -3088,6 +3116,8 @@
   ]
  },
  "reasons": {
+  "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
+  "nativeblazegoesongametests.anothermobafteritstillstopsthesteptofightback": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
   "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
