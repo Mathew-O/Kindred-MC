@@ -16412,7 +16412,7 @@ final class PortalRunCampaign {
         throughRockSaidAt = lastTick;
     }
 
-    private long throughRockSaidAt = Long.MIN_VALUE / 2, toMiddleSaidAt = Long.MIN_VALUE / 2;
+    private long throughRockSaidAt = Long.MIN_VALUE / 2;
 
     /** Whether it may go back to {@code cell} now before it shuts itself in, one way back at a time ({@link dev.kindred.core.survival.FightsFromDig#goesBackIn}); noted as begun. */
     private boolean wayBackIn(BlockPos cell) {
@@ -16513,15 +16513,9 @@ final class PortalRunCampaign {
             // Where it could shut itself in but for its own body in the opening it came through, back once, and then to the middle of its cell
             // for the block to go in: it went to and fro between that cell and its work (F-25c6k35).
             boolean inItsOwnWay = sealable(open) && open.stream().anyMatch(cell -> player.getBoundingBox().intersects(new Box(cell)));
-            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug) && (!inItsOwnWay || wayBackIn(snug))) {
-                return Optional.of(go(snug, 0.3, true, "Hole up: back into the passage"));
-            }
-            if (inItsOwnWay) {
-                if (lastTick - toMiddleSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
-                    KindredMod.LOGGER.info("F-25c6k35: {} steps to the middle of its cell at {} to shut itself in, {} (tick {})", player.getName().getString(), feet.toShortString(),
-                            snug != null && backHeldFor == backInBegun && lastTick - backInBegun <= dev.kindred.core.survival.FightsFromDig.BACK_IN_ONCE ? "held back from a second way back" : "no way back to take", lastTick);
-                }
-                toMiddleSaidAt = lastTick;
+            if (snug != null && !snug.equals(feet) && snug.getSquaredDistance(feet) <= 16 * 16 && !blocked(snug)) {
+                if (!inItsOwnWay || wayBackIn(snug)) return Optional.of(go(snug, 0.3, true, "Hole up: back into the passage"));
+                // Only here, where the way back was held off: with none to take, what follows is as it was, its cover from what is after it among it (F-25c6i12).
                 return Optional.of(intoTheMiddle(feet, "Hole up: to the middle of its cell"));
             }
             return Optional.empty(); // Nowhere to hole up: fight, run or back off as before.
