@@ -450,9 +450,14 @@ final class WorldKnowledge {
         @Override public int seaLevel() { return world.getSeaLevel(); }
         @Override public int skyLight(int x, int y, int z) { return world.getLightLevel(net.minecraft.world.LightType.SKY, new BlockPos(x, y, z)); }
         @Override public int motionTop(int x, int z) { return world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, x, z); }
+        /**
+         * The top of the shape a sight line meets, not the fluid's own height (F-22c226): the game keeps one shape for still water, made
+         * at the first it is asked for, a full block's if that lay under more water; an aim under the real surface then met the cell
+         * before it, and a player saw a sea only eight blocks out.
+         */
         @Override public float fluidHeight(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
-            return world.getFluidState(pos).getHeight(world, pos);
+            return (float) world.getFluidState(pos).getShape(world, pos).getMax(net.minecraft.util.math.Direction.Axis.Y);
         }
         @Override public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
             rays++;

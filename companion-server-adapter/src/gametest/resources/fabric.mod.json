@@ -172,6 +172,7 @@
       "dev.kindred.fabric.NativeReserveClimbGameTests",
       "dev.kindred.fabric.NativeCoveredWalkGameTests",
       "dev.kindred.fabric.NativeWaterOverGameTests",
+      "dev.kindred.fabric.NativeWaterSurfaceSightGameTests",
       "dev.kindred.fabric.NativeCastWaterLostGameTests",
       "dev.kindred.fabric.NativeBarrierGameTests",
       "dev.kindred.fabric.NativeCoverClimbGameTests",
