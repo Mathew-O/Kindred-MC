@@ -46,6 +46,20 @@ final class HoglinUnderFire {
         return preferred.isEmpty() ? null : preferred.getFirst();
     }
 
+    /**
+     * The cells of the last seal a new seal begun where it was takes along as its own (F-25c6p16): those still standing, when
+     * the new seal's feet are in the same column as the last one's (a step up or down allowed); none in another column or
+     * with no last seal. A new seal kept only what it set itself: begun again while half open, it held one cell, and at its
+     * end had nothing of its own to open at its feet.
+     */
+    static java.util.List<net.minecraft.util.math.BlockPos> carried(java.util.List<net.minecraft.util.math.BlockPos> last,
+                                                                     net.minecraft.util.math.BlockPos lastFeet, net.minecraft.util.math.BlockPos feet,
+                                                                     java.util.function.Predicate<net.minecraft.util.math.BlockPos> standing) {
+        if (lastFeet == null || feet == null || last.isEmpty()) return java.util.List.of();
+        if (lastFeet.getX() != feet.getX() || lastFeet.getZ() != feet.getZ() || Math.abs(lastFeet.getY() - feet.getY()) > 1) return java.util.List.of();
+        return last.stream().filter(standing).toList();
+    }
+
     /** The ticks a block of {@code hardness} takes to break at {@code speed}, as vanilla counts them: a third of the pace without the right tool. */
     static long breakTicks(float hardness, float speed, boolean harvestable) {
         if (hardness < 0) return Long.MAX_VALUE;
