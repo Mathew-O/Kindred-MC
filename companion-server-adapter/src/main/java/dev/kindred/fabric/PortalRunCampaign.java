@@ -14267,6 +14267,8 @@ final class PortalRunCampaign {
 
     /** A hurt spell under way (F-25c6i3), and whether its no-food line has been said this spell. */
     private boolean hurtSpell;
+    /** Whether this spell's step going on past a blaze out of reach has been told (F-25c6i27). */
+    private boolean goesOnTold;
 
     /**
      * Whether the player is in a hurt spell (F-25c6i3): begun at the line below which a fight is broken off
@@ -14285,6 +14287,7 @@ final class PortalRunCampaign {
             noneFoundAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
+            goesOnTold = false;
             hurtBlazeEye = null;
             hurtBlazeWorld = null;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
@@ -18482,6 +18485,16 @@ final class PortalRunCampaign {
                 && threats.stream().allMatch(m -> m instanceof net.minecraft.entity.mob.BlazeEntity)) {
             KindredMod.LOGGER.info("F-25c6i3f: {} keeps withdrawing from the blaze in reach ({} off)", player.getName().getString(),
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
+            return null;
+        }
+        // At six health and more a blaze out of reach is a threat again, though the spell gives no fight with it: the step away goes on (F-25c6i27).
+        if (BlazeWalkStop.goesOn(hurtSpell, running.label(), !threats.isEmpty() && threats.stream().allMatch(m -> m instanceof net.minecraft.entity.mob.BlazeEntity),
+                inReach != null, creeper)) {
+            if (!goesOnTold) {
+                goesOnTold = true;
+                KindredMod.LOGGER.info("F-25c6i27: {} goes on with \"{}\" at {} health, the blaze {} off: no fight with it in this hurt spell", player.getName().getString(), running.label(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threats.getFirst())));
+            }
             return null;
         }
         if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
