@@ -1,0 +1,1092 @@
+{
+ "kind": "death",
+ "player": "P22Ore",
+ "tick": 176632,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -29,
+  29,
+  60
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.487412675191145,
+  8.535840625044557,
+  16.68879778685924
+ ],
+ "yaw": -83.1729,
+ "pitch": 18.159407,
+ "health": 17.7,
+ "food": 13,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:spruce_log",
+    "count": 22
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 16
+    }
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:torch",
+    "count": 3
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:iron_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 26
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:flint_and_steel",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 1
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 61
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 97
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:black_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:brown_mushroom",
+    "count": 1
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:bow",
+    "count": 1
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:gold_nugget",
+    "count": 9
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:furnace",
+    "count": 1
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:moss_carpet",
+    "count": 1
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:rabbit_hide",
+    "count": 2
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 17
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 9
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:clay_ball",
+    "count": 64
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:spruce_sapling",
+    "count": 3
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 63
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:clay_ball",
+    "count": 51
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 8
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:mossy_cobblestone",
+    "count": 12
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:leather",
+    "count": 2
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:oak_fence",
+    "count": 5
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 3
+   }
+  },
+  {
+   "slot": 28,
+   "stack": {
+    "id": "minecraft:spruce_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 10
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:spruce_planks",
+    "count": 1
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:white_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:string",
+    "count": 3
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:diamond",
+    "count": 2
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 7
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 30
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:shield",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 104
+    }
+   }
+  }
+ ],
+ "selected": 3,
+ "timeOfDay": 3960,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: fight back - Take cover from piglin",
+ "task": "Take cover from piglin",
+ "stance": "PRESS_ON",
+ "habits": "[]",
+ "cause": "Kindred was slain by Piglin",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [],
+  "failures": [
+   {
+    "at": [
+     24,
+     11,
+     4
+    ],
+    "n": 1
+   }
+  ],
+  "approaches": [],
+  "unreachable": [],
+  "wall": [],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [
+   [
+    1,
+    11,
+    11
+   ]
+  ],
+  "tunnelled": [
+   [
+    16,
+    10,
+    6
+   ]
+  ],
+  "visitedCaves": [
+   [
+    21,
+    11,
+    4
+   ],
+   [
+    21,
+    11,
+    0
+   ],
+   [
+    21,
+    7,
+    0
+   ],
+   [
+    21,
+    3,
+    0
+   ],
+   [
+    21,
+    7,
+    4
+   ],
+   [
+    17,
+    7,
+    0
+   ],
+   [
+    17,
+    3,
+    0
+   ]
+  ],
+  "setAside": [],
+  "known": {
+   "STONE": [
+    [
+     10,
+     10,
+     8
+    ]
+   ],
+   "GRAVEL": [
+    [
+     25,
+     6,
+     16
+    ],
+    [
+     25,
+     6,
+     17
+    ],
+    [
+     25,
+     6,
+     18
+    ],
+    [
+     24,
+     6,
+     17
+    ],
+    [
+     24,
+     6,
+     18
+    ],
+    [
+     24,
+     6,
+     19
+    ],
+    [
+     23,
+     6,
+     18
+    ],
+    [
+     23,
+     6,
+     19
+    ],
+    [
+     23,
+     7,
+     16
+    ],
+    [
+     23,
+     7,
+     17
+    ],
+    [
+     22,
+     7,
+     17
+    ],
+    [
+     22,
+     7,
+     18
+    ],
+    [
+     22,
+     7,
+     19
+    ],
+    [
+     21,
+     7,
+     20
+    ],
+    [
+     21,
+     7,
+     19
+    ]
+   ],
+   "LAVA": [
+    [
+     28,
+     2,
+     27
+    ],
+    [
+     28,
+     2,
+     28
+    ],
+    [
+     28,
+     2,
+     32
+    ],
+    [
+     28,
+     2,
+     30
+    ],
+    [
+     28,
+     2,
+     31
+    ],
+    [
+     28,
+     2,
+     29
+    ],
+    [
+     30,
+     2,
+     29
+    ],
+    [
+     30,
+     2,
+     30
+    ],
+    [
+     30,
+     2,
+     31
+    ],
+    [
+     27,
+     2,
+     29
+    ],
+    [
+     27,
+     2,
+     27
+    ],
+    [
+     27,
+     2,
+     26
+    ],
+    [
+     27,
+     2,
+     28
+    ],
+    [
+     27,
+     2,
+     30
+    ],
+    [
+     27,
+     2,
+     31
+    ],
+    [
+     27,
+     2,
+     32
+    ],
+    [
+     31,
+     2,
+     30
+    ],
+    [
+     31,
+     2,
+     31
+    ],
+    [
+     31,
+     2,
+     32
+    ],
+    [
+     26,
+     2,
+     29
+    ],
+    [
+     26,
+     2,
+     25
+    ],
+    [
+     26,
+     2,
+     26
+    ],
+    [
+     26,
+     2,
+     27
+    ],
+    [
+     26,
+     2,
+     28
+    ],
+    [
+     26,
+     2,
+     30
+    ],
+    [
+     26,
+     2,
+     31
+    ],
+    [
+     26,
+     2,
+     32
+    ],
+    [
+     32,
+     2,
+     31
+    ],
+    [
+     32,
+     2,
+     32
+    ],
+    [
+     25,
+     2,
+     30
+    ],
+    [
+     25,
+     2,
+     26
+    ],
+    [
+     25,
+     2,
+     24
+    ],
+    [
+     25,
+     2,
+     25
+    ],
+    [
+     25,
+     2,
+     27
+    ],
+    [
+     25,
+     2,
+     28
+    ],
+    [
+     25,
+     2,
+     29
+    ],
+    [
+     25,
+     2,
+     31
+    ],
+    [
+     25,
+     2,
+     32
+    ],
+    [
+     24,
+     2,
+     28
+    ],
+    [
+     24,
+     2,
+     25
+    ],
+    [
+     24,
+     2,
+     26
+    ],
+    [
+     24,
+     2,
+     27
+    ],
+    [
+     24,
+     2,
+     29
+    ],
+    [
+     24,
+     2,
+     30
+    ],
+    [
+     24,
+     2,
+     31
+    ],
+    [
+     24,
+     2,
+     32
+    ],
+    [
+     23,
+     2,
+     26
+    ],
+    [
+     23,
+     2,
+     27
+    ],
+    [
+     23,
+     2,
+     28
+    ],
+    [
+     23,
+     2,
+     29
+    ],
+    [
+     23,
+     2,
+     30
+    ],
+    [
+     23,
+     2,
+     31
+    ],
+    [
+     23,
+     2,
+     32
+    ],
+    [
+     22,
+     2,
+     27
+    ],
+    [
+     22,
+     2,
+     28
+    ],
+    [
+     22,
+     2,
+     29
+    ],
+    [
+     22,
+     2,
+     30
+    ],
+    [
+     22,
+     2,
+     31
+    ],
+    [
+     21,
+     2,
+     28
+    ],
+    [
+     21,
+     2,
+     29
+    ],
+    [
+     21,
+     2,
+     30
+    ],
+    [
+     20,
+     2,
+     28
+    ],
+    [
+     20,
+     2,
+     29
+    ]
+   ],
+   "CAVE": [
+    [
+     10,
+     11,
+     8
+    ]
+   ],
+   "NETHER_GOLD_ORE": [
+    [
+     12,
+     13,
+     7
+    ],
+    [
+     13,
+     13,
+     6
+    ],
+    [
+     13,
+     13,
+     7
+    ]
+   ]
+  },
+  "exploreHeading": "west",
+  "exploreStalls": 0,
+  "exploreFailures": 48,
+  "stuckSpells": 0,
+  "legLatchedTicks": 0,
+  "stuckLevel": 0,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    224,
+    -53,
+    88
+   ],
+   "netherPortal": [
+    71,
+    4,
+    -65
+   ]
+  },
+  "leftOut": 9889
+ },
+ "log": [
+  "[22:33:50] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress: walk on]",
+  "[22:33:50] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through west for a fortress: advance]",
+  "[22:33:51] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+  "[22:33:51] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way west for a fortress: walk on]",
+  "[22:33:52] [Server thread/INFO]: Kindred native_stair COMPLETED [Climb above the lava sea for a fortress: stairs up 1]",
+  "[22:33:53] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+  "[22:33:54] [Server thread/INFO]: Kindred native_goto COMPLETED [Explore north for a fortress]",
+  "[22:33:54] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[22:33:55] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+  "[22:33:55] [Server thread/INFO]: Kindred native_break COMPLETED [Cut through north for a fortress: clear -31, 40, 82]",
+  "[22:33:55] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+  "[22:33:56] [Server thread/INFO]: Kindred native_break COMPLETED [Cut through north for a fortress: clear -33, 41, 76]",
+  "[22:33:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[22:33:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[22:33:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[22:33:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[22:33:57] [Server thread/INFO]: Kindred native_goto CANCELLED: A piglin seen, no gold worn; held from the fortress [Make a way north for a fortress: walk on]",
+  "[22:33:59] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight piglin]",
+  "[22:33:59] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+  "[22:33:59] [Server thread/INFO]: Kindred native_place CANCELLED: The player died [Take cover from piglin]"
+ ],
+ "p22hold": [
+  9,
+  10,
+  12
+ ],
+ "p22trail": [
+  [
+   30,
+   8,
+   4
+  ],
+  [
+   30,
+   9,
+   4
+  ],
+  [
+   28,
+   9,
+   4
+  ],
+  [
+   24,
+   8,
+   5
+  ],
+  [
+   24,
+   9,
+   5
+  ],
+  [
+   24,
+   8,
+   6
+  ],
+  [
+   24,
+   9,
+   6
+  ],
+  [
+   23,
+   9,
+   6
+  ],
+  [
+   18,
+   9,
+   6
+  ],
+  [
+   18,
+   10,
+   6
+  ],
+  [
+   17,
+   10,
+   6
+  ],
+  [
+   11,
+   10,
+   8
+  ],
+  [
+   10,
+   11,
+   8
+  ],
+  [
+   11,
+   10,
+   8
+  ],
+  [
+   11,
+   10,
+   9
+  ],
+  [
+   10,
+   10,
+   11
+  ],
+  [
+   8,
+   10,
+   13
+  ],
+  [
+   7,
+   10,
+   13
+  ],
+  [
+   6,
+   10,
+   13
+  ],
+  [
+   6,
+   10,
+   12
+  ],
+  [
+   5,
+   10,
+   12
+  ],
+  [
+   1,
+   11,
+   10
+  ],
+  [
+   1,
+   12,
+   10
+  ],
+  [
+   1,
+   12,
+   11
+  ],
+  [
+   1,
+   11,
+   11
+  ],
+  [
+   1,
+   12,
+   11
+  ],
+  [
+   1,
+   12,
+   12
+  ],
+  [
+   1,
+   12,
+   13
+  ],
+  [
+   1,
+   12,
+   14
+  ],
+  [
+   1,
+   12,
+   15
+  ],
+  [
+   1,
+   12,
+   16
+  ],
+  [
+   1,
+   13,
+   17
+  ],
+  [
+   1,
+   12,
+   22
+  ],
+  [
+   1,
+   12,
+   23
+  ],
+  [
+   1,
+   11,
+   25
+  ],
+  [
+   1,
+   11,
+   27
+  ],
+  [
+   1,
+   11,
+   28
+  ],
+  [
+   1,
+   11,
+   29
+  ],
+  [
+   1,
+   10,
+   31
+  ],
+  [
+   1,
+   11,
+   11
+  ],
+  [
+   1,
+   11,
+   10
+  ],
+  [
+   2,
+   10,
+   10
+  ],
+  [
+   3,
+   10,
+   10
+  ],
+  [
+   6,
+   10,
+   12
+  ],
+  [
+   7,
+   10,
+   13
+  ]
+ ]
+}

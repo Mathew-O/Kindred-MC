@@ -267,6 +267,89 @@ final class PortalRunCampaign {
     private BlockPos home;
     /** 4×4×4 cells of cave the player has already walked through; exploration heads for the rest. */
     private final Set<Long> visitedCaves = new HashSet<>();
+    // ---- F-25c6p22 TRIAL ONLY (never merged): the arms, chosen by KINDRED_P22_ARM (main, A, B). ----
+    static final String P22_ARM = System.getenv().getOrDefault("KINDRED_P22_ARM", "main");
+    /** B: the one-wide cell of its trail it passed on its way out of sight, to be closed behind it, and how many blocks are set. */
+    private BlockPos p22Close;
+    private int p22Placed;
+    private long p22SaidAt = Long.MIN_VALUE;
+
+    /**
+     * TRIAL (F-25c6p22, arms A and B): held by a piglin it sees, no gold worn, none within 5: back along its own trail at a
+     * run (food 7 or more) to the nearest cell of it that no piglin it sees has a line of sight to. B also closes, behind
+     * it, a one-wide cell of the trail it passed, with two blocks. Empty when the arm is main, a piglin is within 5, or no
+     * such cell lies within its last 64 trail cells in this dimension.
+     */
+    Optional<Task> p22OutOfSight(NativePlayerBody body) {
+        if (P22_ARM.equals("main")) return Optional.empty();
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var seen = world.getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(24, 12, 24),
+                p -> p.isAlive() && !p.isBaby() && player.canSee(p));
+        long now = world.getTime();
+        // B: out of sight, its one-wide way behind it closed, feet then head.
+        if (P22_ARM.equals("B") && p22Close != null && p22Placed < 2 && seen.stream().noneMatch(p -> p.squaredDistanceTo(player) < 5 * 5)) {
+            BlockPos cell = p22Placed == 0 ? p22Close : p22Close.up();
+            if (world.getBlockState(cell).isReplaceable() && player.squaredDistanceTo(Vec3d.ofCenter(cell)) < 4.5 * 4.5) {
+                int slot = -1;
+                for (int i = 0; i < 9 && slot < 0; i++) if (SEALING.contains(player.getInventory().getStack(i).getItem())) slot = i;
+                if (slot >= 0) {
+                    KindredMod.LOGGER.info("{} F-25c6p22 trial B: closes its way behind it at {} ({} of 2)", player.getName().getString(), cell.toShortString(), p22Placed + 1);
+                    p22Placed++;
+                    return Optional.of(new Task("native_place", coords(cell, Map.of("slot", String.valueOf(slot))), "Close its way behind it"));
+                }
+            }
+            p22Placed++;
+        }
+        if (seen.isEmpty()) return Optional.empty();
+        if (seen.stream().anyMatch(p -> p.squaredDistanceTo(player) < 5 * 5)) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        java.util.List<BlockPos> cells = new java.util.ArrayList<>(trail);
+        int here = Math.min(trailHere, cells.size());
+        BlockPos passed = null;
+        for (int i = cells.size() - 1, n = 0; i >= cells.size() - here && n < 64; i--, n++) {
+            BlockPos cell = cells.get(i);
+            if (cell.getSquaredDistance(feet) < 3 * 3) { passed = cell; continue; }
+            // A cell it can stand in: a solid top under it and room for it (a step's mid-jump cell is none).
+            if (!world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)
+                    || !world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
+                    || !world.getBlockState(cell.up()).getCollisionShape(world, cell.up()).isEmpty()) { passed = cell; continue; }
+            Vec3d eye = Vec3d.ofBottomCenter(cell).add(0, 1.62, 0);
+            boolean hidden = seen.stream().allMatch(p -> world.raycast(new net.minecraft.world.RaycastContext(p.getEyePos(), eye,
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p)).getType()
+                    != net.minecraft.util.hit.HitResult.Type.MISS);
+            if (hidden) {
+                if (P22_ARM.equals("B")) {
+                    BlockPos behind = passed != null ? passed : feet;
+                    p22Close = oneWide(world, behind) ? behind : null;
+                    p22Placed = 0;
+                }
+                if (now - p22SaidAt >= 100) {
+                    p22SaidAt = now;
+                    KindredMod.LOGGER.info("{} F-25c6p22 trial {}: back the way it came to {}, {} trail cells back, out of the sight of {} piglin(s), the nearest {} off",
+                            player.getName().getString(), P22_ARM, cell.toShortString(), n, seen.size(),
+                            String.format(java.util.Locale.ROOT, "%.1f", seen.stream().mapToDouble(player::distanceTo).min().orElse(-1)));
+                }
+                boolean run = player.getHungerManager().getFoodLevel() >= 7;
+                return Optional.of(new Task("native_goto", coords(cell, run ? Map.of("range", "0", "sprint", "true") : Map.of("range", "0")),
+                        "Back the way it came, out of the piglin's sight"));
+            }
+            passed = cell;
+        }
+        return Optional.empty();
+    }
+
+    /** A cell one wide: solid at feet and head on both sides of one horizontal axis. */
+    private static boolean oneWide(ServerWorld world, BlockPos cell) {
+        for (Direction d : List.of(Direction.NORTH, Direction.EAST)) {
+            BlockPos a = cell.offset(d), b = cell.offset(d.getOpposite());
+            if (!world.getBlockState(a).isAir() && !world.getBlockState(b).isAir()
+                    && !world.getBlockState(a.up()).isAir() && !world.getBlockState(b.up()).isAir()) return true;
+        }
+        return false;
+    }
+    // ---- end F-25c6p22 TRIAL ----
+
     /** Cells the player has stood in, oldest first, this life: the way back out it knows is walkable. */
     private final java.util.ArrayDeque<BlockPos> trail = new java.util.ArrayDeque<>();
     private static final int TRAIL_LENGTH = 4096;
@@ -10658,6 +10741,7 @@ final class PortalRunCampaign {
     /** The same, with what bore it in each cell read from {@code world}'s blocks as they stand, as {@link #noteWayIn} reads it. */
     void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) {
         wayInForTest(feet, way);
+        trailDimension = world.getRegistryKey(); // F-25c6p22 TRIAL: the staged trail is of the world it stands in (the Nether too).
         var footing = wayFooting.computeIfAbsent(world.getRegistryKey(), k -> new HashMap<>());
         for (BlockPos at : way) noteFooting(footing, world, at);
     }

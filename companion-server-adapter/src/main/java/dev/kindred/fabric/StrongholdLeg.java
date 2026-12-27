@@ -1093,6 +1093,14 @@ final class StrongholdLeg {
         // Seen, or remembered where it lost sight of one (F-25c6p2 (i), the lead's ruling): an onward step given the moment a
         // piglin drops out of sight walked it off the ledge toward the piglin it had just seen. The memory's own bounds end it.
         PiglinSight.Nearest piglin = nether(player) ? PiglinSight.nearestWithinReach(player) : null;
+        // F-25c6p22 TRIAL ONLY: arms A and B, at the hold with a piglin seen, back out of its sight.
+        if (piglin != null && steps.stream().anyMatch(step -> ONWARD.contains(step.action()))) {
+            Optional<PortalRunCampaign.Task> back = campaign.p22OutOfSight(body);
+            if (back.isPresent()) {
+                progress = "End: " + label(stage) + ": out of the piglin's sight - " + back.get().label();
+                return back;
+            }
+        }
         for (var step : steps) {
             if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin ")
