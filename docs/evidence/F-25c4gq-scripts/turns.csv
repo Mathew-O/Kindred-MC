@@ -1,0 +1,4 @@
+batch,seed,player,from,to,minutes,x,y,z,up_for_air,waiting,steps,ledge_line,ended
+e40c15,505,Echo,91151,99875,7.3,-60,51,5,15,24,70,,away
+e40c15,707,Sol,15104,288147,227.5,297,39,-188,6607,6712,13398,a ledge;,game's end
+t73,707,Sol,156175,160125,3.3,230,59,-333,13,27,70,,away

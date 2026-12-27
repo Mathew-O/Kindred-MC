@@ -129,6 +129,33 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: an AI player's boat lies on a lake just too far from the bank to reach. It stands by it a moment, then goes in for it, and
+     * does not stand there for five minutes until the boat is gone.
+     *
+     * Technical: F-22c220, from LOOPS's local round: 1,996 walks to the stand it stood on, each done at once. STAGED: as the last, the
+     * item two blocks out from the south bank and held there till Hal is in the water, the dry stand by it in place. Fails when the boat isn't in its bag 1,200 ticks on, or the
+     * librarian isn't brought home after.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatOutOfReach", tickLimit = 16000)
+    public void itsBoatsItemJustOutOfReachFromTheBankIsGoneInFor(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 31);
+    }
+
+    /**
+     * In plain terms: an AI player rows a villager over a lake, and the boat ends up at the bank right in front of the hall's door, where its
+     * rails can't start. It rows a little way along the bank and brings the villager home, and does not give up.
+     *
+     * Technical: F-22c222, from train 80's first head: two rows in, each at the landing a block inland, swung along the bank and left the boat
+     * before the door again. STAGED: the boat at rest there as Hal is to get out of it, and again after
+     * a row in that ran out its twenty seconds (never after one that came to its end). Fails when the bring is given up with
+     * "No line along the bank past the librarian's boat." or the librarian isn't brought home.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatBeforeDoor", tickLimit = 16000)
+    public void aBoatAtRestBeforeTheDoorIsRowedAlongTheBank(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 32);
+    }
+
+    /**
      * F-22c179. The same with a drowned in sight in the water by the boat: Hal doesn't go in for it. It gives the bring up, says it couldn't get
      * its boat back out of the water, and is alive and dry 200 ticks on. Staged: as the last, and the drowned, its AI off, three blocks from the item.
      */
