@@ -197,7 +197,7 @@ From zero on `7670d9841`, main `4e1099641`; main's side with the fixture only. S
 
 ## The gate: passes, and the rule never acted in it
 
-Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. Judged here by the gate's own `paired.py` over its results, as its last job still waited for a machine.
+Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. The gate's own verdict.
 
 | | With the rule | Main |
 | --- | --- | --- |
