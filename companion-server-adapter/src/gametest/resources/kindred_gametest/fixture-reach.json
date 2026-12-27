@@ -73,6 +73,10 @@
    60,
    60
   ],
+  "nativethreeblazesgametests.threeblazesarefoughtbetweentheirshots": [
+   60,
+   60
+  ],
   "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": [
    60,
    60
@@ -2714,6 +2718,7 @@
   "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.twoblazesarefoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativethreeblazesgametests.threeblazesarefoughtbetweentheirshots": "Nether hall round where it comes out, 25 each way, as NativeBlazeRhythmGameTests's, by whose staging it is played",
   "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
