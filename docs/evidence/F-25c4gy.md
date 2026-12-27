@@ -105,6 +105,16 @@ From zero on `bb41d8683`, main `761e78358`; main's side with the fixture only. S
 
 **Every bar is met.** Sixteen related classes three times: 58 of 58 each time, some twelve minutes a run. The table's line was said in seven of their cases, all of them passed: Prepare without iron and a table carried is common there.
 
+**No corpus scene reaches it.** Six whole-corpus runs of the counted build, 498 scenes twice each (996 plays a run): **0 of its lines in all six.** So there is no gate, by the lead's word. The lines looked for, in full, and none said:
+
+- "takes the wood for its shield before the iron"
+- "has the wood for its shield"
+- "leaves the wood for its shield after"
+- "has no log left to go to"
+- "keeps its table: not the shield's makings yet"
+
+The same search finds them in the fixture's own logs. So the corpus says nothing for or against this change: neither that it helps in a kept moment, nor that it does no harm there. (102 to 124 plays failed a run; nothing was compared with main, as nothing of this row was reached.)
+
 **Live, over the first twenty full games with it:** shields in 62 % or more of the later lives sent for one at Prepare (73 of 143 before, 51 %): done. 51 % or fewer: it comes out.
 
 ## How far to trust it
