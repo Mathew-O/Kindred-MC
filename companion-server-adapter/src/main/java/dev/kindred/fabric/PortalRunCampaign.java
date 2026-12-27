@@ -6422,7 +6422,7 @@ final class PortalRunCampaign {
      * nine stuck spells, where it had only to wait for daylight (F-25c4bi).
      */
     private Optional<Task> makeRoom(ServerPlayerEntity player) {
-        return makeRoom(player, 3, 64, "");
+        return makeRoom(player, 3, 64, "", false);
     }
 
     /** Rotten flesh kept under the food floor (F-25c4ej). */
@@ -6455,7 +6455,47 @@ final class PortalRunCampaign {
      * balls, not on it, and with wood for a crafting table in hand stood six spells without one.
      */
     private Optional<Task> makeRoomFor(ServerPlayerEntity player, String item) {
-        return makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + item.replace('_', ' '));
+        return makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + item.replace('_', ' '), false);
+    }
+
+    /** The most stacks thrown for one piece of food lying there: the slot can go to something else that lay with it. */
+    static final int ROOMS_FOR_FOOD = 3;
+    /** How many stacks were thrown for each piece of food, and which piece the room drop now out is for (F-25c4bi2). */
+    private final Map<java.util.UUID, Integer> roomsForFood = new HashMap<>();
+    private java.util.UUID roomDropFood;
+    private String roomDropBy = "";
+    private long foodLeftSaidAt = Long.MIN_VALUE / 2;
+
+    /** Whether some of it goes in: a slot free, or a stack of the same with room, as the game's own pick-up asks. */
+    private static boolean fitsIn(ServerPlayerEntity player, ItemStack stack) {
+        return player.getInventory().getEmptySlot() >= 0 || player.getInventory().getOccupiedSlotWithRoomForStack(stack) >= 0;
+    }
+
+    /**
+     * Room for food that lies there and does not go in (F-25c4bi2): one whole stack thrown, chosen as for a craft
+     * ({@link #makeRoomFor}). In e40c17's ten games three players with every slot taken stood on meat or fish for 72 minutes, "Pick up
+     * food" done some 31,000 times and nothing picked up, one of them at food 0 throughout: their stacks of netherrack are on no list of junk.
+     * Empty where nothing may go, or it has thrown {@value #ROOMS_FOR_FOOD} for this piece, or with a mob about.
+     */
+    private Optional<Task> roomForFood(ServerPlayerEntity player, ItemEntity food) {
+        if (roomsForFood.getOrDefault(food.getUuid(), 0) >= ROOMS_FOR_FOOD) return Optional.empty();
+        if (!threats(player).isEmpty() || creeperAfter(player) != null || distracted(player, "drop")) return Optional.empty();
+        String what = Registries.ITEM.getId(food.getStack().getItem()).getPath();
+        var room = makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + what.replace('_', ' '), true);
+        if (room.isPresent()) {
+            roomDropFood = food.getUuid();
+            roomDropBy = player.getName().getString();
+        }
+        return room;
+    }
+
+    /** What lies there and has no room, nor any to be made, is left, and the plan goes on; said at most once in 600 ticks. */
+    private void foodLeft(ServerPlayerEntity player, ItemEntity food) {
+        if (lastTick - foodLeftSaidAt < 600) return;
+        foodLeftSaidAt = lastTick;
+        KindredMod.LOGGER.info("F-25c4bi2: {} leaves {} {} at {}: no slot free and nothing it may throw for it now (food {}, {} health)", player.getName().getString(), food.getStack().getCount(),
+                Registries.ITEM.getId(food.getStack().getItem()).getPath(), food.getBlockPos().toShortString(), player.getHungerManager().getFoodLevel(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
     }
 
     /** Of any one item, what room made for a craft leaves: a full stack (F-25c4dn1). */
@@ -6491,10 +6531,17 @@ final class PortalRunCampaign {
         });
         if (!task.equals(roomDrop)) return;
         if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2], 1});
+        if (completed && roomDropFood != null) {
+            if (roomsForFood.size() >= 256) roomsForFood.clear();
+            int thrown = roomsForFood.merge(roomDropFood, 1, Integer::sum);
+            KindredMod.LOGGER.info("F-25c4bi2: {} threw {} for food it had no slot for, {} time(s) for this piece: {}", roomDropBy, Registries.ITEM.getId(roomDropItem).getPath(), thrown, task.label());
+        }
         roomDrop = null;
+        roomDropFood = null;
     }
 
-    private Optional<Task> makeRoom(ServerPlayerEntity player, int wantFree, int stoneKeep, String forWhat) {
+    /** {@code food}: room for food that lies there, so only a whole stack, which frees its slot, and also while the last throw still lies about. */
+    private Optional<Task> makeRoom(ServerPlayerEntity player, int wantFree, int stoneKeep, String forWhat, boolean food) {
         var inventory = player.getInventory();
         BlockPos feet = player.getBlockPos();
         droppedSurplus.values().removeIf(d -> lastTick - d[0] > 1200);
@@ -6527,11 +6574,11 @@ final class PortalRunCampaign {
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
-                    && (ItemMoves.count(inventory, stack.getItem()) > dropped[2] || lastTick - dropped[0] < 100)) {
+                    && (ItemMoves.count(inventory, stack.getItem()) > dropped[2] || !food && lastTick - dropped[0] < 100)) {
                 surplus = 0;
                 over = false;
             }
-            if (surplus > bestCount) { bestCount = surplus; bestSlot = s; }
+            if (surplus > bestCount && (!food || surplus == stack.getCount())) { bestCount = surplus; bestSlot = s; }
             if (over && stack.getCount() > overCount) { overCount = stack.getCount(); overSlot = s; }
         }
         boolean bestOver = bestSlot < 0 && overSlot >= 0;
@@ -6560,6 +6607,7 @@ final class PortalRunCampaign {
             plainDrops.put(item, drop);
         } else {
             roomDrop = drop;
+            roomDropFood = null;
             roomDropItem = item;
             roomDropRecord = record;
         }
@@ -19810,7 +19858,19 @@ final class PortalRunCampaign {
     private Optional<Task> hunt(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
         var player = body.entity();
         var world = player.getServerWorld();
-        var drops = foodDrops(player);
+        var drops = new java.util.ArrayList<>(foodDrops(player));
+        // What does not go in is no walk's to fetch (F-25c4bi2): room for it first; with none to be had it is left, and no animal
+        // is struck for more of it.
+        ItemEntity noRoom = null;
+        for (var each = drops.iterator(); each.hasNext(); ) {
+            ItemEntity drop = each.next();
+            if (fitsIn(player, drop.getStack())) continue;
+            Optional<Task> room = roomForFood(player, drop);
+            if (room.isPresent()) return room;
+            noRoom = drop;
+            each.remove();
+        }
+        if (noRoom != null) foodLeft(player, noRoom);
         Optional<Task> fallen = fallenFood(player, drops);
         if (fallen.isPresent()) return fallen;
         // A drop no walk gets into is set aside as the loose pickup sets it aside (F-25c6j3): its walk just refused, the
@@ -19843,6 +19903,7 @@ final class PortalRunCampaign {
             }
             return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
+        if (noRoom != null) return Optional.empty();
         // From twelve points up, the last two of a kind in sight are left, whatever the hunt is for (F-25c4en).
         int points = foodPoints(player);
         var kinds = kindsInSight(player);
