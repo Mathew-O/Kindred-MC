@@ -484,6 +484,7 @@
       "dev.kindred.fabric.NativeBlazeWalkStopGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativePiglinLedgeGameTests",
+      "dev.kindred.fabric.NativeHeldNightClimbGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativeFallingFoodGameTests",
