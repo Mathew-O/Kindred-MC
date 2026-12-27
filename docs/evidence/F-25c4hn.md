@@ -11,7 +11,7 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. A child of F-25c4h; from [t
 
 ## Rule
 
-- **An empty furnace is not taken along while the gold's loading is this pass's own to give,** for at most 400 ticks from its placing. One line a placing.
+- **An empty furnace is not taken along while the gold's loading is this pass's own to give,** for at most 400 ticks from when it was first held (the lead's change, before any count). One line a hold. Not from its placing: of 22 loads of raw gold in thirty games two went into a furnace iron had been in, 10,020 and 1,705 ticks after it was set down. The hold ends when the furnace is loaded or in the bag again.
 - **Only then.** The lead's rule was "while `overworldGold` says smelt". The first play showed its gap: with nothing to burn, the player was held to a furnace it couldn't load, went on with its work and left it behind, 1,655 ticks. The same would come by night, when nothing on the way is given, and with the loading set aside after a refusal.
 - **With nothing to burn the furnace isn't set down for gold at all.** Main sets it down, finds no fuel and takes it up, on and on.
 - **Taken along with its gold still in the bag, the gold is let be for 6,000 ticks.** Else it is set down again at once.
@@ -21,15 +21,20 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. A child of F-25c4h; from [t
 
 `NativeFurnaceStaysForGoldGameTests`, on 303 Sol's kept moment at tick 23,860 of e40c16 A. STAGED in all: the hour is held, stone lies under the recorded ground.
 
-| Case | Met when | Main | With it |
-|---|---|---|---|
-| GOLD | its four gold are in its furnace, raw or smelted, within 1,200 ticks | red in at least 14 of 20 | 40 of 40 |
-| NO_GOLD, STAGED | no gold, its furnace beside it: it comes along within 300 | told | 40 of 40 |
-| LONG, STAGED | the furnace set down over 400 ticks ago: along within 300, not down again for gold in the next 600 | told | 40 of 40 |
-| NIGHT, STAGED | as LONG, just set down, by night | told | 40 of 40 |
-| NO_FUEL, STAGED | nothing that burns: not set down for gold in 600 ticks | told | 40 of 40 |
+| Case | Role | Met when | Main | With it |
+|---|---|---|---|---|
+| GOLD | bar | its four gold are in its furnace, raw or smelted, within 1,200 ticks | red in at least 14 of 20 | 40 of 40 |
+| NO_GOLD, STAGED | guard | no gold, its furnace beside it: it comes along within 300 | 18 of 20 or more | 40 of 40 |
+| NIGHT, STAGED | guard | by night, its furnace beside it: along within 300, not down again for gold in the next 600 | 18 of 20 or more | 40 of 40 |
+| LONG, STAGED | bar for the change only | as NIGHT, but by day and held for its gold since over 400 ticks | told | 40 of 40 |
+| NO_FUEL, STAGED | bar for the change only | nothing that burns: not set down for gold in 600 ticks | told | 40 of 40 |
+| IRON_FIRST, STAGED | bar for the change only | its furnace beside it, empty, as iron left it: the gold in it within 1,200 ticks | told | 40 of 40 |
+
+IRON_FIRST was asked for with the furnace set down 1,000 ticks before. The hold no longer looks at the placing, so there is no age to stage.
 
 LONG is the lead's guard "the smelting never begins". It can't be staged as a wait of 400: whatever keeps the loading from being given now ends the hold at once.
+
+**Measured in the gate, not a bar:** over its six branch runs, how many holds ended without gold in the furnace within 400 ticks, and where the furnace was then. More than 1 in 10: to the lead first.
 
 Then the classes that stand on the furnace, three times each against main, with their times, and a short gate.
 
@@ -37,4 +42,4 @@ Then the classes that stand on the furnace, three times each against main, with 
 
 ## Tried so far, not counted
 
-Main three times: GOLD red each time, set down 60 or 61 times in 2,400 ticks; LONG and NO_FUEL red too. With it three times: all five met, GOLD after some 15 ticks, one placing. **Before these plays the LONG case was changed once:** it had called a furnace set down for raw iron found meanwhile a miss.
+Main five times: GOLD red each time, set down 60 or 61 times in 2,400 ticks; LONG, NO_FUEL and IRON_FIRST red as well, the two guards met. With it, in the form that is counted but for one line, three times: all six met, GOLD with one placing. **Before any count the LONG case was changed twice:** it had called a furnace set down for raw iron found meanwhile a miss, and it is staged by the hold's own beginning now.

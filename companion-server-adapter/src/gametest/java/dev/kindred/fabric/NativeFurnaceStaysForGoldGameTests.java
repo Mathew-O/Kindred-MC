@@ -31,17 +31,20 @@ import java.nio.file.Files;
  * <li>GOLD: the recording as it is. Its four gold are in its furnace, raw or smelted, within {@value #WITHIN} ticks.</li>
  * <li>NO_GOLD, STAGED: the raw gold taken from its bag and its furnace set down beside it. It takes the furnace along within
  * {@value #ALONG} ticks, as before.</li>
- * <li>LONG, STAGED: its furnace beside it, set down more than its 400 ticks ago and the gold still in its bag. It takes the furnace along
+ * <li>LONG, STAGED: its furnace beside it, left down for its gold since more than 400 ticks ago and the gold still in its bag. It takes the furnace along
  * within {@value #ALONG} ticks and doesn't set it down for the gold again in the {@value #AFTER} after that (for raw iron it finds it may).</li>
  * <li>NIGHT, STAGED: the same with the furnace just set down, by night, when no smelting on its way is given. As LONG.</li>
  * <li>NO_FUEL, STAGED: nothing in its bag that burns. Its furnace is still in its bag at each of {@value #AFTER} ticks.</li>
+ * <li>IRON_FIRST, STAGED: its furnace beside it, empty, as left by iron smelted in it long before. Its four gold are in it within
+ * {@value #WITHIN} ticks. How long ago it was set down counts for nothing, so no age is staged.</li>
  * </ul>
+ * NO_GOLD and NIGHT are guards, met on main too; GOLD, LONG, NO_FUEL and IRON_FIRST are bars for the change.
  */
 public final class NativeFurnaceStaysForGoldGameTests implements FabricGameTest {
     static final int WITHIN = 1200, ALONG = 300, AFTER = 600;
     private static final String SCENE = "furnace-gold-303";
 
-    enum Case { GOLD, NO_GOLD, LONG, NIGHT, NO_FUEL }
+    enum Case { GOLD, NO_GOLD, LONG, NIGHT, NO_FUEL, IRON_FIRST }
 
     @GameTest(templateName = "kindred_gametest:" + SCENE, skyAccess = true, batchId = "furnaceGold", tickLimit = 2400)
     public void itsGoldGoesIntoTheFurnaceItSetDownForIt(TestContext context) { run(context, "Smelter", Case.GOLD); }
@@ -58,6 +61,9 @@ public final class NativeFurnaceStaysForGoldGameTests implements FabricGameTest 
     @GameTest(templateName = "kindred_gametest:" + SCENE, skyAccess = true, batchId = "furnaceNoFuel", tickLimit = 2400)
     public void withNothingToBurnItsFurnaceStaysInItsBag(TestContext context) { run(context, "Fuelless", Case.NO_FUEL); }
 
+    @GameTest(templateName = "kindred_gametest:" + SCENE, skyAccess = true, batchId = "furnaceIronFirst", tickLimit = 2400)
+    public void itsGoldGoesIntoTheFurnaceItsIronWasIn(TestContext context) { run(context, "Ironfirst", Case.IRON_FIRST); }
+
     private static void run(TestContext context, String name, Case kase) {
         JsonObject state = read();
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, false, 2300, ReplayGameTests.edits(state));
@@ -65,7 +71,7 @@ public final class NativeFurnaceStaysForGoldGameTests implements FabricGameTest 
         var at = state.getAsJsonArray("at");
         Vec3d start = Vec3d.of(box).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
         long hour = kase == Case.NIGHT ? 15_000 : state.get("timeOfDay").getAsLong();
-        boolean beside = kase == Case.NO_GOLD || kase == Case.LONG || kase == Case.NIGHT;
+        boolean beside = kase == Case.NO_GOLD || kase == Case.LONG || kase == Case.NIGHT || kase == Case.IRON_FIRST;
         // Ticks watched; when its furnace was first down, and first taken along; how often it was set down for the gold.
         int[] watched = {0}, down = {-1}, along = {-1}, times = {0};
         boolean[] held = {true};
@@ -98,7 +104,8 @@ public final class NativeFurnaceStaysForGoldGameTests implements FabricGameTest 
                     if (beside) {
                         BlockPos cell = beside(world, player.getBlockPos());
                         world.setBlockState(cell, Blocks.FURNACE.getDefaultState());
-                        campaign.setDownForTest(cell, world.getServer().getTicks() - (kase == Case.LONG ? PortalRunCampaign.GOLD_HELD_TICKS + 1 : 0));
+                        campaign.placedWorkstation(cell);
+                        if (kase == Case.LONG) campaign.heldForGoldForTest(cell, world.getServer().getTicks() - PortalRunCampaign.GOLD_HELD_TICKS - 1);
                         held[0] = false;
                         down[0] = 0;
                     }
@@ -121,13 +128,13 @@ public final class NativeFurnaceStaysForGoldGameTests implements FabricGameTest 
                     String now = kase + " after " + t + " ticks: down first at " + down[0] + ", along first at " + along[0] + ", set down " + times[0] + " time(s); "
                             + (bots.isEmpty() ? "" : bots.getFirst().goalProgress()) + " @ " + player.getBlockPos().subtract(box).toShortString();
                     boolean met = switch (kase) {
-                        case GOLD -> t % 5 == 0 && t <= WITHIN && goldIn(context, box) >= 4;
+                        case GOLD, IRON_FIRST -> t % 5 == 0 && t <= WITHIN && goldIn(context, box) >= 4;
                         case NO_GOLD -> along[0] > 0 && along[0] <= ALONG;
                         case LONG, NIGHT -> along[0] > 0 && along[0] <= ALONG && t >= along[0] + AFTER;
                         case NO_FUEL -> t >= AFTER;
                     };
                     // Set down again, or at all with nothing to burn: missed for good, said with what it did.
-                    if (kase != Case.GOLD && kase != Case.NO_GOLD && times[0] > 0) ReplayGameTests.failNow(context, "Set down: " + now);
+                    if ((kase == Case.LONG || kase == Case.NIGHT || kase == Case.NO_FUEL) && times[0] > 0) ReplayGameTests.failNow(context, "Set down: " + now);
                     context.assertTrue(met, now);
                     KindredMod.LOGGER.info("FURNACEGOLD met: {}", now);
                 })
