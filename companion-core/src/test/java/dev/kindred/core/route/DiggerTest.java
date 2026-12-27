@@ -395,6 +395,62 @@ class DiggerTest {
         assertEquals(1, events.size());
     }
 
+    /** A pocket under stone with two of gravel on it, air on top of that, and {@code beside} next to the upper gravel; the same over every cell round it. */
+    private static Scene underALakesEdge(Block beside) {
+        var scene = pocket();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            for (int y = 3; y <= 4; y++) scene.set(x, y, z, Block.GRAVEL);
+            for (int y = 5; y <= 10; y++) scene.set(x, y, z, Block.AIR);
+        }
+        for (int k = -2; k <= 2; k++) for (int side : new int[] {-2, 2}) scene.set(k, 4, side, beside).set(side, 4, k, beside);
+        // The middle column touches none of those round the outside: one next to it, a gravel lower, has it on top.
+        scene.set(1, 4, 0, beside);
+        return scene;
+    }
+
+    /** F-25c4gp: with water beside the gravel over it, its own column dry on top, it goes on along as under the water, said once a spell. */
+    @Test
+    void underALakesEdgeTheClimbGoesOnAlongAsUnderTheWater() {
+        var said = new java.util.ArrayList<String>();
+        class Told extends Body {
+            Told(Scene world) { super(world, new Cell(0, 0, 0)); }
+            @Override public void diagnostic(String line) { said.add(line); }
+        }
+        var digger = new Digger();
+        for (int i = 0; i < 2; i++) {
+            var step = digger.climb(new Told(underALakesEdge(Block.WATER)), "Up");
+            assertTrue(step.isPresent() && step.get().contains("out from under the water"), "along under it: " + step);
+        }
+        assertEquals(1, said.stream().filter(line -> line.contains("F-25c4gp")).count(), "said once: " + said);
+        // Water on top of the column as well: as before, and not this rule's.
+        said.clear();
+        var over = underALakesEdge(Block.WATER);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) over.set(x, 5, z, Block.WATER);
+        var step = new Digger().climb(new Told(over), "Up");
+        assertTrue(step.isPresent() && step.get().contains("out from under the water"), "under it: " + step);
+        assertEquals(java.util.List.of(), said);
+    }
+
+    /** F-25c4gp: lava beside the gravel is no lake; nor is water with lava. */
+    @Test
+    void lavaBesideTheGravelIsNeverTakenForWater() {
+        var lava = new Digger().climb(new Body(underALakesEdge(Block.LAVA), new Cell(0, 0, 0)), "Up");
+        assertFalse(lava.isPresent() && lava.get().contains("out from under the water"), "beside lava: " + lava);
+        var both = underALakesEdge(Block.WATER);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (both.at(x, 4, z) == Block.WATER && (x + z) % 2 == 0) both.set(x, 4, z, Block.LAVA);
+        both.set(0, 4, 1, Block.LAVA);
+        var step = new Digger().climb(new Body(both, new Cell(0, 0, 0)), "Up");
+        assertFalse(step.isPresent() && step.get().contains("out from under the water"), "beside both: " + step);
+    }
+
+    /** F-25c4gp: a pocket beside it with a dry ceiling comes first, as before (F-25c4bd). */
+    @Test
+    void underALakesEdgeADryPocketBesideItComesFirst() {
+        var scene = pocket().set(0, 3, 0, Block.GRAVEL).set(0, 4, 0, Block.AIR).set(1, 3, 0, Block.WATER);
+        var step = new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up");
+        assertTrue(step.isPresent() && step.get().contains("dig a pocket beside it"), "aside: " + step);
+    }
+
     /** A pocket under one block of stone, water over it everywhere in the scene (F-25c4dz). */
     private static Scene underAPool() {
         var scene = pocket();

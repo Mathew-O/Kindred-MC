@@ -365,6 +365,28 @@ public final class Digger {
         return false;
     }
 
+    /** Water, and no lava, beside any of the sand or gravel resting on the block: under a lake's edge (F-25c4gp). */
+    private static boolean waterBesideColumn(DigTerrain world, Cell pos) {
+        boolean water = false;
+        Cell above = pos.up();
+        for (int i = 0; i < 16 && falls(world, above); i++, above = above.up()) {
+            for (Side side : Side.HORIZONTAL) {
+                var fluid = fluid(world, above.offset(side));
+                if (fluid == Terrain.Fluid.LAVA) return false;
+                water |= fluid == Terrain.Fluid.WATER;
+            }
+        }
+        return water;
+    }
+
+    /** When it last went on along under a lake's edge, for its line said once a spell (F-25c4gp). */
+    private long edgeSaidAt = Long.MIN_VALUE / 2;
+
+    private void sayEdge(Body<?> body, Cell feet, long now) {
+        if (now - edgeSaidAt > 600) body.diagnostic("climb: under the lake's edge at " + at(feet) + ", water beside the gravel over it and none on top: on along under it (F-25c4gp)");
+        edgeSaidAt = now;
+    }
+
     /** The first cell over it that is not sand or gravel resting on it: itself over a column, else the cell over it. */
     private static Cell columnTop(DigTerrain world, Cell pos) {
         Cell above = pos.up();
@@ -826,6 +848,8 @@ public final class Digger {
         while (swimming && fluid(world, feet.up()) == Terrain.Fluid.WATER) feet = feet.up();
         // Water over the ceiling, a lake's or a river's, refusing a step up: then every way up here meets the same water.
         boolean waterOver = false;
+        // Water beside the sand or gravel on a cell, its own column dry on top: the lake's edge, still under the water (F-25c4gp).
+        boolean waterBeside = false;
         // The block over its head refused, for sand or gravel resting on it or a liquid beside it: then so is every way up
         // from here (F-25c4bd).
         boolean headRoomRefused = false;
@@ -861,6 +885,7 @@ public final class Digger {
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
                     waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
+                    waterBeside |= waterBesideColumn(world, cell);
                     headRoomRefused |= cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell);
                     if (!cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell)) besideWater.add(heading);
                     refused = true;
@@ -870,6 +895,7 @@ public final class Digger {
                 // block after another as each is dug out of its head room (Kindred suffocated twice so in B7's second pairs).
                 if (cell.equals(feet.up(2)) && falls(world, cell.up())) {
                     waterOver |= fluid(world, cell.up(2)) == Terrain.Fluid.WATER;
+                    waterBeside |= waterBesideColumn(world, cell);
                     headRoomRefused = true;
                     refused = true;
                     break;
@@ -896,6 +922,7 @@ public final class Digger {
                         if (body.handClearable(over)) return Optional.of(body.clear(over, label + ": clear " + at(over) + " by hand"));
                     }
                     waterOver |= fluid(world, columnTop(world, over)) == Terrain.Fluid.WATER;
+                    waterBeside |= waterBesideColumn(world, over);
                     refused = true;
                 } else if (settling(over, now)) {
                     return Optional.of(body.settle(label + ": let what falls settle"));
@@ -916,7 +943,15 @@ public final class Digger {
         // ground over its head is dry. In the live pair on 41f9de9 Kindred, under a lake whose floor of gravel lay on its
         // corridor's ceiling, went round once a second for eighteen minutes between a step up with no way on, the wall
         // and the way back (F-25c4ah).
-        if (waterOver && !swimming) {
+        // At the lake's edge too (F-25c4gp): its ceiling was refused for the water beside the gravel on it and, dry on top, not taken for
+        // under the water. In main-t76 202 Kindred, its pickaxe gone, dug by hand to such a cell and stood there to the end of the run. A
+        // pocket beside it with a dry ceiling comes first, as before (F-25c4bd).
+        boolean edge = waterBeside && !waterOver && !swimming;
+        if (edge && headRoomRefused) {
+            Optional<T> aside = fromBeside(body, feet, label, now, false);
+            if (aside.isPresent()) return aside;
+        }
+        if ((waterOver || edge) && !swimming) {
             // So far along under the water from where it began with still no dry ground over its head, or about where it
             // last found that so: the water is too wide to get out from under this way, and the climb ends there, handed
             // back to what the goal does next. On 606 in E-40's iteration 18 (`e40a18`) Kindred, in its tunnel under the
@@ -978,7 +1013,10 @@ public final class Digger {
                 tunnelFloor = floor;
             }
             underWaterHeading = heading;
-            if (out.isPresent()) return out;
+            if (out.isPresent()) {
+                if (edge) sayEdge(body, feet, now);
+                return out;
+            }
             // Every way along its own level refused, the lake's water over the next cell or sand with the water on it: a
             // step down along its heading, by hand if it must, under a block more of cover, and along from there. The cell
             // it leaves is set aside, so that it is not stepped back up into at once. On 707 in E-40's iteration 15
@@ -995,6 +1033,7 @@ public final class Digger {
             underWaterHeading = heading;
             if (lower.isPresent()) {
                 if (steppedDown) body.setAside(feet, now + 2400);
+                if (edge) sayEdge(body, feet, now);
                 return lower;
             }
         }

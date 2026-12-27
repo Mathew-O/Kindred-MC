@@ -1,0 +1,59 @@
+# F-25c4gp — At a lake's edge, with no pickaxe, it digs on by hand
+
+Date: 2026-12-27
+Agent / branch: Claude, CI SPEED (claude/f25c4gp-lake-edge-1227), at the lead's word; from main-t76's run 52014239859; a child of F-25c4
+Build: main `4e109964` (train 76)
+Status: open (built; not counted; no gate yet)
+
+## What was seen
+
+202 Kindred stood at 99, 57, -16 in the Overworld from tick 92,248 to the end of its run at 288,154: some 196,000 ticks, 163 player minutes by the ticks. No pickaxe, 20 health, 20 food, some 750 cobblestone, a table, one plank, no stick.
+
+- It had dug itself out from under a lake by hand, "out from under the water", block by block along one level.
+- At that cell its ceiling is andesite with three gravel on it, air on top of the gravel, and the lake's water beside the topmost gravel.
+- After that its climb gave no step. Only its own shelter's seal was still dug.
+
+**Why, by the code:** `Digger.climb` refuses a ceiling by `liquidNear`, which also looks beside the sand or gravel resting on it (`liquidOverColumn`, F-25c4bg). But it counts as under the water, and digs on along, only with water on *top* of that column. So the ceiling was refused for water, and not taken for under the water. Each pocket it might dig beside it is refused the same way.
+
+Neither F-25c4gc's rule a (it was well, and had no makings) nor F-22c207 (which needs a pickaxe) would have freed it.
+
+## How often, in forty games
+
+Main-t72c, t73, t74 and t76, by the consoles ([stays.py](eval/lake-edge/stays.py)): a dig by hand "out from under the water" that ends, and then no dig or climb of its own for 600 ticks or more within eight blocks.
+
+| | Stays | Player minutes |
+|---|---|---|
+| All | 11 | 179 |
+| Of them begun with the night's shelter: a wait for day, not this | 7 | 12 |
+| **202 Kindred, main-t76** | **1** | **163** |
+| 606 Echo, main-t73, twice at one place: no gravel on its ceiling, by the moment kept there | 2 | 2.9 |
+| 20261030 Sol, main-t72c: no moment kept there, not known | 1 | 1.2 |
+
+**One sure case in forty games, and a long one.** The lead builds it for that one.
+
+## The rule (the lead's)
+
+A cell refused for water beside the sand or gravel on it counts as under the water, in the three places of `Digger.climb` that set `waterOver`. Water only: lava beside any of it, and it never counts. `liquidNear` stays as it is. So do the way's own ends: its reach, its stalls, "gave up here".
+
+As built:
+- `waterBesideColumn`, asked in those three places. In the second it can't act as the code stands: a cell comes there only with no liquid near.
+- **One thing kept from main:** where its own ceiling is what was refused, a pocket beside it with a dry ceiling comes first (F-25c4bd), and only without one does it dig on along. Else the rule would have taken a step from players that have one today.
+- One line a spell of 600 ticks, "climb: under the lake's edge at ... (F-25c4gp)", only when it gives a step.
+
+## Cases and bars, set before the count
+
+| Case | Bar |
+|---|---|
+| Core, `DiggerTest`: water beside the gravel; on top of it as well (as before, no line); lava beside it; both; a dry pocket beside it first | green |
+| `NativeLakeBedClimbGameTests.atALakesEdgeWithNoPickaxeItDigsOnAlongAndGetsOut`, STAGED from the kept moment `Kindred-95280`: alive and under the open sky within 3,600 ticks | main red in at least 7 of 10; with it 40 of 40 |
+| The classes of the climb under water | three times, all green; a red on the known list is named |
+| One gate against main | the paired gate's own rule; 0 of its lines in six whole runs is "not reached" |
+
+**Why 3,600 ticks** (set after one play a side and before any counted one; first written 12,000): with the rule it was out after 2,153 ticks. By main's rules it stood 3,602 ticks with no step at all, till the watchdog for no progress moved it on, and was out after 8,254. In the run that watchdog didn't free it; on the staged ground, begun afresh, it does. So the case asks for its own climb.
+
+**Played so far, not counted:** the case by main's rules once with this limit: still under after 3,601 ticks, not one step given. With the rule twice: out after 2,153 and 2,156 ticks, its line once each. The 14 classes that dig or climb under water: 151 of 151, one play; the line in the staged case alone.
+
+## What this can't tell
+
+- The stays are read from the goal's lines; a stay under 600 ticks isn't counted.
+- The staged ground is the block kept round the player, its water on the outer faces made stone.
