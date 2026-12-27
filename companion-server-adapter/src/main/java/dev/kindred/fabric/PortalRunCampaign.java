@@ -1894,7 +1894,7 @@ final class PortalRunCampaign {
         cellsAside.until(pos.asLong(), until);
     }
 
-    private static BlockPos position(Map<String, String> args) {
+    static BlockPos position(Map<String, String> args) {
         try {
             if (!args.containsKey("x")) return null;
             return new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));
@@ -7938,8 +7938,8 @@ final class PortalRunCampaign {
                 // Hungry with nothing to eat, at its crossing the trip's own hold for food has it (F-25c6j1): its look and
                 // the hold's climb out took turns, each walking it back from the other's, until the hold gave up and it
                 // went through hungry (#723's CI, NativeHungryCrossingGameTests Forager, job 157180318673).
-                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && s.edibleFood() == 0
-                        && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
+                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && endGoal() && stronghold.active(player)
+                        && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) ? "its crossing held for food (F-25c6j1)"
                 : null;
         if (not != null) {
             if ("below ground".equals(not) || "in a pit".equals(not)) {
@@ -8043,7 +8043,7 @@ final class PortalRunCampaign {
         climbTooLate = false;
         boolean iron = s.pickaxeTier() >= 3;
         if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
-                || s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING
+                || endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel())
                 || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
         // A spent look is forgotten for a new one only once there is time for it, by the look's clock and by the day.
         if (!foodStock.mayLook(lastTick, iron) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
@@ -8248,7 +8248,7 @@ final class PortalRunCampaign {
      * the trip's own steps get food first at every stage, so the stage is not asked: here it is still the last plan's.
      */
     private boolean crossingHolds(ServerPlayerEntity player, PortalRunSnapshot s) {
-        return endGoal() && stronghold.active(player) && s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING;
+        return endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel());
     }
 
     /** Its stop at a herd over, said once (F-25c4ej). */
