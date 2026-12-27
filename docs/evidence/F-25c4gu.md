@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (REFACTOR), at the lead's word; the largest group in [the read of 161 deaths](https://github.com/Mathew-O/Kindred-MC/pull/1078) that nothing reaches
-Status: read, both marks met; the outline for the night is with the lead, no code. The closed dig (the first outline) rests till F-25c4gc's rule a is on main
+Status: **rests** at the lead's word (2026-12-27), nothing built. It comes back if the table of the morning after, over these twenty games and the next twenty, has at least 40 shut-in nights and at least 20 points more of them living the next day than of the working ones
 
 ## The question
 
