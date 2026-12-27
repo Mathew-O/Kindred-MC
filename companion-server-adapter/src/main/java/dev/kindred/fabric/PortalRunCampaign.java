@@ -15814,7 +15814,7 @@ final class PortalRunCampaign {
         if (!(player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob) || mob instanceof net.minecraft.entity.mob.HoglinEntity
                 || mob instanceof net.minecraft.entity.mob.ZoglinEntity || mob instanceof net.minecraft.entity.mob.BlazeEntity
                 || mob instanceof net.minecraft.entity.mob.GhastEntity) return;
-        if (end.touched()) {
+        if (false && end.touched()) {
             standoffs.touched(end.foe());
             return;
         }
