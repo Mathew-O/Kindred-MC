@@ -947,13 +947,24 @@ final class PortalRunCampaign {
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
                                                                  java.util.function.Supplier<Optional<Task>> spareStone) {
-        return makingsFor(body, policy, item, spare, spareStone, 0);
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        var snapshot = snapshot(body);
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+                .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
+                        .map(task -> Map.entry(step, task)));
     }
 
-    /** The planner's next step toward {@code item} alone, no task made of it (F-25c4gg): what it lacks, asked without a look or a climb held. */
+    /**
+     * The planner's next step toward {@code item} alone, no task made of it: what it lacks, asked without a look or a climb held (F-25c4gg's,
+     * kept for F-25c4gz's table taken along when that step is iron or its coal).
+     */
     Optional<PortalRunPlanner.Step> stepToward(NativePlayerBody body, String item) {
         return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
     }
+
+    /** Whether it is night to its own plan where it is (F-25c4gg's; kept, as F-25c6n31 and F-25c4ey4 call it). */
+    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
 
     /** What it holds toward its shield's wood, in planks' worth, and wants; whether a tree is near enough to begin, and how far off (F-25c4gy). */
     record WoodFirst(boolean lacks, boolean near, int held, int wanted, int treeOff) { }
@@ -980,54 +991,6 @@ final class PortalRunCampaign {
         long end = habits.contains(PlanPreferences.Habit.SHELTER_EARLY) ? DUSK : 12_500, at = world.getTimeOfDay() % 24_000;
         // From 23,000 on it is the next day's morning.
         return at < end ? end - at : at >= 23_000 ? end + 24_000 - at : 0;
-    }
-
-    /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
-    Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
-        return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
-    }
-
-    /**
-     * By night, coal to be searched for and iron it knows of (F-25c4gg): the iron first. The chestplate wants the same coal after it, so
-     * the search is put off, not lost. Let go first, it led a player up out of its cave into a pocket of its own over the iron, which
-     * then had no way back to it till day.
-     */
-    boolean ironBeforeCoal(ServerPlayerEntity player) {
-        if (!night(player.getServerWorld())) return false;
-        var known = facts(player);
-        return !known.knows(WorldFacts.Source.COAL_ORE) && known.knows(WorldFacts.Source.IRON_ORE);
-    }
-
-    /** Whether it is night to its own plan where it is (F-25c4gg). */
-    boolean nightNow(ServerPlayerEntity player) { return night(player.getServerWorld()); }
-
-    /** What its furnace has finished, taken out for {@code item} ({@link PortalRunPlanner#smeltedFirst}). */
-    Optional<Map.Entry<PortalRunPlanner.Step, Task>> smeltedFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
-        var snapshot = snapshot(body);
-        return PortalRunPlanner.smeltedFirst(snapshot, item).flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
-    }
-
-    /**
-     * Whether a step of its work waits for day where it is (F-25c4gg). By night only: logs, no deeper than where its climb for them stops
-     * till morning (farther down that climb goes on by night, F-25c6k16a, so logs are a step it can do now); and dug in for the night, what
-     * {@link #next}'s own holds would turn into a wait: a walk out under the sky (F-25c4cd), a break of tonight's seal (F-25c4dl).
-     */
-    boolean waitsForDay(ServerPlayerEntity player, PortalRunPlanner.Step step, Task task) {
-        if (!night(player.getServerWorld())) return false;
-        if (step.action() == PortalRunPlanner.Action.GATHER_LOGS) return !deepBelowSky(player);
-        if (task.label().equals("Wait for daylight")) return true;
-        return dugInForTheNight(player) && !passive(task) && !surfacing(task)
-                && (outUnderTheSky(player, task, lastTick) || breaksTonightsSeal(player, task, lastTick));
-    }
-
-    private Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
-                                                                         java.util.function.Supplier<Optional<Task>> spareStone, int kept) {
-        this.policy = policy;
-        lastFeet = body.entity().getBlockPos().toImmutable();
-        var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare, kept)
-                .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
-                        .map(task -> Map.entry(step, task)));
     }
 
     /** Its clock and its reach for arming itself first after a death (F-25c6k11). */
@@ -1125,6 +1088,83 @@ final class PortalRunCampaign {
         return knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, feet, p -> p.getSquaredDistance(feet) <= (double) reach * reach).isPresent()
                 || treeSeen != null && treeSeen.isWithinDistance(feet, reach) || toldTrees != null && toldTrees.isWithinDistance(feet, reach);
     }
+
+    /**
+     * Its own table, carrying none, taken along as it goes off for the Nether trip's kit's iron (F-25c4gz), whatever it was set down
+     * for: the hold a set-down craft keeps (F-25c7a) is for a craft it is about to make, and it is not, for it is leaving. In arm B, 394
+     * of the 556 minutes later lives climbed back for a table's logs were the chestplate's, most after a table set down past its first
+     * iron and left there.
+     */
+    Optional<Task> tableAlong(NativePlayerBody body) {
+        var player = body.entity();
+        if (player.getInventory().count(Items.CRAFTING_TABLE) > 0) {
+            // In hand: a take-up it asked for is counted, and the walk back is over.
+            if (alongTaking != null) {
+                alongTakenAt.put(alongTaking, lastTick);
+                alongTakenThisLife++;
+                KindredMod.LOGGER.info("F-25c4gz: {} has its table from {} in hand ({} this life)", player.getName().getString(),
+                        BlockPos.fromLong(alongTaking).toShortString(), alongTakenThisLife);
+                alongTaking = null;
+            }
+            alongWalkTo = null;
+            tablesLeft.clear();
+            return Optional.empty();
+        }
+        var world = player.getServerWorld();
+        // Not by night: its shelter's own steps come first and the way back to the table is not walked; tried again by day.
+        if (world.isNight()) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        var table = knowledge.nearest(world, WorldKnowledge.Kind.CRAFTING_TABLE, feet, p -> p.getSquaredDistance(feet) <= (double) TABLE_ALONG * TABLE_ALONG
+                && ownWorkstations.contains(p.asLong()) && !tablesLeft.contains(p.asLong()) && lastTick >= alongHeldDown.getOrDefault(p.asLong(), 0L)
+                && world.getBlockState(p).isOf(Blocks.CRAFTING_TABLE));
+        if (table.isEmpty()) return Optional.empty();
+        BlockPos at = table.get();
+        long key = at.asLong();
+        // Taken up here already within TABLE_RETAKE: left down that long, so that a step that sets it down and this one never take
+        // turns with it (F-25c7a's 35 and 37 rounds came from just that).
+        Long taken = alongTakenAt.get(key);
+        if (taken != null && lastTick - taken < TABLE_RETAKE) {
+            alongHeldDown.put(key, lastTick + TABLE_RETAKE);
+            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {} down for {} ticks: taken up there {} ticks ago", player.getName().getString(),
+                    at.toShortString(), TABLE_RETAKE, lastTick - taken);
+            return Optional.empty();
+        }
+        if (breakableNow(body, at)) {
+            alongTaking = key;
+            return Optional.of(breakAt(at, "Pick up the crafting table"));
+        }
+        if (eyeDistance(player, at) <= REACH) return Optional.empty();
+        // Out of reach: back to it, for TABLE_ALONG_TICKS of the ticks in which it is asked for at most; then that table is left
+        // where it stands, as before.
+        if (alongWalkTo == null || alongWalkTo != key) {
+            alongWalkTo = key;
+            alongWalkTicks = 0;
+        } else {
+            alongWalkTicks += Math.min(lastTick - alongWalkAskedAt, ALONG_GAP);
+        }
+        alongWalkAskedAt = lastTick;
+        if (alongWalkTicks > TABLE_ALONG_TICKS) {
+            alongWalkTo = null;
+            if (tablesLeft.size() < 64) tablesLeft.add(key);
+            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {}: not reached in {} ticks of trying", player.getName().getString(), at.toShortString(), TABLE_ALONG_TICKS);
+            return Optional.empty();
+        }
+        return Optional.of(go(at, 2.0, true, "Back to its table to take it along"));
+    }
+
+    /** How near its own table must be for it to go back and take it along (F-25c4gz): as near as {@link #tableNear} uses its own. */
+    static final int TABLE_ALONG = 16;
+    /** How many ticks of being asked for it goes back for one table before that table is left (F-25c4gz). */
+    static final long TABLE_ALONG_TICKS = 600;
+    /** The most one gap between two asks counts toward those ticks: longer, it was doing something else. */
+    private static final long ALONG_GAP = 20;
+    /** A table spot taken up twice within this many ticks is left down that long (F-25c4gz). */
+    static final long TABLE_RETAKE = 1_200;
+    private Long alongWalkTo, alongTaking;
+    private long alongWalkTicks, alongWalkAskedAt;
+    private int alongTakenThisLife;
+    private final Map<Long, Long> alongTakenAt = new HashMap<>(), alongHeldDown = new HashMap<>();
+    private final Set<Long> tablesLeft = new HashSet<>();
 
     /** Its own table, set down for a pickaxe on the way down, back in hand (F-25c6k6); empty with one carried, or none of its own in reach. */
     Optional<Task> tableBack(NativePlayerBody body) {
@@ -1697,6 +1737,8 @@ final class PortalRunCampaign {
               BlockPos killerAt) {
         errandLookout.died(tick);
         handClimb.died();
+        alongTakenThisLife = 0; // Its tables taken along are counted a life (F-25c4gz).
+        alongTaking = null;
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
