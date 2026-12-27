@@ -1,6 +1,6 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
-Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; the gate to come.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate passes, but the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
 
@@ -195,3 +195,17 @@ From zero on `7670d9841`, main `4e1099641`; main's side with the fixture only. S
 - The rule is not in it: its line is not said, and the item is a spare pickaxe, which the rule does not touch.
 - Repeated: the class alone 9 of 9 on main and 7 of 7 with the rule (two more runs died of a full disk before any test, and are not counted); the whole group of seven classes twice a side, 64 of 64 on both. So main has not shown this red in 11 plays, and the branch 1 time in 12. Whose portal it was is not known.
 
+## The gate: passes, and the rule never acted in it
+
+Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. Judged here by the gate's own `paired.py` over its results, as its last job still waited for a machine.
+
+| | With the rule | Main |
+| --- | --- | --- |
+| Failing scenes a run | 115.5 | 112.0 (p 0.159, stops at 0.03) |
+| Kinds of death over a threshold | none | |
+| Scenes alone, 10 a side, over a threshold | none of six | |
+| To read: factions-e40a16seeds-b7b4bec-101-kindred-87219 | 8 of 10 fail | 4 of 10 (p 0.085) |
+
+- **None of the rule's lines was printed in the six runs.** The kit is wanted only after a death in that same run, and by night, with iron to work on; no scene plays that. So the pass says that the code at rest breaks nothing, and the scene to read is not the rule's doing.
+- **"Too dear" can't be judged here,** nor pickaxes worn out, nor iron swords missing: they were to be read where the line is spoken, and it was spoken nowhere. They are open till whole games.
+- **To read in the next ten whole games:** the line, how often; deaths within 6,000 ticks of it, against main-t76's and main-t74's players in the same state; pickaxes worn out in that time; Prepare left with no iron sword; and its own mark, chestplates made at Prepare after a death (1, 0, 1 and 1 in the last four batches).
