@@ -628,6 +628,14 @@
   "nativesoulstandgametests.onopensoulsanditmakesitswayup": [
    40,
    40
+  ],
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": [
+   31,
+   19
+  ],
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": [
+   31,
+   19
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -3048,7 +3056,9 @@
   "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
   "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
-  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run"
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)"
  },
  "runs": 12,
  "unanchored": [
@@ -3092,7 +3102,9 @@
   "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava",
   "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
-  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
+  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore"
  ],
  "varies": {
   "nativeatlasgametests.atnightawalkgoesroundthecellwhereitwaskilled": {
