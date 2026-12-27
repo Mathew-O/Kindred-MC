@@ -74,6 +74,15 @@ final class CrossingHold {
         looked = false;
     }
 
+    /** From this on, unhurt, a meal in a hold is kept for the way through: the bar still heals and sprints without it. */
+    static final int KEEPS_AT = 17;
+
+    /**
+     * Whether what it holds to eat is kept for the way through (F-25c4ea1), its bar {@code food}: with food in its bag it goes, and there the meal is worth most. Eaten at 17 it left a full bar, an empty bag and
+     * the hold on again: 114 of the 178 meals in e40c15's holds.
+     */
+    boolean keepsMeal(int food, boolean hurt) { return held() && food >= KEEPS_AT && !hurt; }
+
     /** Its food bar at this or less after a meal, it looks no longer: one point more, and the way home would call it back (the lead's ruling). */
     static final int BURNT_TO = 8;
 

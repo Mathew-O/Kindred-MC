@@ -4907,7 +4907,10 @@ final class PlayerRuntime {
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
-        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat) {
+        // Held at its crossing for food, near full and unhurt, it keeps what it caught and goes through with it (F-25c4ea1).
+        boolean kept = canEatVanilla && !outOfBreath && !pressedToEat && entry.campaign != null && holdsEligibleFood(player, canEatVanilla, needsHealth, worth)
+                && entry.campaign.stronghold().keepsMeal(player);
+        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat && !kept) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
             for (int slot = 0; slot < 9; slot++) {
