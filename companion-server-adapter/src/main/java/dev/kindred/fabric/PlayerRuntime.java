@@ -9392,7 +9392,9 @@ final class PlayerRuntime {
         // Nor any step while alight and nothing more, with nothing on offer to put the fire out or outlast it (F-25c6i28): no better one would come.
         boolean onAlight = usable && busy && body.entity().isOnFire() && !eatingAlight && !coveringAlight && !burningInFight && !puttingOut && goesOnAlight(entry, body.entity());
         if (!body.entity().isOnFire()) entry.alightGoesOnTold = false;
-        if (onAlight && !entry.alightGoesOnTold && !"native_retreat".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)) {
+        // Told only where the step would have been called off: not in an escape, which the interrupt lets through, nor where a creeper or a fall calls it off all the same.
+        if (onAlight && !entry.alightGoesOnTold && !diggingOut && !offHotFloor && !(creeperThreat && !handlingCreeper) && !breakFall && !escapingWater
+                && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)) {
             entry.alightGoesOnTold = true;
             KindredMod.LOGGER.info("F-25c6i28: {} alight and nothing more ({} fire ticks, {} health): goes on with \"{}\", nothing at hand to put it out or outlast it", entry.data.displayName(),
                     body.entity().getFireTicks(), String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()),
