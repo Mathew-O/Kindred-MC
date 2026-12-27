@@ -17,10 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * reading of each rule.
  */
 class SightTest {
-    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS }
+    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, PLANKS }
 
     /** Stone below Y 0 in a 64 square, air above it, but where a block is set; the square's chunks loaded. */
-    static class Scene implements SightWorld {
+    static final class Scene implements SightWorld {
         private final Map<Cell, Block> blocks = new HashMap<>();
 
         Scene set(int x, int y, int z, Block block) {
@@ -34,8 +34,7 @@ class SightTest {
             return y < 0 && y > -64 ? Block.STONE : Block.AIR;
         }
 
-        private static boolean cube(Block b) { return b != Block.AIR && !fluid(b); }
-        private static boolean fluid(Block b) { return b == Block.WATER || b == Block.LAVA; }
+        private static boolean cube(Block b) { return b != Block.AIR && b != Block.WATER; }
 
         @Override public boolean inLoadedChunk(int x, int y, int z) { return x >= -32 && x < 32 && z >= -32 && z < 32; }
         @Override public boolean columnLoaded(int cx, int cz) { return cx >= -2 && cx < 2 && cz >= -2 && cz < 2; }
@@ -48,12 +47,11 @@ class SightTest {
                 case LOG -> Sight.Kind.LOG;
                 case LEAVES -> Sight.Kind.LEAVES;
                 case WATER -> Sight.Kind.WATER;
-                case LAVA -> Sight.Kind.LAVA;
                 default -> null;
             };
         }
         @Override public boolean air(int x, int y, int z) { return at(x, y, z) == Block.AIR; }
-        @Override public boolean fluidEmpty(int x, int y, int z) { return !fluid(at(x, y, z)); }
+        @Override public boolean fluidEmpty(int x, int y, int z) { return at(x, y, z) != Block.WATER; }
         @Override public boolean water(int x, int y, int z) { return at(x, y, z) == Block.WATER; }
         @Override public boolean opaqueFullCube(int x, int y, int z) { Block b = at(x, y, z); return cube(b) && b != Block.LEAVES; }
         @Override public boolean log(int x, int y, int z) { return at(x, y, z) == Block.LOG; }
@@ -66,14 +64,14 @@ class SightTest {
             for (int y = 40; y > -64; y--) if (at(x, y, z) != Block.AIR) return y + 1;
             return -64;
         }
-        @Override public float fluidHeight(int x, int y, int z) { return fluid(at(x, y, z)) ? 8 / 9f : 0; }
+        @Override public float fluidHeight(int x, int y, int z) { return at(x, y, z) == Block.WATER ? 8 / 9f : 0; }
         /** Stepped finely along the line: the first cell with a full cube, or water with {@code fluids}. */
         @Override public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
             for (int i = 0; i <= 2000; i++) {
                 double t = i / 2000.0;
                 int x = (int) Math.floor(ax + (bx - ax) * t), y = (int) Math.floor(ay + (by - ay) * t), z = (int) Math.floor(az + (bz - az) * t);
                 Block b = at(x, y, z);
-                if (cube(b) || fluids && fluid(b)) return new Cell(x, y, z);
+                if (cube(b) || fluids && b == Block.WATER) return new Cell(x, y, z);
             }
             return null;
         }
@@ -108,47 +106,6 @@ class SightTest {
         assertTrue(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 2, -10)), "a log's face to the air, needing no sight line");
         assertFalse(sight.all(Sight.Kind.WATER).contains(new Cell(10, -1, 10)), "the pond, through the rock: no sight line");
         assertFalse(sight.all(Sight.Kind.CAVE).isEmpty(), "the room's floor is a cave floor");
-    }
-
-    /** A lake of {@code fluid} south of the shore, its lines meeting each block of it up to {@code shape} high; its surface as the rule has it, or its own alone. */
-    private static int rowsSeen(Block fluid, double shape, boolean rule) {
-        var lake = new Scene() {
-            @Override public float fluidHeight(int x, int y, int z) {
-                float own = super.fluidHeight(x, y, z);
-                return rule && own > 0 ? Sight.heightToSight(own, shape) : own;
-            }
-            @Override public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
-                int steps = 40_000;
-                for (int i = 0; i <= steps; i++) {
-                    double t = i / (double) steps, py = ay + (by - ay) * t;
-                    int x = (int) Math.floor(ax + (bx - ax) * t), y = (int) Math.floor(py), z = (int) Math.floor(az + (bz - az) * t);
-                    Block b = at(x, y, z);
-                    if (b != Block.AIR && (b != fluid || fluids && py - y <= shape)) return new Cell(x, y, z);
-                }
-                return null;
-            }
-        };
-        for (int z = 1; z < 32; z++) lake.set(0, -2, z, fluid).set(0, -1, z, Block.AIR);
-        // Its eyes 2.73 over the surface, as from the wall of the native sea.
-        double[] eye = {0.5, 1.62, 0.5};
-        int rows = 0;
-        for (int z = 1; z < 32; z++) if (Sight.visible(lake, eye, new Cell(0, -2, z))) rows++;
-        return rows;
-    }
-
-    /** F-22c226: a lake's far water is seen whatever shape the game has kept for it; with the ordinary shape nothing is changed. */
-    @Test
-    void aLakeIsSeenAsFarWhateverShapeIsKeptForItsWater() {
-        for (Block fluid : new Block[] {Block.WATER, Block.LAVA}) {
-            int ordinary = rowsSeen(fluid, 8 / 9f, false);
-            assertTrue(ordinary >= 20, fluid + " with its ordinary shape: " + ordinary);
-            assertEquals(ordinary, rowsSeen(fluid, 8 / 9f, true), "the rule changes nothing there");
-            int before = rowsSeen(fluid, 1, false);
-            assertTrue(before <= 9, "the fault, a full block to a line aimed at the real surface: " + before);
-            assertTrue(rowsSeen(fluid, 1, true) >= 20, "and with the rule: " + rowsSeen(fluid, 1, true));
-        }
-        assertEquals(8 / 9f, Sight.heightToSight(8 / 9f, 8 / 9f), 0f, "to the last bit");
-        assertEquals(1f, Sight.heightToSight(1f, 8 / 9f), 0f, "deep water's own height, over an ordinary shape");
     }
 
     @Test

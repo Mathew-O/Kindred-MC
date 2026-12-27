@@ -47,7 +47,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
     };
 
     /** The sea's half width inside its walls: 41 by 41, about the open sea round where Kindred stood. */
-    static final int SEA = 20;
+    private static final int SEA = 20;
     /** "To the wall" lines allowed on the way: a few, not the run's thirty a spell. */
     private static final int TO_THE_WALL = 3;
 
@@ -79,7 +79,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
      * south, as its tunnels turn north and south elsewhere in the console (196 to 197 from -133 to -126, 189 to 190 from
      * -127 to -123).
      */
-    static void sea(TestContext context, BlockPos o, boolean real, BlockState bed) {
+    private static void sea(TestContext context, BlockPos o, boolean real, BlockState bed) {
         sea(context, o, o, real, bed);
     }
 
@@ -139,7 +139,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
                 + knowledge.count(WorldKnowledge.Kind.WATER) + " water seen");
     }
 
-    static boolean sawTheWaterOver(WorldKnowledge knowledge, BlockPos o) {
+    private static boolean sawTheWaterOver(WorldKnowledge knowledge, BlockPos o) {
         return knowledge.all(WorldKnowledge.Kind.WATER).stream().anyMatch(p -> p.getX() == o.getX() && p.getZ() == o.getZ() && p.getY() > o.getY() + 2);
     }
 
