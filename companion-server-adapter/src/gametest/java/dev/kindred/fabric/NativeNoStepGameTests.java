@@ -97,7 +97,7 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         play(context, "kindred-8675309", new BlockPos(44, 21, 3), "clock", CLOCK * 3, replay -> replay.addProperty("clock", CLOCK), null);
     }
 
-    private interface Staging { void lay(net.minecraft.server.world.ServerWorld world, BlockPos feet, PortalRunCampaign campaign); }
+    interface Staging { void lay(net.minecraft.server.world.ServerWorld world, BlockPos feet, PortalRunCampaign campaign); }
 
     private static void guard(TestContext context, String purpose, java.util.function.Consumer<JsonObject> state, Staging staging) {
         play(context, "kindred-8675309", new BlockPos(44, 21, 3), purpose.toLowerCase(java.util.Locale.ROOT), GUARD, replay -> {
@@ -109,7 +109,7 @@ public final class NativeNoStepGameTests implements FabricGameTest {
     /** The capture {@code id} played; {@code home} from the captured box's corner. */
     private static void stand(TestContext context, String id, BlockPos home) { play(context, id, home, "stand", WITHIN, replay -> { }, null); }
 
-    private static void play(TestContext context, String id, BlockPos home, String scene, int within, java.util.function.Consumer<JsonObject> state, Staging staging) {
+    static void play(TestContext context, String id, BlockPos home, String scene, int within, java.util.function.Consumer<JsonObject> state, Staging staging) {
         JsonObject replay;
         try (var in = NativeNoStepGameTests.class.getResourceAsStream("/data/kindred_gametest/gametest/nostep/" + id + ".json")) {
             replay = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
