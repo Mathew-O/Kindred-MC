@@ -6066,6 +6066,14 @@ final class StrongholdLeg {
         memoryRevision++;
     }
 
+    /** A fixture's own Nether portal (F-25c4eo2), STAGED: as {@link #ownPortalForTest}, for the one it came out by. */
+    void ownNetherPortalForTest(BlockPos cell) {
+        netherPortal = cell.toImmutable();
+        netherPortalGuessed = false;
+        dimension = "minecraft:the_nether";
+        memoryRevision++;
+    }
+
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {
         if (overworldPortal == null && netherPortal == null) return;
