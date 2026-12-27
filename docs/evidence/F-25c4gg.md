@@ -1,6 +1,6 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
-Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate passes, but the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate: not reached, the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
 
@@ -195,9 +195,9 @@ From zero on `7670d9841`, main `4e1099641`; main's side with the fixture only. S
 - The rule is not in it: its line is not said, and the item is a spare pickaxe, which the rule does not touch.
 - Repeated: the class alone 9 of 9 on main and 7 of 7 with the rule (two more runs died of a full disk before any test, and are not counted); the whole group of seven classes twice a side, 64 of 64 on both. So main has not shown this red in 11 plays, and the branch 1 time in 12. Whose portal it was is not known.
 
-## The gate: passes, and the rule never acted in it
+## The gate: not reached
 
-Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. The gate's own verdict.
+Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. Its verdict is a pass, and for this rule that is no answer.
 
 | | With the rule | Main |
 | --- | --- | --- |
@@ -208,4 +208,30 @@ Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scen
 
 - **None of the rule's lines was printed in the six runs.** The kit is wanted only after a death in that same run, and by night, with iron to work on; no scene plays that. So the pass says that the code at rest breaks nothing, and the scene to read is not the rule's doing.
 - **"Too dear" can't be judged here,** nor pickaxes worn out, nor iron swords missing: they were to be read where the line is spoken, and it was spoken nowhere. They are open till whole games.
-- **To read in the next ten whole games:** the line, how often; deaths within 6,000 ticks of it, against main-t76's and main-t74's players in the same state; pickaxes worn out in that time; Prepare left with no iron sword; and its own mark, chestplates made at Prepare after a death (1, 0, 1 and 1 in the last four batches).
+
+## Its marks, in the ten whole games that first have it in
+
+Set by the lead on 2026-12-27, before any of them is played.
+
+1. **Too dear:** of the player nights with its line, more dead before tick 3,000 of the next day than the base below, p 0.05, one side. Then the rule comes out. With fewer than 20 such nights: twenty games first.
+2. **Pickaxes:** more than a quarter of those nights end at dawn with none that mines iron: to the lead, with the cause.
+3. **What it is for,** F-25c6k7c's mark: five chestplates or more made at Prepare after a death, done; one or none, out; between, twenty games.
+4. **Iron swords missing at the crossing:** counted and told, no bar.
+
+**The base: 4 dead of 80 nights, 5.0 %** ([base.py](F-25c4gg-scripts/base.py), each night in [base.csv](F-25c4gg-scripts/base.csv)). From the 128 waits of the read above, main-t72c, main-t73 and main-t74:
+
+| | Nights | Dead by tick 3,000 of the next day |
+| --- | --- | --- |
+| **Health 10 or more** | **80** | **4 (5.0 %)** |
+| of them with raw iron in the bag, or ore known within 64 | 55 | 3 (5.5 %) |
+| of them not slept through by anyone | 63 | 4 (6.3 %) |
+| main-t72c, main-t73, main-t74 | 31, 21, 28 | 2, 2, 0 |
+
+- A player's waits of one night are one night. 3 of the 128 waits were by day, 34 of the others under 10 health or not known to be above; 5 nights were cut off by the game's end and are left out.
+- Counted from the first such wait of the night; any death counts, wherever it was.
+
+| Nights with the line | 20 | 30 | 40 | 60 |
+| --- | --- | --- | --- | --- |
+| Too dear from this many deaths | 4 | 5 | 5 | 7 |
+
+**The base is thin:** four deaths. The true share could be from about 1 to 12 %, and the test takes 5.0 % as if it were known. All four are seed 404's.
