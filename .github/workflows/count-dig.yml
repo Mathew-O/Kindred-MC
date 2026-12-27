@@ -6,9 +6,9 @@ on:
 permissions:
   contents: read
 env:
-  MAIN: "4e10996418f28af9a50eee8737a68582dcbfdc10"
+  MAIN: "2dd9f28854636bb8c5f8e27064fc2cde0a0780af"
   OLD: "fedc85bf824caf9d74d4e91bdfcea22efc47aee8"
-  BRANCH: "ccd32f30394f317a13003bc635bf2f5268974721"
+  BRANCH: "fea643de6a1508612defecd783d42a7b49e0fe5c"
 jobs:
   reps:
     runs-on: ubuntu-latest
@@ -21,7 +21,6 @@ jobs:
           - {side: branch, part: 2}
           - {side: branch, part: 3}
           - {side: branch, part: 4}
-          - {side: old, part: 1}
           - {side: main, part: 1}
     steps:
       - uses: actions/checkout@v4
@@ -45,11 +44,11 @@ jobs:
           python3 - <<'PY'
           import json,re
           j='companion-server-adapter/src/gametest/java/dev/kindred/fabric/'
-          # Its two new cases alone.
-          for c,keep in (('NativeFightsFromDigGameTests','withMobsBehindTheRock|overTheLineAtIts'),):
+          # The three that walk to ore, alone.
+          for c,keep in (('NativeFightsFromDigGameTests','norDoesOneThatNoBlow|aLoneZombieThatCannotComeUp|aLoneSkeleton'),):
               x=open(j+c+'.java',encoding='utf-8',newline='').read()
               x=re.sub(r'@GameTest\([^)]*\)(\s+public void (?!'+keep+'))',r'\1',x)
-              assert len(re.findall(r'@GameTest\(',x))==2,c
+              assert len(re.findall(r'@GameTest\(',x))==3,c
               open(j+c+'.java','w',encoding='utf-8',newline='').write(x)
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeFightsFromDigGameTests']; json.dump(d,open(p,'w'),indent=2)
