@@ -67,6 +67,7 @@ public final class KindredMod implements ModInitializer {
     /** Sets everything up once, as the mod is loaded. */
     @Override
     public void onInitialize() {
+        FluidShapes.keep(); // First of all, so that nothing can ask before it (F-22c226).
         PlacedChests.init(); // The mark a chest it placed itself bears (F-25c6i10a), registered before any world is read.
         PolymerEntityUtils.registerType(COMPANION);
         FabricDefaultAttributeRegistry.register(COMPANION, MobEntity.createMobAttributes()
