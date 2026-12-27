@@ -21,7 +21,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeOneWideShaftGameTests implements FabricGameTest {
     private static final int WITHIN = 1200;
 
-    private enum Scene { ONE_WIDE, LAID_WRONG, ALL_BY_WATER, BARE }
+    private enum Scene { ONE_WIDE, LAID_WRONG, ALL_BY_WATER, BARE, BY_HAND }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftOneWide", tickLimit = WITHIN + 400)
     public void inAShaftOneWideItGetsOutByAWallItCanDig(TestContext context) { run(context, "Shafter", Scene.ONE_WIDE); }
@@ -35,10 +35,13 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftBare", tickLimit = WITHIN + 400)
     public void withNothingToPutDownItWaits(TestContext context) { run(context, "Bareshaft", Scene.BARE); }
 
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftByHand", tickLimit = WITHIN + 400)
+    public void withNoPickaxeItDigsAWallOfEarthByHand(TestContext context) { run(context, "Hander", Scene.BY_HAND); }
+
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WITHIN + 300);
         BlockPos o = context.getAbsolutePos(new BlockPos(20, 12, 20)).toImmutable();
-        boolean out = scene == Scene.ONE_WIDE || scene == Scene.LAID_WRONG;
+        boolean out = scene == Scene.ONE_WIDE || scene == Scene.LAID_WRONG || scene == Scene.BY_HAND;
         int[] n = {0}, dry = {0}, lines = {0}, spent = {0};
         StringBuilder seen = new StringBuilder();
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("oneWide" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
@@ -68,7 +71,7 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
                     player.getInventory().clear();
                     // BARE has no pickaxe either: with one it mines itself a stone to put down.
                     if (scene != Scene.BARE) {
-                        player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                        if (scene != Scene.BY_HAND) player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
                         player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 7));
                     }
                     player.setHealth(20);
@@ -119,6 +122,7 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
             world.setBlockState(o.add(0, 1, 2), Blocks.WATER.getDefaultState());
             world.setBlockState(o.add(0, 2, 2), Blocks.STONE.getDefaultState());
         }
+        if (scene == Scene.BY_HAND) world.setBlockState(o.add(0, 1, 1), Blocks.DIRT.getDefaultState());
         if (scene == Scene.LAID_WRONG) world.setBlockState(o.add(0, 0, -1), Blocks.DIRT.getDefaultState());
     }
 }
