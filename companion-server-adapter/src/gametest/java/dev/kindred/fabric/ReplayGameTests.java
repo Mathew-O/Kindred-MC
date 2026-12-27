@@ -341,6 +341,17 @@ public final class ReplayGameTests implements FabricGameTest {
 
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
+        play(context, replay, scene, run, ticks, null, null);
+    }
+
+    /**
+     * As above, for a fixture's own case on a replay's scene (F-25c6p14). {@code staged}, given the body, runs once its
+     * scene's mobs are let go and before its goal starts: what the fixture stages there it says so. {@code own}, given the
+     * body each tick, replaces the replay's own pass: null while undecided, "" once passed, else what is wrong; still
+     * undecided at the replay's budget, it fails.
+     */
+    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks,
+                     java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
         var testWorld = context.getWorld();
         var server = testWorld.getServer();
         JsonObject state = replay;
@@ -460,6 +471,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         if (difficulty != null) server.setDifficulty(difficulty, true);
                     }
                     release(runtime);
+                    if (staged != null) staged.accept(body);
                     runtime.observeRun(new RunObserver() {
                         @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
                         @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
@@ -495,6 +507,18 @@ public final class ReplayGameTests implements FabricGameTest {
                         }
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
                         throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
+                    }
+                    if (own != null) {
+                        // A fixture's own case on this scene: its own verdict, the replay's own pass not asked.
+                        String verdict = own.apply(body);
+                        if (verdict != null) {
+                            runtime.stop();
+                            if (!verdict.isEmpty()) throw new net.minecraft.test.GameTestException("Replay " + run + ": " + verdict);
+                            return;
+                        }
+                        if (context.getTick() - began[0] < ticks) throw new net.minecraft.test.GameTestException("Still running");
+                        runtime.stop();
+                        throw new net.minecraft.test.GameTestException("Replay " + run + ": undecided after " + ticks + " ticks");
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.

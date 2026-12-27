@@ -14,6 +14,7 @@ import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
 
+import com.google.gson.JsonObject;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -49,6 +50,94 @@ public final class NativeTreedEyeReachGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedEyeReachGuard", tickLimit = 2600)
     public void aHoglinBelowOutOfTheArmsReachIsWaitedOutAndGivenUpOnAsBefore(TestContext context) {
         run(context, true);
+    }
+
+    /** The real spot's replay (main-t76, run 52014239859, seed 202, `202/replays/world/Echo-197420`), kept with its ground. */
+    static final String REAL = "data/kindred_gametest/gametest/f25c6p14/echo-197420.json";
+    /**
+     * Players hurt by a hoglin, by name; players that killed one, by name, with how far above it they stood (feet to feet);
+     * and players whose F-25c6p14 line came. Watched once for the whole suite.
+     */
+    private static final java.util.Set<String> HURT_BY_HOGLIN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Map<String, Double> KILLED_A_HOGLIN_FROM = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> LINE_CAME = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.concurrent.atomic.AtomicBoolean WATCHING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static void watch() {
+        if (!WATCHING.compareAndSet(false, true)) return;
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player && source.getAttacker() instanceof HoglinEntity) {
+                HURT_BY_HOGLIN.add(player.getName().getString());
+            }
+        });
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof HoglinEntity && source.getAttacker() instanceof net.minecraft.server.network.ServerPlayerEntity player) {
+                KILLED_A_HOGLIN_FROM.put(player.getName().getString(), player.getY() - entity.getY());
+            }
+        });
+        var appender = new AbstractAppender("treedEyeReachLines", null, null, true, Property.EMPTY_ARRAY) {
+            @Override public void append(LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                int at = line.indexOf(" F-25c6p14: strikes the hoglin from above");
+                if (at > 0) LINE_CAME.add(line.substring(0, at));
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
+        appender.start();
+        logContext.getConfiguration().getRootLogger().addAppender(appender, null, null);
+        logContext.updateLoggers();
+    }
+
+    /**
+     * In plain terms: 202 Echo's own spot, played again: on the edge of its own two blocks with a hoglin stuck in a hole
+     * below, it kills the hoglin from up there, unhurt.
+     *
+     * Technical: F-25c6p14, the lead's case REAL. STAGED from the spell replay main-t76 kept at tick 197,420 (the hoglin at
+     * -112.87, 45.0, 159.00 with 36 health; Echo at -110.38, 47.0, 158.91 with 20 health, 20 food, an iron sword nearly worn
+     * through, a stone sword, a shield, a water bucket, an iron chestplate, meat) by the replay harness: its ground in the
+     * Nether, its vitals and kit on its recorded spot, its goal (the dragon) and its goal's memory. STAGED here: the hoglin
+     * held where it stood, after the player, its AI held (said so: in the game it stood still there for 86,000 ticks; a
+     * fresh scene's hoglin has no target yet and the player would set off before it took one). Passes if the hoglin is
+     * killed by the player from above (its feet at least 1.5 over the hoglin's), the player is never hurt by a hoglin, and
+     * the F-25c6p14 line comes; it fails if the replay's 3,600 ticks run out first. "At work elsewhere" is not asked here:
+     * the recorded ground is 33 blocks across and its ways end at its edge, while NEAR asks it, and the game's console shows
+     * Echo out by "stairs up 2" some 210 ticks after the hoglin died. On main it waits the spell out, 0 strikes.
+     */
+    @GameTest(templateName = "kindred_gametest:f25c6p14/echo-197420", batchId = "treedEyeReachReal", tickLimit = 4300)
+    public void theRealSpotItKillsTheHoglinFromAboveUnhurt(TestContext context) {
+        watch();
+        JsonObject replay;
+        try {
+            var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest").flatMap(mod -> mod.findPath(REAL)).orElseThrow();
+            replay = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException("The real spot's replay could not be read", unreadable);
+        }
+        int ticks = replay.get("ticks").getAsInt();
+        String[] verdict = {null};
+        ReplayGameTests.play(context, replay, "f25c6p14-echo-197420", 1, ticks, body -> {
+            var hoglins = body.getServerWorld().getEntitiesByClass(HoglinEntity.class, body.getBoundingBox().expand(6), HoglinEntity::isAlive);
+            if (hoglins.isEmpty()) throw new net.minecraft.test.GameTestException("No hoglin in the real spot's scene");
+            var hoglin = hoglins.getFirst();
+            hoglin.setImmuneToZombification(true);
+            hoglin.setAiDisabled(true);
+            hoglin.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, body);
+            KindredMod.LOGGER.info("F-25c6p14 fixture real: {} at {}, the hoglin at {} ({} across, {} below, {} feet to feet), arm's reach {}, in sight {}",
+                    body.getName().getString(), body.getPos(), hoglin.getPos(),
+                    String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(body.getX() - hoglin.getX(), body.getZ() - hoglin.getZ())),
+                    String.format(java.util.Locale.ROOT, "%.2f", body.getY() - hoglin.getY()), String.format(java.util.Locale.ROOT, "%.2f", body.distanceTo(hoglin)),
+                    body.canInteractWithEntity(hoglin, 0), body.canSee(hoglin));
+        }, body -> {
+            if (verdict[0] != null) return verdict[0];
+            String name = body.getName().getString();
+            if (HURT_BY_HOGLIN.contains(name)) return verdict[0] = "hurt by the hoglin";
+            Double above = KILLED_A_HOGLIN_FROM.get(name);
+            if (above == null) return null;
+            KindredMod.LOGGER.info("F-25c6p14 fixture real: {} killed the hoglin from {} above, line {}, health {}", name,
+                    String.format(java.util.Locale.ROOT, "%.2f", above), LINE_CAME.contains(name), body.getHealth());
+            if (above < 1.5) return verdict[0] = "the hoglin killed from " + String.format(java.util.Locale.ROOT, "%.2f", above) + " above, not from above";
+            return verdict[0] = LINE_CAME.contains(name) ? "" : "no F-25c6p14 line";
+        });
     }
 
     private static void run(TestContext context, boolean far) {
