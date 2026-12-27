@@ -40,6 +40,11 @@ final class FixtureGround {
      * ground, so a fluid that ran out past a box's edge, or fell from it and spread where it landed, lies within eight.
      */
     static final int SHELL = 8;
+    /**
+     * The same round ground laid far off and high up (F-22c232): water runs seven out from its edge, falls to the world's floor and runs seven
+     * more. By a probe 5 to 155 cells lay 9 to 12 out once eight had been cleared.
+     */
+    static final int FAR_SHELL = 16;
 
     /**
      * The fluid round a kept box as it was when kept (F-22c111): from {@link #SHELL} out each way and from the box's top
@@ -126,7 +131,7 @@ final class FixtureGround {
         }
         // A second box kept by the same test once replaced the first, which was then never put back (F-22c75b).
         var boxes = KEPT.computeIfAbsent(context, c -> Collections.synchronizedList(new java.util.ArrayList<>()));
-        var shellNow = shell(world, min, max);
+        var shellNow = shell(world, min, max, SHELL);
         boxes.add(new Kept(world, min.toImmutable(), max.toImmutable(), states, shellNow));
         held(world, min, max, true);
         // Its putting back hooked first, on the test's own end, passed, failed, timed out or retried: a keep the reach
@@ -268,12 +273,12 @@ final class FixtureGround {
     static Runnable farGround(TestContext context, BlockPos min, BlockPos max) {
         var world = context.getWorld();
         BlockPos low = min.toImmutable(), high = max.toImmutable();
-        BlockPos from = low.add(-SHELL, 0, -SHELL), to = high.add(SHELL, 0, SHELL);
+        BlockPos from = low.add(-FAR_SHELL, 0, -FAR_SHELL), to = high.add(FAR_SHELL, 0, FAR_SHELL);
         forced(world, low, high, true);
         // The chunks round it loaded and held: in one that is not, what stood there is not known and what ran in would not be cleared.
         held(world, from, to, true);
-        for (int cx = from.getX() >> 4; cx <= to.getX() >> 4; cx++) for (int cz = from.getZ() >> 4; cz <= to.getZ() >> 4; cz++) world.getChunk(cx, cz);
-        var ground = new Kept(world, low, high, null, shell(world, low, high));
+        roundLoaded(world, low, high);
+        var ground = new Kept(world, low, high, null, shell(world, low, high, FAR_SHELL));
         boolean[] done = {false};
         Runnable clear = () -> {
             if (done[0]) return;
@@ -291,14 +296,22 @@ final class FixtureGround {
         return clear;
     }
 
+    /**
+     * The chunks within {@link #FAR_SHELL} round {@code min} to {@code max} loaded, so that a {@link #keep} of it knows them (F-22c232). For a box far off the
+     * test grid: one that ends on a chunk's border had the chunk past it not loaded as it was kept, and the boat's sea that ran out into it stayed.
+     */
+    static void roundLoaded(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
+        for (int cx = min.getX() - FAR_SHELL >> 4; cx <= max.getX() + FAR_SHELL >> 4; cx++) for (int cz = min.getZ() - FAR_SHELL >> 4; cz <= max.getZ() + FAR_SHELL >> 4; cz++) world.getChunk(cx, cz);
+    }
+
     private static void forced(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean forced) {
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.setChunkForced(cx, cz, forced);
     }
 
     /** The shell round a box kept from {@code min} to {@code max}: its fluid cells now, outside the box. */
-    private static Shell shell(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
-        var smin = new BlockPos(min.getX() - SHELL, world.getBottomY(), min.getZ() - SHELL);
-        var smax = new BlockPos(max.getX() + SHELL, max.getY(), max.getZ() + SHELL);
+    private static Shell shell(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, int out) {
+        var smin = new BlockPos(min.getX() - out, world.getBottomY(), min.getZ() - out);
+        var smax = new BlockPos(max.getX() + out, max.getY(), max.getZ() + out);
         var fluid = new java.util.HashSet<Long>();
         var chunks = new java.util.HashSet<Long>();
         fluidIn(world, smin, smax, min, max, null, chunks, fluid::add);

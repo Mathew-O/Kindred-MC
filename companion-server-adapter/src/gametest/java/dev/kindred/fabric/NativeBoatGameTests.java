@@ -151,6 +151,7 @@ public final class NativeBoatGameTests implements FabricGameTest {
                     forceSea(world, o, true);
                     // The sea put back as the test ends, passed or failed (F-22c75b): left standing, its twenty thousand
                     // blocks of water lay wherever the grid reaches next.
+                    FixtureGround.roundLoaded(context.getWorld(), o.add(-24, -6, -24), o.add(56, 4, 24)); // Far off: what runs out past a chunk's border is cleared too (F-22c232).
                     FixtureGround.keep(context, o.add(-24, -6, -24), o.add(56, 4, 24));
                     // Open sea, five deep, with no shore within twenty blocks of the player.
                     for (int x = -24; x <= 56; x++) for (int z = -24; z <= 24; z++) {
