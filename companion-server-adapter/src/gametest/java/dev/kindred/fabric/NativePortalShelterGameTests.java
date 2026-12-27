@@ -31,8 +31,9 @@ import java.util.List;
  * some 3,600 times each.
  * <ul>
  * <li>HOME (asserted): the hall and blaze of {@link NativeBlazeWorldCoverGameTests} at {@value #HURT} health, food
- * {@value NativeBlazeWorldCoverGameTests#FOOD} and nothing to eat, as SEAL there, with no hoglin until the first tick its
- * feet are in its portal in the Nether; then a live adult hoglin {@value #HOME_OFF} off (to two more) in clear sight,
+ * {@value NativeBlazeWorldCoverGameTests#FOOD} and nothing to eat, as SEAL there; once a step of its cover is under way the
+ * blaze is taken away (STAGED: so the walk home is not held by a portal the blaze sees), and no hoglin until the first tick
+ * its feet are in its portal in the Nether; then a live adult hoglin {@value #HOME_OFF} off (to two more) in clear sight,
  * beyond the portal's shun box, after it. STAGED: never in its portal by {@value #TO_PORTAL} ticks is a failure of the
  * staging, said so. Met: in the Overworld within {@value #HOME_JUDGED} ticks of the hoglin, and no step "Hole up from the
  * hoglin" given in the Nether after it came.</li>
@@ -66,7 +67,7 @@ public final class NativePortalShelterGameTests implements FabricGameTest {
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
         HoglinEntity[] hoglin = new HoglinEntity[1];
-        long[] arrived = {-1}, set = {-1}, came = {-1}, crossed = {-1};
+        long[] arrived = {-1}, set = {-1}, came = {-1}, crossed = {-1}, blazeGone = {-1};
         boolean[] said = {false}, verdict = {false}, holeUpAfter = {false}, died = {false}, neverIn = {false};
         String[] last = {""}, told = {""};
         StringBuilder steps = new StringBuilder();
@@ -132,6 +133,11 @@ public final class NativePortalShelterGameTests implements FabricGameTest {
                     }
                     var player = f.player();
                     long t = context.getTick() - set[0];
+                    // Its body gone from the list (the fixture's stop tick, or a death taken away): read as a death, never a throw.
+                    if (player == null) {
+                        context.assertTrue(false, kase + ": its body gone at " + t + (neverIn[0] ? "; STAGING: never in its portal by " + TO_PORTAL + " ticks" : "") + "; its steps:" + steps);
+                        return;
+                    }
                     if (player.isDead() || player.getHealth() <= 0) died[0] = true;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && steps.length() < 1500) {
@@ -139,15 +145,23 @@ public final class NativePortalShelterGameTests implements FabricGameTest {
                         steps.append(" @").append(t).append(' ').append(progress).append(';');
                     }
                     boolean inNether = player.getServerWorld().getRegistryKey() == World.NETHER;
+                    // HOME, STAGED: once a step of its cover is under way, the blaze is taken away, so its walk home is not held
+                    // by a portal the blaze sees (main's run 4 of its first ten kept its cover to the end). It was seen this
+                    // spell, which is what both rules read.
+                    if (kase == Case.HOME && blazeGone[0] < 0 && blaze[0] != null && (progress.contains("Keep behind cover from blaze")
+                            || progress.contains("Withdraw out of the blaze's sight") || progress.contains("Out of the blaze's sight"))) {
+                        blaze[0].discard();
+                        blazeGone[0] = t;
+                        steps.append(" @").append(t).append(" (the blaze taken away);");
+                    }
                     if (came[0] >= 0 && crossed[0] < 0 && !inNether) crossed[0] = t;
                     if (came[0] >= 0 && inNether && progress.contains(HOLE_UP)) holeUpAfter[0] = true;
+                    if (came[0] < 0 && kase == Case.HOME && t >= TO_PORTAL) neverIn[0] = true; // Kept once found (F-22c181).
+                    if (neverIn[0]) context.assertTrue(false, "STAGING: never in its portal by " + TO_PORTAL + " ticks; its steps:" + steps);
                     if (came[0] < 0 && !died[0]) {
                         boolean now = kase == Case.HOME ? inNether && player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL)
                                 : progress.contains("Keep behind cover from blaze") || t >= NativeHoglinBlazeCoverGameTests.LATE;
                         if (!now) {
-                            // Kept once found (F-22c181): the step is tried again and would come in late.
-                            if (kase == Case.HOME && t >= TO_PORTAL) neverIn[0] = true;
-                            if (neverIn[0]) context.assertTrue(false, "STAGING: never in its portal by " + TO_PORTAL + " ticks; its steps:" + steps);
                             throw new GameTestException("Waiting: " + t);
                         }
                         came[0] = t;
