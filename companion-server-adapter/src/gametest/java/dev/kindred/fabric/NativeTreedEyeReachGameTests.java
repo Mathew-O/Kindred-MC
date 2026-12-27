@@ -24,16 +24,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativeTreedEyeReachGameTests implements FabricGameTest {
 
     /**
-     * In plain terms: an AI player up on a ledge with a hoglin stuck in a pit below, close enough to hit, hits it until it is
-     * dead and goes on with its work, rather than waiting above it for half an hour.
+     * In plain terms: an AI player up on its pillar with a hoglin below, close enough to hit, hits it until it is dead and
+     * comes down to go on with its work, rather than waiting above it for half an hour.
      *
      * Technical: F-25c6p14, from main-t76's 202 Echo (45 minutes at -111, 47, 158 above a hoglin 2.5 across and 2.0 below:
-     * 3.2 feet to feet, out of the treed rule's strike reach, about 2.9 from its eyes to the hoglin's box, inside a
-     * player's 3.0). STAGED: a stone floor three high; the player on it with a stone sword, 32 cobblestone and bread, the
-     * Nether-portal goal under way; a hoglin after it in a pit two wide, two deep, its near wall 1.75 from the player's
-     * centre, so the hoglin pressing toward it stands about 2.45 across and 2.0 below. Passes if the hoglin is dead within
+     * 3.2 feet to feet, out of the treed rule's strike reach, about 2.86 from its eyes to the hoglin's box, inside a
+     * player's 3.0). STAGED as NativeHoglinHoldGameTests: the player on its own pillar of two cobblestone with a stone
+     * sword, 32 cobblestone and bread, the Nether-portal goal under way; a hoglin on the ground after it, 2.5 across and 2.0
+     * below, its AI held so it stays there (said so). Passes if the hoglin is dead within
      * 1,500 ticks of the goal's start, the hoglin never hurt the player, and within 600 ticks of the kill the player has
-     * left the spot (3 blocks or more) and its tasks are no longer the hoglin's. On main it waits the spell out, 0 strikes.
+     * left the spot (3 blocks or more). On main it waits the spell out, 0 strikes.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedEyeReach", tickLimit = 2600)
     public void aHoglinStuckBelowWithinTheArmsReachIsStruckFromAboveAndThePlayerGoesOn(TestContext context) {
@@ -43,8 +43,7 @@ public final class NativeTreedEyeReachGameTests implements FabricGameTest {
     /**
      * In plain terms: a hoglin below the player but out of the arm's reach is waited out and given up on, as before.
      *
-     * Technical: F-25c6p14's guard. STAGED as above, the pit's near wall a block further (the hoglin about 3.45 across,
-     * about 3.5 from the eyes to its box). Passes if the spell is given up at its 1,800 ticks with 0 strikes and the hoglin
+     * Technical: F-25c6p14's guard. STAGED as above, the hoglin 3.5 across (about 3.6 from the eyes to its box). Passes if the spell is given up at its 1,800 ticks with 0 strikes and the hoglin
      * alive, and no F-25c6p14 line.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedEyeReachGuard", tickLimit = 2600)
@@ -87,31 +86,41 @@ public final class NativeTreedEyeReachGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-6, 1, -6)), context.getAbsolutePos(new BlockPos(12, 10, 16)));
                     for (int x = -6; x <= 12; x++) for (int z = -6; z <= 16; z++) {
-                        for (int y = 1; y <= 3; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
-                        for (int y = 4; y <= 10; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
+                        world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
+                        for (int y = 2; y <= 10; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                     }
-                    // The pit: two wide (x 3 and 4), two long, two deep; its near wall at z 5, or 6 for the guard.
-                    int near = far ? 6 : 5;
-                    for (int x = 3; x <= 4; x++) for (int z = near; z <= near + 1; z++) for (int y = 2; y <= 3; y++) {
-                        world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
-                    }
+                    // STAGED: its pillar, two of cobblestone, as its own pillar-up would leave it (as NativeHoglinHoldGameTests).
+                    world.setBlockState(context.getAbsolutePos(new BlockPos(3, 2, 3)), Blocks.COBBLESTONE.getDefaultState());
+                    world.setBlockState(context.getAbsolutePos(new BlockPos(3, 3, 3)), Blocks.COBBLESTONE.getDefaultState());
                     var player = f.player();
                     BlockPos origin = context.getAbsolutePos(BlockPos.ORIGIN);
-                    player.refreshPositionAndAngles(origin.getX() + 4.0, origin.getY() + 4, origin.getZ() + 3.25, 0, 0);
+                    player.refreshPositionAndAngles(origin.getX() + 3.5, origin.getY() + 4, origin.getZ() + 3.5, 0, 0);
                     var inventory = player.getInventory();
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
                     inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 32));
                     inventory.setStack(2, new ItemStack(Items.BREAD, 8));
                     player.setHealth(20);
+                    // The hoglin on the ground 2.5 across and 2.0 below, as 202 Echo's (3.2 feet to feet, about 2.86 from the
+                    // eyes to its box), or 3.5 across for the guard (about 3.6 from the eyes). STAGED: its AI held, so it
+                    // stays there after the player (said so: a hoglin's own wandering would make the distance a matter of chance).
                     hoglin[0] = EntityType.HOGLIN.create(world);
-                    hoglin[0].refreshPositionAndAngles(origin.getX() + 4.0, origin.getY() + 2, origin.getZ() + near + 1.0, 180, 0);
+                    hoglin[0].refreshPositionAndAngles(origin.getX() + 3.5, origin.getY() + 2, origin.getZ() + 3.5 + (far ? 3.5 : 2.5), 180, 0);
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
+                    hoglin[0].setAiDisabled(true);
                     world.spawnEntity(hoglin[0]);
                     hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     start[0] = world.getTime();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.assertTrue(player.isOnGround() && PortalRunCampaign.outOfReach(player, hoglin[0]), "Up out of its reach on the pillar");
+                    context.assertTrue(hoglin[0].getTarget() == player && player.canSee(hoglin[0]),
+                            "The hoglin after it and in sight: target " + hoglin[0].getTarget() + ", in sight " + player.canSee(hoglin[0]));
+                    KindredMod.LOGGER.info("F-25c6p14 fixture {}: {} feet to feet, arm's reach {}", far ? "guard" : "near",
+                            String.format(java.util.Locale.ROOT, "%.2f", player.distanceTo(hoglin[0])), player.canInteractWithEntity(hoglin[0], 0));
                 })
                 .createAndAdd(() -> {
                     long now = context.getWorld().getTime();
