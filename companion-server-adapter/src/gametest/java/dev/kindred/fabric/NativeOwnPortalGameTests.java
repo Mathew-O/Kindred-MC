@@ -147,16 +147,25 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
      * nothing counted as done, no way made to nothing, no digging. That it stands still then is told, not asked (F-25c6k46). In a hall of netherrack 25 wide in the Nether's own ground, its portal eight off.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherOut", tickLimit = WATCH + 900)
-    public void inTheNetherWithItsPortalOutItWalksIntoNothingNoMore(TestContext context) { nether(context, "Outhome", false); }
+    public void inTheNetherWithItsPortalOutItWalksIntoNothingNoMore(TestContext context) { nether(context, "Outhome", Way.OUT); }
 
     /** There again, its way home only guessed at where it woke (F-31k), and nothing there: no way is made into a place it can see is empty. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherGuessed", tickLimit = WATCH + 900)
-    public void noWayIsMadeIntoAnEmptyPlaceItGuessedAt(TestContext context) { nether(context, "Guesser", true); }
+    public void noWayIsMadeIntoAnEmptyPlaceItGuessedAt(TestContext context) { nether(context, "Guesser", Way.GUESSED); }
 
-    private static void nether(TestContext context, String name, boolean guessed) {
+    /**
+     * There again, its way home from an older save that does not say it saw a portal there. It is lit and in sight as it wakes, then goes out: seen lit
+     * by then, it is one gone out, and forgotten.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherOldSave", tickLimit = WATCH + 900)
+    public void fromAnOlderSaveAPortalSeenLitThenOutIsForgotten(TestContext context) { nether(context, "Oldsave", Way.OLD_SAVE); }
+
+    private enum Way { OUT, GUESSED, OLD_SAVE }
+
+    private static void nether(TestContext context, String name, Way way) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 800);
         long[] started = {-1}, still = {0};
-        boolean[] logged = {false};
+        boolean[] logged = {false}, out = {false};
         Vec3d[] at = new Vec3d[1];
         BlockPos[] first = new BlockPos[1];
         var did = new java.util.TreeMap<String, Integer>();
@@ -178,13 +187,16 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
                         if (a == 0 || a == 3 || up == 0 || up == 4) nether.setBlockState(frame.south(a).up(up), Blocks.OBSIDIAN.getDefaultState());
                     }
+                    if (way == Way.OLD_SAVE) light(nether, frame);
                     var player = f.player();
                     player.getInventory().clear();
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     player.getInventory().setStack(5, new ItemStack(Items.BLAZE_ROD, 8));
                     player.getInventory().setStack(6, new ItemStack(Items.ENDER_PEARL, 16));
                     player.teleport(nether, o.getX() + 0.5, o.getY(), o.getZ() + 0.5, java.util.Set.of(), -90, 0);
-                    if (!guessed) f.runtime.campaignForTest(f.id).stronghold().ownNetherPortalForTest(frame.add(0, 1, 1));
+                    var leg = f.runtime.campaignForTest(f.id).stronghold();
+                    if (way != Way.GUESSED) leg.ownNetherPortalForTest(frame.add(0, 1, 1));
+                    if (way == Way.OLD_SAVE) leg.netherPortalUnsaidForTest();
                     first[0] = o;
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Set in place"))
@@ -197,6 +209,15 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     var player = f.player();
                     long since = context.getTick() - started[0];
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (way == Way.OLD_SAVE && !out[0]) {
+                        // Out as it comes within three of it, on its way in.
+                        BlockPos frame = first[0].add(8, 0, -2);
+                        context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER, "It went through before its portal was put out");
+                        if (player.getPos().distanceTo(Vec3d.ofBottomCenter(frame.add(0, 1, 1))) <= 3) {
+                            unlight(player.getServerWorld(), frame);
+                            out[0] = true;
+                        }
+                    }
                     if (since < WATCH) {
                         did.merge(progress.replaceAll("-?[0-9]+(, -?[0-9]+)*", "N"), 1, Integer::sum);
                         if (since % 100 == 0) {
@@ -210,7 +231,7 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     int made = did.entrySet().stream().filter(e -> e.getKey().contains("way into the portal") || e.getKey().contains("way to the portal")
                             || e.getKey().contains("ig down") || e.getKey().contains("clear N")).mapToInt(java.util.Map.Entry::getValue).sum();
                     String top = did.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e -> e.getValue() + " " + e.getKey()).collect(java.util.stream.Collectors.joining(" | "));
-                    boolean good = walks == 0 && made == 0;
+                    boolean good = walks == 0 && made == 0 && (way != Way.OLD_SAVE || out[0] && campaign.stronghold().netherPortalForTest() == null);
                     if (!logged[0]) KindredMod.LOGGER.info("OWNPORTAL NETHER {} good {}: still {} of {}, {} off, walks in done {}, ways made or dug {}, knows {}; {}", name, good, still[0], since,
                             Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(first[0]))), walks, made, campaign.stronghold().netherPortalForTest() == null ? "none" : "one", top);
                     logged[0] = true;
@@ -287,8 +308,12 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
         for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
             if (a == 0 || a == 3 || up == 0 || up == 4) world.setBlockState(frame.south(a).up(up), Blocks.OBSIDIAN.getDefaultState());
         }
+        light(world, frame);
+        return frame;
+    }
+
+    private static void light(ServerWorld world, BlockPos frame) {
         var portal = Blocks.NETHER_PORTAL.getDefaultState().with(NetherPortalBlock.AXIS, Direction.Axis.Z);
         for (int a = 1; a <= 2; a++) for (int up = 1; up <= 3; up++) world.setBlockState(frame.south(a).up(up), portal, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
-        return frame;
     }
 }
