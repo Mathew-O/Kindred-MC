@@ -145,7 +145,7 @@ public final class NativeLoadedLookGameTests implements FabricGameTest {
     }
 
     /** Every line of the log that names the player. */
-    private static List<String> watch(TestContext context, String name) {
+    static List<String> watch(TestContext context, String name) {
         List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("loadedLook-" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
@@ -163,7 +163,7 @@ public final class NativeLoadedLookGameTests implements FabricGameTest {
     }
 
     /** The Nether's chunks loaded or made further from every player there than its view. */
-    private static final ConcurrentLinkedQueue<Long> LOADED = new ConcurrentLinkedQueue<>();
+    static final ConcurrentLinkedQueue<Long> LOADED = new ConcurrentLinkedQueue<>();
 
     static {
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
