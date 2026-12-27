@@ -1184,12 +1184,9 @@ final class PlayerRuntime {
         if (entry.ledgerState != LedgerCheckState.BLOCKED && !phaseBlocked) return reject(source, entry.data.displayName() + " has no action to settle.");
         if (entry.nativeBody != null || entry.nativePending || entry.settling) return reject(source, entry.data.displayName() + " must be offline and idle to settle.");
         String by = actor.playerId() == null ? "the console" : playerName(actor.playerId()) + " (" + actor.playerId() + ")";
-        // Blocked with no action of its own left to settle (F-31n): its block is looked at, and lifted if nothing is unclear.
-        if (entry.ledgerState != LedgerCheckState.BLOCKED) {
-            if (entry.ledgerState != LedgerCheckState.KNOWN_LEDGER_CLEAR) return reject(source, "Kindred is still reading " + entry.data.displayName() + "'s actions; try again.");
-            liftBlock(source, entry, by, 0);
-            return 1;
-        }
+        // A player blocked while the server ran (F-31n) goes the ordinary way: its rows read from the store, not from what was
+        // known at the start (an action left uncertain since is not in it), each settled, and with none left its block looked
+        // at in finishSettling.
         entry.settling = true;
         long generation = entry.generation;
         store.unresolvedActions(entry.data.id()).thenCombine(
@@ -1337,12 +1334,15 @@ final class PlayerRuntime {
             }
             entry.ledgerState = LedgerCheckState.KNOWN_LEDGER_CLEAR;
             entry.reconciliationBlocked = false;
+            // Every action of its own settled in the store: a close that failed while the server ran (its outcome
+            // uncertain) is settled with them, and no longer holds its next task back as it would until a restart (F-31n).
+            if (entry.nativeActionFlush.isDone() && !entry.nativeActionPending) entry.nativeActionFlush = CompletableFuture.completedFuture(null);
             // As recover does: a shared task held for it through the restart is free again, its reservation released.
             teamCoordinator.handlePlayerStop(entry.data.id());
             entry.blocker = "Settled; native body is offline; explicit connect is required.";
             // Its block, if it was blocked while the server ran, is looked at now and lifted if nothing is unclear (F-31n).
             if (entry.nativeState.phase() == StoredNativePlayer.Phase.BLOCKED) {
-                feedback(source, entry.data.displayName() + ": every action settled (" + settled + ").");
+                if (settled > 0) feedback(source, entry.data.displayName() + ": every action settled (" + settled + ").");
                 liftBlock(source, entry, by, settled);
                 return;
             }
@@ -1386,6 +1386,9 @@ final class PlayerRuntime {
                     }
                     String checks = checked.isEmpty() ? "nothing" : String.join("; ", checked);
                     if (fails != null) {
+                        // Its status says so, not "settled": a block not lifted stays a block.
+                        entry.reconciliationBlocked = true;
+                        entry.blocker = "Still blocked: " + fails + ".";
                         feedback(source, "Checked: " + checks + "; but " + fails + ". " + name + " stays blocked.");
                         KindredMod.LOGGER.info("{}'s block not lifted (F-31n): {}; checked {}; {}", name, was, checks, fails);
                         return;
