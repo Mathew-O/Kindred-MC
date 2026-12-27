@@ -35,6 +35,7 @@ Kindred lit its portal at tick 133,298 and went through at 239,740. In between i
 - **Not new:** e40c16's arm A had it too, 202 Echo, 1,973 lines at one portal in a game of 207 stuck minutes. Here 404 Kindred had it 534 times, some 9 minutes.
 - Kept moments: `Kindred-138700` and `Sol-184660` in 101's run.
 - What let Kindred through in the end is not in the lines I read.
+- **F-25c6k45 (#1153, not in this build) may already answer it:** it asks for the walk in by the open side before F-25c6r1's stand. That is by the code only; REFACTOR replays both moments with and without it.
 
 ### 2. Held at the portal for food by night: 34 of 126 stuck windows (F-25c4ea5, not in this build)
 
@@ -91,8 +92,8 @@ All five of 606's deaths are at its way out in the Nether, 15, 67, -17, which st
 | Row | So far | Mark | |
 | --- | --- | --- | --- |
 | **F-25c6n31** | **6 of 58** crossings with no pickaxe: 101 Echo three times, 404 Echo twice, 505 Echo | 6 or more of the first 95: it comes back | **comes back**, with 37 still to go |
-| **F-25c6n32** | **13 of 27** Nether deaths in lava with a foe on the player (19 of 52) | more than 10 in twenty games: it comes back | **comes back** after ten; 5 of the 13 are 606's portal |
-| **F-25c4ea1** | twenty games: hungry 12 of 40 visits ended in death, 30%; fed 32 of 45, 71% (here 6 of 27 and 19 of 29) | hungry at 1.5 times the fed: it comes back | **does not come back** |
+| **F-25c6n32** | **13 of 25** Nether deaths in lava with a foe on the player (19 of 52) | more than 10 in twenty games: it comes back | **comes back** after ten; 5 of the 13 are 606's portal |
+| **F-25c4ea1** | twenty games: hungry 12 of 40 visits ended in death, 30%; fed 30 of 45, 67% (here 6 of 27 and 17 of 29) | hungry at 1.5 times the fed: it comes back | **does not come back** |
 | **F-25c6p18** | no death with a cube the last after the player | fewer than 4: it rests for good | **rests for good** |
 | **F-25c4gy** | **30 of 40** later lives sent for a shield's iron at Prepare made one, 75% (51%) | 62% or more in twenty: done | ten more games |
 | **F-22c233** | 0 | none in twenty | ten more games |
@@ -100,8 +101,8 @@ All five of 606's deaths are at its way out in the Nether, 15, 67, -17, which st
 | **F-25c6k40** | its line never came | under three in thirty: not seen | twenty more games |
 | **Fight first against two** | here 3 deaths and 5 survived, any other first answer 4 and 10; with e40c16 and e40c17 13 of 39 against 9 of 45, p 0.13 | p 0.05 or under: to the lead | not reached; ten more games |
 
-- **F-25c4ea1:** why the hungry fare better isn't shown: they are sent home, and the fed stay and fight. [fed_and_hungry.py](fed_and_hungry.py).
-- **F-25c6n31:** in all six the player had food 17 or less and nothing to eat. The rule gives up by its own line 8 times, in 6 games: "nothing in reach" after 105 to 126 ticks six times, "nothing gained" after 1,200 twice.
+- **F-25c4ea1:** why the hungry fare better isn't shown: they are sent home, and the fed stay and fight. [fed_and_hungry.py](fed_and_hungry.py) gives 19 of 29 here: it takes the trip home from the console's line alone, and two of its deaths were at home (below).
+- **F-25c6n31:** in all six the player had food 17 or less and nothing to eat. **In five of them its rule never began** (101 Echo three times, 404 Echo twice); in one, 505 Echo, it had given up at tick 273,319 and did not begin again before the crossing at 275,750 (CENSUS 2's read; the ticks are mine). The rule gave up 8 times in all, in 6 games: "nothing in reach" after 105 to 126 ticks six times, "nothing gained" after 1,200 twice; seven of the eight led to no crossing without a pickaxe. By the lead's word it rests, with a new mark from e40c19: crossings without a pickaxe while the pack holds all it takes, a table with it. None: done. One: it is built further.
 
 ## Told by game
 
@@ -125,7 +126,9 @@ All five of 606's deaths are at its way out in the Nether, 15, 67, -17, which st
 - **Seen live:** F-25c6k25 twice, F-25c6p14 once, F-25c4hd twice. F-25c4gv and F-25c4gq have no line in these games.
 - **F-25c6n27:** one stop for magma under a player, no death on it. **F-25c4ge1's nights were not counted again:** its line came 81 times in 5 games.
 
-**Deaths:** 53 in the Overworld, 0.47 a player hour; 27 in the Nether, 4.23. 58 trips in, 28 home. Overworld: skeletons 19, zombies 16, creepers 5. **27 of the 53 were already under 10 health with nothing to eat when it began,** the largest group again. 27 were first lives.
+**Deaths:** 55 in the Overworld, 0.48 a player hour; 25 in the Nether, some 4.0. 58 trips in: 30 home, 25 ended in death, 3 at the game's end. Overworld: skeletons 19, zombies 16, creepers 5. **27 of the 55 were already under 10 health with nothing to eat when it began,** the largest group again. 27 were first lives.
+
+**Corrected 2026-12-27** (the lead found it): this page first said 53 and 27 deaths, and 28 trips home. Two players came home with no "steps through the portal" line: 303 Sol, dead at 271868 by a drowned after some 5,000 ticks at home, and 505 Kindred, dead at 192331 by a zombie. `deaths.csv` had both right. The hours moved with them are some 0.1, so the Nether's rate is rounded.
 
 ## The longest stays
 
@@ -151,6 +154,6 @@ Eight of the thirteen are held for food, F-25c4ea5's. 606 Echo's 12.2 minutes at
 
 ## What I would do next
 
-1. **F-25c6r1 again, first.** Two players shut out of a lit portal for some 92 minutes, and the same in e40c16's 202. A kept moment stands ready.
+1. **The lit portal first,** by F-25c6k45 if the replays bear it out. Two players shut out for some 92 minutes, and the same in e40c16's 202.
 2. **F-25c4ea5 into the next build.** It has the largest share of these games.
 3. **No fight for a pearl from a portal's frame with lava beside it.** Five of five deaths in 606, and it is what brings F-25c6n32 over its mark.
