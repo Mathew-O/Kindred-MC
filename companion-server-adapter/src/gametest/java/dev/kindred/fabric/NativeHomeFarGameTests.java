@@ -162,7 +162,7 @@ public final class NativeHomeFarGameTests implements FabricGameTest {
      * The withdraw's hall round {@code c}, and the corridor west from its passage's north arm (STAGED, in the Nether): bricks
      * for its floor, air over it, sealed in bedrock one round. With {@code build} false the chunks are let go.
      */
-    private static void build(ServerWorld world, BlockPos c, int far, boolean build) {
+    static void build(ServerWorld world, BlockPos c, int far, boolean build) {
         NativeBlazeWithdrawGameTests.hall(world, c, build);
         int west = -far - PAST - 1, z0 = PORTAL_Z - WIDE / 2, z1 = PORTAL_Z + WIDE / 2;
         for (int cx = (c.getX() + west) >> 4; cx <= (c.getX() - HALL_WEST) >> 4; cx++)
