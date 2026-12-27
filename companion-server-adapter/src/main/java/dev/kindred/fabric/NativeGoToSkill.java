@@ -3,6 +3,7 @@ package dev.kindred.fabric;
 import dev.kindred.core.ActionLease;
 import dev.kindred.core.Checkpoint;
 import dev.kindred.core.SkillBody;
+import dev.kindred.core.route.LegLine;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -942,9 +943,7 @@ final class NativeGoToSkill implements SkillBody {
     private Float alongLine(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next, Vec3d pos) {
         if (caughtTo != null && !(next.equals(caughtTo) && caughtFrom.equals(from))) sayCaught();
         if (from == null || from.getY() != next.getY() || from.getManhattanDistance(next) != 1) return null;
-        int sx = next.getX() - from.getX(), sz = next.getZ() - from.getZ();
-        double offX = sx == 0 ? from.getX() + 0.5 - pos.x : 0, offZ = sz == 0 ? from.getZ() + 0.5 - pos.z : 0;
-        double off = Math.abs(offX + offZ);
+        double off = LegLine.off(from.getX(), from.getZ(), next.getX(), pos.x, pos.z);
         if (player.horizontalCollision && off > OFF_LINE && off < 1 && (caughtTo == null || onLine)) {
             caughtFrom = from;
             caughtTo = next;
@@ -953,12 +952,11 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (caughtTo == null) return null;
         if (off < ON_LINE) onLine = true;
-        return (float) Math.toDegrees(Math.atan2(-(offX + sx * AHEAD), offZ + sz * AHEAD));
+        float facing = LegLine.facing(from.getX(), from.getZ(), next.getX(), next.getZ(), pos.x, pos.z);
+        return Float.isNaN(facing) ? null : facing; // Past the next cell's middle: as ever, back to it.
     }
     /** Further off than the first its body, 0.6 wide, is over the side of a way one block wide; within the second it is on the line again. */
     private static final double OFF_LINE = 0.2, ON_LINE = 0.05;
-    /** How far along the line it walks at: near enough that it holds against a current straight across within {@link #OFF_LINE}. */
-    private static final double AHEAD = 0.15;
 
     /** Once a leg, as it leaves it or its walk ends (F-25c4eo3). */
     private void sayCaught() {
