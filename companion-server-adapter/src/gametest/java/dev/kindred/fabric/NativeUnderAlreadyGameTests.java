@@ -183,7 +183,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
         context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
-        int[] n = {0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end.
+        int[] n = {0, 0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end, ticks since it was put along.
         String[] fault = {null};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -211,6 +211,10 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                         player.setAir(300);
                     }
                     context.assertTrue(n[1] >= way.size(), "Put along its way");
+                    // Its breath as it is to be first, and what it does ended two ticks on: a swim back decided on the full breath of the way was begun
+                    // after both had been done in one tick, and nothing calls it back; it drowned on it in 1 of 110 runs in CI (F-22c231).
+                    player.setAir(air);
+                    context.assertTrue(++n[3] > 2, "Its breath cut, what it began on the way still under way");
                     // What it began as it was put along is over: a swim back begun near its air is not the one asked about.
                     f.runtime.interruptForFixtures(f.id, "Put along its way");
                     player.setAir(air);
