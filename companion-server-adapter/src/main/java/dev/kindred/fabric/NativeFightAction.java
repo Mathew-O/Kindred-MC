@@ -66,6 +66,19 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean halted, unknown, fighting;
     /** When E-07e2's no-jump line was last said, so it is said at most once a second. */
     private long noJumpToldAt = Long.MIN_VALUE / 2;
+    /** The step away from lava it is on, with the tick it gives it up at, and whether a blow was struck or taken since its last (E-07e4). */
+    private dev.kindred.core.route.LavaStep.Spot lavaStep;
+    private long lavaStepUntil;
+    private boolean blowSinceStep = true;
+    /** Whether its last look found no better ground: its jump goes by the older length until one does, or it is out of a throw's reach. */
+    private boolean noBetterGround;
+    /** For its one line a fight: the first look's lava and answer, the steps it took, and the longest look's time. */
+    private String lavaSaid;
+    private int lavaSteps, lavaLooks, lavaStayed, lavaSlow;
+    private long lavaLongest, lavaClock;
+    /** Looks this server has made: its first two, the code not yet compiled, are left out of the times told. */
+    private static int looksMade;
+    private int hurtBefore;
     /** When E-07e5's line was last said, the same. */
     private long groundedToldAt = Long.MIN_VALUE / 2;
     /** How long a mob is in reach with no swing made before the fight says so (log only, E-07e5). */
@@ -164,6 +177,19 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Why a fight from its dig ended with its foe never come. */
+    static final String NOT_COMING = "It doesn't come to the dig; let be";
+    /** The cell of its own dig this fight is fought from (F-25c6k35), or null; and the ticks it has waited there for a foe out of reach. */
+    private net.minecraft.util.math.BlockPos dig;
+    private int waited;
+
+    /** This fight, from its own dig below ground: a mob on foot is let come, not followed out. */
+    NativeFightAction fromItsDig(net.minecraft.util.math.BlockPos dig, int waited) {
+        this.dig = dig;
+        this.waited = waited;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -226,6 +252,11 @@ final class NativeFightAction extends NativeRecordedAction {
         double distance = player.distanceTo(target);
         // A full swing (E-39e): vanilla scales a hit by 0.2 + 0.8 * charge², and a critical needs more than 0.9.
         boolean ready = player.getAttackCooldownProgress(0.5f) >= 1.0f;
+        if (player.hurtTime > hurtBefore) { // A blow taken, wherever it threw it: any step it was on is over, and it may step again (E-07e4).
+            lavaStep = null;
+            blowSinceStep = true;
+        }
+        hurtBefore = player.hurtTime;
         var navigator = new NativeNavigator(player.getServerWorld());
         CreeperEntity hissing = hissingCreeper(player);
         boolean moved;
@@ -252,14 +283,22 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = body.move(issuedLease, 0, 0, false, false, toward(player, shooter));
             guard(true);
             decision = "the shield up for the blaze's shots";
+        } else if (dig != null && stepsIntoItsDig(player)) {
+            // Backward, its face to them: a step or two (F-25c6k35).
+            moved = body.move(issuedLease, -1, 0, false, false, (float) Math.toDegrees(Math.atan2(-(player.getX() - dig.getX() - 0.5), player.getZ() - dig.getZ() - 0.5)));
+            decision = "back into its dig before several";
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
             if (distance <= STRIKE_RANGE && visible) tellOutOfReach(player, target, distance);
             var near = ready ? nearInReach(player, target, visible) : null; // Out of reach by either rule (F-25c4fc).
-            moved = near != null ? strikeNear(player, target, near, distance, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
+            boolean kept = near == null && dig != null && keepsToItsDig(player, target, yaw, distance);
+            if (kept && ++waited > dev.kindred.core.survival.FightsFromDig.WAITS) { brokeOff(target, NOT_COMING); return waiting(); }
+            moved = near != null ? strikeNear(player, target, near, distance, yaw)
+                    : kept ? body.move(issuedLease, 0, 0, false, false, yaw) : closeIn(player, target, navigator, yaw, dx, dz, visible);
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
+            waited = 0;
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
         // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
@@ -541,11 +580,30 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean closeIn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator,
                             float yaw, double dx, double dz, boolean visible) {
         boolean moved;
+        // Thrown toward lava and out of a heavy hitter's reach, it steps away before it closes in again, and finishes a step it was
+        // on (E-07e4): waiting for the mob where it came down, it was struck there again, 4 from the lava.
+        if (heavy(target) && player.isOnGround() && stepsFromLava(player, target, navigator,
+                dev.kindred.core.route.KnockbackGuard.lava(navigator.core(), player.getX(), player.getY(), player.getZ(), yaw + 180))) {
+            guard(false);
+            decision = "step away from the lava";
+            return walkStep(player, yaw);
+        }
         decision = visible ? "close in" : "close in out of sight";
-        if (navigator.safeHeading(player, yaw)) {
-            unsafe = 0;
+        // In the air with lava under the way it is being steered: it comes down where it is, not on after its foe (F-25c6n32).
+        if (!player.isOnGround() && !player.isTouchingWater() && navigator.core().lavaAlong(player.getX(), player.getY(), player.getZ(), yaw, AIR_DRIFT, overLava(player)) < Double.POSITIVE_INFINITY) {
+            tellFooting(player, target, "in the air, lava under its way: it steers no further");
+            guard(false);
+            decision = "down where it is, by the lava";
+            return body.move(issuedLease, 0, 0, false, false, yaw);
+        }
+        if (footing(player, navigator, yaw, WALK_ON)) {
             guardClosingIn(target, visible);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
+            if (climb && !heavy(target) && player.distanceTo(target) < BLOW_NEAR && intoLava(player, navigator, target, yaw + 180, true)) {
+                tellFooting(player, target, "no hop up to it, lava within a blow's reach behind it");
+                climb = false;
+                if (++unsafe > UNSAFE_TICKS) decision = "unsafe"; // Pushing against that step gets it no nearer: the fight is given up as at any edge.
+            } else unsafe = 0;
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
         } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
             guardClosingIn(target, visible);
@@ -560,6 +618,64 @@ final class NativeFightAction extends NativeRecordedAction {
             if (++unsafe > UNSAFE_TICKS) decision = "unsafe";
         }
         return moved;
+    }
+
+    /**
+     * Whether it stays by its dig rather than close in (F-25c6k35): the step would take it more than two blocks from the dig's cell, or
+     * down a drop. Followed out, the first mob led it to the others. Said once a spell.
+     */
+    private boolean keepsToItsDig(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, float yaw, double distance) {
+        double x = player.getX() - Math.sin(Math.toRadians(yaw)) * 0.7, z = player.getZ() + Math.cos(Math.toRadians(yaw)) * 0.7;
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5;
+        var ahead = net.minecraft.util.math.BlockPos.ofFloored(x, player.getY() + 0.2, z);
+        var world = player.getServerWorld();
+        boolean drop = !ahead.equals(SupportLevel.standsIn(player)) && open(world, ahead) && open(world, ahead.down()) && open(world, ahead.down(2));
+        if (!dev.kindred.core.survival.FightsFromDig.keeps(Math.hypot(player.getX() - cx, player.getZ() - cz), Math.hypot(x - cx, z - cz), drop)) return false;
+        decision = "let it come to its dig";
+        // Standing still there, its shield is up against another that shoots at it: a fight that closes in moves on out of the line.
+        guard(!Threats.in(player.getServerWorld(), player.getBoundingBox().expand(20, 10, 20), mob -> mob.isAlive() && mob.getTarget() == player && mob instanceof RangedAttackMob
+                && player.canSee(mob), player, "shot at by its dig").isEmpty());
+        long now = world.getServer().getTicks();
+        if (now - body.keptToDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            var seen = Threats.in(world, player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && player.canSee(mob), player, "by its dig");
+            KindredMod.LOGGER.info("F-25c6k35: {} keeps to its dig at {}: the {} {} off, {} in sight within 12, health {}{}", player.getName().getString(), dig.toShortString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance), seen.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), drop ? ", a drop before it" : "");
+        }
+        body.keptToDigSaidAt = now;
+        return true;
+    }
+
+    /** Ticks its step back into the dig has taken, or 0; given up after a dozen, with something in the way. */
+    private int steppingIn;
+
+    /** Whether it is stepping back into its dig's own cell now, two or more mobs on foot in reach of it (F-25c6k35). Said once a spell. */
+    private boolean stepsIntoItsDig(net.minecraft.server.network.ServerPlayerEntity player) {
+        double cx = dig.getX() + 0.5, cz = dig.getZ() + 0.5, off = Math.hypot(player.getX() - cx, player.getZ() - cz);
+        if (steppingIn > 0) {
+            if (off > 0.3 && ++steppingIn <= 12) return true;
+            steppingIn = 0;
+            return false;
+        }
+        if (!player.isOnGround() || player.getBlockY() != dig.getY()) return false;
+        var world = player.getServerWorld();
+        var by = Threats.in(world, player.getBoundingBox().expand(STRIKE_RANGE + 1), mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && !Threats.airborne(mob)
+                && !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= STRIKE_RANGE, player, "several by its dig");
+        boolean nearer = by.stream().anyMatch(mob -> mob.getY() > dig.getY() - 1 && Math.hypot(mob.getX() - cx, mob.getZ() - cz) <= off);
+        if (!dev.kindred.core.survival.FightsFromDig.stepsIn(by.size(), off, nearer, body.steppedIntoDigAge > player.age || player.getLastAttackTime() > body.steppedIntoDigAge)) return false;
+        body.steppedIntoDigAge = player.age;
+        steppingIn = 1;
+        long now = world.getServer().getTicks();
+        if (now - body.steppedIntoDigSaidAt > dev.kindred.core.survival.FightsFromDig.WAITS) {
+            KindredMod.LOGGER.info("F-25c6k35: {} steps back into its dig at {} before {} in reach, health {} (tick {})", player.getName().getString(), dig.toShortString(), by.size(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), now);
+        }
+        body.steppedIntoDigSaidAt = now;
+        return true;
+    }
+
+    private static boolean open(net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos cell) {
+        return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
     }
 
     /**
@@ -681,37 +797,58 @@ final class NativeFightAction extends NativeRecordedAction {
                 && !(target instanceof CreeperEntity) && target instanceof net.minecraft.entity.mob.HostileEntity;
         boolean jumping = jumps(player, target) && !target.isBlocking() && !shielding;
         boolean airborne = !player.isOnGround();
-        boolean behindSafe = safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);
+        boolean heavy = heavy(target);
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        // Off lava first, a heavy hitter's: where it stands now settles which rule its jump goes by. A step to better ground, as far
+        // as a blow throws it (E-07e4); from a light one it steps off lava as off any edge.
+        double lava = airborne || !heavy ? Double.POSITIVE_INFINITY : dev.kindred.core.route.KnockbackGuard.lava(navigator.core(), x, y, z, yaw + 180);
+        boolean fromLava = !airborne && heavy && stepsFromLava(player, target, navigator, lava);
+        if (!airborne && lava > dev.kindred.core.route.KnockbackGuard.HEAVY_STANDING) noBetterGround = false;
+        // A hoglin's blow throws a player in a jump farther than one standing. With no better ground it jumps by the older length:
+        // its criticals kill a hoglin before it lands a blow, and without them it was struck between two lavas in half the trials (E-07e4).
+        boolean jumpSafe = noBetterGround ? safeFrom(navigator, x, y, z, yaw + 180, target)
+                : dev.kindred.core.route.KnockbackGuard.safeInAJump(navigator.core(), x, y, z, yaw + 180, heavy);
+        // A light one's blow carries it into lava from farther than 1.6 too, and farther in a jump (F-25c6n32).
+        boolean lavaBehind = false;
+        if (!airborne && !heavy) {
+            if (jumpSafe && intoLava(player, navigator, target, yaw + 180, true)) {
+                jumpSafe = false;
+                if (jumping) tellFooting(player, target, "no jump, lava within a blow's reach behind it");
+            }
+            lavaBehind = intoLava(player, navigator, target, yaw + 180, false);
+        }
         // No jump for a critical while a blow could carry the player into lava or a drop behind it (E-07e2): its guards
         // below are read on the ground only, and a blow taken in the air carries it from there. In each of E-07e2's three
         // failures on main, every strike was a critical (13 of 13), the player 0.5 from the trench's edge, and its hazard
         // spell came with its feet in the air over the lava.
         boolean jumpReady = jumping && !airborne && player.getAttackCooldownProgress(0.5f) >= JUMP_AT;
-        boolean jump = jumpReady && behindSafe;
-        if (jumpReady && !behindSafe) {
+        boolean jump = jumpReady && jumpSafe;
+        if (jumpReady && !jumpSafe) {
             long now = player.getServerWorld().getTime();
             if (now - noJumpToldAt >= 20) {
                 noJumpToldAt = now;
                 KindredMod.LOGGER.info("{} no jump for a critical on {}: a blow could carry it into lava or a drop behind it, {} blocks (E-07e2)",
                         player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
-                        heavy(target) ? dev.kindred.core.route.KnockbackGuard.HEAVY : dev.kindred.core.route.KnockbackGuard.LIGHT);
+                        !heavy ? dev.kindred.core.route.KnockbackGuard.LIGHT : noBetterGround ? dev.kindred.core.route.KnockbackGuard.HEAVY : dev.kindred.core.route.KnockbackGuard.HEAVY_JUMP);
             }
         }
         // With an edge behind (lava, a drop), a hit would knock the player over it: a player sidesteps round the mob
         // until the ground behind is safe, still facing it (a hoglin threw the staged End run into a fortress's lava).
-        int[] step = player.isOnGround() && !behindSafe ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
-        boolean stepping = step[0] != 0 || step[1] != 0;
-        moved = body.move(issuedLease, step[0], step[1], jump && !stepping, false, yaw);
+        // Off any other edge, as before.
+        int[] step = !airborne && !fromLava && lava > dev.kindred.core.route.KnockbackGuard.HEAVY && (lavaBehind || !safeFrom(navigator, x, y, z, yaw + 180, target))
+                ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
+        boolean stepping = fromLava || step[0] != 0 || step[1] != 0;
+        moved = fromLava ? walkStep(player, yaw) : body.move(issuedLease, step[0], step[1], jump && !stepping, false, yaw);
         if (moved && jump && !stepping) jumpedAt = player.getServerWorld().getTime();
-        decision = stepping ? "sidestep off the edge" : jump && !stepping ? "jump for a critical" : "wait for the swing";
+        decision = fromLava ? "step away from the lava" : stepping ? "sidestep off the edge" : jump && !stepping ? "jump for a critical" : "wait for the swing";
         if (shielding && !ready) {
             guard(true);
-            decision = stepping ? "sidestep off the edge, the shield up" : "the shield up while the swing recovers";
+            decision = fromLava ? "step away from the lava, the shield up" : stepping ? "sidestep off the edge, the shield up" : "the shield up while the swing recovers";
         }
         boolean falling = airborne && player.getVelocity().y < 0 && player.fallDistance > 0;
         // With the jump ruled out by the edge there is no fall to wait for: it strikes from the ground, stepping off or not.
         // Waiting on, a player with its back to lava and no step off it never swung at the mob on it (E-07e5).
-        boolean grounded = jumping && !airborne && !behindSafe;
+        boolean grounded = jumping && !airborne && !jumpSafe;
         if (moved && ready && (!jumping || falling || grounded)) {
             guard(false); // The shield comes down for the swing.
             boolean critical = critical(player);
@@ -720,6 +857,7 @@ final class NativeFightAction extends NativeRecordedAction {
             jumpedAt = -1;
             if (body.attack(issuedLease, targetId, slot, pearl)) {
                 hits++;
+                blowSinceStep = true;
                 if (critical) crits++;
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
                 var source = target.getRecentDamageSource();
@@ -737,6 +875,109 @@ final class NativeFightAction extends NativeRecordedAction {
             }
         }
         return moved;
+    }
+
+    /**
+     * Whether it is on a step away from lava this tick (E-07e4): one under way, or one begun now, with lava as near as a heavy hitter's
+     * blow could carry it, and of what it sees. One is begun only when it ends a block farther from the lava than it stands, and
+     * not again until a blow is struck or taken; else it fights where it is.
+     */
+    private boolean stepsFromLava(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, double lava) {
+        if (lavaStep != null) return stillStepping(player, navigator);
+        double standing = dev.kindred.core.route.KnockbackGuard.HEAVY_STANDING;
+        if (lava > standing || !blowSinceStep) return false;
+        long started = System.nanoTime(), cpu = cpuTime();
+        double clear = (target.getWidth() + player.getWidth()) / 2;
+        var shore = lavaShoreSeen(player, navigator.core(), (int) Math.ceil(standing) + dev.kindred.core.route.LavaStep.FARTHEST);
+        lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), shore, player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear,
+                standing + dev.kindred.core.route.LavaStep.WORTH).orElse(null);
+        noBetterGround = lavaStep == null;
+        lavaLooks++;
+        if (noBetterGround) lavaStayed++;
+        if (++looksMade > 2) {
+            cpu = cpuTime() - cpu;
+            lavaLongest = Math.max(lavaLongest, cpu);
+            lavaClock = Math.max(lavaClock, System.nanoTime() - started);
+            if (cpu > 2_000_000) lavaSlow++;
+        }
+        if (lavaSaid == null) {
+            lavaSaid = String.format(java.util.Locale.ROOT, "with lava %.1f behind it: %s", lava, lavaStep == null ? "stayed, no better ground, jumps as before"
+                    : String.format(java.util.Locale.ROOT, "stepped away, to %.1f, %.1f, %.1f from it", lavaStep.x(), lavaStep.z(), lavaStep.room()));
+        }
+        if (lavaStep == null) {
+            blowSinceStep = false; // Looked for once a blow, not every tick.
+            return false;
+        }
+        lavaSteps++;
+        lavaStepUntil = player.getServerWorld().getTime() + 10 + (long) (8 * Math.hypot(lavaStep.x() - player.getX(), lavaStep.z() - player.getZ()));
+        return true;
+    }
+
+    /**
+     * The near edge of the lava it sees from where it stands, within {@code reach} across, at its feet or as far under as a safe
+     * drop goes: the open tops with open ground beside them, each with a clear line from its eyes (from any ground, the nearest lava
+     * is one of those). Each column is read down to its first solid block, and only what it sees is in it.
+     */
+    private static java.util.List<dev.kindred.core.route.Cell> lavaShoreSeen(net.minecraft.server.network.ServerPlayerEntity player, dev.kindred.core.route.Navigator navigator, int reach) {
+        var world = player.getServerWorld();
+        int fx = (int) Math.floor(player.getX()), fy = (int) Math.floor(player.getY() + 0.2), fz = (int) Math.floor(player.getZ());
+        int width = 2 * reach + 1;
+        // The height of the lava's open top in each column, or of its first solid block, marked as one or the other.
+        int none = Integer.MIN_VALUE;
+        int[] top = new int[width * width];
+        java.util.Arrays.fill(top, none);
+        var at = new BlockPos.Mutable();
+        net.minecraft.world.chunk.WorldChunk chunk = null;
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < width; dz++) {
+            if ((dx - reach) * (dx - reach) + (dz - reach) * (dz - reach) > reach * reach) continue;
+            int x = fx - reach + dx, z = fz - reach + dz;
+            if (chunk == null || chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) chunk = world.getChunkManager().getWorldChunk(x >> 4, z >> 4);
+            if (chunk == null) continue;
+            for (int y = fy; y >= fy - dev.kindred.core.route.Navigator.MAX_SAFE_DROP - 1; y--) {
+                var state = chunk.getBlockState(at.set(x, y, z));
+                if (state.isAir()) continue;
+                if (state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.LAVA)) top[dx * width + dz] = y;
+                else if (state.getCollisionShape(world, at).isEmpty()) continue;
+                break;
+            }
+        }
+        var eye = player.getEyePos();
+        var shore = new java.util.ArrayList<dev.kindred.core.route.Cell>();
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < width; dz++) {
+            int y = top[dx * width + dz];
+            if (y == none) continue;
+            int x = fx - reach + dx, z = fz - reach + dz;
+            boolean edge = false;
+            for (var side : SIDES) {
+                int ox = dx + side.getOffsetX(), oz = dz + side.getOffsetZ();
+                if (edge || ox < 0 || oz < 0 || ox >= width || oz >= width || top[ox * width + oz] != none) continue;
+                edge = navigator.clear(new dev.kindred.core.route.Cell(x + side.getOffsetX(), fy, z + side.getOffsetZ()));
+            }
+            if (edge && PortalRunCampaign.seesLavaTop(world, player, eye, at.set(x, y, z))) shore.add(new dev.kindred.core.route.Cell(x, y, z));
+        }
+        return shore;
+    }
+
+    private static final java.util.List<net.minecraft.util.math.Direction> SIDES = net.minecraft.util.math.Direction.Type.HORIZONTAL.stream().toList();
+
+    /** This thread's own CPU time, in nanoseconds: by the clock a look also counts what the server waited through. */
+    private static long cpuTime() {
+        return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+    }
+
+    /** Whether the step it is on goes on; once there, out of time or its way no longer safe, it is over. */
+    private boolean stillStepping(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator) {
+        double dx = lavaStep.x() - player.getX(), dz = lavaStep.z() - player.getZ();
+        if (Math.hypot(dx, dz) > 0.35 && player.getServerWorld().getTime() < lavaStepUntil && navigator.safeHeading(player, (float) Math.toDegrees(Math.atan2(-dx, dz)))) return true;
+        lavaStep = null;
+        blowSinceStep = false;
+        return false;
+    }
+
+    /** A tick of that step, facing {@code yaw}, the mob. */
+    private boolean walkStep(net.minecraft.server.network.ServerPlayerEntity player, float yaw) {
+        double turn = Math.toRadians(yaw) - Math.atan2(-(lavaStep.x() - player.getX()), lavaStep.z() - player.getZ());
+        return body.move(issuedLease, (float) Math.cos(turn), (float) Math.sin(turn), false, false, yaw);
     }
 
     /** Says, at most once a second, that it strikes from the ground as an edge behind rules out the jump (E-07e5). */
@@ -792,14 +1033,50 @@ final class NativeFightAction extends NativeRecordedAction {
         int[] walkable = {0, 0};
         for (int[] step : steps) {
             float heading = yaw - (step[0] != 0 ? 45 : 90) * step[1];
-            if (!navigator.safeHeading(player, heading)) continue;
+            if (!footing(player, navigator, heading, WALK_ON)) continue;
             if (walkable[0] == 0 && walkable[1] == 0) walkable = step;
             double radians = Math.toRadians(heading);
             double x = player.getX() - Math.sin(radians), z = player.getZ() + Math.cos(radians);
             float away = (float) Math.toDegrees(Math.atan2(-(x - target.getX()), z - target.getZ()));
-            if (safeFrom(navigator, x, player.getY(), z, away, target)) return step;
+            if (safeFrom(navigator, x, player.getY(), z, away, target)
+                    && (heavy(target) || !dev.kindred.core.route.KnockbackGuard.lightIntoLava(navigator.core(), x, player.getY(), z, away, false, overLava(player)))) return step;
         }
         return walkable;
+    }
+
+    /** How far on a body goes that walks off an edge or is steered in the air, and how near a foe's blow may come at it in a hop (F-25c6n32). */
+    private static final double AIR_DRIFT = 1.6, BLOW_NEAR = 5;
+    /** How far a body's side is kept out of lava along a step: a tick's walk or run and the slide after it, with a little over (F-25c6n32). */
+    private static final double WALK_ON = 0.6, RUN_ON = 1.0;
+    private static final float[] WALKED_TURNS = {0, 35, -35, 70, -70, 90, -90, 105, -105, 140, -140};
+    private long footingToldAt = Long.MIN_VALUE / 2;
+
+    /** Where a drop too deep to be safe is taken for lava: the Nether, whose floor it is (F-25c6n32). */
+    private static boolean overLava(net.minecraft.server.network.ServerPlayerEntity player) { return player.getServerWorld().getDimension().ultrawarm(); }
+
+    /** Whether a light hitter's blow toward {@code away} could carry it into lava from where it stands (F-25c6n32). */
+    private static boolean intoLava(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, LivingEntity target, float away, boolean jumping) {
+        return dev.kindred.core.route.KnockbackGuard.lightIntoLava(navigator.core(), player.getX(), player.getY(), player.getZ(), away, jumping, overLava(player));
+    }
+
+    /**
+     * A heading of the fight's own that is safe to take: the ground ahead ({@link NativeNavigator#safeHeading}), and no lava its body would brush on the way (F-25c6n32).
+     * In e40c16 two players backing off in 606's portal slid along its frame until a side of them was in the lava, the cell under their middle still their own.
+     */
+    private boolean footing(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float heading, double way) {
+        if (!navigator.safeHeading(player, heading)) return false;
+        if (player.isInLava() || !navigator.core().wades(player.getX(), player.getY(), player.getZ(), heading, player.getWidth(), way)) return true;
+        tellFooting(player, null, "no step that way, its side would be in the lava");
+        return false;
+    }
+
+    /** Its acting line, at most once a second (F-25c6n32). */
+    private void tellFooting(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, String what) {
+        long now = player.getServerWorld().getTime();
+        if (now - footingToldAt < 20) return;
+        footingToldAt = now;
+        KindredMod.LOGGER.info("F-25c6n32: {} fights by lava at {}{}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
+                target == null ? "" : ", " + net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), what);
     }
 
     /** Raise or lower an off-hand shield, if the player has one; a no-op otherwise. */
@@ -830,14 +1107,34 @@ final class NativeFightAction extends NativeRecordedAction {
             for (float magnitude : new float[]{0, 35, 70, 105, 140}) {
                 for (float turn : magnitude == 0 ? new float[]{0} : new float[]{side * magnitude, -side * magnitude}) {
                     float yaw = away + turn;
-                    if (!navigator.safeHeading(player, yaw) || wanted && !open(player, yaw)) continue;
+                    if (!footing(player, navigator, yaw, RUN_ON) || wanted && !open(player, yaw)) continue;
                     fleeTurn = turn;
                     fledAt = now;
                     return body.move(issuedLease, 1.0f, 0, player.isOnGround() && player.horizontalCollision || player.isTouchingWater(), true, yaw);
                 }
             }
         }
+        // In a lane between lava no way is wide enough for a run: at a walk, then, rather than stand by what it runs from (F-25c6n32).
+        for (boolean wanted : new boolean[]{true, false}) for (float turn : WALKED_TURNS) {
+            float yaw = away + turn;
+            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw)) continue;
+            fleeTurn = turn;
+            fledAt = now;
+            if (!navigator.core().wades(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), RUN_ON)) tellWalkedOff(player, threat, turn);
+            return body.move(issuedLease, 1.0f, 0, player.isTouchingWater(), false, yaw);
+        }
         return body.move(issuedLease, 0, 0, false, false, away);
+    }
+
+    private long walkedOffToldAt = Long.MIN_VALUE / 2;
+
+    /** Said where it flees at a walk and no lava is why, at most once a second: before F-25c6n32 it stood still there. */
+    private void tellWalkedOff(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.Entity threat, float turn) {
+        long now = player.getServerWorld().getTime();
+        if (now - walkedOffToldAt < 20) return;
+        walkedOffToldAt = now;
+        KindredMod.LOGGER.info("F-25c6n32: {} at {} flees the {} {} off at a walk, turned {}: no way safe for a run, no lava by it", player.getName().getString(), player.getBlockPos().toShortString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(threat.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threat)), Math.round(turn));
     }
 
     /** No wall a stride ahead along {@code yaw}: nothing solid at head height (a step at the feet alone is jumped). */
@@ -962,6 +1259,11 @@ final class NativeFightAction extends NativeRecordedAction {
             recorder.end(reason);
             EncounterLog.write(body.entity().getServer(), body.entity().getUuid(), recorder);
             recorder = null;
+        }
+        if (lavaSaid != null) {
+            KindredMod.LOGGER.info("{} fought a heavy hitter {}; {} looks, {} steps, stayed {}; of CPU time the longest look {} ms, {} over 2 ms, by the clock {} ms (E-07e4)",
+                    body.entity().getName().getString(), lavaSaid, lavaLooks, lavaSteps, lavaStayed, String.format(java.util.Locale.ROOT, "%.2f", lavaLongest / 1.0E6), lavaSlow,
+                    String.format(java.util.Locale.ROOT, "%.2f", lavaClock / 1.0E6));
         }
         if (hits > 0) KindredMod.LOGGER.info("{} fight: {} hits, {} critical - {}", body.entity().getName().getString(), hits, crits, reason);
         var after = InventoryEvidence.capture(body);

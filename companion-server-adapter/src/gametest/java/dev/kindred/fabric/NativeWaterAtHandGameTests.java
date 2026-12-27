@@ -48,6 +48,7 @@ public final class NativeWaterAtHandGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, Water water, boolean night, int from, int watch, Passes passes) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 600);
         BlockPos[] origin = new BlockPos[1];
+        long[] roofLaid = {0};
         int[] ticks = {0}, pickaxeAt = {-1}, waterAt = {-1}, goneAt = {-1};
         StringBuilder trail = new StringBuilder();
         String[] last = {""}, summary = {""};
@@ -56,7 +57,13 @@ public final class NativeWaterAtHandGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> scene(context, f, origin, water, from))
+                .createAndAdd(() -> {
+                    scene(context, f, origin, water, from);
+                    roofLaid[0] = context.getTick();
+                })
+                // Its rock is laid high in the open air. Till the light under it is worked out its tunnel counts as under the sky, and it
+                // walks to the water it would climb to (F-22c234).
+                .createAndAdd(() -> FixtureGround.roofed(context, origin[0].east(from).up(), roofLaid[0]))
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.isOnGround() && player.getBlockPos().equals(origin[0].east(from)), "In its tunnel");
