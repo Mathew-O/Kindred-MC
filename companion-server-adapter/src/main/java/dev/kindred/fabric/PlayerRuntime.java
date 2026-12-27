@@ -3395,9 +3395,22 @@ final class PlayerRuntime {
         return player.getServerWorld().getFluidState(over).isIn(FluidTags.LAVA) ? over : feet;
     }
 
+    /** A step of its way out of lava by its own block, done or refused (F-25c6n36): said, and one refused is not offered again from that block. */
+    private void lavaBlockFinished(Entry entry, UUID task, boolean done) {
+        boolean set = task.equals(entry.lavaBlockTaskId), onto = task.equals(entry.ontoLavaBlockTaskId);
+        if (done && (set || onto)) KindredMod.LOGGER.info("F-25c6n36: {} {} {}, {} health", entry.data.displayName(), set ? "has set a block into the lava at" : "stands on its block in the lava at",
+                entry.lavaBlockCell == null ? "?" : entry.lavaBlockCell.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", entry.nativeBody.entity().getHealth()));
+        if (!done && (task.equals(entry.offLavaBlockTaskId) || set && entry.lavaBlockFirst != null)) entry.lavaBlockRefused = true;
+    }
+
+    /** Whether a block for the lava is still to be offered: two seconds from the first offer, and anew once none was for five. */
+    private boolean lavaBlockInTime(Entry entry) {
+        return server.getTicks() - entry.lavaBlockToldAt > 100 || server.getTicks() - entry.lavaBlockSince <= 40;
+    }
+
     /** On a block it set into the lava, within ten seconds of the last (F-25c6n36). */
     private static BlockPos onLavaBlock(Entry entry, ServerPlayerEntity player) {
-        if (player == null || player.getServer().getTicks() - entry.lavaBlockToldAt > 200 || !player.isOnGround()) return null;
+        if (player == null || entry.lavaBlockRefused || player.getServer().getTicks() - entry.lavaBlockToldAt > 200 || !player.isOnGround()) return null;
         BlockPos on = supportOf(player);
         return on.equals(entry.lavaBlockCell) || on.equals(entry.lavaBlockFirst) ? on.toImmutable() : null;
     }
@@ -4886,7 +4899,7 @@ final class PlayerRuntime {
         // 0. Hit hard by a player (E-41g): defended against, or got away from, before anything but a fall.
         var aggression = aggressionCandidates(entry, body);
         // But in lava, or over it, with a way out: out of it first (F-25c6n34); its answer to them was cut for the hazard each tick as any fight.
-        String outOfLava = aggression != null && !aggression.isEmpty() ? wayOutOfLava(player) : null;
+        String outOfLava = aggression != null && !aggression.isEmpty() ? wayOutOfLava(entry, player) : null;
         if (outOfLava != null && !entry.inspecting) tellLavaFirst(entry, "its answer to who struck it", outOfLava);
         if (aggression != null && outOfLava == null) return new java.util.ArrayList<>(aggression);
 
@@ -5012,7 +5025,7 @@ final class PlayerRuntime {
             LavaBlock block = candidates.isEmpty() && blockSet == null && mayEdit ? lavaBlock(player, lavaFeet) : null;
             // Not set within two seconds, it won't be: to a bank, as without it.
             boolean anew = server.getTicks() - entry.lavaBlockToldAt > 100;
-            if (block != null && !anew && server.getTicks() - entry.lavaBlockSince > 40) block = null;
+            if (block != null && !lavaBlockInTime(entry)) block = null;
             if (block != null) {
                 // The one being set is kept to, whichever cell is nearest by now.
                 boolean setting = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId) && runnerBusy(entry);
@@ -5024,8 +5037,9 @@ final class PlayerRuntime {
                     entry.lavaBlockTaskId = taskId;
                     entry.lavaBlockCell = cell;
                     entry.lavaBlockFirst = null;
+                    entry.lavaBlockRefused = false;
                     if (anew) entry.lavaBlockSince = server.getTicks();
-                    if (anew) KindredMod.LOGGER.info("F-25c6n36: {} in lava one deep at {}, {} health, no bank beside it: sets {} into it at {} to climb out on", entry.data.displayName(),
+                    if (anew) KindredMod.LOGGER.info("F-25c6n36: {} in lava one deep at {}, {} health, no bank beside it: {} is to go into it at {}, to climb out on", entry.data.displayName(),
                             lavaFeet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), Registries.ITEM.getId(player.getInventory().getStack(block.slot()).getItem()).getPath(), cell.toShortString());
                     entry.lavaBlockToldAt = server.getTicks();
                 }
@@ -5036,6 +5050,7 @@ final class PlayerRuntime {
                 UUID taskId = UUID.nameUUIDFromBytes(("lava_escape:" + entry.data.id() + ":" + on.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
                         dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                if (!entry.inspecting) entry.ontoLavaBlockTaskId = taskId;
                 candidates.add(new NativeTaskCandidate(candidate, "native_lava_escape", Map.of("x", String.valueOf(on.getX()), "y", String.valueOf(on.getY()), "z", String.valueOf(on.getZ()), "onto", "true")));
             }
             if (candidates.isEmpty() && (player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA))) {
@@ -6675,7 +6690,7 @@ final class PlayerRuntime {
         boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
         // In lava, or over it, with a way out: the same, the way out first (F-25c6n34). In e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground,
         // until they were dead; none lived through a spell of lava with a fight in it.
-        String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry.nativeBody.entity()) : null;
+        String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry, entry.nativeBody.entity()) : null;
         BlockPos onward = out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? onFromLavaBlock(entry, entry.nativeBody.entity()) : null;
         if (onward != null) out = "off its block to " + onward.toShortString();
         else if (out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null && secondLavaBlock(entry, entry.nativeBody.entity()) != null) out = "a second block to go on by";
@@ -6690,7 +6705,7 @@ final class PlayerRuntime {
      * In lava, or with lava for its floor, the way out there is as its hazard step offers it: the cell beside it, or in lava the nearest dry ground; null with neither, or by no lava
      * (F-25c6n34).
      */
-    static String wayOutOfLava(ServerPlayerEntity player) {
+    private String wayOutOfLava(Entry entry, ServerPlayerEntity player) {
         if (player == null) return null;
         BlockPos feet = player.getBlockPos();
         boolean in = player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA);
@@ -6698,7 +6713,8 @@ final class PlayerRuntime {
         String cell = retreatDirection(player);
         if (cell != null) return "a step " + cell;
         feet = feetInLava(player);
-        var block = lavaBlock(player, feet);
+        // Only a block it is offered: with edits off, or one that could not be set, this gave way each tick for nothing (F-25c6n36).
+        var block = edits.autonomousEditsEnabled() && edits.protectionCompatibilityKnown() && lavaBlockInTime(entry) ? lavaBlock(player, feet) : null;
         if (block != null) return "a block of its own at " + block.cell().toShortString();
         return in ? lavaBank(player, feet).map(bank -> "the dry ground at " + bank.toShortString()).orElse(null) : null;
     }
@@ -9658,7 +9674,7 @@ final class PlayerRuntime {
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
         // A step back from a mob is no way out of lava (F-25c6n34): it doesn't jump. Begun a tick before the player was in, it pressed at the bank, one up, until the player was dead (303 Echo's moment, played again).
-        String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(body.entity()) : null;
+        String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(entry, body.entity()) : null;
         if (usable && busy && outOfLava != null) tellLavaFirst(entry, "its step back from a mob", outOfLava);
         if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor && !settingInLava
                 || creeperThreat && !handlingCreeper || breakFall)
@@ -10697,6 +10713,7 @@ final class PlayerRuntime {
             entry.patchDropWalk = -1;
             entry.routineRefreshPending = true;
         }
+        if (finishedTaskId != null && entry.nativeBody != null && state != SkillRunner.State.CANCELLED) lavaBlockFinished(entry, finishedTaskId, state == SkillRunner.State.COMPLETED);
         if (finishedTaskId != null && finishedTaskId.equals(entry.replantTaskId) && state == SkillRunner.State.COMPLETED && "native_place".equals(entry.skillId)) {
             String wood = entry.setup == null || entry.setup.patch() == null ? "a" : entry.setup.patch().resourceId().replace("minecraft:", "").replace("_log", "").replace('_', ' ');
             say(entry, "I planted " + (wood.startsWith("a") || wood.startsWith("o") ? "an " : "a ") + wood + " sapling where the tree stood.", "");
@@ -22774,8 +22791,10 @@ final class PlayerRuntime {
         /** F-25c6n15's walk off a hot floor, which the hazard interrupt lets run; whether its last look found no way off; when its line was last said. */
         private UUID hotFloorTaskId;
         /** The block being set into the lava to climb out on: its task, its cell, when that was last offered, and since when (F-25c6n36). */
-        private UUID lavaBlockTaskId, offLavaBlockTaskId;
+        private UUID lavaBlockTaskId, offLavaBlockTaskId, ontoLavaBlockTaskId;
         private BlockPos lavaBlockCell, lavaBlockFirst;
+        /** A walk from the block, or the second block, refused: neither is offered again from there. */
+        private boolean lavaBlockRefused;
         private long lavaBlockToldAt = Long.MIN_VALUE / 2, lavaBlockSince = Long.MIN_VALUE / 2;
         private boolean hotFloorNoWay;
         private long hotFloorToldAt = Long.MIN_VALUE / 2;
