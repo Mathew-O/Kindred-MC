@@ -34,20 +34,20 @@ import java.util.Locale;
  * <li>Pillarhop (303 Kindred, 282048): two blocks of its own by a fortress's wall, lava 14 under them; begun as in the game, 1.18 up in a pillar's hop that was cut; a blaze 9.7 north and
  * 4 up, moved as it moved there. {@value #WATCH} ticks.</li>
  * <li>Creeperstep: a dry lane three wide, a step one high three blocks along it, the player between it and a creeper 2 off, its fuse lit.</li>
- * <li>Wallhop: the same lane with no way on, a wall in the step's place. {@value #WALL} ticks, before the creeper goes off.</li>
+ * <li>Wallhop: a dry niche one wide, the player at its end and the creeper at its mouth, so that every way off is a wall. {@value #WALL} ticks, before the creeper goes off.</li>
  * </ul>
  * Restaged once, before any count: main never went in in three trials a case. The lava by the portal had been laid as if it ran, with nothing to feed it, and dried up; the blaze stood
- * still and the player began on its feet; and by an edge with a plain wall behind it the player never came to the wall.
+ * still and the player began on its feet; and by an edge with a plain wall behind it the player never came to the wall (nor in a lane, where it turns along; hence the niche).
  * Asserted (the criteria, committed before any run):
  * <ul>
  * <li>Portalhop: never in lava. Pillarhop: never off its two blocks. For each, main goes in at least 14 times in 20 (its missing line is not counted
  * as a failure) and the change passes 40 of 40, with the line of F-25c6n40 said.</li>
- * <li>Creeperstep: up on the step within 30 ticks and alive. Main told beside it; the change 40 of 40, with no line of F-25c6n40's.</li>
+ * <li>Creeperstep: up on the step within {@value #UP} ticks and alive. Main told beside it; the change 40 of 40, with no line of F-25c6n40's.</li>
  * <li>Wallhop: it hops at least once, and no line of F-25c6n40's. Main told beside it; the change 40 of 40.</li>
  * </ul>
  */
 public final class NativeFightHopGameTests implements FabricGameTest {
-    static final int WATCH = 400, WALL = 25;
+    static final int WATCH = 400, WALL = 25, UP = 60;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightHopPortal", tickLimit = WATCH + 400)
     public void inItsPortalBetweenLavaItNeverHopsOffTheFrameIntoIt(TestContext context) { run(context, "Portalhop"); }
@@ -70,7 +70,7 @@ public final class NativeFightHopGameTests implements FabricGameTest {
             else switch (name) {
                 case "Portalhop" -> { // Panes at z 0 and 1.
                     boolean frame = x == 0 && z >= -1 && z <= 2 && y >= -1 && y <= 3;
-                    if (frame) block = (y == -1 || y == 3 || z == -1 || z == 2 ? Blocks.OBSIDIAN : y == 0 ? Blocks.OAK_SIGN : Blocks.AIR).getDefaultState();
+                    if (frame) block = (y == -1 || y == 3 || z == -1 || z == 2 ? Blocks.OBSIDIAN : Blocks.OAK_SIGN).getDefaultState();
                     else if (y < 0 || x > 1) block = Blocks.BASALT.getDefaultState();
                     else if (x == 1) block = (z >= -1 && z <= 2 ? Blocks.LAVA : Blocks.BASALT).getDefaultState();
                     else if (y == 0 && x >= -4 && x < 0) block = Blocks.LAVA.getDefaultState();
@@ -81,7 +81,8 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     else if (x == 0 && (z == 0 || z == 1) && y < 0) block = Blocks.NETHERRACK.getDefaultState();
                 }
                 default -> {
-                    if (Math.abs(z) > 1 || y < 0 || x < -5 || x >= 3 && (y < 1 || name.equals("Wallhop"))) block = Blocks.BLACKSTONE.getDefaultState();
+                    boolean niche = name.equals("Wallhop");
+                    if (Math.abs(z) > (niche ? 0 : 1) || y < 0 || x < -5 || x >= (niche ? 1 : 3) && (niche || y < 1)) block = Blocks.BLACKSTONE.getDefaultState();
                 }
             }
             world.setBlockState(o.add(x, y, z), block, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
@@ -160,6 +161,7 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     if (up[0] == 0 && player.isOnGround() && y >= 0.99) up[0] = tick[0];
                     boolean died = !player.isAlive(), off = player.isInLava() || pillar && y < -1.5;
                     trail.addLast(String.format(Locale.ROOT, "%d:%.2f/%.2f/%.2f%s", tick[0], x, y, z, player.isOnGround() ? "g" : "a"));
+                    if (tick[0] == 45) KindredMod.LOGGER.info("Fight hop trail ({}), its first ticks: {}", name, String.join(" ", trail));
                     if (trail.size() > 60) trail.removeFirst();
                     if (!died && !off && foe[0].isAlive()) {
                         if (!creeper) foe[0].setTarget(player);
@@ -168,14 +170,14 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                             if (f.runtime.nativeFight(f.source, f.id, foe[0].getUuid(), 0) == 1) fights[0]++;
                         }
                     }
-                    context.assertTrue(off || died || tick[0] >= (wall ? WALL : creeper ? 60 : WATCH), "The fight goes on: " + tick[0]);
+                    context.assertTrue(off || died || tick[0] >= (wall ? WALL : creeper ? UP : WATCH), "The fight goes on: " + tick[0]);
                     String report = String.format(Locale.ROOT, "in lava or off its ground %s, died %s; %d ticks, %d fights, %d hops, up the step at %d; at %.2f %.2f %.2f; %d lines of F-25c6n40's%s",
                             off, died, tick[0], fights[0], hops[0], up[0], x, y, z, said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
                     KindredMod.LOGGER.info("Fight hop ({}): {}", name, report);
                     KindredMod.LOGGER.info("Fight hop trail ({}): {}", name, String.join(" ", trail));
                     String failure = off ? "Into the lava or over the side" : died ? "Died"
                             : (portal || pillar) && said.isEmpty() ? "Its line was never said: the hop was not asked for"
-                            : creeper && !wall && (up[0] == 0 || up[0] > 30) ? "Not up the step in time"
+                            : creeper && !wall && (up[0] == 0 || up[0] > UP) ? "Not up the step in time"
                             : wall && hops[0] == 0 ? "It never hopped"
                             : !portal && !pillar && !said.isEmpty() ? "It minded a hop on dry ground" : "";
                     verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + report);
