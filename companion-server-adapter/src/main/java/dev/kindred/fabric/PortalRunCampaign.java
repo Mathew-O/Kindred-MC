@@ -10304,12 +10304,12 @@ final class PortalRunCampaign {
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
     }
 
-    /** Its own way back, held once it is asked for again from about where one began, no higher and no nearer daylight (F-25c6k48). */
+    /** Its own way back, held once it is asked for the fifth time from about one place, no higher and no nearer daylight (F-25c6k48). */
     private final dev.kindred.core.route.WalkBackHold ownWalk = new dev.kindred.core.route.WalkBackHold(true);
 
     /**
-     * In plain terms: led back to a daylight that is no way up, and there again after its next steps, a player climbs on and is not led back a
-     * third time.
+     * In plain terms: led back to a daylight that is no way up, and there again after its next steps, four times over, a player climbs on and is
+     * not led back a fifth time.
      *
      * Technical: F-25c6k48. Its last daylight is the foot of a hole open to the sky as often as the open ground, and any climb of its own that leaves
      * that column was turned back to it: 21 to 225 times a stuck stay in fourteen stays of thirty games. F-25c6k33's rule, asked here with the
@@ -10317,11 +10317,11 @@ final class PortalRunCampaign {
      * it was led all the way down again. Not in water: out of that it is always let.
      */
     private boolean heldFromItsOwnWay(ServerPlayerEntity player, Cell feet, int left, boolean higher) {
-        boolean held = ownWalk.holds(feet, left, lastTick, higher);
+        if (!ownWalk.holds(feet, left, lastTick, higher) || player.isTouchingWater()) return false;
         Cell from = ownWalk.tell();
         if (from != null) KindredMod.LOGGER.info("F-25c6k48: {} isn't led back again from {}, {} from daylight: its own way back from {} got it nowhere, it climbs on",
                 player.getName().getString(), lastFeet.toShortString(), left, pos(from).toShortString());
-        return held && !player.isTouchingWater();
+        return true;
     }
 
     /**

@@ -25,7 +25,11 @@ public final class WalkBackHold {
     /** Walks remembered, and for how long. */
     static final int KEPT = 8, REMEMBERED = 2 * TIME;
 
-    private record Begun(Cell at, int along, long tick) { }
+    /** Walks from about one place after which a way back followed to its end is held as it is asked for once more (F-25c6k48). */
+    public static final int ASKED = 4;
+
+    /** {@code vain}: it ended no higher and no further back. */
+    private record Begun(Cell at, int along, long tick, boolean vain) { }
 
     /** Whether a walk asked for from about where one began is still none of that if it is further back along the way by then. */
     private final boolean nearerGoes;
@@ -34,7 +38,9 @@ public final class WalkBackHold {
 
     /**
      * {@code nearerGoes}: for a way back that is followed to its end, down through its dips too, and comes by the same place twice (F-25c6k48): from
-     * near where a leg began it is held only no further back along the way than that leg was.
+     * near where a leg began it is held only no further back along the way than that leg was, and only after {@value #ASKED} such legs, or as many that
+     * ended no higher and no further back. Held at the second asking, two players in three were sent to climb by hand from where main was away within 300
+     * ticks (thirty games' consoles, the lead's count).
      */
     public WalkBackHold(boolean nearerGoes) { this.nearerGoes = nearerGoes; }
 
@@ -59,9 +65,10 @@ public final class WalkBackHold {
             from = null; // Dropped for something else on its way.
         }
         if (from != null) {
-            begun.addLast(new Begun(from, fromAlong, now));
+            boolean vain = feet.y() <= from.y() && along >= fromAlong;
+            begun.addLast(new Begun(from, fromAlong, now, vain));
             if (begun.size() > KEPT) begun.removeFirst();
-            if (held == null && feet.y() <= from.y() && along >= fromAlong) hold(from, feet, now);
+            if (held == null && vain && !nearerGoes) hold(from, feet, now);
             from = null;
             ended = false;
         }
@@ -77,8 +84,11 @@ public final class WalkBackHold {
             return held != null;
         }
         begun.removeIf(walk -> now - walk.tick() > REMEMBERED);
+        int here = 0, vain = 0;
         for (Begun walk : begun) {
-            if (feet.y() <= walk.at().y() && across(walk.at(), feet) <= SAME && !(nearerGoes && along < walk.along())) {
+            if (walk.vain()) vain++;
+            if (feet.y() <= walk.at().y() && across(walk.at(), feet) <= SAME && !(nearerGoes && along < walk.along())) here++;
+            if (nearerGoes ? Math.max(here, vain) >= ASKED : here > 0) {
                 hold(walk.at(), feet, now);
                 return true;
             }
