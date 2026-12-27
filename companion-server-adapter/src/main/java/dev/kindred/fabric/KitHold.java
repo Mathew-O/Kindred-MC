@@ -7,7 +7,7 @@ import java.util.List;
  * In plain terms: after a death, the Nether trip waits for a shield and an iron chestplate again, as the first crossing
  * had from the Iron stage (F-25c6k7), and never goes on without them (F-25c4gt). The trip's food keeps its deadline: it is
  * held from the gate's own stall and idle clocks until {@link #FIRM_TICKS} have passed since the gate opened after the death,
- * counted straight through but for the nights its shield waited for day (F-25c4gg), and then given up as before; the
+ * counted straight through, and then given up as before; the
  * shield and the chestplate are not given up with it.
  *
  * F-25c4gt: the trial (RUNNER 2's twenty games, the same seeds) met the lead's three marks: deaths 64 against 87, a portal lit
@@ -23,9 +23,6 @@ final class KitHold {
     /** The trip's food deadline after a death, counted from the gate's opening, never restarted; and the old firm deadline the line names. */
     static final long FIRM_TICKS = 36_000;
 
-    /** The most that one gap between two passes counts as passed over (F-25c4gg): longer, and it was away from the gate, not at its chestplate. */
-    static final long PASSED_GAP = 1_200;
-
     static final String SHIELD = "shield";
     static final String CHESTPLATE = "iron_chestplate";
 
@@ -40,9 +37,6 @@ final class KitHold {
     private final long stallTicks;
     private int deathsSeen;
     private boolean active, foodOver;
-    /** The shield was passed over at the last pass for want of day (F-25c4gg), and when that pass was. */
-    private boolean passedOver;
-    private long lastPass;
     private long firmSince;
     /** The old chestplate clock, for the line only: from the shield's coming, restarted by a gain of iron, ore or ingots. */
     private boolean softBegun, oldOver;
@@ -71,11 +65,7 @@ final class KitHold {
             firmSince = now;
             softSince = now;
             iron = ingotsHeld + rawHeld;
-            passedOver = false; // Passed over before the death: not taken off the new clock.
         }
-        if (passedOver && now > lastPass) firmSince += Math.min(now - lastPass, PASSED_GAP);
-        passedOver = false;
-        lastPass = now;
         if (!active) return Verdict.NONE;
         if (!softBegun && !shieldMissing) {
             softBegun = true;
@@ -106,17 +96,9 @@ final class KitHold {
         return new Verdict(wanted, null, false, would, both);
     }
 
-    /** Ticks since its gate opened after its death, nights passed over for its shield not counted: for its lines. */
+    /** Ticks since its gate opened after its death: for its lines. */
     long sinceOpened(long now) {
         return now - firmSince;
-    }
-
-    /**
-     * The shield waits for day and the chestplate has its turn (F-25c4gg): the firm clock stands from this pass to the next. So the
-     * food's deadline may come later than {@link #FIRM_TICKS} by the nights in which it did that, and no more.
-     */
-    void passOver() {
-        passedOver = true;
     }
 
     /** Until the food's deadline: the trip's food is not given up by the gate's stall or idle clocks. */
