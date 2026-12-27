@@ -105,6 +105,7 @@ final class NativeCraftAction extends NativeRecordedAction {
         if (admission.take().isEmpty()) return waiting();
         try {
             boolean crafted = body.craft(lease.get(), plan);
+            TurnFaultStage.afterEffect(body.entity()); // F-31m: a fixture's fault here, the world changed and nothing noted.
             if (admission.phase() == ActionAdmission.Phase.CLOSED) {
                 unknown = true;
                 result = Step.blocked("Authority ended during craft; reconcile", true);

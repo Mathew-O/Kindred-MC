@@ -250,6 +250,7 @@ public final class NativeManhuntGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "manhuntEvade", tickLimit = 2400)
     public void aRunnerKeepsItsDistanceFromAHunterInSightAndFightsOnlyWhenCaught(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2200);
         var server = context.getWorld().getServer();
         boolean pvp = server.isPvpEnabled();
@@ -428,6 +429,7 @@ public final class NativeManhuntGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "manhuntHeadStart", tickLimit = 1600)
     public void huntersAreHeldThroughTheRunnersHeadStartThenLetGo(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1400);
         var server = context.getWorld().getServer();
         boolean pvp = server.isPvpEnabled();
@@ -614,6 +616,7 @@ public final class NativeManhuntGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "manhuntShut", tickLimit = 1600)
     public void aRunnerShutsTheTunnelBehindItWithItsOwnBlocks(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1400);
         var server = context.getWorld().getServer();
         boolean pvp = server.isPvpEnabled();
@@ -699,6 +702,7 @@ public final class NativeManhuntGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "manhuntEvadeHome", tickLimit = 2400)
     public void aChasedRunnerNeverRunsTowardItsHomeAndEatsOnlyOnceClear(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2200);
         var server = context.getWorld().getServer();
         boolean pvp = server.isPvpEnabled();
