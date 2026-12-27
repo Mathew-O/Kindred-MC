@@ -1252,6 +1252,10 @@ final class PortalRunCampaign {
         }
         if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
+        if (task != null && completed && ("native_break".equals(task.skill()) || "native_mine".equals(task.skill()))) { // Log only (F-25c6k35).
+            dugAt = tick;
+            dugFrom = lastFeet;
+        }
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
@@ -1803,6 +1807,7 @@ final class PortalRunCampaign {
         triesGivenBack.clear();
         notWalkedBackTo.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
+        dugFrom = null;
         sealedOffFrom.clear();
         sealingOff.clear();
         trail.clear();
@@ -4505,6 +4510,7 @@ final class PortalRunCampaign {
             return fromGhast;
         }
         Optional<Task> defense = defend(body);
+        defense.ifPresent(step -> sayNotFromItsDig(player, step)); // Log only (F-25c6k35).
         if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -14816,6 +14822,32 @@ final class PortalRunCampaign {
                     to.toShortString(), Math.round(Math.sqrt(to.getSquaredDistance(dig))), hunters(player), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
         }
         backsOutSaidAt = lastTick;
+    }
+
+    /** Its last block dug, when and from where; and when it last had a step of defence. For the line below alone. */
+    private long dugAt = Long.MIN_VALUE / 2, defendedAt = Long.MIN_VALUE / 2;
+    private BlockPos dugFrom;
+
+    /**
+     * Log only, as a spell of defence begins below ground by its own digging: why it isn't fought from its dig (F-25c6k35). In e40c18 two of the twelve deaths its mark counted
+     * had begun a step from a dig, with something on foot, and no line said why the rule had not acted. No rule reads it.
+     */
+    private void sayNotFromItsDig(ServerPlayerEntity player, Task step) {
+        boolean begins = lastTick - defendedAt > dev.kindred.core.survival.FightsFromDig.WAITS;
+        defendedAt = lastTick;
+        if (!begins || !underground(player) || step.args().containsKey("by") || step.label().startsWith("Hold the passage")) return;
+        BlockPos feet = player.getBlockPos();
+        if (!(lastTick - dugAt <= 600 && dugFrom != null && dugFrom.getSquaredDistance(feet) <= 5 * 5) && (snug == null || snug.getSquaredDistance(feet) > 8 * 8)) return;
+        var after = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "not from its dig");
+        MobEntity nearest = after.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (nearest == null) return;
+        int back = snug == null ? 0 : stepsBackTo(snug);
+        String why = !letsCome(nearest) ? "it isn't one that is let come" : waitedForInVain(player, nearest) ? "waited for in vain before" : snug == null ? "no narrow place noted"
+                : back > dev.kindred.core.survival.FightsFromDig.BACK ? "its narrow place at " + snug.toShortString() + " is " + Math.round(Math.sqrt(snug.getSquaredDistance(feet))) + " blocks off"
+                        + (back == Integer.MAX_VALUE ? ", not on its last steps" : ", " + back + " steps back") : "another step first";
+        KindredMod.LOGGER.info("F-25c6k35: {} at {} doesn't fight the {} from its dig: {}; {} after it, the nearest {} off, its step \"{}\", health {} (tick {})", player.getName().getString(),
+                feet.toShortString(), Registries.ENTITY_TYPE.getId(nearest.getType()).getPath(), why, after.size(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)),
+                step.label(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
     }
 
     /** A cell written "x,y,z", or null. */
