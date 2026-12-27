@@ -18830,7 +18830,7 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         if (atlas == null || world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
-        if (player.getInventory().count(Items.FISHING_ROD) == 0 && !rodMakings(player)) return Optional.empty();
+        if (player.getInventory().count(Items.FISHING_ROD) == 0 && (!rodMakings(player) || lastTick < rodRestsUntil)) return Optional.empty();
         BlockPos feet = player.getBlockPos();
         var here = place(world, feet);
         if (!waterWalk.walking(lastTick)) {
@@ -18839,6 +18839,10 @@ final class PortalRunCampaign {
             var water = waters.nearest(here, WATER_WITHIN, known -> !waterLeft(known.at(), 16));
             if (water.isEmpty() || herd.isPresent() && herd.get().at().flatDistance(here) < water.get().at().flatDistance(here)) return Optional.empty();
         }
+        // Its rod before it goes (F-25c4ey4): made by the water, it found no table there, and took that for no water.
+        if (player.getInventory().count(Items.FISHING_ROD) == 0) return rodFirst(body);
+        rodWoodSince = -1;
+        rodMakesSaid = false;
         var step = waterWalk.ask(waters, here, lastTick, water -> !waterLeft(water.at(), 16) && TerritoryGuard.mayWork(player, herdAt(water)));
         if (step.what() == dev.kindred.core.atlas.HerdWalk.What.NONE) return Optional.empty();
         if (step.what() == dev.kindred.core.atlas.HerdWalk.What.LEFT) {
@@ -18848,7 +18852,7 @@ final class PortalRunCampaign {
         BlockPos at = herdAt(step.herd());
         if (step.begun()) KindredMod.LOGGER.info("{} sets out for water it has seen to fish: at {}, {} off, food {}, health {}, {} (F-25c4ey3)", player.getName().getString(),
                 at.toShortString(), Math.round(step.off()), player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
-                player.getInventory().count(Items.FISHING_ROD) > 0 ? "a rod held" : "a rod to make");
+                "a rod held");
         // On the way only what is by that water counts: what is near the player there is defend's, as on any walk.
         String mob = waterWatchedBy(player, at);
         if (mob != null) {
@@ -18891,10 +18895,79 @@ final class PortalRunCampaign {
 
     /** Whether it knows water to fish at, near enough and not left, with a rod or the makings of one. */
     private boolean knowsWater(ServerPlayerEntity player) {
-        if (atlas == null || player.getInventory().count(Items.FISHING_ROD) == 0 && !rodMakings(player)) return false;
+        if (atlas == null || !rodToHave(player)) return false;
         var here = place(player.getServerWorld(), player.getBlockPos());
         return waterWalk.knows(watersSeen(here), here, lastTick, water -> water.at().flatDistance(here) <= WATER_WITHIN && !waterLeft(water.at(), 16)
                 && TerritoryGuard.mayWork(player, herdAt(water)));
+    }
+
+    /** How far off a tree may be for the wood of a table for its rod, how long it tries for that log, how long the fishing rests then (F-25c4ey4). */
+    static final int ROD_TREE_WITHIN = 32, ROD_WOOD_TRIES = 1200, ROD_RESTS = 2400;
+    /** Since when it is after a log for that table, or -1, and from where; till when it lets the fishing be. */
+    private long rodWoodSince = -1, rodRestsUntil = Long.MIN_VALUE / 2;
+    private BlockPos rodWoodFrom;
+    private boolean rodMakesSaid;
+
+    /** What it has for a table to make its rod at (F-25c4ey4): one in its bag, by it or of its own within a walk of 16, or the wood for one. */
+    private boolean rodTable(ServerPlayerEntity player) {
+        var bag = player.getInventory();
+        int wood = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = bag.getStack(slot);
+            if (stack.isIn(ItemTags.PLANKS)) wood += stack.getCount();
+            else if (stack.isIn(ItemTags.LOGS)) wood += 4 * stack.getCount();
+        }
+        return wood >= 4 || bag.count(Items.CRAFTING_TABLE) > 0 || nearestWorkstation(player, Blocks.CRAFTING_TABLE, 16).isPresent();
+    }
+
+    /**
+     * Whether it has a rod, or can have one without going for the water first (F-25c4ey4): the string and sticks, and a table to make it at, or by day a
+     * tree it knows within {@value #ROD_TREE_WITHIN} for that table's wood. What {@link #knowsWater} asks, as {@link #rodFirst} does it.
+     */
+    private boolean rodToHave(ServerPlayerEntity player) {
+        if (player.getInventory().count(Items.FISHING_ROD) > 0) return true;
+        return rodMakings(player) && lastTick >= rodRestsUntil && (rodTable(player) || !nightNow(player) && treeWithin(player, player.getBlockPos(), ROD_TREE_WITHIN));
+    }
+
+    /** The fishing let be for {@value #ROD_RESTS} ticks, said as it begins. */
+    private void rodRests(ServerPlayerEntity player, String why) {
+        rodRestsUntil = lastTick + ROD_RESTS;
+        rodWoodSince = -1;
+        rodWoodFrom = null;
+        rodMakesSaid = false;
+        KindredMod.LOGGER.info("F-25c4ey4: {} lets the fishing be for {} ticks: {}; food {}, health {} at {} (tick {})", player.getName().getString(), ROD_RESTS, why,
+                player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getBlockPos().toShortString(), lastTick);
+    }
+
+    /**
+     * The next step of its rod where it stands, before it goes to the water (F-25c4ey4): made at a table by it or of its own, one set down, or one made;
+     * room for it in a full pack; short of that table's wood only, one log of a tree it knows. With no step for it, or no log in
+     * {@value #ROD_WOOD_TRIES} ticks, the fishing rests. On e40c17 113 of 122 walks to water ended "no water to fish there" for want of a table.
+     */
+    private Optional<Task> rodFirst(NativePlayerBody body) {
+        var player = body.entity();
+        Optional<Task> step;
+        if (rodTable(player)) {
+            rodWoodSince = -1;
+            step = craftAtTable(body, "fishing_rod")
+                    .or(() -> body.makings("crafting_table") == dev.kindred.core.guide.Makings.Choice.PLANKS_FIRST ? craft(body, "planks") : Optional.empty())
+                    .or(() -> distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "fishing_rod"));
+            if (step.isEmpty() && (!player.isOnGround() || player.isTouchingWater())) return Optional.empty(); // Not from here: asked again once it stands dry.
+            if (step.isEmpty()) rodRests(player, "no way to make its rod here");
+        } else {
+            if (rodWoodSince < 0) {
+                rodWoodSince = lastTick;
+                rodWoodFrom = player.getBlockPos().toImmutable();
+            }
+            step = lastTick - rodWoodSince > ROD_WOOD_TRIES ? Optional.empty() : logFor(body, policy, rodWoodFrom, ROD_TREE_WITHIN);
+            if (step.isEmpty()) rodRests(player, "no table for its rod, and no log to be had for one");
+        }
+        if (step.isPresent() && !rodMakesSaid) {
+            rodMakesSaid = true;
+            KindredMod.LOGGER.info("F-25c4ey4: {} makes its rod before it goes to the water: {}; food {}, health {} at {} (tick {})", player.getName().getString(), step.get().label(),
+                    player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getBlockPos().toShortString(), lastTick);
+        }
+        return step;
     }
 
     private boolean waterLeft(dev.kindred.core.atlas.Atlas.Place at, double within) {
