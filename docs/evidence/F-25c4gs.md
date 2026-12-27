@@ -1,6 +1,6 @@
 # F-25c4gs: level with a tree it knows, it climbs on past it
 
-Claude (LOOPS), 2026-12-27, at the lead's word. Filed and counted; no code for F-25c4gs yet. F-25c4gs1, its log line, is at the end.
+Claude (LOOPS), 2026-12-27, at the lead's word. Filed and counted twice; **resting, no code: the second count is under the mark** (the lead agreed). F-25c4gs1, its log line, is at the end.
 
 ## What happens
 
@@ -20,6 +20,29 @@ Counted from the first moment a player climbing for logs under cover was within 
 - **Much of it is no fault:** most of the 26 had a few blocks left to daylight, and climbing on was right. **Eight went 12 or more up past the tree:** 39, 28, 23, 21, 14, 14, 13 and 12 blocks.
 
 The lead's mark for a row was two players and 30 minutes.
+
+## Counted again: thirty whole games (2026-12-27, e40c16's two arms and e40c17)
+
+At the lead's word, since F-25c4cr3 and F-25c6k33 have come in. The mark for building: 6 players and 30 minutes in the climb, F-25c4gz's climbs taken off. **For the climbs this rule could mend it is 4 players and 62 minutes: not met by players.** Script: `F-25c4gs-scripts/count.py`.
+
+| Climbing for logs with a known log within 32 and at most 6 above or below | Climbs | Players | Minutes in the climb | Less F-25c4gz's | On the stuck clock |
+| --- | --- | --- | --- | --- | --- |
+| All that went 3 or more up | 129 | 68 | 317 | 178 | 31 |
+| Of them 12 or more up past the tree | 19 | 17 | 153 | 124 | 23 |
+| **The tree 6 or more across, and no farther across than the climb went up: here it could dig** | **9** | **7** | **80** | **62, by 4 players** | **9** |
+| The tree under 6 across | 38 | 33 | 99 | 87 | not counted |
+| The rest: the tree farther across than the climb went up, climbing was right | 82 | | | | |
+
+- **55 of the 62 minutes are two players of one seed,** 202 Sol 42 and 202 Kindred 13, in arm B: oak logs at Y 22 to 28 set on stone, a mineshaft's by the look of it. The walk to them was refused, and they climbed 35, 25, 46 and 41 past them. Then e17's 606 Kindred, 6 minutes, and 8675309 Kindred, 0.4. From the first climb to a log it took the nine 119 minutes in all.
+- **With no open sky known above the outline digs only 16 across.** Of the 62 minutes 13 are within that.
+- **A tree under 6 across is not this fault.** Six of the 38 were read, 62 of the 99 minutes. In five the player stood under a trunk or leaves it had walked to, went a few steps back into the light and looked elsewhere; the minutes in the climb came later and in other places. The sixth, 404 Echo (arm A, tick 108,543), walked up to a log at Y -54, was 4 off it, and climbed 106 to the surface in 8 minutes; no line says why it left the log. One case. All such trees, reached and left, are read in [F-25c4hm](F-25c4hm.md).
+- **F-25c4gz (#1149)** takes 138 of the 317 minutes, 18 of the 80. That is a ceiling: every climb for the shield's or chestplate's table after a life's first step toward iron is taken off, whether or not it had a table to take along.
+
+**What differs from the first count.** That one began only at a climb "by hand", kept trees the player or a teammate had cut since, and read its clock from lines that can name a tick to come. Its 63 minutes for twenty games can't be set beside these. Counted here with the cut trees left in, the 129 climbs would be 153 and the 317 minutes 387.
+
+**Limits.** The logs name only the trees a player's goal lines named. The minutes run to the next log, so a later climb in the same search is in them.
+
+**So it rests with this table.** It comes back if whole games show 6 players with a tree 6 or more across that they climb past.
 
 ## The outline, accepted by the lead; last in LOOPS' order
 
