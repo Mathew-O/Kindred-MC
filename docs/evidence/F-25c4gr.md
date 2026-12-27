@@ -73,6 +73,26 @@ The six out clean are out as kept too; 707 Kindred is out only as kept. **So wha
 
 **The bed's room, seen in a full game too:** main-t72c's 505 Sol, 3,582 times. `carriedBedNight` asks for a cell that isn't air, and the break answers "Nothing solid to break"; water in the cell would do that. In the staged play the cell was dirt with water beside it when the scene began; what was in it later wasn't looked at.
 
+## A look after it: "Look round for a way on" (the lead's question, no code)
+
+Main-t76's 202 Sol stood again and again with only that line, and main-t73's 202 Echo.
+
+**Where:** 202 Sol at two places in the Nether, 31, 40, -42 (twelve stays) and 18, 67, 88 above the fortress (six), 19.4 player minutes in all. Netherrack round it, a cave's drop on some sides, 370 to 490 blocks in the pack, **no pickaxe**. 202 Echo at 25, 40, -40: one stay of 0.6 minutes, the rest under 15 waits each; no pickaxe either.
+
+**Why, by the code:** with no walk and no made way on, the explorer cuts straight on through the rock (`Digger.tunnelStraight`). That clears a cell only if a tool harvests it (`breakableNow`). By hand it digs only on its way out from under water (`tunnelByHand`, F-25c4bu). So with no pickaxe netherrack is "cannot break", each of the four ways, and it waits a second and asks again.
+
+**In fifty games** (main-t72c, t73, t74, t76, e40c15), stays of 15 waits or more:
+
+| | Player minutes |
+|---|---|
+| In 606's portal, lava round it (F-25c6n26) | the most by far; not looked at here |
+| Elsewhere, with a pickaxe | 8.9 |
+| **Elsewhere, no pickaxe:** six players, ten places | **39.0** |
+| Of them, at a place where the way straight on has netherrack to dig by hand and no drop or liquid at it ([byhand.py](eval/clean-slate/byhand.py)) | **28.9**, six places |
+| Of them, a drop or open ground on every side | 10.1, four places |
+
+**So one reason for most of it: an explorer with no pickaxe doesn't dig netherrack by hand.** Not shown: that the way dug leads out. The kept moment is the nearest one, up to 11 blocks off.
+
 ## What this can't tell
 
 - The ground is the block kept round the player, 33 by 17 by 33, walled. What a player would do past its edge isn't seen.
