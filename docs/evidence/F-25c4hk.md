@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
 Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
-Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built here, not yet read by the lead, not counted; C and D are F-25c4hp)
+Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built, their code read and accepted by the lead at `beca6bd95`, the count to come; C and D are F-25c4hp)
 
 **A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
 
@@ -139,3 +139,7 @@ BESIDE, MOULDS, ONCE and FEWER above are F-25c4hp's.
 | NONE | 20 of 20, given up by tick 17 | not played |
 
 The 22 casting classes, F-25c4gb's, F-25c4du2's and this one, once: 152 of 152.
+
+### The count, its rules set before its first play
+
+40 plays a case, 40 of 40 each. On main `2ba6daad4`, the one this branch stands on, BELOW and OVERHEAD 20 plays each, at least 14 red; ABOVE 20, told only. The classes once before it (above) and twice after, F-25c4gb's and F-25c4du2's own among them. A play lost to the machine is told and played again; any other red misses the bar.
