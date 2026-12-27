@@ -69,6 +69,7 @@ public final class FixtureBounds {
     private FixtureBounds() { }
 
     public static GameTestState enter(GameTestState test) {
+        ServerState.firstStep();
         var outer = CURRENT.get();
         CURRENT.set(test);
         return outer;
