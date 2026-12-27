@@ -1413,6 +1413,7 @@ final class StrongholdLeg {
         long now = player.getServerWorld().getServer().getTicks();
         var wood = campaign.shieldWood(body);
         long left = campaign.dayLeft(player);
+        shieldWood.life(campaign.deaths());
         boolean active = shieldWood.active();
         Optional<PortalRunCampaign.Task> logs = Optional.empty();
         if (active ? wood.lacks() : wood.near() && left >= ShieldWood.DAY_LEFT && now >= shieldWoodAgainAt && !PortalRunCampaign.underground(player)) {

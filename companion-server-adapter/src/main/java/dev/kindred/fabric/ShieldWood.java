@@ -26,12 +26,7 @@ final class ShieldWood {
      * day; {@code dayLeft}, ticks to the day's end.
      */
     Verdict pass(long now, int deaths, boolean wanted, boolean day, long dayLeft) {
-        if (deaths != deathsSeen) {
-            deathsSeen = deaths;
-            over = false;
-            since = -1;
-            refused = 0;
-        }
+        life(deaths);
         if (over) return Verdict.NONE;
         if (since < 0) {
             if (!wanted || !day || dayLeft < DAY_LEFT) return Verdict.NONE;
@@ -45,6 +40,16 @@ final class ShieldWood {
         if (wanted) return Verdict.FIRST;
         over = true;
         return Verdict.DONE;
+    }
+
+    /** A new death since the last pass: afresh, whatever it was after when it died. */
+    void life(int deaths) {
+        if (deaths != deathsSeen) {
+            deathsSeen = deaths;
+            over = false;
+            since = -1;
+            refused = 0;
+        }
     }
 
     /** Whether it is after that wood now. */

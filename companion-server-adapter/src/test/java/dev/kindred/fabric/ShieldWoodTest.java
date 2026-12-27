@@ -64,4 +64,16 @@ class ShieldWoodTest {
         assertFalse(wood.active());
         assertEquals(NONE, wood.pass(20, 1, true, true, 4_980));
     }
+
+    @Test
+    void diedAfterThatWoodItIsNotAfterItOnWaking() {
+        var wood = new ShieldWood();
+        wood.life(1);
+        wood.pass(0, 1, true, true, 5_000);
+        assertTrue(wood.active());
+        wood.life(1);
+        assertTrue(wood.active());
+        wood.life(2);
+        assertFalse(wood.active());
+    }
 }
