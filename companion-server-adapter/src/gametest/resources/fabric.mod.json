@@ -277,6 +277,7 @@
       "dev.kindred.fabric.NativePickaxeBeforePortalGameTests",
       "dev.kindred.fabric.NativeOfferedDropGameTests",
       "dev.kindred.fabric.NativeCookFirstGameTests",
+      "dev.kindred.fabric.NativeMealBehindWallGameTests",
       "dev.kindred.fabric.NativeWalkOrClimbGameTests",
       "dev.kindred.fabric.NativeDeepWalkGameTests",
       "dev.kindred.fabric.NativeWayInGameTests",

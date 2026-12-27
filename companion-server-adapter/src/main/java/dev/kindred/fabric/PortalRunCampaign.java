@@ -6703,6 +6703,9 @@ final class PortalRunCampaign {
     /** Walled in from a danger below ground, or in its pit in the open. */
     private boolean shutIn() { return holedUpSince >= 0 || pitTop != null; }
 
+    /** Since when it is shut in, -1 when it isn't (F-25c4ho). */
+    long shutInSince() { return holedUpSince >= 0 ? holedUpSince : pitTop != null ? pitSince : -1; }
+
     /** For fixtures: whether it is walled in. */
     boolean shutInForTest() { return shutIn(); }
 
@@ -17919,7 +17922,7 @@ final class PortalRunCampaign {
                     Optional<Task> on = digAwayFrom(body, danger);
                     if (on.isPresent()) return on;
                 }
-                if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait behind the wall"));
+                if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_BEHIND_WALL));
             }
             // Where it could shut itself in but for its own body in the opening it came through, back once, and then to the middle of its cell
             // for the block to go in: it went to and fro between that cell and its work (F-25c6k35).
@@ -17982,7 +17985,7 @@ final class PortalRunCampaign {
                     if (place.isPresent()) return place;
                 }
             }
-            return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Hole up: recover behind the wall"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "4"), RECOVERS_BEHIND_WALL));
         }
         return Optional.empty();
     }
@@ -18065,7 +18068,7 @@ final class PortalRunCampaign {
         }
         // Capped two down: it waits there until its hole-up ends, as three down.
         if (depth == PIT_DEPTH - 1 && !passable(world, feet.up(2)) && pitCapped(player, feet.up(2))) {
-            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_IN_PIT));
         }
         if (depth < PIT_DEPTH) {
             BlockPos below = feet.down();
@@ -18088,7 +18091,7 @@ final class PortalRunCampaign {
         // Capped: it waits in its pit until its hole-up ends.
         if (!passable(world, cap)) {
             pitCapped(player, cap);
-            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_IN_PIT));
         }
         // Landed, its head clear of the cap's cell: capped while still dropping in, its own body was in the way ("obstructed").
         if (!player.isOnGround() || player.getBoundingBox().maxY > cap.getY()) {
@@ -18931,6 +18934,13 @@ final class PortalRunCampaign {
     /** Goal work that outranks everything else: a creeper's escape, and digging out of a block the head is stuck in. */
     static boolean urgentTask(Task task) {
         return creeperTask(task) || task != null && (task.label().startsWith("Dig out of") || task.label().startsWith("Hole up"));
+    }
+
+    private static final String WAITS_BEHIND_WALL = "Hole up: wait behind the wall", RECOVERS_BEHIND_WALL = "Hole up: recover behind the wall", WAITS_IN_PIT = "Hole up: wait in its pit";
+
+    /** Shut in, with nothing left to do but wait: a meal comes before it (F-25c4ho). Sealing, digging, going back in and capping are none of these. */
+    static boolean shutInWait(Task task) {
+        return task != null && (task.label().equals(WAITS_BEHIND_WALL) || task.label().equals(RECOVERS_BEHIND_WALL) || task.label().equals(WAITS_IN_PIT));
     }
 
     /** Creeper work outranks the runtime's one-block retreat: its own hit and run or sprint away is the better escape. */
