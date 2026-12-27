@@ -4390,6 +4390,15 @@ final class StrongholdLeg {
                 player.getName().getString(), what, at.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(at))));
     }
 
+    /** The bricks along or onto the fortress too far off to look at that it has said it passes over (F-25c4eo2). */
+    private final Set<BlockPos> farBricksSaid = new HashSet<>();
+
+    private void sayFarBrick(ServerPlayerEntity player, BlockPos at) {
+        if (farBricksSaid.size() > 256) farBricksSaid.clear();
+        if (farBricksSaid.add(at.toImmutable())) KindredMod.LOGGER.info("F-25c4eo2: {} passes over the brick at {}, {} off, for now: the ground between is not loaded",
+                player.getName().getString(), at.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(at))));
+    }
+
     /** The block its sight line to {@code cell}'s middle meets, or null where it sees the cell open. */
     private static BlockPos metToward(ServerPlayerEntity player, BlockPos cell) {
         var eye = player.getEyePos();
@@ -4431,6 +4440,7 @@ final class StrongholdLeg {
                     sayTooFar(player, toward, b);
                     return found;
                 }
+                sayFarBrick(player, b);
                 shut.add(b.toImmutable());
                 continue;
             }
