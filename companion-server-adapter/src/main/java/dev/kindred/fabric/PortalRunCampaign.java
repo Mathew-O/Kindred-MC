@@ -4892,8 +4892,15 @@ final class PortalRunCampaign {
     /** What it has spent on a ledge since it last stood dry, and what it has said of one. */
     private final dev.kindred.core.route.LedgeStep.Use ledgeUse = new dev.kindred.core.route.LedgeStep.Use();
     private boolean ledgeSaid, ledgeBareSaid, ledgeOverSaid;
+    /** Said once a time in the water: the ledge it puts a block under in a shaft one wide, or that there is none it can dig (F-25c4gq). */
+    private boolean shaftWallSaid, shaftSaid;
+    /** Since when none of a shaft's ledges can be dug, and for how long that is so before it is said. */
+    private long shaftNoneSince = -1;
+    private static final int SHAFT_NONE = 100;
     /** The cells and the faces of blocks it has seen about it this time in the water: it bobs, and they go in and out of its sight. */
     private final Set<Long> ledgeCells = new HashSet<>();
+    /** Those it has seen the upper part of only, for the step in a shaft one wide (F-25c4gq). */
+    private final Set<Long> shaftCells = new HashSet<>();
     private final Set<Face> ledgeFaces = new HashSet<>();
     private record Face(BlockPos block, Direction side) { }
 
@@ -4911,6 +4918,7 @@ final class PortalRunCampaign {
         BlockPos top = player.getBlockPos();
         while (top.getY() > player.getBlockY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
         while (world.getFluidState(top.up()).isIn(FluidTags.WATER)) top = top.up();
+        boolean[] asShaft = {false};
         var ground = new dev.kindred.core.route.LedgeStep.Ground() {
             @Override public boolean water(Cell cell) {
                 BlockPos at = pos(cell);
@@ -4935,10 +4943,23 @@ final class PortalRunCampaign {
                 }
                 return Optional.empty();
             }
+            // The digger's own test, with a tool or by hand, its reach and its sight left to when it digs; and nothing that falls (F-25c4gq).
+            @Override public boolean digs(Cell cell) {
+                BlockPos at = pos(cell);
+                return (diggableLater(body, at) || !liquidNear(world, at) && handClearableLater(body, at)) && !(world.getBlockState(at).getBlock() instanceof net.minecraft.block.FallingBlock)
+                        && !(world.getBlockState(at.up()).getBlock() instanceof net.minecraft.block.FallingBlock);
+            }
+            @Override public boolean knownDry(Cell cell) { return open(cell); }
             private boolean known(BlockPos at) {
                 if (ledgeCells.contains(at.asLong())) return true;
                 boolean seen = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(at)) || seenOpenFrom(player, at);
                 if (seen) ledgeCells.add(at.asLong());
+                else if (asShaft[0]) {
+                    // Its eyes just under the lip, the middle of the cell over it is out of sight and its upper part is not (F-25c4gq).
+                    if (shaftCells.contains(at.asLong())) return true;
+                    seen = clearLine(player, player.getEyePos(), Vec3d.ofCenter(at).add(0, 0.4, 0));
+                    if (seen) shaftCells.add(at.asLong());
+                }
                 return seen;
             }
         };
@@ -4950,8 +4971,25 @@ final class PortalRunCampaign {
         }
         // Only now: a last block that made the step is no reason not to go up it.
         if (ledgeUse.spent()) return noFurtherUp(player);
+        boolean inShaft = false;
         var step = dev.kindred.core.route.LedgeStep.next(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
-        if (step.isEmpty()) return Optional.empty();
+        if (step.isEmpty()) {
+            // One wide: no block under its own body and no cell aside, so one under a ledge it can dig, and the climb goes on from it (F-25c4gq).
+            asShaft[0] = true;
+            var shaft = dev.kindred.core.route.LedgeStep.shaft(ground, at, cell -> !player.getBoundingBox().intersects(new net.minecraft.util.math.Box(pos(cell))));
+            if (shaft.isEmpty() || shaft.get().made()) return Optional.empty();
+            step = shaft.get().step();
+            if (step.isEmpty()) {
+                if (shaft.get().later()) shaftNoneSince = -1;
+                else if (shaftNoneSince < 0) shaftNoneSince = lastTick;
+                boolean none = shaftNoneSince >= 0 && lastTick - shaftNoneSince >= SHAFT_NONE;
+                if (!shaftSaid && none) KindredMod.LOGGER.info("F-25c4gq: {} at {} nothing put down: its shaft is one wide, and of the {} ledge(s) over the water none can be dug from here",
+                        player.getName().getString(), player.getBlockPos().toShortString(), shaft.get().ledges());
+                shaftSaid |= none;
+                return Optional.empty();
+            }
+            inShaft = true;
+        }
         BlockPos put = pos(step.get().put());
         int slot = standSlot(player);
         if (slot < 0) {
@@ -4960,10 +4998,15 @@ final class PortalRunCampaign {
             ledgeBareSaid = true;
             return Optional.empty();
         }
-        if (!ledgeSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} a ledge at {} one block too high: puts {} down to stand on at {}", player.getName().getString(),
+        if (inShaft) {
+            if (!shaftWallSaid) KindredMod.LOGGER.info("F-25c4gq: {} at {} its shaft is one wide: puts {} down at {}, under the ledge at {}, whose block it can dig", player.getName().getString(),
+                    player.getBlockPos().toShortString(), net.minecraft.registry.Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).getPath(), put.toShortString(),
+                    pos(step.get().ledge()).toShortString());
+            shaftWallSaid = true;
+        } else if (!ledgeSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} a ledge at {} one block too high: puts {} down to stand on at {}", player.getName().getString(),
                 player.getBlockPos().toShortString(), pos(step.get().ledge()).toShortString(),
                 net.minecraft.registry.Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).getPath(), pos(step.get().stand()).toShortString());
-        ledgeSaid = true;
+        ledgeSaid |= !inShaft;
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, LEDGE_LABEL + ": ready a block"));
         if (player.getBoundingBox().intersects(new net.minecraft.util.math.Box(put))) {
             // Its own body where the block goes: over to the next open water first.
@@ -5037,8 +5080,10 @@ final class PortalRunCampaign {
         outStandTries = 0;
         afloatSaid = null;
         ledgeUse.clear();
-        ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
+        ledgeSaid = ledgeBareSaid = ledgeOverSaid = shaftWallSaid = shaftSaid = false;
+        shaftNoneSince = -1;
         ledgeCells.clear();
+        shaftCells.clear();
         ledgeFaces.clear();
     }
 

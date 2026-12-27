@@ -1,6 +1,6 @@
 # F-25c4gq: afloat in its own shaft, one wide, a ledge one block too high
 
-Claude (COMMS), 2026-12-27, at the lead's word. A read and an outline; no code.
+Claude (COMMS), 2026-12-27, at the lead's word. Read, outlined, built; not counted yet.
 
 **707 Sol in e40c15** (run 52034793102, build `2dd9f2885`): in the water at 301, 40, -192 from tick 15,104 to the game's end. 193 of the batch's 824 stuck minutes.
 
@@ -76,3 +76,29 @@ By STRONGHOLD, asked:
 
 - The two moved blocks were one play each.
 - That Sol would have lived, or got far. It ends one way to stand still.
+
+## Built, by the outline and the lead's four points
+
+- **`LedgeStep.next` answers nothing** where the block to stand on would go in its own column and there is no cell aside to go to, by the test `upToTheLedge` uses for its move aside. So no first block is spent there. Nor does the first go into the one cell it could move aside to.
+- **`LedgeStep.shaft` answers then:** the water's top cell under a ledge whose block may be dug: the digger's own test, with a tool or by hand, no liquid by it, and nothing that falls in it or on it. Of two, the one it knows to be dry behind first. With such a block there already, or its wall already dug, no other is put down.
+- **What it knows there:** afloat its eyes are just under the ledge's lip, and the sight line to the middle of the cell over it is cut off by the lip; the first plays missed the ledge by that in 2 of 6. In a shaft one wide only, the upper part of the cell counts as well.
+- **Its two lines,** once a time in the water: the block and the ledge it goes under; or "nothing put down", once no ledge could be dug for 100 ticks.
+
+**What is left:** with water behind every wall it waits, without end, as on main. That is not this row's.
+
+**One play of each,** on both sides where it says so:
+
+| Case | Main | With it |
+| --- | --- | --- |
+| ONE WIDE | not out; one block | out after 171 to 194 ticks, one block |
+| LAID WRONG | not out | out after 179 to 193, one block |
+| BY HAND (no pickaxe, the wall of earth), added | | out after 191, one block |
+| ALL BY WATER | waits, one block spent | waits, none, said once |
+| BARE (no pickaxe either: with one it dug itself a stone) | | waits |
+| F-25c4fl's four | two blocks, two, none, none | the same |
+| The three 202-echo scenes | two logs each | two logs each, the same cells |
+| **Sol's three moments** | 0 of 3 out | **3 of 3 out,** one dirt each |
+
+**Out, for Sol's moments,** set here before the count: of its goal lines in the watch's last half, no more than one in twenty is a step to get out of the water ([out.py](F-25c4gq-scripts/out.py)); on main it is one in two. The scenes' own pass asks for progress in its run, and it may be dry and still fail that: at night, shut in, it waits for day.
+
+**Bars for the count:** main red in at least 7 of 10 in ONE WIDE and LAID WRONG; 40 of 40 in the five cases; Sol's three moments ten times each, out in at least 27 of 30; F-25c4fl's and F-25c4eo's water cases three times; one paired gate, read by the two lines.
