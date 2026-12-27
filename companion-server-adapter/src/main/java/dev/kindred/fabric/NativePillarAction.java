@@ -68,6 +68,8 @@ final class NativePillarAction extends NativeRecordedAction {
     /** Longest it waits to land before a step planned mid-jump. */
     private static final int GROUND_WAIT = 12;
     private boolean placed;
+    /** Whether its block was ever used, placed or not: until then nothing in its cell can be this step's doing (F-22c228). */
+    private boolean used;
     private Step result;
     private boolean halted, unknown;
     private CompletableFuture<ActionRecord> flush;
@@ -188,6 +190,7 @@ final class NativePillarAction extends NativeRecordedAction {
                 // Centred over the cell: hold still and jump on the first tick only.
                 if (!body.move(current, 0, 0, jumpTicks == 0, false, player.getYaw())) return settle(false, "Movement authority denied");
                 if (player.getY() >= cell.getY() + 1.0 + 1e-3) {
+                    used = true;
                     placed = body.placeBlock(current, slot, support, Direction.UP) && world.getBlockState(cell).isOf(blockItem.getBlock());
                     if (!placed) return settle(false, "The block could not be placed under the feet");
                 }
@@ -222,12 +225,35 @@ final class NativePillarAction extends NativeRecordedAction {
         } else if (conserved(InventoryEvidence.capture(body), 0) && world.getBlockState(cell).isReplaceable()) {
             result = Step.blocked(reason != null ? reason : "The pillar step produced no effect", true);
             admission.noEffect(before.description() + "; nothing owned lost", result.reason());
+        } else if (filledByAnother(InventoryEvidence.capture(body))) {
+            String said = filledSaid();
+            result = Step.blocked((reason != null ? reason + "; " : "") + said, true);
+            admission.noEffect(before.description() + "; nothing owned lost; " + said, result.reason());
         } else {
             unknown = true;
             result = Step.blocked("Pillar effect cannot be verified; reconcile", true);
             admission.uncertain(result.reason());
         }
         return waiting();
+    }
+
+    /**
+     * Its cell filled by something not its own (F-22c228): the step never used its block, nothing it held is gone, and yet
+     * the cell is no longer open. In main's run at train 76 of seed 20261030, Sol opened the ceiling under two gravel,
+     * stepped in and jumped; the gravel came down into the cell before the block did, and it was held for reconciliation
+     * for the rest of the run. Where its block was used, or anything held is gone, it is still held.
+     */
+    private boolean filledByAnother(InventoryEvidence after) {
+        return !used && before != null && cell != null && conserved(after, 0)
+                && !body.entity().getServerWorld().getBlockState(cell).isReplaceable();
+    }
+
+    /** What filled its cell, said once in the console and in the record. */
+    private String filledSaid() {
+        String said = "nothing placed: " + Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cell).getBlock())
+                + " came into its cell first";
+        KindredMod.LOGGER.info("{} pillar at {}: {}, nothing held gone (F-22c228)", body.entity().getName().getString(), cell.toShortString(), said);
+        return said;
     }
 
     private boolean validAuthorityAndPreconditions() {
@@ -322,6 +348,8 @@ final class NativePillarAction extends NativeRecordedAction {
                         + "; cut short after placing", "Native pillar step verified: its block placed before it was cut short");
             } else if (settled == Settled.NOT_DONE) {
                 admission.noEffect(before.description() + "; nothing owned lost", "Pillar step cancelled with intact inventory");
+            } else if (!unknown && filledByAnother(after)) {
+                admission.noEffect(before.description() + "; nothing owned lost", "Pillar step cancelled; " + filledSaid());
             } else {
                 unknown = true;
                 admission.uncertain("Pillar step cancelled with uncertain outcome");
