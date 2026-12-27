@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (REFACTOR), at the lead's word; the largest group in [the read of 161 deaths](https://github.com/Mathew-O/Kindred-MC/pull/1078) that nothing reaches
-Status: **rests** at the lead's word (2026-12-27), nothing built. It comes back if the table of the morning after, over these twenty games and the next twenty, has at least 40 shut-in nights and at least 20 points more of them living the next day than of the working ones
+Status: **rests** for good by its own bar (2026-12-27), nothing built: over forty games 32 shut-in nights (40 needed), and fewer of them lived the next day than of the working ones
 
 ## The question
 
@@ -141,3 +141,14 @@ Nights with half a minute or more of the above, by what filled at least half of 
 
 F-25c4gd (the errand losing its turn) is another thing: there the errand is given by day and loses its turn; here it is not given at all.
 
+## The morning after, over forty games
+
+main-t76, e40c15 and the next twenty (runs 52068583141, 52070287297). Bar, set before: at least 40 shut-in nights, and at least 20 points more of them living the next day.
+
+| Night spent mostly | Nights | Lived the next day |
+|---|---|---|
+| shut in | 18 + 14 = **32** | 11 + 9 = 20, **63%** |
+| working or standing | 27 + 25 = 52 | 15 + 21 = 36, 69% |
+| climbing | 13 + 18 = 31 | 11 + 16 = 27, 87% |
+
+**Neither half is met.** The climbers' figure is not a rule's effect: who climbs is dry, with a way to go.
