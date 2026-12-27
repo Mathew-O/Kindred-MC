@@ -16,7 +16,9 @@
     "TestStructurePlacerMixin",
     "ChunkUpdatesAccess",
     "ChunkUnloadsAccess",
-    "ServerTicksAccess"
+    "ServerTicksAccess",
+    "SqliteStoreTimesMixin",
+    "ActionWriterMixin"
   ],
   "injectors": {
     "defaultRequire": 1
