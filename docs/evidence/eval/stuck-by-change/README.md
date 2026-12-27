@@ -29,6 +29,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **main-t74:** 93.2 minutes a game in all four columns. [Every spell of three minutes or more, what reaches it and what does not](main-t74-spells.md).
 
+**e40c17:** 67.9 minutes a game in the same columns; 30.1 if every row in hand works wholly, and still 2 games of 10 under the bar. [Every window, what reaches it and what does not](e40c17-spells.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |
