@@ -156,6 +156,19 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: an AI player pushes a cart at a villager in a boat, gently, so that the cart takes the boat up. The push is always enough,
+     * wherever behind the cart the player happens to stand.
+     *
+     * Technical: F-22c223, from #1087's CI: from close behind, a gentle push (F-22c98c) stepped back out of the cart after two shoves, at 0.094 a
+     * tick; a cart takes nothing up below a tenth. STAGED: the first push stops short, as F-22c98c's case has it; for each one after it, Hal
+     * at rest 0.8 behind the cart. Fails when the bring is given up with "The cart wouldn't take the librarian up" or the librarian isn't brought home.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGentleFromClose", tickLimit = 14000)
+    public void aGentlePushFromCloseBehindTheCartIsStillEnough(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 33);
+    }
+
+    /**
      * F-22c179. The same with a drowned in sight in the water by the boat: Hal doesn't go in for it. It gives the bring up, says it couldn't get
      * its boat back out of the water, and is alive and dry 200 ticks on. Staged: as the last, and the drowned, its AI off, three blocks from the item.
      */
