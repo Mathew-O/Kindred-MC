@@ -80,7 +80,7 @@ public final class Sight {
         return kind == Kind.COAL_ORE || kind == Kind.IRON_ORE || kind == Kind.DIAMOND_ORE || kind == Kind.WATER || kind == Kind.LAVA
                 || kind == Kind.CAVE || kind == Kind.SPAWNER || kind == Kind.STONE_BRICK || kind == Kind.END_PORTAL_FRAME
                 || kind == Kind.NETHER_BRICK || kind == Kind.COBWEB || kind == Kind.NETHER_GOLD_ORE || kind == Kind.CONTAINER
-                || kind == Kind.GOLD_BLOCK || kind == Kind.GOLD_ORE;
+                || kind == Kind.GOLD_BLOCK || kind == Kind.GOLD_ORE || kind == Kind.PORTAL;
     }
 
     /**
