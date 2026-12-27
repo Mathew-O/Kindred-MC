@@ -96,4 +96,26 @@ No wall was opened twice in any run. SHELTER and the rest are guards: they pass 
 
 F-25c4fp's head `0fe73e605` merged in, main `e511f4021` (train 82) in it. **Every own Java line is as counted and gated,** compared file by file; only lines round them moved. So the count and the gate stand, by the lead's word, and it was played once on the merge (`0653b2afa`): its own eight cases, F-25c4fp's seven and the 26 classes, **214 of 214** in 1,000 s.
 
-**Not shown yet:** whole games. The gate had 20 walls opened, none twice, and two deaths some 210 ticks after one, both in a scene that fails 3 of 10 alone on either side.
+**Not shown yet:** whole games; the mark is below. The gate had 20 walls opened, none twice, and two deaths some 210 ticks after one, both in a scene that fails 3 of 10 alone on either side.
+
+## The mark, set before it lands: whole games
+
+**The lead's (2026-12-27):** over the first ten full games, of the walls opened by this row's own line, the share followed by that player's death within 1,200 ticks. **The base,** the same share for shelters opened the usual way in e40c16's twenty games, by [openings.py](f25c4ft/openings.py):
+
+| Opened | Openings | Dead within 1200 ticks | Share |
+|---|---|---|---|
+| the usual way, all | 330 | 7 | 2.1% |
+| of these, by a player under 18 health | 139 | 5 | 3.6% |
+| a night's shelter | 324 | 6 | 1.9% |
+| a wall put up from a mob | 6 | 1 | 16.7% |
+
+"The usual way": the first block of a shelter it sealed itself that the player breaks again, whatever for; more of them within 1,200 ticks and 8 blocks are the same opening; digging further in for the night is none.
+
+- **Done:** no higher than the base, 7 of 330, **2.1 %.**
+- **It comes back:** twice that or more, **4.2 %,** with at least three deaths.
+- **Between:** pooled with the next ten. **Fewer than ten openings:** "not seen", not done.
+
+**To read it by:**
+- With fewer than 48 openings one death is already over the base. So ten games can say "done" only with none, or come to be pooled.
+- The base is mostly a night's shelter opened in the morning, often by a healthy player. This row opens for one that was hurt and could heal no further or has just healed. Opened by a player under 18 health the base is 5 of 139, 3.6 %.
+- A wall put up from a mob, which is what this row opens, was opened the usual way only six times in the twenty games. That is too few for a base of its own.
