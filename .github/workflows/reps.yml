@@ -13,10 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k25-sla, ref: 2c6c4263f8eaf196eac5e64a90d9c6f685ac14a9, runs: 3, kind: SLA}
-          - {name: k25-dry, ref: 2c6c4263f8eaf196eac5e64a90d9c6f685ac14a9, runs: 3, kind: DRY}
-          - {name: k25-kj, ref: 2c6c4263f8eaf196eac5e64a90d9c6f685ac14a9, runs: 3, kind: KJ}
-          - {name: go-cls, ref: 6ce96957030b1bc314188a6d4d0a3a78124d860e, runs: 3, kind: GOC}
+          - {name: k33-a, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
+          - {name: k33-b, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
+          - {name: k33-c, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
+          - {name: k33-d, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 10, kind: HC}
+          - {name: k33-wo, ref: 788d97575b86be1cfb1f96746570a14d3d9644a2, runs: 10, kind: HT}
+          - {name: k33-cls, ref: 52e657936693a33ae3359fa793f39711e26bab03, runs: 3, kind: HK}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +33,9 @@ jobs:
           git log -1 --format='%H %s'
           if [ "${{ matrix.name }}" = "wo" ]; then sed -i 's/^        return !inWaterHere(player, feet) \&\& portal.equals(farPortal) \&\& farFailed/        return false \&\& portal.equals(farPortal) \&\& farFailed/' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; git diff --stat; git diff | grep '^[+-] '; fi
           CLS=NativeRoundTheWaterGameTests
+          if [ "${{ matrix.kind }}" = "HC" ]; then CLS="NativeHandClimbTurnGameTests NativeWayDownGuardGameTests"; fi
+          if [ "${{ matrix.kind }}" = "HT" ]; then CLS=NativeHandClimbTurnGameTests; fi
+          if [ "${{ matrix.kind }}" = "HK" ]; then CLS="NativeNightClimbGameTests NativeNightShelterDepthGameTests NativeReserveClimbGameTests NativeRetraceLowerGameTests NativeWalkBackGainsGameTests NativeWayBackGameTests NativeWayUpDepthGameTests NativeCastWalkBackGameTests NativeClimbLoopGameTests NativeCoverClimbGameTests NativeHandPillarAsideGameTests NativeKeptClimbGameTests NativeLakeBedClimbGameTests NativePillarInterruptGameTests NativeRimClimbGameTests NativeWalkOrClimbGameTests NativeWalkOrClimbApartGameTests"; fi
           if [ "${{ matrix.kind }}" = "GOC" ]; then CLS="NativeCoverInLineGameTests NativeBedRoomCoverGameTests NativeUnderSnowGameTests NativeGapJumpGameTests NativeSealedPortalGameTests NativeSnowSiteGameTests NativeKeptClimbGameTests"; fi
           if [ "${{ matrix.kind }}" = "GO" ]; then CLS=NativeCoverInLineGameTests; fi
           if [ "${{ matrix.kind }}" = "KJ" ]; then CLS="NativeKeptClimbGameTests NativeLastPlaceGameTests"; fi
@@ -67,7 +72,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
