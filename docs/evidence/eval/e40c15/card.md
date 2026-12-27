@@ -1,5 +1,7 @@
 # Probe card: e40c15 (filled in 2026-12-27, before the batch starts)
 
+**Read 2026-12-27: not passed.** The stuck bar and the deaths bar are missed. [The read](notes.md).
+
 Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **The lead has read it and fixed the marks and both rules (2026-12-23).** It was filled in with
 the build, and pushed, on 2026-12-27, before the batch started. No mark moves once it plays. Before that, two marks and the
 start rule were set again on 2026-12-23 (F-25c6k24 from "if it is there" to required the last of them), at the lead's word: 89 of 505 Sol's minutes were in a pool, not over the flooded cave (LOOPS), so 142 became 98 and 57 became 102.
