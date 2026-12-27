@@ -8,7 +8,6 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -16,10 +15,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,10 +34,8 @@ final class SeaWayOut {
     static final int SEA_TOP = 62;
     /** How far over its feet the air may be: one breath's swim, as F-25c4dg has it. */
     static final int SWIM_UP = 20;
-    /** A room with more cells than this is no place it is shut in. */
-    private static final int ROOM = 400;
-    /** Ticks a try's digging may take in all; how long it looks into an opening before what it sees counts; closings asked for before it is let be. */
-    private static final int DIGS = 1500, LOOKS = 12, CLOSINGS = 12;
+    /** Ticks a try's digging may take in all, and its swim; how long it looks into an opening before what it sees counts; closings asked for before it is let be. */
+    private static final int DIGS = 1500, SWIMS = 400, LOOKS = 12, CLOSINGS = 12;
     /** How near a mob it sees must be to count. */
     private static final double MOB = 16;
     static final String LABEL = "Get out of the water: ";
@@ -56,9 +51,10 @@ final class SeaWayOut {
     private BlockPos stand;
     private Direction side;
     private List<BlockPos> wall = List.of();
-    private long began, openedAt, upAt, roomAt = Long.MIN_VALUE / 2;
-    private BlockPos roomFrom;
-    private boolean room, heldSaid;
+    private long began, openedAt, upAt, swimFrom;
+    /** The water's top cell where it came up. */
+    private int level;
+    private boolean heldSaid;
     private int closings, digs;
     private String why = "";
 
@@ -100,9 +96,9 @@ final class SeaWayOut {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        if (phase != Phase.NONE || world.getRegistryKey() != World.OVERWORLD || feet.getY() + 2 > seaTop || seaTop + 1 - feet.getY() > SWIM_UP) return Optional.empty();
+        if (phase != Phase.NONE || world.getRegistryKey() != World.OVERWORLD || sides && !belowTheSea(feet)) return Optional.empty();
         if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir() || !tries.may(player.getHealth())) return Optional.empty();
-        if (!PortalRunCampaign.passable(world, feet.up()) || pickaxe(player) || campaign.wayBlocks(player) < 2 || mob(player) != null || !shutIn(world, feet, now)) return Optional.empty();
+        if (!PortalRunCampaign.passable(world, feet.up()) || pickaxe(player) || campaign.wayBlocks(player) < 2 || mob(player) != null || !sides && !waterKnown(feet)) return Optional.empty();
         record Way(Direction side, List<BlockPos> wall, boolean seabed, int ticks) { }
         var ways = new ArrayList<Way>();
         for (int i = -1; i < (sides ? 4 : 0); i++) {
@@ -164,6 +160,7 @@ final class SeaWayOut {
                 if (shut == null) {
                     say(player, "sees water behind it, swims out, breath " + player.getAir(), now);
                     phase = Phase.SWIM;
+                    swimFrom = now;
                     return step(body, now);
                 }
             }
@@ -179,13 +176,15 @@ final class SeaWayOut {
         }
         if (phase == Phase.SWIM) {
             boolean out = side == null ? feet.getY() >= stand.getY() + 2 : !inside;
-            if (feet.getY() >= seaTop - 1 && (!player.isSubmergedInWater() || player.isOnGround() && !player.isTouchingWater()) && world.isSkyVisible(feet.up())) {
+            if (feet.getY() > stand.getY() + 2 && (!player.isSubmergedInWater() || player.isOnGround() && !player.isTouchingWater()) && world.isSkyVisible(feet.up())) {
                 phase = Phase.UP;
                 upAt = now;
+                level = world.getFluidState(feet).isIn(FluidTags.WATER) ? feet.getY() : feet.getY() - 1;
                 heldSaid = false;
                 say(player, "is up, " + (now - began) + " ticks after it began, breath " + player.getAir() + ", health " + player.getHealth(), now);
                 return Optional.empty();
             }
+            if (now - swimFrom > SWIMS) return back(body, "not up after " + SWIMS + " ticks", now);
             BlockPos top = side == null || out ? airSeen(player) : null;
             int back = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(stand)));
             if (top == null) {
@@ -251,14 +250,16 @@ final class SeaWayOut {
     boolean keptFrom(ServerPlayerEntity player, Task task, long now) {
         if (phase != Phase.UP) return false;
         if (now - upAt >= SeaTry.STAYS_UP) {
-            say(player, "stayed up " + SeaTry.STAYS_UP + " ticks: over, at " + (player.getBlockY() - seaTop) + " over the sea's top, health " + player.getHealth(), now);
+            say(player, "stayed up " + SeaTry.STAYS_UP + " ticks: over, at " + (player.getBlockY() - level) + " over the water's top, health " + player.getHealth(), now);
             phase = Phase.NONE;
             return false;
         }
-        BlockPos to = PortalRunCampaign.position(task.args());
-        if (to == null || to.getY() >= seaTop - 1) return false;
-        // A walk to anywhere under the sea's top, it would dive on its way; anything else, if it is about its room.
-        if (!"native_goto".equals(task.skill()) && (Math.abs(to.getX() - stand.getX()) > 24 || Math.abs(to.getZ() - stand.getZ()) > 24)) return false;
+        // Its life first: a way out of a mob's reach, and the way to air once its breath is half gone, wherever they lead.
+        if (PortalRunCampaign.outOfDanger(task) || PortalRunCampaign.surfacing(task) && player.getAir() < player.getMaxAir() / 2) return false;
+        BlockPos to = PortalRunCampaign.position(task.args()), feet = player.getBlockPos();
+        if (to == null || to.getY() >= level - 1 || feet.getY() < level - 3) return false;
+        // Only while it is about there: further off it goes where it likes.
+        if (Math.abs(feet.getX() - stand.getX()) > 24 || Math.abs(feet.getZ() - stand.getZ()) > 24) return false;
         if (!heldSaid) say(player, "stays up, not down again for: " + task.label(), now);
         heldSaid = true;
         return true;
@@ -309,7 +310,7 @@ final class SeaWayOut {
                 // Air in the opening itself, the water still coming down: no way to swim yet, none over it.
                 var hit = world.raycast(new RaycastContext(player.getEyePos(), Vec3d.ofCenter(at), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
                 if (hit.getType() != HitResult.Type.MISS) return null;
-                if (at.getY() > seaTop - 2) return at.down();
+                if (at.getY() > stand.getY() + 3 && world.getFluidState(at.down()).isIn(FluidTags.WATER)) return at.down();
             }
         }
         return null;
@@ -334,27 +335,15 @@ final class SeaWayOut {
         return false;
     }
 
-    private boolean opens(NativePlayerBody body, BlockPos at) { return campaign.breakableNow(body, at) || campaign.handClearable(body, at); }
+    private boolean belowTheSea(BlockPos feet) { return feet.getY() + 2 <= seaTop && seaTop + 1 - feet.getY() <= SWIM_UP; }
 
-    /** Its own room: the open cells it can get to from its feet without water, none of them under the sky, and no more than {@link #ROOM}. */
-    private boolean shutIn(ServerWorld world, BlockPos feet, long now) {
-        if (feet.equals(roomFrom) && now - roomAt < 100) return room;
-        roomFrom = feet.toImmutable();
-        roomAt = now;
-        var seen = new HashSet<BlockPos>();
-        var open = new ArrayDeque<BlockPos>();
-        seen.add(roomFrom);
-        open.add(roomFrom);
-        while (!open.isEmpty()) {
-            BlockPos at = open.poll();
-            if (seen.size() > ROOM || world.isSkyVisible(at)) return room = false;
-            for (Direction to : Direction.values()) {
-                BlockPos next = at.offset(to);
-                if (PortalRunCampaign.passable(world, next) && world.getFluidState(next).isEmpty() && seen.add(next)) open.add(next);
-            }
-        }
-        return room = true;
+    /** Below the sea, or about where its own climb found water over it: a lake's bed, at any height. */
+    private boolean waterKnown(BlockPos feet) {
+        BlockPos found = campaign.waterFoundOver();
+        return belowTheSea(feet) || found != null && found.getSquaredDistance(feet) <= 24 * 24;
     }
+
+    private boolean opens(NativePlayerBody body, BlockPos at) { return campaign.breakableNow(body, at) || campaign.handClearable(body, at); }
 
     private static Cell cell(BlockPos at) { return new Cell(at.getX(), at.getY(), at.getZ()); }
 

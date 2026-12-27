@@ -7126,6 +7126,16 @@ final class PortalRunCampaign {
         return new Task("native_break", coords(pos, Map.of()), label);
     }
 
+    /** Where its climb last found water over it, or null. */
+    BlockPos waterFoundOver() { return digger.underWaterAt() == null ? null : pos(digger.underWaterAt()); }
+
+    /** A step out of a mob's reach or behind cover from it. */
+    static boolean outOfDanger(Task task) {
+        String label = task.label();
+        return label.startsWith("Back off") || label.startsWith("Run from") || label.startsWith("Take cover") || label.startsWith("Hole up") || label.startsWith("Hold the passage")
+                || label.startsWith(OUT_OF_REACH) || "native_fight".equals(task.skill());
+    }
+
     /** A cell it set aside is its to work at again. */
     void takeBack(BlockPos at) { if (cellsAside.blocked(at.asLong(), lastTick)) cellsAside.put(at.asLong(), lastTick); }
 

@@ -213,6 +213,86 @@ public final class NativeUnderTheSeaGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: just up out of the sea, it falls into flooded ground whose only air is lower than the sea's top. It swims there.
+     *
+     * STAGED: the room of the others with the sea over its roof; up for 40 ticks, it is put into one end of a corridor in the rock beside,
+     * full of water, two high and six long, bedrock over it; at the other end, straight ahead, two cells of air over the water, four under
+     * the sea's top. Passes when its head is in that air; the corridor holds no other.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeaAirBelow", tickLimit = 3_200)
+    public void upAndUnderAgainItSwimsToTheAirBelow(TestContext context) {
+        String name = "Sealow";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3_100);
+        BlockPos o = context.getAbsolutePos(new BlockPos(24, 4, 24));
+        int half = 6, top = 12;
+        BlockPos in = o.add(8, top - 7, -3), pocket = in.south(6);
+        long[] start = {0}, up = {-1}, put = {-1};
+        int[] least = {300};
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-half, -3, -half), o.add(half + 4, top + 2, half));
+                    for (int x = -half; x <= half + 4; x++) for (int z = -half; z <= half; z++) for (int y = -3; y <= top + 2; y++) {
+                        BlockPos at = o.add(x, y, z);
+                        boolean sea = Math.max(Math.abs(x), Math.abs(z)) < half - 1 && y >= 3;
+                        boolean room = Math.max(Math.abs(x), Math.abs(z)) <= 1 && y >= 0 && y <= 1;
+                        world.setBlockState(at, (y > top || room ? Blocks.AIR : sea ? Blocks.WATER : Blocks.STONE).getDefaultState());
+                    }
+                    for (int z = -1; z <= 7; z++) for (int x = -1; x <= 1; x++) for (int y = -1; y <= 4; y++) world.setBlockState(in.add(x, y, z), Blocks.BEDROCK.getDefaultState());
+                    for (int z = 0; z <= 6; z++) for (int y = 0; y <= 1; y++) world.setBlockState(in.add(0, y, z), Blocks.WATER.getDefaultState());
+                    for (int y = 2; y <= 3; y++) world.setBlockState(pocket.up(y), Blocks.AIR.getDefaultState());
+                    long before = world.getTimeOfDay();
+                    FixtureGround.whenDone(context, () -> world.setTimeOfDay(before));
+                    world.setTimeOfDay(6_000);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 64));
+                    player.setHealth(5);
+                    player.getHungerManager().setFoodLevel(12);
+                    player.getHungerManager().setSaturationLevel(0);
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(!context.getWorld().isSkyVisible(o.up()), "Dark in its room"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).seaTopForTest(o.getY() + top);
+                    start[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6_000);
+                    var player = f.player();
+                    long now = context.getTick();
+                    if (player == null || !player.isAlive()) verdict[0] = "Died " + (put[0] < 0 ? "before it was put there" : (now - put[0]) + " ticks after it was put there");
+                    else if (put[0] < 0) {
+                        if (up[0] < 0 && player.getBlockY() >= o.getY() + top - 1) up[0] = now;
+                        if (up[0] >= 0 && now - up[0] >= 40) {
+                            put[0] = now;
+                            player.refreshPositionAndAngles(in.getX() + 0.5, in.getY(), in.getZ() + 0.5, 0, 0);
+                            player.setVelocity(Vec3d.ZERO);
+                        } else if (now - start[0] > 2_000) verdict[0] = "Not up after 2,000 ticks";
+                    } else {
+                        least[0] = Math.min(least[0], player.getAir());
+                        if (!player.isSubmergedInWater() && player.getBlockPos().withY(0).equals(pocket.withY(0))) verdict[0] = "";
+                        else if (now - put[0] > 900) verdict[0] = "Not at the air after 900 ticks";
+                    }
+                    context.assertTrue(verdict[0] != null, "Air below, " + (now - start[0]));
+                    KindredMod.LOGGER.info("UNDERSEA AIR BELOW ({}): {}; {} ticks after it was put there, least breath {}, health {}", name, verdict[0].isEmpty() ? "passed" : "failed: " + verdict[0],
+                            put[0] < 0 ? -1 : now - put[0], least[0], player == null ? 0 : player.getHealth());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(name + ": " + verdict[0])))
+                .completeIfSuccessful();
+    }
+
     private static JsonObject read(String scene) {
         var file = FabricLoader.getInstance().getModContainer("kindred_gametest").flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/recorded/" + scene + ".json"))
                 .orElseThrow(() -> new GameTestException("No recording for " + scene));
