@@ -4201,6 +4201,14 @@ final class PortalRunCampaign {
         // A hoglin after it in that spell (F-25c6p9): its own blocks round it if there is time, else up out of its reach where
         // the blaze cannot see, else what defend does for a hoglin. While one is after it, or it is treed or sealed from one,
         // the cover is not given again: stopped for the hoglin and given again at once, it held 202 Sol 15,273 times (e40c14).
+        // Low and unfed on its way home, in its own lit portal out of the blaze's sight (F-25c6p15 (a)): it waits there and goes
+        // through. Neither the blaze's withdraw nor a seal from a hoglin takes it off: the withdraw's moment switched travel off
+        // one step from home, and Coverseal sealed itself in in its portal and was refused its way out 4,933 times.
+        Optional<Task> through = throughItsPortalHome(body, snapshot);
+        if (through.isPresent()) {
+            progress = stageLabel(stage) + ": " + through.get().label();
+            return through;
+        }
         Optional<Task> fromHoglin = hoglinUnderFire(body);
         if (fromHoglin.isPresent()) {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
@@ -9408,6 +9416,8 @@ final class PortalRunCampaign {
      * the dig down to a portal (F-25c6k26). On level ground under snow it had no way down at all, and went on with its work in the open through the night.
      */
     private Optional<Task> digInForTheNight(NativePlayerBody body, int targetY, String label) {
+        Optional<Task> out = outOfPortalFirst(body, label);
+        if (out.isPresent()) return out;
         nightDig = true;
         try {
             Optional<Task> down = digDown(body, targetY, label);
@@ -12035,6 +12045,8 @@ final class PortalRunCampaign {
             if (closeInSteps > 0) closeInSays(player, "closed in");
             return Optional.empty();
         }
+        Optional<Task> outFirst = outOfPortalFirst(body, "Dig in for the night");
+        if (outFirst.isPresent()) return outFirst;
         var sides = java.util.EnumSet.noneOf(Direction.class);
         for (Direction side : Direction.Type.HORIZONTAL) if (ways.contains(feet.offset(side)) || ways.contains(feet.up().offset(side))) sides.add(side);
         // Under way already: the step begun is finished, its own cells counted among the ways in as they are dug.
@@ -13898,6 +13910,7 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
+            looksLeftOut.clear();
             coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawTo = null;
@@ -14084,14 +14097,16 @@ final class PortalRunCampaign {
         if (blaze == null) {
             // Home, it left the blaze in another dimension; or it sees where the blaze was and the blaze is not there.
             if (hurtBlazeWorld != player.getServerWorld().getRegistryKey()) return handBack(player, "home for food; the blaze left behind");
-            if (clearLine(player, player.getEyePos(), hurtBlazeEye)) return handBack(player, "home for food; it sees the blaze gone from where it was");
+            if (looksAcross(player, hurtBlazeEye, "where it last saw the blaze") && clearLine(player, player.getEyePos(), hurtBlazeEye)) return handBack(player, "home for food; it sees the blaze gone from where it was");
         }
         String yield = yieldToDefend(player);
         if (yield != null) return handBack(player, yield);
         Vec3d eye = hurtBlazeEye;
         BlockPos portal = stronghold.netherPortal(player);
         // A portal it sees is gone is no way home.
-        boolean portalStands = portal != null && !portalSeenGone(player, portal), homeClear = portalStands && outOfSight(player, eye, portal);
+        // Nor is one looked for across ground that is not loaded: it stands as it remembers it (F-25c4eo2).
+        boolean portalStands = portal != null && !(looksAcross(player, Vec3d.ofCenter(portal), "its portal") && portalSeenGone(player, portal)),
+                homeClear = portalStands && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
@@ -14525,6 +14540,64 @@ final class PortalRunCampaign {
         return step;
     }
 
+    /**
+     * Its way home through the portal it stands in (F-25c6p15 (a)): in a hurt spell with a blaze seen, unfed with nothing to
+     * eat, in the Nether, its feet in the lit portal it remembers as its way home, the portal's cooldown run out, and no blaze
+     * seeing it there: the plan's own wait in the portal, which goes through it. With a blaze that sees it, as before. Said
+     * once a stay in it.
+     */
+    private Optional<Task> throughItsPortalHome(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (!world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
+            portalHomeSaidAt = noSealSaidAt = null;
+            return Optional.empty();
+        }
+        if (!hurtSpell || player.getHealth() >= HURT_SPELL_END || hurtBlazeSeenAt == Long.MIN_VALUE || !homePortal(player)) return Optional.empty();
+        if (player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW || snapshot.edibleFood() > 0) return Optional.empty();
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        boolean seen = !world.getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(range, range / 2, range),
+                mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
+        if (seen) return Optional.empty();
+        if (portalHomeSaidAt == null) {
+            portalHomeSaidAt = feet.toImmutable();
+            var hoglin = hoglinAfter(player);
+            KindredMod.LOGGER.info("{} F-25c6p15: in its portal home at {} ({} health, food {}), out of the blaze's sight: waits there and goes through{}",
+                    player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    player.getHungerManager().getFoodLevel(), hoglin == null ? "" : String.format(java.util.Locale.ROOT, ", a hoglin %.1f off after it", player.distanceTo(hoglin)));
+        }
+        return Optional.of(new Task("native_wait", Map.of("seconds", "4"), IN_PORTAL));
+    }
+
+    /**
+     * Its feet in a lit portal in the Nether that will take it home (F-25c6p15): the one it remembers as its way home (within
+     * {@value #PORTAL_HOME_NEAR}), its cooldown run out.
+     */
+    private boolean homePortal(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.getRegistryKey() != net.minecraft.world.World.NETHER || player.hasPortalCooldown() || !world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) return false;
+        BlockPos home = stronghold.netherPortal(player);
+        return home != null && home.getSquaredDistance(feet) <= PORTAL_HOME_NEAR * PORTAL_HOME_NEAR;
+    }
+
+    /** How near the portal it remembers its feet are to be for {@link #throughItsPortalHome}: a portal's width and height. */
+    static final int PORTAL_HOME_NEAR = 3;
+    /** Where {@link #throughItsPortalHome}'s line, and that of no seal begun there, were said this stay in a portal; null once out of it. */
+    private BlockPos portalHomeSaidAt, noSealSaidAt;
+
+    /**
+     * Out of the portal its feet stand in before the first block of a shelter or a seal (F-25c6p15 (b)): from inside it the
+     * portal's own sheet is on the line to its cells, and 505 and 606 Echo sealed themselves in their arrival portals and were
+     * refused "Room for its bed" some 3,600 times each. Empty out of a portal, and with no way out of it (then as before).
+     */
+    private Optional<Task> outOfPortalFirst(NativePlayerBody body, String what) {
+        var player = body.entity();
+        if (!player.getServerWorld().getBlockState(player.getBlockPos()).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) return Optional.empty();
+        return stronghold.stepOutToShelter(body, what);
+    }
+
     /** Any part of it in a portal block. */
     private static boolean inPortal(ServerPlayerEntity player) {
         return BlockPos.stream(player.getBoundingBox()).anyMatch(cell -> player.getServerWorld().getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL));
@@ -14645,13 +14718,18 @@ final class PortalRunCampaign {
     /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point; {@code walls} as {@link #hidden} keeps it. */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to, Map<Long, Boolean> walls) {
         var world = player.getServerWorld();
+        // Looked along only as far as the ground is loaded (F-25c4eo2): a wall met on that stretch is a wall, whatever lies past it. With none
+        // met there it is not known. On main the far part, over ground no one saw, was loaded for the look.
+        double part = dev.kindred.core.route.Sight.loadedPart(new WorldKnowledge.WorldSight(world, player), blazeEye.x, blazeEye.z, to.x, to.z);
+        if (part <= 0) return false;
+        if (part < 1) to = blazeEye.add(to.subtract(blazeEye).multiply(Math.max(0, part - 1e-6)));
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         BlockPos wall = hit.getBlockPos();
         if (ownCover.containsKey(wall.asLong())) return false;
         // Asked once a block in a look: what it remembers took ten milliseconds and more, asked for every line (F-25c6i13).
-        return walls.computeIfAbsent(wall.asLong(), at -> sees(player, player.getEyePos(), wall)
+        return walls.computeIfAbsent(wall.asLong(), at -> loadedBetween(player, player.getEyePos(), Vec3d.ofCenter(wall)) && sees(player, player.getEyePos(), wall)
                 || knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent());
     }
 
@@ -14660,6 +14738,30 @@ final class PortalRunCampaign {
      * four-block cell it saw bricks in, so a wall it saw lies within four of the one kept.
      */
     static final int REMEMBERED_WALL = 4;
+
+    /** For fixtures: its Nether portal, put in its memory (F-25c4eo2). */
+    void ownNetherPortalForTest(BlockPos cell) { stronghold.ownNetherPortalForTest(cell); }
+
+    /** What it left out a look for this hurt spell, said once each (F-25c4eo2). */
+    private final Set<String> looksLeftOut = new HashSet<>();
+
+    /**
+     * In plain terms: whether it can look as far as that at all. A place past the ground that is loaded is not in its sight.
+     *
+     * Technical: F-25c4eo2, the core's own rule for a far look ({@link dev.kindred.core.route.Sight#loadedAlong}, F-35m) for a
+     * remembered place: a sight line across ground that is not loaded loads or makes every chunk it crosses, in one tick. Of 50 times
+     * a player was logged low and unable to heal, 22 were more than 128 blocks from the portal looked for here.
+     */
+    private boolean looksAcross(ServerPlayerEntity player, Vec3d to, String what) {
+        if (loadedBetween(player, player.getEyePos(), to)) return true;
+        if (looksLeftOut.add(what)) KindredMod.LOGGER.info("F-25c4eo2: {} does not look for {}, {} blocks off: the ground between is not loaded", player.getName().getString(),
+                what, Math.round(player.getEyePos().distanceTo(to)));
+        return false;
+    }
+
+    private static boolean loadedBetween(ServerPlayerEntity player, Vec3d from, Vec3d to) {
+        return dev.kindred.core.route.Sight.loadedAlong(new WorldKnowledge.WorldSight(player.getServerWorld(), player), from.x, from.z, to.x, to.z);
+    }
 
     /** Whether nothing that collides lies on the line between two points. */
     private static boolean clearLine(ServerPlayerEntity player, Vec3d from, Vec3d to) {
@@ -15312,6 +15414,22 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         if (!hurtSpell || hurtBlazeSeenAt == Long.MIN_VALUE || hurtBlazeEye == null || hurtBlazeWorld != world.getRegistryKey()) return Optional.empty();
+        // Never begun in a portal (F-25c6p15). In its portal home, which will take it, no seal and no step out of it: the rest as
+        // today, and the plan's own wait there takes it through once the blaze no longer sees it ((a) above). Stepped out
+        // there as the blaze saw it, it was fireballed outside or sealed in a few cells off (the fixture's first runs). In
+        // any other portal, out of it first, then chosen for from there ((b)).
+        if (!hoglin.getUuid().equals(hogChoiceFor) && world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
+            if (homePortal(player)) {
+                if (noSealSaidAt == null) {
+                    noSealSaidAt = feet.toImmutable();
+                    KindredMod.LOGGER.info("{} F-25c6p15: no seal begun in its portal home at {}, which will take it, a hoglin {} off after it",
+                            name, feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)));
+                }
+                return Optional.empty();
+            }
+            Optional<Task> out = outOfPortalFirst(body, HOGLIN_SEAL);
+            if (out.isPresent()) return out;
+        }
         if (!hoglin.getUuid().equals(hogChoiceFor)) {
             hogChoiceFor = hoglin.getUuid();
             double off = Math.hypot(hoglin.getX() - player.getX(), hoglin.getZ() - player.getZ());
@@ -15729,6 +15847,8 @@ final class PortalRunCampaign {
         var occupied = bodyCells(player);
         var open = waysIn(world, occupied, keep);
         if (open.isEmpty() || open.size() > 2 + 2 * occupied.size()) return Optional.empty();
+        Optional<Task> out = outOfPortalFirst(body, "Seal the shelter");
+        if (out.isPresent()) return out;
         for (BlockPos cell : open) {
             Optional<Task> place = placeBlock(body, cell, "Seal the shelter at " + cell.toShortString());
             if (place.isPresent()) return place;
