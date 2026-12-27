@@ -213,12 +213,8 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     private static void lay(TestContext context, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(X0, Y0 - 3, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
-        FixtureGround.whenDone(context, () -> {
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         for (BlockPos p : BlockPos.iterate(min, max.withY(Y0 - 1))) world.setBlockState(p, Blocks.STONE.getDefaultState(), quiet);
         try (var names = NativeToolsFirstGameTests.class.getResourceAsStream(BOX + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativeToolsFirstGameTests.class.getResourceAsStream(BOX + ".bin"))) {

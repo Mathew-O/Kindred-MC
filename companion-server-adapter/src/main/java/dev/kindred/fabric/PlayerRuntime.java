@@ -6351,6 +6351,7 @@ final class PlayerRuntime {
         entry.campaign.customs(customs);
         entry.campaign.pursue(goalOf(entry));
         entry.campaign.dragonAllowed(dragonFight);
+        entry.campaign.handingOver(entry.handOverStepId != null);
         entry.campaign.huntersKit(gearingHunter(body));
         entry.campaign.pace(entry.runtimeSettings.playstyleProfile() == PlaystyleProfile.SPEEDRUN_ANY_PERCENT
                 ? dev.kindred.core.guide.Playbook.Mode.SPEEDRUN : dev.kindred.core.guide.Playbook.Mode.NORMAL);
@@ -10255,15 +10256,6 @@ final class PlayerRuntime {
     /** Report state changes once, persist checkpoints on pause, and release the lease on every terminal state. */
     private void observeRunner(Entry entry) {
         if (entry.runner == null) return;
-        // An outcome its goal could not settle for itself, its ceiling opened under the water and the fill or the reseal not
-        // gone as planned: blocked for reconciliation, as an uncertain action is, and never tried again (F-35g).
-        if (entry.nativeState != null && entry.campaign != null && !entry.reconciliationBlocked) {
-            var unsettled = entry.campaign.reconciliation();
-            if (unsettled.isPresent()) {
-                nativeFailure(server.getCommandSource(), entry, "Goal outcome requires reconciliation", new IllegalStateException(unsettled.get()));
-                return;
-            }
-        }
         SkillRunner.State state = entry.runner.state();
         if (state == entry.lastRunnerState) return;
         entry.lastRunnerState = state;
