@@ -16,7 +16,7 @@ Claude (COMMS), 2026-12-27, at the lead's word. A read, no code. Card e40c16, bo
 | **At the cast's work below, bag empty, bar under 18** | **8** | A 101 Sol, A 202 Kindred, A 20261030 Echo, A 707 Kindred, A 8675309 Echo, B 20261030 Sol, B 20261030 Echo, B 303 Echo (the one in lava) | **none** |
 | Below at other work, bag empty, bar under 18 | 7 | A 20261030 Sol, A 31102026 Sol, B 505 Kindred (iron); A 8675309 Sol, B 31102026 Kindred (hurt, holed up or digging elsewhere); B 101 Echo, B 707 Echo (held at the crossing for food) | F-25c4ea; F-25c4gh in part; F-25c4ea1 |
 | On its errand for food, near the surface, under 5 health for long | 4 | A 404 Kindred, A 707 Sol, A 707 Echo, B 707 Sol | F-25c4ey with ey3 (fishing) |
-| A fight below, fed or nearly: too many, or lava or a fall beside it | 6 | A 202 Sol, A 303 Kindred, A 505 Sol (lava); A 505 Kindred (seven at Y 25, no armour), B 101 Sol (no armour), B 31102026 Sol (skeletons) | F-25c6n31 for the lava, if it holds in the Overworld; none for the rest |
+| A fight below, fed or nearly: too many, or lava or a fall beside it | 6 | A 202 Sol, A 303 Kindred, A 505 Sol (lava); A 505 Kindred (seven at Y 25, no armour), B 101 Sol (no armour), B 31102026 Sol (skeletons) | F-25c6n32 for the lava (its guard holds in the Overworld too); none for the rest |
 | By night at the water, zombies then a skeleton | 1 | A 404 Echo | none; one |
 | Sand on its head, digging out by hand | 1 | B 404 Sol | F-25c4ed near it; one |
 | Its portal's lava side; then burning | 1 | B 606 Echo | F-25c6n26 |
@@ -60,7 +60,29 @@ First lives, under Y 50 in the Overworld: main-t74, main-t76, e40c15, e40c16's t
 - **Not shown to be the cause.** A player with food may be doing better in other ways. And it differs by batch: at the cast main-t74 and e40c15 show no such difference; main-t76 and both arms of e40c16 make it.
 - **Other work is the larger half,** 29 deaths, and a row covers it: the floor is asked there, and mostly answers "not offered (below ground)" or has spent its look. Why it doesn't feed them isn't read here.
 
-## An outline, should the lead want one
+## Does the floor feed a player when it is asked?
+
+The lead's question before any code, with the mark: 40 % or more of the spells end with 12 points (`FoodStock.LOW`) in the bag as the player goes down, and it is built; less, and the outline is about why the look finds nothing, and waits for the games with fishing (e40c17).
+
+A spell: asked at the surface, by day, unhurt, before going below, with under 12 points; it ends as the player is next under Y 50. e40c16's twenty games.
+
+| Spells | Of them | 12 or more as it went down | 12 or more at some time | Empty as it went down | Minutes to 12, middle | Minutes to going down, middle |
+| --- | --- | --- | --- | --- | --- | --- |
+| **All** | **59** | **18 (31 %)** | 24 (41 %) | 21 | 0.9 | 4.9 |
+| Game hunted or walked to | 31 | 18 (58 %) | 23 | 4 | 0.9 | 5.2 |
+| Water | 0 | | | | | |
+| **Neither** | **28** | **0** | 1 | 17 | 3.0 | 3.9 |
+| Begun with an empty bag | 24 | 3 (12 %) | 3 | 19 | 1.4 | 5.8 |
+| ... of these with no game | 16 | 0 | 0 | 16 | | 5.6 |
+
+- **31 %: under the mark.** 41 % had 12 at some time; some of it was eaten before they went down. The question was the bag as it went down.
+- **It feeds a player that has game in sight, within a minute, and nobody else.** Its look for game out of sight fed none of 28.
+- Five more spells ended in a death. In the thirty games before (main-t74, main-t76, e40c15): 36 of 88, 41 %; with no game 6 of 38.
+
+## An outline, kept for later
+
+*The lead's word, 2026-12-27: points 1, 2 and 4 are the first build, if there is one; point 3, the climb from below, is left out of it. The exception from the moment a site is chosen stays, with corpus 404 kindred-127500 played on it. Live mark over twenty full games: deaths at the cast's work with an empty bag at most half as many an hour as the 0.63 here.*
+
 
 1. **The floor is asked before the cast's work too,** as before ore: the bag under the floor, no site chosen for the frame, no lava in a bucket. F-25c4ea's exception stays from the moment a site is chosen: a fish at the cast's own water left a player in its loop (corpus 404 kindred-127500).
 2. **At the surface:** its look, as it stands: by day, at 12 health or more, one a spell. That is where four of the eight were.
@@ -75,4 +97,4 @@ First lives, under Y 50 in the Overworld: main-t74, main-t76, e40c15, e40c16's t
 - "At the cast's work" is the last goal that isn't a fight, a torch, a bed or the like.
 - The page takes a bar's reading as it was last said; between two it may have fallen.
 
-`FIRST=DIR python3 when.py`, `food.py` and `tl.py FROM TO` (DIR holds deaths.csv, con/A and con/B with SEED/console.txt); `python3 cast.py LAG RUN ...`.
+`FIRST=DIR python3 when.py`, `food.py` and `tl.py FROM TO` (DIR holds deaths.csv, con/A and con/B with SEED/console.txt); `python3 cast.py LAG RUN ...`; `python3 floor.py RUN ...`.
