@@ -26,7 +26,21 @@ REFUSED_KIND = "territory.refused"
 REFUSED_PRUNED_KIND = "territory.pruned"
 TALLIED = ("total", "verified", "failed", "cancelled")
 # Console lines about outcomes that could not be settled, or things set aside, after a start.
+# F-31m: a fault caught in a player's turn or in the shared tick on a real server, each one a line beginning so.
+TURN_FAULT = "TURN FAULT:"
 RECONCILE = re.compile(r"(?i)(reconcil|uncertain|ambiguous|unreadable|set aside|could not be read|not replayed|blocked for|storage inspection)")
+
+
+def turn_faults(text):
+    """The faults caught in players' turns and the shared tick (F-31m): how many, and the first lines of each (a kind's
+    first is told with its stack, the rest on one line)."""
+    found = [l.strip()[:300] for l in (text or "").splitlines() if TURN_FAULT in l]
+    return len(found), found[:20]
+
+
+def red(count):
+    """A count shown red in report.md when it is not zero."""
+    return "\U0001F534 %d" % count if count else "0"
 
 
 def stacks(text):
@@ -188,6 +202,7 @@ def main():
         text = console.read_text(encoding="utf-8", errors="replace") if console.is_file() else ""
         entry["reconcileLines"] = [l.strip()[:300] for l in text.splitlines() if RECONCILE.search(l)][:40]
         entry["errors"] = [l.strip()[:300] for l in text.splitlines() if "/ERROR]" in l or "Exception" in l][:40]
+        entry["turnFaults"], entry["turnFaultLines"] = turn_faults(text)
         if db is None:
             entry["note"] = "no database in the snapshot"
             report["segments"].append(entry)
@@ -247,15 +262,16 @@ def main():
         previous = current
         report["segments"].append(entry)
     (folder / "report.json").write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
-    lines = ["# Restart soak: seed %s, %s" % (plan["seed"], plan["jar"]), "", "| Start | How it ended | Ready (s) | Integrity | Events | Lost | Changed | Written again | Audit | Heap used max (MB) | DB bytes | WAL max | Sprint |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["# Restart soak: seed %s, %s" % (plan["seed"], plan["jar"]), "", "| Start | How it ended | Ready (s) | Integrity | Events | Lost | Changed | Written again | Audit | Turn faults | Heap used max (MB) | DB bytes | WAL max | Sprint |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for e in report["segments"]:
         audit_text = e.get("audit", {})
         audited = ("clean" if not audit_text.get("violations") else "%d broken" % len(audit_text["violations"])) if "violations" in audit_text else audit_text.get("error", "-")[:40]
-        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
             e["segment"], "killed" if e.get("killed") else ("eval, stopped itself" if e.get("eval") else "stopped at the console") + " (exit %s)" % e.get("exit"),
             e.get("readySeconds"), e.get("integrity"), sum(e.get("eventsByKind", {}).values()), e.get("eventsLostCount", "-"), e.get("eventsChanged", "-"),
-            sum(e.get("writtenAgainByKind", {}).values()) if "writtenAgainByKind" in e else "-", audited, e.get("heapUsedMaxMB"), e.get("dbBytes"),
+            sum(e.get("writtenAgainByKind", {}).values()) if "writtenAgainByKind" in e else "-", audited, red(e.get("turnFaults", 0)),
+            e.get("heapUsedMaxMB"), e.get("dbBytes"),
             e.get("walBytesMax"), (e.get("sprint") or {}).get("msPerTick", "-")))
     (folder / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))

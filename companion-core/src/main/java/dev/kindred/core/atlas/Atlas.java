@@ -47,7 +47,7 @@ public final class Atlas {
 
         CellKey cell() { return new CellKey(dimension, Math.floorDiv(x, CELL), Math.floorDiv(y, CELL), Math.floorDiv(z, CELL)); }
 
-        double flatDistance(Place other) { return Math.hypot(x - other.x, z - other.z); }
+        public double flatDistance(Place other) { return Math.hypot(x - other.x, z - other.z); }
     }
 
     /** A chunk by its coordinates in a dimension. */
@@ -170,6 +170,16 @@ public final class Atlas {
 
     /** How many chunks it has stood in or seen into. */
     public int explored() { return chunks.size(); }
+
+    /** Every place in {@code from}'s dimension it saw {@code resource} at, no more than {@code within} blocks off across (F-25c4ey3). */
+    public List<Sighting> seenNear(Resource resource, Place from, double within) {
+        var near = new ArrayList<Sighting>();
+        for (var chunk : chunks.values()) {
+            var s = chunk.sightings.get(resource);
+            if (s != null && s.at().dimension().equals(from.dimension()) && s.at().flatDistance(from) <= within) near.add(s);
+        }
+        return near;
+    }
 
     /** Its latest sighting of {@code resource}, anywhere. */
     public Optional<Sighting> lastSeen(Resource resource) {

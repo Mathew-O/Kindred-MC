@@ -30,6 +30,10 @@ import net.minecraft.util.math.Vec3d;
  * a log with no step looking elsewhere for logs ("Explore … for logs", "Cut through … for logs") shown before it. Fails
  * when such a step is shown before it holds a log, or no log within {@value #LOG_BY} ticks. The staging check: a "Walk to
  * logs" step shown while it is still in its pocket, before any climb step.
+ *
+ * With F-25c4gs1's log line, STAGED: the same ground, and once its climb has begun a plank is set against each trunk, as if
+ * somebody had built there, so its gather's own rule ("built in") keeps out all three at the top. Passes when the line is
+ * said once, naming that rule for each of the three; the first case passes only with the line never said.
  */
 public final class NativeCoveredWalkGameTests implements FabricGameTest {
     /** How far below the top's first air layer its feet stand. */
@@ -38,21 +42,35 @@ public final class NativeCoveredWalkGameTests implements FabricGameTest {
     static final int HALF = 30, DEEP = 10;
     /** Ticks from the goal's start by which it must hold a log. */
     static final int LOG_BY = 3_000;
+    /** Ticks it plays on after F-25c4gs1's line, to see it said once. */
+    static final int SAID_ONCE_FOR = 200;
     /** Ticks it waits once the ground is set, for the sky light to settle. */
     static final int SETTLE = 60;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "coveredWalk", tickLimit = LOG_BY + 1_000)
     public void underItsOwnRoofARefusedWalkToATreeItKnowsDoesNotGiveTheTreeUp(TestContext context) {
+        climbsTowardItsTrees(context, "Rooftree", false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "coveredWalkBuiltIn", tickLimit = LOG_BY + 1_000)
+    public void upAndAskingForNoneOfItsTreesItSaysOnceWhichRuleKeepsThemOut(TestContext context) {
+        climbsTowardItsTrees(context, "Rooflog", true);
+    }
+
+    /** The scene; {@code builtIn}: planks set against its trees' trunks once it climbs, so it asks for none at the top. */
+    private static void climbsTowardItsTrees(TestContext context, String name, boolean builtIn) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] top = new BlockPos[1];
         long[] built = {-1}, started = {-1};
         boolean[] walkedFromPocket = {false}, climbed = {false};
         String[] lookedAway = {null};
+        boolean[] planked = {false};
+        long[] said = {-1};
         StringBuilder steps = new StringBuilder();
         String[] lastStep = {""};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Rooftree"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -115,6 +133,22 @@ public final class NativeCoveredWalkGameTests implements FabricGameTest {
                     }
                     if (progress.contains("Climb")) climbed[0] = true;
                     if (!climbed[0] && progress.contains("Walk to logs")) walkedFromPocket[0] = true;
+                    if (builtIn && climbed[0] && !planked[0]) {
+                        // STAGED: a plank against each trunk, at its foot.
+                        for (BlockPos foot : List.of(top[0].add(-20, 0, -6), top[0].add(-24, 0, 7), top[0].add(-28, 0, 0))) {
+                            for (int y = 0; y < 5; y++) context.getWorld().setBlockState(foot.add(1, y, 0), Blocks.OAK_PLANKS.getDefaultState());
+                        }
+                        planked[0] = true;
+                    }
+                    var lines = f.runtime.campaignForTest(f.id);
+                    if (builtIn) {
+                        if (said[0] < 0 && lines.treesNotAskedLinesForTest() > 0) said[0] = at;
+                        String shown = steps.length() > 1500 ? "..." + steps.substring(steps.length() - 1500) : steps.toString();
+                        // A while on after it is said, to see it said once.
+                        context.assertTrue(said[0] >= 0 && at - said[0] >= SAID_ONCE_FOR || at > LOG_BY, "The line, or the limit: " + shown);
+                        KindredMod.LOGGER.info("Covered walk, built in: {} line(s), the first at {}; {}", lines.treesNotAskedLinesForTest(), said[0], shown);
+                        return;
+                    }
                     int logs = 0;
                     for (int slot = 0; slot < player.getInventory().size(); slot++) {
                         ItemStack stack = player.getInventory().getStack(slot);
@@ -130,6 +164,16 @@ public final class NativeCoveredWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     String tail = steps.length() > 1500 ? "..." + steps.substring(steps.length() - 1500) : steps.toString();
                     context.assertTrue(walkedFromPocket[0], "A walk to logs from its pocket first, as staged: " + tail);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    int lines = campaign.treesNotAskedLinesForTest();
+                    String line = campaign.treesNotAskedLastForTest();
+                    if (builtIn) {
+                        context.assertTrue(lines == 1, "The line said once, not " + lines + " times: " + line + "; " + tail);
+                        context.assertTrue(line.split("\\) built in", -1).length == 4, "Its rule for each of the three trees: " + line);
+                        f.runtime.stop();
+                        return;
+                    }
+                    context.assertTrue(lines == 0, "No line where it asks for its trees: " + line);
                     context.assertTrue(lookedAway[0] == null, "To the trees it knew, not a look elsewhere " + lookedAway[0] + ": " + tail);
                     int logs = 0;
                     for (int slot = 0; slot < f.player().getInventory().size(); slot++) {

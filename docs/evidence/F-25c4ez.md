@@ -1,6 +1,8 @@
 # F-25c4ez — No way up through falling water while there is another
 
-Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. No code. Criteria below, accepted by the lead, with the ten-minute limit: it closes with nothing built if e40c15 has under 10 such minutes on purpose.
+**Closed 2026-12-27 with nothing built, at the lead's word.** [e40c15](eval/e40c15/notes.md) has 6 such minutes on purpose over its ten seeds, under the limit of 10: 505 Echo's climb for logs, dug up into a pool. Counted from stays of five minutes or more, as the card reads them.
+
+Opened 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. No code. Criteria below, accepted by the lead, with the ten-minute limit: it closes with nothing built if e40c15 has under 10 such minutes on purpose.
 
 ## What was seen
 

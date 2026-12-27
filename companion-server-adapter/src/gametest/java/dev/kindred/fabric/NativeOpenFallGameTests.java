@@ -69,6 +69,7 @@ public final class NativeOpenFallGameTests implements FabricGameTest {
      */
     @GameTest(templateName = "kindred_gametest:openfall-8675309", batchId = "openFallAside", tickLimit = 1200)
     public void carriedPastTheSideItTreadsBackIntoItsWater(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
         BlockPos o = context.getAbsolutePos(new BlockPos(17, 53, 7));
         int[] n = {0};

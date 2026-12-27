@@ -37,6 +37,22 @@ class KeptWayLegTest {
     }
 
     @Test
+    void aPlantBrushedOffBeforeADigOfTheWayIsNoStepOfIt() {
+        var kept = leg.keptWayForTest();
+        kept.ask(0, 90);
+        leg.taskEnded(task("Walk to the portal"), false);
+        assertEquals(KeptWay.Way.MAKE, kept.ask(1, 90));
+        var brush = task("Make a way to the portal: dig 1, 2, 3: brush off the tall grass at 0, 3, 3");
+        for (boolean off : new boolean[] {true, false}) {
+            leg.taskStarted(brush);
+            assertEquals(false, kept.running());
+            leg.taskEnded(brush, off);
+            assertEquals(false, kept.stepDone());
+            assertEquals(KeptWay.Way.MAKE, kept.ask(off ? 5 : 10, 90));
+        }
+    }
+
+    @Test
     void anotherTaskSaysNothingOfIt() {
         var kept = leg.keptWayForTest();
         kept.ask(0, 90);
