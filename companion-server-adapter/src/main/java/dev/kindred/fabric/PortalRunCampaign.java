@@ -1631,6 +1631,7 @@ final class PortalRunCampaign {
         walkedDown.forget();
         waterItWasIn.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
+        treesLetGoAt = Long.MIN_VALUE; // F-25c4gs1, log only.
         closeInOver(); // F-25c6k13: a new life has its own steps in.
         holedUpSince = -1;
         holdingSince = -1;
@@ -2096,6 +2097,7 @@ final class PortalRunCampaign {
             int let = logHold.pass(logCovered(body.entity()));
             if (let > 0) KindredMod.LOGGER.info("F-25c4cr3: {} up at {}: {} held tree(s) asked for again", body.entity().getName().getString(),
                     holdFeet.toShortString(), let);
+            if (let > 0) treesLetGoAt = tick; // F-25c4gs1, log only.
         }
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
@@ -2366,6 +2368,7 @@ final class PortalRunCampaign {
     private void startRelocating(boolean elsewhere, boolean homeward) {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
+        treesLetGoAt = Long.MIN_VALUE; // F-25c4gs1, log only.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
         stuckLevel++;
         stuckClock = 0;
@@ -6351,7 +6354,7 @@ final class PortalRunCampaign {
             case CUT_TREES -> gather(body, WorldKnowledge.Kind.LOG, 32, "logs");
             // Stocked for the run while a teammate builds the portal: it waits, looking about (E-40a, E-33a).
             case AWAIT_TEAM_PORTAL -> Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for the team's portal"));
-            case GATHER_LOGS -> gather(body, WorldKnowledge.Kind.LOG, 64, "logs")
+            case GATHER_LOGS -> upAndAsked(body, gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs"))
                     // Stranded up high under the open sky, down and not up: on a treetop or a pillar its climb went up a step and
                     // the walk home led down it again, for minutes at a time (F-25c6k32).
                     .or(() -> downIfStranded(body, "Climb down for logs"))
@@ -7488,6 +7491,57 @@ final class PortalRunCampaign {
                 + ", kept out by " + rules + "; nearest: " + String.join("; ", nearest);
         KindredMod.LOGGER.info("{}", knownLogsLast);
         return true;
+    }
+
+    /** How far the wood step's gather looks for a log it knows. */
+    private static final int LOGS_WITHIN = 64;
+    /** Ticks after its held trees were let go at which {@link #upAndAsked} waits no longer for its climb to end (F-25c4gs1). */
+    static final int TREES_ASKED_WITHIN = 600;
+    /** When its held trees were last let go, up from under its roof, and not yet spoken of; log only (F-25c4gs1). */
+    private long treesLetGoAt = Long.MIN_VALUE;
+    private int treesNotAskedLines;
+    private String treesNotAskedLast;
+
+    /** For fixtures: how many of F-25c4gs1's lines it has logged, and the last. */
+    int treesNotAskedLinesForTest() { return treesNotAskedLines; }
+    String treesNotAskedLastForTest() { return treesNotAskedLast; }
+
+    /**
+     * Diagnostic only, no decision reads it (F-25c4gs1): {@code asked}, the wood step's gather, handed back as it came.
+     * Up from under its roof with the trees it held let go (F-25c4cr3), and its gather then asking for none, a line, once a
+     * climb, of which rule keeps out each of the three nearest trees it knows ({@link #keptOut}, by the nearest log it knows
+     * of each). In main-t76 and e40c15, 13 of 121 such climbs ended so, still after logs, and no line said why. While its
+     * climb still goes on (under cover, stranded or the climb held) it waits, since a stair opens to the sky a step or two
+     * before its top; {@value #TREES_ASKED_WITHIN} ticks on, it says so from where it is. Nothing once it asks for a log.
+     */
+    private Optional<Task> upAndAsked(NativePlayerBody body, Optional<Task> asked) {
+        if (treesLetGoAt == Long.MIN_VALUE) return asked;
+        long since = lastTick - treesLetGoAt;
+        // Not after logs in all that time and as long again: another errand, not that climb.
+        if (asked.isPresent() || since > 2 * TREES_ASKED_WITHIN) {
+            treesLetGoAt = Long.MIN_VALUE;
+            return asked;
+        }
+        var player = body.entity();
+        // Not by logCovered, which keeps where it stood up: a log line moves nothing the hold reads.
+        boolean climbing = underground(player) || inPit(player) || stranded() || climbHeld(player);
+        if (climbing && since < TREES_ASKED_WITHIN) return asked;
+        treesLetGoAt = Long.MIN_VALUE;
+        BlockPos feet = player.getBlockPos();
+        var known = new java.util.ArrayList<>(knowledge.all(WorldKnowledge.Kind.LOG));
+        known.sort(java.util.Comparator.comparingDouble(p -> p.getSquaredDistance(feet)));
+        var trees = new java.util.LinkedHashMap<Long, BlockPos>();
+        for (BlockPos log : known) trees.putIfAbsent(BlockPos.asLong(log.getX(), 0, log.getZ()), log);
+        String nearest = trees.values().stream().limit(3)
+                .map(log -> log.toShortString() + " (" + Math.round(Math.sqrt(log.getSquaredDistance(feet))) + " off) "
+                        + keptOut(body, log, LOGS_WITHIN, p -> null).text())
+                .collect(java.util.stream.Collectors.joining("; "));
+        treesNotAskedLines++;
+        treesNotAskedLast = "F-25c4gs1: " + player.getName().getString() + " up at " + feet.toShortString() + ", after logs, asks for none of the "
+                + trees.size() + " tree(s) it knows, " + since + " ticks after its held ones were let go" + (climbing ? ", still climbing" : "")
+                + (nearest.isEmpty() ? "" : "; nearest: " + nearest);
+        KindredMod.LOGGER.info("{}", treesNotAskedLast);
+        return asked;
     }
 
     private Optional<Task> gatherFrom(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, String what, boolean guarded,
