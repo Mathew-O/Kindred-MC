@@ -51,7 +51,7 @@ final class NativeClutchAction extends NativeRecordedAction {
     private BlockPos water;
     private float fallen;
     private int landedTicks;
-    private boolean halted, unknown, scooped, takenBeside;
+    private boolean halted, unknown, scooped, takenBeside, tookLava;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
 
@@ -172,7 +172,11 @@ final class NativeClutchAction extends NativeRecordedAction {
         // poured, or still there; what it holds is checked as for any scoop.
         scooped = refilled && !world.getFluidState(water).isStill();
         takenBeside = refilled && world.getFluidState(water).isStill();
-        return scooped || takenBeside ? settle() : waiting();
+        // Poured on the bed of lava two deep, the scoop's aim meets the lava over it first and the bucket fills with that: a
+        // known outcome too, its water left where it went. On 505, Sol waited out the scoop in the lava with the lava bucket
+        // in its hand, and was held as a conservation failure and out of the game for good, nothing lost (F-22c228).
+        tookLava = player.getInventory().getStack(slot).isOf(Items.LAVA_BUCKET);
+        return scooped || takenBeside || tookLava ? settle() : waiting();
     }
 
     private Step settle() {
@@ -190,13 +194,21 @@ final class NativeClutchAction extends NativeRecordedAction {
                 else flush = admission.close();
                 return waiting();
             }
-        } else if (scooped || takenBeside ? waterAfter == waterBefore && emptyAfter == emptyBefore : waterAfter == waterBefore - 1 && emptyAfter == emptyBefore + 1) {
-            if (conserved(after)) {
+        } else if (scooped || takenBeside ? waterAfter == waterBefore && emptyAfter == emptyBefore
+                : waterAfter == waterBefore - 1 && emptyAfter == emptyBefore + (tookLava ? 0 : 1)) {
+            // Lava taken: the pour's empty bucket is the one lava bucket more, exactly.
+            if (conserved(after) && (!tookLava || count(after, Items.LAVA_BUCKET) == count(before, Items.LAVA_BUCKET) + 1)) {
                 if (!scooped) progress.put("waterLeftAt", water.toShortString());
                 if (takenBeside) progress.put("takenBeside", "true");
+                if (tookLava) {
+                    progress.put("tookLava", "true");
+                    KindredMod.LOGGER.info("{} clutch: its water poured at {}, its scoop took lava, nothing else gone (F-22c228)",
+                            player.getName().getString(), water.toShortString());
+                }
                 result = Step.completed(Map.copyOf(progress));
                 admission.verify(after.description() + "; " + progress, scooped ? "Native clutch: poured and scooped"
-                        : takenBeside ? "Native clutch: poured on water, a bucket taken back beside it" : "Native clutch: poured, water left");
+                        : takenBeside ? "Native clutch: poured on water, a bucket taken back beside it"
+                        : tookLava ? "Native clutch: poured, water left, the scoop took lava" : "Native clutch: poured, water left");
                 return waiting();
             }
         }
@@ -242,7 +254,7 @@ final class NativeClutchAction extends NativeRecordedAction {
                     + slots.get(entry.getKey()).stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         }
         parts.add("water buckets " + waterBefore + " to " + waterAfter + ", empty buckets " + emptyBefore + " to " + emptyAfter
-                + (water == null ? ", nothing poured seen" : scooped ? ", scooped" : takenBeside ? ", taken back beside it" : ", poured, not scooped"));
+                + (water == null ? ", nothing poured seen" : scooped ? ", scooped" : takenBeside ? ", taken back beside it" : tookLava ? ", poured, the scoop took lava" : ", poured, not scooped"));
         return String.join("; ", parts);
     }
 
