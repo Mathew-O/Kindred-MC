@@ -495,6 +495,7 @@
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
       "dev.kindred.fabric.NativeHotFloorGameTests",
+      "dev.kindred.fabric.NativeMagmaCornerGameTests",
       "dev.kindred.fabric.NativeAskedTwiceGameTests",
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
