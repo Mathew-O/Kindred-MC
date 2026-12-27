@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: base-1, ref: d843c8d4dbb93fbf01bc8f3ea9ba092eaf826bec, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-2, ref: d843c8d4dbb93fbf01bc8f3ea9ba092eaf826bec, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-3, ref: d843c8d4dbb93fbf01bc8f3ea9ba092eaf826bec, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-4, ref: d843c8d4dbb93fbf01bc8f3ea9ba092eaf826bec, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: base-1, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: base-2, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: base-3, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: base-4, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
