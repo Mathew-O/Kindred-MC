@@ -13769,6 +13769,7 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
+            looksLeftOut.clear();
             coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawTo = null;
@@ -13955,14 +13956,16 @@ final class PortalRunCampaign {
         if (blaze == null) {
             // Home, it left the blaze in another dimension; or it sees where the blaze was and the blaze is not there.
             if (hurtBlazeWorld != player.getServerWorld().getRegistryKey()) return handBack(player, "home for food; the blaze left behind");
-            if (clearLine(player, player.getEyePos(), hurtBlazeEye)) return handBack(player, "home for food; it sees the blaze gone from where it was");
+            if (looksAcross(player, hurtBlazeEye, "where it last saw the blaze") && clearLine(player, player.getEyePos(), hurtBlazeEye)) return handBack(player, "home for food; it sees the blaze gone from where it was");
         }
         String yield = yieldToDefend(player);
         if (yield != null) return handBack(player, yield);
         Vec3d eye = hurtBlazeEye;
         BlockPos portal = stronghold.netherPortal(player);
         // A portal it sees is gone is no way home.
-        boolean portalStands = portal != null && !portalSeenGone(player, portal), homeClear = portalStands && outOfSight(player, eye, portal);
+        // Nor is one looked for across ground that is not loaded: it stands as it remembers it (F-25c4eo2).
+        boolean portalStands = portal != null && !(looksAcross(player, Vec3d.ofCenter(portal), "its portal") && portalSeenGone(player, portal)),
+                homeClear = portalStands && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
@@ -14574,13 +14577,18 @@ final class PortalRunCampaign {
     /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point; {@code walls} as {@link #hidden} keeps it. */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to, Map<Long, Boolean> walls) {
         var world = player.getServerWorld();
+        // Looked along only as far as the ground is loaded (F-25c4eo2): a wall met on that stretch is a wall, whatever lies past it. With none
+        // met there it is not known. On main the far part, over ground no one saw, was loaded for the look.
+        double part = dev.kindred.core.route.Sight.loadedPart(new WorldKnowledge.WorldSight(world, player), blazeEye.x, blazeEye.z, to.x, to.z);
+        if (part <= 0) return false;
+        if (part < 1) to = blazeEye.add(to.subtract(blazeEye).multiply(Math.max(0, part - 1e-6)));
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         BlockPos wall = hit.getBlockPos();
         if (ownCover.containsKey(wall.asLong())) return false;
         // Asked once a block in a look: what it remembers took ten milliseconds and more, asked for every line (F-25c6i13).
-        return walls.computeIfAbsent(wall.asLong(), at -> sees(player, player.getEyePos(), wall)
+        return walls.computeIfAbsent(wall.asLong(), at -> loadedBetween(player, player.getEyePos(), Vec3d.ofCenter(wall)) && sees(player, player.getEyePos(), wall)
                 || knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent());
     }
 
@@ -14589,6 +14597,30 @@ final class PortalRunCampaign {
      * four-block cell it saw bricks in, so a wall it saw lies within four of the one kept.
      */
     static final int REMEMBERED_WALL = 4;
+
+    /** For fixtures: its Nether portal, put in its memory (F-25c4eo2). */
+    void ownNetherPortalForTest(BlockPos cell) { stronghold.ownNetherPortalForTest(cell); }
+
+    /** What it left out a look for this hurt spell, said once each (F-25c4eo2). */
+    private final Set<String> looksLeftOut = new HashSet<>();
+
+    /**
+     * In plain terms: whether it can look as far as that at all. A place past the ground that is loaded is not in its sight.
+     *
+     * Technical: F-25c4eo2, the core's own rule for a far look ({@link dev.kindred.core.route.Sight#loadedAlong}, F-35m) for a
+     * remembered place: a sight line across ground that is not loaded loads or makes every chunk it crosses, in one tick. Of 50 times
+     * a player was logged low and unable to heal, 22 were more than 128 blocks from the portal looked for here.
+     */
+    private boolean looksAcross(ServerPlayerEntity player, Vec3d to, String what) {
+        if (loadedBetween(player, player.getEyePos(), to)) return true;
+        if (looksLeftOut.add(what)) KindredMod.LOGGER.info("F-25c4eo2: {} does not look for {}, {} blocks off: the ground between is not loaded", player.getName().getString(),
+                what, Math.round(player.getEyePos().distanceTo(to)));
+        return false;
+    }
+
+    private static boolean loadedBetween(ServerPlayerEntity player, Vec3d from, Vec3d to) {
+        return dev.kindred.core.route.Sight.loadedAlong(new WorldKnowledge.WorldSight(player.getServerWorld(), player), from.x, from.z, to.x, to.z);
+    }
 
     /** Whether nothing that collides lies on the line between two points. */
     private static boolean clearLine(ServerPlayerEntity player, Vec3d from, Vec3d to) {

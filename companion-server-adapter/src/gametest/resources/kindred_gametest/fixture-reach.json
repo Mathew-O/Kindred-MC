@@ -636,6 +636,26 @@
   "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": [
    31,
    19
+  ],
+  "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.nearitsportalitseesthatitisgone": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
+   380,
+   40
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -3058,7 +3078,12 @@
   "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
   "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
   "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
-  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)"
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
  },
  "runs": 12,
  "unanchored": [
