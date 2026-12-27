@@ -4697,7 +4697,10 @@ final class PlayerRuntime {
         }
         // 0. Hit hard by a player (E-41g): defended against, or got away from, before anything but a fall.
         var aggression = aggressionCandidates(entry, body);
-        if (aggression != null) return new java.util.ArrayList<>(aggression);
+        // But in lava, or over it, with a way out: out of it first (F-25c6n34); its answer to them was cut for the hazard each tick as any fight.
+        String outOfLava = aggression != null && !aggression.isEmpty() ? wayOutOfLava(player) : null;
+        if (outOfLava != null && !entry.inspecting) tellLavaFirst(entry, "its answer to who struck it", outOfLava);
+        if (aggression != null && outOfLava == null) return new java.util.ArrayList<>(aggression);
 
         // 0. Environmental hazard detection and evasive retreat (URGENT)
         BlockPos feetPos = player.getBlockPos();
@@ -6433,10 +6436,35 @@ final class PlayerRuntime {
         // A flame at its feet and a cell beside it to step to: out of it first, and then the fight (F-25c6i20). Ranked alike, the fight cut for the flame was kept as the task
         // at hand, given and cut again every other tick, and the player stood in the fire until it was dead, all eight cells round it free.
         boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
+        // In lava, or over it, with a way out: the same, the way out first (F-25c6n34). In e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground,
+        // until they were dead; none lived through a spell of lava with a fight in it.
+        String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry.nativeBody.entity()) : null;
+        if (out != null && record) tellLavaFirst(entry, t.label(), out);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
-                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame ? 90.0 : urgent ? 99.0 : 70.0,
+                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame || out != null ? 90.0 : urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
+    }
+
+    /**
+     * In lava, or with lava for its floor, the way out there is as its hazard step offers it: the cell beside it, or in lava the nearest dry ground; null with neither, or by no lava
+     * (F-25c6n34).
+     */
+    static String wayOutOfLava(ServerPlayerEntity player) {
+        if (player == null) return null;
+        BlockPos feet = player.getBlockPos();
+        boolean in = player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA);
+        if (!in && !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.LAVA)) return null;
+        String cell = retreatDirection(player);
+        return cell != null ? "a step " + cell : in ? lavaBank(player, feet).map(bank -> "the dry ground at " + bank.toShortString()).orElse(null) : null;
+    }
+
+    /** Said as a fight first gives way to the way out of lava, once a spell: no more until it has not done so for two seconds (F-25c6n34). */
+    private void tellLavaFirst(Entry entry, String fight, String out) {
+        long now = server.getTicks();
+        if (now - entry.lavaFirstAt > 40) KindredMod.LOGGER.info("F-25c6n34: {} in lava or over it at {}, {} health: out of it first, {}, then \"{}\"", entry.data.displayName(),
+                entry.nativeBody.entity().getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", entry.nativeBody.entity().getHealth()), out, fight);
+        entry.lavaFirstAt = now;
     }
 
     /**
@@ -9370,9 +9398,12 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
+        // A step back from a mob is no way out of lava (F-25c6n34): it doesn't jump. Begun a tick before the player was in, it pressed at the bank, one up, until the player was dead (303 Echo's moment, played again).
+        String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(body.entity()) : null;
+        if (usable && busy && outOfLava != null) tellLavaFirst(entry, "its step back from a mob", outOfLava);
         if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut && !offHotFloor
                 || creeperThreat && !handlingCreeper || breakFall)
-                && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
+                && (!"native_retreat".equals(entry.skillId) || outOfLava != null) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
             if (!entry.hazardSpellLogged) {
                 entry.hazardSpellLogged = true;
@@ -22793,6 +22824,8 @@ final class PlayerRuntime {
         /** Whether what last cut its task short was a flame at its feet and nothing else (F-25c6i20). */
         private boolean cutByFlame;
         private long flameCutToldAt = Long.MIN_VALUE / 2;
+        /** When a fight last gave way to the way out of lava (F-25c6n34). */
+        private long lavaFirstAt = Long.MIN_VALUE / 2;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
         private long lastBusyTick = -1;
