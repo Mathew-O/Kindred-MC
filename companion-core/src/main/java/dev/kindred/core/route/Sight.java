@@ -46,7 +46,17 @@ public final class Sight {
     /** How many a full kind drops at once, the farthest first: one sort each so many, not a scan per block remembered. */
     public static final int EVICT = MAX_PER_KIND / 10;
 
+    /** Sight lines a scan has for the kinds seen by an open face, of their own, so that a beach holds up nothing else (F-22c215). */
+    private static final int FACE_LINES_PER_SCAN = 24;
+    /** Gravel and obsidian passed in a sweep while those were spent, looked at first in the scans after, the next sweep's too: no sweep waits for them. */
+    private static final int FACE_BACKLOG = 1024;
+
     private final ArrayDeque<Cell> caveBacklog = new ArrayDeque<>();
+    /** Those, the nearest to where its feet were first, and the same as a set. */
+    private final java.util.TreeSet<Passed> faceBacklog = new java.util.TreeSet<>(Comparator.comparingLong(Passed::off).thenComparingLong(p -> p.at().asLong()));
+    private final java.util.HashSet<Cell> facesPassed = new java.util.HashSet<>();
+
+    private record Passed(Cell at, long off) { }
     private final Map<Kind, Map<Long, Cell>> known = new EnumMap<>(Kind.class);
     /** The columns where it saw still water open to the air, the last {@value #WATER_COLUMNS} (F-35j). */
     private final java.util.LinkedHashSet<Long> waterColumns = new java.util.LinkedHashSet<>();
@@ -68,6 +78,8 @@ public final class Sight {
         waterColumns.clear();
         sweep.clear();
         caveBacklog.clear();
+        faceBacklog.clear();
+        facesPassed.clear();
     }
 
     /** A column's key, as the game keys a chunk position: x in the low half, z in the high. */
@@ -82,6 +94,12 @@ public final class Sight {
                 || kind == Kind.NETHER_BRICK || kind == Kind.COBWEB || kind == Kind.NETHER_GOLD_ORE || kind == Kind.CONTAINER
                 || kind == Kind.GOLD_BLOCK || kind == Kind.GOLD_ORE || kind == Kind.PORTAL;
     }
+
+    /**
+     * Whether a kind is remembered once a sight line reaches one of its open faces (F-22c215). Not by {@link #visible}, which aims at the block's
+     * middle: on a floor or a beach that line meets the block before it, and gravel in plain view would go unseen.
+     */
+    public static boolean byOpenFace(Kind kind) { return kind == Kind.GRAVEL || kind == Kind.OBSIDIAN; }
 
     /**
      * A place a player could stand in a cave: two blocks of air over a stone floor, out of daylight (sky light at most 7,
@@ -111,7 +129,7 @@ public final class Sight {
         lastEye = eye;
         reached(world, feet);
         // A sweep ends once the cave floors it passed over are looked at too: what was not seen in it is known not there.
-        if (cursor >= sweep.size() && caveBacklog.isEmpty()) rebuildSweep(feet);
+        if (swept()) rebuildSweep(feet);
         int reads = 0;
         int raycasts = 0, caveRaycasts = 0;
         while (!caveBacklog.isEmpty() && caveRaycasts < RAYCASTS_PER_SCAN) {
@@ -119,6 +137,14 @@ public final class Sight {
             if (known.get(Kind.CAVE).containsKey(cell(floor)) || !world.inLoadedChunk(floor.x(), floor.y(), floor.z())) continue;
             caveRaycasts++;
             if (visible(world, eye, floor)) remember(Kind.CAVE, floor);
+        }
+        int[] faceLines = {FACE_LINES_PER_SCAN};
+        while (!faceBacklog.isEmpty() && faceLines[0] > 0) {
+            Cell at = faceBacklog.pollFirst().at();
+            facesPassed.remove(at);
+            if (!world.inLoadedChunk(at.x(), at.y(), at.z())) continue;
+            Kind kind = world.kind(at.x(), at.y(), at.z());
+            if (kind != null && byOpenFace(kind) && !known.get(kind).containsKey(at.asLong()) && faceSeen(world, eye, at, kind, faceLines)) remember(kind, at);
         }
         while (cursor < sweep.size() && reads < BLOCK_READS_PER_SCAN) {
             int[] section = sweep.get(cursor);
@@ -155,6 +181,18 @@ public final class Sight {
                             if (raycasts >= RAYCASTS_PER_SCAN) return; // Resume at this exact block next scan.
                             raycasts++;
                             if (visible(world, eye, pos)) remember(kind, pos);
+                        } else if (byOpenFace(kind)) {
+                            // What it knows it has seen: no line for it again.
+                            if (known.get(kind).containsKey(pos.asLong())) {
+                                index++;
+                                continue;
+                            }
+                            if (faceLines[0] > 0) {
+                                if (faceSeen(world, eye, pos, kind, faceLines)) remember(kind, pos);
+                            } else if (facesPassed.add(pos)) {
+                                faceBacklog.add(new Passed(pos, distanceSquared(pos, feet)));
+                                if (faceBacklog.size() > FACE_BACKLOG) facesPassed.remove(faceBacklog.pollLast().at()); // Full: the farthest goes.
+                            }
                         } else {
                             remember(kind, pos);
                         }
@@ -321,6 +359,37 @@ public final class Sight {
         return false;
     }
 
+    /**
+     * Whether its eyes reach the block at one of its open faces (F-22c215), within the sweep's reach and eight more: a face {@link #exposed} counts, turned
+     * toward the eyes, a line to its middle and, met by something else, to four points near its corners. Water is seen through, as obsidian under the water
+     * poured on it shows. {@code lines[0]} is counted down once a line; a block begun is looked at whole, so it can end a few below nothing.
+     */
+    public static boolean faceSeen(SightWorld world, double[] eye, Cell pos, Kind kind, int[] lines) {
+        double cx = pos.x() + 0.5, cy = pos.y() + 0.5, cz = pos.z() + 0.5;
+        double ex = eye[0] - cx, ey = eye[1] - cy, ez = eye[2] - cz, reach = HORIZONTAL_RADIUS + 8;
+        if (ex * ex + ey * ey + ez * ez > reach * reach) return false;
+        int open = 0;
+        for (Side side : Side.values()) {
+            Cell near = pos.offset(side);
+            int ox = near.x() - pos.x(), oy = near.y() - pos.y(), oz = near.z() - pos.z();
+            if (ex * ox + ey * oy + ez * oz <= 0.5 || !world.inLoadedChunk(near.x(), near.y(), near.z())) continue; // From behind that face, or not there.
+            int face = world.face(near.x(), near.y(), near.z());
+            if (face == SightWorld.FACE_AIR || face == SightWorld.FACE_OPEN || face == SightWorld.FACE_WATER && kind == Kind.OBSIDIAN) open |= 1 << side.ordinal();
+        }
+        for (int point = 0; open != 0 && point < 5; point++) {
+            double a = point == 0 ? 0 : point < 3 ? 0.4 : -0.4, b = point == 0 ? 0 : point % 2 == 0 ? 0.4 : -0.4;
+            for (Side side : Side.values()) {
+                if ((open & 1 << side.ordinal()) == 0) continue;
+                Cell near = pos.offset(side);
+                int ox = near.x() - pos.x(), oy = near.y() - pos.y(), oz = near.z() - pos.z();
+                lines[0]--;
+                Cell hit = world.ray(eye[0], eye[1], eye[2], cx + (ox != 0 ? ox * 0.499 : a), cy + (oy != 0 ? oy * 0.499 : ox != 0 ? a : b), cz + (oz != 0 ? oz * 0.499 : b), false);
+                if (hit == null || hit.equals(pos)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether a sight line from the eyes reaches the block, within the sweep's reach and eight more. */
     public static boolean visible(SightWorld world, double[] eye, Cell pos) {
         double cx = pos.x() + 0.5, cy = pos.y() + 0.5, cz = pos.z() + 0.5;
@@ -475,6 +544,15 @@ public final class Sight {
             if (at != null && !still(world, kind, at)) drop(kind, pos.asLong(), Forgot.OWN_EDIT);
         }
         for (int dy = -1; dy <= 2; dy++) caveGone(world, new Cell(pos.x(), pos.y() + dy, pos.z()), Forgot.OWN_EDIT);
+        // What it put there itself, or laid bare beside the cell it opened, it has seen (F-22c215).
+        ownSeen(world, pos);
+        if (world.inLoadedChunk(pos.x(), pos.y(), pos.z()) && !world.opaqueFullCube(pos.x(), pos.y(), pos.z())) for (Side side : Side.values()) ownSeen(world, pos.offset(side));
+    }
+
+    private void ownSeen(SightWorld world, Cell at) {
+        if (!world.inLoadedChunk(at.x(), at.y(), at.z())) return;
+        Kind kind = world.kind(at.x(), at.y(), at.z());
+        if (kind != null && byOpenFace(kind) && exposed(world, at, kind)) remember(kind, at);
     }
 
     /** A remembered cave floor at {@code floor}, no longer one, forgotten. */
