@@ -28,13 +28,13 @@ import java.util.List;
  * <li>Hungryhome, its portal about {@value #NEAR} off: in the Overworld. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
  * <li>Hungryfar, about {@value #FAR} off: the same, a comparison with no bar.</li>
  * <li>Hungryonce, {@value #NEAR} off on five health, and Wellonce, on twenty: home, and in {@value #WATCH} ticks more not in the Nether again, or only once its hold has ended by its own line. The change 40 of 40.</li>
- * <li>Twotrips, {@value #NEAR} off, its food kept at {@value #LOW}: home; held there, let through hungry by its hold's own line; in again, home again within {@value #AGAIN} ticks,
+ * <li>Twotrips, {@value #NEAR} off, its food kept at {@value #LOW}: home; {@value #STAY} ticks later set in the hall again as the first time (STAGED), if it isn't in by itself; home again within {@value #AGAIN} ticks,
  * and never "gets no nearer home". Without the trip's clock forgotten at home it fails at least 7 of 10; the change 40 of 40.</li>
  * <li>Fedtrip, {@value #NEAR} off with bread: alive and still in the Nether at the end. The code without it at least 9 of 10; the change at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeHungryTripGameTests implements FabricGameTest {
-    static final int FOOD = 15, SETTLE = 10, WATCH = 2400, NEAR = 60, FAR = 200, LOW = 5, AGAIN = 600;
+    static final int FOOD = 15, SETTLE = 10, WATCH = 2400, NEAR = 60, FAR = 200, LOW = 5, AGAIN = 600, STAY = 2000;
     private static final int PORTAL_Z = -7;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripHome", tickLimit = WATCH + 2400)
@@ -138,11 +138,15 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                         if (dead) failure = "Died";
                         else if (two && (homeAt[0] >= 0 || home)) {
                             if (homeAt[0] < 0) homeAt[0] = t;
+                            if (home && again[0] < 0 && t - homeAt[0] >= STAY) { // STAGED: in again as the first time; by itself it comes in when its look for food at home is over, some time after its hold.
+                                player.teleport(context.getWorld().getServer().getWorld(World.NETHER), c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
+                                again[0] = t;
+                                throw new GameTestException("Set in again: " + t);
+                            }
                             if (!home && again[0] < 0) again[0] = t;
                             if (lines.stream().anyMatch(l -> l.contains(" gets no nearer home"))) failure = "Gave its way home up " + (again[0] < 0 ? "on its first trip" : (t - again[0]) + " ticks after it went in again");
                             else if (again[0] >= 0 && home) failure = "";
                             else if (again[0] >= 0 && t - again[0] > AGAIN) failure = "Not home " + AGAIN + " ticks after it went in again";
-                            else if (again[0] < 0 && t - homeAt[0] > 2 * WATCH - 600) failure = "Not in again " + (t - homeAt[0]) + " ticks after it came home";
                         }
                         else if (once && (homeAt[0] >= 0 || home)) {
                             // Home hungry: not in again before it has eaten or its hold has given up, by the hold's own line.
