@@ -1,6 +1,8 @@
 # Stage batch card: s1-fortress-5 (F-25c6n19, then F-25c6i18 on top of it)
 
-**DRAFT, 2026-12-26, before any run.** Written by Claude (RUNNER 2) at the lead's word. Main's 72 play once the two replays are clean; a step plays only once its "?" is filled. **STAGED: a read, not the ladder.**
+**Played and judged, 2026-12-27: neither step passed.** Step 1, F-25c6n19: 44 killed by a blaze against 49. Step 2, with F-25c6i18: 40 against 43. Both at the end of this page.
+
+Written 2026-12-26, before any run, by Claude (RUNNER 2) at the lead's word; what was set later says when. **STAGED: a read, not the ladder.**
 
 **The question, in three steps, each on the one before** (the lead, 2026-12-26): do fewer players die to blazes with F-25c6n19 (braced against a blaze's shot) than on main; and fewer again with F-25c6i18 (a fight across an edge is ended and the
 blaze left alone) on top of it? **Step 1 is judged against main, step 2 against step 1** (changed for step 2 on 2026-12-26, before it played: against main, see the end).
@@ -159,3 +161,42 @@ Run 52067828780, main `24691c45c`: 72 runs, all whole. By the same scripts, unch
 - Rods 27, blazes killed 110. Of the players who saw the fortress 21 of 72 lived.
 - **101 has 2 deaths left to save.** Mark 2 wants no more than the base in three of the four worlds, so there it leaves little room.
 - Told (`away.py`), 81 players that saw a blaze: 55 got 16 blocks away from the spot, at a middle of 353 ticks (half between 138 and 956), and 26 died first. First rod: 18 players, at a middle of 1,702; 55 died first and 8 had none at the end.
+
+# Step 2, F-25c6n19 with F-25c6i18 A and B, judged 2026-12-27
+
+Run 52078313309, `744b48e31`: 72 runs, all whole, against main's 72 on `24691c45c`. By the same scripts.
+
+**Not passed: the first two marks are missed. 40 players killed by a blaze against 43, p 0.38.** By the rule set beforehand neither change lands.
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All | Mark |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Players killed by a blaze, main | 7 | 2 | 26 | 8 | 43 | |
+| with both | 8 | 3 | 23 | 6 | **40** | p 0.05 or less: **p 0.38, missed** |
+| 2. No more than main | no | no | yes | yes | 2 of 4 | at least 3: **missed** |
+| 3. Runs with a blaze killed, main | 17 | 7 | 1 | 3 | 28 | |
+| with both | 16 | 9 | 1 | 2 | **28** | not worse at 0.10: p 0.59, held |
+
+The first mark with one world left out: 0.30 without 848677377, 0.32 without 101, 0.58 without 1530142077, 0.50 without 31102026.
+
+**The guard was counted a second way.** In 28 of this side's runs the fight records and the console's start lines differ in number, by up to 16; on main in 4, by one. The guard pairs the two. From the console alone, a fight with a blaze that ended "COMPLETED": 29 runs against 28, p 0.68. It holds either way.
+
+## What it did
+
+- **Again it keeps players out of the lava, and the blaze kills them where they stand.** Thrown by a shot: 3 against 20. Killed by a blaze and not thrown: 37 against 23. Step 1 had 2 against 10, and 42 against 39.
+- **Leaving a blaze alone was no end of it: 20 of the 40 died to a blaze within 1,200 ticks of the last time they had left one alone** or given up a fight with one. That is an order in time and not a cause shown.
+- First deaths of any kind: 72 against 73. Rods 29 against 27, blazes killed 95 against 110.
+- Of the players who saw the fortress 23 lived, against 21.
+
+**Told, not judged** (`away.py`, first lives; middle ticks from the first blaze seen):
+
+| | Main | With both |
+| --- | --- | --- |
+| Players that saw a blaze | 81 | 86 |
+| 16 blocks away from the spot | 55, at 353 | 64, at 476 |
+| died before that | 26 | 20 |
+| First rod | 18, at 1,702 | 17, at 1,214 |
+
+## What this can and cannot say
+
+- **A small gain is not ruled out,** nor is none. By the table at the top a change that took a third of the blaze deaths away would have reached the first mark 68 times in 100, one that took half away 95.
+- **It was the last step on these worlds.** Whatever comes after gets fresh ones.
