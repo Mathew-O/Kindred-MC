@@ -1,4 +1,5 @@
 # Throwaway (FACTIONS A): F-22c239's count, NativeTripKitGameTests x40 on main at 9b7b01b29 (train 84). Never merged.
+# Its first commit said skip ci, which GitHub reads for every workflow on a push; this one starts the count.
 name: f22c239 count
 on:
   push:
