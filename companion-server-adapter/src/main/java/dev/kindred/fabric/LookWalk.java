@@ -10,9 +10,12 @@ final class LookWalk {
     /** The walk back to where it saw animals, by its label. */
     static final String TO_HERD = "Back to where it saw animals";
 
+    /** The walk to water it has seen, to fish there, by its label (F-25c4ey3). */
+    static final String TO_WATER = "To water it has seen, to fish";
+
     private LookWalk() { }
 
     static boolean is(String skill, String label) {
-        return "native_goto".equals(skill) && (label.startsWith("Explore ") || label.startsWith(TO_HERD));
+        return "native_goto".equals(skill) && (label.startsWith("Explore ") || label.startsWith(TO_HERD) || label.startsWith(TO_WATER));
     }
 }

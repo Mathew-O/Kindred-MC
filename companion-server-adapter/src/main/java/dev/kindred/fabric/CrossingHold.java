@@ -1,67 +1,132 @@
 package dev.kindred.fabric;
 
 /**
- * In plain terms: how long a hungry player holds at its portal to the Nether for food before it goes through anyway: on
- * the trip's own clocks, with a climb that gains no height counted as no step toward food at all.
+ * In plain terms: how long a player with nothing to eat holds at its portal to the Nether for food before it goes through anyway: a
+ * whole day's light to look in. A climb out for food that gains no height is let be for a while, so it does something else meanwhile.
  *
- * Technical: F-25c6j1. The clocks of {@code StrongholdLeg}'s crossing hold, with no Minecraft types. It gives up with none
- * got in {@code stall} ticks of the hold, or no step toward food for {@code idle} ticks. A hunt, a fish or a look counts
- * as a step; a climb counts only while it gains height: the ticks spent in climb steps since the hold's highest Y last
- * rose are counted, paused through a hunt, a fish or a look and cleared only by a gain, and at {@code idle} of them it
- * gives up (sealed in obsidian, the climb out stepped to the wall and back for the whole watch at one height, and never
- * gave up). So one climb step up top after a hunt there is not a climb that gained nothing, and no-gain climbs between
- * looks still add up (the lead's rule).
+ * Technical: F-25c4ea1, from F-25c6j1. The clocks of {@code StrongholdLeg}'s crossing hold, with no Minecraft types. It gives up after {@code light}
+ * ticks of daylight held, read from the world's own clock, so a night, or one slept through, counts nothing. F-25c6j1's two other clocks, no step toward food
+ * and a climb without gain, each {@code idle} ticks, ended 17 of e40c14's 18 holds that were given up. They no longer do: with no step toward food the hold's other work has the player,
+ * once none has come for {@value #NO_LOOK} ticks, and keeps it for {@code rest}: turn and turn about, a climb out and a mine for iron undid each other. So too for {@code rest} ticks after {@code idle} ticks spent in climb steps since the hold's highest Y last rose (paused through any other step,
+ * cleared only by a gain). It gives up early only once it gets nowhere (the lead's ruling): {@code nothing} ticks of daylight on end
+ * with nothing gained by whatever it did, as {@link HoldGains} has it. And fed by a hunt whose meat is all eaten, it is over once one whole look begun after the meal has ended with no game, or its food
+ * bar has fallen to {@value #BURNT_TO} ({@link #ate}, {@link #looked}, {@link #fedEnough}): more looking burns the food it ate. It counts the ticks it had no task, for the line at its end.
  */
 final class CrossingHold {
-    /** The kind of step the hold took on a pass. */
-    enum Step { CLIMB, OTHER, NONE }
+    /** The kind of step the hold took on a pass: a climb out for food, another step toward food, other work, or none. */
+    enum Step { CLIMB, OTHER, WORK, NONE }
 
-    private final long stall, idle;
-    private long since = -1, idleSince = -1, lastPass = -1, climbing;
+    /** A day of the world's clock, and how much of it from its start is light. */
+    static final long DAY = 24_000, LIGHT = 12_000;
+
+    /** How long there is no step toward food before its other work begins. */
+    static final int NO_LOOK = 100;
+
+    private final long light, nothing, idle, rest;
+    private long since = -1, lastPass, lastClock, lit, idled, climbing, restUntil, litSinceGain;
+    private Step last;
     private int topY;
+    private boolean ate, looked;
+    private long noLookSince = -1;
 
-    CrossingHold(long stall, long idle) {
-        this.stall = stall;
+    CrossingHold(long light, long nothing, long idle, long rest) {
+        this.light = light;
+        this.nothing = nothing;
         this.idle = idle;
+        this.rest = rest;
     }
 
     /** Whether a hold is on. */
     boolean held() { return since >= 0; }
 
     /** The hold over: fed, out of the Overworld or not going through. */
-    void reset() {
-        since = -1;
-        idleSince = -1;
-        lastPass = -1;
-        climbing = 0;
-    }
+    void reset() { since = -1; }
 
     /** The highest Y its feet reached in this hold. */
     int topY() { return topY; }
 
-    /** A pass of the hold at tick {@code now}, its feet at {@code y}, taking {@code step}: why it gives up, or null to hold on. */
-    String pass(long now, int y, Step step) {
-        if (since < 0) {
-            since = now;
-            idleSince = -1;
-            lastPass = now;
-            climbing = 0;
-            topY = y;
+    /** Whether to look for food now: not while its climb out rests. */
+    boolean looks(long now) { return since < 0 || now >= restUntil; }
+
+    /** Whether its other work may have it now: the look for food rests, or has given nothing for a while. {@code food}: it gives a step now. */
+    boolean works(long now, boolean food) {
+        if (food) {
+            noLookSince = -1;
+            return false;
         }
-        if (step == Step.CLIMB) climbing += now - lastPass;
+        if (since >= 0 && now < restUntil) return true;
+        if (noLookSince < 0) noLookSince = now;
+        return now - noLookSince >= NO_LOOK;
+    }
+
+    /** How long it has held as of its last pass, how much of that by day, and how much with no task. */
+    long ticks() { return since < 0 ? 0 : lastPass - since; }
+    long lit() { return lit; }
+    long idled() { return idled; }
+
+    /**
+     * It has eaten in this hold, its bar {@code food} since: a look after this meal is wanted before it is let through. A meal that leaves the bar at {@value #BURNT_TO}
+     * or less opens no way: let through on it, it would never have looked, and be a point from being called home.
+     */
+    void ate(int food) {
+        if (since < 0 || food <= BURNT_TO) return;
+        ate = true;
+        looked = false;
+    }
+
+    /** Its food bar at this or less after a meal, it looks no longer: one point more, and the way home would call it back (the lead's ruling). */
+    static final int BURNT_TO = 8;
+
+    /** One whole look begun after the meal has ended by itself, never one refused or cut short. */
+    void looked() { looked = ate; }
+
+    /** Fed by what it ate in this hold, and no more to be got by looking: a look since found nothing, or its bar has burnt down. Not at {@link StrongholdLeg#HUNGRY_CROSSING} or less. */
+    boolean fedEnough(int food) { return since >= 0 && ate && food > StrongholdLeg.HUNGRY_CROSSING && (looked || food <= BURNT_TO); }
+
+    /** The light there has been from the clock's start to {@code clock}. */
+    static long lightTo(long clock) {
+        return Math.floorDiv(clock, DAY) * LIGHT + Math.min(Math.floorMod(clock, DAY), LIGHT);
+    }
+
+    /** STAGED, for fixtures: this much light held already. */
+    void litForFixtures(long ticks) { lit = ticks; }
+
+    /**
+     * A pass of the hold at tick {@code now}, the world's clock at {@code clock}, its feet at {@code y}, taking {@code step}, {@code gained} something since the last pass: why it gives up, or null to hold on. The
+     * time since the last pass went to the step taken then.
+     */
+    String pass(long now, long clock, int y, Step step, boolean gained) {
+        if (since < 0) {
+            since = lastPass = now;
+            lastClock = clock;
+            lit = idled = climbing = litSinceGain = 0;
+            ate = looked = false;
+            restUntil = now;
+            topY = y;
+            last = null;
+        }
+        long spent = now - lastPass;
+        if (last == Step.NONE) idled += spent;
+        if (step == Step.CLIMB) climbing += spent;
+        // No more than the ticks that passed: a night slept through, or a clock set on, is no light it had to look in.
+        // A clock that keeps pace says how much of the time was light; one held still or set back, only whether it is light now.
+        long day = clock - lastClock >= spent ? Math.min(lightTo(clock) - lightTo(lastClock), spent) : Math.floorMod(clock, DAY) < LIGHT ? spent : 0;
+        lit += day;
+        litSinceGain = gained ? 0 : litSinceGain + day;
         lastPass = now;
+        lastClock = clock;
+        last = step;
         if (y > topY) {
             topY = y;
             climbing = 0;
         }
-        if (now - since > stall) return "none got in " + stall + " ticks";
-        if (step == Step.CLIMB && climbing >= idle) return "climb: " + climbing + " climbing ticks without gain (highest Y " + topY + ")";
-        if (step == Step.NONE) {
-            if (idleSince < 0) idleSince = now;
-        } else {
-            idleSince = -1;
+        if (lit >= light) return light + " ticks of daylight held";
+        if (litSinceGain >= nothing) return "nothing gained in " + nothing + " ticks of daylight";
+        if (step == Step.WORK && now >= restUntil) restUntil = now + rest;
+        if (step == Step.CLIMB && climbing >= idle) {
+            climbing = 0;
+            restUntil = now + rest;
         }
-        if (idleSince >= 0 && now - idleSince > idle) return "no step toward food in " + idle + " ticks";
         return null;
     }
 }
