@@ -84,7 +84,9 @@ public final class NativeTripKitGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "tripKitNoFood", tickLimit = WATCH + 1600)
+    // In (a)'s batch, the two side by side (the lead's, before the count): each holds the hour at 1000 and keeps its own plot;
+    // run apart, the two 40,000-tick plays were the class's longest.
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "tripKitRespawned", tickLimit = WATCH + 1600)
     public void backFromADeathWithNoFoodItsFoodIsGivenUpAndItsKitHeld(TestContext context) {
         run(context, "Unfed", true, Kit.NO_FOOD, WATCH, r -> {
             context.assertTrue(r.foodLine() >= 0, "F-25c4gt (d): its trip's food given up at its deadline, its kit still held: " + r.done());

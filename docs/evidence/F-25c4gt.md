@@ -23,6 +23,9 @@ games each, the same seeds) met all three of the lead's marks:
 
 The lead: it becomes the rule.
 
+RUNNER 2's note for the next ten games: the nine chestplates of arm B came from the hold, and only one of them with
+F-25c4gg's line in its night. So F-25c4gg's mark in those games counts only the plates made with that line.
+
 ## The change (the lead's)
 
 - `KitHold`: after a death neither the shield nor the iron chestplate is ever given up. The trial's pass becomes the
@@ -39,24 +42,28 @@ The lead: it becomes the rule.
 own table, two iron ore in sight, a stone sword, two stone pickaxes, 12 cooked beef, 56 cobblestone, four oak logs),
 watched to 40,000 ticks after waking:
 
-- **(a) Rearmed, the case as it stands, its bar changed to the new rule:** two iron ore make a shield and no
-  chestplate. Met: it never crosses without an iron chestplate. Before, the case passed by crossing with a shield, or
-  with its shield given up by the firm line. Main crosses at least 7 of 10; the change never, 40 of 40.
+- **(a) Rearmed, the case as it stands, its bar changed to the new rule (2026-12-27):** two iron ore make a shield
+  and no chestplate. Met: it never crosses without an iron chestplate. Its old bar (F-25c6k7): "through to the Nether
+  within 40,000 ticks holding a shield, or with a line 'goes on without, for the Nether trip: ... a shield ...
+  (F-25c6k7)' before it went through". Main crosses at least 7 of 10; the change never, 40 of 40.
 - **(b) Both (new):** as (a), with a shield in hand and an iron chestplate worn after waking (STAGED). Met: through
-  within 2,400 ticks, and no "would have crossed" line. Passes on main and on the change.
+  within 2,400 ticks, and no "would have crossed" line. Passes on main and on the change. The line can't come in 2,400
+  ticks (the shortest of the old clocks is 12,000), so that half proves nothing; it is kept, read as such.
 - **(c) First (the case as it stands):** the same scene and kit with no death. Through within 2,400 ticks, and no
   F-25c6k7 line. Passes on main and on the change.
 - **(d) No food (new):** as (a), but no food in its kit and none to be had on the flat ground. Met: at 36,000 ticks
   the trip's food is given up ("goes on without, for the Nether trip: ... food ...; its shield and chestplate still
   held"), and it still does not cross without its chestplate. Main crosses at the deadline, the kit given up with the
-  food.
+  food. Main never says "still held", so main's red in (d), as in (a), is counted by its crossing without a chestplate;
+  both numbers are given where they differ.
+- **(a) and (d) run in one batch** (the lead's, before the count): each holds the hour at 1000 and keeps its own plot.
 - **JUnit** for the clocks: `KitHoldTest`, rewritten for the rule (the tests of the waivers that come out go with them;
   those of the death, the crossing, the food's deadline and F-25c4gg's pass-over stay or are ported), and
   `GateClocksTest`.
 - **The classes ×3 a side, with their times:** the Prepare and gate classes (named on this page with the count).
 - **Bars:** each new or changed case 40 of 40 on Actions on the branch; main at least 7 of 10 failing (a) and (d).
 
-## The gate: not reached, by reading
+## The gate: not reached, by reading (the lead accepted it)
 
 No corpus scene lasts long enough for the 12,000 and 36,000 ticks after a death. `restoreMemory` does not bring the
 hold's clocks back: the campaign's death count is not saved, so a replayed scene starts with no hold. A hold begins only
