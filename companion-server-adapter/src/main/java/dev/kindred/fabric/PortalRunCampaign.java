@@ -4376,7 +4376,16 @@ final class PortalRunCampaign {
             // Up at the surface, afloat, not to one under the water (F-25c4eo5).
             int lowest = player.isOnGround() ? Integer.MIN_VALUE : lowestUndived(player.getServerWorld(), player.getBlockPos(), upToAir(player.getServerWorld(), player.getBlockPos()));
             int down = lowest == Integer.MIN_VALUE ? 4 : player.getBlockY() - lowest;
-            var dry = new NativeNavigator(player.getServerWorld()).nearestDryStand(player.getBlockPos(), 16, 4, down);
+            var navigator = new NativeNavigator(player.getServerWorld());
+            var dry = navigator.nearestDryStand(player.getBlockPos(), 16, 4, down);
+            if (lowest != Integer.MIN_VALUE && !lastStepSaid) {
+                var without = navigator.nearestDryStand(player.getBlockPos(), 16, 4);
+                if (without.isPresent() && without.get().getY() < lowest) {
+                    lastStepSaid = true;
+                    KindredMod.LOGGER.info("F-25c4eo5: {} up at the surface at {} with no step of its plan, dry ground below the water at {} not gone to", player.getName().getString(),
+                            player.getBlockPos().toShortString(), without.get().toShortString());
+                }
+            }
             if (dry.isPresent() && !blocked(dry.get())) {
                 progress = stageLabel(stage) + ": get out of the water";
                 return Optional.of(go(dry.get(), 0.8, false, "Get out of the water"));
@@ -5036,7 +5045,7 @@ final class PortalRunCampaign {
         outDig = null;
         outStandTries = 0;
         afloatSaid = null;
-        diveSaid = false;
+        diveSaid = lastStepSaid = noPitSaid = false;
         ledgeUse.clear();
         ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
         ledgeCells.clear();
@@ -5108,8 +5117,8 @@ final class PortalRunCampaign {
         return fluid.isIn(FluidTags.WATER) && fluid.isStill();
     }
 
-    /** Whether it has said, since it last stood dry, that there is dry ground it does not dive to (F-25c4eo5). */
-    private boolean diveSaid;
+    /** What it has said since it last stood dry: dry ground it does not dive to, by its way out or by its plan's last step, and that it is in no pit (F-25c4eo5). */
+    private boolean diveSaid, lastStepSaid, noPitSaid;
 
     private void sayNoDive(BlockPos below) {
         if (!diveSaid) KindredMod.LOGGER.info("F-25c4eo5: {} up at the surface at {}, dry ground below the water at {} not dived to", who, lastFeet.toShortString(), below.toShortString());
@@ -8844,7 +8853,19 @@ final class PortalRunCampaign {
         // Afloat at the surface, from the water's top cell (F-25c4eo5): a cell lower the water beside its head was a wall on every side, an open
         // sea a pit, and the plan gave only climbs, the walk to trees it knew of never having its turn.
         int lowest = player.isTouchingWater() && !player.isOnGround() ? lowestUndived(world, feet, upToAir(world, feet)) : Integer.MIN_VALUE;
-        if (lowest != Integer.MIN_VALUE) feet = feet.withY(lowest + 1);
+        if (lowest == Integer.MIN_VALUE) return rimSides(player, feet, enough, true);
+        int rims = rimSides(player, feet.withY(lowest + 1), enough, true);
+        if (!noPitSaid && rims < enough && rimSides(player, feet, enough, false) >= enough) {
+            noPitSaid = true;
+            KindredMod.LOGGER.info("F-25c4eo5: {} up at the surface at {}, no pit: {} of its sides a rim over the water, {} by the water beside its head", player.getName().getString(),
+                    feet.toShortString(), rims, enough);
+        }
+        return rims;
+    }
+
+    /** The same from {@code feet}; {@code said}, its answer kept and a change of it told. */
+    private int rimSides(ServerPlayerEntity player, BlockPos feet, int enough, boolean said) {
+        var world = player.getServerWorld();
         WorldKnowledge.Looks looks = null;
         int rims = 0;
         var sources = new StringBuilder();
@@ -8870,6 +8891,7 @@ final class PortalRunCampaign {
             sources.append(sources.isEmpty() ? "" : ", ").append(side.asString()).append(' ').append(source).append(rim ? " rim" : " open");
             if (rim && ++rims >= enough) break;
         }
+        if (!said) return rims;
         boolean answer = rims >= enough;
         var last = rimLast.put(enough, java.util.Map.entry(feet.toImmutable(), answer));
         if (last != null && last.getKey().equals(feet) && last.getValue() != answer) {
