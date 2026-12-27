@@ -257,6 +257,19 @@ final class NativeNavigator {
         return true;
     }
 
+    /** Whether what {@link #safeHeading} refuses {@code yaw} for is a fire on the ground, which burns out, and no edge (F-25c6i20). */
+    boolean fireAhead(net.minecraft.entity.Entity body, float yaw) {
+        double radians = Math.toRadians(yaw);
+        double sx = -Math.sin(radians), sz = Math.cos(radians);
+        BlockPos feet = BlockPos.ofFloored(body.getX(), body.getY() + 0.2, body.getZ());
+        for (double reach : new double[]{0.6, 1.1}) {
+            BlockPos ahead = BlockPos.ofFloored(body.getX() + sx * reach, body.getY() + 0.2, body.getZ() + sz * reach);
+            if (ahead.getX() == feet.getX() && ahead.getZ() == feet.getZ()) continue;
+            if (!core.safeToEnter(cell(ahead))) return world.getBlockState(ahead).isIn(BlockTags.FIRE) || world.getBlockState(ahead.down()).isIn(BlockTags.FIRE); // Or under it, in the middle of a hop.
+        }
+        return false;
+    }
+
     /**
      * Why {@link #safeHeading} refuses {@code yaw}: the first cell ahead it will not enter, how far ahead, and what is in
      * it, over it and under it; null when it would not refuse. Diagnostics only (F-22c64).
