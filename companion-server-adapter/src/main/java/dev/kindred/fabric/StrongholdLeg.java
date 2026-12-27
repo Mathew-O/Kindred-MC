@@ -3845,6 +3845,20 @@ final class StrongholdLeg {
      * only the dig down to the portal asked for a pickaxe, and it was not over it.
      */
     private Optional<PortalRunCampaign.Task> pickaxeFirst(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        return overworld(body.entity()) ? pickaxeFirst(body, policy, "before going on to its portal", "F-25c4fz") : pickaxeFirst(body, policy, "in the Nether", "F-25c6n24");
+    }
+
+    /**
+     * Below ground, hurt, with nothing to eat and no pickaxe, before it chooses its way up for food (F-25c4gc): the same step, its table back after, or
+     * empty and the climb goes on. Begun only when {@code quiet}; under way it goes on by {@link #pickaxeFirst}'s own bounds.
+     */
+    Optional<PortalRunCampaign.Task> pickaxeBeforeTheClimb(NativePlayerBody body, EditPolicy.ServerPolicy policy, boolean quiet) {
+        boolean underWay = pickaxeFirstAt >= 0 && campaign.lastTick() - pickaxeFirstAt <= PICKAXE_TABLE_BACK;
+        return quiet || underWay ? pickaxeFirst(body, policy, "before it climbs for food", "F-25c4gc") : Optional.empty();
+    }
+
+    /** As above; {@code when} and {@code row}, how its line tells which errand asked. */
+    private Optional<PortalRunCampaign.Task> pickaxeFirst(NativePlayerBody body, EditPolicy.ServerPolicy policy, String when, String row) {
         var player = body.entity();
         long now = campaign.lastTick();
         if (!overworld(player) && !nether(player) || !player.isOnGround() || player.isTouchingWater()) return Optional.empty();
@@ -3879,8 +3893,8 @@ final class StrongholdLeg {
         }
         if (make.isPresent()) {
             if (pickaxeFirstAt < 0) KindredMod.LOGGER.info("{} makes a pickaxe {}: none held, {} cobblestone, {} sticks, {} planks, {} logs{} in its pack, at {} ({})",
-                    player.getName().getString(), overworld(player) ? "before going on to its portal" : "in the Nether", cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString(),
-                    overworld(player) ? "F-25c4fz" : "F-25c6n24");
+                    player.getName().getString(), when, cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString(),
+                    row);
             pickaxeFirstAt = now;
         }
         return make;

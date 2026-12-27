@@ -1,9 +1,9 @@
 # F-25c4gc — Badly hurt with nothing to eat and no pickaxe, it makes one from its pack before it climbs
 
 Date: 2026-12-26
-Agent / branch: Claude, CI SPEED (claude/ci-speed-1226-hungry-climb), at the lead's word; found by COMMS (`zombies-t74.md`, claude/zombies-t74-1226)
-Build: none; a read of thirty games, no code
-Status: open (the first rule, its own stair first, dropped by the lead on this read; the rule is now *a* below; its outline is with the lead, no code)
+Agent / branch: Claude, CI SPEED (claude/f25c4gc-pickaxe-first-1227; the read on claude/ci-speed-1226-hungry-climb), at the lead's word; found by COMMS (`zombies-t74.md`, claude/zombies-t74-1226)
+Build: on F-25c6n31's head `75b10ef86` (#1133), which changes `pickaxeFirst`'s ground
+Status: open (rule *a* built and tried; its code with the lead; no count yet)
 
 ## The rule first asked about, dropped
 
@@ -149,3 +149,42 @@ All 36, by the kept moment of each death.
 - The step is the last one that was not a fight's, before a threat with no gap over 300 ticks. A script sorted them; two were read line by line.
 - What a player carried is from its death's replay. A pickaxe that broke earlier on the same errand does not show.
 - Hours on the errand with and without a pickaxe are not in the log, so the 41 of 79 has nothing to be set against.
+
+## Rule a in e40c17's ten games, before it was built
+
+Run 52113845892, main `e511f4021`: 70 deaths, 26 of them on this errand by the same script (the lead's 21 are those in the Overworld under 10 health with nothing to eat and too hungry to heal). 24 have their replay.
+
+- **No pickaxe held: 13 of the 24. The makings beside it: 3,** two walking back and one on top:
+
+| | Makings whole, last pickaxe seen, ticks before the death | In the pack |
+|---|---|---|
+| 20261030 Echo 213094, walking back | 28,506; 56,764 | 9 sticks, 2 planks, 2 logs, a table, 461 cobblestone |
+| 606 Echo 197698, walking back | 38,897; 43,007 | 3 sticks, a plank, a log, 52 cobblestone |
+| 20261030 Sol 229212, on top | 24,457; said to be without one at 45,899 | 25 sticks, 47 logs, 138 cobblestone |
+
+- The two with no replay add none that is known: 202 Sol 140615 held a pickaxe 1,566 ticks before its death. 202 Kindred 142319 held one 674 before and dug by hand at the last; what was in its pack isn't known.
+- The lead's line for building it was two or more. Ten in thirty games and three in ten are the same rate.
+
+**The mark, set by the lead before the code, for the first ten full games with it:** deaths on the errand without a pickaxe though the makings were there: none, done; 3 or more, back.
+
+## As built
+
+- **Where:** the errand's branch below ground, before `wayUp`: `StrongholdLeg.pickaxeBeforeTheClimb`, a third call of the one `pickaxeFirst`. That now takes how its line tells the errand and the row; its other two callers' lines are as they were.
+- **When:** `pickaxeFirst`'s own conditions, and quiet: no fight, flight or hit by a mob in the last 100 ticks. Once begun it goes on by `pickaxeFirst`'s own bounds.
+- **Hunger's own hurt doesn't count as a hit.** At food 0 it hurts every 80 ticks, and a starving player would never have been quiet. So it goes by the attacker, which the game forgets 100 ticks after the hit.
+- **Its line:** "makes a pickaxe before it climbs for food" with this row's number, once a pickaxe, only when it makes one.
+- On top, by night, and on the climbs for logs and water nothing is asked.
+
+## The cases, tried, not counted
+
+`NativeHungryPickaxeGameTests`. The real one is neither of the two named in the outline: both are kept in the middle of their last fight. It is 606 Echo of e40c17, one of the three above, kept 20,558 ticks before its death, on one health and climbing by hand.
+
+| Case | With it | `75b10ef86` without |
+|---|---|---|
+| MAKINGS | 10 of 10; made at 19 to 23 ticks, its table back by 114 | 0 of 3 in 1,200 ticks |
+| A PLANK SHORT | 5 of 5, its wood untouched, climbing | 3 of 3 |
+| A MOB AFTER IT | 5 of 5, nothing begun in 300 ticks | 3 of 3 |
+| REAL, 606 Echo 177140 | 6 of 6; made at 22 to 179 | 0 of 3 in 1,200 ticks |
+
+- The mob's case was staged anew after its first plays: with the stair there the player climbed off and the zombie lost it. It has no stair now, and the zombie is slowed and kept on it.
+- For the counted plays: MAKINGS within 200 and its table within 200 more; REAL within 1,200.

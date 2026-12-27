@@ -4154,7 +4154,10 @@ final class PortalRunCampaign {
             boolean band = hungryUpAt != null && feet.getY() >= hungryUpAt.getY() - 3 && feet.getY() <= hungryUpAt.getY()
                     && feet.getSquaredDistance(hungryUpAt) <= 32 * 32;
             boolean anywhere = player.getHealth() < HUNGRY_ANYWHERE;
-            Optional<Task> food = below ? anywhere || knowsHerd(player) || knowsWater(player) ? wayUp(body, "Climb toward the surface for food") : Optional.empty()
+            // With no pickaxe and the makings of one in its pack, that first, wherever it would climb (F-25c4gc): ten of thirty games' deaths on this errand were
+            // of players who climbed by hand or walked the open cave beside them.
+            Optional<Task> food = below ? anywhere || knowsHerd(player) || knowsWater(player)
+                            ? stronghold.pickaxeBeforeTheClimb(body, policy, quiet(player)).or(() -> wayUp(body, "Climb toward the surface for food")) : Optional.empty()
                     // Back to where it saw animals before it looks anywhere (F-25c4ey).
                     : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals") : Optional.empty());
             // Within a few blocks of where it last had the sky, and still below a rim beside it, a look for animals whose
@@ -17001,6 +17004,17 @@ final class PortalRunCampaign {
     /** Until when a fight, or a retreat (backing off, cover, holing up), just chosen is held. */
     private long fightHeldUntil = -1, retreatHeldUntil = -1;
     private static final int FIGHT_HOLD = 60, RETREAT_HOLD = 100;
+
+    /** How long after a fight, a flight or a mob's hit it is quiet again (F-25c4gc). */
+    private static final int QUIET = 100;
+
+    /**
+     * No fight, flight or hit by a mob in the last {@value #QUIET} ticks (F-25c4gc). The game forgets who hit a player 100 ticks after the hit, or as that one
+     * dies. By the attacker and not by its health: with its food at nothing hunger hurts it every 80 ticks, and it would never be quiet.
+     */
+    private boolean quiet(ServerPlayerEntity player) {
+        return player.getAttacker() == null && lastTick >= fightHeldUntil - FIGHT_HOLD + QUIET && lastTick >= retreatHeldUntil - RETREAT_HOLD + QUIET;
+    }
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 

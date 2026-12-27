@@ -264,6 +264,7 @@
       "dev.kindred.fabric.NativeWoodTripGameTests",
       "dev.kindred.fabric.NativeDigNoWoodGameTests",
       "dev.kindred.fabric.NativePickaxeFirstGameTests",
+      "dev.kindred.fabric.NativeHungryPickaxeGameTests",
       "dev.kindred.fabric.NativePickaxeBeforePortalGameTests",
       "dev.kindred.fabric.NativeOfferedDropGameTests",
       "dev.kindred.fabric.NativeWalkOrClimbGameTests",
