@@ -1,0 +1,138 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.NetherPortalBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+
+/** A look for F-25c4gg: what an AI player at Prepare does in a night with iron for its kit below. It judges nothing. */
+public final class NativeNightBelowGameTests implements FabricGameTest {
+    private static final long NIGHT = 13_800, DAY = 1_000;
+    private static final int WATCH = 6_000, WIDE = 34, DEEP = 14, HIGH = 8;
+
+    private enum Scene { ORE, NEARORE, RAW, DAYORE }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightBelowOre", tickLimit = 7_400)
+    public void ore(TestContext context) { look(context, "Nightore", Scene.ORE); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightBelowNear", tickLimit = 7_400)
+    public void near(TestContext context) { look(context, "Nightnear", Scene.NEARORE); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightBelowRaw", tickLimit = 7_400)
+    public void raw(TestContext context) { look(context, "Nightraw", Scene.RAW); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "nightBelowDay", tickLimit = 7_400)
+    public void day(TestContext context) { look(context, "Dayore", Scene.DAYORE); }
+
+    /** Iron it has seen, in the end wall of a cave whose mouth is {@code mouth} west of it: a way down from there, one step a block. */
+    private static int mouth(Scene scene) { return scene == Scene.NEARORE ? 4 : 14; }
+
+    private static java.util.List<BlockPos> iron(BlockPos o, Scene scene) {
+        var ore = new java.util.ArrayList<BlockPos>();
+        for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) ore.add(o.add(-mouth(scene) - 13, -10 + y, z));
+        return ore;
+    }
+
+    private static void cave(net.minecraft.server.world.ServerWorld world, BlockPos o, Scene scene) {
+        for (int i = 0; i <= 12; i++) for (int y = 0; y < 3; y++) for (int z = -1; z <= 1; z++) world.setBlockState(o.add(-mouth(scene) - i, -Math.min(i, 10) + y, z), Blocks.AIR.getDefaultState());
+    }
+
+    private static void stage(ServerPlayerEntity player, Scene scene) {
+        var held = player.getInventory();
+        held.clear();
+        ItemStack[] kit = {new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COOKED_BEEF, 12),
+                new ItemStack(Items.COBBLESTONE, 56), new ItemStack(Items.TORCH, 8), scene == Scene.RAW ? new ItemStack(Items.RAW_IRON, 9) : ItemStack.EMPTY,
+                scene == Scene.RAW ? new ItemStack(Items.CRAFTING_TABLE) : ItemStack.EMPTY, scene == Scene.RAW ? new ItemStack(Items.FURNACE) : ItemStack.EMPTY,
+                scene == Scene.RAW ? new ItemStack(Items.COAL, 4) : ItemStack.EMPTY};
+        for (int slot = 0; slot < kit.length; slot++) held.setStack(slot, kit[slot]);
+        player.setHealth(20);
+        player.getHungerManager().setFoodLevel(20);
+    }
+
+    private static void look(TestContext context, String name, Scene scene) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 7_200);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 16, 40));
+        long from = scene == Scene.DAYORE ? DAY : NIGHT;
+        int[] n = {0}, waited = {0}, got = {-1}, ingot = {-1}, made = {-1}, crossed = {-1}, low = {1000};
+        String[] last = {""};
+        StringBuilder trail = new StringBuilder();
+        ServerPlayerEntity[] dead = {null};
+        FixtureGround.whenDone(context, () -> context.getWorld().setTimeOfDay(1000));
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos low0 = o.add(-WIDE, -DEEP, -WIDE), high = o.add(WIDE, HIGH, WIDE);
+                    FixtureGround.keep(context, low0, high);
+                    for (BlockPos cell : BlockPos.iterate(low0, high)) {
+                        int down = o.getY() - cell.getY();
+                        world.setBlockState(cell, (down <= 0 ? Blocks.AIR : down <= 3 ? Blocks.DIRT : Blocks.STONE).getDefaultState());
+                    }
+                    cave(world, o, scene);
+                    for (BlockPos at : iron(o, scene)) world.setBlockState(at, Blocks.IRON_ORE.getDefaultState());
+                    // Its own lit portal, on the ground nine off.
+                    BlockPos foot = o.add(9, 0, -9);
+                    for (int x = 0; x < 4; x++) for (int y = 0; y < 5; y++) {
+                        boolean frame = x == 0 || x == 3 || y == 0 || y == 4;
+                        if (frame) world.setBlockState(foot.add(x, y, 0), Blocks.OBSIDIAN.getDefaultState());
+                    }
+                    for (int x = 1; x < 3; x++) for (int y = 1; y < 4; y++) world.setBlockState(foot.add(x, y, 0), Blocks.NETHER_PORTAL.getDefaultState().with(NetherPortalBlock.AXIS, Direction.Axis.X),
+                            net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+                    world.setWeather(12_000, 0, false, false);
+                    world.setTimeOfDay(DAY);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -135, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.setSpawnPoint(world.getRegistryKey(), o, -135, true, false);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(++n[0] >= 40, "A look round before the death"))
+                .createAndAdd(() -> { dead[0] = f.player(); dead[0].getInventory().clear(); dead[0].kill(); })
+                .createAndAdd(() -> {
+                    var fresh = f.player();
+                    context.assertTrue(fresh != null && fresh != dead[0] && fresh.isAlive() && fresh.isOnGround(), "Respawned");
+                    stage(fresh, scene);
+                    n[0] = 0;
+                    var knowledge = f.runtime.campaignForTest(f.id).knowledge();
+                    knowledge.in(context.getWorld().getRegistryKey().getValue().toString());
+                    if (scene != Scene.RAW) for (BlockPos at : iron(o, scene)) knowledge.remember(WorldKnowledge.Kind.IRON_ORE, at);
+                })
+                .createAndAdd(() -> {
+                    int t = n[0]++;
+                    var world = context.getWorld();
+                    var player = f.player();
+                    if (player.getServerWorld() == world) world.setTimeOfDay(from + t);
+                    var bots = f.runtime.panelBots(Actor.console());
+                    String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
+                    BlockPos at = player.getBlockPos().subtract(o);
+                    if (!progress.equals(last[0])) {
+                        last[0] = progress;
+                        if (trail.length() < 6_000) trail.append(' ').append(t).append(" @").append(at.toShortString().replace(" ", "")).append(' ').append(progress).append(';');
+                    }
+                    low[0] = Math.min(low[0], at.getY());
+                    if (last[0].contains("aylight")) waited[0]++;
+                    var held = player.getInventory();
+                    if (got[0] < 0 && scene != Scene.RAW && held.count(Items.RAW_IRON) > 0) got[0] = t;
+                    if (ingot[0] < 0 && held.count(Items.IRON_INGOT) > 0) ingot[0] = t;
+                    if (made[0] < 0 && (held.count(Items.SHIELD) > 0 || held.count(Items.IRON_CHESTPLATE) > 0 || player.getInventory().getArmorStack(2).isOf(Items.IRON_CHESTPLATE))) made[0] = t;
+                    if (crossed[0] < 0 && player.getServerWorld() != world) crossed[0] = t;
+                    context.assertTrue(t >= WATCH || crossed[0] >= 0 || !player.isAlive(), "Watching: " + t);
+                    KindredMod.LOGGER.info("Night below ({}): {} ticks, waited for daylight in {}, lowest {}, raw iron at {}, an ingot at {}, shield or chestplate at {}, crossed at {}, health {}, holds raw {} ingots {}; steps:{}", name, t, waited[0], low[0],
+                            got[0], ingot[0], made[0], crossed[0], Math.round(player.getHealth()), held.count(Items.RAW_IRON), held.count(Items.IRON_INGOT), trail);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+}
