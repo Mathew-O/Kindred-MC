@@ -3532,7 +3532,7 @@ final class PlayerRuntime {
     static boolean flameAtFeetOnly(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var support = world.getBlockState(supportOf(player));
-        return world.getBlockState(player.getBlockPos()).isIn(BlockTags.FIRE) && !player.isInLava()
+        return false && world.getBlockState(player.getBlockPos()).isIn(BlockTags.FIRE) && !player.isInLava()
                 && !(player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2)
                 && !support.isOf(Blocks.MAGMA_BLOCK) && !support.isOf(Blocks.CACTUS) && !support.isOf(Blocks.LAVA);
     }
