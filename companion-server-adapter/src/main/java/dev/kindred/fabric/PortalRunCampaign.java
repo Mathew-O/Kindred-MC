@@ -1481,21 +1481,7 @@ final class PortalRunCampaign {
             walkUpBoundSaid.clear();
         }
         if (completed || task == null || fightCut) return;
-        // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
-        if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
-            repeatFailures.remove(task);
-            setAside.put(task, tick + 1200);
-        }
         BlockPos pos = position(task.args());
-        // A lava fill refused from where the player stood is first tried again from closer up; the source is set
-        // aside only when that fails too, or a pool would run out of sources it will use.
-        // Asked for air first (F-25c4fw): the place is not out of its reach, and is not set aside.
-        if (NativeGoToSkill.ASKS_FOR_AIR.equals(why)) return;
-        boolean firstRefusedFill = task.label().startsWith("Cast: fill") && pos != null && fillRefusals.merge(pos.asLong(), 1, Integer::sum) < 2;
-        // An unreachable trunk or ore column usually stays unreachable; skip its neighbours too. A pool with no route to
-        // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
-        boolean walk = "native_goto".equals(task.skill()) && task.label().startsWith("Walk to");
-        boolean pool = walk && (task.label().startsWith("Walk to water") || task.label().startsWith("Walk to lava"));
         // A placement refused with nothing placed, its inventory changed meanwhile, is tried again at once, not set aside:
         // a frame's mould or corner set aside was passed over for two minutes while the cast stepped from stand to stand for
         // it, 267 times, and its watchdog moved it off with no way back (F-25c4ct); cover set aside left the hold behind no
@@ -1510,7 +1496,13 @@ final class PortalRunCampaign {
         if (stale == StaleRetry.Verdict.WAIT) castStillUntil = tick + StaleRetry.STILL;
         if (stale == StaleRetry.Verdict.WAIT || stale == StaleRetry.Verdict.SET_ASIDE && task.label().startsWith("Cast: ")) {
             KindredMod.LOGGER.info("F-22c221: {} {}: its inventory changes under each try; {}", logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
-                    stale == StaleRetry.Verdict.WAIT ? "waits a second for it to be still" : "waited for " + StaleRetry.STILLS + " times, set aside");
+                    stale == StaleRetry.Verdict.WAIT ? "waits a second for it to be still" : "waited for " + StaleRetry.STILLS + " times, set aside, and the frame's site given up");
+            // Its cell set aside, the cast has nothing else to give: it stood before the frame 2,400 ticks for the same corner.
+            if (stale == StaleRetry.Verdict.SET_ASIDE && portalSite != null) {
+                abandonedSites.add(siteKey(portalSite));
+                clearTriedFrom.clear();
+                portalSite = null;
+            }
         }
         if (stale != StaleRetry.Verdict.OTHER) {
             // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
@@ -1518,6 +1510,21 @@ final class PortalRunCampaign {
                     logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
                     pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
         }
+        // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
+        // again or waited for: its corner was set aside so at the third all the same, the wait given for nothing (F-22c221).
+        if (!(staleRetried && task.label().startsWith("Cast: ")) && repeatFailures.merge(task, 1, Integer::sum) >= 3) {
+            repeatFailures.remove(task);
+            setAside.put(task, tick + 1200);
+        }
+        // A lava fill refused from where the player stood is first tried again from closer up; the source is set
+        // aside only when that fails too, or a pool would run out of sources it will use.
+        // Asked for air first (F-25c4fw): the place is not out of its reach, and is not set aside.
+        if (NativeGoToSkill.ASKS_FOR_AIR.equals(why)) return;
+        boolean firstRefusedFill = task.label().startsWith("Cast: fill") && pos != null && fillRefusals.merge(pos.asLong(), 1, Integer::sum) < 2;
+        // An unreachable trunk or ore column usually stays unreachable; skip its neighbours too. A pool with no route to
+        // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
+        boolean walk = "native_goto".equals(task.skill()) && task.label().startsWith("Walk to");
+        boolean pool = walk && (task.label().startsWith("Walk to water") || task.label().startsWith("Walk to lava"));
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
         // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
@@ -12290,6 +12297,13 @@ final class PortalRunCampaign {
     /** The wait on a frame cell's water, its fills, and when its site is given up (F-22c128, F-22c221). */
     private final FrameWater frameWater = new FrameWater();
     private static final String DRAIN_FILL = "Cast: block the standing water at ";
+    /** For the fixtures (F-22c221): whether {@code task} is passed over at {@code tick}, itself or its cell set aside. */
+    boolean passedOverForTest(Task task, long tick) {
+        lastTick = tick;
+        BlockPos pos = position(task.args());
+        return setAside.getOrDefault(task, Long.MIN_VALUE) > tick || pos != null && blocked(pos);
+    }
+
     /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
     private long castStillUntil = Long.MIN_VALUE;
     /** A site was just given up for its water: a walk for it still under way ends ({@link #WET_SITE_STOP}). */
