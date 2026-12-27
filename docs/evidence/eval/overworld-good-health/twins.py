@@ -1,7 +1,7 @@
 # Survived twins: in the same consoles, an Overworld player's health went from 14+ down to 10 or less with a zombie,
 # skeleton or spider among the mobs near, and it did not die within 1,200 ticks. Its first answer after the start, and the mobs.
 import re,glob,collections,json
-S='./'  
+S='./'  # where the batches are unpacked (see the page)
 TICK=re.compile(r"(?:again|thinking) at tick (\d+)")
 H=re.compile(r"\]: (Kindred|Sol|Echo) .*?health ([\d.]+).*?mobs within 8 (none|\{[^}]*\})")
 def n(m): return 0 if m=='none' else sum(int(x) for t,x in re.findall(r"(\w+)=(\d+)",m) if t in('zombie','skeleton','spider','creeper','husk','drowned','stray','witch','enderman','cave_spider','zombie_villager'))

@@ -1,7 +1,7 @@
 # The lead's read (2026-12-27): the Overworld deaths of e40c16 (both arms) and e40c17 by zombies, spiders or skeletons,
 # "not so hurt or able to heal" in the deaths tables, each read from its console and its death's recording.
 import csv,re,glob,json,math,sys,collections
-S='./'  
+S='./'  # where the batches are unpacked (see the page)
 TICK=re.compile(r"(?:again|thinking) at tick (\d+)")
 BLOCKS=re.compile(r"cobblestone|cobbled_deepslate|netherrack|dirt|andesite|diorite|granite|tuff|blackstone|basalt|gravel|sand|planks|stone$|deepslate$")
 WEAP=['netherite_sword','diamond_sword','iron_sword','stone_sword','golden_sword','wooden_sword','iron_axe','stone_axe','diamond_axe','wooden_axe']

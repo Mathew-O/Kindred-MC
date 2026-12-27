@@ -44,6 +44,11 @@ less with a zombie, skeleton or spider near and did not die in the 1,200 ticks a
 (21 %), against 10 of 25 deaths (40 %). The bar was at most half, 20 %: it is missed, and **no answer here is a way out at 14 health or more**.
 Back off, take cover and dig in are each too few to stand.
 
+**With two or more near, fight first against any other first answer** (the two tables together): fighting first ended in death 10 of 31 times
+(10 deaths, 21 survived), any other first answer 5 of 31 (15 deaths less those 10, 26 survived). Twice as often, but one-sided Fisher p = 0.12,
+so no outline on it. The lead's ruling: the same count after e40c18 and the ten games after it; at p 0.05 or under it goes to the lead as
+"begun with two or more after it, away from its dig, it doesn't start with the fight".
+
 ## The ten that fought two or more
 
 F-25c6k35 (in train 84) is for deaths against two or more at once below ground near the player's own dig. For each of the ten, from
@@ -66,7 +71,8 @@ are at least the steps of its own way.
 
 Below ground (under cover, under Y 60): 7 of the ten (and 34286 at Y 63 is near it). **Within 5 of its own dig: 2 of the ten, and 8 are farther
 off**, so by this read F-25c6k35's rule does not reach most of them. Both within 5 were killed by skeletons, which its rule (a mob on foot) does
-not count either.
+not count either. Its mark stands (the lead's ruling): it counts all such deaths, these ten and those it does reach, about six in ten games, and
+the rule whole would leave two or three, so 4 or fewer can still be met.
 
 ## Armour
 

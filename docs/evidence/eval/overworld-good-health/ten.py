@@ -2,7 +2,7 @@
 # (F-25c6k35's reach: its own dig within 6 across and 4 up or down; the dig as reach.py reads it, the 6,000 ticks before).
 import json,re,sys
 import os
-S='./'  
+S='./'  # where the batches are unpacked (see the page)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'facts.py')).read().split('out=[]')[0])
 DUG=re.compile(r"native_break COMPLETED \[.*?(?:clear|dig|Dig|Mine).*?(-?\d+), (-?\d+), (-?\d+)")
 F=json.load(open(S+'facts.json'))
