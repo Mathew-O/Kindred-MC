@@ -1,8 +1,8 @@
 # F-25c4gk — The fishing rod and the water bucket put each other out of one slot
 
-Date: 2026-12-26
+Date: 2026-12-27
 Agent / branch: Claude CENSUS 2, `claude/f25c4gk-rod-slot-1226`, at the lead's word; found by Claude (REFACTOR) in main-t74's stuck minutes
-Status: in review; every bar of the count met, its corpus gate running
+Status: in review; every bar of the count met, its corpus gate passed
 
 ## What was seen
 
@@ -45,7 +45,10 @@ Recorded at ticks 84,820 and 90,260, twelve plays a side of up to 3,600 ticks:
 
 ## The corpus gate
 
-Running: 52023247304 on `716f71312` against main `4e1099641`.
+**52023247304,** `716f71312` against main `4e1099641`: passes, with nothing over a threshold. 498 scenes, three runs a side: 333 failures of 1,494 with the change and 334 without. A pass says no broad harm, and no more.
+
+- **The change was never seen to act:** none of its lines came in any run. The rod was brought to hand 27 times on its side and 36 on main's, never where it would have gone over the only bucket.
+- **One scene to read,** `f29e-on-4h-707-kindred-222518`, alone: 5 of 10 failed against main's 1. Its rod is on the hotbar from the start, where the changed code isn't asked, and it never fished in any of the twenty plays. So the change can't be the cause.
 
 In nine main-side runs before it (gates 51971279512 and 51984208607) the rod was brought to hand 42 times, and the bucket never went back over it. So the corpus shows only what else the change does: the rod may take another slot than the last.
 
