@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * reading of each rule.
  */
 class SightTest {
-    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS }
+    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS, PORTAL }
 
     /** Stone below Y 0 in a 64 square, air above it, but where a block is set; the square's chunks loaded. */
     static class Scene implements SightWorld {
@@ -34,7 +34,7 @@ class SightTest {
             return y < 0 && y > -64 ? Block.STONE : Block.AIR;
         }
 
-        private static boolean cube(Block b) { return b != Block.AIR && !fluid(b); }
+        private static boolean cube(Block b) { return b != Block.AIR && !fluid(b) && b != Block.PORTAL; }
         private static boolean fluid(Block b) { return b == Block.WATER || b == Block.LAVA; }
 
         @Override public boolean inLoadedChunk(int x, int y, int z) { return x >= -32 && x < 32 && z >= -32 && z < 32; }
@@ -49,6 +49,7 @@ class SightTest {
                 case LEAVES -> Sight.Kind.LEAVES;
                 case WATER -> Sight.Kind.WATER;
                 case LAVA -> Sight.Kind.LAVA;
+                case PORTAL -> Sight.Kind.PORTAL;
                 default -> null;
             };
         }
@@ -143,6 +144,18 @@ class SightTest {
             assertTrue(own >= 20, fluid + " at its own height: " + own);
             assertTrue(full <= 9, fluid + " kept as a full block: " + full);
         }
+    }
+
+    /** F-22c214: a lit portal is known by a sight line, not through the rock by its face to the air of a cave of its own. */
+    @Test
+    void aPortalIsSeenInASightLineAndNotThroughRock() {
+        var scene = scene();
+        scene.set(4, -10, 2, Block.PORTAL);
+        for (int x = 8; x <= 12; x++) for (int y = -10; y <= -9; y++) scene.set(x, y, 0, Block.AIR);
+        scene.set(10, -10, 0, Block.PORTAL);
+        var sight = new Sight();
+        sweep(sight, scene, new Cell(0, -10, 0));
+        assertEquals(java.util.Set.of(new Cell(4, -10, 2)), java.util.Set.copyOf(sight.all(Sight.Kind.PORTAL)));
     }
 
     @Test

@@ -63,6 +63,9 @@ public final class HerdWalk {
         return new Step(What.GO, herd, off, begun, refusals > 0, "");
     }
 
+    /** Whether a walk to a place is under way at {@code tick}: begun, not left, and asked for lately (F-25c4ey3). */
+    public boolean walking(long tick) { return to != null && tick - touchedAt <= STALL; }
+
     /** Whether there is a place to go to from {@code here}, asked without setting out. */
     public boolean knows(Herds herds, Atlas.Place here, long tick, Predicate<Herds.Herd> allowed) {
         return herds.nearest(here, REACH, known -> allowed.test(known) && aside.getOrDefault(known.at(), tick) <= tick && !justGivenUp(known.at(), here)).isPresent();
