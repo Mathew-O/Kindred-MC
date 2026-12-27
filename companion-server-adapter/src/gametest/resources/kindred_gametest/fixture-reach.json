@@ -349,6 +349,42 @@
    56,
    40
   ],
+  "nativenetherbyhandgametests.aboveitsportalitdigshomebyhand": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.withlavabythestraightwayitgetshomebyhand": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.overacaveitgetshomebyhand": [
+   56,
+   72
+  ],
+  "nativenetherbyhandgametests.itbreaksnofortresswallbyhand": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.withthemakingsitmakesapickaxeanddigsnothingbyhand": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.inbasaltandblackstoneitbeginsnodigbyhand": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.withnowayoutitrestsandstilleats": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.withnowayoutitrestsandstillfights": [
+   56,
+   40
+  ],
+  "nativenetherbyhandgametests.withnowayoutitrestsandgoeshomeonceitcan": [
+   56,
+   40
+  ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
    32
@@ -2966,6 +3002,15 @@
   "nativenetherwayhomegametests.overacaveitgoesasideandgetshome": "F-25c6n24: a block of netherrack 32 by 37 round its portal, a cave in it; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnomakingsitspackisleftasitwas": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.badlyhurtwithanopenwalkitjustwalkshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.aboveitsportalitdigshomebyhand": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.withlavabythestraightwayitgetshomebyhand": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.overacaveitgetshomebyhand": "F-25c6n25: a block of ground 32 by 37 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.itbreaksnofortresswallbyhand": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.withthemakingsitmakesapickaxeanddigsnothingbyhand": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.inbasaltandblackstoneitbeginsnodigbyhand": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.withnowayoutitrestsandstilleats": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.withnowayoutitrestsandstillfights": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherbyhandgametests.withnowayoutitrestsandgoeshomeonceitcan": "F-25c6n25: a block of ground 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",

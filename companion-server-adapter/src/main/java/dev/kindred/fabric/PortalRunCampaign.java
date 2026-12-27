@@ -6425,6 +6425,29 @@ final class PortalRunCampaign {
         return nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 16).isPresent() || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
     }
 
+    /** What it holds toward a stone pickaxe, its own table within some way counted as at hand; whether that makes one, and whether its pack has no slot free (F-25c6n31). */
+    record PickaxeNeed(int stone, int sticks, int planks, int logs, boolean table, boolean full) {
+        boolean makes() { return dev.kindred.core.survival.DigBudget.makesOne(stone, sticks, planks, logs, table); }
+        /** More is nearer to one: its wood, by the sticks it comes to, and a table as the four planks it saves. */
+        int worth() { return sticks + 2 * planks + 8 * logs + (table ? 8 : 0); }
+    }
+
+    PickaxeNeed pickaxeNeed(NativePlayerBody body, int tableWithin) {
+        var inventory = body.entity().getInventory();
+        int stone = 0, sticks = 0, planks = 0, logs = 0;
+        boolean table = tableNear(body) || nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, tableWithin).isPresent(), full = true;
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty()) full = false;
+            else if (stack.isIn(ItemTags.STONE_TOOL_MATERIALS)) stone += stack.getCount();
+            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
+        }
+        return new PickaxeNeed(stone, sticks, planks, logs, table, full);
+    }
+
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
     Optional<Task> craftAtTable(NativePlayerBody body, String item) {
         Optional<Task> made = craft(body, item);

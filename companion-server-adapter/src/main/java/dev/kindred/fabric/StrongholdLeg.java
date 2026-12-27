@@ -3617,19 +3617,11 @@ final class StrongholdLeg {
     private boolean byHand(NativePlayerBody body) {
         var player = body.entity();
         if (!nether(player) || pickaxeUses(player) > 0) return false;
-        int cobble = 0, sticks = 0, planks = 0, logs = 0;
-        boolean table = campaign.tableNear(body);
-        for (int s = 0; s < 36; s++) {
-            var stack = player.getInventory().getStack(s);
-            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE)) cobble += stack.getCount();
-            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();
-            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
-        }
-        return !dev.kindred.core.survival.DigBudget.makesOne(cobble, sticks, planks, logs, table);
+        return !campaign.pickaxeNeed(body, 0).makes();
     }
 
+    /** By hand it digs across to its portal this near (F-25c6n25), and not to {@link #PORTAL_NEAR}: the way made into it from there digs only with a pickaxe. */
+    private static final int HAND_NEAR = 2;
     /** The limits of its explorer's dig by hand in the Nether (F-25c6n25). */
     private final dev.kindred.core.route.HandDig handDig = new dev.kindred.core.route.HandDig();
     private boolean handDownSaid;
@@ -3771,17 +3763,10 @@ final class StrongholdLeg {
             if (back.isEmpty()) pickaxeFirstAt = -1;
             return back;
         }
-        int cobble = 0, sticks = 0, planks = 0, logs = 0;
-        boolean tableNear = campaign.tableNear(body), table = tableNear;
-        for (int s = 0; s < 36; s++) {
-            var stack = player.getInventory().getStack(s);
-            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE)) cobble += stack.getCount();
-            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
-            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();
-            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
-        }
-        if (!dev.kindred.core.survival.DigBudget.makesOne(cobble, sticks, planks, logs, table)
+        // One count of the makings with the dig by hand (F-25c6n25), blackstone too, as the recipe and the chain asked below take it (F-25c6n31).
+        boolean tableNear = campaign.tableNear(body);
+        var need = campaign.pickaxeNeed(body, 0);
+        if (!need.makes()
                 || PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR)) return Optional.empty();
         Optional<PortalRunCampaign.Task> next = campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
         Optional<PortalRunCampaign.Task> make = next.filter(task -> !"native_goto".equals(task.skill()) && !"native_break".equals(task.skill()));
@@ -3794,7 +3779,7 @@ final class StrongholdLeg {
         }
         if (make.isPresent()) {
             if (pickaxeFirstAt < 0) KindredMod.LOGGER.info("{} makes a pickaxe {}: none held, {} cobblestone, {} sticks, {} planks, {} logs{} in its pack, at {} ({})",
-                    player.getName().getString(), overworld(player) ? "before going on to its portal" : "in the Nether", cobble, sticks, planks, logs, table ? ", a table" : "", player.getBlockPos().toShortString(),
+                    player.getName().getString(), overworld(player) ? "before going on to its portal" : "in the Nether", need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table" : "", player.getBlockPos().toShortString(),
                     overworld(player) ? "F-25c4fz" : "F-25c6n24");
             pickaxeFirstAt = now;
         }
@@ -3943,7 +3928,8 @@ final class StrongholdLeg {
      * way may lead up, round what stopped the dig, and the dig would take it down there again.
      */
     private Optional<PortalRunCampaign.Task> beginNetherDown(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
-        if (netherDown != null || !nether(body.entity()) || below < NETHER_ABOVE) return Optional.empty();
+        // By hand from its portal's own level too (F-25c6n25): with no pickaxe no made way digs across to it.
+        if (netherDown != null || !nether(body.entity()) || below < NETHER_ABOVE && !(below >= 0 && byHand(body))) return Optional.empty();
         long now = campaign.lastTick();
         if (!portal.equals(netherDownFor)) {
             netherDownFor = portal;
@@ -4005,7 +3991,7 @@ final class StrongholdLeg {
                     netherAsideWay = null;
                 }
                 if (down.isEmpty()) down = handOrNot(hand, () -> netherAside(body, portal, feet));
-            } else if (below <= 0 && feet.getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR && digs) {
+            } else if (below <= 0 && digs && feet.getSquaredDistance(portal) > (hand ? HAND_NEAR * HAND_NEAR : PORTAL_NEAR * PORTAL_NEAR)) {
                 // Down, and its stairs end some way off: straight across to it, no step but one that closes on it, as from the foot of the
                 // Overworld's (F-25c6k24). Left to the walk it went back up its own stairs.
                 down = handOrNot(hand, () -> campaign.digToward(body, portal.down(), ACROSS_IN_THE_NETHER));

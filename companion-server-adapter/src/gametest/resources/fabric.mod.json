@@ -458,6 +458,7 @@
       "dev.kindred.fabric.NativeHungryTripGameTests",
       "dev.kindred.fabric.NativeHomeStepGameTests",
       "dev.kindred.fabric.NativeNetherWayHomeGameTests",
+      "dev.kindred.fabric.NativeNetherByHandGameTests",
       "dev.kindred.fabric.NativeRodsHomeGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
