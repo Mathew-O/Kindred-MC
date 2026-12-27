@@ -2715,6 +2715,7 @@ final class PortalRunCampaign {
     void elsewhere() {
         answers.bump(); // A task of its own in the plan's place: a new decision due (F-25c6j8).
         leg.elsewhere();
+        stronghold.elsewhere(); // F-25c6n31.
     }
 
     /** The leg's clock, for the fixtures (F-25c6k3). */
@@ -6268,10 +6269,21 @@ final class PortalRunCampaign {
     private Item roomDropItem;
     private long[] roomDropRecord;
 
+    /** The plain drop last offered of each item: its mark is made then, and is only an offer's until that drop is done (F-25c4hd). */
+    private final Map<Item, Task> plainDrops = new HashMap<>();
+    /** When it last said a craft's room throws what was marked as thrown and never was, in its own ticks (F-25c4hd, log only). */
+    private long offeredOnlySaidAt = Long.MIN_VALUE / 2;
+
     /** A room drop done: thrown now, for the rule against throwing again what came straight back. */
     private void roomDropEnded(Task task, boolean completed) {
-        if (task == null || !task.equals(roomDrop)) return;
-        if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2]});
+        if (task == null) return;
+        // The plain drop, marked when it was offered: done now (F-25c4hd).
+        if (completed && "native_discard".equals(task.skill())) plainDrops.forEach((item, offered) -> {
+            long[] mark = droppedSurplus.get(item);
+            if (task.equals(offered) && mark != null) mark[3] = 1;
+        });
+        if (!task.equals(roomDrop)) return;
+        if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2], 1});
         roomDrop = null;
     }
 
@@ -6302,6 +6314,9 @@ final class PortalRunCampaign {
                     && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD) && !valuable(stack);
             if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
             long[] dropped = droppedSurplus.get(stack.getItem());
+            // For a craft's room, only what was thrown (F-25c4hd): offered while a walk ran and never done, three kinds of stone stood as thrown, and at
+            // its table with a full pack it had nothing to drop.
+            if (dropped != null && dropped[3] == 0 && !forWhat.isEmpty()) dropped = null;
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
@@ -6324,11 +6339,19 @@ final class PortalRunCampaign {
                     ItemMoves.count(inventory, inventory.getStack(bestSlot).getItem()), Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath(), forWhat);
         }
         Item item = inventory.getStack(bestSlot).getItem();
-        long[] record = {lastTick, feet.asLong(), ItemMoves.count(inventory, item) - bestCount};
+        long[] record = {lastTick, feet.asLong(), ItemMoves.count(inventory, item) - bestCount, 0}, before = droppedSurplus.get(item);
+        if (!forWhat.isEmpty() && before != null && before[3] == 0 && BlockPos.fromLong(before[1]).getSquaredDistance(feet) <= 3 * 3
+                && (ItemMoves.count(inventory, item) > before[2] || lastTick - before[0] < 100) && lastTick - offeredOnlySaidAt >= 1200) {
+            offeredOnlySaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c4hd: {} drops {}{}: marked as thrown {} ticks ago, a drop offered and never done", player.getName().getString(),
+                    Registries.ITEM.getId(item).getPath(), forWhat, lastTick - before[0]);
+        }
         var drop = new Task("native_discard", Map.of("slot", String.valueOf(bestSlot), "count", String.valueOf(bestCount)),
                 "Drop surplus " + Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath().replace('_', ' ') + forWhat);
-        if (forWhat.isEmpty()) droppedSurplus.put(item, record);
-        else {
+        if (forWhat.isEmpty()) {
+            droppedSurplus.put(item, record);
+            plainDrops.put(item, drop);
+        } else {
             roomDrop = drop;
             roomDropItem = item;
             roomDropRecord = record;
@@ -6624,6 +6647,54 @@ final class PortalRunCampaign {
     boolean setsTableDown(NativePlayerBody body) {
         return dev.kindred.core.survival.CarriedTable.placeIt(false, tableNear(body), body.entity().getInventory().count(Items.CRAFTING_TABLE));
     }
+
+    /** What it holds toward a stone pickaxe, its own table within some way counted as at hand; whether that makes one, and whether its pack has no slot free (F-25c6n31). */
+    record PickaxeNeed(int stone, int sticks, int planks, int logs, boolean table, boolean full) {
+        boolean makes() { return dev.kindred.core.survival.DigBudget.makesOne(stone, sticks, planks, logs, table); }
+        /** More is nearer to one: its wood, by the sticks it comes to, and a table as the four planks it saves. */
+        int worth() { return sticks + 2 * planks + 8 * logs + (table ? 8 : 0); }
+    }
+
+    PickaxeNeed pickaxeNeed(NativePlayerBody body, int tableWithin) {
+        var inventory = body.entity().getInventory();
+        int stone = 0, sticks = 0, planks = 0, logs = 0;
+        boolean table = tableNear(body) || nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, tableWithin).isPresent(), full = true;
+        for (int s = 0; s < 36; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty()) full = false;
+            else if (stack.isIn(ItemTags.STONE_TOOL_MATERIALS)) stone += stack.getCount();
+            else if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) table = true;
+        }
+        return new PickaxeNeed(stone, sticks, planks, logs, table, full);
+    }
+
+    /** With a stone pickaxe's makings held and no craft of it to give: room for it in a full pack, else to its own table within {@code within} (F-25c6n31). */
+    Optional<Task> towardPickaxe(NativePlayerBody body, int within) {
+        var player = body.entity();
+        Optional<Task> room = distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "stone_pickaxe");
+        if (room.isPresent()) return room;
+        return nearestWorkstation(player, Blocks.CRAFTING_TABLE, within).filter(table -> eyeDistance(player, table) > 4.0)
+                .map(table -> go(table, 2.5, false, "Walk to the crafting table"));
+    }
+
+    /** A log of a tree it knows or sees, no further than {@code within} of {@code from}; never a climb or a search for one (F-25c6n31). */
+    Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        Predicate<BlockPos> near = log -> log.getSquaredDistance(from) <= (double) within * within;
+        Optional<Task> known = gather(body, WorldKnowledge.Kind.LOG, within, "logs", near);
+        if (known.isPresent() || lastTick - farTreeLookedAt < 100) return known;
+        // None it knows: a look over the skyline, which remembers the tree it sees.
+        farTreeLookedAt = lastTick;
+        var player = body.entity();
+        return knowledge.treeInView(player, within, log -> near.test(log) && !blocked(log) && !unreachable(log) && TerritoryGuard.mayChange(player, log)).isPresent()
+                ? gather(body, WorldKnowledge.Kind.LOG, within, "logs", near) : known;
+    }
+
+    private long farTreeLookedAt = Long.MIN_VALUE / 2;
 
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
     Optional<Task> craftAtTable(NativePlayerBody body, String item) {
@@ -18290,6 +18361,9 @@ final class PortalRunCampaign {
                 return PIGLIN_STOP;
             }
         }
+        // On its way to the portal as its pickaxe is begun (F-25c6n31): stopped, or it is carried on, down and in. e40c16's 101 Kindred was asked for the
+        // craft 4 times on its last stair and 404 Kindred for room in its pack 7 times, the walk under way throughout.
+        if (running != null && StrongholdLeg.towardPortal(running) && stronghold.pickaxeBeforePortal(player)) return StrongholdLeg.PICKAXE_STOP;
         if (running != null && StrongholdLeg.CLOSE_ON_ENDERMAN.equals(running.label()) && stronghold.endermanLost(player)) {
             KindredMod.LOGGER.info("F-25c6i11: {} gives up the enderman it walks up to: lost from sight", player.getName().getString());
             return "The enderman is lost from sight";
