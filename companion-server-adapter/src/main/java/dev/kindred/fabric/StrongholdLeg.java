@@ -3420,6 +3420,12 @@ final class StrongholdLeg {
         return down;
     }
 
+    /** Whether {@code step} is of a way it makes to its portal, pillar, stair, bridge or dig, and not a walk (F-25c6n24). */
+    static boolean makesWay(PortalRunCampaign.Task step) {
+        String label = step.label();
+        return label.startsWith("Make a way") || label.startsWith(DOWN_IN_THE_NETHER) || label.startsWith(ACROSS_IN_THE_NETHER) || label.startsWith(ASIDE_IN_THE_NETHER);
+    }
+
     /** No step down on any side: on along its way aside, else each way in turn that stays inside the bound, off from the portal first (F-25c6n24, as F-25c6k24's). */
     private Optional<PortalRunCampaign.Task> netherAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
         while (true) {

@@ -13672,6 +13672,7 @@ final class PortalRunCampaign {
         // Not across a second in which something else was given in its place: the way home is then from elsewhere.
         if (homeStep != null && lastTick - homeStepAskedAt <= 20) {
             homeStepAskedAt = lastTick;
+            homeWayGoesOn(near);
             return Optional.of(homeStep);
         }
         Optional<Task> leg = stronghold.wayHome(body, policy);
@@ -13684,7 +13685,13 @@ final class PortalRunCampaign {
         // The walk of a leg keeps out of mobs' notice, as the short walk home does.
         homeStepAskedAt = lastTick;
         homeStep = StrongholdLeg.TO_PORTAL.equals(leg.get().label()) ? wary(leg.get(), HOME_FOR_FOOD) : leg.get();
+        homeWayGoesOn(near);
         return Optional.of(homeStep);
+    }
+
+    /** On by a way it makes, not a walk: the walk home refused where that began stays refused along it, for as long as it would have (F-25c6n24). */
+    private void homeWayGoesOn(boolean near) {
+        if (near && StrongholdLeg.makesWay(homeStep)) homeWalk.goesOn(cell(lastFeet), lastTick);
     }
 
     /** The walk to its portal, when it was last refused for having no way there, and from where (F-25c6n24). */

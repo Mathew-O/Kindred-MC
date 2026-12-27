@@ -40,4 +40,18 @@ class RefusedWalkTest {
         assertFalse(walk.holds(HERE, 201));
         assertTrue(walk.holds(new Cell(30, 72, -4), 201));
     }
+
+    @Test
+    void aWayMadeOnFromThereTakesItAlongForNoLonger() {
+        var walk = new RefusedWalk();
+        walk.goesOn(new Cell(0, 64, 0), 5);
+        assertFalse(walk.holds(new Cell(0, 64, 0), 6), "never refused, nothing to take along");
+        walk.refused(new Cell(0, 64, 0), 10);
+        for (int up = 1; up <= 20; up++) walk.goesOn(new Cell(0, 64 + up, 0), 10 + up);
+        assertTrue(walk.holds(new Cell(0, 84, 0), 31));
+        assertFalse(walk.holds(new Cell(0, 64, 0), 31), "of where it is now, not of where it began");
+        assertFalse(walk.holds(new Cell(0, 84, 0), 11 + RefusedWalk.HOLDS));
+        walk.goesOn(new Cell(40, 84, 0), 32);
+        assertFalse(walk.holds(new Cell(40, 84, 0), 33), "not carried over a jump");
+    }
 }
