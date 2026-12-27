@@ -149,6 +149,11 @@ final class SeaWayOut {
             // Its breath going in what came in, a block still in the way: closed while it can.
             if (player.isSubmergedInWater() && shut != null && SeaTry.turnsBack(player.getAir(), 1)) return close(body, "its breath going at the second block", now);
             if (!wall.getFirst().equals(shut)) {
+                // What comes in carries it from under its roof's opening: back under it, to look and to swim.
+                if (side == null && !under(feet)) {
+                    if (SeaTry.turnsBack(player.getAir(), 1)) return close(body, "its breath going", now);
+                    return Optional.of(PortalRunCampaign.go(stand, 0.3, true, LABEL + UNDER));
+                }
                 Seen seen = look(player, wall.getFirst());
                 if (openedAt < 0) openedAt = now;
                 if (seen == Seen.LAVA) return close(body, "lava behind it", now);
@@ -164,6 +169,7 @@ final class SeaWayOut {
             }
             if (campaign.blocked(shut) || !opens(body, shut)) return first ? over(player, "the block won't come out", now) : close(body, "the next block won't come out", now);
             digs++;
+            openedAt = -1; // It looks anew once this one is out: what came down over it may still be moving.
             return Optional.of(PortalRunCampaign.clearAt(shut, LABEL + "open " + shut.toShortString() + " to look by hand"));
         }
         // Sand or gravel come down into the opening before it was through: dug out as the wall was.
@@ -184,6 +190,7 @@ final class SeaWayOut {
             int back = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(stand)));
             if (top == null) {
                 if (out) return back(body, "no air to be seen over it", now);
+                if (side == null && !under(feet) && !SeaTry.turnsBack(player.getAir(), back + 1)) return Optional.of(PortalRunCampaign.go(stand, 0.3, true, LABEL + UNDER));
                 if (side == null) return back(body, "no air to be seen up through the roof", now);
                 String mob = mob(player);
                 if (mob != null) return back(body, "a " + mob + " in the water", now);
@@ -264,7 +271,7 @@ final class SeaWayOut {
         return phase == Phase.UP && keptFrom(player, running, now);
     }
 
-    static final String SWIM = "swim up to the air", OUT = "out by the opening", TURNED = "Turned back from the way out through the sea";
+    static final String SWIM = "swim up to the air", OUT = "out by the opening", UNDER = "under the opening", TURNED = "Turned back from the way out through the sea";
 
     /** For fixtures: its tries, how many were closed again, and how many it left open. */
     int[] countsForTest() { return new int[] {begunInAll, closedAgain, leftOpen}; }
@@ -308,8 +315,10 @@ final class SeaWayOut {
         return null;
     }
 
+    private boolean under(BlockPos feet) { return feet.getX() == stand.getX() && feet.getZ() == stand.getZ(); }
+
     private boolean inside(BlockPos feet) {
-        return side == null ? feet.getX() == stand.getX() && feet.getZ() == stand.getZ() && feet.getY() < stand.getY() + 1
+        return side == null ? feet.getY() < stand.getY() + 1
                 : (feet.getX() - stand.getX()) * side.getOffsetX() + (feet.getZ() - stand.getZ()) * side.getOffsetZ() <= 0;
     }
 
