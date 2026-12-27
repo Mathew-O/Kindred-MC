@@ -8990,6 +8990,7 @@ final class PlayerRuntime {
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
+        if (entry.nativeBody != null && entry.nativeBody.entity() != null) entry.nativeBody.footing.tick(entry.nativeBody.entity()); // Log only (F-25c6n37).
         KindredMod.LOGGER.info("{} died at {}: {} ({})", entry.data.displayName(), deathPos.toShortString(),
                 player.getDamageTracker().getDeathMessage().getString(), circumstances);
         var doing = entry.activeCampaignTask != null ? entry.activeCampaignTask.label() : entry.activeBuildTask != null ? entry.activeBuildTask.label() : "nothing";
@@ -9362,6 +9363,7 @@ final class PlayerRuntime {
                 && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat
                 // Nor the dig of its feet under water while that has its turn (F-25c4fv): cancelled for drowning each time, it never got through.
                 || entry.campaign != null && entry.campaign.digsFeetUnder(body.entity(), entry.activeCampaignTask, server.getTicks()) && !body.entity().isInLava() && !creeperThreat;
+        body.footing.tick(body.entity());
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
