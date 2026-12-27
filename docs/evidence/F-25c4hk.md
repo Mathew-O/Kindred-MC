@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
 Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
-Status: open (played; the lead's bar met by two of three moments; F-25c4gb first; its outline to come, two parts and the moulds kept; no code)
+Status: open (played; the lead's bar met by two of three moments; its outline with the lead; no code)
 
 **A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
 
@@ -54,3 +54,48 @@ Ten plays each, 3,600 ticks. "A way" is the player within 1.5 of that frame's st
 - **Beside it again before its portal was lit** (within 3.5 blocks): 14. Lava in hand then in 13, by the console's fills and casts. Water in hand is said for three of them; for the rest the console doesn't say. Three of the 13 were given up for an ore that F-25c4du2 now breaks: **10 left.**
 - **Below its frame, given up for reach:** 2, one of them among the 14.
 - **Never near it again:** 3. By the lead's word a way back from farther off is not built for these.
+
+## The frames themselves: 11, of 8 players
+
+A frame is a plane of obsidian, not a give-up ([frames.py](eval/slow-work/frames.py)); 6 or more of ten cast, its portal not yet lit.
+
+| | Player | Cast | Given up for | Beside it again, lava in hand | What would have kept it |
+|---|---|---|---|---|---|
+| 1 | e40c16 A 31102026 Echo | 7 | rock over the last cells, out of sight | yes | C |
+| 2 | e40c16 A 707 Kindred | 7 | a layer of snow, from five below | no | none here |
+| 3 | e40c16 A 8675309 Sol | 8 | reach, 10.2, from three below | no | **A** |
+| 4 | e40c16 B 20261030 Echo | 9 | reach, 8.0, from one below; no portal in that game | yes | **A**, C |
+| 5 | e40c16 B 404 Echo | 9 | no way back up to it | yes | **C** |
+| 6 | e40c17 202 Echo | 6 | reach, 4.4, near its stand | yes | **B**, C |
+| 7 | e40c17 202 Sol | 8 | no way along to it; then its moulds taken out | yes | **C with D** |
+| 8 | e40c17 202 Sol | 9 | no way along to it, after F-25c4gb's circle | yes | F-25c4gb |
+| 9 | e40c17 8675309 Kindred | 9 | a gold ore over it | yes | F-25c4du2 |
+| 10 | e40c17 8675309 Kindred | 9 | reach, 4.4, near its stand | yes | **B**, C |
+| 11 | e40c17 8675309 Kindred | 6 | reach, 13.2 | no | **A** |
+
+Nine are neither F-25c4du2's nor F-25c4gb's, of 8 players; eight of them are reached by a part below. "Would have kept it" is read from the console's words, not played.
+
+## Outline
+
+- **A. Not given up for reach from off its stands.** The walk to the stand refused counts today as the stand tried, and the clearing gives the frame up from wherever the player is: 8, 10 and 13 blocks off. In place of that the way back the cast already has is asked first, `backUp`: the dig up from below, along on its level. It ends as that ends today. *Frames 3, 4, 11.*
+- **B. The frame's own room is cleared at a player's own reach,** the block's nearest point within 4.5 of the eyes and in sight, as F-25c4gb now does for a mould's place, in place of 4.3 to its middle. *Frames 6, 10.*
+- **C. A frame let go with 6 or more of its obsidian is remembered, and taken up again when the player stands beside it:** within 3.5 of its stand, that stand walkable, lava and water in hand, no mob after it, and more obsidian in it than in the one it works on. **Once,** and for a refusal from a place (no way, reach, sight, a mould) only: what gave it up must have changed, which here is where the player stands. Never for a block it can't harvest unless its pickaxe has changed, nor for water in it. *Frames 1, 5, 7, and a second chance for 4, 6, 10.*
+- **D. A remembered frame keeps its moulds:** no new site is chosen across them, as F-25c4du1 has it for the obsidian. *Frame 7.*
+
+**Not in it:** going back from farther off (the lead); the choice of a site else; the clock.
+
+### Cases, STAGED unless said, bars to be agreed
+
+| Case | Ground | Passes when |
+|---|---|---|
+| BELOW (A) | 8675309 Sol's kept moment, its old frame given back; main 0 of 10 | the ninth cast in that frame within 3,000 ticks |
+| OVERHEAD (B) | a frame with a stone over it 4.4 from the eyes at the nearest stand, 4.5 or less to its near side | cleared, and the next cast in that frame |
+| BESIDE (C) | 404 Echo's later kept moment, its old frame remembered as let go; main, which can't remember it, 0 of 10 | the tenth cast in that frame within 300 ticks |
+| MOULDS (D) | a frame let go in the open, its moulds standing | the next site clear of them |
+| ONCE (guard) | BESIDE, the frame refused again | let go for good, no third try in 1,200 ticks |
+| FEWER (guard) | BESIDE, the new frame with as many cast | it stays with the new one |
+| FAR (guard) | 8675309 Sol off beyond 3.5 with nothing given back | as on main |
+
+40 of 40 each; main red in at least 14 of 20 where it is a proof.
+
+**A mark for its first thirty full games,** the lead's to set. In these thirty: 11 frames let go with 6 or more cast, 9 without F-25c4du2's and F-25c4gb's.
