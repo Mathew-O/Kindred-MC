@@ -143,3 +143,19 @@ The first mark with one world left out: 0.19 without 848677377, 0.50 without 101
 - **Unchanged:** the three marks, the four worlds, 18 runs a world, 9,600 ticks, the scenario and the scripts. Main plays first, and its count is written here before the step's runs begin.
 - **Told beside the marks, both sides, not judged** (MODES; defined before either side was read, [away.py](away.py)): each player's first life, ticks from the first blaze seen until it is 16 or more blocks, level, from that spot, and until its first blaze rod. The first says that it got away, not which way: no line that both sides print says that an edge was crossed.
 - **It stays the last step on these worlds.**
+
+# Main's second reading, 2026-12-27, written before step 2 plays
+
+Run 52067828780, main `24691c45c`: 72 runs, all whole. By the same scripts, unchanged. **This is the base step 2 is judged against.**
+
+| | 848677377 | 101 | 1530142077 | 31102026 | All |
+| --- | --- | --- | --- | --- | --- |
+| **Players killed by a blaze, first life (marks 1 and 2)** | 7 | 2 | 26 | 8 | **43** |
+| of them the player who saw the fortress | 7 | 2 | 11 | 8 | 28 |
+| thrown into lava by a shot, named or not | 0 | 0 | 14 | 6 | 20 |
+| **Runs with a blaze killed (the guard)** | 17 | 7 | 1 | 3 | **28 of 72** |
+
+- Beside the first reading, on `241d95675`: 49 killed and 30 of 72 with a blaze killed. The two are not judged against each other.
+- Rods 27, blazes killed 110. Of the players who saw the fortress 21 of 72 lived.
+- **101 has 2 deaths left to save.** Mark 2 wants no more than the base in three of the four worlds, so there it leaves little room.
+- Told (`away.py`), 81 players that saw a blaze: 55 got 16 blocks away from the spot, at a middle of 353 ticks (half between 138 and 956), and 26 died first. First rod: 18 players, at a middle of 1,702; 55 died first and 8 had none at the end.
