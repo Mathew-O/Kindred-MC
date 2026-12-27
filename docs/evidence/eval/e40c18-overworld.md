@@ -7,6 +7,11 @@ made by main's `deaths-reached/scripts/reach.py`); `both.csv` here is the same s
 
 **80 deaths in ten games, 55 in the Overworld** (e40c17: 70 and 49). 505 had 15 in all; 101 none.
 
+The fights below ground against two or more are LOOPS' to read with F-25c6k35 (back in, the lead's word), and are counted
+here, not read: twelve by RUNNER 2's page (#1175); this page's looser test (under cover, two or more near, slain, shot or
+blown up) finds 16. RUNNER 2's page counts 53 in the Overworld where its own `deaths.csv` has 55 with `world` Overworld;
+this page goes by the table.
+
 ## 1. Each death: its shape, the rule on main meant for it, and whether its line came
 
 The per-death table is [overworld.csv](e40c18-overworld/overworld.csv) (from [ow18.py](e40c18-overworld/ow18.py)): its cause,
