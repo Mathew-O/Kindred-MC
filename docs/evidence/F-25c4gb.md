@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gb-mould-1227), at the lead's word; the row was REFACTOR's, never begun; from [F-25c4ga](F-25c4ga.md) and F-25c4hk's plays
 Build: main `2ba6daad4` (train 85) with this branch's change; read on main `9b7b01b29`; the plays on train 84's head `fcb06d92c`
-Status: open (built, its code read by the lead at `be9e9354a`, his four changes in; the count to come)
+Status: open (built, its code read by the lead at `be9e9354a`, his four changes in; counted, every bar met; the gate to come)
 
 **The to and fro is what is seen. Beneath it lies a block behind the frame that the player wants and can't set, and no word on what to do then.**
 
@@ -78,6 +78,19 @@ The 22 casting classes and this one, once: 142 of 142.
 ## The count, its rules set before its first play
 
 40 plays each of HOLE, WEB, NOTHING and, if it qualifies, FLOOR, 40 of 40 each. The same proofs on main `2ba6daad4` 20 plays each, at least 14 red. The casting classes and this one once before it and twice after. A play lost to the machine is told and played again; any other red misses the bar.
+
+## The count, 27 December, at `69581512b`: every bar met
+
+FLOOR qualified first: with everything but the floor's mend, 10 of 10 let the frame go.
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| HOLE | **40 of 40**, at tick 1,108 to 1,509 | red 20 of 20 |
+| WEB | **40 of 40**, 39 of them by tick 32, one at 402 | red 18 of 20; two at 1,328 and 1,969 |
+| FLOOR | **40 of 40**, at tick 48 to 51 | red 20 of 20 |
+| NOTHING | **40 of 40**, let go at tick 191 to 197 | |
+
+**The 22 casting classes and this one:** 144 of 144 three times, 419, 421 and 420 s; one before the count, two after. No other build or game ran beside any of it.
 
 ## Another fault, not in it
 
