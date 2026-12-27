@@ -65,9 +65,32 @@ The three lower lines share minutes, so they don't add up to the first.
 
 ## What follows
 
-**No outline yet; one log line first (F-25c4hm1, proposed).** When a player still after logs goes off from within 5 of logs it knows and cut none, it says once a tree which rule keeps the nearest three out. `keptOut` gives the rule already; nothing decides by it. Ten whole games then say what 31102026's trees are, and whether it is one rule or two.
+**No outline yet; the log line first, F-25c4hm1 (the lead's word, 2026-12-27).** Marks for afterwards, over e40c18's ten games and only for the minutes with a goal about wood: one rule behind at least half of them is an outline.
 
-**If it is reach,** the mend is what a person does: a block under its feet, twice, and the crown is in reach (`native_pillar` is there), then down again the way it came. With no block to put down, that crown is no tree to walk to.
+**If it is reach,** the mend is what a person does: a block under its feet, twice, and the crown is in reach (`native_pillar` is there), then down again the same way. With no block to put down, that crown is no tree to walk to.
+
+## F-25c4hm1: it says why it leaves a tree uncut (log only)
+
+After wood a player turns from a tree it stands at, or from one its walk ended short of, with none of it cut: "F-25c4hm1: ... leaves a tree uncut: 3 log(s) known there, the lowest 6 over its feet, no trunk under it: 6 open, 0 leaves, then grass_block; nearest: ... above its trunk reach; ...; blocks in its bag 5; next: Explore north for logs; now: ...".
+
+- **When:** the step it is given is for logs or trees, and is another than the last or goes elsewhere, not a cut. A climb's steps are one step. Only then are its known logs looked through, never each tick.
+- **Which tree:** logs it knows within 5 across, 3 below to 8 above its feet, as in the count above. With none there, the tree it was walking to, if that walk ended in the last 40 ticks or the tree was given up, and it is within 32.
+- **Once a tree** (four blocks by four), and at most once in 1,200 ticks a player. A tree told of is not told of again, though the rule may be another the next time.
+- **No line** if it cut a log within 8 blocks of there in the last 600 ticks, if its next step goes to that same tree, or if it walks to another log first while one of these is free to take.
+- **The rule** is `keptOut`'s, the first of the gather's that keeps a log out; "held until it is up" is F-25c4cr3's hold, which `keptOut` doesn't name. "Usable" in the line means that no rule of the gather kept it out: the step came from somewhere else.
+- **"No trunk under it"** is what is there now. Whether it was cut or grew so the line doesn't say.
+- **No decision reads it,** so no count and no gate, by the lead's word. When: `TreeLeft` (core, `TreeLeftTest`). The line: `PortalRunCampaign.treeLeftSaid`.
+
+**Not told:** a tree left for food, a mob or the night (190 of the 422), as it is no rule of the gather that sends it away.
+
+**Cases** (`NativeTreeLeftGameTests`, STAGED: a pen of bedrock thirteen across, open to the sky)
+
+| Case | Asks |
+| --- | --- |
+| A crown: three logs, the lowest six up, nothing under them | the line once in 1,500 ticks more, with "above its trunk reach", its height, the trunk gone, five blocks in its bag |
+| A trunk of five from the ground | it cuts it, no line |
+
+Both, with `NativeCoveredWalkGameTests`, `NativeKnownLogsKeptOutGameTests` and `NativeLogsKeptOutGameTests`: 6 of 6 tests in each of three rounds, on main `2ba6daad4`. In the older classes the line came too, with their own staged reasons: "set aside" by the tree the fixture set aside, "built in" by the trunks with planks set against them, once with "given up 25 off".
 
 ## Limits
 

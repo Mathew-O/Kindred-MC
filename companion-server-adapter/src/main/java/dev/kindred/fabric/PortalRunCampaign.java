@@ -1210,6 +1210,7 @@ final class PortalRunCampaign {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
+        if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
@@ -2066,6 +2067,7 @@ final class PortalRunCampaign {
         lastGiven = given.orElse(null);
         lowSaid(body.entity(), tick);
         handClimbSaid(body.entity(), tick);
+        treeLeftSaid(body, tick);
         return given;
     }
 
@@ -2161,6 +2163,76 @@ final class PortalRunCampaign {
                 + (makings.isEmpty() ? "" : ", makings: " + makings) + ", now: " + progress;
         handClimbsSaid++;
         KindredMod.LOGGER.info("F-25c4hg: {} (tick {})", handClimbLine, tick);
+    }
+
+    /** When it turns from a tree it has come to and cut nothing of (F-25c4hm1); log only, read by no rule. */
+    private final dev.kindred.core.route.TreeLeft treeLeft = new dev.kindred.core.route.TreeLeft();
+    /** For fixtures: how many trees left uncut it has told of, and the last such line. */
+    private int treesLeftSaid;
+    private String treeLeftLine = "";
+
+    int treesLeftSaidForTest() { return treesLeftSaid; }
+
+    String treeLeftLineForTest() { return treeLeftLine; }
+
+    /**
+     * Log only (F-25c4hm1): after wood it turns from a tree it stands at, or from one its walk ended short of, with none of it cut. Once a tree: which of the
+     * gather's rules keeps out each of the three nearest logs ({@link #keptOut}), how high the lowest hangs, what is under it, the blocks it could set, and what
+     * it does next. In the thirty games of F-25c4hm 165 of 422 such leavings had no reason in the log. Its known logs are looked through at such a turn only.
+     */
+    private void treeLeftSaid(NativePlayerBody body, long tick) {
+        String label = lastGiven == null ? null : lastGiven.label();
+        boolean turns = treeLeft.turns(label, tick);
+        Cell aim = treeLeft.aim(), walked = treeLeft.walkedTo(tick);
+        treeLeft.given(label);
+        if (!turns) return;
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        Cell at = cell(feet);
+        var logs = new java.util.ArrayList<BlockPos>();
+        for (BlockPos log : knowledge.all(WorldKnowledge.Kind.LOG)) if (dev.kindred.core.route.TreeLeft.at(at, cell(log))) logs.add(log);
+        String walk = "";
+        if (logs.isEmpty()) {
+            // Not at a tree: the one it walked to, if that walk has just ended or the tree was given up on the way.
+            boolean givenUp = aim != null && treesGivenUp.contains(BlockPos.asLong(aim.x() >> 2, 0, aim.z() >> 2));
+            if (walked == null && !givenUp) return;
+            int off = dev.kindred.core.route.TreeLeft.across(at, aim);
+            if (off > dev.kindred.core.route.TreeLeft.SHORT) return;
+            logs.add(pos(aim));
+            walk = walked != null ? ", its walk ended " + off + " off" : ", given up " + off + " off";
+        }
+        for (BlockPos log : logs) if (dev.kindred.core.route.TreeLeft.goesTo(label, cell(log)) || treeLeft.cutThere(cell(log), tick)) return;
+        BlockPos lowest = java.util.Collections.min(logs, java.util.Comparator.comparingInt(BlockPos::getY));
+        logs.sort(java.util.Comparator.comparingDouble(p -> p.getSquaredDistance(feet)));
+        var why = new java.util.ArrayList<String>();
+        for (BlockPos log : logs.subList(0, Math.min(3, logs.size()))) {
+            var kept = keptOut(body, log, LOGS_WITHIN, p -> null);
+            boolean held = logHold.held(log.getX(), log.getZ()), usable = "usable".equals(kept.rule()) && !held;
+            // Its gather goes for another log first, and may take this one yet: not left.
+            if (usable && logWalk(label)) return;
+            why.add(log.toShortString() + " " + (held && "usable".equals(kept.rule()) ? "held until it is up" : kept.text())
+                    + (treesGivenUp.contains(BlockPos.asLong(log.getX() >> 2, 0, log.getZ() >> 2)) ? ", tree given up" : ""));
+        }
+        if (!treeLeft.tell(cell(lowest), tick)) return;
+        treeLeftLine = player.getName().getString() + " at " + feet.toShortString() + " leaves a tree uncut" + walk + ": " + logs.size() + " log(s) known there, the lowest "
+                + (lowest.getY() - feet.getY()) + " over its feet, " + underLog(player.getServerWorld(), lowest) + "; nearest: " + String.join("; ", why)
+                + "; blocks in its bag " + wayBlocks(player) + "; next: " + label + "; now: " + progress;
+        treesLeftSaid++;
+        KindredMod.LOGGER.info("F-25c4hm1: {} (tick {})", treeLeftLine, tick);
+    }
+
+    /** What is under a log: more of its trunk, or how many open cells and leaves down to what. */
+    private static String underLog(ServerWorld world, BlockPos log) {
+        if (!world.isChunkLoaded(log)) return "not loaded";
+        int open = 0, leaves = 0;
+        for (BlockPos p = log.down(); open + leaves <= 16; p = p.down()) {
+            BlockState state = world.getBlockState(p);
+            if (state.isIn(BlockTags.LEAVES)) leaves++;
+            else if (state.getCollisionShape(world, p).isEmpty() && state.getFluidState().isEmpty()) open++;
+            else return open + leaves == 0 ? (state.isIn(BlockTags.LOGS) ? "a log under it" : "on " + Registries.BLOCK.getId(state.getBlock()).getPath())
+                    : "no trunk under it: " + open + " open, " + leaves + " leaves, then " + Registries.BLOCK.getId(state.getBlock()).getPath();
+        }
+        return "no trunk under it for 16 blocks";
     }
 
     private void lowEnded(dev.kindred.core.survival.LowSpell.Told told, String health, int food, long tick) {
