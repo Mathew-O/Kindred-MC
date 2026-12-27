@@ -28,11 +28,13 @@ import java.util.List;
  * <li>Hungryhome, its portal about {@value #NEAR} off: in the Overworld. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
  * <li>Hungryfar, about {@value #FAR} off: the same, a comparison with no bar.</li>
  * <li>Hungryonce, {@value #NEAR} off on five health, and Wellonce, on twenty: home, and in {@value #WATCH} ticks more not in the Nether again, or only once its hold has ended by its own line. The change 40 of 40.</li>
+ * <li>Twotrips, {@value #NEAR} off, its food kept at {@value #LOW}: home; held there, let through hungry by its hold's own line; in again, home again within {@value #AGAIN} ticks,
+ * and never "gets no nearer home". Without the trip's clock forgotten at home it fails at least 7 of 10; the change 40 of 40.</li>
  * <li>Fedtrip, {@value #NEAR} off with bread: alive and still in the Nether at the end. The code without it at least 9 of 10; the change at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeHungryTripGameTests implements FabricGameTest {
-    static final int FOOD = 15, SETTLE = 10, WATCH = 2400, NEAR = 60, FAR = 200;
+    static final int FOOD = 15, SETTLE = 10, WATCH = 2400, NEAR = 60, FAR = 200, LOW = 5, AGAIN = 600;
     private static final int PORTAL_Z = -7;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripHome", tickLimit = WATCH + 2400)
@@ -60,12 +62,18 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
         run(context, "Wellonce", NEAR, 0);
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripTwo", tickLimit = 2 * WATCH + 2400)
+    public void inASecondTimeHungryItGoesHomeAsSoonAsTheFirst(TestContext context) {
+        run(context, "Twotrips", NEAR, 0);
+    }
+
     private static void run(TestContext context, String name, int far, int bread) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2 * WATCH + 2000);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " crossing held ");
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " crossing held ", " gets no nearer home");
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         // Hungryonce, hurt too, on the hurt spell's own way home (F-25c6n20), and Wellonce: then watched as long again at home.
-        boolean once = name.endsWith("once");
+        boolean once = name.endsWith("once"), two = name.equals("Twotrips");
+        long[] again = {-1};
         long[] set = {-1}, arrived = {-1}, homeAt = {-1};
         double[] nearest = {Double.MAX_VALUE};
         String[] verdict = {null};
@@ -109,7 +117,7 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(name.equals("Hungryonce") ? 5 : 20);
-                    player.getHungerManager().setFoodLevel(FOOD);
+                    player.getHungerManager().setFoodLevel(two ? LOW : FOOD);
                     player.getHungerManager().setSaturationLevel(0);
                     var inventory = player.getInventory();
                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
@@ -126,7 +134,16 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                         double off = home || dead ? 0 : Math.sqrt(player.getBlockPos().getSquaredDistance(p[0]));
                         String failure = null;
                         if (!home && !dead) nearest[0] = Math.min(nearest[0], off);
+                        if (two && !dead) player.getHungerManager().setFoodLevel(LOW); // STAGED: it eats nothing and gets no hungrier.
                         if (dead) failure = "Died";
+                        else if (two && (homeAt[0] >= 0 || home)) {
+                            if (homeAt[0] < 0) homeAt[0] = t;
+                            if (!home && again[0] < 0) again[0] = t;
+                            if (lines.stream().anyMatch(l -> l.contains(" gets no nearer home"))) failure = "Gave its way home up " + (again[0] < 0 ? "on its first trip" : (t - again[0]) + " ticks after it went in again");
+                            else if (again[0] >= 0 && home) failure = "";
+                            else if (again[0] >= 0 && t - again[0] > AGAIN) failure = "Not home " + AGAIN + " ticks after it went in again";
+                            else if (again[0] < 0 && t - homeAt[0] > 2 * WATCH - 600) failure = "Not in again " + (t - homeAt[0]) + " ticks after it came home";
+                        }
                         else if (once && (homeAt[0] >= 0 || home)) {
                             // Home hungry: not in again before it has eaten or its hold has given up, by the hold's own line.
                             if (homeAt[0] < 0) homeAt[0] = t;
@@ -138,7 +155,7 @@ public final class NativeHungryTripGameTests implements FabricGameTest {
                         else if (t >= WATCH) failure = bread > 0 ? "" : "Not home in " + WATCH + " ticks";
                         if (failure == null) throw new GameTestException("Watching: " + t);
                         String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
-                        String counts = String.format(java.util.Locale.ROOT, "%s: %d ticks; nearest %.0f; health %.1f, food %d; in %s", name, t,
+                        String counts = String.format(java.util.Locale.ROOT, "%s: %d ticks" + (two ? ", home first at " + homeAt[0] + ", in again at " + again[0] : "") + "; nearest %.0f; health %.1f, food %d; in %s", name, t,
                                 home ? 0.0 : nearest[0] == Double.MAX_VALUE ? -1 : nearest[0], player.getHealth(), player.getHungerManager().getFoodLevel(),
                                 player.getServerWorld().getRegistryKey().getValue().getPath());
                         KindredMod.LOGGER.info("Hungry-trip fixture: {}: {}; its steps: {}", failure.isEmpty() ? "PASSED" : failure, counts, GameTestMessages.cap(steps));

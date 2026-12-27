@@ -6,7 +6,8 @@ package dev.kindred.fabric;
  *
  * Technical: F-25c4ea1, with no Minecraft types. Of e40c14's 40 visits to the Nether, 16 went in with this sign, and none brought anything home; of those already badly hurt 148 or more from their portal, none of
  * 7 got through it. No limit on how far: no healthy walk was on record. {@value #STALLED} ticks (about three legs of the walk) without getting a block nearer
- * than it has been, and it goes back to its work for {@value #REST}.
+ * than it has been, and it goes back to its work for {@value #REST}. One trip's clock is not the next's ({@link #forget}): left running, it gave up the way home
+ * some 70 ticks after the player came in, standing at its portal, and two of e40c17's six hungry deaths there came of it.
  */
 final class HungryTrip {
     static final int STALLED = 1800, REST = 2400;
@@ -36,6 +37,13 @@ final class HungryTrip {
             return false;
         }
         return true;
+    }
+
+    /** Home, or dead: the next time in is another trip, with nothing of this one's clock, nor of a rest from it. */
+    void forget() {
+        best = Double.MAX_VALUE;
+        bestAt = -1;
+        restUntil = Long.MIN_VALUE;
     }
 
     /** Whether it lets the way home be for now, having got no nearer. */
