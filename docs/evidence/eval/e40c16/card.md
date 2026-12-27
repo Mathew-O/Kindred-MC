@@ -1,5 +1,7 @@
 # Probe card: e40c16, and beside it the trial of F-25c4gt
 
+**Read 2026-12-27.** The trial meets its three marks; arm A by itself does not pass. [The read](notes.md).
+
 **Arm A's build was filled in before its first game (run 52068583141), arm B's before its own.** Written by Claude (RUNNER 2), 2026-12-27, from the lead's words of that day, before either arm plays. Marks are the lead's or the row's own page's, each set before these games. No mark moves once a game has started.
 
 | | |
