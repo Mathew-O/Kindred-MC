@@ -1,11 +1,13 @@
 import re, sys, glob, statistics, bisect
 base=sys.argv[1]
 IRON=re.compile(r"toward iron|for iron|Mine iron|Branch mine|Dig down toward iron")
-TICK=re.compile(r"\btick (\d+)")
+TICK=re.compile(r"(?:again|thinking) at tick (\d+)")
 rows=[]
 for f in sorted(glob.glob(f"{base}/e40-seed-*-1/*/console.txt")):
     seed=f.split('/')[-2]; L=open(f,errors='replace').read().split('\n')
-    # A tick for every line: the last "tick N" said at or before it (the server's own count), else the next one.
+    # A tick for every line: the last "asked again at tick N" or "thinking at tick N" at or before it, else the next one.
+    # Only those two: other lines name a tick to come (a deadline, "until tick N"), and read as the clock they sent it
+    # back, which the sums below counted as time (906 minutes in all where it is 741).
     tk=[None]*len(L); last=None
     for i,l in enumerate(L):
         m=TICK.search(l)
