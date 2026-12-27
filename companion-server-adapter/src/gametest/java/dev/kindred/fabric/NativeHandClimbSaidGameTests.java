@@ -21,7 +21,7 @@ public final class NativeHandClimbSaidGameTests implements FabricGameTest {
      * carries, and not again at each block.
      *
      * Technical: F-25c4hg. STAGED: stone round it, no sky; a shaft one wide, two high; the player in it with no pickaxe, 64 cobblestone, 37 dirt and
-     * eight bread; the portal goal, no logs; daylight held. Passes once it is two up with three blocks or more dug by hand, the line said once, with
+     * eight bread; the portal goal, no logs; daylight held. Passes once it is three up, so with three blocks or more dug by hand, the line said once, with
      * 101 blocks in the bag and its climb's purpose.
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "handClimbSaid", tickLimit = 4600)
@@ -66,14 +66,13 @@ public final class NativeHandClimbSaidGameTests implements FabricGameTest {
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), "The player died or is gone");
                     var campaign = f.runtime.campaignForTest(f.id);
-                    context.assertTrue(++watched[0] <= 4000, "Not two up after 4,000 ticks, at " + player.getBlockPos().subtract(o) + ": " + campaign.progress());
-                    int dug = 0;
-                    for (BlockPos cell : BlockPos.iterate(o.add(-4, 0, -4), o.add(4, 9, 4))) if (world.getBlockState(cell).isAir()) dug++;
-                    context.assertTrue(player.getBlockY() >= o.getY() + 2 && dug - 2 >= 3, "Not two up yet");
-                    context.assertTrue(campaign.handClimbsSaidForTest() == 1, "Said " + campaign.handClimbsSaidForTest() + " times with " + (dug - 2) + " blocks dug");
+                    context.assertTrue(++watched[0] <= 4000, "Not three up after 4,000 ticks, at " + player.getBlockPos().subtract(o) + ": " + campaign.progress());
+                    // Stone all round and over it: a block at least dug for each it is up. Boxed in it pillars, and fills the cell it leaves.
+                    context.assertTrue(player.getBlockY() >= o.getY() + 3, "Not three up yet");
+                    context.assertTrue(campaign.handClimbsSaidForTest() == 1, "Said " + campaign.handClimbsSaidForTest() + " times, three up");
                     String line = campaign.handClimbLineForTest();
                     context.assertTrue(line.contains("blocks in its bag 101,") && line.contains(", blocks to go ") && line.contains(", for: Climb "), "The line: " + line);
-                    KindredMod.LOGGER.info("Hand climb said: after {} ticks, {} blocks dug, {}", watched[0], dug - 2, line);
+                    KindredMod.LOGGER.info("Hand climb said: after {} ticks, {}", watched[0], line);
                 })
                 .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
