@@ -1052,14 +1052,23 @@ final class StrongholdLeg {
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
-        // Once a life, when it holds iron back for its chestplate (F-25c4he).
-        int heldBack = StrongholdRunPlanner.ironHeldBack(s, provisions);
-        if (heldBack > 0 && ironHeldSaidIn != campaign.deaths()) {
-            ironHeldSaidIn = campaign.deaths();
-            KindredMod.LOGGER.info("F-25c4he: {} holds {} iron for its chestplate{}: no sword, helmet or boots from it first ({} iron held, tick {})", player.getName().getString(),
-                    heldBack, provisions.kit().contains(KitHold.SHIELD) ? " and its shield" : "", s.ironIngots(), campaign.lastTick());
-        }
         var steps = StrongholdRunPlanner.plan(s, provisions, hungryHome(player, s));
+        // Once a life each (F-25c4he), what main would have asked for and this rule does not, by name: held back for its
+        // chestplate, or a place it already has a piece for. The gate and RUNNER 2 read by these lines.
+        // Only while Prepare is planning its crafts.
+        var withheld = steps.stream().anyMatch(step -> step.stage() == StrongholdRunPlanner.Stage.PREPARE)
+                ? StrongholdRunPlanner.withheld(s, provisions) : new StrongholdRunPlanner.Withheld(List.of(), List.of());
+        if (!withheld.forChestplate().isEmpty() && ironHeldSaidIn != campaign.deaths()) {
+            ironHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} holds {} iron for its chestplate{}: no {} from it first ({} iron held, tick {})", player.getName().getString(),
+                    Math.min(s.ironIngots(), StrongholdRunPlanner.ironKept(provisions)), provisions.kit().contains(KitHold.SHIELD) ? " and its shield" : "",
+                    String.join(", ", withheld.forChestplate()), s.ironIngots(), campaign.lastTick());
+        }
+        if (!withheld.placeHeld().isEmpty() && placeHeldSaidIn != campaign.deaths()) {
+            placeHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} makes no {}: a place it already has a piece for ({} iron held, tick {})", player.getName().getString(),
+                    String.join(", ", withheld.placeHeld()), s.ironIngots(), campaign.lastTick());
+        }
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
         if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
                 && campaign.lastTick() - hurtEndermanToldAt >= 20) {
@@ -1431,6 +1440,8 @@ final class StrongholdLeg {
 
     /** The count of deaths in which it last said that it holds iron for its chestplate (F-25c4he): once a life. */
     private int ironHeldSaidIn = -1;
+    /** The count of deaths in which it last said that it makes no piece for a place it has one for (F-25c4he): once a life. */
+    private int placeHeldSaidIn = -1;
 
     private final ShieldWood shieldWood = new ShieldWood();
     private BlockPos shieldWoodFrom;

@@ -86,4 +86,39 @@ class ChestplateFirstTest {
         assertTrue(held(at(3, 1, 5, 1, SLOTS_UNKNOWN)).contains("iron_helmet"));
         assertFalse(held(at(3, 1, 5, 2, SLOTS_UNKNOWN)).contains("iron_helmet"));
     }
+
+    @Test
+    void withNoChestplateWantedTheShieldsIngotComesOffAsBefore() {
+        // The lead's read of 62e4379ac: the shield's ingot was taken off the iron but not off what helmet and boots ask.
+        for (var provisions : List.of(kit("shield"), kit())) {
+            for (int iron : new int[]{4, 5}) {
+                var s = at(3, 0, iron, 0, 0);
+                assertEquals(StrongholdRunPlanner.ironPiecesBefore(s), StrongholdRunPlanner.ironPieces(s, provisions),
+                        provisions.kit() + ", " + iron + " iron, no shield: as main");
+                assertEquals(new StrongholdRunPlanner.Withheld(List.of(), List.of()), StrongholdRunPlanner.withheld(s, provisions));
+            }
+        }
+        assertEquals(List.of("shield"), StrongholdRunPlanner.ironPieces(at(3, 0, 4, 0, 0), kit()), "four iron: the shield, no boots");
+        assertEquals(List.of("shield", "iron_boots"), StrongholdRunPlanner.ironPieces(at(3, 0, 5, 0, 0), kit()), "five: the shield and boots");
+    }
+
+    @Test
+    void whatItDoesNotAskForIsNamedForItsLines() {
+        // Twelve iron, the chestplate wanted: the sword still, helmet and boots held back.
+        var twelve = StrongholdRunPlanner.withheld(at(2, 1, 12, 0, 0), kit("iron_chestplate"));
+        assertEquals(List.of("iron_helmet", "iron_boots"), twelve.forChestplate());
+        assertEquals(List.of(), twelve.placeHeld());
+        // A chestplate and boots on, four iron, nothing wanted: main's second pair, refused for its place.
+        var pair = StrongholdRunPlanner.withheld(at(3, 1, 4, 2, CHEST | FEET), kit());
+        assertEquals(List.of(), pair.forChestplate());
+        assertEquals(List.of("iron_boots"), pair.placeHeld());
+    }
+
+    @Test
+    void withAChestplateAndBootsOnAHelmetWhereMainAskedNone() {
+        // Beyond rule (a) as first written (the lead, item 3): two pieces held stopped main's helmet; its head is free.
+        var s = at(3, 1, 5, 2, CHEST | FEET);
+        assertEquals(List.of("iron_boots"), StrongholdRunPlanner.ironPiecesBefore(s), "main: two pieces, no helmet, and a second pair");
+        assertEquals(List.of("iron_helmet"), StrongholdRunPlanner.ironPieces(s, kit()));
+    }
 }
