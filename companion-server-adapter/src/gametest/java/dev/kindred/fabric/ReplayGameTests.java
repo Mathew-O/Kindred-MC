@@ -405,6 +405,7 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] from = new Vec3d[1];
         int[] completed = {0};
         boolean[] died = {false}, stopped = {false};
+        String[] ownSaid = {null};
         String[] by = {null};
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
@@ -500,6 +501,8 @@ public final class ReplayGameTests implements FabricGameTest {
                         "Made in " + (state.has("dimension") ? state.get("dimension").getAsString() : "its dimension") + ", as recorded"))
                 .createAndAdd(() -> {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
+                    // A fixture's own case already decided keeps its own words when its step is tried again (F-25c6p14).
+                    if (own != null && ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                     if (died[0] || body == null) {
                         if (!stopped[0]) {
                             stopped[0] = true;
@@ -517,8 +520,9 @@ public final class ReplayGameTests implements FabricGameTest {
                             stopped[0] = true;
                             runtime.stop();
                         }
-                        if (verdict == null) throw new net.minecraft.test.GameTestException("Replay " + run + ": undecided after " + ticks + " ticks");
-                        if (!verdict.isEmpty()) throw new net.minecraft.test.GameTestException("Replay " + run + ": " + verdict);
+                        if (verdict == null) ownSaid[0] = "Replay " + run + ": undecided after " + ticks + " ticks";
+                        else if (!verdict.isEmpty()) ownSaid[0] = "Replay " + run + ": " + verdict;
+                        if (ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                         return;
                     }
                     if (spell) {
