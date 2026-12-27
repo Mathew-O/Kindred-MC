@@ -18841,7 +18841,8 @@ final class PortalRunCampaign {
         }
         // Its rod before it goes (F-25c4ey4): made by the water, it found no table there, and took that for no water.
         if (player.getInventory().count(Items.FISHING_ROD) == 0) return rodFirst(body);
-        rodWoodSince = -1;
+        rodSince = -1;
+        rodWoodFrom = null;
         rodMakesSaid = false;
         var step = waterWalk.ask(waters, here, lastTick, water -> !waterLeft(water.at(), 16) && TerritoryGuard.mayWork(player, herdAt(water)));
         if (step.what() == dev.kindred.core.atlas.HerdWalk.What.NONE) return Optional.empty();
@@ -18901,10 +18902,10 @@ final class PortalRunCampaign {
                 && TerritoryGuard.mayWork(player, herdAt(water)));
     }
 
-    /** How far off a tree may be for the wood of a table for its rod, how long it tries for that log, how long the fishing rests then (F-25c4ey4). */
-    static final int ROD_TREE_WITHIN = 32, ROD_WOOD_TRIES = 1200, ROD_RESTS = 2400;
-    /** Since when it is after a log for that table, or -1, and from where; till when it lets the fishing be. */
-    private long rodWoodSince = -1, rodRestsUntil = Long.MIN_VALUE / 2;
+    /** How far off a tree may be for the wood of a table for its rod, how long it is after its rod at most, how long the fishing rests then (F-25c4ey4). */
+    static final int ROD_TREE_WITHIN = 32, ROD_TRIES = 1200, ROD_RESTS = 2400;
+    /** Since when it is after its rod, or -1, when it last was, and where it began to look for a log; till when it lets the fishing be. */
+    private long rodSince = -1, rodAskedAt = -1, rodRestsUntil = Long.MIN_VALUE / 2;
     private BlockPos rodWoodFrom;
     private boolean rodMakesSaid;
 
@@ -18932,7 +18933,7 @@ final class PortalRunCampaign {
     /** The fishing let be for {@value #ROD_RESTS} ticks, said as it begins. */
     private void rodRests(ServerPlayerEntity player, String why) {
         rodRestsUntil = lastTick + ROD_RESTS;
-        rodWoodSince = -1;
+        rodSince = -1;
         rodWoodFrom = null;
         rodMakesSaid = false;
         KindredMod.LOGGER.info("F-25c4ey4: {} lets the fishing be for {} ticks: {}; food {}, health {} at {} (tick {})", player.getName().getString(), ROD_RESTS, why,
@@ -18941,27 +18942,32 @@ final class PortalRunCampaign {
 
     /**
      * The next step of its rod where it stands, before it goes to the water (F-25c4ey4): made at a table by it or of its own, one set down, or one made;
-     * room for it in a full pack; short of that table's wood only, one log of a tree it knows. With no step for it, or no log in
-     * {@value #ROD_WOOD_TRIES} ticks, the fishing rests. On e40c17 113 of 122 walks to water ended "no water to fish there" for want of a table.
+     * room for it in a full pack; short of that table's wood only, one log of a tree it knows. With no step for it, or none held
+     * {@value #ROD_TRIES} ticks after the first, the fishing rests; with a mob by it that keeps it from a drop, it is asked again. On e40c17 113 of 122 walks to water ended "no water to fish there" for want of a table.
      */
     private Optional<Task> rodFirst(NativePlayerBody body) {
         var player = body.entity();
+        // One clock for all of it, from its first step on; away from it a good while, it is another try.
+        if (rodSince >= 0 && lastTick - rodAskedAt > ROD_RESTS) rodSince = -1;
+        rodAskedAt = lastTick;
+        if (rodSince >= 0 && lastTick - rodSince > ROD_TRIES) {
+            rodRests(player, "no rod after " + (lastTick - rodSince) + " ticks");
+            return Optional.empty();
+        }
         Optional<Task> step;
         if (rodTable(player)) {
-            rodWoodSince = -1;
             step = craftAtTable(body, "fishing_rod")
-                    .or(() -> body.makings("crafting_table") == dev.kindred.core.guide.Makings.Choice.PLANKS_FIRST ? craft(body, "planks") : Optional.empty())
-                    .or(() -> distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "fishing_rod"));
-            if (step.isEmpty() && (!player.isOnGround() || player.isTouchingWater())) return Optional.empty(); // Not from here: asked again once it stands dry.
+                    .or(() -> body.makings("crafting_table") == dev.kindred.core.guide.Makings.Choice.PLANKS_FIRST ? craft(body, "planks") : Optional.empty());
+            // A drop for room is not made with a mob by it, and nothing from the water or the air: asked again, not given up.
+            if (step.isEmpty() && (!player.isOnGround() || player.isTouchingWater() || distracted(player, "drop"))) return Optional.empty();
+            if (step.isEmpty()) step = makeRoomFor(player, "fishing_rod");
             if (step.isEmpty()) rodRests(player, "no way to make its rod here");
         } else {
-            if (rodWoodSince < 0) {
-                rodWoodSince = lastTick;
-                rodWoodFrom = player.getBlockPos().toImmutable();
-            }
-            step = lastTick - rodWoodSince > ROD_WOOD_TRIES ? Optional.empty() : logFor(body, policy, rodWoodFrom, ROD_TREE_WITHIN);
+            if (rodWoodFrom == null) rodWoodFrom = player.getBlockPos().toImmutable();
+            step = logFor(body, policy, rodWoodFrom, ROD_TREE_WITHIN);
             if (step.isEmpty()) rodRests(player, "no table for its rod, and no log to be had for one");
         }
+        if (step.isPresent() && rodSince < 0) rodSince = lastTick;
         if (step.isPresent() && !rodMakesSaid) {
             rodMakesSaid = true;
             KindredMod.LOGGER.info("F-25c4ey4: {} makes its rod before it goes to the water: {}; food {}, health {} at {} (tick {})", player.getName().getString(), step.get().label(),
