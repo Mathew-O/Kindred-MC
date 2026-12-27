@@ -1173,6 +1173,37 @@ A normal stop or a disconnect does not do this.
   `config/textile_backup.json5`, and raise `backupsToKeep` with it. Before a Nether or End trip that matters, `/backup
   start` makes one at once (read the warning on it under "Backups" first).
 
+### A player whose turn keeps failing
+
+A bug in one player's decisions no longer stops the server (F-31m). On a server you run (not a game test, not an evaluation
+game), a fault thrown in a player's turn stops only that player's action, and everyone plays on.
+
+- **What you see in the server log:** each kind of fault once, with its stack:
+  `TURN FAULT: Bram's turn failed (1 of this kind, 1 in the last minute); its action is stopped and play goes on`,
+  then the same kind again on one line, at most once a minute: `TURN FAULT: Bram's turn failed again: java.lang.IllegalStateException:
+  ... (2 of this kind, 2 in the last minute)`. A fault is counted at most once a second. `TURN FAULT: the shared tick
+  failed ...` is work all the players share, not one player's.
+- **Where:** its turn, its own part of the work all players share, and what happens to its body (its death, its
+  harm, a hit, a gift). A fault in what is noted of its death does not stop it respawning; one in its harm does not stop
+  the damage.
+- **What it means:** the action it was doing was stopped as `aiplayer native stop` stops it. The game settled it at once:
+  done, not done, or left for you to settle; it is never done again by itself, and no item is made or lost. The player
+  carries on with its next decision.
+- **Five in a minute** (five separate seconds of failing): the player is taken out of the game as `aiplayer native
+  disconnect` takes it out; one that was dead respawns first. If the shared tick fails five times in a minute, every AI
+  player is taken out the same way, and its status says "The shared tick failed"; people play on. Its items are in
+  its save. The log says `TURN FAULT: Bram taken out of the game; connect it to play on (...)`, and `aiplayer native status
+  <name>` and `aiplayer native list` show the same reason. It does not come back by itself, after a wait or at the next
+  start.
+- **To bring it back:** read the fault's first stack in the log, and report it with the log if you can. Then `aiplayer
+  native connect <name>` and `aiplayer native resume <name>`, as at every start. If the same fault comes back at once, it
+  will be taken out again after five; leave it out until a build with the fault mended.
+- **If its last action was not plain** (still being written, or uncertain), or its save could not be written, it is blocked
+  instead (`BLOCKED` in `aiplayer native list`), and `aiplayer native status` says why. No command releases that yet: it is
+  the same block as an uncertain action while the server runs, being looked at as F-31n. Do not edit or delete its save,
+  and do not make a new player under its name.
+- The restart soak's report shows each start's count of these lines in red (the "Turn faults" column).
+
 ### Checking the World Record after a crash
 
 With the server **stopped**, on a copy of `world/kindred/companions.sqlite` (with its `-wal` beside it, if one is
