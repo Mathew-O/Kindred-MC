@@ -625,6 +625,14 @@
    32,
    32
   ],
+  "nativestopcrossinggametests.aplayerdisconnectedinthetickitcomeshomecomesbackathome": [
+   32,
+   32
+  ],
+  "nativestopcrossinggametests.aserverstoppedinthetickitcomeshomebringsitbackathome": [
+   32,
+   32
+  ],
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": [
    40,
    40
@@ -635,6 +643,34 @@
   ],
   "nativesoulstandgametests.onopensoulsanditmakesitswayup": [
    40,
+   40
+  ],
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": [
+   31,
+   19
+  ],
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": [
+   31,
+   19
+  ],
+  "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.nearitsportalitseesthatitisgone": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": [
+   380,
+   40
+  ],
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
+   380,
    40
   ]
  },
@@ -3053,12 +3089,21 @@
   "nativerodshomegametests.healthywitharoditstaysformore": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.itsholdtohealgivenupitgoesthroughandisnotheldagain": "F-25c4ea1: a lit portal of its own to come out by, on a brick floor; 32 for its portal's landing (F-22c151a)",
   "nativerodshomegametests.lowwitharodinafightitfinishesitthengoeshome": "F-25c6i8: a closed hall 15 each way round where it came out, about 31 across; 32 for its portal's landing (F-22c151a)",
+  "nativestopcrossinggametests.aplayerdisconnectedinthetickitcomeshomecomesbackathome": "F-22c224: a lit portal of its own to come out by, on a brick floor; 32 for its portal's landing (F-22c151a)",
+  "nativestopcrossinggametests.aserverstoppedinthetickitcomeshomebringsitbackathome": "F-22c224: a lit portal of its own to come out by, on a brick floor; 32 for its portal's landing (F-22c151a)",
   "nativesoulstandgametests.fromanislandofsoulsanditbridgesacross": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.fromitsportalonto707ssoulsanditgoesonitsway": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativesoulstandgametests.onopensoulsanditmakesitswayup": "Nether box round its plot's image, 35 across, its foot to y 100 (F-25c6n11a): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativewaterathandgametests.byapoolbelowgroundatnightitfillsitsbucketfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
   "nativewaterathandgametests.underalakeatnightitmakesitssparepickaxe": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
-  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run"
+  "nativewaterathandgametests.underalakebydayitgoesforthewaterfirst": "F-25c4fe, a new test: its stone box, x -12 to 18 and z -10 to 10 round the player's stand, kept once; from its placement line in a local look-run",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore": "F-25c6p15: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativeloadedlookgametests.farfromitsportalitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
  },
  "runs": 12,
  "unanchored": [
@@ -3102,7 +3147,9 @@
   "nativeportalwalkingametests.withnoblocktosetandwellitstepsinslowlybesidethelava",
   "nativeportalwalkingametests.withthefarsidedryitwalksinandsetsnothing",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
-  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
+  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere",
+  "nativeportalsheltergametests.hurtinitsportalhomewithahoglinafterititgoesthrough",
+  "nativeportalsheltergametests.hurtbehindcoverawayfromitsportalitsealsitselfinasbefore"
  ],
  "varies": {
   "nativeatlasgametests.atnightawalkgoesroundthecellwhereitwaskilled": {
