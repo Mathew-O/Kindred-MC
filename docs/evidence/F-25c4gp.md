@@ -2,8 +2,8 @@
 
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gp-lake-edge-1227), at the lead's word; from main-t76's run 52014239859; a child of F-25c4
-Build: main `4e109964` (train 76), then `2dd9f288` (train 77) taken in before the count
-Status: open (built, being counted; no gate yet)
+Build: main `4e109964` (train 76), then `2dd9f288` (train 77) taken in before the count, `c9e38f07` (train 78) after it and before the gate
+Status: open (counted, every bar met; the gate against main still to come)
 
 ## What was seen
 
@@ -53,6 +53,17 @@ As built, in the lead's order of 27 December:
 **Why 3,600 ticks** (set after one play a side and before any counted one; first written 12,000): with the rule it was out after 2,153 ticks. By main's rules it stood 3,602 ticks with no step at all, till the watchdog for no progress moved it on, and was out after 8,254. In the run that watchdog didn't free it; on the staged ground, begun afresh, it does. So the case asks for its own climb.
 
 **Played before the count, on the first order** (the way along right after the pocket): the case by main's rules once with this limit: still under after 3,601 ticks, not one step given. With the rule twice: out after 2,153 and 2,156 ticks, its line once each. The 14 classes that dig or climb under water: 151 of 151, one play; the line in the staged case alone.
+
+## The count, 27 December, on `530f2800` (main of train 77 in it)
+
+| Case | Result |
+|---|---|
+| The staged case by main's rules (main's `Digger`, all else the same) | red 10 of 10, each still under the ground after 3,601 ticks; the rule's line 0 times |
+| With the rule | 40 of 40, out after 2,156 to 2,219 ticks; its line 40 times |
+| The 14 classes | 151 of 151, three times; its line once a round, in the staged case |
+| The whole core suite | 1,485 of 1,485 |
+
+Train 78 was merged in after this. It doesn't touch `Digger`; the case and the 14 classes are played once more on the merged code.
 
 ## What this can't tell
 
