@@ -197,4 +197,44 @@ Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 fa
 | New places its goal lines name | 2 | 35 |
 
 - It goes back to the room it began in, digs a new tunnel out of it, looks through the cave there and digs down again. That is why it fails: it is within 8 blocks of its start.
-- **It gains nothing by it here:** the box holds no lava, and part of that is ground it has been over before. "Look around", a wait too, is 223 ticks a play against 146 on main.
+
+**What speaks against it:**
+- It gains nothing by it here: the box holds no lava, and part of the ground is ground it has been over.
+- By the judge itself it would be stopped again, 16 failed against 4, as it works within 8 blocks of its start. A later gate has this change on both sides; a weekly run that sets this week's main against last week's may name the scene once, and this is why.
+- "Look around", also a wait, is 223 ticks a play against main's 146. The count doesn't include it. With it added this change is still far under half.
+- What the forty would show was half known, from the gate's own twenty plays: 1,310 against 200.
+
+**The lead's word (2026-12-27): cleared, the PR for train 84.**
+
+## The mark, set before it lands: whole games
+
+Minutes a player stands with no step, by [live.py](f25c4fp/live.py): the same rule as above, stands of 200 ticks and more, every player of a game together. e40c16's twenty games, before this change (A, B: its two arms):
+
+| Game | Minutes stood | Stands | The longest, minutes, whose |
+|---|---|---|---|
+| A 101 | 9.8 | 33 | 2.9, Sol |
+| A 202 | 11.6 | 14 | 1.7, Sol |
+| A 303 | 5.7 | 9 | 1.0, Sol |
+| A 404 | 12.4 | 10 | 3.0, Echo |
+| A 505 | 27.0 | 16 | 3.5, Echo |
+| A 606 | 13.4 | 17 | 1.3, Kindred |
+| A 707 | 9.3 | 10 | 3.0, Sol |
+| A 8675309 | 14.1 | 24 | 1.9, Sol |
+| A 20261030 | 7.0 | 7 | 3.0, Sol |
+| A 31102026 | 4.4 | 7 | 1.0, Echo |
+| B 101 | 10.8 | 13 | 2.1, Sol |
+| B 202 | 7.3 | 11 | 1.0, Sol |
+| B 303 | 18.9 | 45 | 1.0, Kindred |
+| B 404 | 8.3 | 11 | 3.0, Sol |
+| B 505 | 23.6 | 39 | 2.9, Kindred |
+| B 606 | 8.5 | 11 | 3.7, Echo |
+| B 707 | 5.9 | 4 | 2.5, Kindred |
+| B 8675309 | 97.7 | 137 | 3.0, Kindred |
+| B 20261030 | 20.1 | 27 | 2.0, Sol |
+| B 31102026 | 7.2 | 7 | 3.1, Sol |
+
+20 games: 322.9 minutes, 16.1 a game, median 10.3
+
+**The mark:** over the first ten full games with it, at most half as many minutes a game, **8.1**: done. Four fifths or more, **12.9**: it comes back. Between the two: told, and pooled with the next ten.
+
+**To read it by:** one game, B 8675309, holds 98 of the 323 minutes, its Kindred sealed in under the sea (F-25c4eo6 is about that). Without it the other nineteen have 11.9 a game. So the median, 10.3, is to be told beside the mean. The ticks are read between the console's own anchors, so a stand is not exact to the tick.
