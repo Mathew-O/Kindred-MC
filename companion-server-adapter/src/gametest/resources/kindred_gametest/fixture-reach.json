@@ -73,6 +73,10 @@
    60,
    60
   ],
+  "nativethreeblazesgametests.threeblazesarefoughtbetweentheirshots": [
+   60,
+   60
+  ],
   "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": [
    60,
    60
@@ -309,6 +313,22 @@
    170,
    130
   ],
+  "nativefarpickgametests.afortressfaroffitgoestowardandpicksitscellonceinview": [
+   380,
+   40
+  ],
+  "nativefarpickgametests.afortressinviewitpicksitscellbyasever": [
+   380,
+   40
+  ],
+  "nativefarpickgametests.awarpedforestfaroffitaskstowalkto": [
+   380,
+   40
+  ],
+  "nativefarpickgametests.oftwowarpedforestsitwalkstothenearerone": [
+   380,
+   40
+  ],
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": [
    140,
    40
@@ -318,6 +338,10 @@
    40
   ],
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": [
+   56,
+   40
+  ],
+  "nativenetherwayhomegametests.withblackstoneforitsstoneitmakesoneanddigshome": [
    56,
    40
   ],
@@ -2152,7 +2176,7 @@
   ],
   "nativeportalcampaigngametests.homefaroffisheadedforalegatatimenotbyawalkrefusedasitismade": [
    0,
-   199,
+   202,
    0,
    0
   ],
@@ -3079,6 +3103,7 @@
   "nativeblazerhythmgametests.ablazetenoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.ablazetwentyeightoffiskilledbetweenitsshots": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.twoblazesarefoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativethreeblazesgametests.threeblazesarefoughtbetweentheirshots": "Nether hall round where it comes out, 25 each way, as NativeBlazeRhythmGameTests's, by whose staging it is played",
   "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
@@ -3187,9 +3212,14 @@
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
   "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
+  "nativefarpickgametests.afortressfaroffitgoestowardandpicksitscellonceinview": "F-25c4eo2: small pads on the Nether's roof up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativefarpickgametests.afortressinviewitpicksitscellbyasever": "F-25c4eo2: small pads on the Nether's roof up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativefarpickgametests.awarpedforestfaroffitaskstowalkto": "F-25c4eo2: small pads on the Nether's roof up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativefarpickgametests.oftwowarpedforestsitwalkstothenearerone": "F-25c4eo2: small pads on the Nether's roof up to 320 west of where the player came out, which slides with the portal's landing",
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": "F-25c6n24: open ground 32 by 17 under its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.hurtaboveitsportalitdigsdowntoit": "F-25c6n24: a block of netherrack 32 by 17 round its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherwayhomegametests.withblackstoneforitsstoneitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withatableandlogsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.overasheetoflavaitdigsnoneinandkeepsnearitsportal": "F-25c6n24: a block of netherrack 64 by 17 round its portal, a sheet of lava through it; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withlavabyitsstairitturnsanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",

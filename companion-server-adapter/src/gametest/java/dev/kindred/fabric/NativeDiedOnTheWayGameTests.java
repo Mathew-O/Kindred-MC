@@ -19,7 +19,8 @@ import net.minecraft.util.math.Box;
  * Technical: F-25c6k27, from #971's CI (run 51883491440). {@code NativeLessonsGameTests}' two hungry deaths each came on a climb's walk to a wall; the walk's end was
  * set aside as refused, F-25c6k23 sent the next life to the next wall, and one of the case's three cows was put in just that cell. An animal in a cell set aside is not
  * counted, so it saw two, the last two of a kind are spared (F-25c4en), and it hunted none. STAGED: that case with its walls laid three off, north and east, each death
- * brought as such a walk is under way, and the cows round the cell the second went to.
+ * brought as such a walk is under way, and the cows round the cell the second went to. The walk is the first of its life: a second there was only while it went to the
+ * wall and back by turns (F-25c6k33), and the forty ticks waited before the first death ran past the one it now makes.
  */
 public final class NativeDiedOnTheWayGameTests implements FabricGameTest {
     private static final int HUNTS_WITHIN = 400;
@@ -29,7 +30,7 @@ public final class NativeDiedOnTheWayGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] home = new BlockPos[1], wall = new BlockPos[1];
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
-        int[] waited = new int[1], alive = new int[1], hunting = new int[1];
+        int[] alive = new int[1], hunting = new int[1];
         var runner = context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Wallward"))
@@ -46,8 +47,7 @@ public final class NativeDiedOnTheWayGameTests implements FabricGameTest {
                     }
                     f.player().setSpawnPoint(world.getRegistryKey(), p, 0, true, false);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                })
-                .createAndAdd(() -> context.assertTrue(++waited[0] >= 40, "Its memory read"));
+                });
         for (int life = 0; life < 2; life++) {
             runner.createAndAdd(() -> {
                         BlockPos to = f.runtime.wallWalkForTest(f.id);

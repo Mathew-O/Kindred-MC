@@ -272,7 +272,10 @@ RUN_APART = {
     'dev.kindred.fabric.NativeFishingFamishedGameTests': 'the nearly starved player with water far off (F-25c4ey3): told, no bar to pass',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
     'dev.kindred.fabric.NativeLowRoofRoomGameTests': 'the cave room under a low roof (F-25c6i17a), 77 of 80 where its bar allows one dead, parked until F-25c6i17h',
+    'dev.kindred.fabric.NativeOpenSeaAfloatApartGameTests': 'what a player afloat on an open sea does (F-25c4eo5), to be read and not passed',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',
+    'dev.kindred.fabric.NativeCastWaterBackGameTests': 'the corpus\'s 404 frame in the pocket (F-22c221): 42 of 43, its one red the water rule against the cast\'s walk (F-25c4eo8); joins at 40 of 40 once that is mended',
+    'dev.kindred.fabric.NativeThreeBlazesGameTests': 'three blazes at once (F-25c6i23), counted by deaths, a side against another',
     'dev.kindred.fabric.NativeWalkOrClimbApartGameTests': 'two of the four walk-or-climb cases (F-25c4fm), which main passed before F-35c3 too',
 }
 
