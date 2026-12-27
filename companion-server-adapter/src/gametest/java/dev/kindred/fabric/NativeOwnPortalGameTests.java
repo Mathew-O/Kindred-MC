@@ -137,11 +137,11 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
     }
 
     /**
-     * In the Nether on its way home with rods and pearls, its portal there out, the frame whole, nothing on it to light it with: it goes on
-     * looking for a way, and does not stand still. In a hall of netherrack 25 wide in the Nether's own ground, its portal eight off.
+     * In the Nether on its way home with rods and pearls, its portal there out, the frame whole, nothing on it to light it with: no walk into
+     * nothing counted as done, no way made to nothing, no digging. That it stands still then is told, not asked (F-25c6k46). In a hall of netherrack 25 wide in the Nether's own ground, its portal eight off.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherOut", tickLimit = WATCH + 900)
-    public void inTheNetherWithItsPortalOutItLooksForAnotherWay(TestContext context) { nether(context, "Outhome", false); }
+    public void inTheNetherWithItsPortalOutItWalksIntoNothingNoMore(TestContext context) { nether(context, "Outhome", false); }
 
     /** There again, its way home only guessed at where it woke (F-31k), and nothing there: no way is made into a place it can see is empty. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherGuessed", tickLimit = WATCH + 900)
@@ -201,13 +201,14 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     }
                     var campaign = f.runtime.campaignForTest(f.id);
                     long walks = campaign.completedForTest().stream().filter(PortalRunCampaign.INTO_PORTAL::equals).count();
-                    int made = did.entrySet().stream().filter(e -> e.getKey().contains("way into the portal")).mapToInt(java.util.Map.Entry::getValue).sum();
+                    int made = did.entrySet().stream().filter(e -> e.getKey().contains("way into the portal") || e.getKey().contains("way to the portal")
+                            || e.getKey().contains("ig down") || e.getKey().contains("clear N")).mapToInt(java.util.Map.Entry::getValue).sum();
                     String top = did.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e -> e.getValue() + " " + e.getKey()).collect(java.util.stream.Collectors.joining(" | "));
-                    boolean good = walks == 0 && made == 0 && still[0] <= WATCH / 2;
-                    if (!logged[0]) KindredMod.LOGGER.info("OWNPORTAL NETHER {} good {}: still {} of {}, {} off, walks in done {}, ways made in {}, knows {}; {}", name, good, still[0], since,
+                    boolean good = walks == 0 && made == 0;
+                    if (!logged[0]) KindredMod.LOGGER.info("OWNPORTAL NETHER {} good {}: still {} of {}, {} off, walks in done {}, ways made or dug {}, knows {}; {}", name, good, still[0], since,
                             Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(first[0]))), walks, made, campaign.stronghold().netherPortalForTest() == null ? "none" : "one", top);
                     logged[0] = true;
-                    limit.holds(context, good, name + ": stood " + still[0] + " of " + since + " ticks, walks in done " + walks + ", ways made in " + made + " - " + top);
+                    limit.holds(context, good, name + ": stood " + still[0] + " of " + since + " ticks, walks in done " + walks + ", ways made or dug " + made + " - " + top);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
