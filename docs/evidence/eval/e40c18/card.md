@@ -63,7 +63,7 @@
 - **Held by night: 53.1 is the before of F-25c4ea5's mark.** On and off the clock.
 - No line shows the pack, so "with gold in it" and "nothing to eat" are not in the counts. The hoglin is told by place and time.
 
-- **F-25c6k48:** its stays by the wider measure. K48-LINE
+- **F-25c6k48:** stuck stays with 20 turns or more of "its own way back" to a daylight cell at most one higher, by REFACTOR's `f25c6k48/turns.py` (branch `claude/f25c6k48-own-way-back-1227`). e40c17: 5 stays, 15.0 minutes, 3 games; e40c16 A 4 and 12.0, B 5 and 25.7. F-25c6k33 is in this build and this rule is not, so its figure here is the before.
 - **Back to the same ore again:** walks "to iron ore it saw", one ore 7 times or more. 9 minutes, two games in e40c17 (F-25c4hj).
 - How long F-25c4gt holds, and what the open holds do. Later lives that ask for an iron chestplate and make one (e40c17: 29 and 7), F-25c4he's base while it is not in.
 - F-25c4ge1's nights and F-25c6n27's magma stops again. Their marks, and two more that were due on earlier games: [late-marks.md](late-marks.md).
