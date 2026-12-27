@@ -12781,7 +12781,7 @@ final class PortalRunCampaign {
             return Optional.of(go(site.stand(), 0.3, false, "Portal: stand in front of the frame site"));
         }
         Optional<Task> clear = clearPortalSite(body, site, "Portal");
-        if (clear.isPresent() || portalSite == null) return clear;
+        if (clear.isPresent() || portalSite == null || siteHeld) return clear; // Held: not cleared, on its way back to it (F-25c4hk).
         // Place: bottom row and corners on the ground, sides upward, top corners, then the top row against them.
         int[][] order = {{1, 0}, {2, 0}, {0, 0}, {3, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {0, 4}, {3, 4}, {1, 4}, {2, 4}};
         for (int[] cell : order) {
@@ -12809,6 +12809,7 @@ final class PortalRunCampaign {
      * (F-25c4aj).
      */
     private Optional<Task> clearPortalSite(NativePlayerBody body, PortalSite site, String label) {
+        siteHeld = false;
         var world = body.entity().getServerWorld();
         BlockPos stuck = null;
         for (int up = 0; up <= 4; up++) {
@@ -12817,7 +12818,7 @@ final class PortalRunCampaign {
                 if (cell.equals(site.stand()) || cell.equals(site.stand().up())) continue;
                 if (world.getBlockState(cell).isReplaceable() && world.getFluidState(cell).isEmpty()) continue;
                 if (!world.getFluidState(cell).isEmpty()) continue; // Water left from casting drains away by itself.
-                if (breakableNow(body, cell)) {
+                if (breakableNow(body, cell) || clearableByReach(body, site, cell)) {
                     clearTriedFrom.clear();
                     return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
                 }
@@ -12834,7 +12835,7 @@ final class PortalRunCampaign {
                 boolean wanted = frame ? (corner ? !state.isReplaceable() : state.isOf(Blocks.OBSIDIAN)) : state.isAir();
                 if (wanted) continue;
                 if (!state.isReplaceable() && !state.isOf(Blocks.OBSIDIAN)) {
-                    if (breakableNow(body, cell)) {
+                    if (breakableNow(body, cell) || clearableByReach(body, site, cell)) {
                         clearTriedFrom.clear();
                         return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
                     }
@@ -13109,7 +13110,7 @@ final class PortalRunCampaign {
         // Clearing the site walks it to the stand, or beside a cell the stand does not show, as each cell needs: a walk
         // back to the stand first, asked for again on every step of a walk elsewhere, undid those (F-25c4aj).
         Optional<Task> clear = clearPortalSite(body, site, "Cast");
-        if (clear.isPresent() || portalSite == null) return clear;
+        if (clear.isPresent() || portalSite == null || siteHeld) return clear; // Held: not cleared, on its way back to it (F-25c4hk).
         int[][] order = {{0, 0}, {3, 0}, {1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {0, 4}, {3, 4}, {1, 4}, {2, 4}};
         for (int[] at : order) {
             BlockPos cell = site.at(at[0], at[1]);
@@ -13289,6 +13290,73 @@ final class PortalRunCampaign {
                 && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
     }
 
+    /** Said once a cell: cleared by its own reach where its middle is farther than {@value #REACH} (F-25c4hk). */
+    private final Set<Long> frameReachSaid = new java.util.HashSet<>();
+
+    /** A cell of its frame's room cleared by a player's own reach, as a mould's place is ({@link #mouldClearable}), and said (F-25c4hk). */
+    private boolean clearableByReach(NativePlayerBody body, PortalSite site, BlockPos cell) {
+        if (!mouldClearable(body, cell)) return false;
+        var player = body.entity();
+        if (eyeDistance(player, cell) > REACH && frameReachSaid.add(cell.asLong())) {
+            KindredMod.LOGGER.info("F-25c4hk reach: {} at {} clears {} at {} for its frame at {}, {} from its eyes to the middle and within its reach", player.getName().getString(),
+                    player.getBlockPos().toShortString(), Registries.BLOCK.getId(player.getServerWorld().getBlockState(cell).getBlock()).getPath(), cell.toShortString(),
+                    site.origin().toShortString(), String.format(java.util.Locale.ROOT, "%.2f", eyeDistance(player, cell)));
+        }
+        return true;
+    }
+
+    /** How far from its stand it goes back for a cell out of its reach; from farther the frame is given up as before (F-25c4hk). */
+    static final int BACK_WITHIN = 16;
+    /** How long it may ask for that and get no nearer before the frame is let go (F-25c4hk). */
+    static final long BACK_TICKS = 1000;
+    /** Its site neither cleared nor given up at the last look: on its way back to a stand with no step of its own just now (F-25c4hk). */
+    private boolean siteHeld;
+    private BlockPos backFor;
+    private double backNearest;
+    private long backSince, backAsked;
+    private final Set<Long> backForgot = new java.util.HashSet<>(), backSaid = new java.util.HashSet<>();
+
+    /**
+     * Back to a stand of its own frame, off all of them with a cell to clear out of its reach: a walk to any stand, else its dig back up or along or its walk back by
+     * legs ({@link #backUp}). With no step for the moment the site is held, not taken for cleared. No nearer in {@value #BACK_TICKS} ticks of asking, the frame is let go.
+     * Its walk to the stand refused counted that stand as tried, and the frame was given up for reach from 8, 10 and 13 off, eight, nine and six of its obsidian in it: A of
+     * e40c16's 8675309 Sol, B's 20261030 Echo, e40c17's 8675309 Kindred (F-25c4hk).
+     */
+    private Optional<Task> backToItsStand(NativePlayerBody body, PortalSite site, BlockPos cell) {
+        var player = body.entity();
+        double off = Math.sqrt(player.getBlockPos().getSquaredDistance(site.stand()));
+        if (!site.origin().equals(backFor)) {
+            backFor = site.origin();
+            backNearest = Double.MAX_VALUE;
+            backSince = backAsked = lastTick;
+        }
+        // Only the time it asks counts: a move by legs under way, a night or a fight has an end of its own.
+        if (lastTick - backAsked > 20) backSince += lastTick - backAsked;
+        backAsked = lastTick;
+        if (off < backNearest - 0.5) {
+            backNearest = off;
+            backSince = lastTick;
+        }
+        int cast = frameObsidian(player.getServerWorld(), site);
+        if (backSaid.add(siteKey(site))) {
+            KindredMod.LOGGER.info("F-25c4hk back: {} at {}, {} off the stand of its frame at {} with {} obsidian cast, goes back to it before it gives it up for the reach of {}",
+                    player.getName().getString(), player.getBlockPos().toShortString(), Math.round(off), site.origin().toShortString(), cast, cell.toShortString());
+        }
+        if (lastTick - backSince > BACK_TICKS) {
+            KindredMod.LOGGER.info("F-25c4hk lets go: {} gives up the frame site at {}: no nearer to its stand than {} in {} ticks, {} out of reach; {} obsidian cast there, from {}",
+                    player.getName().getString(), site.origin().toShortString(), Math.round(backNearest), BACK_TICKS, cell.toShortString(), cast, player.getBlockPos().toShortString());
+            event("gives up the frame site at " + site.origin().toShortString() + ": no way back to its stand");
+            abandonedSites.add(siteKey(site));
+            clearTriedFrom.clear();
+            backFor = null;
+            portalSite = null;
+            return Optional.empty();
+        }
+        Optional<Task> step = stepCloser(body, site, 1, site.at(1, 1)).or(() -> backUp(body, site));
+        siteHeld = step.isEmpty() && portalSite != null;
+        return step;
+    }
+
     /**
      * What a mould that no stand can set is wanting, a block at a time, from what it carries to spare and from the stand it is on: the
      * floor of a stand in the row in front that the mould could be set from, dug out by its own way back up, say; else a block beside the
@@ -13427,21 +13495,33 @@ final class PortalRunCampaign {
      */
     private Optional<Task> clearOrApproach(NativePlayerBody body, PortalSite site, BlockPos cell, String label) {
         var player = body.entity();
-        if (clearableNow(body, cell)) {
+        if (clearableNow(body, cell) || clearableByReach(body, site, cell)) {
             clearTriedFrom.clear();
             return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
+        }
+        boolean onStand = onOwnStand(player, site);
+        // Back on a stand of its frame: those tried from far off, unstood on, are asked again, once a frame (F-25c4hk).
+        if (onStand && site.origin().equals(backFor)) {
+            backFor = null;
+            if (backForgot.add(siteKey(site))) clearTriedFrom.clear();
         }
         clearTriedFrom.add(player.getBlockPos().asLong());
         if (!clearTriedFrom.contains(site.stand().asLong())) {
             clearWalk = site.stand();
             return Optional.of(go(site.stand(), 0.3, false, label + ": stand in front of the frame site"));
         }
+        // Off its stands, its frame with obsidian of its own in it and the cell out of its reach: back to a stand before it is given up for that. Once on its way,
+        // all the way: four blocks short of its stand the cell came in reach, not in sight, and the frame was given up for that (F-25c4hk).
+        if (!onStand && RoamingEdits.breakDenial(player, cell, policy, false) == null && (!player.canInteractWithBlockAt(cell, 0) || site.origin().equals(backFor)) && frameObsidian(player.getServerWorld(), site) > 0
+                && Math.sqrt(player.getBlockPos().getSquaredDistance(site.stand())) <= BACK_WITHIN) {
+            return backToItsStand(body, site, cell);
+        }
         var navigator = new NativeNavigator(player.getServerWorld());
         BlockPos spot = null;
         for (int across = 0; across <= 3; across++) {
             BlockPos open = site.front(across, 0);
             if (clearTriedFrom.contains(open.asLong()) || !navigator.standable(open) || blocked(open)) continue;
-            if (Vec3d.ofBottomCenter(open).add(0, 1.62, 0).distanceTo(Vec3d.ofCenter(cell)) > REACH) continue;
+            if (new net.minecraft.util.math.Box(cell).squaredMagnitude(Vec3d.ofBottomCenter(open).add(0, 1.62, 0)) >= 4.5 * 4.5) continue; // As it reaches from there (F-25c4hk).
             if (spot == null || open.getSquaredDistance(cell) < spot.getSquaredDistance(cell)) spot = open;
         }
         if (spot != null) {
@@ -13925,7 +14005,7 @@ final class PortalRunCampaign {
         if (rule != null) return "rule (" + rule + ")";
         if (NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(cell)) == -2) return "tier (nothing it holds harvests it)";
         double distance = eyeDistance(player, cell);
-        if (distance > REACH) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
+        if (!player.canInteractWithBlockAt(cell, 0)) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
         if (!body.miningEligible(cell)) return "sight (no face of it in view)";
         return "none found (it reads as clearable)";
     }
