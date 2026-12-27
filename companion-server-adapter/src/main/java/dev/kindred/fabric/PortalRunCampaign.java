@@ -113,6 +113,8 @@ final class PortalRunCampaign {
     /** A walk back to a sighting that failed: no lead again until then. */
     private long leadFailedUntil;
     private final Set<Long> ownWorkstations = new HashSet<>();
+    /** When it set each of them down (F-25c4hn). */
+    private final Map<Long, Long> workstationSetDownAt = new HashMap<>();
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
     /** How long a cell the fallback climb climbed from is not stepped back down into. */
@@ -1675,7 +1677,10 @@ final class PortalRunCampaign {
 
     ErrandLookout errandLookout() { return errandLookout; }
 
-    void placedWorkstation(BlockPos pos) { ownWorkstations.add(pos.asLong()); }
+    void placedWorkstation(BlockPos pos) {
+        ownWorkstations.add(pos.asLong());
+        workstationSetDownAt.put(pos.asLong(), lastTick);
+    }
 
     /** Remembers where the player died, like a person would, so it can try once to pick its things back up. */
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob) {
@@ -6385,12 +6390,56 @@ final class PortalRunCampaign {
         if (s.furnaces() == 0 && ItemMoves.count(player.getInventory(), Items.RAW_IRON) == 0) {
             var furnace = nearestWorkstation(player, Blocks.FURNACE, 6);
             if (furnace.isPresent() && world.getBlockEntity(furnace.get()) instanceof AbstractFurnaceBlockEntity block && block.isEmpty()
-                    && breakableNow(body, furnace.get())) {
+                    && breakableNow(body, furnace.get()) && !furnaceHeldForGold(body, furnace.get())) {
                 return Optional.of(breakAt(furnace.get(), "Pick up the furnace"));
             }
         }
         return Optional.empty();
     }
+
+    /**
+     * Whether its empty furnace stays down for the raw gold it is about to smelt in it (F-25c4hn). "Take workstations along" comes before
+     * what is taken on the way, and knew only raw iron: the furnace set down for four raw gold was picked up empty on the next pass and set
+     * down again, some 1,150 times in thirty games. Only while the loading is this pass's to give: by night, with it set aside or with
+     * nothing to burn, it would go on with its work and leave the furnace behind. At most {@link #GOLD_HELD_TICKS} from its placing.
+     * Taken along with the gold still wanted, the gold is let be for {@link #GOLD_RESTS_TICKS}, or it would be set down again at once.
+     */
+    private boolean furnaceHeldForGold(NativePlayerBody body, BlockPos furnace) {
+        var player = body.entity();
+        Long since = workstationSetDownAt.get(furnace.asLong());
+        if (since == null || !FollowUps.goldToSmelt(player) || goldSmeltingRests()) return false;
+        int raw = player.getInventory().count(Items.RAW_GOLD);
+        Optional<Task> load = endGoal() && stronghold.active(player) || night(player.getServerWorld()) ? Optional.empty() : smeltItem(body, Items.RAW_GOLD, raw, FollowUps.SMELT_GOLD);
+        boolean given = load.isPresent() && setAside.getOrDefault(load.get(), Long.MIN_VALUE) <= lastTick;
+        if (given && lastTick - since <= GOLD_HELD_TICKS) {
+            if (goldHeldSaid != since) {
+                goldHeldSaid = since;
+                KindredMod.LOGGER.info("F-25c4hn: {} leaves its furnace at {} down for {} raw gold", player.getName().getString(), furnace.toShortString(), raw);
+            }
+            return true;
+        }
+        goldRestsUntil = lastTick + GOLD_RESTS_TICKS;
+        KindredMod.LOGGER.info("F-25c4hn: {} takes its furnace at {} along with {} raw gold not in it, {} ticks after setting it down: {}", player.getName().getString(),
+                furnace.toShortString(), raw, lastTick - since, given ? "long enough" : "no smelting to be had now");
+        return false;
+    }
+
+    /** Its furnace taken along with the gold never in it, not long ago: the gold is let be for now (F-25c4hn). */
+    boolean goldSmeltingRests() { return lastTick < goldRestsUntil; }
+
+    /** Whether it holds anything {@link #smeltItem} would burn for {@code input}. */
+    boolean holdsFuelFor(ServerPlayerEntity player, net.minecraft.item.Item input) {
+        return player.getInventory().containsAny(stack -> NativePlayerBody.isSafeAutonomousFuel(stack) && !stack.isOf(input));
+    }
+
+    /** For the fixture: its workstation at {@code pos} set down at {@code tick} (F-25c4hn). */
+    void setDownForTest(BlockPos pos, long tick) {
+        ownWorkstations.add(pos.asLong());
+        workstationSetDownAt.put(pos.asLong(), tick);
+    }
+
+    static final long GOLD_HELD_TICKS = 400, GOLD_RESTS_TICKS = 6000;
+    private long goldRestsUntil = Long.MIN_VALUE, goldHeldSaid = Long.MIN_VALUE;
 
     /** Places whose drops it has said it leaves under a column that pulls down (F-25c4eu). */
     private final Set<Long> bubblesSaid = new HashSet<>();
