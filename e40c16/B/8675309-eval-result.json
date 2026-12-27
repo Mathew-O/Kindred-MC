@@ -1,0 +1,71 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 8675309,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 14021, "paid": 14021, "lapsed": 784, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 71.4, "snapshotMicrosMax": 4074.5, "tagMicrosMean": 75.5, "tagMicrosMax": 5452.6, "bySource": {"container.take:furnace": 108, "pickup:class_1308.method_6099": 3, "pickup:class_1536.method_6957": 14, "pickup:class_2248.method_36993": 9522, "pickup:class_3222.method_7329": 4010, "pickup:class_52.method_331": 121, "screen:class_1714": 148, "screen:class_1723": 752, "use:item": 127}, "dropsByOrigin": {"class_1308.method_24523": 2, "class_1308.method_6099": 5, "class_1428.method_6007": 205, "class_1437.method_18056": 12, "class_1536.method_6957": 14, "class_1540.method_5773": 7, "class_1560.method_6099": 1, "class_2248.method_36993": 9707, "class_3222.method_7329": 318, "class_4215.method_43392": 3, "class_52.method_331": 192}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.64, "tickMsWorst": 1162.63, "tickMsWorstAt": 40528, "ticksOver50ms": 470, "ticksOver200ms": 17, "heapMbMax": 1282, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1160, "stone_tools": 7060, "iron_ingot": 14740, "iron_pickaxe": 29220, "obsidian": 63490, "portal_lit": 64860, "nether_entered": 78340},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 104520, "x": 252, "y": 55, "z": 237, "attempt": 1}, {"tick": 109840, "x": 250, "y": 55, "z": 235, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 120872,
+      "chunkLoads": 3366,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 4,
+      "bridgeSeconds": 2.1
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 940, "stone_tools": 6380, "iron_ingot": 17200, "iron_pickaxe": 25440, "obsidian": 38298, "portal_lit": 40527, "nether_entered": 41360},
+      "deaths": [
+        {"tick": 41922, "cause": "Sol was slain by Piglin", "x": 48, "y": 45, "z": -33, "light": 0, "timeOfDay": 18084, "dimension": "minecraft:the_nether", "hunger": 16, "underSky": false, "stage": "End: Fortress: fight back - Back off from piglin", "stance": "PRESS_ON", "habits": "[]", "task": "Back off from piglin"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 73420, "x": 166, "y": -55, "z": -148, "attempt": 1}, {"tick": 77260, "x": 108, "y": 2, "z": -157, "attempt": 2}, {"tick": 152860, "x": 110, "y": 15, "z": -149, "attempt": 1}, {"tick": 160060, "x": 112, "y": 10, "z": -158, "attempt": 2}, {"tick": 167260, "x": 107, "y": 29, "z": -149, "attempt": 3}, {"tick": 174480, "x": 111, "y": 7, "z": -157, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 6755,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1780, "stone_tools": 7240, "iron_ingot": 13280, "iron_pickaxe": 76000, "obsidian": 86640, "portal_lit": 88324, "nether_entered": 139620},
+      "deaths": [
+        {"tick": 140569, "cause": "Echo was slain by Piglin", "x": -8, "y": 57, "z": 36, "light": 9, "timeOfDay": 20731, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Fortress: fight back - Back off from piglin", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 153579, "cause": "Echo was slain by Zombie", "x": 28, "y": 22, "z": 47, "light": 0, "timeOfDay": 9741, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Prepare: Get out of the water: to dry ground", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 172100, "cause": "Echo was impaled by Drowned", "x": 27, "y": 22, "z": 22, "light": 0, "timeOfDay": 4262, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "End: Prepare: Get out of the water: to dry ground (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 178852, "cause": "Echo was slain by Spider", "x": 50, "y": 25, "z": 17, "light": 0, "timeOfDay": 11014, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "End: Prepare: fight back - Fight spider", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 223264, "cause": "Echo was shot by Skeleton", "x": 45, "y": 30, "z": 45, "light": 0, "timeOfDay": 7426, "dimension": "minecraft:overworld", "hunger": 2, "underSky": false, "stage": "End: Prepare: fight back - Fight skeleton", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 68460, "x": 74, "y": 16, "z": 37, "attempt": 1}, {"tick": 85180, "x": 7, "y": -17, "z": 40, "attempt": 1}, {"tick": 92580, "x": 11, "y": -26, "z": 22, "attempt": 1}, {"tick": 123180, "x": 178, "y": 66, "z": 168, "attempt": 2}, {"tick": 166300, "x": 13, "y": 22, "z": 12, "attempt": 1}, {"tick": 171360, "x": 30, "y": 23, "z": 20, "attempt": 2}, {"tick": 209080, "x": -64, "y": 20, "z": 50, "attempt": 1}, {"tick": 257180, "x": 52, "y": 58, "z": 54, "attempt": 1}, {"tick": 261640, "x": 52, "y": 58, "z": 66, "attempt": 1}, {"tick": 276300, "x": 54, "y": 63, "z": 48, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 529,
+      "chunkLoads": 16569,
+      "chunkMinutes": 69335.9,
+      "bridgeBlocks": 6,
+      "bridgeSeconds": 2.5
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 8675309,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.422,
+  "items": {"windows": 14409, "gained": 18656, "paid": 18656, "lapsed": 897, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 77.2, "snapshotMicrosMax": 3136.1, "tagMicrosMean": 78.2, "tagMicrosMax": 16675.8, "bySource": {"container.take:furnace": 141, "pickup:class_1308.method_6099": 5, "pickup:class_1428.method_6007": 9, "pickup:class_1540.method_5773": 6, "pickup:class_2248.method_36993": 12412, "pickup:class_3222.method_7329": 5448, "pickup:class_52.method_331": 175, "screen:class_1714": 207, "screen:class_1723": 1005, "use:item": 145}, "dropsByOrigin": {"class_1308.method_6099": 5, "class_1428.method_6007": 569, "class_1540.method_5773": 6, "class_2248.method_36993": 12452, "class_3222.method_7329": 532, "class_4215.method_43392": 1, "class_52.method_331": 242, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 9.76, "tickMsWorst": 3199.22, "tickMsWorstAt": 70691, "ticksOver50ms": 607, "ticksOver200ms": 8, "heapMbMax": 1111, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1940, "stone_tools": 4740, "iron_ingot": 13220, "iron_pickaxe": 36640, "obsidian": 66748, "portal_lit": 69959, "nether_entered": 70700},
+      "deaths": [
+        {"tick": 82442, "cause": "Kindred was shot by Piglin", "x": -52, "y": 40, "z": 47, "light": 10, "timeOfDay": 10604, "dimension": "minecraft:the_nether", "hunger": 16, "underSky": false, "stage": "End: Fortress: fight back - Take cover from piglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 10297,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 30,
+      "bridgeSeconds": 23.1
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1120, "stone_tools": 2780, "iron_ingot": 12220, "iron_pickaxe": 36220, "obsidian": 68155, "portal_lit": 101535, "nether_entered": 126880},
+      "deaths": [
+        {"tick": 136190, "cause": "Sol was slain by Zombie", "x": -29, "y": -38, "z": 71, "light": 0, "timeOfDay": 16352, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Nether: fight back - Fight zombie (tried elsewhere 3 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 171345, "cause": "Sol was slain by Zombie", "x": -40, "y": -32, "z": 96, "light": 12, "timeOfDay": 13625, "dimension": "minecraft:overworld", "hunger": 5, "underSky": false, "stage": "End: Prepare: fight back - Fight creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 229240, "cause": "Sol was slain by Zombie", "x": -44, "y": -41, "z": 55, "light": 9, "timeOfDay": 23520, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "End: Nether: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 286896, "cause": "Sol was slain by Zombie", "x": -72, "y": -34, "z": 45, "light": 0, "timeOfDay": 9176, "dimension": "minecraft:overworld", "hunger": 4, "underSky": false, "stage": "End: Nether: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 66840, "x": -15, "y": -50, "z": 51, "attempt": 1}, {"tick": 80420, "x": -24, "y": -54, "z": 64, "attempt": 1}, {"tick": 97220, "x": -46, "y": -54, "z": 86, "attempt": 2}, {"tick": 112600, "x": -36, "y": 18, "z": 21, "attempt": 1}, {"tick": 117440, "x": -36, "y": 18, "z": 42, "attempt": 2}, {"tick": 135720, "x": -42, "y": -28, "z": 104, "attempt": 3}, {"tick": 228640, "x": -75, "y": -47, "z": 84, "attempt": 1}, {"tick": 243620, "x": 49, "y": 33, "z": 49, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 1,
+      "chunkLoads": 14347,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1460, "stone_tools": 9060, "iron_ingot": 11860, "iron_pickaxe": 29620, "obsidian": 45077},
+      "deaths": [
+        {"tick": 67534, "cause": "Echo was slain by Zombie", "x": 12, "y": -35, "z": 43, "light": 9, "timeOfDay": 19696, "dimension": "minecraft:overworld", "hunger": 5, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 121236, "cause": "Echo was doomed to fall by Skeleton", "x": 50, "y": -23, "z": 36, "light": 0, "timeOfDay": 1398, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "Iron: fight back - Back off from skeleton the way it came", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 160729, "cause": "Echo was shot by Skeleton", "x": -21, "y": -33, "z": 73, "light": 0, "timeOfDay": 3009, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: fight back - Take cover from skeleton: to the middle (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 238830, "cause": "Echo was slain by Spider", "x": -5, "y": 34, "z": 132, "light": 4, "timeOfDay": 9110, "dimension": "minecraft:overworld", "hunger": 0, "underSky": false, "stage": "End: Nether: fight back - Fight spider (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 44720, "x": 4, "y": -17, "z": 51, "attempt": 1}, {"tick": 54840, "x": 49, "y": -29, "z": 89, "attempt": 1}, {"tick": 104220, "x": 44, "y": -2, "z": 97, "attempt": 1}, {"tick": 108960, "x": 40, "y": -3, "z": 99, "attempt": 2}, {"tick": 149100, "x": 43, "y": 55, "z": 102, "attempt": 1}, {"tick": 213960, "x": -29, "y": 50, "z": 46, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 1684,
+      "chunkLoads": 15789,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 0.9
+    }
+  }
+}

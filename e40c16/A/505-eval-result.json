@@ -1,0 +1,70 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 505,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.904,
+  "items": {"windows": 14409, "gained": 5835, "paid": 5835, "lapsed": 531, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 51.5, "snapshotMicrosMax": 3141.6, "tagMicrosMean": 71.4, "tagMicrosMax": 3317.8, "bySource": {"container.take:furnace": 95, "pickup:class_1308.method_6099": 1, "pickup:class_1428.method_6007": 4, "pickup:class_1540.method_5773": 7, "pickup:class_2248.method_36993": 4516, "pickup:class_3222.method_7329": 663, "pickup:class_52.method_331": 184, "screen:class_1707": 16, "screen:class_1714": 148, "screen:class_1723": 685, "use:item": 47}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 240, "class_1437.method_18056": 24, "class_1540.method_5773": 7, "class_2248.method_36993": 4678, "class_3222.method_7329": 179, "class_52.method_331": 200, "class_9069.method_5958": 59}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 5.25, "tickMsWorst": 2026.33, "tickMsWorstAt": 88834, "ticksOver50ms": 455, "ticksOver200ms": 12, "heapMbMax": 1016, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 720, "stone_tools": 3040, "iron_ingot": 5720, "iron_pickaxe": 31580, "nether_entered": 88840},
+      "deaths": [
+        {"tick": 9569, "cause": "Kindred was slain by Zombie", "x": 8, "y": 26, "z": -30, "light": 0, "timeOfDay": 9731, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 96224, "cause": "Kindred was slain by Hoglin", "x": 17, "y": 42, "z": 190, "light": 2, "timeOfDay": 386, "dimension": "minecraft:the_nether", "hunger": 18, "underSky": false, "stage": "End: Fortress: fight back - Fight hoglin", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 129801, "cause": "Kindred was slain by Zombie", "x": -88, "y": -5, "z": -50, "light": 0, "timeOfDay": 9963, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 131662, "cause": "Kindred fell from a high place", "x": 34, "y": 28, "z": -10, "light": 0, "timeOfDay": 11824, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "End: Prepare: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 76200, "x": -82, "y": 64, "z": 2, "attempt": 1}, {"tick": 147660, "x": 34, "y": 59, "z": -7, "attempt": 1}, {"tick": 152440, "x": 14, "y": 60, "z": -13, "attempt": 2}, {"tick": 199640, "x": -82, "y": 63, "z": 2, "attempt": 1}, {"tick": 237400, "x": -82, "y": 64, "z": 2, "attempt": 1}, {"tick": 270580, "x": -82, "y": 63, "z": 2, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 45949,
+      "chunkLoads": 24068,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 21,
+      "bridgeSeconds": 18.1
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1380, "stone_tools": 3060, "iron_ingot": 8680, "iron_pickaxe": 26180},
+      "deaths": [
+        {"tick": 47421, "cause": "Sol tried to swim in lava", "x": -80, "y": -56, "z": 25, "light": 15, "timeOfDay": 23583, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Portal: heal before going on", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 39500, "x": 5, "y": 30, "z": 36, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 2457,
+      "chunkMinutes": 11420.3,
+      "bridgeBlocks": 4,
+      "bridgeSeconds": 7.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 980, "stone_tools": 4820, "iron_ingot": 22180, "iron_pickaxe": 25900, "obsidian": 48067, "portal_lit": 49687},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 59900, "x": -102, "y": 26, "z": -8, "attempt": 1}, {"tick": 68160, "x": -114, "y": 43, "z": -48, "attempt": 2}, {"tick": 73940, "x": -114, "y": 44, "z": -48, "attempt": 3}, {"tick": 189640, "x": -92, "y": 48, "z": -50, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 24545,
+      "chunkLoads": 4505,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    }
+  }
+}
