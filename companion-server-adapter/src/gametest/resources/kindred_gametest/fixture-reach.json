@@ -1212,6 +1212,12 @@
    21,
    20
   ],
+  "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": [
+   1,
+   2,
+   3,
+   1
+  ],
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": [
    20,
    21,
@@ -3078,6 +3084,7 @@
   "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": "Its box five out from the player each way, and one cell longer to the north for the skeleton's ledge, moved out of a blow's reach (F-25c6i33)",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativewalksbackgametests.oreinviewfromnostandisletbeaftertwowalks": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
