@@ -53,14 +53,11 @@ import java.util.Set;
  * than main's slowest and a tenth.</li>
  * </ul>
  *
- * F-25c6n35: Homecorner, seed 202, Kindred at -28, 55, 8 in the Nether (e40c12, the kept moment 265419), 18 by 13 by 18 of its ground: off a step down it cuts a corner, touches the wall, and hops into a lavafall's foot
- * two blocks past its next step. As it stood and with its food of 8. Not as recorded: overworld, day, no mobs, full health; the fall's column as sources, since one cut off from its source dries up there; the walk by itself
- * to a cell further along the recorded way. Drycorner, the same with the lava taken out. Criteria, fixed before any counted run:
- * <ul>
- * <li>Homecorner: at that cell, never in lava. Kept if main fails at least 7 of 10 with the ground as it is laid here; the change 40 of 40.</li>
- * <li>Drycorner: at that cell, and if it touched the wall on the ground, having hopped, as before; whether it touched it is told, as in some runs the walk doesn't (seen in the first trials, on both sides). Main at least
- * 9 of 10, the change 40 of 40.</li>
- * </ul>
+ * F-25c6n35: Drycorner, a guard. Seed 202, Kindred at -28, 55, 8 in the Nether (e40c12, the kept moment 265419), 18 by 13 by 18 of its ground with its lava taken out: off a step down it cuts a corner and touches the wall.
+ * With the lavafall there, two blocks past its next step, it no longer hops; without it, it does as before. As it stood and with its food of 8. Not as recorded: overworld, day, no mobs, full health; the walk by itself to
+ * a cell further along the recorded way. Criterion, fixed before any counted run: at that cell, and if it touched the wall on the ground, having hopped; whether it touched it is told, as in some runs the walk doesn't, on
+ * either side. Main at least 9 of 10, the change 40 of 40.
+ * (The same corner with its lava, laid here, took main into it in 6 of 10, each time it touched the wall. The bar for the suite was 7, so it isn't kept.)
  */
 public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     static final int WATCH = 600;
@@ -92,15 +89,10 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
 
     private static BlockPos at202(int x, int y, int z) { return new BlockPos(x - 10, y - 3, z - 3); }
 
-    @GameTest(templateName = "kindred_gametest:homecorner-202", batchId = "lavaSideHome", tickLimit = WATCH + 900)
-    public void brushingACornerTwoBlocksFromLavaItDoesNotHop(TestContext context) { corner202(context, "Homecorner", false); }
-
     @GameTest(templateName = "kindred_gametest:drycorner-202", batchId = "lavaSideDry", tickLimit = WATCH + 900)
-    public void brushingTheSameCornerWithNoLavaItHopsAsBefore(TestContext context) { corner202(context, "Drycorner", true); }
-
-    private static void corner202(TestContext context, String name, boolean hops) {
+    public void brushingTheSameCornerWithNoLavaItHopsAsBefore(TestContext context) {
         BlockPos to = at202(23, 7, 9);
-        run(context, name, at202(16, 8, 16), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.0 && (!hops || walked.rises > 0 || walked.brushed == 0));
+        run(context, "Drycorner", at202(16, 8, 16), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.0 && (walked.rises > 0 || walked.brushed == 0));
     }
 
     /** The pool's corner in the wide plot; the ways lie on its surface, {@link #Y}. */
@@ -203,7 +195,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
                     // Standing: at rest 0.2 behind the middle of the block it is to jump from, facing the jump.
-                    boolean near = name.equals("Standing") || name.equals("Lowroof"), beside = name.equals("Beside"), home = name.endsWith("corner");
+                    boolean near = name.equals("Standing") || name.equals("Lowroof"), beside = name.equals("Beside"), home = name.equals("Drycorner");
                     player.refreshPositionAndAngles(from.getX() + (name.equals("Standing") ? 0.3 : home ? 0.97 : 0.5), from.getY(), from.getZ() + (home ? 0.47 : 0.5), home ? 174 : near ? -90 : beside ? -102 : 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
