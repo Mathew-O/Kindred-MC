@@ -48,3 +48,15 @@ The branch at a3294b8c1, main at 1db2c046c (train 81).
 7. **The classes,** 54 of them, 182 cases: 182 of 182, three times, on both sides. Their times are the same: 1,201 s against main's 1,204, by the medians. The new line came 66, 63 and 29 times a round.
 8. **Drowned: none,** on either side.
 9. The gate: to come.
+
+**6, once more, by the lead's word:** the bar stays at the suite's 3,600 ticks, and the moment is played on F-25c4gv's head 480f7ab16 (train 81 in it), alone and with this change. Up and more than eight blocks off at some time in them:
+
+| 3,600 ticks, ten plays each | Up |
+| --- | --- |
+| F-25c4gv alone | 7 of 10 |
+| F-25c4gv and this change | 9 of 10 |
+
+The lead's bar was at least 9 with both and at most 3 with F-25c4gv alone. The first holds, the second does not: with F-25c4gv the player gets out by a way it digs, not by the shaft, and this change's line comes in one play of the ten. **So the moment no longer asks this row's question,** and by the lead's word the row does not stand or fall by it.
+
+**Another hang of the kind was looked for and not found.** In the twenty games a walk "stands still" in the water and is broken off eight times or more in one place in 17 places: 303's 357 times, the next 67. For ten of the other 16 a kept moment lies near; none is a shaft one block wide with water falling down it and a straight way up.
+In these games 303's is the only one. The staged shaft is its ground.
