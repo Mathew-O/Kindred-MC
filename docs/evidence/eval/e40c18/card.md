@@ -7,8 +7,8 @@
 | | |
 | --- | --- |
 | **Build** | BUILD-LINE |
-| In it, new since e40c17 | IN-LINE |
-| **Not in it** | OUT-LINE |
+| In it, new since e40c17 | trains 83 to 86. **Play:** F-22c215 step 1 (a player no longer knows of gravel it has not seen: an advantage the batches before had), F-22c219, F-22c221, F-22c228, F-22c229, F-22c233, F-25c4bi2, F-25c4eo2 part 3, F-25c4eo3, F-25c4eo5, F-25c4fp, F-25c4ft, F-25c4gv, F-25c4gy, F-25c4gz, F-25c4hc, F-25c4hd, F-25c4he, F-25c6i22, F-25c6i23, F-25c6i27, F-25c6k33, F-25c6k35, F-25c6k40, F-25c6n31, F-25c6n32. **Taken out:** F-25c4gg. **Lines only:** F-22c226's, F-25c4hg, F-25c6k41, F-25c4hm1 |
+| **Not in it** | F-25c4ea1's clock left running, F-25c4ea2, F-25c4ea5, F-25c4eo6, F-25c6k24c, F-25c6k45, F-25c6k48, F-22c235 |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length, scenario | 288,000 ticks; `goal=dragon; ticks=288000; cap=24`; no key |
 | Played on | GitHub's runners, ten jobs |
@@ -76,7 +76,7 @@
 - **F-25c4ho:** waits behind the wall with food in the bag and no bite, and the deaths after, by LOOPS' `holes.py` (branch `claude/f25c4ea2-cook-first-build-1227`).
 - **F-25c4hk:** frames let go with 6 or more obsidian cast, by CI SPEED's rule in `slow-work/frames.py` (branch `claude/f25c4du2-ore-over-frame-1227`).
 - **F-25c4hn:** furnaces set down and taken up empty, with gold in the bag where a recording shows it. **F-25c6p9:** hoglins given up more than twice by one player.
-- **F-25c4hm1:** its lines, HM1-LINE
+- **F-25c4hm1:** its lines, why a tree in sight was left uncut, by reason and game
 - **Back to the same ore again:** walks "to iron ore it saw", one ore 7 times or more. 9 minutes, two games in e40c17 (F-25c4hj).
 - How long F-25c4gt holds, and what the open holds do.
 - F-25c4ge1's nights and F-25c6n27's magma stops again. Their marks, and two more that were due on earlier games: [late-marks.md](late-marks.md).
