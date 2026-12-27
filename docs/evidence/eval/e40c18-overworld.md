@@ -73,12 +73,26 @@ several errands, one drowned).
 
 ## The bar for a new row (six or more of one course no row in hand reaches, known by its own sight)
 
-**One course comes near it: dying again soon after a respawn.** 15 deaths came within 12,000 ticks of the last (e40c17:
-7): 10 at night (5 of them under the sky), 10 begun at 19 health or more, 13 with two or more mobs near (up to 17), every one with
-armour 0 and none of its kit got back (0% of its dropped items recovered where known). They were at "Get out of the water",
-"Wait for the drop to land" and the Prepare errands. The row in hand nearest it is F-25c4gl (a chest at home for after a
-death, mine, being sized); none reaches the night and the mobs round its respawn as such. Whether it is one course or
-three (the night, the water, the kit) is not settled by this read; it is told, not proposed.
+**One course came near it, and is no course: dying again soon after a respawn.** 15 deaths came within 12,000 ticks of
+the last (e40c17: 7): 10 at night (5 of them under the sky), 10 begun at 19 health or more, 13 with two or more mobs near (up
+to 17), every one with armour 0 and none of its kit got back (0% of its dropped items recovered where known). They were at
+"Get out of the water", "Wait for the drop to land" and the Prepare errands. The lead counted it over forty games, and it is
+only the usual rate:
+
+| Died again within 12,000 ticks of waking | Woke by night | Woke by day |
+|---|---|---|
+| e40c16 A | 5 of 24 | 4 of 57 |
+| e40c16 B | 1 of 18 | 4 of 46 |
+| e40c17 | 3 of 31 | 4 of 37 |
+| e40c18 | 6 of 25 | 7 of 48 |
+| all forty | **15 of 98** | **19 of 188** (p .14) |
+
+34 of 286 wakings, 12%, died again within 12,000 ticks; any player in these games dies in 10.5% of all stretches of 12,000
+ticks (301 deaths, 2,880 stretches). A player just woken, with nothing, is in no more danger than one that has been about for
+hours. (By the ticks on the "died at" lines; wakings with less than 12,000 ticks left aren't counted, and a player's own next
+death is.) My 15 (counted from the last death, as in the table above) sit beside the lead's e40c18 line, 13 (counted from the waking). No row comes of it. The
+row nearest it, F-25c4gl (food and stone tools from its own chest where it wakes), rests: its kit trial missed both marks
+(108 deaths against 76), and RUNNER 2's two counts missed theirs.
 
 ## How to run it again
 
