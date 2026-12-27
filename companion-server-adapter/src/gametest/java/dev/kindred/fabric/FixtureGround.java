@@ -411,7 +411,7 @@ final class FixtureGround {
         return false;
     }
 
-    private static net.minecraft.test.GameTestState stateOf(TestContext context) {
+    static net.minecraft.test.GameTestState stateOf(TestContext context) {
         try {
             var field = TestContext.class.getDeclaredField("test");
             field.setAccessible(true);

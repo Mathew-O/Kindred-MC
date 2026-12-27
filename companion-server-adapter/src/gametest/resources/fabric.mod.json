@@ -438,6 +438,7 @@
       "dev.kindred.fabric.NativeFutilePlanGameTests",
       "dev.kindred.fabric.NativeHeldPlanGameTests",
       "dev.kindred.fabric.NativeFixtureReachGameTests",
+      "dev.kindred.fabric.NativeFixtureStopGameTests",
       "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressLeashGameTests",
       "dev.kindred.fabric.NativeFortressBelowGameTests",
