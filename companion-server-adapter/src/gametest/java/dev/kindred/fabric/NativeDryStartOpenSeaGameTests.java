@@ -87,12 +87,8 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
                     BlockPos any = context.getAbsolutePos(new BlockPos(40, 6, 40)).add(4000, 100, 0);
                     BlockPos o = origin[0] = new BlockPos((any.getX() & ~15) + IN_CHUNK, any.getY(), (any.getZ() & ~15) + IN_CHUNK).toImmutable();
                     int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS, floor = -UNDER - 1;
-                    for (int x = o.getX() - BEYOND - 1 >> 4; x <= o.getX() + SHORE + LAND >> 4; x++) for (int z = o.getZ() - ALONG - 1 >> 4; z <= o.getZ() + ALONG + 1 >> 4; z++) world.setChunkForced(x, z, true);
                     BlockPos low = o.add(-BEYOND - 1, floor - 2, -ALONG - 1), high = o.add(SHORE + LAND, 4, ALONG + 1);
-                    FixtureGround.whenDone(context, () -> {
-                        for (BlockPos p : BlockPos.iterate(low, high)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= high.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= high.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-                    });
+                    FixtureGround.farGround(context, low, high); // What ran out of it goes with it (F-22c232).
                     for (BlockPos p : BlockPos.iterate(low, o.add(SHORE + LAND, -1, ALONG + 1))) {
                         int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
                         boolean sea = x >= -BEYOND && x < SHORE && Math.abs(z) <= ALONG && y >= -DEEP && !(causeway && z == 0 && x >= TIP);

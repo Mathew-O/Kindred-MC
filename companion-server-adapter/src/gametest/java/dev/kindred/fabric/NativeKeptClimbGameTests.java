@@ -98,6 +98,8 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     BlockPos from = open > 0 ? o.add(PLAIN) : corner, to = open > 0 ? o.add(PLAIN_END).add(1, 1, 1) : far;
                     laid[0] = from.subtract(o);
                     laid[1] = to.add(-1, -1, -1).subtract(o);
+                    // Its ground was left standing as it ended, its pools running on: taken away, and what ran out of it (F-22c232).
+                    FixtureGround.farGround(context, from, to.add(-1, -1, -1));
                     for (BlockPos[] box : new BlockPos[][] {{from, to}, {portal.add(-8, 0, -8), portal.add(8, 0, 8)}}) {
                         for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, true);
                         FixtureGround.whenDone(context, () -> {
