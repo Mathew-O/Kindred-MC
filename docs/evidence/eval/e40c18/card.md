@@ -49,14 +49,22 @@
 
 ## To list by game, no mark of this card
 
-- **F-25c4hh:** a look for food and the way back by turns ([outline 2](../stuck-by-change/e40c17-spells.md)). 24.0 minutes over two games in e40c17. It rests; **10 minutes or more over two games brings it back.**
-- **Held for food by night:** minutes a held player stands at its portal by night, begun deep and near the surface, on the clock and off it. 66 in e40c17, 53 of them on F-25c4ea5's mark.
+**Five counts by one script,** STRONGHOLD's `five_counts.py` (branch `claude/five-counts-1227`), run here on the three batches before with the same result as STRONGHOLD's own. Their rules are in its head.
+
+| | e40c17 | e40c16 A | e40c16 B |
+| --- | --- | --- | --- |
+| **F-25c4hh:** look for food and the way back by turns, stuck minutes | 33.0 | 0 | 11.9 |
+| **F-25c4ea5:** held for food by night, minutes, begun deep; near the surface | 53.1; 59.2 | 39.7; 34.3 | 73.1; 19.6 |
+| **F-25c4hn:** the furnace set down and taken up unused, times; most by one player | 151; 123 | 908; 193 | 93; 93 |
+| **F-25c6k49:** rests behind the wall by day under 18 food, minutes | 8.8 | 8.0 | 8.7 |
+| **F-25c6p9:** the same hoglin given up again | 11 | 0 | 21 |
+
+- **F-25c4hh rests; 10 minutes or more over two games brings it back.** The script counts every window with two such turns. STRONGHOLD left three of e40c17's out by hand, their main cause another row's, and has 24.0. So each window found here is read before it counts.
+- **Held by night: 53.1 is the before of F-25c4ea5's mark.** On and off the clock.
+- No line shows the pack, so "with gold in it" and "nothing to eat" are not in the counts. The hoglin is told by place and time.
+
 - **F-25c6k48:** its stays by the wider measure. K48-LINE
 - **Back to the same ore again:** walks "to iron ore it saw", one ore 7 times or more. 9 minutes, two games in e40c17 (F-25c4hj).
-- **The furnace set down and taken up again empty,** with gold to smelt in the pack: times and minutes. 151 times in e40c17 (A 908, B 93).
-- **Rests behind the wall by day under 18 food:** "recover behind the wall" with nothing to eat, food by the nearest line.
-- **Hoglins given up more than once:** "treed spell given up", the same hoglin.
-  The last three from [STRONGHOLD's thirty games](../stuck-by-change/README.md).
 - How long F-25c4gt holds, and what the open holds do. Later lives that ask for an iron chestplate and make one (e40c17: 29 and 7), F-25c4he's base while it is not in.
 - F-25c4ge1's nights and F-25c6n27's magma stops again. Their marks, and two more that were due on earlier games: [late-marks.md](late-marks.md).
 - F-25c4hg's lines: digging by hand that a pillar would have spared. Its mark waits for ten games with F-25c4gz in as well.
@@ -66,4 +74,4 @@
 
 ## Read with
 
-`after-train/page.py`, `e40c15/{causes,counts}.py`, `e40c16/{again,held,open_holds,nights}.py`, `e40c17/{marks,climbs,armour_iron,makings}.py`, `deaths-reached/scripts/{reach,kit}.py`, `nether-deaths/scripts/figures.py`, `tools/eval/{unclocked_stays,kit_plates}.py`, and the rows' own scripts. What has no script yet gets one here, checked on e40c17 first.
+`after-train/page.py`, `e40c15/{causes,counts}.py`, `e40c16/{again,held,open_holds,nights}.py`, `e40c17/{marks,climbs,armour_iron,makings}.py`, `deaths-reached/scripts/{reach,kit}.py`, `nether-deaths/scripts/figures.py`, `tools/eval/{unclocked_stays,kit_plates}.py`, and the rows' own scripts. `stuck-by-change/five_counts.py`. What has no script yet gets one here, checked on e40c17 first.
