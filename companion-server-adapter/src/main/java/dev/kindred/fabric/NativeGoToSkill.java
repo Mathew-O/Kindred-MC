@@ -936,7 +936,7 @@ final class NativeGoToSkill implements SkillBody {
     /**
      * The way to face to keep to the line of a level leg one block long on which its shoulder was caught, or null where it goes on as ever
      * (F-25c4eo3). Half in the side arm of a channel, its shoulder on the corner, it walked at the middle of the next cell: what of that walk
-     * went sideways was just what the current pushed back, and it stood there still. 101 Kindred stood so for 113,000 ticks. So from the first
+     * went sideways was just what the current pushed back, and it stood there still. 101 Kindred stood so for 95,000 ticks. So from the first
      * touch to the leg's end it walks at the line itself, a little ahead: well off it that is nearly straight across, where the walk is the
      * stronger, and once on it as much aslant as the current asks. Let go on the line instead, it was set back on the corner a dozen times.
      */
