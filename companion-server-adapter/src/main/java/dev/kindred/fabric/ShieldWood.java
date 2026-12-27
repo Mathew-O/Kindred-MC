@@ -20,6 +20,8 @@ final class ShieldWood {
     private boolean over;
     private long since = -1;
     private int refused;
+    /** Whether a walk or a cut of its own has ended well since it began. */
+    private boolean worked;
 
     /**
      * A pass at the shield's makings: {@code deaths} its count so far; {@code wanted}, wood to fetch first; {@code day}, it is
@@ -49,14 +51,28 @@ final class ShieldWood {
             over = false;
             since = -1;
             refused = 0;
+            worked = false;
         }
     }
 
     /** Whether it is after that wood now. */
     boolean active() { return since >= 0 && !over; }
 
-    /** No log left that it could go to. */
-    void end() { over = true; }
+    /** Whether this life may still have a try, or has one under way. */
+    boolean open() { return !over; }
+
+    /** A step of its own ended well. */
+    void worked() { if (active()) worked = true; }
+
+    /**
+     * No log left that it could go to: over, and true; but begun while another walk was under way and carried off by that before a step of
+     * its own had run or been refused, it was no try, and may be begun again.
+     */
+    boolean end() {
+        over = worked || refused > 0;
+        if (!over) since = -1;
+        return over;
+    }
 
     /** A walk of it was refused. */
     void refused() { if (active()) refused++; }

@@ -6336,6 +6336,11 @@ final class PortalRunCampaign {
         return body.makings(item) != dev.kindred.core.guide.Makings.Choice.NONE;
     }
 
+    /** Whether {@link #craftOrPlaceTable} would put its table down for a craft it has no task for: one carried, none near. */
+    boolean setsTableDown(NativePlayerBody body) {
+        return dev.kindred.core.survival.CarriedTable.placeIt(false, tableNear(body), body.entity().getInventory().count(Items.CRAFTING_TABLE));
+    }
+
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
     Optional<Task> craftAtTable(NativePlayerBody body, String item) {
         Optional<Task> made = craft(body, item);

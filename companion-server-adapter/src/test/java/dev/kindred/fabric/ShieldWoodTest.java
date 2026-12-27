@@ -56,13 +56,29 @@ class ShieldWoodTest {
     }
 
     @Test
-    void withNoLogLeftItIsOver() {
+    void withNoLogLeftItIsOverOnceItHasDoneAnything() {
         var wood = new ShieldWood();
         wood.pass(0, 1, true, true, 5_000);
-        assertTrue(wood.active());
-        wood.end();
+        wood.worked();
+        assertTrue(wood.end());
         assertFalse(wood.active());
+        assertFalse(wood.open());
         assertEquals(NONE, wood.pass(20, 1, true, true, 4_980));
+        var refused = new ShieldWood();
+        refused.pass(0, 1, true, true, 5_000);
+        refused.refused();
+        assertTrue(refused.end());
+    }
+
+    @Test
+    void carriedOffBeforeAStepOfItsOwnItWasNoTry() {
+        var wood = new ShieldWood();
+        wood.worked();
+        wood.pass(0, 1, true, true, 5_000);
+        assertFalse(wood.end());
+        assertFalse(wood.active());
+        assertTrue(wood.open());
+        assertEquals(BEGINS, wood.pass(200, 1, true, true, 4_800));
     }
 
     @Test

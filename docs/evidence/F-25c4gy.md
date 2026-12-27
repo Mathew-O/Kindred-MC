@@ -86,6 +86,8 @@ The portal run's Iron stage has this rule already: "Planks for a shield, taken w
 | (e) TABLE: one carried | no more than three logs before the iron, the shield made in the cave (two asked for; the one it is on when it has them comes down too, as (a) cuts four for three; changed from two before any count) |
 | (f) NOCOAL | the shield made in the cave, the wood fetched once |
 
+**"Its line"** in the guards is the one for wood taken first ("takes the wood for its shield before the iron"). The code has a second, the lead's, before the count: a carried table no longer put down for a shield whose makings it lacks (F-25c6q3 did so before the iron was had, and the next table took four of its planks), "keeps its table", once a life.
+
 **(a)'s time: 1,200 ticks,** from main's ten trial plays: a shield at 1,452 to 3,685, the middle one 1,470, every one of them made above ground. The change's own trials: 874 to 891, all in the cave.
 
 **Bars:** (a) main misses in at least 7 of 10, with it at least 19 of 20 of its forty, that is 38. (e) and (f) as (a), without a time: main 7 of 10, 38 of 40. (b), (c), (c2), (d) are guards: main 10 of 10, 40 of 40. The related classes three times. A gate only if six runs of the build say its line.

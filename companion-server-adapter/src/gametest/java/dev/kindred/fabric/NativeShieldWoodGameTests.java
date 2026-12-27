@@ -126,7 +126,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("shieldWood" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String said = event.getMessage().getFormattedMessage();
-                if (said.startsWith("F-25c4gy: " + name + " ")) lines[0]++;
+                if (said.startsWith("F-25c4gy: " + name + " ") && said.contains(" takes the wood for its shield ")) lines[0]++;
                 if (!said.contains(name + " Prepare makings → ") || !said.contains(" for shield")) return;
                 String action = said.substring(said.indexOf("→ ") + 2).split(" ")[0];
                 if (first[0].isEmpty()) first[0] = action;
