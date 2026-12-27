@@ -45,6 +45,9 @@ public final class SeaTry {
     /** Ticks of this stay; none before one began. */
     public long shutFor(long now) { return from == null ? 0 : now - since; }
 
+    /** Whether its first look out is still to come for its time alone: from where it was shut in until {@value #SEALED} ticks have passed, and not from there on. */
+    public boolean due(long now) { return from != null && shutFor(now) < SEALED; }
+
     /** Whether another try may be made at {@code health}. */
     public boolean may(float health) { return from != null && made < MOST && (made == 0 || health >= firstHealth); }
 

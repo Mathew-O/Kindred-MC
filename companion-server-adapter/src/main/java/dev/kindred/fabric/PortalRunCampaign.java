@@ -2977,7 +2977,7 @@ final class PortalRunCampaign {
             noStep.step();
             return Optional.empty();
         }
-        var answer = noStep.none(tick, () -> standingFor(player, nightIn));
+        var answer = noStep.none(tick, () -> standingFor(body, nightIn));
         String name = player.getName().getString();
         if (!answer.move()) {
             if (answer.hold() != null && answer.say()) KindredMod.LOGGER.info("F-25c4fp: {} has no step at {} and stands: {} ({})", name,
@@ -3007,7 +3007,8 @@ final class PortalRunCampaign {
     }
 
     /** What a player with no step is in, as facts of its own (F-25c4fp). */
-    private dev.kindred.core.survival.NoStep.Seen standingFor(ServerPlayerEntity player, boolean nightIn) {
+    private dev.kindred.core.survival.NoStep.Seen standingFor(NativePlayerBody body, boolean nightIn) {
+        var player = body.entity();
         var world = player.getServerWorld();
         var leg = stronghold.stage();
         boolean fortress = endGoal() && stronghold.active(player) && (leg == dev.kindred.core.survival.StrongholdRunPlanner.Stage.FORTRESS
@@ -3020,7 +3021,8 @@ final class PortalRunCampaign {
         }).orElse(false);
         return new dev.kindred.core.survival.NoStep.Seen(progress != null && progress.endsWith(WAITING_FOR_A_STEP), fortress, nightIn,
                 night(world) && !underground(player), hostile, player.getHealth() < player.getMaxHealth() - 1, player.getHungerManager().getFoodLevel(),
-                lastSnapshot != null && lastSnapshot.edibleFood() > 0, burning, player.hasPortalCooldown(), handingOver, edgeBeside(player), ownWaterBeside(player));
+                lastSnapshot != null && lastSnapshot.edibleFood() > 0, burning, player.hasPortalCooldown(), handingOver, edgeBeside(player), ownWaterBeside(player),
+                seaWay.due(body, lastTick));
     }
 
     /** Where it last poured water for obsidian. */

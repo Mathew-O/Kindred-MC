@@ -85,10 +85,20 @@ final class SeaWayOut {
 
     /** The last thing it can do, before its climb: hurt, nothing that heals it, shut in for a while (the lead's first rule). */
     Optional<Task> asLastThing(NativePlayerBody body, long now) {
-        var player = body.entity();
-        if (player.getHealth() >= player.getMaxHealth() / 2 || PortalRunCampaign.foodPoints(player) > 0 || player.getHungerManager().getFoodLevel() >= 18
-                || tries.shutFor(now) < SeaTry.SEALED || !SeaTry.dayEnough(player.getServerWorld().getTimeOfDay())) return Optional.empty();
-        return begin(body, now, true);
+        return tries.shutFor(now) < SeaTry.SEALED || !lastThing(body.entity(), 0) ? Optional.empty() : begin(body, now, true);
+    }
+
+    private static boolean lastThing(ServerPlayerEntity player, long in) {
+        return player.getHealth() < player.getMaxHealth() / 2 && PortalRunCampaign.foodPoints(player) == 0 && player.getHungerManager().getFoodLevel() < 18
+                && SeaTry.dayEnough(player.getServerWorld().getTimeOfDay() + in);
+    }
+
+    /**
+     * Whether its look out as the last thing is due and only its time shut in is still to come, by day then too: a player with no step waits for that and is not
+     * moved on along the bottom ({@link dev.kindred.core.survival.NoStep}). Never once {@link SeaTry#SEALED} ticks have passed.
+     */
+    boolean due(NativePlayerBody body, long now) {
+        return tries.due(now) && lastThing(body.entity(), SeaTry.SEALED - tries.shutFor(now)) && ready(body, true) && !ways(body, true).isEmpty();
     }
 
     /** With no other way up left at all, and not hurt (F-25c4dg): its roof only. */
@@ -96,14 +106,21 @@ final class SeaWayOut {
         return body.entity().getHealth() < body.entity().getMaxHealth() / 2 ? Optional.empty() : begin(body, now, false);
     }
 
-    private Optional<Task> begin(NativePlayerBody body, long now, boolean sides) {
+    private boolean ready(NativePlayerBody body, boolean sides) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        if (phase != Phase.NONE || world.getRegistryKey() != World.OVERWORLD || sides && !belowTheSea(feet)) return Optional.empty();
-        if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir() || !tries.may(player.getHealth())) return Optional.empty();
-        if (!PortalRunCampaign.passable(world, feet.up()) || pickaxe(player) || campaign.wayBlocks(player) < 2 || mob(player) != null || !sides && !waterKnown(feet)) return Optional.empty();
-        record Way(BlockPos stand, Direction side, List<BlockPos> wall, boolean seabed, boolean onIt, int ticks) { }
+        if (phase != Phase.NONE || world.getRegistryKey() != World.OVERWORLD || sides && !belowTheSea(feet)) return false;
+        if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir() || !tries.may(player.getHealth())) return false;
+        return PortalRunCampaign.passable(world, feet.up()) && !pickaxe(player) && campaign.wayBlocks(player) >= 2 && mob(player) == null && (sides || waterKnown(feet));
+    }
+
+    private record Way(BlockPos stand, Direction side, List<BlockPos> wall, boolean seabed, boolean onIt, int ticks) { }
+
+    /** What it could open to look from where it stands. */
+    private List<Way> ways(NativePlayerBody body, boolean sides) {
+        var world = body.entity().getServerWorld();
+        BlockPos feet = body.entity().getBlockPos();
         var ways = new ArrayList<Way>();
         for (int i = -1; i < (sides ? 4 : 0); i++) {
             Direction to = i < 0 ? null : Direction.fromHorizontal(i);
@@ -119,8 +136,15 @@ final class SeaWayOut {
                     || campaign.blocked(roof) || world.getBlockState(roof).getBlock() instanceof FallingBlock || !opens(body, roof)) continue;
             ways.add(new Way(next.toImmutable(), null, List.of(roof, next.up(), next), false, false, PortalRunCampaign.digTicks(body, roof)));
         }
+        return ways;
+    }
+
+    private Optional<Task> begin(NativePlayerBody body, long now, boolean sides) {
+        if (!ready(body, sides)) return Optional.empty();
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
         // Over its own head last of all.
-        var way = ways.stream().min(Comparator.comparing(Way::onIt).thenComparing(w -> !w.seabed()).thenComparingInt(Way::ticks));
+        var way = ways(body, sides).stream().min(Comparator.comparing(Way::onIt).thenComparing(w -> !w.seabed()).thenComparingInt(Way::ticks));
         if (way.isEmpty()) return Optional.empty();
         stand = way.get().stand();
         beside = !stand.equals(feet);
