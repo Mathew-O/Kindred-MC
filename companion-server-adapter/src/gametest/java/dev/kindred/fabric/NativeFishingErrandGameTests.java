@@ -147,6 +147,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(kind == Kind.FAMISHED ? 0 : 10);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setHealth(kind == Kind.FAMISHED ? 5 : kind == Kind.HALFHURT ? 11 : 6);
+                    if (kind == Kind.NIGHT) context.getWorld().setTimeOfDay(14_000);
                     if (kind == Kind.BARRED) barred(context.getWorld(), at[1]);
                     if (kind == Kind.DROWNED) {
                         var drowned = EntityType.DROWNED.create(context.getWorld());
