@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i20 undone on F-25c6i33's flame stage. Never merged.
-name: MODES F-25c6i20 undone
+# Throwaway (MODES): F-25c6i33's toss class with train 87. Never merged.
+name: MODES F-25c6i33 toss 87
 on:
   push:
-    branches: [claude/movement-1227-feet-undone]
+    branches: [claude/movement-1227-toss-count87]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: mutant, part: f1, n: 10, classes: "NativeFlameBetweenGameTests", sha: d9906e113d52022a76b7774de446f57836d99d31}
+          - {side: branch, part: t1, n: 20, classes: "NativeTossLengthGameTests", sha: 2263cd1a235c15b8f653cea9090c06fab338087c}
+          - {side: main, part: t1, n: 20, classes: "NativeTossLengthGameTests", sha: 7936dcb386825938a2e0d43df92d85f71d7a6b0c}
     steps:
       - uses: actions/checkout@v4
         with:
