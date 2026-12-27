@@ -182,7 +182,7 @@ public final class NativeUnblockGameTests implements FabricGameTest {
                     context.assertTrue(activity.phase().equals("IDLE") && String.valueOf(activity.work()).startsWith("Completed native_wait"),
                             "The next task not done: " + activity.phase() + " " + activity.work());
                 })
-                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> f.runtime.stop()) // the runtime of the moment, not the first one, stopped already
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
