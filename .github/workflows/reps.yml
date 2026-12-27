@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p9 commit 2 part 1's base, NativeTreedStrikeGameTests x20 on main 2ba6daad4 with its fixture (d843c8d4d). Never merged.
+# Throwaway (FACTIONS A): F-25c6p9 commit 2 part 1: FREE x20 with the change (5ab088b5); earlier, the base, NativeTreedStrikeGameTests x20 on main 2ba6daad4 with its fixture (d843c8d4d). Never merged.
 name: f25c6p9 count
 on:
   push:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: base-1, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-2, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-3, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
-          - {name: base-4, ref: 92438e8d59de690f0c1533759e438cdb5069b258, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: free-1, ref: 5ab088b5b94e51304177908e6f845cbddd92183e, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: free-2, ref: 5ab088b5b94e51304177908e6f845cbddd92183e, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: free-3, ref: 5ab088b5b94e51304177908e6f845cbddd92183e, cls: NativeTreedStrikeGameTests, runs: 5}
+          - {name: free-4, ref: 5ab088b5b94e51304177908e6f845cbddd92183e, cls: NativeTreedStrikeGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +50,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -aE 'F-25c6p9 fixture [A-Z]+: .*(PASS|FAIL)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
+            grep -aE 'F-25c6p9 fixture [A-Z]+: .*(PASS|FAIL)|F-25c6p9 fixture [A-Z]+: .* leaves its pillar' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
