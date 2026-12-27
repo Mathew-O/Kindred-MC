@@ -4,7 +4,7 @@ Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A (claude/f25c4gt-kit-held-1227), at the lead's word; from the trial on
 claude/f25c4gt-hold-kit-1227 (never merged)
 Build: main `2f2330404` and this change
-Status: in progress
+Status: in progress (counted; its pull request to come)
 
 ## Why: the trial
 
@@ -72,8 +72,35 @@ things. So no gate (the lead's rule for this case).
 
 ## Results
 
-- To come.
+- **JUnit:** `KitHoldTest` 11 of 11 (rewritten for the rule: the death, the crossing and a first life kept; F-25c4gg's three
+  pass-over tests kept; never given up, the food's deadline with the kit kept, "would have crossed" once at the old
+  clocks' moment, "has both" once; the tests of the waivers went with them). `GateClocksTest` 4 of 4, its first test now
+  also asserting the shield is still wanted at the food's deadline.
+- **Main ×10 on Actions** (run 52087169001, the fixture `4cdececc7` on main `2f2330404`, `ref: 4cdececc7da7...` in
+  each), by the lead's measure, a crossing without an iron chestplate:
+  - (a) Rearmed: through without a chestplate 10 of 10 (9 with a shield, at ticks 12,547 to 12,608 after waking, when
+    the old chestplate clock ran out; 1 at 36,123, its shield given up by the old firm line).
+  - (d) No food: through without a chestplate 10 of 10 (9 with a shield, 1 its shield given up), at 37,902 to 37,962.
+    Main never says "still held", so by those words too it fails 10 of 10: the two counts are the same.
+  - (b) and (c) pass 10 of 10: through at 130 to 139 and 104 to 110 ticks.
+- **The branch ×40 on Actions** (run 52088839981 on `4e85cf676`, (a) and (d) in one batch, `ref: 4e85cf676f32...` in
+  each): 40 runs of 4 cases, 0 failed.
+  - (a): never through. "Would have crossed" at 12,440 to 12,461 ticks in 38 plays, and at 36,002 in two (no shield
+    made by then). In one play its food was given up besides.
+  - (d): never through. Its food given up with "still held" at the deadline in all 40. "Would have crossed" at 12,466
+    to 36,004.
+  - (b): through at 127 to 136 ticks. (c): through at 101 to 110 ticks. No line came on either, which in 2,400 ticks
+    proves nothing for (b), as written.
+- **The Prepare and gate classes ×3 a side, locally:** `NativeTripKitGameTests`, `NativeWeaponGiveUpGameTests`,
+  `NativeKitOrderGameTests`, `NativePrepareMakingsGameTests`, `NativePrepareSpareGameTests`,
+  `NativeFoodLookEndGameTests`, `NativeFurnaceTakenGameTests`.
+  - The branch (`8dc549e8a`): 30 of 30 in each run, 12.53, 12.49 and 12.42 minutes.
+  - Main with the fixture (`4cdececc7`): 28 of 30 in each run, 12.41, 12.49 and 12.35 minutes, the two failing being
+    (a) and (d), through without a chestplate as on Actions.
+  - Main's failures are reported as a `RejectedExecutionException` from the player memory store. The class stops its
+    runtime before it checks, and the harness stops it again on the failure. The verdict is read from the case's own
+    summary line, as above. That order is the class's as it was, and a pass never reaches it.
 
 ## Remaining
 
-- All of it.
+- The pull request and its CI (train 82).
