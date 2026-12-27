@@ -96,10 +96,11 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
      * pillar at its middle with nothing to do there, and dry land only beyond its southern edge, twenty-six off (out of the
      * dry-ground search's sixteen); the pool's open water remembered as seen, as a look over it from the shore leaves it
      * (the fixture's subject is the choice of where to go, not the sweep); the watchdog's spell shortened to 60 ticks. The
-     * first heading the move takes is east, over the water. Passes once a move elsewhere is under way whose target is not
-     * water; fails at once if it is.
+     * first heading the move takes is east, over the water. Passes once a move elsewhere is under way whose target is neither
+     * water nor over a column of water it saw; fails at once if it is. Open sky over it: under the plot's ceiling every side of
+     * it counted as a rim, and it stood "in a pit" on flat ground (F-22c210).
      */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "relocateDry", tickLimit = 2000)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "relocateDry", tickLimit = 2000)
     public void farOutInTheWaterTheMoveElsewhereIsNotAlongTheWaterItSees(TestContext context) {
         farOut(context, false);
     }
@@ -203,11 +204,10 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     context.assertTrue(world.getFluidState(target[0]).isEmpty(), "The move elsewhere went to " + target[0].toShortString()
                             + ", water: " + seen);
-                    if (swimming) {
-                        var campaign = f.runtime.campaignForTest(f.id);
-                        context.assertTrue(!campaign.knowledge().seenWaterColumn(target[0]), "The move elsewhere went to "
-                                + target[0].toShortString() + ", a column of water it saw");
-                    }
+                    // A block or two over that water is over it all the same: without the rule four moves of ten went there (F-22c210).
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    context.assertTrue(!campaign.knowledge().seenWaterColumn(target[0]), "The move elsewhere went to "
+                            + target[0].toShortString() + ", a column of water it saw");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
