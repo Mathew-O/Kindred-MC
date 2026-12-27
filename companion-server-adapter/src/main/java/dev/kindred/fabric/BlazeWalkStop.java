@@ -61,6 +61,15 @@ final class BlazeWalkStop {
     }
 
     /**
+     * Whether {@code running} goes on with only blazes after the player, all in its sight and none in reach (F-25c6i27): in the hurt spell it is a step away from
+     * them, behind cover from them or home, and the spell gives no fight with one. Healed to six within the spell, it was stopped each tick to fight back and
+     * given again: in twenty full games some 300 times, nearly all in four spells, three of which the player did not live through.
+     */
+    static boolean goesOn(boolean hurtSpell, String running, boolean onlyBlazes, boolean inReach, boolean creeper) {
+        return hurtSpell && running != null && onlyBlazes && !inReach && !creeper && blazeAway(running);
+    }
+
+    /**
      * A blaze withdraw or blaze cover step, by its label ({@link #WITHDRAW_STEPS}, F-25c6i3's cover and rest), or a step home
      * through its portal ({@link #HOME_STEPS}). Without the last, the walk home was stopped for a cell out of the blaze's
      * sight on its way, in 15 of 20 runs of the withdraw fixture, and two players were fireballed waiting there.
