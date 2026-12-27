@@ -2406,10 +2406,17 @@ final class StrongholdLeg {
             }
             return step;
         }
+        // To cross back, after that last walk: refused it, the player waits with no step to take, its cooldown runs out, and it goes
+        // through from where it stands with no block set (F-25c6n26: main home so in about 75 ticks, ten plays of ten).
+        boolean back = STEP_OUT.equals(label);
+        Optional<PortalRunCampaign.Task> over = back ? Optional.empty() : overLava(body, feet, label);
+        if (over.isPresent()) return over;
         // Last, any cell on its level main stepped to before F-25c6k3m: one with lava beside it, or one two away whose near
         // cell is blocked, gone round to by the portal's other column. Better than to wait in the portal for good.
         walk = walkOut(player, navigator, feet, now, label, new int[]{0}, true);
         if (walk.isPresent()) return walk;
+        if (back) over = overLava(body, feet, label);
+        if (over.isPresent()) return over;
         // Every way tried and its time out: a mob may have stood in the only one. All over again in a while.
         if (outSpentAt < 0) outSpentAt = now;
         else if (now - outSpentAt >= OUT_AGAIN) {
@@ -2448,6 +2455,245 @@ final class StrongholdLeg {
             return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, label));
         }
         return Optional.empty();
+    }
+
+    /** How long it has for its step over the lava, a move in the portal, a block and a walk; then none for {@link #OUT_AGAIN}. */
+    static final long OVER_LAVA = 400;
+    private long overLavaSince = Long.MIN_VALUE / 2, overLavaSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * In plain terms: in its portal with lava on the floor along it, a player sets one block into the lava where it sees dry
+     * ground just past it, steps up on to the block and down on the dry side.
+     *
+     * Technical: F-25c6n26. Only while no walk leaves the portal by a cell before it ({@link #walkOut}'s own, by lava or not).
+     * The block goes into a cell before one of the portal's own, holding lava at the height of its foot over a full solid
+     * floor, with two clear cells over it and no lava or fire over it or beside those; next to it dry ground the player
+     * sees, level with the block's top or one down. From another of the portal's cells it goes to the one before that lava
+     * first. A step already there beside the lava, its own block or any other, it goes over. In main-t74 one layer of lava
+     * along both sides of 606's portal penned all three players in it for 165 stuck minutes.
+     */
+    private Optional<PortalRunCampaign.Task> overLava(NativePlayerBody body, BlockPos feet, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var here = world.getBlockState(feet);
+        if (!here.isOf(Blocks.NETHER_PORTAL) || world.getBlockState(feet.down()).isOf(Blocks.NETHER_PORTAL)) return Optional.empty();
+        long now = campaign.lastTick();
+        if (now - overLavaSince > OVER_LAVA && now - overLavaSince <= OVER_LAVA + OUT_AGAIN) return Optional.empty();
+        var navigator = new NativeNavigator(world);
+        boolean x = here.get(net.minecraft.block.NetherPortalBlock.AXIS) == Direction.Axis.X;
+        Direction[] fronts = x ? new Direction[]{Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.EAST, Direction.WEST};
+        var cells = new java.util.ArrayList<BlockPos>(java.util.List.of(feet));
+        for (Direction along : x ? new Direction[]{Direction.WEST, Direction.EAST} : new Direction[]{Direction.NORTH, Direction.SOUTH}) {
+            for (int n = 1; n <= 3 && world.getBlockState(feet.offset(along, n)).isOf(Blocks.NETHER_PORTAL); n++) cells.add(feet.offset(along, n));
+        }
+        cells.sort(java.util.Comparator.comparingInt(c -> c.getManhattanDistance(feet)));
+        for (BlockPos cell : cells) for (Direction side : fronts) {
+            BlockPos out = cell.offset(side);
+            if (navigator.standable(out) || navigator.standable(out.down()) && navigator.passable(out)
+                    || navigator.standable(out.up()) && !lavaBeside(world, out.up())) return Optional.empty();
+        }
+        for (BlockPos cell : cells) for (Direction side : fronts) {
+            BlockPos out = cell.offset(side), top = out.up();
+            boolean step = navigator.standable(top);
+            if (!step && !shallow(world, navigator, out)) continue;
+            BlockPos dry = dryBeyond(player, navigator, out, side.getOpposite());
+            if (dry == null) continue;
+            Optional<PortalRunCampaign.Task> task = !cell.equals(feet)
+                    ? Optional.of(new PortalRunCampaign.Task("native_step_in", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()),
+                            "z", String.valueOf(cell.getZ()), "within", "true"), label + ": to its cell at " + cell.toShortString()))
+                    : step ? Optional.of(PortalRunCampaign.go(dry, 0.4, false, label + ": over the block in the lava"))
+                    : campaign.placeBlock(body, out, label + ": a block into the lava at " + out.toShortString());
+            if (task.isEmpty()) continue; // No block to spare, or that cell refused for now.
+            if (now - overLavaSince > OVER_LAVA) overLavaSince = now;
+            if (now - overLavaSaid > 1200) {
+                KindredMod.LOGGER.info("F-25c6n26: {} {} before its portal, no walk leaving it: at {}, for the dry ground at {}; {}",
+                        player.getName().getString(), step ? "goes over the step in the lava" : "sets a block into the lava", out.toShortString(), dry.toShortString(), roundPortal(world, feet));
+            }
+            overLavaSaid = now;
+            overLavaOut = out.toImmutable();
+            overLavaDry = dry.toImmutable();
+            overLavaAt = now;
+            return task;
+        }
+        return Optional.empty();
+    }
+
+    /** The lava cell its last step over the lava was for, the dry ground past it, and when. */
+    private BlockPos overLavaOut, overLavaDry;
+    private long overLavaAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The search's own way on waits till it is over its block and down on the dry ground (F-25c6n26). Once the block was set the
+     * headings had a way on again, and from the top of it the search in one play of 34 bridged on with a second block.
+     */
+    private Optional<PortalRunCampaign.Task> downFromLava(ServerPlayerEntity player) {
+        if (overLavaOut == null) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        boolean here = world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL) || feet.equals(overLavaOut.up());
+        if (!here && player.isOnGround() || campaign.lastTick() - overLavaAt > OUT_WALK) {
+            overLavaOut = null;
+            return Optional.empty();
+        }
+        if (!firm(world, new NativeNavigator(world), overLavaOut)) return Optional.empty(); // Not set yet.
+        var walk = PortalRunCampaign.go(overLavaDry, 0.4, false, "Out of the portal: over the block in the lava");
+        return campaign.setAside(walk) ? Optional.empty() : Optional.of(walk);
+    }
+
+    /** Lava a block set into it makes ground of: over a full floor, two clear cells above it and no lava or fire about those. */
+    private static boolean shallow(ServerWorld world, NativeNavigator navigator, BlockPos out) {
+        return lava(world, out) && firm(world, navigator, out.down()) && open(world, navigator, out.up(), null) && open(world, navigator, out.up(2), null);
+    }
+
+    /** How long it has for its way in past the lava, a walk or two and a block each; then none for {@link #OUT_AGAIN} (F-25c6n22). */
+    static final long PAST_LAVA = 600;
+    private long pastLavaSince = Long.MIN_VALUE / 2, pastLavaSaid = Long.MIN_VALUE / 2;
+    /** Its last step at the portal was one past the lava: the walk in, set aside before, is asked again. */
+    private boolean pastLavaDone;
+
+    /**
+     * In plain terms: at its portal, kept from walking in by lava on the floor along it, a player sets a block into that lava
+     * from where it sees the floor under it, till one of the portal's cells has none beside it; then it walks in as always.
+     * With no block to set or no place to set it from, and well enough, it steps in slowly beside the lava.
+     *
+     * Technical: F-25c6n22. Asked only where the walk in is not found and every foot cell of the portal is refused, one at
+     * least for lava at a side. The cell with the fewest such sides first, each side lava as {@link #overLava} takes it. The
+     * block is set from a stand whose view of that floor no portal's sheet crosses, as a person's click would meet the sheet;
+     * at any health. The step in, from the stand right before the cell, only above {@value #BY_LAVA_ABOVE} health. In
+     * main-t72c Sol stood one step from 606's portal at one health for some 14 minutes, refused by lava on its far side.
+     */
+    private Optional<PortalRunCampaign.Task> pastLava(NativePlayerBody body, BlockPos portal, BlockPos feet, PortalRunCampaign.Task walkIn) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (!world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) return Optional.empty(); // The one it remembers has gone out.
+        var navigator = new NativeNavigator(world);
+        boolean x = world.getBlockState(portal).get(net.minecraft.block.NetherPortalBlock.AXIS) == Direction.Axis.X;
+        var cells = new java.util.ArrayList<BlockPos>(java.util.List.of(portal));
+        for (Direction along : x ? new Direction[]{Direction.WEST, Direction.EAST} : new Direction[]{Direction.NORTH, Direction.SOUTH}) {
+            for (int n = 1; n <= 3 && world.getBlockState(portal.offset(along, n)).isOf(Blocks.NETHER_PORTAL); n++) cells.add(portal.offset(along, n));
+        }
+        var sides = new java.util.HashMap<BlockPos, java.util.List<BlockPos>>();
+        for (BlockPos cell : cells) {
+            if (navigator.standable(cell)) { // The walk in has a cell to go to.
+                if (pastLavaDone) campaign.takeUpAgain(walkIn);
+                pastLavaDone = false;
+                return Optional.empty();
+            }
+            var wet = new java.util.ArrayList<BlockPos>();
+            for (Direction side : Direction.Type.HORIZONTAL) if (lava(world, cell.offset(side)) || lava(world, cell.up().offset(side))) wet.add(cell.offset(side));
+            if (!wet.isEmpty()) sides.put(cell, wet);
+        }
+        long now = campaign.lastTick();
+        if (sides.isEmpty() || now - pastLavaSince > PAST_LAVA && now - pastLavaSince <= PAST_LAVA + OUT_AGAIN
+                || NativeGoToSkill.walkIntoPortalFinds(player, portal)) return Optional.empty();
+        cells.removeIf(cell -> !sides.containsKey(cell));
+        cells.sort(java.util.Comparator.<BlockPos>comparingInt(cell -> sides.get(cell).size()).thenComparingDouble(cell -> cell.getSquaredDistance(feet)));
+        Optional<PortalRunCampaign.Task> task = Optional.empty();
+        for (BlockPos cell : cells) {
+            var wet = sides.get(cell);
+            if (!wet.stream().allMatch(out -> shallow(world, navigator, out))) continue;
+            // One it can set from where it stands before one it has to walk for.
+            for (BlockPos out : wet) {
+                if (task.isEmpty() && setsFrom(player, player.getEyePos(), out)) task = campaign.placeBlock(body, out, "Into the portal: a block into the lava at " + out.toShortString());
+            }
+            if (task.isEmpty() && campaign.hasBlockFor(player, wet.getFirst())) for (BlockPos out : wet) {
+                if (task.isEmpty()) task = toSetFrom(player, navigator, feet, out);
+            }
+            if (task.isPresent()) break;
+        }
+        if (task.isEmpty() && player.getHealth() > BY_LAVA_ABOVE) task = stepInByLava(player, navigator, cells, feet);
+        if (task.isEmpty()) return task;
+        if (now - pastLavaSince > PAST_LAVA) pastLavaSince = now;
+        if (now - pastLavaSaid > 1200) {
+            KindredMod.LOGGER.info("F-25c6n22: {} at {} has no walk into its portal at {} for the lava along it, health {}: {}; {}", player.getName().getString(),
+                    feet.toShortString(), portal.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), task.get().label(), roundPortal(world, cells.getFirst()));
+        }
+        pastLavaSaid = now;
+        pastLavaDone = true;
+        return task;
+    }
+
+    /** No step in beside lava at this health or less: one touch of it and its fire take more. */
+    static final float BY_LAVA_ABOVE = 6;
+
+    /** Whether a block can be set on the floor of {@code out} from these eyes: in reach, and seen with no portal's sheet between. */
+    private static boolean setsFrom(ServerPlayerEntity player, net.minecraft.util.math.Vec3d eye, BlockPos out) {
+        var floor = new net.minecraft.util.math.Vec3d(out.getX() + 0.5, out.getY() + 0.01, out.getZ() + 0.5);
+        if (eye.distanceTo(floor) > 4.3) return false;
+        return player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, floor, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** A walk to the nearest stand a block can be set into {@code out} from. */
+    private Optional<PortalRunCampaign.Task> toSetFrom(ServerPlayerEntity player, NativeNavigator navigator, BlockPos feet, BlockPos out) {
+        var stands = new java.util.ArrayList<BlockPos>();
+        for (BlockPos at : BlockPos.iterate(out.add(-4, -1, -4), out.add(4, 2, 4))) {
+            if (!at.equals(feet) && navigator.standable(at) && !player.getServerWorld().getBlockState(at).isOf(Blocks.NETHER_PORTAL)
+                    && setsFrom(player, new net.minecraft.util.math.Vec3d(at.getX() + 0.5, at.getY() + player.getStandingEyeHeight(), at.getZ() + 0.5), out)) stands.add(at.toImmutable());
+        }
+        stands.sort(java.util.Comparator.comparingDouble(at -> at.getSquaredDistance(feet)));
+        return stands.stream().map(at -> PortalRunCampaign.go(at, 0.4, false, "Into the portal: to where a block goes into the lava at " + out.toShortString()))
+                .filter(walk -> !campaign.setAside(walk)).findFirst();
+    }
+
+    /** To the stand right before one of the portal's cells, level with it or a step up, and from there slowly in. */
+    private Optional<PortalRunCampaign.Task> stepInByLava(ServerPlayerEntity player, NativeNavigator navigator, java.util.List<BlockPos> cells, BlockPos feet) {
+        Optional<PortalRunCampaign.Task> to = Optional.empty();
+        for (BlockPos cell : cells) for (Direction side : Direction.Type.HORIZONTAL) for (int up = 0; up <= 1; up++) {
+            BlockPos before = cell.offset(side).up(up);
+            if (!navigator.standable(before) || player.getServerWorld().getBlockState(before).isOf(Blocks.NETHER_PORTAL)) continue;
+            if (before.equals(feet) && player.isOnGround()) {
+                return Optional.of(new PortalRunCampaign.Task("native_step_in", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()),
+                        "z", String.valueOf(cell.getZ()), "within", "true"), "Into the portal: slowly in beside the lava, no block to set"));
+            }
+            var walk = PortalRunCampaign.go(before, 0.4, false, "Into the portal: to the stand before it");
+            if (to.isEmpty() && !campaign.setAside(walk)) to = Optional.of(walk);
+        }
+        return to;
+    }
+
+    /** Dry ground next to {@code out}, level with a block's top there or one down, that the player sees; not back toward the portal. */
+    private static BlockPos dryBeyond(ServerPlayerEntity player, NativeNavigator navigator, BlockPos out, Direction back) {
+        var world = player.getServerWorld();
+        for (int dy = 1; dy >= 0; dy--) for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos dry = out.offset(side).up(dy);
+            if (side == back || !firm(world, navigator, dry.down()) || !open(world, navigator, dry, out) || !open(world, navigator, dry.up(), out)
+                    || dy == 0 && !open(world, navigator, dry.up(2), out)) continue;
+            boolean lava = false;
+            for (Direction by : Direction.Type.HORIZONTAL) lava |= !dry.down().offset(by).equals(out) && lava(world, dry.down().offset(by));
+            if (!lava && seesFloor(player, dry)) return dry;
+        }
+        return null;
+    }
+
+    /** Whether the player's eyes reach the floor of {@code stand}, its middle or near a corner; through a portal, as anyone sees. */
+    private static boolean seesFloor(ServerPlayerEntity player, BlockPos stand) {
+        for (double[] at : new double[][]{{0.5, 0.5}, {0.1, 0.1}, {0.1, 0.9}, {0.9, 0.1}, {0.9, 0.9}}) {
+            var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(),
+                    new net.minecraft.util.math.Vec3d(stand.getX() + at[0], stand.getY() + 0.01, stand.getZ() + at[1]), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
+    /** A full block to stand on that does not burn. */
+    private static boolean firm(ServerWorld world, NativeNavigator navigator, BlockPos floor) {
+        return world.getBlockState(floor).isFullCube(world, floor) && !navigator.hazard(floor);
+    }
+
+    /** A cell a body can be in: clear, no fluid, and no lava or fire in it or on any side of it but in {@code but}. */
+    private static boolean open(ServerWorld world, NativeNavigator navigator, BlockPos cell, BlockPos but) {
+        if (!clear(world, cell) || !world.getFluidState(cell).isEmpty() || navigator.hazard(cell)) return false;
+        for (Direction by : Direction.Type.HORIZONTAL) {
+            BlockPos beside = cell.offset(by);
+            if (!beside.equals(but) && (lava(world, beside) || navigator.hazard(beside))) return false;
+        }
+        return true;
+    }
+
+    private static boolean lava(ServerWorld world, BlockPos cell) {
+        return world.getFluidState(cell).isIn(net.minecraft.registry.tag.FluidTags.LAVA);
     }
 
     private static boolean clear(ServerWorld world, BlockPos cell) {
@@ -2750,6 +2996,10 @@ final class StrongholdLeg {
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
             // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
             PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
+            if (!inAir && !campaign.dugInForTheNight(player)) {
+                Optional<PortalRunCampaign.Task> past = pastLava(body, portal, feet, walkIn);
+                if (past.isPresent()) return past;
+            }
             if (!inAir && dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
                 refusedWaysInto++;
                 makingWayInto = true;
@@ -4709,6 +4959,8 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
+        Optional<PortalRunCampaign.Task> down = downFromLava(body.entity());
+        if (down.isPresent()) return down;
         coverLeftOut.clear();
         coverBoxedIn = false;
         var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
@@ -4919,6 +5171,9 @@ final class StrongholdLeg {
             return explore(body, what, turns + 1, tried);
         }
         coverBoxedIn = covering;
+        // In the portal it came by, lava along it (F-25c6n26): none of the headings has a way on till it has a step over that.
+        Optional<PortalRunCampaign.Task> over = overLava(body, player.getBlockPos(), "Out of the portal");
+        if (over.isPresent()) return over;
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
     }
 
