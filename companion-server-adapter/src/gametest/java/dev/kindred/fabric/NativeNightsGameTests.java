@@ -393,6 +393,9 @@ public final class NativeNightsGameTests implements FabricGameTest {
      * Hurt at daybreak with a zombie over its pocket (E-70a, seed 101 of the batch on eec4e0f): taking its bed back up is a
      * morning chore, so it waits until it is calm (the zombie gone, healed) and then takes the bed up. Before, the chore
      * came ahead of the fight: Echo, hurt in a zombie fight, walked for its bed, the walk refused 811 times, and died.
+     *
+     * STAGED: the zombie is penned in over the pocket till it burns (E-70a3). Free to wander it went as far as 15.5 off, and where it was just out
+     * of the player's look round as the break of the bed began, and within 16 as the bed was gone, the case failed for the zombie's step.
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "nights-bed-hurt", tickLimit = 8000)
     public void hurtAtDaybreakWithAZombieAboutItLeavesItsBedTillItIsCalm(TestContext context) {
@@ -401,6 +404,7 @@ public final class NativeNightsGameTests implements FabricGameTest {
         net.minecraft.entity.mob.ZombieEntity[] zombie = {null};
         int[] walksAtDawn = {-1};
         boolean[] walkedUnsafe = {false};
+        String[] first = {""};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Sleeper"))
@@ -414,6 +418,10 @@ public final class NativeNightsGameTests implements FabricGameTest {
                     slept[0] = player.getSleepingPosition().orElseThrow();
                     // Hurt, and a zombie on the ground over its pocket (setup): it burns once the sun is up.
                     player.setHealth(8);
+                    BlockPos pen = away[0].add(0, 0, 2);
+                    for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) for (int up = 0; up <= 1; up++) {
+                        context.getWorld().setBlockState(pen.offset(side).up(up), Blocks.BARRIER.getDefaultState());
+                    }
                     var z = EntityType.ZOMBIE.create(context.getWorld());
                     z.refreshPositionAndAngles(away[0].getX() + 0.5, away[0].getY(), away[0].getZ() + 2.5, 0, 0);
                     z.setPersistent();
@@ -427,11 +435,14 @@ public final class NativeNightsGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body: " + f.runtime.bedChoreForTest(f.id) + " / " + gone(f));
+                    context.assertTrue(player != null, first[0] + "Its body: " + f.runtime.bedChoreForTest(f.id) + " / " + gone(f));
                     boolean unsafe = zombie[0].isAlive() && zombie[0].squaredDistanceTo(player) < 16 * 16 || player.getHealth() < 10;
                     if (unsafe && walks(f.runtime.bedChoreForTest(f.id)) > walksAtDawn[0]) walkedUnsafe[0] = true;
                     if (unsafe && !context.getWorld().getBlockState(slept[0]).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) walkedUnsafe[0] = true;
-                    context.assertTrue(!walkedUnsafe[0], "Not for its bed while hurt or the zombie about: " + f.runtime.bedChoreForTest(f.id)
+                    // What failed first, kept for the message at the time limit, when its body is gone with its runtime (E-70a3).
+                    if (walkedUnsafe[0] && first[0].isEmpty()) first[0] = String.format(java.util.Locale.ROOT, "First, for its bed at health %.1f, the zombie %s %.1f off; then: ",
+                            player.getHealth(), zombie[0].isAlive() ? "alive" : "dead", Math.sqrt(zombie[0].squaredDistanceTo(player)));
+                    context.assertTrue(!walkedUnsafe[0], first[0] + "Not for its bed while hurt or the zombie about: " + f.runtime.bedChoreForTest(f.id)
                             + " / health " + player.getHealth());
                     context.assertTrue(player.getInventory().count(net.minecraft.item.Items.WHITE_BED) == 1, "Its bed taken up once calm: "
                             + f.runtime.bedChoreForTest(f.id) + " / health " + player.getHealth() + " / zombie " + zombie[0].isAlive());

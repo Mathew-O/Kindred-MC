@@ -29,6 +29,14 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": [
+   44,
+   32
+  ],
+  "nativeblazegoesongametests.anothermobafteritstillstopsthesteptofightback": [
+   44,
+   32
+  ],
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
    40,
    24
@@ -338,6 +346,10 @@
    40
   ],
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": [
+   56,
+   40
+  ],
+  "nativenetherwayhomegametests.withblackstoneforitsstoneitmakesoneanddigshome": [
    56,
    40
   ],
@@ -684,6 +696,26 @@
   "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
    380,
    40
+  ],
+  "nativelavafootinggametests.onaledgeoverlavaacubeneverthrowsitoff": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.backingoffinitsportalsframeitneverstepsintothelavabesideit": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.afteracubeacrossagapitnevergoesdownintothelava": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.withnolavaaboutitfightsacubeasbefore": [
+   32,
+   32
+  ],
+  "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
+   32,
+   32
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -1103,6 +1135,78 @@
    20
   ],
   "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.aloneskeletondoesitnoharm": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.alonezombieiskilled": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativefightsfromdiggametests.onceitdigsawayitdoesnotstepbackintothedigitleft": [
+   2,
+   7,
+   0,
+   0
+  ],
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.hurtitsealsthemoffagain": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": [
    20,
    21,
    21,
@@ -2004,7 +2108,7 @@
   ],
   "nativeportalcampaigngametests.homefaroffisheadedforalegatatimenotbyawalkrefusedasitismade": [
    0,
-   199,
+   202,
    0,
    0
   ],
@@ -2916,6 +3020,8 @@
   ]
  },
  "reasons": {
+  "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
+  "nativeblazegoesongametests.anothermobafteritstillstopsthesteptofightback": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": "F-25c4ea1: held for up to 1,800 ticks with nothing gained, where it went through after 600, it digs on west out of its sealed place toward food; seen 13 west once in the sweep of 23 December",
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft of 24 by 9, set to the sixteens over its plot's own place in the Nether",
   "nativebridgeboilsgametests.intheoverworlditsbucketstillletsitstandup": "F-25c6n23: twelve blocks between two pads in a sealed shaft, 24 by 9",
@@ -2961,6 +3067,17 @@
   "nativehealedhuntgametests.atthirteenunfeditleavestheendermanandgoesonwithitswork": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.aloneskeletondoesitnoharm": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativefightsfromdiggametests.alonezombieiskilled": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativewalksbackgametests.oreinviewfromnostandisletbeaftertwowalks": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
@@ -3020,6 +3137,7 @@
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": "F-25c6n24: open ground 32 by 17 under its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.hurtaboveitsportalitdigsdowntoit": "F-25c6n24: a block of netherrack 32 by 17 round its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherwayhomegametests.withblackstoneforitsstoneitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withatableandlogsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.overasheetoflavaitdigsnoneinandkeepsnearitsportal": "F-25c6n24: a block of netherrack 64 by 17 round its portal, a sheet of lava through it; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withlavabyitsstairitturnsanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",

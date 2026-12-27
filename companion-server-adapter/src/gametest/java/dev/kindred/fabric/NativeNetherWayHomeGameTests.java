@@ -31,6 +31,8 @@ import java.util.List;
  * pickaxe, its makings held and no table. Kindred stood 119,000 ticks so. TABLE: the same with a table and two logs, as 606 Sol. Both
  * pass in the Overworld again within {@value #PICK_WITHIN} ticks.
  *
+ * <p>BLACK, after e40c16's 404 Echo (F-25c6n31): PICK's pocket, its stone 36 blackstone and no cobblestone. As PICK.
+ *
  * <p>UNDER, after main-t73's 303 Kindred: it has seen a blaze (which never shoots, and is taken away once it is out of its sight, as in
  * {@link NativeHomeStepGameTests}), and is set on open ground {@value #UNDER} below its portal, cobblestone in its pack. Passes in the
  * Overworld again within {@value #UNDER_WITHIN} ticks.
@@ -58,10 +60,10 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
     static final List<BlockPos> SPRINGS = List.of(new BlockPos(11, 4, 0), new BlockPos(9, 3, -2), new BlockPos(8, 2, 0));
 
     enum Scene {
-        PICK, TABLE, UNDER, NONE, OPEN, SHEET, SPRING, DEEP, CAVE, HIGH;
+        PICK, TABLE, UNDER, NONE, OPEN, SHEET, SPRING, DEEP, CAVE, HIGH, BLACK;
         /** Hurt by a blaze it has seen, so that it asks for home itself, and its pickaxe left to it. */
         boolean blaze() { return this == UNDER || this == HIGH; }
-        boolean planks() { return this == PICK || this == OPEN || this == SHEET || this == SPRING || this == DEEP || this == CAVE; }
+        boolean planks() { return this == PICK || this == OPEN || this == SHEET || this == SPRING || this == DEEP || this == CAVE || this == BLACK; }
         int over() { return this == SHEET ? SHEET_OVER : this == DEEP ? DEEP_OVER : this == CAVE ? CAVE_OVER : this == HIGH ? HIGH_OVER : OVER; }
         /** How far the block of ground goes to either side of the portal's line. */
         int side() { return this == CAVE ? 18 : 8; }
@@ -99,6 +101,9 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeHigh", tickLimit = 3600)
     public void hurtAboveItsPortalItDigsDownToIt(TestContext context) { run(context, "Higher", Scene.HIGH); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeBlack", tickLimit = 3600)
+    public void withBlackstoneForItsStoneItMakesOneAndDigsHome(TestContext context) { run(context, "Blacker", Scene.BLACK); }
 
     private static boolean food(ItemStack stack) { return stack.contains(net.minecraft.component.DataComponentTypes.FOOD); }
 
@@ -167,6 +172,8 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                         inventory.setStack(6, new ItemStack(Items.OAK_PLANKS, 5));
                         inventory.setStack(7, new ItemStack(Items.STICK, 28));
                     }
+                    if (scene == Scene.BLACK) for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).isIn(ItemTags.STONE_TOOL_MATERIALS))
+                        inventory.setStack(i, new ItemStack(Items.BLACKSTONE, 36));
                     if (scene == Scene.TABLE) {
                         inventory.setStack(6, new ItemStack(Items.OAK_LOG, 2));
                         inventory.setStack(7, new ItemStack(Items.CRAFTING_TABLE));
