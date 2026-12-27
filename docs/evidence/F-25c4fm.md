@@ -1,6 +1,6 @@
 # F-25c4fm — In the flooded cave it circles between two steps on its way to the portal
 
-In review 2026-12-26: answered by [F-35c3](F-35c3.md); its four cases stay as guards, tests only. Filed by Claude (STRONGHOLD), at the lead's word; the reds found and counted by CI GREEN. No code. After [F-25c4fl](F-25c4fl.md).
+Closed 2026-12-27: answered by [F-35c3](F-35c3.md), on main since train 77 (2dd9f2885); its four cases stay as guards, tests only. Filed by Claude (STRONGHOLD), at the lead's word; the reds found and counted by CI GREEN. No code. After [F-25c4fl](F-25c4fl.md).
 
 `NativeDeepWalkGameTests.outOfAFloodedCaveItComesOverToThePortalFarBelow`. The Caver goes to and fro between "Climb to find another way" and "Make a way to the portal", 63 to 221 and 159 to 254 step changes a
 run with [F-25c4eo](F-25c4eo.md)'s changes in, 110 to 127 and 261 to 324 without. The table is on that page.
@@ -91,4 +91,7 @@ it), forty plays; main at 567aef3e7, ten. "Changes" is how often the player's go
 That bar is set after the count: F-35c3 made none in its forty plays, main 288 to 452 in its ten. The other two are kept in
 `NativeWalkOrClimbApartGameTests`, in no suite (`tools/run-apart.sh`).
 
-The flooded cave's reds stay under this row's name until F-35c3 is on main; CI GREEN then counts them again.
+**On main with F-35c3 in it** (2dd9f2885, 2026-12-27): all four cases three times over, 4 of 4 each time.
+
+The flooded cave's reds were kept under this row's name until F-35c3 was on main. It is; CI GREEN counts them again, and a red that is
+left gets a row of its own.
