@@ -228,7 +228,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
 
     private static final int NIGHT = 1200;
 
-    private static void listen(TestContext context, String from, java.util.List<String> lines) {
+    static void listen(TestContext context, String from, java.util.List<String> lines) {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("underSnow", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();

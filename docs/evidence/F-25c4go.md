@@ -1,0 +1,51 @@
+# F-25c4go — A block hidden only by a plant: the plant first
+
+Date: 2026-12-27
+Agent / branch: Claude (REFACTOR), `claude/f25c4go-grass-in-line-1227`, on main `4e1099641` (train 76), at the lead's word
+Status: built, criteria below; not counted yet. The code is with the lead.
+
+## The fault
+
+On main-t76's seed 404 Kindred stood at -19, -48, -74 for 72 minutes, from tick 202,820 to the end, with a pickaxe and its lit portal six across and four down. It stood in tall grass. Every dig of the way it made was refused as "out of sight", the line to it meeting
+the tall grass round its own eyes; the cell was set aside for longer each time (12 refusals in all, the last ones 5 minutes apart), and it waited. Rock lay on two sides and its own cover from a skeleton on the other two.
+
+- **Where the line is asked:** `NativePlayerBody.miningEligible`, as each `native_break` is made.
+- **Who cleared such a plant already:** the carried bed's room (F-25c4di1k) and the two stair digs (F-25c6k24f, F-25c6k26), by `coverOnLine`. A made way and the digs of a hole-up did not.
+- **How often:** 26 refusals by a plant, a vine or snow in main-t72c, t73, t74 and t76, nearly all of a made way. Portal blocks and full blocks such as sand are not counted in it.
+
+## The rule (the lead's)
+
+A dig whose block is hidden only by a plant or a layer of snow brushes that off first, and breaks the block once it is seen.
+
+- **One place for every dig:** `PortalRunCampaign.next`, where each step goes out (`coverFirst`). The step is given again by the plan as before; nothing is broken unseen.
+- **What may go** (`wildCover`): grass, ferns, dead bush, snow layers, vines, glow lichen, sculk vein, and hanging and Nether roots and sprouts. **Never** a crop, sapling, flower, torch, rail or sign: the edit rules don't refuse those, so they are named by leaving them out. This now holds for the three older callers too.
+- It must be in reach, without collision or fluid, 0.2 hard at most, and allowed by the edit rules. One that would not go is set aside and the dig asked for as before.
+- **An end to it:** three covers at most for one block, forgotten when it hasn't had one off for 6,000 ticks. Then the dig is given as before, refused and set aside: a vine that grows back holds nobody.
+- Its line: "F-25c4go: … brushes the tall grass off at … first, which hides …", once a spell.
+
+## The recorded moment
+
+404's own ground at tick 206,580, played as a corpus scene for 3,600 ticks (it must leave the 8 blocks round it).
+
+- **As recorded:** still there with the rule, 2 of 2. Its two digs were set aside by then for another 4,050 ticks, longer than the scene, so no dig is given and the rule has nothing to act on.
+- **With those two refusals taken out of its memory:** out **3 of 3** with the rule, **0 of 3** on main (four digs refused each time). It brushes the grass off and digs out.
+
+So the rule keeps a player from getting into this. It does not free one before the digs it was refused come round again.
+
+## Bars, set before the count
+
+STAGED (`NativeCoverInLineGameTests`): two cells for the player in rock, the plant in both, its portal in a cave of its own, two blocks of rock off and four below.
+
+| Case | Main | With it |
+|---|---|---|
+| In tall grass: through its portal within 3,600 ticks | at least 7 of 10 fail | 40 of 40 |
+| Guard, in sugar cane: whole after 3,600 ticks, a dig having been refused for it | – | 40 of 40 |
+| Guard, in a rose bush: the same | – | 40 of 40 |
+| Guard, by the step given out: with ripe wheat, then a torch, in the line to a block, the dig itself and not the plant; with tall grass the grass, three times and no more | – | 40 of 40 |
+| Guard, by name: 25 blocks people plant or put down are left alone | – | 40 of 40 |
+
+- **The classes beside it, three times each, clean:** `NativeBedRoomCoverGameTests` and `NativeUnderSnowGameTests` (the three older callers' own cases), `NativeGapJumpGameTests`, `NativeSealedPortalGameTests`, `NativeSnowSiteGameTests`.
+- **The gate (the lead's):** its line counted in six whole runs of the corpus first. None there: not reached, and no gate. Else its own.
+
+**Trials, uncounted.** With the rule: through its portal in 188 and 190 ticks with no dig refused; the cane and the roses whole with six and eight refused; all five cases green twice, the two older classes once. With the rule taken out the grass case fails 10 of 10.
+**The guards can fail:** with sugar cane put on the list, the cane is brushed away and the guard by name fails too.

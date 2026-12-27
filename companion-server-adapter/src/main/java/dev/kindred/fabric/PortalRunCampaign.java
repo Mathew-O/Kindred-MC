@@ -1175,7 +1175,7 @@ final class PortalRunCampaign {
         if (task != null && task.equals(relocateWalk)) relocateWalk = null; // Ended, however: the next look judges it.
         // Logs cut at trees it has not told its team of: told once, for a teammate short of wood to walk to (F-25c4cc). Logs
         // cut where it was told of trees: it got there.
-        if (task != null && completed && "native_break".equals(task.skill()) && task.label().startsWith("Mine logs at") && position(task.args()) != null) {
+        if (task != null && completed && "native_break".equals(task.skill()) && !task.label().contains(BRUSH_OFF) && task.label().startsWith("Mine logs at") && position(task.args()) != null) {
             BlockPos cut = position(task.args()).toImmutable();
             if (treesTold.stream().noneMatch(told -> told.isWithinDistance(cut, TREES_APART))) {
                 if (treesTold.size() < 64) treesTold.add(cut);
@@ -1395,7 +1395,7 @@ final class PortalRunCampaign {
         if (task != null && completed && task.label().startsWith("Plant a sapling at") && position(task.args()) != null) {
             planted.add(position(task.args()).asLong());
         }
-        if (task != null && completed && "native_break".equals(task.skill()) && task.label().contains(": clear ") && position(task.args()) != null) {
+        if (task != null && completed && "native_break".equals(task.skill()) && !task.label().contains(BRUSH_OFF) && task.label().contains(": clear ") && position(task.args()) != null) {
             digger.dug(cell(position(task.args())));
         }
         if (task != null && completed && task.label().endsWith(": advance") && position(task.args()) != null) {
@@ -1934,10 +1934,47 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + DEEP_WATER_NO_WAY;
             given = Optional.empty();
         }
+        given = given.map(task -> coverFirst(body, task));
         lastGiven = given.orElse(null);
         lowSaid(body.entity(), tick);
         return given;
     }
+
+    /**
+     * A block it is to break, hidden from its eyes only by a plant or a layer of snow: that brushed off first, by hand, and the block broken once it is seen, as the
+     * step comes again (F-25c4go). Asked here, where every step goes out: on main-t76's 404 Kindred stood in tall grass, had each dig of the way it made to its
+     * portal, six across and four down, refused as out of sight and set aside, and waited 72 minutes there to the end.
+     */
+    private Task coverFirst(NativePlayerBody body, Task task) {
+        if (!"native_break".equals(task.skill()) || task.label().contains(BRUSH_OFF)) return task;
+        BlockPos cell = position(task.args());
+        if (cell == null) return task;
+        BlockPos cover = coverOnLine(body, cell);
+        // One that would not go is set aside, as any cell of a dig is: the block is asked for as before. And so it is after so many off for one block, as a vine
+        // grows back (the lead).
+        if (cover == null || blocked(cover)) return task;
+        coversOff.values().removeIf(off -> lastTick - off[1] > COVERS_FORGOTTEN);
+        long[] off = coversOff.computeIfAbsent(cell.asLong(), key -> new long[2]);
+        if (off[0] >= COVERS_MOST) return task;
+        off[0]++;
+        off[1] = lastTick;
+        String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
+        if (lastTick - coverFirstAt > BRUSH_SPELL) {
+            KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), what, cover.toShortString(), cell.toShortString(), task.label());
+        }
+        coverFirstAt = lastTick;
+        return clearAt(cover, task.label() + BRUSH_OFF + what + " at " + cover.toShortString());
+    }
+
+    private static final String BRUSH_OFF = ": brush off the ";
+    private long coverFirstAt = Long.MIN_VALUE / 2;
+    /** How many covers were brushed off for a block, and when the last: no more than so many, till it hasn't been asked for a while. */
+    static final int COVERS_MOST = 3, COVERS_FORGOTTEN = 6000;
+    private final Map<Long, long[]> coversOff = new HashMap<>();
+
+    /** For the fixture: the step given out for {@code task}. */
+    Task coverFirstForTest(NativePlayerBody body, Task task) { return coverFirst(body, task); }
 
     /** Its spells low in the Nether and unable to heal, for their lines (F-25c6i17c); log only, read by no rule. */
     private final dev.kindred.core.survival.LowSpell lowSpell = new dev.kindred.core.survival.LowSpell();
@@ -7138,8 +7175,17 @@ final class PortalRunCampaign {
         // No collision, rather than replaceable: a sculk vein, the very cover p11's 303 Echo met, is not replaceable in
         // 1.21.1 (its settings: solid, no collision, strength 0.2), as glow lichen, a vine or a fern is.
         if (!state.getCollisionShape(world, first).isEmpty() || !state.getFluidState().isEmpty() || state.getHardness(world, first) < 0
-                || state.getHardness(world, first) > 0.2f) return null;
+                || state.getHardness(world, first) > 0.2f || !wildCover(state)) return null;
         return clearableNow(body, first) ? first : null;
+    }
+
+    /** What grows or lies about by itself and nobody plants or puts down (F-25c4go): not a crop, a sapling, a flower, a torch or a rail, which the edit rules do not refuse. */
+    static boolean wildCover(BlockState state) {
+        return state.isOf(Blocks.SHORT_GRASS) || state.isOf(Blocks.TALL_GRASS) || state.isOf(Blocks.FERN) || state.isOf(Blocks.LARGE_FERN) || state.isOf(Blocks.DEAD_BUSH)
+                || state.isOf(Blocks.SNOW) || state.isOf(Blocks.VINE) || state.isOf(Blocks.CAVE_VINES) || state.isOf(Blocks.CAVE_VINES_PLANT)
+                || state.isOf(Blocks.WEEPING_VINES) || state.isOf(Blocks.WEEPING_VINES_PLANT) || state.isOf(Blocks.TWISTING_VINES) || state.isOf(Blocks.TWISTING_VINES_PLANT)
+                || state.isOf(Blocks.GLOW_LICHEN) || state.isOf(Blocks.SCULK_VEIN) || state.isOf(Blocks.HANGING_ROOTS)
+                || state.isOf(Blocks.CRIMSON_ROOTS) || state.isOf(Blocks.WARPED_ROOTS) || state.isOf(Blocks.NETHER_SPROUTS);
     }
 
     private boolean clearableNow(NativePlayerBody body, BlockPos pos) {
