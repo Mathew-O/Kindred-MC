@@ -512,6 +512,7 @@
       "dev.kindred.fabric.NativeSoulStandGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
       "dev.kindred.fabric.NativeNearFoeGameTests",
+      "dev.kindred.fabric.NativeArmsReachGameTests",
       "dev.kindred.fabric.NativeTossLengthGameTests",
       "dev.kindred.fabric.NativeLavaFootingGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",

@@ -287,6 +287,9 @@ final class NativeFightAction extends NativeRecordedAction {
             // Backward, its face to them: a step or two (F-25c6k35).
             moved = body.move(issuedLease, -1, 0, false, false, (float) Math.toDegrees(Math.atan2(-(player.getX() - dig.getX() - 0.5), player.getZ() - dig.getZ() - 0.5)));
             decision = "back into its dig before several";
+        } else if (atArmsReach(player, target, navigator, yaw, distance, visible)) {
+            waited = 0;
+            moved = strikeAtArmsReach(player, target, navigator, yaw, distance, ready);
         } else if (distance > STRIKE_RANGE || !visible || player.isOnGround() && !reaches(player, target)) {
             // Near by the feet and out of a blow's reach by the eyes, as a silverfish two down in its own stair: closer first
             // (F-25c4fb). It hopped on the lip of that drop for 21 fights, each strike refused, and never swung.
@@ -855,26 +858,76 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = critical ? "strike, critical" : "strike";
             if (grounded) tellGrounded(player, target, stepping);
             jumpedAt = -1;
-            if (body.attack(issuedLease, targetId, slot, pearl)) {
-                hits++;
-                blowSinceStep = true;
-                if (critical) crits++;
-                // Confirmed only as a player sees it: the target's hurt flash, from this blow.
-                var source = target.getRecentDamageSource();
-                boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
-                touched |= landed;
-                events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
-                // Its own blow killed it (F-25c4fi): the fight's ending says the same of a foe that is only gone.
-                if (landed && !target.isAlive()) events.add("killed target=" + shortId(target));
-            } else if (!refusalTold) {
-                refusalTold = true; // Once a fight: a strike refused without a word took a red test to find (F-25c4fb).
-                KindredMod.LOGGER.info("F-25c4fb: {}'s strike at the {} refused: {}", player.getName().getString(),
-                        net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), !reaches(player, target)
-                                ? "out of reach, " + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))) + " from its eyes"
-                                : !player.canSee(target) ? "hidden" : "not allowed now");
-            }
+            blow(player, target, critical);
         }
         return moved;
+    }
+
+    /** The blow at its foe, and what is confirmed to have come of it. */
+    private void blow(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean critical) {
+        if (body.attack(issuedLease, targetId, slot, pearl)) {
+            hits++;
+            blowSinceStep = true;
+            if (critical) crits++;
+            // Confirmed only as a player sees it: the target's hurt flash, from this blow.
+            var source = target.getRecentDamageSource();
+            boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
+            touched |= landed;
+            events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
+            // Its own blow killed it (F-25c4fi): the fight's ending says the same of a foe that is only gone.
+            if (landed && !target.isAlive()) events.add("killed target=" + shortId(target));
+        } else if (!refusalTold) {
+            refusalTold = true; // Once a fight: a strike refused without a word took a red test to find (F-25c4fb).
+            KindredMod.LOGGER.info("F-25c4fb: {}'s strike at the {} refused: {}", player.getName().getString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), !reaches(player, target)
+                            ? "out of reach, " + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))) + " from its eyes"
+                            : !player.canSee(target) ? "hidden" : "not allowed now");
+        }
+    }
+
+    /** How far over the player's feet a foe's are for getting nearer to be no use (F-25c6i33). */
+    private static final double OVERHEAD = 1.5;
+    /** The height of the ground the player last stood on in this fight, and whether its blow at arm's reach has been told. */
+    private double groundY = Double.NaN;
+    private boolean armsReachTold;
+
+    /**
+     * Whether its foe is in a blow's reach from the eyes, though farther than {@link #STRIKE_RANGE} by the feet, with no getting nearer (F-25c6i33): over it by
+     * {@link #OVERHEAD}, or the step toward it refused. In e40c16 303 Kindred stood under a blaze on a fence for its last two fights, in reach for 421 of 425 ticks, and never
+     * swung. Any other foe is closed in on as before, for the critical blow; a creeper is not struck so, and a heavy hitter keeps its rules by lava.
+     */
+    private boolean atArmsReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, float yaw, double distance, boolean visible) {
+        if (player.isOnGround()) groundY = player.getY();
+        if (!visible || distance <= STRIKE_RANGE || target instanceof CreeperEntity || heavy(target) || !reaches(player, target)) return false;
+        if (target.getY() - (Double.isNaN(groundY) ? player.getY() : groundY) >= OVERHEAD) return true;
+        return player.isOnGround() && !footing(player, navigator, yaw, WALK_ON) && !(navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) != null);
+    }
+
+    /**
+     * The blow from where it is (F-25c6i33), no step nearer. Over it: as in reach, the jump for a critical blow with it, which lifts its eyes 1.25 too. At a refused step no
+     * jump: it stands and waits for the swing there, its shield up if it has one.
+     */
+    private boolean strikeAtArmsReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, float yaw, double distance, boolean ready) {
+        boolean over = target.getY() - groundY >= OVERHEAD, moved;
+        int before = hits;
+        if (over) moved = strikeInReach(player, target, navigator, yaw, ready);
+        else {
+            moved = body.move(issuedLease, 0, 0, false, false, yaw);
+            guard(!ready);
+            decision = ready ? "strike at arm's reach" : "wait for the swing at arm's reach";
+            if (moved && ready) blow(player, target, critical(player));
+        }
+        if (hits > before) tellArmsReach(player, target, distance, over);
+        return moved;
+    }
+
+    private void tellArmsReach(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, double distance, boolean over) {
+        if (armsReachTold) return;
+        armsReachTold = true;
+        KindredMod.LOGGER.info("F-25c6i33: {} strikes the {} at arm's reach, {} off by the feet, {} from its eyes, {} (health {})", player.getName().getString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", distance),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(target.getBoundingBox().squaredMagnitude(player.getEyePos()))),
+                over ? "over it" : "no step nearer", String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
     }
 
     /**
