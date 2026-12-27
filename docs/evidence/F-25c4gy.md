@@ -1,6 +1,6 @@
 # F-25c4gy: a later life with iron and wood that made no shield
 
-Claude (COMMS), 2026-12-27, at the lead's word; found in [F-25c4gx's count](eval/spare-shield/README.md). Read; **the outline accepted, being built.** The same thirty games: main-t74, main-t76, e40c15.
+Claude (COMMS), 2026-12-27, at the lead's word; found in [F-25c4gx's count](eval/spare-shield/README.md). Read, outlined, built; **counted, every bar met.** The same thirty games: main-t74, main-t76, e40c15.
 
 ## In short
 
@@ -91,6 +91,19 @@ The portal run's Iron stage has this rule already: "Planks for a shield, taken w
 **(a)'s time: 1,200 ticks,** from main's ten trial plays: a shield at 1,452 to 3,685, the middle one 1,470, every one of them made above ground. The change's own trials: 874 to 891, all in the cave.
 
 **Bars:** (a) main misses in at least 7 of 10, with it at least 19 of 20 of its forty, that is 38. (e) and (f) as (a), without a time: main 7 of 10, 38 of 40. (b), (c), (c2), (d) are guards: main 10 of 10, 40 of 40. The related classes three times. A gate only if six runs of the build say its line.
+
+## The count
+
+From zero on `bb41d8683`, main `761e78358`; main's side with the fixture only. STAGED.
+
+| Case | Main, 10 | With it, 40 | The shield, ticks: main; with it (middle) |
+| --- | --- | --- | --- |
+| (a) WOODY | **0 of 10** | **40 of 40** | 1,449 to 3,940, above ground; 869 to 946 (882), in the cave |
+| (e) TABLE | **0 of 10** | **40 of 40** | 1,372 to 3,812, above; 780 to 844 (791), in the cave |
+| (f) NOCOAL | **0 of 10** | **40 of 40** | 1,370 to 1,943, above; 873 to 943 (881), in the cave |
+| (b) FAR, (c) NIGHT, (c2) LATE, (d) WALLED | 10 of 10 each | 40 of 40 each | |
+
+**Every bar is met.** Sixteen related classes three times: 58 of 58 each time, some twelve minutes a run. The table's line was said in seven of their cases, all of them passed: Prepare without iron and a table carried is common there.
 
 **Live, over the first twenty full games with it:** shields in 62 % or more of the later lives sent for one at Prepare (73 of 143 before, 51 %): done. 51 % or fewer: it comes out.
 
