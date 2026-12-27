@@ -26,13 +26,13 @@ Without its lost player e40c17's mean was 49.9, so this batch is no better by th
 
 ## Three things to know first
 
-### 1. A lit portal nobody could step into: 101, about 92 minutes (F-25c6r1)
+### 1. A lit portal nobody could step into: 101, about 62 minutes (F-25c6r1)
 
 Kindred lit its portal at tick 133,298 and went through at 239,740. In between it came back to it again and again, stood one block off and waited. Sol, told of the same portal, never got through.
 
 - **The line:** "walks to -291, -55, -156 to step up into the portal at -290, -54, -156, no head room over it", then "No walkable route toward -291, -55, -156". Kindred stood at -289, on the portal's other side.
-- **How long:** the line came 3,560 times for Kindred and 1,964 for Sol, one each 20 ticks: some 59 and 33 minutes. `causes.py` gives 65 of the game's 168 minutes to the way in.
-- **Not new:** e40c16's arm A had it too, 202 Echo, 1,973 lines at one portal in a game of 207 stuck minutes. Here 404 Kindred had it 534 times, some 9 minutes.
+- **How long:** 62.3 minutes within four blocks of the portal and not through, holds for food, night and mobs left out: Kindred 53.4, Sol 8.4, Echo 0.5 (`by_its_portal.py`, with e40c19's card). The line came 3,560 times for Kindred and 1,964 for Sol, much of Sol's while it waited for daylight. `causes.py` gives 65 of the game's 168 minutes to the way in.
+- **Not new:** e40c16's arm A had it too, 202 Echo, 1,973 lines at one portal in a game of 207 stuck minutes. Here 404 Kindred had it 534 times, but stood there for under a minute. By the same count e40c16's arm A has 64.9 minutes, 202 Echo 56.4 of them; its arm B 5.4 and e40c17 3.8.
 - Kept moments: `Kindred-138700` and `Sol-184660` in 101's run.
 - What let Kindred through in the end is not in the lines I read.
 - **F-25c6k45 (#1153, not in this build) may already answer it:** it asks for the walk in by the open side before F-25c6r1's stand. That is by the code only; REFACTOR replays both moments with and without it.
@@ -130,6 +130,8 @@ All five of 606's deaths are at its way out in the Nether, 15, 67, -17, which st
 
 **Corrected 2026-12-27** (the lead found it): this page first said 53 and 27 deaths, and 28 trips home. Two players came home with no "steps through the portal" line: 303 Sol, dead at 271868 by a drowned after some 5,000 ticks at home, and 505 Kindred, dead at 192331 by a zombie. `deaths.csv` had both right. The hours moved with them are some 0.1, so the Nether's rate is rounded.
 
+**Corrected too:** 101's portal was first given as some 92 minutes, the line's count taken as one each 20 ticks. It comes oftener than that, and in other steps too.
+
 ## The longest stays
 
 Each from its goal lines, first to last. The minutes are of the stuck clock.
@@ -154,6 +156,6 @@ Eight of the thirteen are held for food, F-25c4ea5's. 606 Echo's 12.2 minutes at
 
 ## What I would do next
 
-1. **The lit portal first,** by F-25c6k45 if the replays bear it out. Two players shut out for some 92 minutes, and the same in e40c16's 202.
+1. **The lit portal first,** by F-25c6k45 if the replays bear it out. Some 62 minutes by it and not through, and the same in e40c16's 202.
 2. **F-25c4ea5 into the next build.** It has the largest share of these games.
 3. **No fight for a pearl from a portal's frame with lava beside it.** Five of five deaths in 606, and it is what brings F-25c6n32 over its mark.
