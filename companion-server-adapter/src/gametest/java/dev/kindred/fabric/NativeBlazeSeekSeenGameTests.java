@@ -3,6 +3,7 @@ package dev.kindred.fabric;
 import dev.kindred.core.Actor;
 import dev.kindred.core.survival.SurvivalGoal;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.mob.BlazeEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -25,9 +26,9 @@ import net.minecraft.world.World;
  * walk along the fortress, or a way made onto it, at a brick whose cell above read as air from the world
  * ({@code getBlockState(b.up()).isAir()}): on main it walks to the roof's unseen top. Asserted, over {@value #WATCH}
  * ticks once the room is built: its plan reaches "Blaze rods" (not vacuous), and each "Walk along the fortress for
- * blazes" or "Make a way onto the fortress" it asks is for a brick whose cells over it are open and out of the sealed
- * layer ({@link #judge}, on the pick {@code StrongholdLeg.brickPickForTest} records), wherever it stands (a breach latched,
- * not lost to the runner's retry). Until F-25c6n2a any such ask from inside the room was a breach; but its own cut through
+ * blazes" or "Make a way onto the fortress" it asks is for a brick whose cells over it the player has seen open, and had not
+ * since seen shut or with lava in them ({@link Seen}, on the pick {@code StrongholdLeg.brickPickForTest} records), wherever it
+ * stands (a breach latched, not lost to the runner's retry). Until F-25c6n2a any such ask from inside the room was a breach; but its own cut through
  * a wall opens tops it has seen there (train 19's CI, job 156444595013), so the pick itself is judged instead. The judge
  * is held to a real unseen top by {@link #theBrickJudgeHoldsAnUnseenTopABreachAndACutWallsBrickNot}.
  */
@@ -50,6 +51,8 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
         // A breach is latched: the timed runner tries a failed step again the next tick, and one that passes then is lost.
         String[] breach = {null};
         StrongholdLeg.BrickPick[] judged = {null};
+        String[] wrong = {null};
+        Seen seen = new Seen();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Seeker"))
@@ -78,6 +81,7 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                             "The room fits between the bedrock floor and roof: its floor at " + (feet.getY() - 1) + ", its seal at " + (feet.getY() + ROOF + 2));
                     FixtureGround.keep(context, nether, feet.add(-out, -1, -out), feet.add(out, ROOF + 2, out));
                     build(nether, feet);
+                    seen.bricksAbout(nether, feet);
                     nether.getEntitiesByClass(BlazeEntity.class, new net.minecraft.util.math.Box(feet).expand(out + 8, ROOF + 8, out + 8), e -> true)
                             .forEach(BlazeEntity::discard);
                     player.extinguish();
@@ -100,19 +104,24 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                         KeptLimit.took("blaze seek seen, its plan at Blaze rods", since, WATCH);
                     }
                     BlockPos at = player.getBlockPos();
+                    // F-22c190: what it sees now of the room over each brick, noted every tick, before the pick is judged by it.
+                    seen.look(player.getServerWorld(), player.getEyePos());
+                    var pick = f.runtime.campaignForTest(f.id).stronghold().brickPickForTest();
+                    if (pick != null && pick != judged[0]) {
+                        judged[0] = pick;
+                        wrong[0] = seen.judge(player.getServerWorld(), pick);
+                    }
                     // F-25c6n2a: the pick itself is judged by what is over its brick, wherever it stands; its own digging
                     // opens seen tops inside the room (a wall cut through), so standing inside is no stand-in for unseen.
                     if (breach[0] == null && (progress.contains("Walk along the fortress for blazes") || progress.contains("Make a way onto the fortress"))) {
-                        var pick = f.runtime.campaignForTest(f.id).stronghold().brickPickForTest();
                         String why = pick == null || !progress.contains(pick.label()) ? "no brick pick recorded for it"
-                                : pick == judged[0] ? null : judge(player.getServerWorld(), pick);
-                        if (pick != null) judged[0] = pick;
+                                : wrong[0];
                         if (why != null) breach[0] = "Asked for a brick's top it cannot see, " + since + " ticks in, at " + at.toShortString() + " (" + why + "): ";
                     }
                     context.assertTrue(breach[0] == null, GameTestMessages.cap(breach[0] + steps));
                     if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + progress);
                     context.assertTrue(rods[0], GameTestMessages.cap("Its plan reached Blaze rods: " + steps));
-                    KindredMod.LOGGER.info("Blaze-seek-seen fixture: {} ticks watched, at {}; {}", since, at.toShortString(),
+                    KindredMod.LOGGER.info("Blaze-seek-seen fixture: {} ticks watched, {} cells over bricks looked at, at {}; {}", since, seen.cells(), at.toShortString(),
                             GameTestMessages.cap(steps.toString()));
                     f.runtime.stop();
                 })
@@ -144,25 +153,74 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
     }
 
     /**
-     * Whether a brick pick asked for a top it cannot have seen, and why; null if not (F-25c6n2a, corrected by F-25c6n2b). The
-     * fixture's own sight line, from where the player's eyes were as it picked the brick to the middle of each cell over it
-     * that it asked seen open: a pick breaches when any of them meets a block that collides, or the cell is not open. Before
-     * F-25c6n2b every pick of a brick under the sealed layer was a breach, as no line from inside the room reaches there; but
-     * its own digging took a player up through the roof, and standing in the layer it saw those tops.
+     * What the player has seen of the room over the fortress's bricks (F-22c190): each tick, for each cell over a brick, whether its sight line to
+     * the cell's middle comes to it, and what it finds there (blocks that collide stop the line, as in the rule before). The last sight of a cell stands until the next: what
+     * changes out of its sight it does not know. Until F-22c190 a pick was judged by the world as it was at the pick, and a cell the player had cut open
+     * and seen open was a breach once lava had run into it behind a wall.
      */
-    static String judge(ServerWorld world, StrongholdLeg.BrickPick pick) {
-        for (int up = 1; up <= pick.cells(); up++) {
-            BlockPos cell = pick.brick().up(up);
-            String brick = "brick " + pick.brick().toShortString() + ": " + cell.toShortString();
-            if (!world.getBlockState(cell).isAir()) return brick + " not open";
-            var met = world.raycast(new net.minecraft.world.RaycastContext(pick.eyes(), net.minecraft.util.math.Vec3d.ofCenter(cell),
-                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE,
-                    net.minecraft.block.ShapeContext.absent()));
-            if (met.getType() != net.minecraft.util.hit.HitResult.Type.MISS) {
-                return brick + " unseen from its eyes at " + pick.eyes() + ", the line meeting " + met.getBlockPos().toShortString();
+    static final class Seen {
+        enum Sight { OPEN, SHUT, LAVA }
+
+        /** How far round the room's middle bricks are looked for, once, as it is built: a fortress of the world's own near it too. */
+        private static final int ABOUT = 32;
+        private final java.util.Set<BlockPos> over = new java.util.LinkedHashSet<>();
+        private final java.util.Map<BlockPos, Sight> last = new java.util.HashMap<>();
+        /** The eyes of the picks judged so far. */
+        private final java.util.Set<net.minecraft.util.math.Vec3d> looks = new java.util.HashSet<>();
+
+        void bricksAbout(ServerWorld world, BlockPos middle) {
+            for (BlockPos at : BlockPos.iterate(middle.add(-ABOUT, -ABOUT / 2, -ABOUT), middle.add(ABOUT, ABOUT / 2, ABOUT))) {
+                if (world.isChunkLoaded(at) && world.getBlockState(at).isOf(Blocks.NETHER_BRICKS)) {
+                    over.add(at.up().toImmutable());
+                    over.add(at.up(2).toImmutable());
+                }
             }
         }
-        return null;
+
+        void look(ServerWorld world, net.minecraft.util.math.Vec3d eyes) {
+            for (BlockPos cell : over) {
+                // One shut and never seen otherwise has nothing to tell: never seen open, it is a breach as it is.
+                if (last.containsKey(cell) || !world.getBlockState(cell).isOpaque()) lookAt(world, eyes, cell);
+            }
+        }
+
+        private void lookAt(ServerWorld world, net.minecraft.util.math.Vec3d eyes, BlockPos cell) {
+            var met = world.raycast(new net.minecraft.world.RaycastContext(eyes, net.minecraft.util.math.Vec3d.ofCenter(cell),
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE,
+                    net.minecraft.block.ShapeContext.absent()));
+            boolean comes = met.getType() == net.minecraft.util.hit.HitResult.Type.MISS || met.getBlockPos().equals(cell);
+            if (!comes) return;
+            var state = world.getBlockState(cell);
+            last.put(cell, state.isAir() ? Sight.OPEN : state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.LAVA) ? Sight.LAVA : Sight.SHUT);
+        }
+
+        /**
+         * Why the pick is a breach, or null: a cell over its brick never seen open, or last seen shut or with lava in it. Asked once a pick, as it is
+         * made. One made from a new look is looked at from that look's eyes first; one taken up again on an earlier pick's look (F-25c6n8) is not: that
+         * look was then.
+         */
+        String judge(ServerWorld world, StrongholdLeg.BrickPick pick) {
+            boolean again = looks.contains(pick.eyes());
+            looks.add(pick.eyes());
+            for (int up = 1; up <= pick.cells(); up++) {
+                BlockPos cell = pick.brick().up(up).toImmutable();
+                over.add(cell);
+                if (!again) lookAt(world, pick.eyes(), cell);
+                Sight sight = last.get(cell);
+                if (sight != Sight.OPEN) {
+                    return "brick " + pick.brick().toShortString() + ": " + cell.toShortString() + (sight == null ? " never seen open" : sight == Sight.LAVA ? " last seen with lava in it"
+                            : " last seen shut") + ", its eyes at " + pick.eyes() + (again ? ", taken up again" : "");
+                }
+            }
+            return null;
+        }
+
+        int cells() { return over.size(); }
+    }
+
+    /** As {@link Seen#judge}, by one look from the pick's own eyes: the rule before F-22c190, and still {@link NativeFortressLeashGameTests}'s. */
+    static String judge(ServerWorld world, StrongholdLeg.BrickPick pick) {
+        return new Seen().judge(world, pick);
     }
 
     /**
@@ -219,6 +277,26 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
             KindredMod.LOGGER.info("Brick judge fixture, {}: a roof brick from inside {}; the same from in the layer {}", label, fromInside, fromLayer);
             context.assertTrue(fromInside != null, "A roof brick picked from inside judged a breach: " + label);
             context.assertTrue(fromLayer == null, "The same brick picked from in the layer judged seen: " + label + ": " + fromLayer);
+        }
+        // F-22c190: the cut wall's brick seen open and picked, then the cell over it changed, and the brick taken up again on that first look.
+        var label = "Make a way onto the fortress";
+        var first = new StrongholdLeg.BrickPick(cutBrick, "Walk along the fortress for blazes", 1, inside);
+        var again = new StrongholdLeg.BrickPick(cutBrick, label, 1, first.eyes());
+        var outOfSight = net.minecraft.util.math.Vec3d.ofBottomCenter(middle.add(FLOOR - 1, 0, -(FLOOR - 1) - 1)).add(0, 1.62, 0);
+        for (var into : new net.minecraft.block.BlockState[] {Blocks.LAVA.getDefaultState(), Blocks.NETHERRACK.getDefaultState()}) {
+            var seen = new Seen();
+            seen.over.add(cutBrick.up());
+            seen.look(world, inside);
+            context.assertTrue(seen.judge(world, first) == null, "The cut wall's brick, seen open, is no breach");
+            world.setBlockState(cutBrick.up(), into, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            seen.look(world, outOfSight);
+            String unseen = seen.judge(world, again);
+            seen.look(world, inside);
+            String known = seen.judge(world, again);
+            world.setBlockState(cutBrick.up(), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            KindredMod.LOGGER.info("Brick judge fixture, {} into the cut: out of its sight {}; in its sight {}", into.getBlock(), unseen, known);
+            context.assertTrue(unseen == null, "What shut the cell out of its sight is not held against it: " + unseen);
+            context.assertTrue(known != null, "A cell seen shut or with lava in it is a breach");
         }
         context.complete();
     }

@@ -94,6 +94,8 @@ public final class PortalRunPlanner {
      * {@code docs/evidence/e40c10-deaths.md}) went below or through with none.
      */
     public static final int FOOD_FLOOR = FOOD_STOCK;
+    /** The first dig of a life, by its words: down for the stone of a stone pickaxe. */
+    public static final String FIRST_DIG = "Mine cobblestone for a stone pickaxe";
     /** The food floor's step before going below (F-25c4ea); the adapter knows the step by these words. */
     public static final String FLOOR_BELOW = "Food before going below: look for animals";
     /** More food carried for the work below ground. */
@@ -290,8 +292,12 @@ public final class PortalRunPlanner {
         // looks for some, while it can still go up to look. Not before a cast or the other steps of the stage: a fish at
         // a cast's own water left it in the cast's standing-water loop (corpus e40a20 404 kindred-127500). The adapter
         // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
-        if (!foodFirst && s.foodPoints() < FoodStock.LOW && belowGroundWork(s, facts, frameMethod(s, facts))
-                && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND)) {
+        // And before the first dig of a life, for its stone pickaxe (F-25c4ej, slice E): asked only at the ore, it was already
+        // below ground, where the step gives nothing. In e40c14 none of 29 first lives was asked before it dug.
+        // Not in a speedrun or a manhunt: three minutes of looking before the first stone is a loss there.
+        boolean firstDig = !prefs.hurried() && primary.action() == Action.GATHER_STONE && primary.why().equals(FIRST_DIG) && caves(facts);
+        if (!foodFirst && s.foodPoints() < FoodStock.LOW && (firstDig || belowGroundWork(s, facts, frameMethod(s, facts))
+                && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND))) {
             steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, FOOD_FLOOR - s.edibleFood()), stage(s, facts), FLOOR_BELOW));
         }
         steps.add(primary);
@@ -386,7 +392,7 @@ public final class PortalRunPlanner {
             if (s.woodUnits() < trip && facts.distance(WorldFacts.Source.TREE).orElse(Integer.MAX_VALUE) <= TREE_PACK_RANGE) {
                 return logs(facts, (trip - s.woodUnits() + 3) / 4, Stage.STONE, "Gather logs for the trip below");
             }
-            if (s.cobble() < 3) return stone(s, facts, 3 - s.cobble(), Stage.STONE, "Mine cobblestone for a stone pickaxe");
+            if (s.cobble() < 3) return stone(s, facts, 3 - s.cobble(), Stage.STONE, FIRST_DIG);
             return craftAtTable(s, facts, "stone_pickaxe", 0, 2, Stage.STONE);
         }
         if (s.swordTier() < 2 && s.cobble() >= 2) {

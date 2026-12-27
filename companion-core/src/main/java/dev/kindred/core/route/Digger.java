@@ -157,6 +157,9 @@ public final class Digger {
         Long at = deadWalls.get(wall);
         return at != null && now - at < 1200;
     }
+    /** How the label of a climb's walk to its nearest wall ends. */
+    public static final String TO_THE_WALL = ": to the wall";
+
     /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
     private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
@@ -476,6 +479,12 @@ public final class Digger {
         return laid;
     }
 
+    /** What the last staircase down could not break, its heading's way first: what it was refused for on that side (F-25c6k24f). */
+    private final List<Cell> unbroken = new ArrayList<>();
+
+    /** The cells {@link #digDown} could not break when it was last asked, one a side at most, in the order it turned. */
+    public List<Cell> unbroken() { return List.copyOf(unbroken); }
+
     /**
      * Staircase one step down along the heading: clear head, feet and step-down cells ahead, then step.
      * Every break is still a separate recorded action with the lava and support checks.
@@ -487,6 +496,7 @@ public final class Digger {
     /** As {@link #digDown(Body, int, String)}, digging only cells {@code allowed} lets it. */
     public <T> Optional<T> digDown(Body<T> body, int targetY, String label, Predicate<Cell> allowed) {
         steppedDown = false;
+        unbroken.clear();
         Cell feet = body.feet();
         if (feet.y() <= targetY) return tunnel(body, label);
         var world = body.world();
@@ -534,6 +544,7 @@ public final class Digger {
                 }
                 refused = true;
                 no = "cannot break " + at(cell);
+                unbroken.add(cell);
                 break;
             }
             if (!refused) {
@@ -1091,7 +1102,7 @@ public final class Digger {
         wallTo = wall;
         wallTick = now;
         sayAgain(body, wall, "to the wall again at ", now);
-        return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
+        return Optional.of(body.go(wall, 0.4, false, label + TO_THE_WALL));
     }
 
     /**

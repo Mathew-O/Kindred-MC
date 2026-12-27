@@ -200,6 +200,8 @@ public final class NativeManhuntGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.matches().getFirst().state() == MatchRegistry.State.RUNNING, "Running");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "stop", ids[1]) == 1, "Fox held");
                 })
+                // Its plan is told of the match, which its pace does not say (F-25c4ej, slice E).
+                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(ids[0]).preferences().timed(), "A hunter's plan is timed"))
                 .createAndAdd(() -> {
                     // Kept: whether it ever struck at the runner without its kit.
                     var smith = player(f, players[0]);
@@ -231,6 +233,10 @@ public final class NativeManhuntGameTests implements FabricGameTest {
                     var hunt = f.runtime.matches().getFirst();
                     context.assertTrue(hunt.state() == MatchRegistry.State.ENDED && "hunted".equals(hunt.result()), "Hunted down after: " + hunt.state());
                     server.setPvpEnabled(pvp);
+                    context.assertTrue(f.runtime.startGoal(f.source, ids[0], dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "A goal of its own after the hunt");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(!f.runtime.campaignForTest(ids[0]).preferences().timed(), "The hunt over, its plan is not timed");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -324,6 +330,7 @@ public final class NativeManhuntGameTests implements FabricGameTest {
                     context.assertTrue(false, "Rue fights back once caught: Hal " + hal.getHealth() + ", struck by " + hal.getAttacker());
                 })
                 .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.campaignForTest(ids[1]).preferences().timed(), "A runner's plan is timed");
                     KindredMod.LOGGER.info("Manhunt evasion: Rue got {} blocks off, then struck Hal down to {}", String.format("%.1f", farthest[0]),
                             player(f, players[0]).getHealth());
                     server.setPvpEnabled(pvp);

@@ -47,6 +47,10 @@ public final class GameTestPacing implements ModInitializer {
      * The server kept at a live server's pace, 50 ms a tick, from now until {@code context}'s test ends: for a test that
      * weighs something timed by the clock (a line's typing delay) against work counted in ticks. The tests of its batch
      * run at that pace too (F-22c11).
+     *
+     * <p>What is left of each such tick goes to the tasks handed to the server's thread, as on a live server: a player's step goes to the store
+     * and back two or three times before it begins, all in one such gap there. Slept through, each way back past the first took a tick more, and
+     * a player that had chosen its step in one tick began it in the seventh (F-22c198).
      */
     static void live(TestContext context) {
         if (LIVE.add(context)) FixtureGround.whenDone(context, () -> LIVE.remove(context));
@@ -67,6 +71,7 @@ public final class GameTestPacing implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!(server instanceof TestServer)) return;
             long remaining, least = LIVE.isEmpty() ? MIN_TICK_NANOS : LIVE_TICK_NANOS;
+            if (!LIVE.isEmpty()) server.runTasks(() -> System.nanoTime() - started >= LIVE_TICK_NANOS || Thread.currentThread().isInterrupted());
             while ((remaining = started + least - System.nanoTime()) > 0 && !Thread.currentThread().isInterrupted()) {
                 LockSupport.parkNanos(remaining);
             }
