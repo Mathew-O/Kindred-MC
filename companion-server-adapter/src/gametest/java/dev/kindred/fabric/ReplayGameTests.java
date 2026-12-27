@@ -418,6 +418,17 @@ public final class ReplayGameTests implements FabricGameTest {
 
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
+        play(context, replay, scene, run, ticks, null, null);
+    }
+
+    /**
+     * As above, for a fixture's own case on a replay's scene (F-25c6p14). {@code staged}, given the body, runs once its
+     * scene's mobs are let go and before its goal starts: what the fixture stages there it says so. {@code own}, given the
+     * body each tick, replaces the replay's own pass: null while undecided, "" once passed, else what is wrong; still
+     * undecided at the replay's budget, it fails.
+     */
+    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks,
+                     java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
         var testWorld = context.getWorld();
         var server = testWorld.getServer();
         JsonObject state = replay;
@@ -471,6 +482,7 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] from = new Vec3d[1];
         int[] completed = {0};
         boolean[] died = {false}, stopped = {false};
+        String[] ownSaid = {null};
         String[] by = {null};
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
@@ -538,6 +550,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         if (difficulty != null) server.setDifficulty(difficulty, true);
                     }
                     release(runtime);
+                    if (staged != null) staged.accept(body);
                     runtime.observeRun(new RunObserver() {
                         @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
                         @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
@@ -566,6 +579,8 @@ public final class ReplayGameTests implements FabricGameTest {
                         "Made in " + (state.has("dimension") ? state.get("dimension").getAsString() : "its dimension") + ", as recorded"))
                 .createAndAdd(() -> {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
+                    // A fixture's own case already decided keeps its own words when its step is tried again (F-25c6p14).
+                    if (own != null && ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                     if (died[0] || body == null) {
                         if (!stopped[0]) {
                             stopped[0] = true;
@@ -575,14 +590,28 @@ public final class ReplayGameTests implements FabricGameTest {
                         // The test ends with it (F-27a22): it stays dead, and was asked again each tick until the test's time was up.
                         failNow(context, "Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
+                    if (own != null) {
+                        // A fixture's own case on this scene: its own verdict, the replay's own pass not asked.
+                        // Stopped once: a failing step is tried again each tick, and a stopped runtime is not stopped twice.
+                        String verdict = own.apply(body);
+                        if (verdict == null && context.getTick() - began[0] < ticks) throw new net.minecraft.test.GameTestException("Still running");
+                        if (!stopped[0]) {
+                            stopped[0] = true;
+                            runtime.stop();
+                        }
+                        if (verdict == null) ownSaid[0] = "Replay " + run + ": undecided after " + ticks + " ticks";
+                        else if (!verdict.isEmpty()) ownSaid[0] = "Replay " + run + ": " + verdict;
+                        if (ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
+                        return;
+                    }
                     if (spell) {
                         if (spellOut[0] == null) spellOut[0] = new Out(from[0]);
                         long since = context.getTick() - began[0];
-                        var staged = STAGED.get(state.get("player").getAsString());
-                        if (staged != null) staged.tick(body, since);
+                        var fixture = STAGED.get(state.get("player").getAsString());
+                        if (fixture != null) fixture.tick(body, since);
                         spellOut[0].tick(body.getPos(), context.getTick(), withoutStep(runtime, id[0]));
                         // Its goal's own progress: something gained since the scene began.
-                        boolean gained = staged != null ? staged.gained(since) : runtime.goalProgressTick(id[0]) > 0;
+                        boolean gained = fixture != null ? fixture.gained(since) : runtime.goalProgressTick(id[0]) > 0;
                         var verdict = spellOut[0].verdict(context.getTick(), since, gained, ticks);
                         context.assertTrue(verdict != Verdict.RUNNING, "Still running");
                         String how = switch (verdict) {
@@ -595,7 +624,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         };
                         KindredMod.LOGGER.info("Replay {} of {}: {}", run, name, how);
                         runtime.stop();
-                        if (staged != null) staged.judged(verdict, since);
+                        if (fixture != null) fixture.judged(verdict, since);
                         else if (verdict == Verdict.FAILED) failNow(context, "Replay " + run + ": " + how);
                         return;
                     }
