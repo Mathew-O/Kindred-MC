@@ -11533,8 +11533,14 @@ final class PortalRunCampaign {
         }
         if (run == 0) return routeEdit(body, route.steps().getFirst(), label);
         BlockPos feet = route.steps().getFirst().from();
-        return Optional.of(new Task("native_bridge", coords(feet, Map.of("dir", along.asString(), "n", String.valueOf(run), "slot", String.valueOf(slot))),
-                label + ": bridge " + run));
+        var args = new java.util.HashMap<>(Map.of("dir", along.asString(), "n", String.valueOf(run), "slot", String.valueOf(slot)));
+        // Where the way turns off the run's last block, no side goes in it (F-25c6n37).
+        if (route.steps().size() > run) {
+            var next = route.steps().get(run);
+            Direction turn = Direction.fromVector(Integer.signum(next.to().getX() - next.from().getX()), 0, Integer.signum(next.to().getZ() - next.from().getZ()));
+            if (turn != null && turn.getAxis() != along.getAxis()) args.put("open", turn.asString());
+        }
+        return Optional.of(new Task("native_bridge", coords(feet, args), label + ": bridge " + run));
     }
 
     /** The last lava cell a bridge was filled at from the edge, so its line is logged once (F-25c4ds). */

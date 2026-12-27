@@ -49,6 +49,10 @@ import java.util.function.Supplier;
  * unless it carries a water bucket), a hostile in sight within {@link #NEAR_MOB}, and a hit or an arrow at it in the
  * last {@link #SHOT_TICKS}; {@code timed} and {@code held} are the caller's choice, as a mode's rules may make it.
  * <p>
+ * Over lava or a drop it wouldn't live through in the Nether, a run of {@link #SIDES_FROM} or more has sides (F-25c6n37): a block one up on each side of every block of it, set from the block before, which has
+ * its own. A ghast's shot from the side threw a crouched player off a bare bridge twenty times in twenty and off one with sides never. Each is clicked on the front of the side before it, seen as the player
+ * hangs over the edge; the first stand on the ground beside the start. One that can't be set is left out, and the bridge goes on without it.
+ * <p>
  * Every block is its own durable record under the edit policy and a claim, prepared one block ahead while the player
  * walks, so the click at the edge never waits on it; when it does, the player waits crouched at the edge. A placement
  * refused (a claim, the policy, the blocks run out) ends the run with the player crouched at the edge of the last block
@@ -72,6 +76,14 @@ final class NativeBridgeAction extends NativeRecordedAction {
     private static final int STUCK_TICKS = 100;
     /** How far the box hangs past the edge of the block it stands on before it would leave it (half its width). */
     private static final double HANG = 0.3;
+    /** The shortest open way that gets sides, the blocks left over beside its floor and them, and the ticks between two clicks (F-25c6n37). */
+    static final int SIDES_FROM = 4, SPARE = 16, CLICK_TICKS = 4;
+    /** Ticks a side is waited for before it is left out: its record late, or its face not in sight. */
+    private static final int SIDE_WAIT = 12;
+    /** What sides are made of: what holds against a fireball first. */
+    private static final List<Item> SIDE_BLOCKS = List.of(net.minecraft.item.Items.COBBLESTONE, net.minecraft.item.Items.COBBLED_DEEPSLATE, net.minecraft.item.Items.BLACKSTONE,
+            net.minecraft.item.Items.STONE, net.minecraft.item.Items.ANDESITE, net.minecraft.item.Items.DIORITE, net.minecraft.item.Items.GRANITE, net.minecraft.item.Items.TUFF,
+            net.minecraft.item.Items.BASALT, net.minecraft.item.Items.NETHERRACK);
 
     /** The crouch: chosen as it goes, timed to each edge, or held the whole way. */
     enum Crouch { AUTO, TIMED, HELD;
@@ -103,6 +115,11 @@ final class NativeBridgeAction extends NativeRecordedAction {
     private final class Placement {
         final BlockPos cell;
         final int index;
+        /** A side's item and its slot, and the block and face it is clicked on; null for a block of the floor (F-25c6n37). */
+        BlockItem item;
+        int from = -1;
+        BlockPos against;
+        Direction face;
         ActionAdmission admission;
         ClaimRegistry.Grant claim;
         boolean settled;
@@ -132,6 +149,15 @@ final class NativeBridgeAction extends NativeRecordedAction {
     private long lastShotAt = Long.MIN_VALUE / 2;
     private int stillTicks;
     private double furthest = Double.NEGATIVE_INFINITY;
+    /** Whether this run has sides, the slot and block they are of, the ones to set next, and the side of the last block left open (F-25c6n37). */
+    private boolean sided;
+    private int sideSlot = -1;
+    private BlockItem sideItem;
+    private final java.util.ArrayDeque<Placement> sides = new java.util.ArrayDeque<>();
+    private int sidesFor = -1, sideTicks, sidesSet, sidesLeft;
+    private long clickedAt = Long.MIN_VALUE / 2;
+    private Direction leave;
+    private String bare;
     private Step result;
     private boolean halted, unknown;
     private CompletableFuture<ActionRecord> flush;
@@ -156,6 +182,12 @@ final class NativeBridgeAction extends NativeRecordedAction {
         if (slot < 0 || slot > 8) throw new IllegalArgumentException("A bridge needs an owned hotbar slot 0..8");
         if (dir == null || dir.getAxis().isVertical()) throw new IllegalArgumentException("A bridge runs along one horizontal direction");
         if (count < 1 || count > MAX_RUN) throw new IllegalArgumentException("A run is one to " + MAX_RUN + " blocks");
+    }
+
+    /** The way goes on to {@code side} from the run's last block: no side there (F-25c6n37). */
+    NativeBridgeAction leaving(Direction side) {
+        leave = side;
+        return this;
     }
 
     /** The claim a bridge block holds on its cell: the same key every placing skill holds for a block. */
@@ -196,6 +228,8 @@ final class NativeBridgeAction extends NativeRecordedAction {
             Step refused = begin();
             if (refused != null) return refused;
             begun = true;
+            sided = hasSides(player);
+            if (sided) planSides(0);
         }
         if (!valid()) return end(stopped("policy", "The bridge's block, claim or policy changed", false));
         if (player.hurtTime > 0 || shotAt(player)) lastShotAt = now;
@@ -216,6 +250,10 @@ final class NativeBridgeAction extends NativeRecordedAction {
             return end(stopped("stuck", "The bridge made no way", false));
         }
         float yaw = dir.getOpposite().asRotation();
+        if (sidesFor >= 0) {
+            Step set = setSide(player, placed, now, yaw);
+            if (set != null) return set;
+        }
         if (placed == count) {
             // The last block in: stand on it, crouched at its edge as it stands, and the run is done.
             boolean done = player.isOnGround() && Math.abs(v) < 0.01;
@@ -253,20 +291,41 @@ final class NativeBridgeAction extends NativeRecordedAction {
             if (Math.abs(v) > 0.003) return steer(0, true, yaw);
             return end(stopped(refusal, "The next bridge block was refused (" + refusal + ")", false));
         }
-        if (ready && player.isSneaking()) {
-            BlockHitResult face = faceInView(player, placed);
+        // Between sides it leans out no farther than it needs to see the face (F-25c6n37): 0.10 past the edge a side still held it against twenty shots of twenty, 0.15 past two.
+        double past = s - edge;
+        if (ready && player.isSneaking() && (!sided || past >= LEAN_LEAST && now - clickedAt >= CLICK_TICKS)) {
+            BlockHitResult face = sided ? faceAimedAt(player, cell(placed), dir) : faceInView(player, placed);
             if (face != null) {
-                Step failed = place(current, face);
+                Vec3d look = sided ? face.getPos().subtract(player.getEyePos()) : null;
+                Step failed = place(current, face, look == null ? player.getYaw() : yawTo(look), look == null ? player.getPitch() : pitchTo(look));
                 if (failed != null) return failed;
                 placedCells.add(current.cell);
                 current = null;
+                clickedAt = now;
+                // Its sides from here, before it steps onto it (F-25c6n37).
+                if (sided && planSides(placedCells.size())) return steer(0, true, yaw);
                 if (placedCells.size() == count) return steer(0, true, yaw);
                 // Up again as the block lands, and back onto it.
                 return steer(-1, held, yaw);
             }
         }
+        if (sided) return steer(past + SLIDE * Math.max(v, 0) >= LEAN ? 0 : past > -0.2 ? -0.35f : -1, true, yaw);
         return steer(-1, sneak, yaw);
     }
+
+    /** How far past the edge it leans between sides, the least it sees the face from, and how far a step's way carries it once let go, by its speed. */
+    private static final double LEAN = 0.06, LEAN_LEAST = 0.03, SLIDE = 1.2;
+
+    /** The middle of {@code against}'s {@code face} in plain sight from its eyes, or null. */
+    private static BlockHitResult faceAimedAt(net.minecraft.server.network.ServerPlayerEntity player, BlockPos against, Direction face) {
+        Vec3d point = Vec3d.ofCenter(against).add(face.getOffsetX() * 0.5, face.getOffsetY() * 0.5, face.getOffsetZ() * 0.5), eye = player.getEyePos();
+        var hit = player.getServerWorld().raycast(new RaycastContext(eye, point.add(point.subtract(eye).normalize().multiply(0.1)), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(against) && hit.getSide() == face ? hit : null;
+    }
+
+    private static float yawTo(Vec3d look) { return (float) Math.toDegrees(Math.atan2(-look.x, look.z)); }
+
+    private static float pitchTo(Vec3d look) { return (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalLength())); }
 
     /** Backward along the run (or still), the head down at the edge, the sneak as asked. */
     private Step steer(float forward, boolean sneak, float yaw) {
@@ -336,6 +395,159 @@ final class NativeBridgeAction extends NativeRecordedAction {
     }
     private boolean boilsSaid;
 
+    /**
+     * Whether the run gets sides (F-25c6n37): in the Nether, {@link #SIDES_FROM} or more of its blocks over lava or a drop it wouldn't live through, or going on from a bridge of its own that has them; no mob on foot
+     * after it near; and blocks for all of it, the floor and both sides, with {@link #SPARE} over. Too few and it has none from the start, not sides that stop halfway.
+     */
+    private boolean hasSides(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        if (!world.getDimension().ultrawarm()) return false;
+        boolean goesOn = body.footing.has(start.down()) && besideStart(true) == 2;
+        int deadly = 0;
+        for (int i = 1; i <= count; i++) if (deadlyUnder(player, i)) deadly++;
+        if (deadly < SIDES_FROM && !(goesOn && deadly > 0) || onFootAfterIt(player)) return false;
+        int sidesWanted = 2 * count + 2, all = 0;
+        for (int s = 0; s < 36; s++) if (SIDE_BLOCKS.contains(player.getInventory().getStack(s).getItem()) || player.getInventory().getStack(s).isOf(blockItem)) all += player.getInventory().getStack(s).getCount();
+        if (all < count + sidesWanted + SPARE) return told("too few blocks, " + all + " for " + (count + sidesWanted + SPARE));
+        for (Item item : SIDE_BLOCKS) {
+            for (int s = 0; s < 9 && sideSlot < 0; s++) {
+                var stack = player.getInventory().getStack(s);
+                if (stack.isOf(item) && stack.getCount() >= sidesWanted + (s == slot ? count : 0)) sideSlot = s;
+            }
+            if (sideSlot >= 0) break;
+        }
+        if (sideSlot < 0) return told("no slot of its hotbar has blocks enough for sides");
+        sideItem = (BlockItem) player.getInventory().getStack(sideSlot).getItem();
+        if (besideStart(false) == 0) return told("nothing to set the first side on or against");
+        return true;
+    }
+
+    private boolean told(String why) {
+        KindredMod.LOGGER.info("F-25c6n37: {} bridges {} from {} without sides: {}", body.entity().getName().getString(), count, start.toShortString(), why);
+        return false;
+    }
+
+    /** How many of the two cells beside the start have a full block already, or, not {@code standing}, ground to set one on. */
+    private int besideStart(boolean standing) {
+        var world = body.entity().getServerWorld();
+        int have = 0;
+        for (Direction side : new Direction[] {dir.rotateYClockwise(), dir.rotateYCounterclockwise()}) {
+            BlockPos at = start.offset(side);
+            if (NativeStairAction.solid(world, at) || !standing && open(world, at) && NativeStairAction.solid(world, at.down())) have++;
+        }
+        return have;
+    }
+
+    private static boolean onFootAfterIt(net.minecraft.server.network.ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(NEAR_MOB), mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob)
+                && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB).isEmpty();
+    }
+
+    /** Lava under the {@code i}th cell, or a drop it wouldn't live through, as {@link #danger} sees them. */
+    private boolean deadlyUnder(net.minecraft.server.network.ServerPlayerEntity player, int i) {
+        var world = player.getServerWorld();
+        BlockPos column = cell(i);
+        for (int down = 0; down <= SIGHT_DOWN; down++) {
+            BlockPos at = column.down(down);
+            if (!world.isChunkLoaded(at) || at.getY() < world.getBottomY()) return true;
+            if (world.getFluidState(at).isIn(FluidTags.LAVA)) return true;
+            if (!world.getBlockState(at).getCollisionShape(world, at).isEmpty()) return Math.max(0, start.getY() - (at.getY() + 1) - 3) >= player.getHealth() - 1;
+        }
+        return true;
+    }
+
+    /** The sides of the {@code i}th block readied, 0 the start's own; false with none to set. */
+    private boolean planSides(int i) {
+        sides.clear();
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (i > 0 && onFootAfterIt(player)) {
+            sided = false;
+            bare = "a mob on foot after it";
+            return false;
+        }
+        String resource = Registries.BLOCK.getId(sideItem.getBlock()).toString();
+        for (Direction side : new Direction[] {dir.rotateYClockwise(), dir.rotateYCounterclockwise()}) {
+            if (i == count && side == leave) continue;
+            BlockPos cell = start.offset(dir, i).offset(side), before = i == 0 ? cell.down() : cell.offset(dir.getOpposite());
+            if (NativeStairAction.solid(world, cell)) continue;
+            boolean held = player.getInventory().getStack(sideSlot).isOf(sideItem) && player.getInventory().getStack(sideSlot).getCount() > (sideSlot == slot ? count - i : 0) + sides.size();
+            if (!held || !open(world, cell) || !NativeStairAction.solid(world, before) || !NativeEdits.decide(player, setup.get(), EditPolicy.Kind.PLACE, cell, resource, policy.get()).allowed()) {
+                sidesLeft++;
+                continue;
+            }
+            var p = new Placement(cell, i);
+            p.item = sideItem;
+            p.from = sideSlot;
+            p.against = before.toImmutable();
+            p.face = i == 0 ? Direction.UP : dir;
+            if (record(p, resource) == null) {
+                sidesLeft++;
+                continue;
+            }
+            sides.add(p);
+        }
+        sidesFor = sides.isEmpty() ? -1 : i;
+        sideTicks = 0;
+        return sidesFor >= 0;
+    }
+
+    /** One tick of setting them, still and crouched at the edge; null once they are set or left out. */
+    private Step setSide(net.minecraft.server.network.ServerPlayerEntity player, int placed, long now, float yaw) {
+        Placement p = sides.peek();
+        if (p == null) {
+            sidesFor = -1;
+            return null;
+        }
+        if (p.admission.phase() == ActionAdmission.Phase.BLOCKED) {
+            unknown = true;
+            return end(stopped("unverified", "Durable bridge acknowledgement is uncertain; reconcile", true));
+        }
+        if (++sideTicks > SIDE_WAIT) return leaveOut(p, placed, now, yaw);
+        if (p.admission.phase() != ActionAdmission.Phase.READY || now - clickedAt < CLICK_TICKS || !player.isOnGround()) return steer(0, true, yaw);
+        BlockHitResult hit = faceAimedAt(player, p.against, p.face);
+        if (hit == null) return steer(0, true, yaw);
+        if (p.admission.take().isEmpty()) return leaveOut(p, placed, now, yaw);
+        Vec3d look = hit.getPos().subtract(player.getEyePos());
+        var world = player.getServerWorld();
+        var before = InventoryEvidence.capture(body);
+        boolean done = body.placeBlock(lease.get(), p.from, p.cell, p.face, new NativePlayerBody.PlaceLook(yawTo(look), pitchTo(look), hit.getPos())) && world.getBlockState(p.cell).isOf(p.item.getBlock());
+        var after = InventoryEvidence.capture(body);
+        clickedAt = now;
+        if (done && conserved(before, after, 1, p.item)) {
+            p.settled = true;
+            p.admission.verify(after.description() + "; side at " + p.cell.toShortString(), "Native bridge side verified");
+            sidesSet++;
+            sides.remove();
+            sideTicks = 0;
+            return steer(0, true, yaw);
+        }
+        p.settled = true;
+        if (!done && conserved(before, after, 0, p.item) && open(world, p.cell)) {
+            p.admission.noEffect(before.description() + "; nothing owned lost", "The side could not be set");
+            sidesLeft++;
+            sides.remove();
+            sideTicks = 0;
+            return steer(0, true, yaw);
+        }
+        unknown = true;
+        p.admission.uncertain("Bridge side effect cannot be verified; reconcile");
+        return end(stopped("unverified", "Bridge side effect cannot be verified; reconcile", true));
+    }
+
+    /** The side given up: its cell let go, the bridge goes on. */
+    private Step leaveOut(Placement p, int placed, long now, float yaw) {
+        p.settled = true;
+        if (p.claim != null) {
+            claims.release(p.claim);
+            p.claim = null;
+        }
+        sidesLeft++;
+        sides.remove();
+        sideTicks = 0;
+        return steer(0, true, yaw);
+    }
+
     /** An arrow in flight toward it, near: being shot at. */
     private static boolean shotAt(net.minecraft.server.network.ServerPlayerEntity player) {
         for (var arrow : player.getServerWorld().getEntitiesByClass(PersistentProjectileEntity.class, player.getBoundingBox().expand(8),
@@ -373,7 +585,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
             return null;
         }
         int blocks = player.getInventory().getStack(slot).isOf(blockItem) ? player.getInventory().getStack(slot).getCount() : 0;
-        long owed = all.stream().filter(p -> !p.settled).count();
+        long owed = all.stream().filter(p -> !p.settled && (p.item == null || p.from == slot)).count();
         if (blocks < owed + 1) {
             lastRefusal = "no_blocks";
             return null;
@@ -383,7 +595,12 @@ final class NativeBridgeAction extends NativeRecordedAction {
             lastRefusal = "policy";
             return null;
         }
-        var p = new Placement(cell, i);
+        return record(new Placement(cell, i), resource);
+    }
+
+    /** {@code p} claimed and its record begun, or null with {@link #lastRefusal} set. */
+    private Placement record(Placement p, String resource) {
+        BlockPos cell = p.cell;
         p.claim = claims.acquire(lease.get().taskId(), lease.get().sessionEpoch(), List.of(claimKey(worldId, dimensionKey, cell)),
                 System.currentTimeMillis(), 15_000).orElse(null);
         if (p.claim == null) {
@@ -391,14 +608,14 @@ final class NativeBridgeAction extends NativeRecordedAction {
             return null;
         }
         p.admission = new ActionAdmission(ActionRecord.prepare(UUID.randomUUID(), lease.get(), "native_bridge",
-                "block=" + resource + "; pos=" + cell.toShortString() + "; block=" + i + " of " + count + "; setupRevision=" + setupRevision),
+                "block=" + resource + "; pos=" + cell.toShortString() + (p.item == null ? "; block=" : "; side=") + p.index + " of " + count + "; setupRevision=" + setupRevision),
                 InventoryEvidence.capture(body).description(), writer, dispatch);
         all.add(p);
         return p;
     }
 
     /** Places one recorded block where the look meets the face; a step ending the run if it fails, else null. */
-    private Step place(Placement p, BlockHitResult face) {
+    private Step place(Placement p, BlockHitResult face, float yaw, float pitch) {
         var player = body.entity();
         var world = player.getServerWorld();
         if (!open(world, p.cell) || !NativeStairAction.solid(world, p.cell.offset(dir.getOpposite()))) {
@@ -406,16 +623,15 @@ final class NativeBridgeAction extends NativeRecordedAction {
         }
         if (p.admission.take().isEmpty()) return end(stopped("unverified", "The bridge block's record was not ready", false));
         var before = InventoryEvidence.capture(body);
-        float yaw = player.getYaw(), pitch = player.getPitch();
         boolean done = body.placeBlock(lease.get(), slot, p.cell, dir, new NativePlayerBody.PlaceLook(yaw, pitch, face.getPos()))
                 && world.getBlockState(p.cell).isOf(blockItem.getBlock());
         var after = InventoryEvidence.capture(body);
         p.settled = true;
-        if (done && conserved(before, after, 1)) {
+        if (done && conserved(before, after, 1, blockItem)) {
             p.admission.verify(after.description() + "; block=" + resource + "; pos=" + p.cell.toShortString(), "Native bridge block verified");
             return null;
         }
-        if (!done && conserved(before, after, 0) && open(world, p.cell)) {
+        if (!done && conserved(before, after, 0, blockItem) && open(world, p.cell)) {
             p.admission.noEffect(before.description() + "; nothing owned lost", "The block could not be set for the bridge");
             return end(stopped("policy", "The block could not be set for the bridge", false));
         }
@@ -441,6 +657,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
         out.put("sneak_ticks", String.valueOf(sneakTicks));
         out.put("switches", String.valueOf(switches));
         out.put("crouch", crouch.name().toLowerCase());
+        if (sidesSet + sidesLeft > 0) out.put("sides", sidesSet + " set, " + sidesLeft + " left out");
         out.put("pos", body.entity().getBlockPos().toShortString());
         return out;
     }
@@ -468,6 +685,8 @@ final class NativeBridgeAction extends NativeRecordedAction {
 
     private Step end(Step outcome) {
         body.stopInputs();
+        if (sidesSet + sidesLeft > 0) KindredMod.LOGGER.info("F-25c6n37: {} bridged {} of {} with sides from {}: {} set, {} left out, {} ticks{}", body.entity().getName().getString(), placedCells.size(), count,
+                start.toShortString(), sidesSet, sidesLeft, ticks, bare == null ? "" : "; bare from there on: " + bare);
         result = outcome;
         flush = closeAll();
         return finishing();
@@ -516,7 +735,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
         if (!body.connected() || !player.isAlive()) return false;
         if (!player.getServerWorld().getRegistryKey().getValue().toString().equals(dimensionKey)) return false;
         var stack = player.getInventory().getStack(slot);
-        boolean owed = all.stream().anyMatch(p -> !p.settled);
+        boolean owed = all.stream().anyMatch(p -> !p.settled && p.item == null);
         if (owed && (stack.isEmpty() || !stack.isOf(blockItem))) return false;
         var current = setup.get();
         if ((current == null ? 0 : current.revision()) != setupRevision) return false;
@@ -524,7 +743,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
         for (Placement p : all) {
             if (p.settled || p.claim == null) continue;
             if (!claims.holdsAll(p.claim, now)) return false;
-            if (!NativeEdits.decide(player, current, EditPolicy.Kind.PLACE, p.cell, resource, policy.get()).allowed()) return false;
+            if (!NativeEdits.decide(player, current, EditPolicy.Kind.PLACE, p.cell, p.item == null ? resource : Registries.BLOCK.getId(p.item.getBlock()).toString(), policy.get()).allowed()) return false;
         }
         return true;
     }
@@ -534,7 +753,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
     }
 
     /** At most {@code spent} of the block item gone, nothing else lost. */
-    private boolean conserved(InventoryEvidence before, InventoryEvidence after, int spent) {
+    private static boolean conserved(InventoryEvidence before, InventoryEvidence after, int spent, Item blockItem) {
         Map<Item, Integer> lost = new HashMap<>();
         for (ItemStack stack : before.stacks()) if (!stack.isEmpty()) lost.merge(stack.getItem(), stack.getCount(), Integer::sum);
         for (ItemStack stack : after.stacks()) if (!stack.isEmpty()) lost.merge(stack.getItem(), -stack.getCount(), Integer::sum);
