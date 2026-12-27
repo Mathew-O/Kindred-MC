@@ -1,0 +1,68 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 11387, "paid": 11387, "lapsed": 242, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 65.2, "snapshotMicrosMax": 11998.9, "tagMicrosMean": 68.0, "tagMicrosMax": 8272.7, "bySource": {"container.take:furnace": 75, "pickup:class_1536.method_6957": 5, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 9804, "pickup:class_3222.method_7329": 1184, "pickup:class_52.method_331": 162, "screen:class_1714": 62, "screen:class_1723": 298, "use:item": 37}, "dropsByOrigin": {"class_1264.method_5449": 59, "class_1308.method_6099": 1, "class_1536.method_6957": 5, "class_1540.method_5773": 17, "class_1560.method_6099": 1, "class_2248.method_36993": 10054, "class_3222.method_7329": 251, "class_3962.method_26374": 2, "class_52.method_331": 520, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 8.10, "tickMsWorst": 581.78, "tickMsWorstAt": 5838, "ticksOver50ms": 260, "ticksOver200ms": 11, "heapMbMax": 1053, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 2320, "stone_tools": 8960, "iron_ingot": 21200, "iron_pickaxe": 66500},
+      "deaths": [
+        {"tick": 30615, "cause": "Kindred was shot by Skeleton", "x": -11, "y": -35, "z": 95, "light": 0, "timeOfDay": 6777, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "Iron: Get out of the water: to dry ground", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 102400, "x": 176, "y": 15, "z": 367, "attempt": 1}, {"tick": 113360, "x": 172, "y": 16, "z": 400, "attempt": 1}, {"tick": 280060, "x": 156, "y": 63, "z": 89, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 1,
+      "chunkLoads": 20499,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 4,
+      "bridgeSeconds": 1.9
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 3960, "stone_tools": 6340, "iron_ingot": 11800, "iron_pickaxe": 25740, "obsidian": 33497},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 77860, "x": -104, "y": 55, "z": 307, "attempt": 1}, {"tick": 100060, "x": 94, "y": 52, "z": 377, "attempt": 2}, {"tick": 176140, "x": -1, "y": 66, "z": 258, "attempt": 3}, {"tick": 195700, "x": 18, "y": 60, "z": 174, "attempt": 4}, {"tick": 271540, "x": 0, "y": 74, "z": 78, "attempt": 5}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 18780,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 5320, "stone_tools": 9060, "iron_ingot": 18460, "iron_pickaxe": 35380, "diamond": 45180, "obsidian": 141980, "portal_lit": 145639},
+      "deaths": [
+        {"tick": 148002, "cause": "Echo was shot by Skeleton", "x": 8, "y": -48, "z": 115, "light": 0, "timeOfDay": 4164, "dimension": "minecraft:overworld", "hunger": 0, "underSky": false, "stage": "End: Prepare: fight back - Take cover from skeleton", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 183734, "cause": "Echo was slain by Husk", "x": 189, "y": 80, "z": 67, "light": 4, "timeOfDay": 15896, "dimension": "minecraft:overworld", "hunger": 15, "underSky": true, "stage": "End: Prepare: fight back - Back off from husk the way it came", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 195180, "x": -1, "y": 65, "z": 52, "attempt": 1}, {"tick": 203440, "x": -32, "y": 81, "z": 92, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 20571,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 3,
+      "bridgeSeconds": 1.5
+    }
+  }
+}
