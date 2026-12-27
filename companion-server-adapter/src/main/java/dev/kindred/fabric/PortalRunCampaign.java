@@ -14011,7 +14011,7 @@ final class PortalRunCampaign {
      */
     private boolean inBox(ServerPlayerEntity player) {
         var open = openings(player.getServerWorld(), player.getBlockPos());
-        return open.size() <= BOX_GAPS && !roofToClose(player) && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
+        return open.size() <= BOX_GAPS && open.stream().allMatch(cell -> mayWork(player, cell) && slotFor(player, cell) >= 0);
     }
 
     /** The ways in still open, of nine, with which it counts as in its box; and the ticks after which a refused one is tried again. */
@@ -14029,15 +14029,20 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         Vec3d toward = ghast == null ? Vec3d.ZERO : ghast.getEyePos().subtract(player.getEyePos()).normalize();
-        // The roof before the sides turned from the ghast (F-25c6i22): it flies over sooner than round, and closed last the roof was its way to see in.
-        for (BlockPos cell : openings(world, feet).stream().sorted(java.util.Comparator.comparingDouble(c -> {
+        var open = openings(world, feet);
+        BlockPos roof = feet.up(2);
+        boolean against = Direction.Type.HORIZONTAL.stream().anyMatch(side -> !opening(world, roof.offset(side))) || !opening(world, roof.up());
+        // Blocks for every way in still open, and one more for the wall the roof needs: the roof never costs a side.
+        boolean enough = wayBlocks(player) >= open.size() + (against ? 0 : 1);
+        // With so many, the roof before the sides turned from the ghast (F-25c6i22): it flies over sooner than round, and closed last the roof was its way to see in.
+        for (BlockPos cell : open.stream().sorted(java.util.Comparator.comparingDouble(c -> {
             double facing = Vec3d.ofCenter(c).subtract(player.getEyePos()).dotProduct(toward);
-            return -(c.equals(feet.up(2)) ? Math.max(facing, 0.01) : facing);
+            return -(enough && c.equals(roof) ? Math.max(facing, 0.01) : facing);
         })).toList()) {
             Long refused = coverRefused.get(cell.asLong());
             if (refused != null && lastTick - refused < GAP_AGAIN || occupied(world, cell) || new Box(cell).intersects(player.getBoundingBox())) continue;
             Optional<Task> place = placeBlock(body, cell, "Take cover from ghast");
-            if (place.isEmpty() && cell.equals(feet.up(2))) place = roofWall(body, feet, toward);
+            if (place.isEmpty() && cell.equals(roof)) place = roofWall(body, feet, toward, enough);
             if (place.isPresent()) return place;
         }
         return Optional.empty();
@@ -14048,32 +14053,22 @@ final class PortalRunCampaign {
 
     /**
      * With nothing beside the cell over its head to set a roof against, a third block on one of its walls first, the side toward the ghast before the others
-     * (F-25c6i22): the walls are two high, and without it a ghast flew over and shot in. Empty with no such wall yet, or with fewer than two blocks, the wall's and the roof's.
+     * (F-25c6i22): the walls are two high, and without it a ghast flew over and shot in. Empty with no such wall yet, or without {@code enough} blocks for this and every way in still open.
      */
-    private Optional<Task> roofWall(NativePlayerBody body, BlockPos feet, Vec3d toward) {
+    private Optional<Task> roofWall(NativePlayerBody body, BlockPos feet, Vec3d toward, boolean enough) {
         var player = body.entity();
         var world = player.getServerWorld();
         var tops = Direction.Type.HORIZONTAL.stream().map(side -> feet.up(2).offset(side)).filter(top -> !opening(world, top.down()) && opening(world, top) && !occupied(world, top))
                 .filter(top -> coverRefused.getOrDefault(top.asLong(), Long.MIN_VALUE / 2) + GAP_AGAIN <= lastTick)
                 .sorted(java.util.Comparator.comparingDouble(top -> -Vec3d.ofCenter(top).subtract(player.getEyePos()).dotProduct(toward))).toList();
         if (tops.isEmpty()) return Optional.empty();
-        boolean enough = wayBlocks(player) >= 2;
         if (!roofTold) {
             roofTold = true;
             KindredMod.LOGGER.info("F-25c6i22: {} shuts itself in from a ghast and has nothing to set a roof against: {}", player.getName().getString(),
-                    enough ? "a third block on one wall, then the roof" : "too few blocks for a wall and a roof, left open");
+                    enough ? "a third block on one wall, then the roof" : "too few blocks for that and every side, the roof left open");
         }
         if (!enough) return Optional.empty();
         return tops.stream().map(top -> placeBlock(body, top, "Take cover from ghast")).flatMap(Optional::stream).findFirst();
-    }
-
-    /** Whether the cell over its head is open and it could still close it: such a box is not shut (F-25c6i22). */
-    private boolean roofToClose(ServerPlayerEntity player) {
-        BlockPos feet = player.getBlockPos(), roof = feet.up(2);
-        var world = player.getServerWorld();
-        if (!opening(world, roof)) return false;
-        boolean against = Direction.Type.HORIZONTAL.stream().anyMatch(side -> !opening(world, roof.offset(side))) || !opening(world, roof.up());
-        return wayBlocks(player) >= (against ? 1 : 2) && !occupied(world, roof) && coverRefused.getOrDefault(roof.asLong(), Long.MIN_VALUE / 2) + GAP_AGAIN <= lastTick;
     }
 
     /**
@@ -15103,7 +15098,9 @@ final class PortalRunCampaign {
             String label = "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first; never from its own head's cell, for one over its head (F-25c6i22).
-            if (place.isEmpty() && !cell.down().equals(feet) && !cell.down().equals(feet.up()) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
+            if (place.isEmpty() && cell.down().equals(feet.up())) {
+                if (placeBlock(body, cell.down(), label).isPresent()) ownHeadSpared(player, shooter);
+            } else if (place.isEmpty() && !cell.down().equals(feet) && opening(world, cell.down())) place = placeBlock(body, cell.down(), label);
             // On a ledge it digs in from for the night, from two below, against the ledge's own side: the other two had nothing (F-22c197).
             if (place.isEmpty() && closeInWay != null && !cell.down().equals(feet) && opening(world, cell.down()) && opening(world, cell.down(2)) && blocksToSpare(player)) {
                 place = placeBlock(body, cell.down(2), label);
@@ -15151,6 +15148,17 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("{} steps to the middle of its block at {}, {} from it, for its cover to go in beside it (F-25c6i12)", player.getName().getString(), feet.toShortString(),
                 String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(player.getX() - feet.getX() - 0.5, player.getZ() - feet.getZ() - 0.5)));
         return Optional.of(new Task("native_goto", coords(feet, Map.of("range", "0", "centre_within", String.valueOf(MIDDLE))), label + ": to the middle"));
+    }
+
+    /** When its cover last had only its own head's cell to build up from; and the ticks without that which end such a spell, for its line. */
+    private long ownHeadAt = Long.MIN_VALUE / 2;
+    private static final int OWN_HEAD_SPELL = 100;
+
+    /** Its cover from {@code shooter} not begun in its own head's cell, where the game puts no block (F-25c6i22): said once a spell. */
+    private void ownHeadSpared(ServerPlayerEntity player, net.minecraft.entity.LivingEntity shooter) {
+        if (lastTick - ownHeadAt > OWN_HEAD_SPELL) KindredMod.LOGGER.info("F-25c6i22: {} has nothing to set cover from the {} against but its own head's cell, which takes none", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(shooter.getType()).getPath());
+        ownHeadAt = lastTick;
     }
 
     /** Whether {@code cell} was refused for cover "no effect or obstructed" in the last {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
