@@ -85,6 +85,32 @@ class NativePlayerStoreTest {
         assertEquals(blocked, restored);
     }
 
+    @Test void aBlockedPlayersBlockIsLiftedOnlyFromBlockedAtItsRevisionWithItsNote() {
+        var store = open(4);
+        var allocated = store.createNativePlayer(request(UUID.randomUUID())).join();
+        UUID id = allocated.metadata().companion().id();
+        UUID receipt = UUID.randomUUID();
+        store.establishNativePlayer(id, receipt, 0).join();
+        var note = dev.kindred.core.record.WorldEvent.recorded(10, 1, UUID.randomUUID().toString(), "player.unblocked", id, "Test",
+                "", java.util.Map.of("blocked", "Native action outcome requires reconciliation", "checked", "no action left", "by", "the console"));
+        failure(IllegalStateException.class, store.unblockNativePlayer(id, 1, note));
+        var blocked = store.blockNativePlayer(id, "Native action outcome requires reconciliation", 1).join();
+        failure(ConcurrentModificationException.class, store.unblockNativePlayer(id, 1, note));
+        assertTrue(store.allWorldEvents(java.util.Set.of("player.unblocked")).join().isEmpty(), "Nothing written on a refusal");
+        var lifted = store.unblockNativePlayer(id, blocked.revision(), note).join();
+        assertEquals(StoredNativePlayer.Phase.ESTABLISHED, lifted.phase());
+        assertEquals("", lifted.blocker());
+        assertEquals(receipt, lifted.saveReceipt());
+        assertEquals(blocked.revision() + 1, lifted.revision());
+        var events = store.allWorldEvents(java.util.Set.of("player.unblocked")).join();
+        assertEquals(1, events.size());
+        assertEquals("Native action outcome requires reconciliation", events.getFirst().data().get("blocked"));
+        assertEquals("the console", events.getFirst().data().get("by"));
+        failure(IllegalStateException.class, store.unblockNativePlayer(id, lifted.revision(), note));
+        store.closeAsync().join();
+        assertEquals(lifted, open(4).nativePlayers().join().getFirst());
+    }
+
     @Test void nativeCreationPreservesLegacyOwnerRetryAndDefaults() {
         var store = open(4);
         UUID controller = UUID.randomUUID();
