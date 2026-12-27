@@ -132,6 +132,12 @@ record InventoryEvidence(ItemStack[] stacks, String description) {
         return true;
     }
 
+    /** As {@link #onlyGained}, the items of {@code apart} left out: the caller squares those by their exact counts (F-22c235: a cast's three buckets). */
+    boolean onlyGainedBut(NativePlayerBody body, java.util.Set<net.minecraft.item.Item> apart) {
+        var kept = java.util.Arrays.stream(stacks).filter(stack -> !apart.contains(stack.getItem())).toArray(ItemStack[]::new);
+        return new InventoryEvidence(kept, description).onlyGained(body);
+    }
+
     /**
      * An item as held, wear aside: armour struck while a block was being broken (staged dragon run 2, the dragon's
      * hits on iron armour mid-break) or a tool worn by a swing is the same item, not one lost and another gained. A
