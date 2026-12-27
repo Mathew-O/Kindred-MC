@@ -9487,26 +9487,45 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir() || player.getHealth() < player.getMaxHealth() / 2) return Optional.empty();
+        if (!player.isOnGround() || player.isTouchingWater() || player.getAir() < player.getMaxAir()) return Optional.empty();
+        boolean low = player.getHealth() < player.getMaxHealth() / 2;
+        // Low, only when nothing it holds or waits for heals it (F-25c4eo6).
+        if (low && (foodPoints(player) > 0 || player.getHungerManager().getFoodLevel() >= 18)) return Optional.empty();
+        if (low && !Threats.in(world, player.getBoundingBox().expand(16), mob -> mob.isAlive() && (player.canSee(mob) || mob.getTarget() == player)).isEmpty()) return Optional.empty();
         if (!passable(world, feet.up())) return Optional.empty();
-        BlockPos roof = feet.up(2);
-        var state = world.getBlockState(roof);
-        if (passable(world, roof) || blocked(roof) || state.getBlock() instanceof net.minecraft.block.FallingBlock
-                || !world.getFluidState(roof.up()).isIn(FluidTags.WATER)) return Optional.empty();
-        for (Direction direction : Direction.values()) if (world.getFluidState(roof.offset(direction)).isIn(FluidTags.LAVA)) return Optional.empty();
-        BlockPos air = null;
-        for (int dy = 3; dy <= SWIM_UP; dy++) {
-            BlockPos cell = feet.up(dy);
-            if (world.getFluidState(cell).isIn(FluidTags.WATER)) continue;
-            if (world.getFluidState(cell).isEmpty() && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) air = cell;
-            break;
+        // The roof first, then a side wall at its head's height, then at its feet's (F-25c4eo6).
+        for (int way = 0; way <= 8; way++) {
+            Direction side = way == 0 ? Direction.UP : Direction.fromHorizontal((way - 1) % 4);
+            BlockPos wall = way == 0 ? feet.up(2) : (way <= 4 ? feet.up() : feet).offset(side), beyond = wall.offset(side);
+            if (passable(world, wall) || blocked(wall) || world.getBlockState(wall).getBlock() instanceof net.minecraft.block.FallingBlock
+                    || way > 0 && world.getBlockState(wall.up()).getBlock() instanceof net.minecraft.block.FallingBlock
+                    || !world.getFluidState(beyond).isIn(FluidTags.WATER)) continue;
+            boolean lava = false;
+            for (Direction direction : Direction.values()) lava |= world.getFluidState(wall.offset(direction)).isIn(FluidTags.LAVA);
+            if (lava) continue;
+            BlockPos air = null;
+            for (int dy = 1; dy <= SWIM_UP; dy++) {
+                BlockPos cell = beyond.up(dy);
+                if (world.getFluidState(cell).isIn(FluidTags.WATER)) continue;
+                if (world.getFluidState(cell).isEmpty() && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) air = cell;
+                break;
+            }
+            if (air == null || air.getY() - feet.getY() > SWIM_UP) continue;
+            String what = label + ": open the " + (way == 0 ? "roof" : "wall") + " at " + wall.toShortString() + " and swim up";
+            Optional<Task> open = breakableNow(body, wall) ? Optional.of(clearAt(wall, what)) : handClearable(body, wall) ? Optional.of(clearAt(wall, what + " by hand")) : Optional.empty();
+            if (open.isEmpty()) continue;
+            if (lastTick - swimOutSaidAt >= 200) {
+                swimOutSaidAt = lastTick;
+                KindredMod.LOGGER.info("F-25c4eo6: {} at {} opens the {} at {} to swim up, air {} over its feet, health {}, food {}; that water seen before: {} (tick {})", player.getName().getString(),
+                        feet.toShortString(), way == 0 ? "roof" : "wall", wall.toShortString(), air.getY() - feet.getY(), player.getHealth(), player.getHungerManager().getFoodLevel(),
+                        knowledge.seenWaterColumn(beyond), lastTick);
+            }
+            return open;
         }
-        if (air == null) return Optional.empty();
-        String what = label + ": open the roof at " + roof.toShortString() + " and swim up";
-        if (breakableNow(body, roof)) return Optional.of(clearAt(roof, what));
-        if (handClearable(body, roof)) return Optional.of(clearAt(roof, what + " by hand"));
         return Optional.empty();
     }
+
+    private long swimOutSaidAt = Long.MIN_VALUE / 2;
 
     /** How far over its feet the air may be for a swim up out of a shaft or a sunk place: one breath's swim (F-25c4dg). */
     private static final int SWIM_UP = 20;
