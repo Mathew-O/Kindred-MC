@@ -217,9 +217,12 @@ final class NativeFightAction extends NativeRecordedAction {
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
         // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
         if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH && !shotsOnly) { brokeOff(target, "The fight broke off"); return waiting(); }
+        ticks++;
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
+        // Only waiting its shots out, it is no fight that failed: over with them, however they ended.
+        if (shotsOnly && (ticks > MAX_TICKS || unseen > 60)) { guard(false); settle(SHOTS_OVER, true); return waiting(); }
+        if (ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH && !shotsOnly) { brokeOff(target, "The fight broke off"); return waiting(); }
         if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();

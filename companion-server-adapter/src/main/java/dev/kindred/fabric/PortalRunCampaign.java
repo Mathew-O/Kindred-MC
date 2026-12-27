@@ -13116,21 +13116,21 @@ final class PortalRunCampaign {
             return shelterAcross == null ? Optional.empty() : Optional.of(across(shelterAcross));
         }
         // Its eyes are out of the blaze's sight, and a shot takes any part of it that is not: what still shows of its body is covered too.
-        Optional<Task> more = wayBlocks(player) - 1 >= SHELTER_KEEPS ? coverTheRest(body, blaze) : Optional.empty();
+        Optional<Task> more = wayBlocks(player) - 1 >= SHELTER_KEEPS ? coverTheRest(body, due.at()) : Optional.empty();
         if (more.isPresent()) return more;
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), SHELTER));
     }
 
     /**
-     * A block for the first part of its body the blaze still has a line to, or empty: a block at arm's length hides a body only from straight on, and shots that went
-     * by it on the slant hit players waiting behind one.
+     * A block for the first part of its body open to where it last saw the blaze ({@code at}), or to a block to either side of that, as a blaze drifts; or empty. A block at
+     * arm's length hides a body only from straight on, and shots that went by it on the slant hit players waiting behind one.
      */
-    private Optional<Task> coverTheRest(NativePlayerBody body, MobEntity blaze) {
+    private Optional<Task> coverTheRest(NativePlayerBody body, Vec3d at) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        Vec3d from = blaze.getBoundingBox().getCenter();
-        for (double up : new double[] {0.9, 0.2, 1.6}) for (int corner = 0; corner < 4; corner++) {
+        Vec3d line = at.subtract(player.getPos()).multiply(1, 0, 1).normalize(), side = new Vec3d(-line.z, 0, line.x), middle = at.add(0, 0.9, 0);
+        for (Vec3d from : new Vec3d[] {middle, middle.add(side), middle.subtract(side)}) for (double up : new double[] {0.9, 0.2, 1.6}) for (int corner = 0; corner < 4; corner++) {
             Vec3d part = player.getPos().add(corner % 2 == 0 ? 0.3 : -0.3, up, corner < 2 ? 0.3 : -0.3);
             if (world.raycast(new net.minecraft.world.RaycastContext(part, from, net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player))
                     .getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
@@ -17078,9 +17078,8 @@ final class PortalRunCampaign {
         if (stop == null && running != null && running.label().equals(SHELTER) && "native_wait".equals(running.skill())) {
             var due = shelterDue(body.entity());
             if (due == null || freshBurn(due) || WALKS_ON.equals(shelterChose) || NO_TIME.equals(shelterChose) || ACROSS.equals(shelterChose)) return SHELTER_OVER;
-            // The blaze drifts as it burns, and a part of the player shows past its wall: that covered while there is time.
-            return due.first() - lastTick > BLOCKS_TICKS / 2 && wayBlocks(body.entity()) - 1 >= SHELTER_KEEPS && body.entity().getServerWorld().getEntity(due.blaze()) instanceof MobEntity mob
-                    && coverTheRest(body, mob).isPresent() ? COVER_FIRST : null;
+            // Seen again past its wall as it drifts, a part of the player shows to it: that covered while there is time.
+            return due.first() - lastTick > BLOCKS_TICKS / 2 && wayBlocks(body.entity()) - 1 >= SHELTER_KEEPS && coverTheRest(body, due.at()).isPresent() ? COVER_FIRST : null;
         }
         // Across its line, and its shots over: on from there.
         if (stop == null && running != null && running.label().equals(SHELTER + ": across its line of fire") && shelterDue(body.entity()) == null) return SHELTER_OVER;

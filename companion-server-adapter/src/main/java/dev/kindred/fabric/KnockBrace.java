@@ -94,14 +94,14 @@ final class KnockBrace {
         seenDark.values().removeIf(at -> now - at > LIT);
     }
 
-    /** One of {@code of} seen alight whose shots are due and near enough in time to see to: which, since when, and the tick its first shot lands at the soonest. */
-    record Due(UUID blaze, long since, long first) { }
+    /** One of {@code of} seen alight whose shots are due and near enough in time to see to: which, since when, the tick its first shot lands at the soonest, and where it was last seen. */
+    record Due(UUID blaze, long since, long first, Vec3d at) { }
 
     /** The nearest such, as far as the player has seen, or null (F-25c6i18 B). */
     Due due(java.util.Collection<UUID> of, long now) {
         return lit.entrySet().stream().filter(e -> of.contains(e.getKey()) && (!e.getValue().seenTo || now >= e.getValue().since + FIRST + flight(e.getValue().off) - SETS))
                 .min(java.util.Comparator.comparingDouble(e -> e.getValue().off))
-                .map(e -> new Due(e.getKey(), e.getValue().since, e.getValue().seenTo ? e.getValue().since + FIRST + flight(e.getValue().off) : now)).orElse(null);
+                .map(e -> new Due(e.getKey(), e.getValue().since, e.getValue().seenTo ? e.getValue().since + FIRST + flight(e.getValue().off) : now, e.getValue().at)).orElse(null);
     }
 
     /** Whether a shot may still come or land. */
