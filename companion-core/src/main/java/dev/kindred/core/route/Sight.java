@@ -394,6 +394,14 @@ public final class Sight {
 
     /** Every chunk column the straight ground track from (ax, az) to (bx, bz) crosses is loaded: the chunk grid walked along it. */
     public static boolean loadedAlong(SightWorld world, double ax, double az, double bx, double bz) {
+        return loadedPart(world, ax, az, bx, bz) >= 1;
+    }
+
+    /**
+     * How much of that track is over loaded ground from its beginning on, 0 to 1: up to where it enters the first chunk column that is
+     * not loaded (F-25c4eo2). A look along that part loads nothing, and what it meets there it sees.
+     */
+    public static double loadedPart(SightWorld world, double ax, double az, double bx, double bz) {
         int cx = (int) Math.floor(ax / 16), cz = (int) Math.floor(az / 16);
         int ex = (int) Math.floor(bx / 16), ez = (int) Math.floor(bz / 16);
         double dx = bx - ax, dz = bz - az;
@@ -401,12 +409,14 @@ public final class Sight {
         double tx = sx == 0 ? Double.MAX_VALUE : ((sx > 0 ? (cx + 1) * 16.0 : cx * 16.0) - ax) / dx;
         double tz = sz == 0 ? Double.MAX_VALUE : ((sz > 0 ? (cz + 1) * 16.0 : cz * 16.0) - az) / dz;
         double stepX = sx == 0 ? 0 : 16.0 / Math.abs(dx), stepZ = sz == 0 ? 0 : 16.0 / Math.abs(dz);
+        double entered = 0;
         for (int guard = 0; guard < 4096; guard++) {
-            if (!world.columnLoaded(cx, cz)) return false;
-            if (cx == ex && cz == ez) return true;
+            if (!world.columnLoaded(cx, cz)) return entered;
+            if (cx == ex && cz == ez) return 1;
+            entered = Math.min(tx, tz);
             if (tx == tz) {
                 // Through a corner the line touches both neighbours: both must be loaded.
-                if (!world.columnLoaded(cx + sx, cz) || !world.columnLoaded(cx, cz + sz)) return false;
+                if (!world.columnLoaded(cx + sx, cz) || !world.columnLoaded(cx, cz + sz)) return entered;
                 cx += sx; cz += sz; tx += stepX; tz += stepZ;
             } else if (tx < tz) {
                 cx += sx; tx += stepX;
@@ -414,7 +424,7 @@ public final class Sight {
                 cz += sz; tz += stepZ;
             }
         }
-        return false;
+        return entered;
     }
 
     private static boolean sees(SightWorld world, double[] eye, double px, double py, double pz, Cell pos) {

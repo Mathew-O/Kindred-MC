@@ -285,6 +285,10 @@
    380,
    40
   ],
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
+   380,
+   40
+  ],
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": [
    220,
    32
@@ -2762,6 +2766,7 @@
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
   "nativehurtfastloggametests.sevenlostintwoblowsissaidonceandtwofarapartarenot": "open stone twelve each way of the middle, so the foe is in plain sight and no side is shut",

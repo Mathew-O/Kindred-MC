@@ -13540,7 +13540,7 @@ final class PortalRunCampaign {
         // A portal it sees is gone is no way home.
         // Nor is one looked for across ground that is not loaded: it stands as it remembers it (F-25c4eo2).
         boolean portalStands = portal != null && !(looksAcross(player, Vec3d.ofCenter(portal), "its portal") && portalSeenGone(player, portal)),
-                homeClear = portalStands && loadedBetween(player, eye, Vec3d.ofCenter(portal)) && outOfSight(player, eye, portal);
+                homeClear = portalStands && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
@@ -14075,6 +14075,11 @@ final class PortalRunCampaign {
     /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point; {@code walls} as {@link #hidden} keeps it. */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to, Map<Long, Boolean> walls) {
         var world = player.getServerWorld();
+        // Looked along only as far as the ground is loaded (F-25c4eo2): a wall met on that stretch is a wall, whatever lies past it. With none
+        // met there it is not known. On main the far part, over ground no one saw, was loaded for the look.
+        double part = dev.kindred.core.route.Sight.loadedPart(new WorldKnowledge.WorldSight(world, player), blazeEye.x, blazeEye.z, to.x, to.z);
+        if (part <= 0) return false;
+        if (part < 1) to = blazeEye.add(to.subtract(blazeEye).multiply(Math.max(0, part - 1e-6)));
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;

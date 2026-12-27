@@ -45,6 +45,12 @@ public final class NativeLoadedLookGameTests implements FabricGameTest {
         run(context, "Farblaze", new Scene(12, true, FAR, false), "goes home for food to its portal");
     }
 
+    /** A guard: in the blaze's sight with no cover, a wall just west hides its portal 320 off from the blaze. It goes home, as ever; no ground loaded for it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "loadedLookWall", tickLimit = 1_500)
+    public void withAWallBetweenTheBlazeAndItsFarPortalItGoesHome(TestContext context) {
+        run(context, "Wallbetween", new Scene(FAR, true, 0, true), "no ground seen out of the blaze's sight, its portal out of it");
+    }
+
     /** A guard: the place it last saw the blaze 40 off in plain sight, and empty. It sees that, as ever. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "loadedLookNear", tickLimit = 1_500)
     public void nearWhereItSawTheBlazeItSeesThatItIsGone(TestContext context) {
@@ -57,7 +63,7 @@ public final class NativeLoadedLookGameTests implements FabricGameTest {
         run(context, "Neargone", new Scene(12, false, 64, true), "keeps its cover: its portal in the blaze's sight or gone");
     }
 
-    /** {@code portal}, how far west of where it stands in the end, lit or gone; {@code moved}, how far west it is set of where it saw the blaze, a wall east of it or none. */
+    /** {@code portal}, how far west of where it stands in the end, lit or gone; {@code moved}, how far west it is set of where it saw the blaze, a wall by it or none. */
     private record Scene(int portal, boolean lit, int moved, boolean wall) { }
 
     private static void run(TestContext context, String name, Scene scene, String says) {
@@ -92,8 +98,10 @@ public final class NativeLoadedLookGameTests implements FabricGameTest {
                     platform(context, nether, first);
                     if (moved > 0) platform(context, nether, stand[0]);
                     if (scene.wall) {
-                        FixtureGround.keep(context, nether, stand[0].add(6, 0, -4), stand[0].add(6, 5, 4));
-                        for (BlockPos p : BlockPos.iterate(stand[0].add(6, 0, -4), stand[0].add(6, 5, 4))) nether.setBlockState(p, Blocks.STONE.getDefaultState());
+                        // East of it, between it and the blaze's place; or, the blaze still there, west past its platform, no ground behind it.
+                        int at0 = moved > 0 ? 6 : -9;
+                        FixtureGround.keep(context, nether, stand[0].add(at0, 0, -4), stand[0].add(at0, 5, 4));
+                        for (BlockPos p : BlockPos.iterate(stand[0].add(at0, 0, -4), stand[0].add(at0, 5, 4))) nether.setBlockState(p, Blocks.STONE.getDefaultState());
                     }
                     FixtureGround.keep(context, nether, own[0].add(-1, -1, -2), own[0].add(1, 3, 2));
                     if (lit) for (int y = 0; y <= 2; y++) nether.setBlockState(own[0].up(y), Blocks.NETHER_PORTAL.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
