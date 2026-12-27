@@ -13432,6 +13432,7 @@ final class PortalRunCampaign {
             if (treedSince < 0) {
                 treedSince = lastTick;
                 treedWaits = treedStrikes = 0;
+                treedEyeSaid = false;
                 treedNextNote = lastTick + TREED_GIVE_UP;
                 KindredMod.LOGGER.info("{} treed spell at {} in {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
                         player.getServerWorld().getRegistryKey().getValue().getPath(), treedSeen(player, hoglin, targeted));
@@ -13443,8 +13444,15 @@ final class PortalRunCampaign {
             }
             treedLast = treedSeen(player, hoglin, targeted);
             // Kept up there a good while with it in reach below: it is struck from up there, where it cannot strike
-            // back. The one time a hoglin is fought by choice, and with no risk.
-            if (lastTick - treedSince >= TREED_TICKS && armed(player) && player.squaredDistanceTo(hoglin) <= 3.0 * 3.0) {
+            // back. The one time a hoglin is fought by choice, and with no risk. In reach as a player's arm reaches, from
+            // the eyes to its box, and in sight (F-25c6p14): main-t76's 202 Echo waited 45 minutes above one 3.2 off
+            // feet to feet, about 2.86 from its eyes, never struck, when the feet had to be within 3.0.
+            if (lastTick - treedSince >= TREED_TICKS && armed(player) && player.canInteractWithEntity(hoglin, 0) && player.canSee(hoglin)) {
+                if (!treedEyeSaid && player.squaredDistanceTo(hoglin) > 3.0 * 3.0) {
+                    treedEyeSaid = true;
+                    KindredMod.LOGGER.info("{} F-25c6p14: strikes the hoglin from above at the arm's reach ({} feet to feet)",
+                            player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)));
+                }
                 treedStrikes++;
                 return Optional.of(strike(player, hoglin, OUT_OF_REACH + ": strike it from above"));
             }
@@ -14830,6 +14838,8 @@ final class PortalRunCampaign {
     private long heldAfterTreedSaid = Long.MIN_VALUE;
     /** When the player got up out of a hoglin's reach, or -1. */
     private long treedSince = -1;
+    /** Whether this spell's strike at the arm's reach, where the feet were not within 3.0, has been told (F-25c6p14). */
+    private boolean treedEyeSaid;
     /** The treed spell's decisions to wait and to strike from above (a decision, not a two-second wait: it is decided again often), its next "still on" note, and its last hoglin as seen (F-25c6f, log only). */
     private int treedWaits, treedStrikes;
     private long treedNextNote;
