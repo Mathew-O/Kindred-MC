@@ -19,6 +19,12 @@ import java.util.Map;
  * pen, and penned a cow not its own (full run 20 on 2026-10-24). A fixture that fails is put back as its test ends: its
  * field left laid lay under the next test placed beside it (a failed bring left its hall and line where the pit test
  * after it stood, full run 53 on 2026-10-29).
+ *
+ * <p>A fixture that kills its player to stage a later life: what it holds on waking is not what it held at the death. The
+ * game copies the inventory into the new body only if keepInventory holds when the body respawns, a tick or more after
+ * the death; set and put back within the death's own step, the pack is lost (F-25c4gz). keepInventory is the whole
+ * server's rule, so it is not set at all: the pack is given on waking, and what the player began before that is cut short
+ * with {@code PlayerRuntime.interruptForFixtures} ({@code NativeTableAlongGameTests}).
  */
 final class FixtureGround {
     /**
@@ -40,6 +46,11 @@ final class FixtureGround {
      * ground, so a fluid that ran out past a box's edge, or fell from it and spread where it landed, lies within eight.
      */
     static final int SHELL = 8;
+    /**
+     * The same round ground laid far off and high up (F-22c232): water runs seven out from its edge, falls to the world's floor and runs seven
+     * more. By a probe 5 to 155 cells lay 9 to 12 out once eight had been cleared.
+     */
+    static final int FAR_SHELL = 16;
 
     /**
      * The fluid round a kept box as it was when kept (F-22c111): from {@link #SHELL} out each way and from the box's top
@@ -112,11 +123,25 @@ final class FixtureGround {
      * (F-22c75b).
      */
     static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
-        keep(context, world, min, max, true);
+        keep(context, world, min, max, true, SHELL);
+    }
+
+    /**
+     * As {@link #keep}, for a box far off the test grid (F-22c232): the chunks round it loaded before it is kept, and held till it is put back. A test
+     * that lets go of the chunks it forced a few ticks before its end had the one past its box unloaded by then, what ran into it passed over: a row of
+     * the boat's sea stayed so, and ran on over the next test's ground.
+     */
+    static void keepFar(TestContext context, BlockPos min, BlockPos max) {
+        var world = context.getWorld();
+        BlockPos from = min.add(-FAR_SHELL, 0, -FAR_SHELL), to = max.add(FAR_SHELL, 0, FAR_SHELL);
+        held(world, from, to, true);
+        loaded(world, from, to);
+        keep(context, world, min, max, true, FAR_SHELL);
+        whenDone(context, () -> held(world, from, to, false)); // After its putting back, hooked before it.
     }
 
     /** As above; {@code own} false for what an earlier test left standing, put back as well but no ground of this test's own (F-22c185). */
-    private static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean own) {
+    private static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean own, int round) {
         int dx = max.getX() - min.getX() + 1, dy = max.getY() - min.getY() + 1, dz = max.getZ() - min.getZ() + 1;
         var states = new BlockState[dx * dy * dz];
         var at = new BlockPos.Mutable();
@@ -126,7 +151,7 @@ final class FixtureGround {
         }
         // A second box kept by the same test once replaced the first, which was then never put back (F-22c75b).
         var boxes = KEPT.computeIfAbsent(context, c -> Collections.synchronizedList(new java.util.ArrayList<>()));
-        var shellNow = shell(world, min, max);
+        var shellNow = shell(world, min, max, round);
         boxes.add(new Kept(world, min.toImmutable(), max.toImmutable(), states, shellNow));
         held(world, min, max, true);
         // Its putting back hooked first, on the test's own end, passed, failed, timed out or retried: a keep the reach
@@ -154,7 +179,7 @@ final class FixtureGround {
             // An earlier test's, left standing: its cell is not measured against this test's recorded reach (F-22c185). One in the ground
             // of a test still running is, as before: that would be a neighbour's portal taken from under it.
             boolean leftover = world == context.getWorld() && !FixtureBounds.liveElsewhere(stateOf(context), cell);
-            keep(context, world, cell, cell, !leftover);
+            keep(context, world, cell, cell, !leftover, SHELL);
             world.setBlockState(cell, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         }
         if (!cells.isEmpty()) KindredMod.LOGGER.info("Fixture took away {} portal block(s) within {} of {} before its crossing (F-25c6n4a1)",
@@ -257,10 +282,121 @@ final class FixtureGround {
         }
     }
 
+    /**
+     * Ground a test lays far off the test grid, where nothing stood, {@code min} to {@code max}: its chunks forced while the test runs, and as it
+     * ends all of it made air again, and the fluid that ran out of it with it, as {@link #restore} does for a kept box (F-22c232). Asked before the
+     * ground is laid. Each such test cleared its own box by hand, without updates, so water that had run past its edge was never told to drain:
+     * 707's pools stood one block outside theirs as the wood trip's case was laid beside it, and lifted its player off its way.
+     *
+     * @return what is done as the test ends, once only: for a test that asks for it sooner
+     */
+    static Runnable farGround(TestContext context, BlockPos min, BlockPos max) {
+        var world = context.getWorld();
+        BlockPos low = min.toImmutable(), high = max.toImmutable();
+        BlockPos from = low.add(-FAR_SHELL, 0, -FAR_SHELL), to = high.add(FAR_SHELL, 0, FAR_SHELL);
+        forced(world, low, high, true);
+        // The chunks round it loaded and held: in one that is not, what stood there is not known and what ran in would not be cleared.
+        held(world, from, to, true);
+        loaded(world, from, to);
+        var ground = new Kept(world, low, high, null, shell(world, low, high, FAR_SHELL));
+        boolean[] done = {false};
+        Runnable clear = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            for (BlockPos at : BlockPos.iterate(low, high)) {
+                if (!world.getBlockState(at).isAir()) world.setBlockState(at, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            var self = stateOf(context);
+            var boxes = KEPT.get(context);
+            clearSpilled(context, self, boxes == null ? java.util.List.of() : java.util.List.copyOf(boxes), ground, FixtureBounds.othersPlots(self), FixtureBounds.othersKept(self));
+            held(world, from, to, false);
+            forced(world, low, high, false);
+        };
+        whenDone(context, clear);
+        return clear;
+    }
+
+    /** A test's own plot as the server placed it: its lowest layer, which some structures lay, and the fluid that stood round it (F-22c204). */
+    private record Plot(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, BlockState[] floor, Shell shell) { }
+
+    private static final Map<net.minecraft.test.GameTestState, Plot> PLOTS = Collections.synchronizedMap(new IdentityHashMap<>());
+
+    /** {@code test}'s structure laid by the server, before its first step. Told each tick; only the first counts. */
+    static void plotPlaced(net.minecraft.test.GameTestState test) {
+        if (PLOTS.containsKey(test)) return;
+        Box box;
+        try {
+            box = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        var world = test.getWorld();
+        var min = new BlockPos((int) box.minX, (int) box.minY, (int) box.minZ);
+        var max = new BlockPos((int) box.maxX - 1, (int) box.maxY - 1, (int) box.maxZ - 1);
+        var floor = new BlockState[(max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1)];
+        int i = 0;
+        var at = new BlockPos.Mutable();
+        for (int x = min.getX(); x <= max.getX(); x++) for (int z = min.getZ(); z <= max.getZ(); z++) floor[i++] = world.getBlockState(at.set(x, min.getY(), z));
+        PLOTS.put(test, new Plot(world, min, max, floor, shell(world, min, max, SHELL)));
+    }
+
+    /**
+     * As a test ends that keeps no ground of its own (F-22c204): all it left in its plot made air, its lowest layer as the server laid it, and the fluid that
+     * ran out of the plot cleared, without updates to neighbours. The test server never clears a plot once its test is done, so what one left standing
+     * stood beside a later one: the gap jump's trees had the cast fixture's player climb after logs (#1015). A test that keeps its ground
+     * ({@code keeps}) puts it back itself.
+     */
+    static void plotEnded(net.minecraft.test.GameTestState test, boolean keeps) {
+        var plot = PLOTS.remove(test);
+        if (plot == null || keeps) return;
+        var world = plot.world();
+        BlockPos min = plot.min(), max = plot.max();
+        int taken = 0, laid = 0, i = 0;
+        var kinds = new java.util.TreeMap<String, Integer>();
+        var at = new BlockPos.Mutable();
+        var air = net.minecraft.block.Blocks.AIR.getDefaultState();
+        for (int x = min.getX(); x <= max.getX(); x++) for (int z = min.getZ(); z <= max.getZ(); z++) {
+            var chunk = world.getChunk(x >> 4, z >> 4);
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                var section = chunk.getSection(world.getSectionIndex(y));
+                boolean floor = y == min.getY(); // The lowest layer: air, but where its structure lays one.
+                if (!floor && section.isEmpty()) {
+                    y |= 15;
+                    continue;
+                }
+                var is = section.getBlockState(x & 15, y & 15, z & 15);
+                var was = floor ? plot.floor()[i++] : air;
+                if (is == was || !floor && is.isAir()) continue;
+                at.set(x, y, z);
+                world.removeBlockEntity(at); // First, or what a chest holds is scattered as it goes.
+                world.setBlockState(at, was, Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
+                if (floor) laid++;
+                else {
+                    taken++;
+                    kinds.merge(net.minecraft.registry.Registries.BLOCK.getId(is.getBlock()).getPath(), 1, Integer::sum);
+                }
+            }
+        }
+        clearSpilled(null, test, java.util.List.of(), new Kept(world, min, max, null, plot.shell()), FixtureBounds.othersPlots(test), FixtureBounds.othersKept(test));
+        if (taken + laid > 0) {
+            KindredMod.LOGGER.info("Fixture plot cleared (F-22c204): {}: {} block(s) over its lowest layer, {} in it; {}", test.getTemplatePath(), taken, laid,
+                    kinds.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(6).map(e -> e.getKey() + " " + e.getValue())
+                            .collect(java.util.stream.Collectors.joining(", ")));
+        }
+    }
+
+    private static void loaded(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.getChunk(cx, cz);
+    }
+
+    private static void forced(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean forced) {
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.setChunkForced(cx, cz, forced);
+    }
+
     /** The shell round a box kept from {@code min} to {@code max}: its fluid cells now, outside the box. */
-    private static Shell shell(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
-        var smin = new BlockPos(min.getX() - SHELL, world.getBottomY(), min.getZ() - SHELL);
-        var smax = new BlockPos(max.getX() + SHELL, max.getY(), max.getZ() + SHELL);
+    private static Shell shell(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, int out) {
+        var smin = new BlockPos(min.getX() - out, world.getBottomY(), min.getZ() - out);
+        var smax = new BlockPos(max.getX() + out, max.getY(), max.getZ() + out);
         var fluid = new java.util.HashSet<Long>();
         var chunks = new java.util.HashSet<Long>();
         fluidIn(world, smin, smax, min, max, null, chunks, fluid::add);
