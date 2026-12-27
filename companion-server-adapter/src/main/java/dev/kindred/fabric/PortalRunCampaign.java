@@ -4373,7 +4373,10 @@ final class PortalRunCampaign {
         }
         // Nothing can be placed, dug or reached from standing water (a tunnel that flooded): wade out to dry ground.
         if (player.isTouchingWater()) {
-            var dry = new NativeNavigator(player.getServerWorld()).nearestDryStand(player.getBlockPos(), 16, 4);
+            // Up at the surface, afloat, not to one under the water (F-25c4eo5).
+            int lowest = player.isOnGround() ? Integer.MIN_VALUE : lowestUndived(player.getServerWorld(), player.getBlockPos(), upToAir(player.getServerWorld(), player.getBlockPos()));
+            int down = lowest == Integer.MIN_VALUE ? 4 : player.getBlockY() - lowest;
+            var dry = new NativeNavigator(player.getServerWorld()).nearestDryStand(player.getBlockPos(), 16, 4, down);
             if (dry.isPresent() && !blocked(dry.get())) {
                 progress = stageLabel(stage) + ": get out of the water";
                 return Optional.of(go(dry.get(), 0.8, false, "Get out of the water"));
@@ -4602,15 +4605,9 @@ final class PortalRunCampaign {
         if (swimsItsWayBack(player)) return Optional.empty();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        BlockPos above = null;
-        // As far up as one breath swims (F-25c4dg: out of a shaft under the sea, the air was 17 over its feet).
-        for (int dy = 1; dy <= SWIM_UP; dy++) {
-            BlockPos cell = feet.up(dy);
-            var state = world.getBlockState(cell);
-            if (state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.WATER)) continue;
-            if (state.getCollisionShape(world, cell).isEmpty() && state.getFluidState().isEmpty()) above = cell.down();
-            break;
-        }
+        BlockPos above = upToAir(world, feet);
+        int lowest = lowestUndived(world, feet, above);
+        who = player.getName().getString(); // For the line where it leaves dry ground undived to.
         // Turned round under water, no air seen ahead (F-25c4eo): straight up if there is air there, else back the way it swam. The nearest
         // dry ground was by the way it had just turned back from.
         if (body.turning() && player.isSubmergedInWater()) {
@@ -4625,7 +4622,7 @@ final class PortalRunCampaign {
             // Its face at the surface already, a block below it at most, and dry ground a few steps off: it climbs out.
             // Bobbing under on the way out and sent up for air again, it cut short each climb out of a flooded shaft's
             // top, and drowned there.
-            var ashore = above.getY() - feet.getY() <= 1 ? drySearch(0, world, navigator, feet, 400, 3, p -> !blocked(p)) : Optional.<BlockPos>empty();
+            var ashore = above.getY() - feet.getY() <= 1 ? undivedSearch(0, lowest, world, navigator, feet, 400, 3, p -> !blocked(p)) : Optional.<BlockPos>empty();
             if (ashore.isPresent()) return Optional.of(go(ashore.get(), 0.8, true, "Get out of the water: to dry ground"));
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }
@@ -4690,15 +4687,18 @@ final class PortalRunCampaign {
         // block to stand on or a step out once begun is gone on with.
         boolean held = walksOut.held(cell(feet), lastTick);
         if (held && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
-        var dry = held ? Optional.<BlockPos>empty() : drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
-                .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
+        var dry = held ? Optional.<BlockPos>empty() : undivedSearch(1, lowest, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
+                .or(() -> undivedSearch(2, lowest, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
         // None in reach where it swims: back to the dry ground it last stood on, as a player swims back the way it came
         // (M-06m3). Its own memory only, the cell it stood on; no look at what is there now. A swim there that fails gives
         // it up until it stands dry again, and it does as before. In M-06k9's shipped runs a claim walk carried Kindred,
         // and Sol, out to sea; every plan was "up for air", 14,488 and 21,059 of them, the shore 24 to 75 blocks back.
         // Each swim back from nearer than the last (DryMemory): one that left it no nearer gives the cell up, so no new loop.
-        var back = dryMemory.swimBack(world.getRegistryKey().getValue().toString(), new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
+        // Nor back to where it last stood dry, if that is so far under: kept for when it is under water itself, the nearest air maybe (F-25c4eo5).
+        BlockPos under = dryMemory.cell().filter(c -> c.y() < lowest).map(c -> new BlockPos(c.x(), c.y(), c.z())).orElse(null);
+        if (under != null && !held) sayNoDive(under);
+        var back = under != null ? Optional.<BlockPos>empty() : dryMemory.swimBack(world.getRegistryKey().getValue().toString(), new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
                 .map(c -> new BlockPos(c.x(), c.y(), c.z())).filter(c -> !blocked(c));
         if (back.isPresent()) return Optional.of(go(back.get(), 1.0, true, BACK_TO_DRY_LABEL));
         // Afloat, its head out, nothing dry within its searches' 16 and nowhere it stood to swim back to: the shore it sees
@@ -5036,6 +5036,7 @@ final class PortalRunCampaign {
         outDig = null;
         outStandTries = 0;
         afloatSaid = null;
+        diveSaid = false;
         ledgeUse.clear();
         ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
         ledgeCells.clear();
@@ -5063,9 +5064,63 @@ final class PortalRunCampaign {
         return found;
     }
 
+    /** The last cell straight up from {@code feet} before open air, as far up as one breath swims (F-25c4dg: out of a shaft under the sea, the air was 17 over its feet); null where rock is met first. */
+    private static BlockPos upToAir(ServerWorld world, BlockPos feet) {
+        for (int dy = 1; dy <= SWIM_UP; dy++) {
+            BlockPos cell = feet.up(dy);
+            var state = world.getBlockState(cell);
+            if (state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.WATER)) continue;
+            return state.getCollisionShape(world, cell).isEmpty() && state.getFluidState().isEmpty() ? cell.down() : null;
+        }
+        return null;
+    }
+
+    /**
+     * In plain terms: up at the surface, how low dry ground may lie that it swims to. A pocket under the water is no way out for one that is up.
+     *
+     * Technical: F-25c4eo5. At the surface by the cell and not by the tick, as it bobs, its head under every few ticks: open sky straight over
+     * the water's top cell, its feet at most one below that. Then a block under that top; elsewhere {@link Integer#MIN_VALUE}, no bound: from a
+     * pocket of air under rock the way out may well be down, as it was for 505 Sol (NativePoolGameTests' level leg). 101
+     * Kindred, on its way over the sea, was sent down into its own pocket twice, and never came up from it again. Down a fall to the ground at
+     * its foot stays a way out (F-25c4eo), and so does a way that dips under to ground no lower, as out of an air pocket ({@link #undivedSearch}).
+     */
+    private static int lowestUndived(ServerWorld world, BlockPos feet, BlockPos above) {
+        if (above == null || above.getY() - feet.getY() > 1 || !world.isSkyVisible(above.up())) return Integer.MIN_VALUE;
+        BlockPos top = above; // Bobbed up, its feet are in the air over the water.
+        while (top.getY() > above.getY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
+        return top.getY() - 1;
+    }
+
+    /**
+     * As {@link #drySearch}, but dry ground lower than {@code lowest} that it would dive to through still water is not gone to, and the nearest
+     * that is no lower is looked for in its place (F-25c4eo5). The second look only where the first found such a one.
+     */
+    private Optional<BlockPos> undivedSearch(int which, int lowest, ServerWorld world, NativeNavigator navigator, BlockPos feet, int maxNodes, int radius,
+                                             java.util.function.Predicate<BlockPos> allowed) {
+        var found = drySearch(which, world, navigator, feet, maxNodes, radius, allowed);
+        if (found.isEmpty() || found.get().getY() >= lowest || navigator.lastDryStandWay().stream().noneMatch(at -> at.getY() < lowest && stillWater(world, at) && stillWater(world, at.up()))) return found;
+        sayNoDive(found.get());
+        return drySearch(which + SEARCHES, world, navigator, feet, maxNodes, radius, p -> p.getY() >= lowest && allowed.test(p));
+    }
+
+    private static boolean stillWater(ServerWorld world, BlockPos at) {
+        var fluid = world.getFluidState(at);
+        return fluid.isIn(FluidTags.WATER) && fluid.isStill();
+    }
+
+    /** Whether it has said, since it last stood dry, that there is dry ground it does not dive to (F-25c4eo5). */
+    private boolean diveSaid;
+
+    private void sayNoDive(BlockPos below) {
+        if (!diveSaid) KindredMod.LOGGER.info("F-25c4eo5: {} up at the surface at {}, dry ground below the water at {} not dived to", who, lastFeet.toShortString(), below.toShortString());
+        diveSaid = true;
+    }
+
     /** Per search of {@link #surface}'s three, the cell its last search that found nothing was asked from, and when. */
-    private final long[] dryMissCell = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
-    private final long[] dryMissAt = new long[3];
+    private static final int SEARCHES = 3;
+    /** The second three are the same searches without a dive (F-25c4eo5). */
+    private final long[] dryMissCell = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
+    private final long[] dryMissAt = new long[2 * SEARCHES];
 
     /** The swim for the shore it sees: its failure gives that stand up (F-25c4ec). */
     static final String TO_SEEN_SHORE_LABEL = "Get out of the water: to the shore it sees";
@@ -8786,6 +8841,10 @@ final class PortalRunCampaign {
     private int rimSides(ServerPlayerEntity player, int enough) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Afloat at the surface, from the water's top cell (F-25c4eo5): a cell lower the water beside its head was a wall on every side, an open
+        // sea a pit, and the plan gave only climbs, the walk to trees it knew of never having its turn.
+        int lowest = player.isTouchingWater() && !player.isOnGround() ? lowestUndived(world, feet, upToAir(world, feet)) : Integer.MIN_VALUE;
+        if (lowest != Integer.MIN_VALUE) feet = feet.withY(lowest + 1);
         WorldKnowledge.Looks looks = null;
         int rims = 0;
         var sources = new StringBuilder();
