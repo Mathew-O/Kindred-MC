@@ -82,6 +82,32 @@ class SeenTopTest {
     }
 
     @Test
+    void theLoadedPartOfATrackEndsWhereItEntersTheFirstColumnNotLoaded() {
+        var scene = new SightTest.Scene(); // Its chunks from -32 to 31 each way are loaded.
+        assertEquals(1, Sight.loadedPart(scene, 0.5, 0.5, 20.5, -9.5), "all of it");
+        assertEquals(1, Sight.loadedPart(scene, 3.5, 3.5, 3.5, 3.5), "no way to go");
+        assertEquals((32 - 0.5) / 100, Sight.loadedPart(scene, 0.5, 5.5, 100.5, 5.5), 1e-9, "east, to 32");
+        assertEquals((0.5 + 32) / 100, Sight.loadedPart(scene, 0.5, 5.5, -99.5, 5.5), 1e-9, "west, to -32");
+        assertEquals((32 - 0.5) / 80, Sight.loadedPart(scene, 0.5, 0.5, 40.5, 80.5), 1e-9, "aslant, by its south edge first");
+        assertEquals(0, Sight.loadedPart(scene, 40.5, 0.5, 0.5, 0.5), "begun where nothing is loaded");
+        // Its end on the very edge of a column that is not loaded, which is that column's own: not all of it.
+        for (double[] to : new double[][] {{32, 0.5}, {0.5, 32}, {32, 32}, {32, -7.5}}) {
+            double part = Sight.loadedPart(scene, 0.5, 0.5, to[0], to[1]);
+            assertTrue(part < 1 && part > 0.99, "to " + to[0] + ", " + to[1] + ": " + part);
+            assertFalse(Sight.loadedAlong(scene, 0.5, 0.5, to[0], to[1]), "not all of it");
+        }
+        // A hole at the chunk column 0,0 between two loaded ends: only the part before it.
+        SightWorld holed = (SightWorld) Proxy.newProxyInstance(SightWorld.class.getClassLoader(), new Class<?>[] {SightWorld.class}, (proxy, method, args) ->
+                method.getName().equals("columnLoaded") && (int) args[0] == 0 && (int) args[1] == 0 ? Boolean.FALSE : method.invoke(scene, args));
+        assertEquals(27.5 / 55, Sight.loadedPart(holed, -27.5, 5.5, 27.5, 5.5), 1e-9, "up to the hole");
+        assertFalse(Sight.loadedAlong(holed, -27.5, 5.5, 27.5, 5.5), "not all of it");
+        // Through a corner, one of the two columns it touches not loaded: up to the corner.
+        assertEquals(0.5, Sight.loadedPart(holed, -8, 24, 8, 8), 1e-9, "to the corner at 0, 16");
+        for (double[] to : new double[][] {{20.5, -9.5}, {31.9, 31.9}, {-31.9, 4.5}, {33.5, 0.5}, {90.5, -70.5}})
+            assertEquals(Sight.loadedPart(scene, 0.5, 0.5, to[0], to[1]) >= 1, Sight.loadedAlong(scene, 0.5, 0.5, to[0], to[1]), "the two agree");
+    }
+
+    @Test
     void askingWhatItLooksForFirstOnlySparesSightLinesAndNeverChangesTheAnswer() {
         // Ground at Y -1 all round, walls hiding some of it, pools on some of it: the places are the tops along a ring, and
         // what it looks for is dry ground (no water in the top), as the boat's look round for land asks.
