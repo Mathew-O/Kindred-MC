@@ -9497,7 +9497,7 @@ final class PortalRunCampaign {
         for (int way = 0; way <= 8; way++) {
             Direction side = way == 0 ? Direction.UP : Direction.fromHorizontal((way - 1) % 4);
             BlockPos wall = way == 0 ? feet.up(2) : (way <= 4 ? feet.up() : feet).offset(side), beyond = wall.offset(side);
-            if (passable(world, wall) || blocked(wall) || world.getBlockState(wall).getBlock() instanceof net.minecraft.block.FallingBlock
+            if (passable(world, wall) || blocked(wall) || way == 0 && world.getBlockState(wall).getBlock() instanceof net.minecraft.block.FallingBlock
                     || way > 0 && world.getBlockState(wall.up()).getBlock() instanceof net.minecraft.block.FallingBlock
                     || !world.getFluidState(beyond).isIn(FluidTags.WATER)) continue;
             boolean lava = false;
