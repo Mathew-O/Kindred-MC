@@ -52,7 +52,7 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, te
 | Out of a hoglin's reach: the block it can't set | 18.0 | 3 | 1 | 1 |
 | Recovers behind its own wall | 15.7 | 4 | 4 | 4 |
 | Its climb by hand and its own way back turn each other round (F-25c6k33's gap) | 15.0 | 5 | 3 | 3 |
-| On its own long way back, begun again and again | 15.0 | 5 | 5 | 4 |
+| On its own long way back, begun again and again | 15.0 | 5 | 4 | 4 |
 | Held at its portal for food, by night, near the surface | 15.0 | 4 | 3 | 3 |
 | At the fortress: hoglin, piglin and no step by turns | 14.7 | 1 | 1 | 1 |
 | The cast's two steps undo each other | 9.0 | 3 | 2 | 2 |
