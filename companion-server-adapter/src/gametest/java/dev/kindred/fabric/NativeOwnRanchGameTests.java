@@ -1016,17 +1016,31 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayPushed", tickLimit = 6000)
     public void pushedUpOntoTheFenceForATickTheCowIsSetOutsideAgainAsItLeaves(TestContext context) {
-        herdAgain(context, false, false, true, false, false, true);
+        herdAgain(context, false, false, true, false, false, true, false);
+    }
+
+    /**
+     * In plain terms: a test of a player's cow pen puts one cow outside once the player has left. It knows a player that leans on the fence
+     * inside from one that is out.
+     *
+     * Technical: F-22c217 again, on #1112's CI (run 52097344994, gametests (3)). As the last, the player set back, not where it stood, but
+     * against the fence one block east of the gate, inside: its middle is then in the fence's own row of blocks, which counted as out. The
+     * cow stayed outside, walked in as the gate was opened to leave, and was not set again. Held: the same as the last.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayLeaning", tickLimit = 6000)
+    public void leaningOnTheFenceByTheGateItIsNotOutYet(TestContext context) {
+        herdAgain(context, false, false, true, false, false, true, true);
     }
 
     /** The ranch's wait for a led animal to come in ({@code Ranch.COME_IN}), and the margin a blocked gateway is held past it. */
     private static final long COME_IN = 300, HOLD_MARGIN = 200;
 
     private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside) {
-        herdAgain(context, calfOut, gateway, blocked, fenceTop, fromOutside, false);
+        herdAgain(context, calfOut, gateway, blocked, fenceTop, fromOutside, false, false);
     }
 
-    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside, boolean pushed) {
+    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside, boolean pushed,
+                                  boolean leaning) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -1153,7 +1167,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     // Staged (F-22c217): for one tick as it is leaving, the gate shut and the player still inside, it stands on the east
                     // fence's top, and is back where it stood the tick after.
                     if (pushed && player != null && pushedFrom[0] != null && onFence[0] == null) {
-                        player.refreshPositionAndAngles(pushedFrom[0].x, pushedFrom[0].y, pushedFrom[0].z, player.getYaw(), player.getPitch());
+                        // Leaning: against the fence, half its width from the fence's own quarter of a block, as CI's stood (z .075 into the row).
+                        var back = leaning ? new net.minecraft.util.math.Vec3d(gate.getX() + 1.5, pushedFrom[0].y, gate.getZ() + 0.075) : pushedFrom[0];
+                        player.refreshPositionAndAngles(back.x, back.y, back.z, player.getYaw(), player.getPitch());
                         player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                         onFence[0] = "back at " + player.getBlockPos().toShortString() + ", tick " + world.getTime();
                         KindredMod.LOGGER.info("Own herd: STAGED (F-22c217), the player on the fence's top for a tick, {}, {}", onFence[0], status);
@@ -1178,14 +1194,14 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         boolean inGateCell = player.getBlockX() == gate.getX() && player.getBlockZ() == gate.getZ();
                         // Back inside and still leaving before it has turned for the cow, it was not out: the cow goes back in, and is set again
                         // the next time (F-22c217).
-                        if (cowSet[0] != null && cowWas[0] != null && heldFrom[0] < 0 && inPen(cowPen, player.getBlockPos()) && status.contains("leaving the pen")) {
+                        if (cowSet[0] != null && cowWas[0] != null && heldFrom[0] < 0 && !leftPen(cowPen, player.getPos()) && status.contains("leaving the pen")) {
                             pair[1].refreshPositionAndAngles(cowWas[0].x, cowWas[0].y, cowWas[0].z, 0, 0);
                             pair[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                             KindredMod.LOGGER.info("Own herd: the cow set back in, the player inside again at {} and still leaving, tick {} (F-22c217)", player.getPos(), world.getTime());
                             cowSet[0] = null;
                             cowWas[0] = null;
                         }
-                        if (cowSet[0] == null && !inPen(cowPen, player.getBlockPos()) && !inGateCell && !gateOpen
+                        if (cowSet[0] == null && leftPen(cowPen, player.getPos()) && !inGateCell && !gateOpen
                                 && status.contains("leaving the pen")) {
                             cowWas[0] = pair[1].getPos();
                             pair[1].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
@@ -1273,6 +1289,15 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
     }
 
     /** Within the pen's interior: its fences' cells excluded. */
+    /**
+     * Whether a player at {@code at} has left the pen at {@code pen}: past the middle of its fence, or up on it. One that leans on the fence
+     * inside has its middle in the fence's row of blocks, and is in no cell of the pen's, but it isn't out (F-22c217).
+     */
+    private static boolean leftPen(BlockPos pen, net.minecraft.util.math.Vec3d at) {
+        double x = at.x - pen.getX(), z = at.z - pen.getZ();
+        return x < 0.5 || x > 6.5 || z < 0.5 || z > 6.5 || at.y >= pen.getY() + 1 && (x < 1 || x >= 6 || z < 1 || z >= 6);
+    }
+
     private static boolean inPen(BlockPos pen, BlockPos at) {
         return at.getX() > pen.getX() && at.getX() < pen.getX() + 6 && at.getZ() > pen.getZ() && at.getZ() < pen.getZ() + 6;
     }
