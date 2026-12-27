@@ -144,7 +144,8 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
 
     /**
      * In the Nether on its way home with rods and pearls, its portal there out, the frame whole, nothing on it to light it with: no walk into
-     * nothing counted as done, no way made to nothing, no digging. That it stands still then is told, not asked (F-25c6k46). In a hall of netherrack 25 wide in the Nether's own ground, its portal eight off.
+     * nothing counted as done, no way made to nothing, no digging. That it stands still then is told, not asked (F-25c6k46). In a hall of bedrock 25 wide in the Nether's own ground, its portal eight off:
+     * of netherrack, it was dug out of once a player with no step moves on (F-25c4fp), which is not asked here.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownPortalNetherOut", tickLimit = WATCH + 900)
     public void inTheNetherWithItsPortalOutItWalksIntoNothingNoMore(TestContext context) { nether(context, "Outhome", Way.OUT); }
@@ -181,7 +182,7 @@ public final class NativeOwnPortalGameTests implements FabricGameTest {
                     FixtureGround.keep(context, nether, o.add(-13, -4, -13), o.add(13, 7, 13));
                     for (BlockPos p : BlockPos.iterate(o.add(-13, -4, -13), o.add(13, 7, 13))) {
                         boolean open = p.getY() >= o.getY() && p.getY() <= o.getY() + 5 && Math.abs(p.getX() - o.getX()) < 12 && Math.abs(p.getZ() - o.getZ()) < 12;
-                        nether.setBlockState(p, (open ? Blocks.AIR : Blocks.NETHERRACK).getDefaultState());
+                        nether.setBlockState(p, (open ? Blocks.AIR : Blocks.BEDROCK).getDefaultState());
                     }
                     BlockPos frame = o.add(8, 0, -2);
                     for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {

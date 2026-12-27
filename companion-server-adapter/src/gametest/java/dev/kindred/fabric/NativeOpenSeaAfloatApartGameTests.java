@@ -45,11 +45,7 @@ public final class NativeOpenSeaAfloatApartGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
                     BlockPos low = o.add(-WEST - 1, -deep - 6, -ALONG - 1), high = o.add(EAST + 1, 0, ALONG + 1);
-                    for (int x = low.getX() >> 4; x <= high.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= high.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-                    FixtureGround.whenDone(context, () -> {
-                        for (BlockPos p : BlockPos.iterate(low, high.up(4))) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= high.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= high.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-                    });
+                    FixtureGround.farGround(context, low, high.up(4)); // What ran out of it goes with it (F-22c232).
                     for (BlockPos p : BlockPos.iterate(low, high)) {
                         int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
                         world.setBlockState(p, (x >= -WEST && x <= EAST && Math.abs(z) <= ALONG && y > -deep ? Blocks.WATER : Blocks.STONE).getDefaultState(), quiet);

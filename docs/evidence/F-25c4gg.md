@@ -1,5 +1,7 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
+**Closed 2026-12-27: taken out (the lead).** In e40c17 its line came 13 times in six games and no chestplate followed; its mark was "1 or fewer: out". Its code came back out on `claude/f25c4gz-wood-errand-1227`, as a commit of its own, with `NativeKitOrderGameTests`; `PortalRunCampaign.stepToward` stays, for F-25c4gz. What follows is the page as it stood.
+
 Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate: not reached, the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
