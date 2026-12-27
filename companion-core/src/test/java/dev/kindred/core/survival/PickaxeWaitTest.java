@@ -51,7 +51,7 @@ class PickaxeWaitTest {
         wait.pass(0, true, false, 0);
         assertEquals(-1, run(wait, 1, 12_000, true, false, 0));
         for (long tick = 12_000; tick < 90_000; tick += PickaxeWait.APART + 1) assertEquals(Verdict.STEP, wait.pass(tick, true, true, 0));
-        assertEquals(0, wait.spent());
+        assertEquals(1, wait.spent(), "the one tick from the night to the first pass by day");
     }
 
     @Test

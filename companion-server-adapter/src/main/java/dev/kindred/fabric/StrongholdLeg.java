@@ -3715,8 +3715,13 @@ final class StrongholdLeg {
     /** Its pickaxe before the portal (F-25c6n31), and how far off its own table and a tree may be for it. */
     private final dev.kindred.core.survival.PickaxeWait pickaxeWait = new dev.kindred.core.survival.PickaxeWait();
     static final int PICKAXE_TABLE_WITHIN = 32, PICKAXE_TREE_WITHIN = 64;
-    /** What a walk into the portal under way is stopped for (F-25c6n31). */
+    /** What a step on toward the portal under way is stopped for (F-25c6n31). */
     static final String PICKAXE_STOP = "No pickaxe, and one to be had; made before it goes through its portal";
+
+    /** Whether {@code task} takes it on to its portal or into it: a walk, a way it makes, the wait inside (F-25c6n31). */
+    static boolean towardPortal(PortalRunCampaign.Task task) {
+        return PortalRunCampaign.throughPortal(task) || TO_PORTAL.equals(task.label()) || task.label().startsWith(WAY_TO_PORTAL) || task.label().startsWith("Make a way into the portal");
+    }
     /** Where it began to look for its wood, null while it has not. */
     private BlockPos pickaxeWoodFrom;
 
@@ -3741,6 +3746,7 @@ final class StrongholdLeg {
             boolean was = pickaxeWait.on();
             if (was) KindredMod.LOGGER.info("F-25c6n31: {} has its pickaxe, {} ticks after it began to make one before its portal", player.getName().getString(), pickaxeWait.spent());
             pickaxeWait.reset();
+            if (was) keptWay.reset(); // Its way to the portal was stopped for this, not found wanting.
             pickaxeWoodFrom = null;
             return Optional.empty(); // Its table back in hand is pickaxeFirst's, asked below.
         }
@@ -3766,6 +3772,7 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks of daylight; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
                         step.isPresent() ? "nothing gained" : "nothing in reach", pickaxeWait.spent(), need.stone(), need.sticks(), need.planks(), need.logs(), feet.toShortString(), now);
                 pickaxeWoodFrom = null;
+                keptWay.reset();
             }
             default -> { }
         }

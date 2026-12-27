@@ -17659,8 +17659,9 @@ final class PortalRunCampaign {
                 return PIGLIN_STOP;
             }
         }
-        // On its way into the portal as its pickaxe is begun (F-25c6n31): stopped, or it is carried in. On e40c16's 101 Kindred the walk went on 41 ticks.
-        if (throughPortal(running) && stronghold.pickaxeBeforePortal(player)) return StrongholdLeg.PICKAXE_STOP;
+        // On its way to the portal as its pickaxe is begun (F-25c6n31): stopped, or it is carried on, down and in. e40c16's 101 Kindred was asked for the
+        // craft 4 times on its last stair and 404 Kindred for room in its pack 7 times, the walk under way throughout.
+        if (running != null && StrongholdLeg.towardPortal(running) && stronghold.pickaxeBeforePortal(player)) return StrongholdLeg.PICKAXE_STOP;
         if (running != null && StrongholdLeg.CLOSE_ON_ENDERMAN.equals(running.label()) && stronghold.endermanLost(player)) {
             KindredMod.LOGGER.info("F-25c6i11: {} gives up the enderman it walks up to: lost from sight", player.getName().getString());
             return "The enderman is lost from sight";
