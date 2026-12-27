@@ -152,6 +152,7 @@
       "dev.kindred.fabric.NativeSeabedWaterGameTests",
       "dev.kindred.fabric.NativeWaterShapeGameTests",
       "dev.kindred.fabric.NativeSealedUnderSeaGameTests",
+      "dev.kindred.fabric.NativeUnderTheSeaGameTests",
       "dev.kindred.fabric.NativeAttackWearGameTests",
       "dev.kindred.fabric.NativeRespawnCaveGameTests",
       "dev.kindred.fabric.NativeBedPocketGameTests",
