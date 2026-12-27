@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i18 A and B's count and classes. Never merged.
-name: MODES F-25c6i18 A and B count
+# Throwaway (MODES): F-25c6i22's count and classes. Never merged.
+name: MODES F-25c6i22 count
 on:
   push:
-    branches: [claude/movement-1226-ab-count]
+    branches: [claude/movement-1227-roof-count]
 permissions:
   contents: read
 jobs:
@@ -13,19 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: base0, part: p1, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: b0241b9a18cf7b7535ca59f19a9dd2b4aeba1a2b}
-          - {side: base0, part: p2, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: b0241b9a18cf7b7535ca59f19a9dd2b4aeba1a2b}
-          - {side: baseA, part: p1, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: 4d4c352090b6c21e1cdc398205bb4f6518d25ba0}
-          - {side: baseA, part: p2, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: 4d4c352090b6c21e1cdc398205bb4f6518d25ba0}
-          - {side: baseA, part: p3, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: 4d4c352090b6c21e1cdc398205bb4f6518d25ba0}
-          - {side: baseA, part: p4, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: 4d4c352090b6c21e1cdc398205bb4f6518d25ba0}
-          - {side: branch, part: p1, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: p2, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: p3, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: p4, n: 10, classes: "NativeFightAcrossEdgeGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeEndLegWatchdogGameTests NativeUnreachedFoeGameTests NativeNearFoeGameTests NativeLowFoeGameTests NativeFightLogGameTests NativeWaterFightGameTests NativeEndermanFightGameTests NativeHeldToFightGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: k2, n: 3, classes: "NativeBackOffFlipGameTests NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeRoundWallGameTests NativeBlazeSeekSeenGameTests NativeBlazeShadowGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCombatGameTests NativeCoverBlazeCloseGameTests NativeRodsHomeGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
-          - {side: branch, part: k3, n: 3, classes: "NativeEdgeFightGameTests NativeEdgeFightControlGameTests NativeEdgeFightAirborneGameTests NativeFactionBackOffGameTests NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests NativeHoglinGroundFightGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeStruckBackOffGameTests", sha: e3f240a95d093cc1a0b3cbc35769e2bf01d54031}
+          - {side: main, part: p1, n: 10, classes: "NativeGhastRestGameTests", sha: a20f404066a6f91d4366c7ee4256581ce9cadbe3}
+          - {side: main, part: p2, n: 10, classes: "NativeGhastRestGameTests", sha: a20f404066a6f91d4366c7ee4256581ce9cadbe3}
+          - {side: branch, part: p1, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: branch, part: p2, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: branch, part: p3, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: branch, part: p4, n: 10, classes: "NativeGhastRestGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: branch, part: k1, n: 3, classes: "NativeCoverCellGameTests NativeCoverMiddleGameTests NativeCoverStaleGameTests NativeCoverClimbGameTests NativeCoveredWalkGameTests NativeCoverBlazeCloseGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
+          - {side: branch, part: k2, n: 3, classes: "NativeBlazeWorldCoverGameTests NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests NativeBlazeHurtGameTests NativeHoglinBlazeCoverGameTests NativeBedRoomCoverGameTests", sha: 17f34028559e763140efe3d2f52b0d25ead9545a}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,6 +64,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ab-${{ matrix.side }}-${{ matrix.part }}
+          name: roof-${{ matrix.side }}-${{ matrix.part }}
           path: out/
           retention-days: 7
