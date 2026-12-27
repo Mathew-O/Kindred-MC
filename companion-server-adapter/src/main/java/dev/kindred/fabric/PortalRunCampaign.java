@@ -14023,19 +14023,16 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (!world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
-            portalHomeSaidAt = null;
+            portalHomeSaidAt = noSealSaidAt = null;
             return Optional.empty();
         }
-        if (!hurtSpell || player.getHealth() >= HURT_SPELL_END || hurtBlazeSeenAt == Long.MIN_VALUE || world.getRegistryKey() != net.minecraft.world.World.NETHER
-                || player.hasPortalCooldown()) return Optional.empty();
+        if (!hurtSpell || player.getHealth() >= HURT_SPELL_END || hurtBlazeSeenAt == Long.MIN_VALUE || !homePortal(player)) return Optional.empty();
         if (player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW || snapshot.edibleFood() > 0) return Optional.empty();
-        BlockPos home = stronghold.netherPortal(player);
-        if (home == null || home.getSquaredDistance(feet) > PORTAL_HOME_NEAR * PORTAL_HOME_NEAR) return Optional.empty();
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
         boolean seen = !world.getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(range, range / 2, range),
                 mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
         if (seen) return Optional.empty();
-        if (!feet.equals(portalHomeSaidAt)) {
+        if (portalHomeSaidAt == null) {
             portalHomeSaidAt = feet.toImmutable();
             var hoglin = hoglinAfter(player);
             KindredMod.LOGGER.info("{} F-25c6p15: in its portal home at {} ({} health, food {}), out of the blaze's sight: waits there and goes through{}",
@@ -14045,10 +14042,22 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_wait", Map.of("seconds", "4"), IN_PORTAL));
     }
 
+    /**
+     * Its feet in a lit portal in the Nether that will take it home (F-25c6p15): the one it remembers as its way home (within
+     * {@value #PORTAL_HOME_NEAR}), its cooldown run out.
+     */
+    private boolean homePortal(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.getRegistryKey() != net.minecraft.world.World.NETHER || player.hasPortalCooldown() || !world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) return false;
+        BlockPos home = stronghold.netherPortal(player);
+        return home != null && home.getSquaredDistance(feet) <= PORTAL_HOME_NEAR * PORTAL_HOME_NEAR;
+    }
+
     /** How near the portal it remembers its feet are to be for {@link #throughItsPortalHome}: a portal's width and height. */
     static final int PORTAL_HOME_NEAR = 3;
-    /** The portal cell {@link #throughItsPortalHome}'s line was last said in; null once out of it. */
-    private BlockPos portalHomeSaidAt;
+    /** Where {@link #throughItsPortalHome}'s line, and that of no seal begun there, were said this stay in a portal; null once out of it. */
+    private BlockPos portalHomeSaidAt, noSealSaidAt;
 
     /**
      * Out of the portal its feet stand in before the first block of a shelter or a seal (F-25c6p15 (b)): from inside it the
@@ -14842,8 +14851,19 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         if (!hurtSpell || hurtBlazeSeenAt == Long.MIN_VALUE || hurtBlazeEye == null || hurtBlazeWorld != world.getRegistryKey()) return Optional.empty();
-        // Not chosen in a portal (F-25c6p15 (b)): out of it first, then chosen for from there.
-        if (!hoglin.getUuid().equals(hogChoiceFor)) {
+        // Never begun in a portal (F-25c6p15). In its portal home, which will take it, no seal and no step out of it: the rest as
+        // today, and the plan's own wait there takes it through once the blaze no longer sees it ((a) above). Stepped out
+        // there as the blaze saw it, it was fireballed outside or sealed in a few cells off (the fixture's first runs). In
+        // any other portal, out of it first, then chosen for from there ((b)).
+        if (!hoglin.getUuid().equals(hogChoiceFor) && world.getBlockState(feet).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
+            if (homePortal(player)) {
+                if (noSealSaidAt == null) {
+                    noSealSaidAt = feet.toImmutable();
+                    KindredMod.LOGGER.info("{} F-25c6p15: no seal begun in its portal home at {}, which will take it, a hoglin {} off after it",
+                            name, feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)));
+                }
+                return Optional.empty();
+            }
             Optional<Task> out = outOfPortalFirst(body, HOGLIN_SEAL);
             if (out.isPresent()) return out;
         }
