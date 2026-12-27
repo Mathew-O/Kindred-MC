@@ -447,14 +447,17 @@ public final class Navigator {
      * Nearest dry place to stand around {@code from}, searched in growing square rings so the first ring with a
      * match gives the closest shore. Used to leave deep water before breath runs out.
      */
-    public Optional<Cell> nearestDryStand(Cell from, int radius, int vertical) {
+    public Optional<Cell> nearestDryStand(Cell from, int radius, int vertical) { return nearestDryStand(from, radius, vertical, vertical); }
+
+    /** The same, at most {@code up} over {@code from} and {@code down} under it (F-25c4eo5). */
+    public Optional<Cell> nearestDryStand(Cell from, int radius, int up, int down) {
         for (int ring = 1; ring <= radius; ring++) {
             Cell best = null;
             double bestDistance = Double.MAX_VALUE;
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.abs(dx) != ring && Math.abs(dz) != ring) continue;
-                    for (int dy = -vertical; dy <= vertical; dy++) {
+                    for (int dy = -down; dy <= up; dy++) {
                         Cell feet = from.add(dx, dy, dz);
                         if (!standable(feet) || !dry(feet) || !dry(feet.down())) continue;
                         double distance = feet.squaredDistance(from);
@@ -481,10 +484,15 @@ public final class Navigator {
     /** The positions the last {@link #nearestReachableDryStand} search expanded; 0 before any. */
     public int lastDryStandExpanded() { return lastDryStandExpanded; }
 
+    /** The way the last {@link #nearestReachableDryStand} search went, to the stand it found or the nearest it came; empty before any (F-25c4eo5). */
+    private List<Cell> lastDryStandWay = List.of();
+    public List<Cell> lastDryStandWay() { return lastDryStandWay; }
+
     public Optional<Cell> nearestReachableDryStand(Cell from, int maxNodes, int maxHorizontalRadius, Predicate<Cell> allowed) {
         Path path = find(from, from, feet -> standable(feet) && dry(feet) && dry(feet.down()) && allowed.test(feet),
                 maxNodes, maxHorizontalRadius);
         lastDryStandExpanded = path.expanded();
+        lastDryStandWay = path.nodes();
         return path.complete() && !path.nodes().isEmpty() ? Optional.of(path.nodes().getLast()) : Optional.empty();
     }
 
