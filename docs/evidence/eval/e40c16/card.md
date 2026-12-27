@@ -14,6 +14,8 @@
 | Played on | GitHub's runners, twenty jobs |
 | Stop rule | none on results. A game cut short is no figure and is played again whole. **Void** if #1058's own CI goes red by its own code while they play (the lead). Nothing is read before all twenty are in. The arms start apart, A first (the lead): B's build came later |
 
+**Known since, in both arms:** F-25c4ea3's fault. At a crossing held for food a player's own look for food never began. Its mend is in train 81 (the lead, 2026-12-27).
+
 ## The trial: B against A
 
 Sums over the ten games of each arm.
