@@ -103,6 +103,9 @@ public final class NativeTreedEyeReachGameTests implements FabricGameTest {
      * the recorded ground is 33 blocks across and its ways end at its edge, while NEAR asks it, and the game's console shows
      * Echo out by "stairs up 2" some 210 ticks after the hoglin died. On main it waits the spell out, 0 strikes.
      */
+    /** The hoglin's recorded place from Echo's, in Echo-197420: (14.13, 6.0, 17.00) less (16.62, 8.0, 16.91). */
+    private static final double[] HOGLIN_FROM_ECHO = {14.131525893741696 - 16.622258788027608, -2.0, 16.996902963134517 - 16.909935071712738};
+
     @GameTest(templateName = "kindred_gametest:f25c6p14/echo-197420", batchId = "treedEyeReachReal", tickLimit = 4300)
     public void theRealSpotItKillsTheHoglinFromAboveUnhurt(TestContext context) {
         watch();
@@ -121,6 +124,10 @@ public final class NativeTreedEyeReachGameTests implements FabricGameTest {
             var hoglin = hoglins.getFirst();
             hoglin.setImmuneToZombification(true);
             hoglin.setAiDisabled(true);
+            // Where it stood in the game, from the player's recorded spot (the body stands on it now): a scene's mob can be
+            // caught mid-fall as its ground settles, and a held one stays where it is caught (it hung 1.5 below once).
+            hoglin.refreshPositionAndAngles(body.getX() + HOGLIN_FROM_ECHO[0], body.getY() + HOGLIN_FROM_ECHO[1], body.getZ() + HOGLIN_FROM_ECHO[2],
+                    hoglin.getYaw(), hoglin.getPitch());
             hoglin.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, body);
             KindredMod.LOGGER.info("F-25c6p14 fixture real: {} at {}, the hoglin at {} ({} across, {} below, {} feet to feet), arm's reach {}, in sight {}",
                     body.getName().getString(), body.getPos(), hoglin.getPos(),

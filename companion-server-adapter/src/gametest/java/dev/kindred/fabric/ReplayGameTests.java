@@ -510,15 +510,16 @@ public final class ReplayGameTests implements FabricGameTest {
                     }
                     if (own != null) {
                         // A fixture's own case on this scene: its own verdict, the replay's own pass not asked.
+                        // Stopped once: a failing step is tried again each tick, and a stopped runtime is not stopped twice.
                         String verdict = own.apply(body);
-                        if (verdict != null) {
+                        if (verdict == null && context.getTick() - began[0] < ticks) throw new net.minecraft.test.GameTestException("Still running");
+                        if (!stopped[0]) {
+                            stopped[0] = true;
                             runtime.stop();
-                            if (!verdict.isEmpty()) throw new net.minecraft.test.GameTestException("Replay " + run + ": " + verdict);
-                            return;
                         }
-                        if (context.getTick() - began[0] < ticks) throw new net.minecraft.test.GameTestException("Still running");
-                        runtime.stop();
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": undecided after " + ticks + " ticks");
+                        if (verdict == null) throw new net.minecraft.test.GameTestException("Replay " + run + ": undecided after " + ticks + " ticks");
+                        if (!verdict.isEmpty()) throw new net.minecraft.test.GameTestException("Replay " + run + ": " + verdict);
+                        return;
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.
