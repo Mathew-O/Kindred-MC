@@ -24064,6 +24064,7 @@ final class PlayerRuntime {
         if (goal == dev.kindred.core.survival.SurvivalGoal.DRAGON && !dragonFight) {
             return reject(source, "The dragon fight is off on this server; an operator must turn it on first (/aiplayer dragonfight on).");
         }
+        LightProbe.begun(entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null, goal.name());
         beginGoal(entry, goal);
         if (entry.snapshot().stopLatched()) return nativeLifecycle(source, "resume", id);
         feedback(source, entry.data.displayName() + ": " + goal.label() + ".");
