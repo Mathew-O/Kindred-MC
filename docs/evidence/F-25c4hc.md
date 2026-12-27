@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (STRONGHOLD), claude/f25c4hc-shaft-middle-1227, at the lead's word; on train 81's head 1db2c046c
-Status: built; criteria below; its code with the lead, nothing counted yet
+Status: counted, every bar met but 6 as the watch is now (see there), with the lead; its gate under way
 
 ## What happens
 
@@ -30,3 +30,21 @@ STAGED, `NativeShaftMiddleGameTests`, the walk alone, up within 1,200 ticks and 
 7. The classes, three rounds: every one that swims up or out, the ledge, dive and shaft ones, the stairs, those with a step up in water one deep, F-25c4gn's and F-25c4eo5's. No failure main has not.
 8. **Not one drowning more than main** in anything counted.
 9. One paired gate, after the count.
+
+## The count (2026-12-27)
+
+The branch at a3294b8c1, main at 1db2c046c (train 81).
+
+| | Main x10 | The branch x40 |
+| --- | --- | --- |
+| 1. The shaft, to a platform | 0 of 10 | **40 of 40,** 72 to 80 ticks |
+| 2. The shaft, toward its portal | 0 of 10 | **40 of 40,** 72 to 80 |
+| 3. Still water, one wide | 10 of 10, 51 | 40 of 40, 51 to 52 |
+| 4. A pool five wide | 10 of 10, 28 to 29 | 40 of 40, 28 |
+
+5. **Past the middle and back:** in the falling shaft never, in the pool never, in the still shaft once a play on both sides.
+6. **The kept moment: 0 of 10 in the watch the suite has now, 10 of 10 in the trial's.** Since train 81 (F-27a22) a replay is judged after 3,600 ticks. In all of them the player first digs out and fills one block for 3,600 ticks (LOOPS' F-25c4gv), until "no progress, try elsewhere" sends it off; only then does it come to the shaft. Watched for
+   4,160 ticks on both sides: **the branch 10 of 10 out,** 18 blocks off and dry, some 100 ticks after it was sent off; main sent off alike and 0 of 10 out. The trial's ten were the same. So this change ends the hanging in the shaft, and not the digging before it.
+7. **The classes,** 54 of them, 182 cases: 182 of 182, three times, on both sides. Their times are the same: 1,201 s against main's 1,204, by the medians. The new line came 66, 63 and 29 times a round.
+8. **Drowned: none,** on either side.
+9. The gate: to come.
