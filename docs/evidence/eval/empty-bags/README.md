@@ -5,7 +5,7 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i32. A read, n
 - **Hardly ever. The mark is missed:** in 5 to 8 of the 59 had the player seen an animal within 96 blocks in the last 12,000 ticks, where 20 were asked. By the loosest count it is 14.
 - **They were not let go early.** 55 of the 59 had been held, 12,747 ticks in the middle case, some 5,400 of them by day.
 - **An empty bag costs the trip, and doesn't show in the deaths:** 7 of the 59 came to a fortress and 2 saw a blaze, against 41 and 21 of the 68 with food. In each trip's first ten minutes the deaths an hour are alike, 5.6 and 5.3.
-- **Found on the way:** of 274 meals taken while a crossing was held for food, 113 were taken at 18 or 19 of 20. A player that is hurt eats at once whatever it finds, and is then still held for want of food.
+- **Found on the way:** of 274 meals taken while a crossing was held for food, 113 were taken at 18 or 19 of 20. Kept back while hurt they would have changed 15 of 106 hungry holds at the sure count, where the lead asked for 25: it rests.
 
 ## What held them, and what let them go
 
@@ -59,9 +59,18 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i32. A read, n
 | 17 | 57 |
 | **18 or 19** | **113** |
 
-- **Why:** `SurvivalPolicy.worthEating` says yes to any food while the player is hurt and the bar is under 20. At 18 it heals without a meal, more slowly.
-- **What it might mean:** a pig found while held is eaten at 19 for one point of the bar, and the bag is empty again. Of the 59, 13 had such a meal in their hold.
-- **What it does not show:** that these players would have done better with the piece in the bag. By the table above more of them would have come to the fortress; nothing says more would have lived. And a hurt player heals faster for the meal.
+- **Why:** `SurvivalPolicy.worthEating` says yes to any food while the player is hurt and the bar is under 20.
+- F-25c4ea1's kept meal is for the unhurt ones. **What would keeping the hurt ones' add?** The lead's mark, set before the count: 25 or more of the 106 holds that ended hungry would have ended with food. Then it is built, as F-25c4ea7.
+
+| Of the 106 holds that ended hungry | Holds |
+| --- | --- |
+| had any meal at 18 or 19 | 28 |
+| **one of them surely taken hurt, none said to be under 10 health** | **15** |
+| ... and the player healed whole before the bar was at 17, by its health as last said | 4 |
+
+- **Not met: 15, and it rests.** The log can't tell the other 12 or 13 either way. A hurt player is told by a health said within 600 ticks, or by a piece too big for an unhurt one to eat. Of the 113 meals 29 were surely hurt; their health is said at 11: 8.2 to 20, 17.5 in the middle.
+- **And the game's own rule takes most of those away.** At a bar of 18 or 19 a player heals 1 health in 80 ticks, and each costs 6 exhaustion, one and a half of the bar (`HungerManager.update`, 1.21.1). So with no saturation left it heals 1 health from 18, or 2 from 19; then the bar is at 17 and it heals no more. It isn't slower without the meal, it stops. Short of more than that, it would eat the piece some 80 to 160 ticks later.
+- **What it does not show:** that these players would have done better with the piece in the bag.
 
 ## What this can't tell
 
@@ -71,4 +80,4 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i32. A read, n
 
 ## To run it
 
-`python3 -I hold.py RUN ...` (`-v` lists each trip, `--csv` writes trips.csv).
+`python3 -I hold.py RUN ...` (`-v` lists each trip, `--csv` writes trips.csv); `meals.py RUN ...` for the meals taken while held.
