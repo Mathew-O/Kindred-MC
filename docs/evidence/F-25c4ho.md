@@ -1,6 +1,6 @@
 # F-25c4ho: walled in with food in its bag, it doesn't eat
 
-Claude (LOOPS), claude/f25c4ea2-cook-first-build-1227, 2026-12-27, at the lead's word. Found while building [F-25c4ea2](F-25c4ea2.md); a commit of its own in the same pull request and gate. Built and counted; classes and gate to come.
+Claude (LOOPS), claude/f25c4ea2-cook-first-build-1227, 2026-12-27, at the lead's word. Found while building [F-25c4ea2](F-25c4ea2.md); a commit of its own in the same pull request and gate. Built and counted, the classes through; the gate to come.
 
 ## What was wrong
 
