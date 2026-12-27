@@ -2,7 +2,7 @@
 
 Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, ten games, 678.6 stuck minutes. A read; no code, nothing played. [Every window as CSV](e40c17-spells.csv), [the sums](e40c17_spells.py). The form is [main-t74's](main-t74-spells.md).
 
-**What is in trains 83 and 84 and under way does not bring 7 games of 10 under 24 minutes. If every row works wholly it is 2, as now.** The mean falls from 67.9 to 30.1. With the two outlines below it is 5 of 10, and with a gap in F-25c6k33 closed as well 7 of 10, two of those by 2 minutes or less.
+**What is in trains 83 and 84 and under way does not bring 7 games of 10 under 24 minutes. If every row works wholly it is 2, as now.** The mean falls from 67.9 to 30.1. With the two outlines below it is 5 of 10, and with a gap in F-25c6k33 closed as well 7 of 10 at best, two of those by 2 minutes or less; 6 of 10 once the waiting outline 1 leaves is counted.
 
 ## By game
 
@@ -21,6 +21,8 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, te
 | **A game** | **67.9** | **30.1** | **49.0** | **25.0** | **22.6** | **21.1** |
 | **Under 24** | **2** | **2** | **2** | **3** | **5** | **7** |
 
+**The last three columns count waiting that the climb only moves nearer the sky: about 11 of outline 1's 51.0 minutes, so some 40 really go, over the same five games.** 8675309 then ends at 24.6 and not 22.0, and 6 of 10 are under 24, not 7. See "What is really left".
+
 - **By half, even all of it leaves 2 of 10.**
 - **"Reached" means the row's rule held in that window,** and the whole window is then taken as gone. It is an upper bound: a freed player may be held by the next thing.
 - The windows sum to 677.7; the other 0.9 are circles too short to be one. "Now" holds the four columns of main-t74's page, the nine stays in which the stuck clock does not run among them (50.8 minutes).
@@ -32,7 +34,7 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, te
 | F-22c233, lost to the game | 189.6 | 606 Sol |
 | F-25c4bi2, on food with a full pack | 75.0 | 606 Kindred 36, 20261030 Kindred 21, 505 Echo 18 |
 | F-25c4fp, no step | 71.9 | 9 games: each has waits of ten seconds or more |
-| F-25c4gz, back up for the kit's wood | 35.6 | 8675309 Sol 20.6; 202, 303, 404. No code yet, so a hope |
+| F-25c4gz, back up for the kit's wood | 35.6 | 8675309 Sol 20.6; 202, 303, 404. Built (9ea151c7b), its bars met, its gate to come |
 | F-25c4gc *a*, a pickaxe first | 3.0 | 20261030 Echo, 625 cobblestone and 11 sticks in its pack |
 | F-25c6k33, the walk back held | 3.0 | 31102026 Echo |
 
@@ -77,6 +79,29 @@ Claude (STRONGHOLD), 2026-12-27, at the lead's word. e40c17, run 52113845892, te
 - **Mark, first ten full games:** 1.5 stuck minutes a game or fewer by this cause is done; 3 or more comes back. No fewer meals a hold.
 - **It does not reach** the 15.0 near the surface.
 
+### What is really left (the lead's two questions)
+
+**The minutes.** The climb stops 8 below the sky it knows, and the player waits there till day, off the stuck clock. Three morning climbs took 74 to 86 ticks a block; at 81, from where each stood and when:
+
+| Window | From Y | To climb | Ticks | Minutes | Still waiting | Really gone |
+|---|---|---|---|---|---|---|
+| 20261030 Echo 237360, 244580 | -44 | 121 | 9,801 | 6.0 | 0.8 | 5.2 |
+| 404 Echo 60460 | 15 | 40 | 3,240 | 6.0 | 3.2 | 2.8 |
+| 404 Echo 88020 | -43 | 99 | 8,019 | 3.0 | 0 | 3.0 |
+| 404 Echo 253940 | 18 | 38 | 3,078 | 6.0 | 3.3 | 2.7 |
+| 505 Echo 62240 | -52 | 111 | 8,991 | 6.0 | 0 | 6.0 |
+| 505 Echo 92140 | -18 | 77 | 6,237 | 3.0 | 0 | 3.0 |
+| 606 Echo 85520 | -46 | 105 | 8,505 | 6.0 | 0 | 6.0 |
+| 606 Echo 112060 | -44 | 103 | 8,343 | 3.0 | 0 | 3.0 |
+| 606 Kindred 85000 | 31 | 23 | 1,863 | 3.0 | 1.3 | 1.7 |
+| 8675309 Echo 58860 | 30 | 26 | 2,106 | 3.0 | 1.4, before dark | 1.6 |
+| 8675309 Kindred 109000, 114020 | -33 | 86 | 6,966 | 6.0 | 1.2 | 4.8 |
+| **Together** | | | | **51.0** | **11.2** | **39.8** |
+
+The nights of 505 Echo 92140 and 606 Echo 112060 are placed by the day's 24,000 ticks, not by a line. A slower climb leaves less waiting, not more; it also comes up later. The daylight the morning's climb no longer takes is not in here.
+
+**The danger.** Forty games, e40c15 to e40c17. Nights with F-25c6k16a's line "climbs on by night from": 57, no death before dawn. Nights 8 or more below the sky and half or more of it standing: 146, 7 deaths. **So no sign that it is more dangerous, on thin ground:** 29 of the 57 climbed for under a minute, and of the 28 others 18 rose 20 blocks or fewer, most of them by hand (250 ticks a block; with a pickaxe 85). Whether those climbers were hungry the console doesn't say, and a held player is. Where nothing marks the dawn, 5,500 ticks are taken for the rest of the night.
+
 ## Outline 2: a look for food is not turned round at an edge
 
 - **What happens.** Up out of the ground, a player looks for animals. Ground up to 3 below its last open sky and up to 32 from it "still counts as up" (F-25c4ag). One step past that it is below ground again, and the climb walks it back to the daylight; there it looks the same way again.
@@ -93,4 +118,4 @@ In five windows (31102026 Sol three, 20261030 Kindred, 8675309 Kindred), "its ow
 
 - Each window has one cause, by its longest part; many hold two or three things. The causes are my reading, by the goal lines and what the console says beside them.
 - 23.2 for 31102026 and 22.0 for 8675309 are no margin: one more stay puts either over.
-- F-25c4gz has no code, and its 35.6 are taken whole.
+- F-25c4gz's 35.6 are taken whole.
