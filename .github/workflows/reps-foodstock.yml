@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-22c229's count and classes. Never merged.
-name: MODES F-22c229 count
+# Throwaway (MODES): F-22c233's count and classes. Never merged.
+name: MODES F-22c233 count
 on:
   push:
-    branches: [claude/movement-1227-taken-count]
+    branches: [claude/movement-1227-overhead-count]
 permissions:
   contents: read
 jobs:
@@ -13,16 +13,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: p1, n: 20, classes: "NativeBreakOutcomeGameTests", sha: 053d28be338bb76d7e8a23fed2bd7366bda56310}
-          - {side: main, part: p2, n: 20, classes: "NativeBreakOutcomeGameTests", sha: 053d28be338bb76d7e8a23fed2bd7366bda56310}
-          - {side: main, part: k1, n: 3, classes: "NativeAccountingGameTests NativeDigFillGameTests NativeGatherGameTests NativeLowTunnelGameTests NativeSettleGameTests NativeStairLandingGameTests NativeStairsBackUpGameTests NativeTreeSightGameTests NativeRescueRoundsGameTests NativeOwnRanchGameTests NativeRespawnGameTests", sha: 053d28be338bb76d7e8a23fed2bd7366bda56310}
-          - {side: main, part: k2, n: 3, classes: "NativeBranchMineGameTests NativeDigNoWoodGameTests NativeGatherTargetGameTests NativeMiningGameTests NativeStairCornerGameTests NativeStairOverLavaGameTests NativeToldTreesGameTests NativeTunnelPocketGameTests NativeBedRetryGameTests NativeEndGameTests", sha: 053d28be338bb76d7e8a23fed2bd7366bda56310}
-          - {side: main, part: k3, n: 3, classes: "NativeDigBudgetGameTests NativeFootOfTheDigGameTests NativeGravelTunnelGameTests NativePatchMineGameTests NativeStairGameTests NativeStairWidthGameTests NativeTreeFarmGameTests NativeRescueGameTests NativePitPocketGameTests NativeNavigationGameTests", sha: 053d28be338bb76d7e8a23fed2bd7366bda56310}
-          - {side: branch, part: p1, n: 20, classes: "NativeBreakOutcomeGameTests", sha: 389ab7e4c51960b922a01fae21df3e05e559aa4f}
-          - {side: branch, part: p2, n: 20, classes: "NativeBreakOutcomeGameTests", sha: 389ab7e4c51960b922a01fae21df3e05e559aa4f}
-          - {side: branch, part: k1, n: 3, classes: "NativeAccountingGameTests NativeDigFillGameTests NativeGatherGameTests NativeLowTunnelGameTests NativeSettleGameTests NativeStairLandingGameTests NativeStairsBackUpGameTests NativeTreeSightGameTests NativeRescueRoundsGameTests NativeOwnRanchGameTests NativeRespawnGameTests", sha: 389ab7e4c51960b922a01fae21df3e05e559aa4f}
-          - {side: branch, part: k2, n: 3, classes: "NativeBranchMineGameTests NativeDigNoWoodGameTests NativeGatherTargetGameTests NativeMiningGameTests NativeStairCornerGameTests NativeStairOverLavaGameTests NativeToldTreesGameTests NativeTunnelPocketGameTests NativeBedRetryGameTests NativeEndGameTests", sha: 389ab7e4c51960b922a01fae21df3e05e559aa4f}
-          - {side: branch, part: k3, n: 3, classes: "NativeDigBudgetGameTests NativeFootOfTheDigGameTests NativeGravelTunnelGameTests NativePatchMineGameTests NativeStairGameTests NativeStairWidthGameTests NativeTreeFarmGameTests NativeRescueGameTests NativePitPocketGameTests NativeNavigationGameTests", sha: 389ab7e4c51960b922a01fae21df3e05e559aa4f}
+          - {side: main, part: p1, n: 10, classes: "NativeOverheadKnownGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: main, part: p2, n: 20, classes: "NativeSeabedWaterGameTests NativeBucketOutcomeGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: main, part: p3, n: 20, classes: "NativeSeabedWaterGameTests NativeBucketOutcomeGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: branch, part: p1, n: 20, classes: "NativeOverheadKnownGameTests NativeSeabedWaterGameTests NativeBucketOutcomeGameTests", sha: acd51fdc73d25ce26a8cc6c2eaf25b54856618c4}
+          - {side: branch, part: p2, n: 20, classes: "NativeOverheadKnownGameTests NativeSeabedWaterGameTests NativeBucketOutcomeGameTests", sha: acd51fdc73d25ce26a8cc6c2eaf25b54856618c4}
+          - {side: main, part: k1, n: 3, classes: "NativeWaterOverGameTests NativeWaterBoxGameTests NativeWaterExitGameTests NativeUnderLakeKeptGameTests NativeFloodedShaftGameTests NativeSeaShoreGameTests NativeClimbLoopGameTests NativeRimClimbGameTests NativeWalkOrClimbApartGameTests NativeRescueGameTests NativeCastWaterLostGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: main, part: k2, n: 3, classes: "NativeBucketGameTests NativeWaterCutGameTests NativeWaterHillGameTests NativeSealedUnderSeaGameTests NativeFeetHeldUnderWaterGameTests NativeRelocateColumnGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeEndLegWatchdogGameTests NativeRescueRoundsGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: main, part: k3, n: 3, classes: "NativeWaterAtHandGameTests NativeWaterEdgeGameTests NativeWallInWaterGameTests NativeLakeBedClimbGameTests NativeRoundTheWaterGameTests NativeRelocateUpGameTests NativeKeptClimbGameTests NativeWalkOrClimbGameTests NativeStuckSpellReplayGameTests NativeRescueRecipesGameTests", sha: bec651b8fd38d83758530b7ddb2840a4b81dddea}
+          - {side: branch, part: k1, n: 3, classes: "NativeWaterOverGameTests NativeWaterBoxGameTests NativeWaterExitGameTests NativeUnderLakeKeptGameTests NativeFloodedShaftGameTests NativeSeaShoreGameTests NativeClimbLoopGameTests NativeRimClimbGameTests NativeWalkOrClimbApartGameTests NativeRescueGameTests NativeCastWaterLostGameTests", sha: acd51fdc73d25ce26a8cc6c2eaf25b54856618c4}
+          - {side: branch, part: k2, n: 3, classes: "NativeBucketGameTests NativeWaterCutGameTests NativeWaterHillGameTests NativeSealedUnderSeaGameTests NativeFeetHeldUnderWaterGameTests NativeRelocateColumnGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeEndLegWatchdogGameTests NativeRescueRoundsGameTests", sha: acd51fdc73d25ce26a8cc6c2eaf25b54856618c4}
+          - {side: branch, part: k3, n: 3, classes: "NativeWaterAtHandGameTests NativeWaterEdgeGameTests NativeWallInWaterGameTests NativeLakeBedClimbGameTests NativeRoundTheWaterGameTests NativeRelocateUpGameTests NativeKeptClimbGameTests NativeWalkOrClimbGameTests NativeStuckSpellReplayGameTests NativeRescueRecipesGameTests", sha: acd51fdc73d25ce26a8cc6c2eaf25b54856618c4}
     steps:
       - uses: actions/checkout@v4
         with:
