@@ -18,7 +18,7 @@ The trial was asked for as the kept moment itself, "a fresh runtime on the real 
 | Put back | what it knows: ores and trees seen, home, its portals and fortress, the portal it was casting | all the moment kept |
 | Forgotten | cells and trees set aside, failures, approaches, places not reachable, cover held, tasks set aside, caves visited, its own digs, where it was stranded, its search's heading and stalls, the count of spells | nothing |
 
-The portals must stay known: a player in the Nether with no memory at all takes the place where it stands for its portal home. The mark is read on the clean plays. The others show how many get away with nothing forgotten, on the same staged ground.
+The portals must stay known: a player in the Nether with no memory at all takes the place where it stands for its portal home. The plays as kept show how many get away with nothing forgotten, on the same staged ground.
 
 ## Who
 
@@ -34,8 +34,7 @@ By the consoles ([who.py](eval/clean-slate/who.py)): three or more of the watchd
 
 - Three plays each way, 6,000 ticks each, one scene at a time on the server, on the game's own build: 114 plays. The replay is changed in a throwaway copy only: it plays on to 6,000 ticks and says each second where the player is ([make.py](eval/clean-slate/make.py)).
 - **Out:** more than 16 blocks from its start, or within 2 blocks of a side of the kept ground or in its top layer, and never again within 6 blocks of its start; alive to the end ([read.py](eval/clean-slate/read.py)). The ground's floor is not an edge.
-- **Mark (the lead's):** at least half of the players, 10 of 19, out in 2 of 3 clean plays = an outline. Fewer = the row rests, and the table says who is held by the ground and who by the code.
-- Beside it, not part of the mark: the same count as kept. If as many get out with nothing forgotten, the forgetting isn't what freed them, and the page says so.
+- **Mark (the lead's, its second half added on 27 December before any play):** at least half of the players, 10 of 19, out in 2 of 3 clean plays, **and at least 5 players more than as kept** = an outline. Else the forgetting isn't what frees them and the row rests; the table says who is held by the ground and who by the code.
 
 **Before the count** the changed replay was tried once, 600 ticks, on a moment of another game (main-t73's 606 Echo), to see that it writes its lines.
 
