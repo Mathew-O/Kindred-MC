@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
 Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
-Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built, their code read and accepted by the lead at `beca6bd95`, the count to come; C and D are F-25c4hp)
+Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built, their code read and accepted by the lead at `beca6bd95`, counted, every bar met, the gate to come; C and D are F-25c4hp)
 
 **A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
 
@@ -143,3 +143,17 @@ The 22 casting classes, F-25c4gb's, F-25c4du2's and this one, once: 152 of 152.
 ### The count, its rules set before its first play
 
 40 plays a case, 40 of 40 each. On main `2ba6daad4`, the one this branch stands on, BELOW and OVERHEAD 20 plays each, at least 14 red; ABOVE 20, told only. The classes once before it (above) and twice after, F-25c4gb's and F-25c4du2's own among them. A play lost to the machine is told and played again; any other red misses the bar.
+
+### The count, 27 December, at `eebd7cc82`: every bar met
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| BELOW | **40 of 40**, the ninth cast at tick 1,585 to 1,623 | red 20 of 20 |
+| OVERHEAD | **40 of 40**, at 28 to 30 | red 20 of 20 |
+| ABOVE | **40 of 40**, the ninth cast at 433 to 438, never let go | told: let go at 21 to 26 with eight in it, 20 of 20 |
+| FAR | **40 of 40** | |
+| NONE | **40 of 40**, given up by tick 17 | |
+
+**On its way back,** the lead's question: no BELOW play lasted over 1,623 ticks from its first to the ninth cast, the lava fetched first within it. So under 3,000 in all.
+
+**The classes,** F-25c4gb's and F-25c4du2's own among them: 152 of 152 three times, 454, 438 and 432 s, the first at `778e61d11` before the count, the same code. No build or other game ran beside any of it, only reading, writing and git.
