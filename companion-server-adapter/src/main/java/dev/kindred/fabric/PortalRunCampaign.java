@@ -16446,7 +16446,14 @@ final class PortalRunCampaign {
     /** Whether it may go back to {@code cell} now before it shuts itself in, one way back at a time ({@link dev.kindred.core.survival.FightsFromDig#goesBackIn}); noted as begun. */
     private boolean wayBackIn(BlockPos cell) {
         long since = lastTick - backInBegun;
-        if (!dev.kindred.core.survival.FightsFromDig.goesBackIn(since, cell.equals(backInto), backInThere)) return false;
+        if (!dev.kindred.core.survival.FightsFromDig.goesBackIn(since, cell.equals(backInto), backInThere)) {
+            if (backHeldFor != backInBegun) {
+                KindredMod.LOGGER.info("F-25c6k35: {} doesn't go back into its dig at {} a second time, {} ticks after the first: shuts itself in where it stands (tick {})",
+                        logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), cell.toShortString(), since, lastTick);
+            }
+            backHeldFor = backInBegun; // Said once for each way back.
+            return false;
+        }
         if (since > dev.kindred.core.survival.FightsFromDig.BACK_IN_ONCE) {
             backInBegun = lastTick;
             backInto = cell;
@@ -16848,6 +16855,7 @@ final class PortalRunCampaign {
     private long backInBegun = Long.MIN_VALUE / 2;
     private BlockPos backInto;
     private boolean backInThere;
+    private long backHeldFor = Long.MIN_VALUE;
 
     /** How long it waits walled in with what it is no match for still about, before it digs away from it. */
     private static final long HOLE_UP_LIMIT = 1200;

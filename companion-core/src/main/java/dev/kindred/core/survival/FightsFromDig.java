@@ -48,8 +48,8 @@ public final class FightsFromDig {
 
     /**
      * Whether it goes back into its dig before it shuts itself in: {@code since} ticks after it last began to, {@code same} the cell it was
-     * going to then and it isn't {@code there} yet; or long enough after that one. Else it shuts itself in where it stands: with a mob after
-     * it only from a cell on, it went back a step, its work took it out again, and so to and fro.
+     * going to then and it isn't {@code there} yet; or long enough after that one. Else it shuts itself in where it stands. With mobs beside
+     * its dig behind the rock, which count as in reach there, its work went on; some cells further they didn't, it went back in, and so to and fro.
      */
     public static boolean goesBackIn(long since, boolean same, boolean there) {
         return since > BACK_IN_ONCE || same && !there && since <= BACK_IN_TAKES;
