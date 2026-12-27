@@ -828,7 +828,15 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> set = campaign.craftAtTable(body, item);
             if (set.isPresent()) return set;
         }
-        Optional<PortalRunCampaign.Task> q3 = campaign.craftOrPlaceTable(body, item);
+        // Not for a shield it has not the makings of (F-25c4gy): its table put down by the trees stayed there as it went for the iron, and
+        // the next one took four of the shield's planks.
+        boolean keeps = item.equals(KitHold.SHIELD) && !campaign.hasMakings(body, item);
+        if (keeps && tableKeptIn != campaign.deaths() && campaign.setsTableDown(body)) {
+            tableKeptIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the shield's makings yet (tick {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), body.entity().getServerWorld().getServer().getTicks());
+        }
+        Optional<PortalRunCampaign.Task> q3 = keeps ? Optional.empty() : campaign.craftOrPlaceTable(body, item);
         if (q3.isPresent()) return q3;
         Optional<PortalRunCampaign.Task> task = campaign.craftAtTable(body, item);
         if (task.isPresent() && "crafting_table".equals(task.get().args().get("recipe"))) {
@@ -1184,6 +1192,10 @@ final class StrongholdLeg {
 
     /** As {@link #taskEnded(PortalRunCampaign.Task)}, and what its way to the portal is judged by (F-35c2). */
     void taskEnded(PortalRunCampaign.Task task, boolean completed) {
+        if (task != null && task.equals(shieldLogs)) {
+            if (completed) shieldWood.worked();
+            else shieldWood.refused();
+        }
         over(task, completed);
         var way = task == null ? null : wayOf(task);
         if (way != null) keptWay.ended(way, completed);
@@ -1363,6 +1375,10 @@ final class StrongholdLeg {
         // The Nether trip's kit after a death (F-25c6k7): a shield or an iron chestplate by the Iron stage's own chain.
         if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword") && !step.item().equals("iron_sword")
                 && !step.item().equals(KitHold.SHIELD) && !step.item().equals(KitHold.CHESTPLATE)) return Optional.empty();
+        if (step.item().equals(KitHold.SHIELD)) {
+            var wood = woodBeforeIron(body, policy);
+            if (wood.isPresent()) return wood;
+        }
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
@@ -1394,6 +1410,58 @@ final class StrongholdLeg {
                     makings.get().getValue().label());
         }
         return Optional.of(makings.get().getValue());
+    }
+
+    private final ShieldWood shieldWood = new ShieldWood();
+    private BlockPos shieldWoodFrom;
+    /** The count of deaths in which it last said that it keeps its table (F-25c4gy): once a life. */
+    private int tableKeptIn = -1;
+    private long shieldWoodAgainAt;
+    /** The last task given for that wood: its refusals count toward the end of it (F-25c4gy). */
+    private PortalRunCampaign.Task shieldLogs;
+
+    /**
+     * In plain terms: with trees close by, the shield's wood before its iron, so that the shield is made where the iron is smelted.
+     *
+     * Technical: F-25c4gy. {@link PortalRunPlanner#shieldWood} says whether and how much, {@link ShieldWood} when it may begin and when it
+     * ends. Nothing of {@link KitHold}: asked wherever Prepare wants a shield. With no log to go to it is not begun, or over.
+     */
+    private Optional<PortalRunCampaign.Task> woodBeforeIron(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        long now = player.getServerWorld().getServer().getTicks();
+        shieldWood.life(campaign.deaths());
+        boolean active = shieldWood.active();
+        long left = campaign.dayLeft(player);
+        // What costs least first: its try over, or no time to begin, and nothing else is looked at.
+        if (!shieldWood.open() || !active && (left < ShieldWood.DAY_LEFT || now < shieldWoodAgainAt || PortalRunCampaign.underground(player))) return Optional.empty();
+        var wood = campaign.shieldWood(body);
+        Optional<PortalRunCampaign.Task> logs = Optional.empty();
+        if (active ? wood.lacks() : wood.near()) {
+            if (!active) shieldWoodFrom = player.getBlockPos().toImmutable();
+            logs = campaign.shieldLogs(body, policy, shieldWoodFrom).filter(given -> !campaign.setAside(given));
+            // No log it could go to: not begun, and not asked again at once.
+            if (!active && logs.isEmpty()) shieldWoodAgainAt = now + ShieldWood.AGAIN;
+        }
+        var verdict = shieldWood.pass(now, campaign.deaths(), active ? wood.lacks() : logs.isPresent(), left > 0, left);
+        switch (verdict) {
+            case BEGINS -> KindredMod.LOGGER.info("F-25c4gy: {} at {} takes the wood for its shield before the iron: {} planks' worth held, {} wanted, a tree {} off, {} ticks of day left (tick {})",
+                        player.getName().getString(), player.getBlockPos().toShortString(), wood.held(), wood.wanted(), wood.treeOff(), left, now);
+            case DONE -> KindredMod.LOGGER.info("F-25c4gy: {} at {} has the wood for its shield, {} planks' worth, {} ticks on: now the iron (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), wood.held(), shieldWood.spent(now), now);
+            case WITHOUT -> KindredMod.LOGGER.info("F-25c4gy: {} at {} leaves the wood for its shield after {} ticks, {} walk(s) refused, {} planks' worth held: the iron without it (tick {})",
+                    player.getName().getString(), player.getBlockPos().toShortString(), shieldWood.spent(now), shieldWood.refusals(), wood.held(), now);
+            default -> { }
+        }
+        if (verdict != ShieldWood.Verdict.BEGINS && verdict != ShieldWood.Verdict.FIRST) return Optional.empty();
+        if (logs.isEmpty()) {
+            long spent = shieldWood.spent(now);
+            boolean over = shieldWood.end();
+            if (!over) shieldWoodAgainAt = now + ShieldWood.AGAIN;
+            KindredMod.LOGGER.info("F-25c4gy: {} at {} has no log left to go to, {} planks' worth held after {} ticks: {} (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), wood.held(), spent, over ? "the iron without it" : "carried off by a walk begun before, not a try", now);
+        }
+        shieldLogs = logs.orElse(null);
+        return logs;
     }
 
     /** Under this health it stays in by night, as before (F-25c4gg). */

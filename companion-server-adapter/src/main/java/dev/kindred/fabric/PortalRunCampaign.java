@@ -947,6 +947,33 @@ final class PortalRunCampaign {
         return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
     }
 
+    /** What it holds toward its shield's wood, in planks' worth, and wants; whether a tree is near enough to begin, and how far off (F-25c4gy). */
+    record WoodFirst(boolean lacks, boolean near, int held, int wanted, int treeOff) { }
+
+    WoodFirst shieldWood(NativePlayerBody body) {
+        var snapshot = snapshot(body);
+        var known = facts(body.entity());
+        return new WoodFirst(PortalRunPlanner.shieldWoodShort(snapshot), PortalRunPlanner.shieldWood(snapshot, known).isPresent(), snapshot.woodUnits(),
+                PortalRunPlanner.shieldWoodWanted(snapshot), known.distance(WorldFacts.Source.TREE).orElse(-1));
+    }
+
+    /** The task for that wood: logs within {@link PortalRunPlanner#TREE_RANGE} of where it began, never a climb or a search for a tree (F-25c4gy). */
+    Optional<Task> shieldLogs(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos began) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        int most = PortalRunPlanner.TREE_RANGE;
+        return gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs", log -> log.getSquaredDistance(began) <= most * most);
+    }
+
+    /** The ticks of this day still to come before its plan takes shelter (F-25c4gy); none by night. */
+    long dayLeft(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        if (night(world)) return 0;
+        long end = habits.contains(PlanPreferences.Habit.SHELTER_EARLY) ? DUSK : 12_500, at = world.getTimeOfDay() % 24_000;
+        // From 23,000 on it is the next day's morning.
+        return at < end ? end - at : at >= 23_000 ? end + 24_000 - at : 0;
+    }
+
     /** Its iron chestplate's, {@code kept} ingots beside it left for its shield (F-25c4gg). */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> chestplateMakings(NativePlayerBody body, EditPolicy.ServerPolicy policy, int kept) {
         return makingsFor(body, policy, KitHold.CHESTPLATE, false, null, kept);
@@ -6512,6 +6539,16 @@ final class PortalRunCampaign {
     /** A crafting table to work at: one of its own within 16 blocks, or any within reach. */
     boolean tableNear(NativePlayerBody body) {
         return nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 16).isPresent() || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
+    }
+
+    /** Whether what it holds makes {@code item}, its logs counted as planks. */
+    boolean hasMakings(NativePlayerBody body, String item) {
+        return body.makings(item) != dev.kindred.core.guide.Makings.Choice.NONE;
+    }
+
+    /** Whether {@link #craftOrPlaceTable} would put its table down for a craft it has no task for: one carried, none near. */
+    boolean setsTableDown(NativePlayerBody body) {
+        return dev.kindred.core.survival.CarriedTable.placeIt(false, tableNear(body), body.entity().getInventory().count(Items.CRAFTING_TABLE));
     }
 
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
