@@ -2704,11 +2704,13 @@ final class PlayerRuntime {
                         new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
                         Direction.byName(arguments.get("facing")), Integer.parseInt(arguments.get("slot")));
             } else if (skill.equals("native_place")) {
-                task = new NativePlaceAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> entry.setup, () -> edits,
+                var place = new NativePlaceAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> entry.setup, () -> edits,
                         claims, nativeActionWriter(), this::handBack,
                         new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
                         Direction.byName(arguments.getOrDefault("side", "up")), Integer.parseInt(arguments.get("slot")),
                         BuildRunner.aim(entry.nativeBody.entity(), arguments));
+                if (entry.dispatchingForBuild) place.forBuild(); // A build's step, settled now and kept with it (F-22c230).
+                task = place;
             } else if (skill.equals("native_smelt")) {
                 BlockPos targetPos = null;
                 if (arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")) {
@@ -9535,7 +9537,15 @@ final class PlayerRuntime {
                         }
                     }
                     entry.pendingSource = candidateToDispatch.source();
-                    int res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                    // A step of the build it is building, settled as it is sent out (F-22c230): by the same test the
+                    // build's task is kept by just below, not asked again as the step ends.
+                    entry.dispatchingForBuild = entry.build != null && entry.buildTasks.containsKey(chosen.id());
+                    int res;
+                    try {
+                        res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                    } finally {
+                        entry.dispatchingForBuild = false;
+                    }
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
@@ -10334,7 +10344,7 @@ final class PlayerRuntime {
                 }
             } else if (state == SkillRunner.State.COMPLETED) {
                 entry.placeRefusals.remove(cell);
-                chestPlaced(entry, place.placedCell());
+                chestPlaced(entry, place.placedCell(), place.isForBuild());
             }
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.netheriteTaskId)) {
@@ -16587,7 +16597,7 @@ final class PlayerRuntime {
      * Its own finished, verified placement of a chest (F-25c6i10a): marked and kept as a chest of its own, if it stands
      * single and clear of any other chest. Beside another, it would join it, or could be joined: never its own.
      */
-    private void chestPlaced(Entry entry, BlockPos pos) {
+    private void chestPlaced(Entry entry, BlockPos pos, boolean forBuild) {
         var player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
         if (player == null) return;
         var world = player.getServerWorld();
@@ -16598,8 +16608,10 @@ final class PlayerRuntime {
         }
         if (ownStore(entry, player, pos) != null) return; // Already a store of its own by another rule: that rule alone.
         // Set by a build it is building (a base, a hall, an ordered house, a build battle's): the build's, never marked. A
-        // base's chests become its stores by the base rule, once the base is built.
-        if (entry.build != null && entry.activeBuildTask != null) {
+        // base's chests become its stores by the base rule, once the base is built. Whether it was the build's is the
+        // placement's own, settled as it was sent out (F-22c230): the build, seeing its last chest stand, may be let go
+        // before the placement ends.
+        if (forBuild) {
             KindredMod.LOGGER.info("F-25c6i10a: {} set a chest at {} for its build: not marked as one it placed itself", entry.data.displayName(), pos.toShortString());
             return;
         }
@@ -22933,6 +22945,8 @@ final class PlayerRuntime {
         /** How much of each shared task's output it held when it took the task up (E-11). */
         final Map<TaskId, Integer> teamBaselines = new HashMap<>();
         PortalRunCampaign.Task activeBuildTask;
+        /** Set only while a step chosen from its build is being sent out (F-22c230). */
+        boolean dispatchingForBuild;
         /** A ranch in progress (M-01a): the pen, the pair led in and bred. Its build and its steps run as the build's do. */
         RanchRunner ranch;
         /** A field being watered, tilled and sown (M-06a's farm ward). Its steps run as the build's do. */
