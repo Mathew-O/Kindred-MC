@@ -101,6 +101,13 @@ final class NativeBreakAction extends NativeRecordedAction {
     NativeBreakAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<EditPolicy.ServerPolicy> policy,
                       ClaimRegistry claims, ActionAdmission.Writer writer, Consumer<Runnable> dispatch, BlockPos target, boolean collect,
                       boolean guarded, boolean underfoot, boolean overLava, boolean carriedBed) {
+        this(body, lease, worldId, policy, claims, writer, dispatch, target, collect, guarded, underfoot, overLava, carriedBed, false);
+    }
+
+    /** With {@code anyTool}, a block that nothing it owns harvests is broken with what breaks it fastest, its drop lost (F-25c4du2), and not by hand. */
+    NativeBreakAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<EditPolicy.ServerPolicy> policy,
+                      ClaimRegistry claims, ActionAdmission.Writer writer, Consumer<Runnable> dispatch, BlockPos target, boolean collect,
+                      boolean guarded, boolean underfoot, boolean overLava, boolean carriedBed, boolean anyTool) {
         this.carriedBed = carriedBed;
         this.underfoot = underfoot;
         this.overLava = overLava;
@@ -120,7 +127,7 @@ final class NativeBreakAction extends NativeRecordedAction {
         // (nothing collected) may be dug like that, as a player punches through rock with no pickaxe left.
         // In creative (a build battle's only, M-04a) any block gives way at once, dropping nothing, tool or none.
         if (tool == -2 && collect && !player.isCreative()) throw new IllegalArgumentException("No owned tool can harvest " + resource);
-        toolSlot = tool == -2 ? -1 : tool;
+        toolSlot = tool == -2 ? anyTool ? fastest(body, state) : -1 : tool;
         hotbarSlot = toolSlot >= 0 && toolSlot < 9 ? toolSlot : toolSlot < 0 ? bareHandSlot(body) : swapDestination(body);
         priorReceipt = body.miningReceipt().map(NativePlayerBody.MiningReceipt::sequence).orElse(0L);
         claimKey = "block:" + worldId + ":" + world.getRegistryKey().getValue() + ":" + target.toShortString();
@@ -157,6 +164,20 @@ final class NativeBreakAction extends NativeRecordedAction {
             }
         }
         return required && best < 0 ? -2 : best;
+    }
+
+    /** The slot of what breaks {@code state} fastest, whether it harvests it or not, a hotbar copy first; -1 when nothing it owns is faster than the hand (F-25c4du2). */
+    static int fastest(NativePlayerBody body, BlockState state) {
+        var inventory = body.entity().getInventory();
+        int best = -1;
+        float speed = 1;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isEmpty() || stack.getMiningSpeedMultiplier(state) <= speed) continue;
+            speed = stack.getMiningSpeedMultiplier(state);
+            best = slot;
+        }
+        return best;
     }
 
     /**

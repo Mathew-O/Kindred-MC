@@ -2789,7 +2789,8 @@ final class PlayerRuntime {
                         Boolean.parseBoolean(arguments.getOrDefault("guarded", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("underfoot", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("over_lava", "false")),
-                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")));
+                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")),
+                        Boolean.parseBoolean(arguments.getOrDefault("any_tool", "false")));
             } else if (skill.equals("native_bucket")) {
                 task = new NativeBucketAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims,
                         nativeActionWriter(), this::handBack,
