@@ -128,7 +128,7 @@ public final class NativePortalStepOutGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    NetherHall.ownWayOut(context, NativeStrongholdGameTests.litPortal(context));
                     context.getWorld().setTimeOfDay(1000);
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     f.player().refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);

@@ -503,3 +503,26 @@ On `6f3b24b9` against main `69a580f0`, three runs a side: 127.7 failing scenes a
 | `e40a22-d2389c9-202-kindred-48843` | skeleton (297), skeleton (178), zombie (15) | lived, zombie, skeleton |
 
 Only `sol-187246` died so twice, and main's player is shot there as often.
+
+## Over the edge of an open fall: found by playing main-t72c's longest stay, and mended (2026-12-26)
+
+**What was found.** 8675309 Echo floated for 186 minutes at 26, 47, -6 in main-t72c, at the top of a fall one block wide and 47 high in an open cave. Played on that ground (STAGED), five a side: on main `624e3df2d` it was stuck 5 of 5; on train 73's head `d3a0f4baf`, with this change, it **fell to its death 5 of 5**.
+It was given "a block to stand on: head up first", a tread with no way to steer, and the channel at the fall's head took it over the side. Train 73 was cut again without this change.
+
+**What changed**
+- A tread holds the middle of its own water, and ends as blocked if it is carried off. Begun with its middle already past the side, it takes the water its body still touches (the lead's catch).
+- Afloat beside a drop of more than three with no water under it, no step with its hands: no digging, no block put down, no ledge. It holds its place, or fights a mob after it.
+- Falling water is reckoned at 4.5 ticks a block down; measured, 4.4. So it swims down such a fall on one breath, some 47 blocks at the most. **Above a taller one it floats on, alive, for the rest of the game.** That still counts as stuck. It has not been seen in a game, so it has no row.
+
+**Criteria** committed before the mend (`9c54703f7`; Aside's before its own fix). **Counted on `2653b4907`, the three water changes joined (Actions 51947875487): met.**
+
+| `NativeOpenFallGameTests`, STAGED | Main `624e3df2d` | The change |
+| --- | --- | --- |
+| Echo: the fall 47 high | 0 of 10, stuck | **40 of 40**, out in 298 to 309 ticks, 73 of 300 breath left at the least |
+| Tall: the same, 80 high | 10 of 10: main only floats there | **40 of 40**, held for 3,000 ticks |
+| Lake: 8675309 Sol's 40 minutes | 0 of 10, stuck | **40 of 40**, out in 173 to 179 |
+| Aside: begun past the side | 0 of 10 | **40 of 40** |
+
+`NativeFallTopGameTests` 40 of 40 on each of its eight cases, and 8675309 Sol's death by the drowned (tick 238,506), the kept moment, 40 of 40.
+
+**The gate, 51947874367, on the same head: passes,** nothing over a threshold. 116.3 failing scenes a run against main's 135.0; deaths by water 4 against 21. "Holds its place" is never said in it, so the gate does not test that rule. The one scene it asks to be read, `e40a14-80b7150-101-echo-75842`, fails 9 against 5 of 10 alone (p 0.07): a skeleton's, with no line of these changes.
