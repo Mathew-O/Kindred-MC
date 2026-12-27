@@ -1,6 +1,6 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
-Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; not counted yet, and no gate. The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate passes, but the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
 
@@ -162,3 +162,50 @@ At `9cea398e5`:
 - One play of the six cases: all pass; the chestplate at 2,178, nine iron from the cave at 2,711.
 
 **To be read in the gate as well, a side:** how often Prepare ends with no iron sword, and pickaxes worn out. One more pickaxe a play lost with the rule, or worse, goes to the lead before any PR.
+
+## The first count stopped, and the rule it added
+
+The first count from zero, on `31722cb65` (main `4e1099641`, train 76 in it), **failed its first cave play with the rule:** one iron by dawn, its line said, 7,728 ticks waited.
+
+- **Why:** with one iron in its bag the shield lacks coal, and none is known. The search for it was a step it could do, so it kept its turn, and it led the player up out of the cave into a closed pocket of its own, above the iron. Only there did it wait for day. No walk led back down, and the branch mine from there was held for the night as well.
+- **Added:** by night, with the shield short of coal, none known, and iron known, the chestplate has the turn at once. It wants the same coal after its iron, so the search is put off, not lost.
+- **A look, not a count,** the cave alone, eight plays each: without it 7 of 8, nine iron at 1,109 to 2,456 ticks; with it 8 of 8, at 817 to 904.
+- **Added at the lead's review:** when the chestplate lacks the same thing as the first item, nothing is passed over, and the search is the shield's as on main. A guard for it, NOCOAL: night, nine raw iron in the bag, no coal known. It must search for coal, and the line must not be said.
+- When the chestplate has no step by night either, that is said once a night for each reason.
+
+## The count
+
+From zero on `7670d9841`, main `4e1099641`; main's side with the fixture only. STAGED.
+
+| Case | Main, 10 | With the rule, 40 |
+| --- | --- | --- |
+| Everything in the pack | **0 of 10,** 4,252 to 4,273 ticks waited | **40 of 40,** the chestplate at 2,165 to 2,179, the shield's iron left |
+| The cave 14 off | **0 of 10,** one iron each | **40 of 40,** nine iron at 817 to 908 |
+| By day | 10 of 10 | 40 of 40 |
+| At 8 health | 10 of 10 | 40 of 40 |
+| With a bed | 10 of 10 | 40 of 40 |
+| Eight iron in all | 10 of 10, two of them smelted | 40 of 40, all eight kept |
+| No coal known | 10 of 10 | 40 of 40 |
+
+**In the cave case it is under the sky at night no longer than main:** 84 to 175 ticks after it first had a roof, against 148 to 1,189.
+
+**The classes, three times each, 21 of them: 206 of 207.** The one red is `NativePrepareSpareGameTests`, "with nothing to make it from it gives the spare up and goes through", once in its second round.
+
+- In that play the player gave up its spare as it should, then walked for a lit portal ten blocks off, outside its plot, and not for its own. No route led there.
+- The rule is not in it: its line is not said, and the item is a spare pickaxe, which the rule does not touch.
+- Repeated: the class alone 9 of 9 on main and 7 of 7 with the rule (two more runs died of a full disk before any test, and are not counted); the whole group of seven classes twice a side, 64 of 64 on both. So main has not shown this red in 11 plays, and the branch 1 time in 12. Whose portal it was is not known.
+
+## The gate: passes, and the rule never acted in it
+
+Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. Judged here by the gate's own `paired.py` over its results, as its last job still waited for a machine.
+
+| | With the rule | Main |
+| --- | --- | --- |
+| Failing scenes a run | 115.5 | 112.0 (p 0.159, stops at 0.03) |
+| Kinds of death over a threshold | none | |
+| Scenes alone, 10 a side, over a threshold | none of six | |
+| To read: factions-e40a16seeds-b7b4bec-101-kindred-87219 | 8 of 10 fail | 4 of 10 (p 0.085) |
+
+- **None of the rule's lines was printed in the six runs.** The kit is wanted only after a death in that same run, and by night, with iron to work on; no scene plays that. So the pass says that the code at rest breaks nothing, and the scene to read is not the rule's doing.
+- **"Too dear" can't be judged here,** nor pickaxes worn out, nor iron swords missing: they were to be read where the line is spoken, and it was spoken nowhere. They are open till whole games.
+- **To read in the next ten whole games:** the line, how often; deaths within 6,000 ticks of it, against main-t76's and main-t74's players in the same state; pickaxes worn out in that time; Prepare left with no iron sword; and its own mark, chestplates made at Prepare after a death (1, 0, 1 and 1 in the last four batches).
