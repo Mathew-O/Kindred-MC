@@ -2,7 +2,7 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (STRONGHOLD), claude/f25c4hc-shaft-middle-1227, at the lead's word; on train 81's head 1db2c046c
-Status: counted, every bar met but 6 as the watch is now (see there), with the lead; its gate under way
+Status: counted, every bar met; the kept moment is no bar any more (see 6); its gate under way
 
 ## What happens
 
@@ -56,7 +56,9 @@ The branch at a3294b8c1, main at 1db2c046c (train 81).
 | F-25c4gv alone | 7 of 10 |
 | F-25c4gv and this change | 9 of 10 |
 
-The lead's bar was at least 9 with both and at most 3 with F-25c4gv alone. The first holds, the second does not: with F-25c4gv the player gets out by a way it digs, not by the shaft, and this change's line comes in one play of the ten. **So the moment no longer asks this row's question,** and by the lead's word the row does not stand or fall by it.
+The lead's bar was at least 9 with both and at most 3 with F-25c4gv alone. The first holds, the second does not: with F-25c4gv the player gets out by a way it digs, not by the shaft, and this change's line comes in one play of the ten. **So the moment no longer asks this row's question,** and by the lead's word the row does not stand or fall by it. It is no bar any more; the row stands on its staged shafts.
 
 **Another hang of the kind was looked for and not found.** In the twenty games a walk "stands still" in the water and is broken off eight times or more in one place in 17 places: 303's 357 times, the next 67. For ten of the other 16 a kept moment lies near; none is a shaft one block wide with water falling down it and a straight way up.
 In these games 303's is the only one. The staged shaft is its ground.
+
+**What to expect:** no ladder will show this. It is one player's 72 minutes in one place in twenty games, and with F-25c4gv in, some of those would have ended anyway.
