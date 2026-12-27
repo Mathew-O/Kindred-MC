@@ -12292,6 +12292,9 @@ final class PortalRunCampaign {
     private static final String DRAIN_FILL = "Cast: block the standing water at ";
     /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
     private long castStillUntil = Long.MIN_VALUE;
+    /** A site was just given up for its water: a walk for it still under way ends ({@link #WET_SITE_STOP}). */
+    private boolean wetSiteLeft;
+    static final String WET_SITE_STOP = "Its frame site given up for the water in it; the walk there is over";
     /** The cell last asked to be filled in for its water. */
     private BlockPos drainCell;
     /** Cells of frame sites whose water came back into every fill: a site with one of them is passed over (F-22c221). */
@@ -12501,6 +12504,7 @@ final class PortalRunCampaign {
             clearTriedFrom.clear();
             nothingFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
+            if (portalSite != null) wetSiteLeft = false;
             if (portalSite == null) {
                 // No site will do within three blocks of lava, and along a lava lake's shore none is found: a few steps up
                 // into the rock over it instead, out of the lava's reach. In the live pair on 458d192 Echo, its lava in hand
@@ -12555,6 +12559,7 @@ final class PortalRunCampaign {
                         KindredMod.LOGGER.info("F-22c221: {} {}", player.getName().getString(), why);
                         event("Cast: " + why);
                         neverDrains.add(key);
+                        wetSiteLeft = true;
                         abandonedSites.add(siteKey(site));
                         clearTriedFrom.clear();
                         portalSite = null;
@@ -17250,6 +17255,15 @@ final class PortalRunCampaign {
         }
         if (stop == null && running != null && stopsForCover(body, running)) return COVER_STOP;
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
+        // A step closer to the frame begun just before its site was given up went on for the old stand through that water, 330 ticks against the current, in
+        // one of the second count's forty plays (F-22c221).
+        if (wetSiteLeft) {
+            wetSiteLeft = false;
+            if (running.label().startsWith("Cast: ")) {
+                KindredMod.LOGGER.info("F-22c221: {} ends its walk to the frame site given up - {}", body.entity().getName().getString(), running.label());
+                return WET_SITE_STOP;
+            }
+        }
         // On by a way longer than its breath, and the goal's latest step is to air it has come to see (F-25c4fw): the walk ends for that.
         if (body.goesOnUnder() && body.entity().isSubmergedInWater() && lastGiven != null && UP_FOR_AIR.equals(lastGiven.label()) && !UP_FOR_AIR.equals(running.label())) {
             KindredMod.LOGGER.info("F-25c4fw: {} at {} its walk ends for the air it has come to see (breath {}, health {}) - {}", body.entity().getName().getString(),
