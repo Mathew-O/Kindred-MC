@@ -15337,6 +15337,9 @@ final class PortalRunCampaign {
         return at != null && lastTick - at < COVER_REFUSED_FOR;
     }
 
+    /** Whether it has a block {@link #placeBlock} would set into {@code cell}. */
+    boolean hasBlockFor(ServerPlayerEntity player, BlockPos cell) { return slotFor(player, cell) >= 0; }
+
     /** The slot of a block it could put into {@code cell}, or -1. */
     private int slotFor(ServerPlayerEntity player, BlockPos cell) {
         var inventory = player.getInventory();
@@ -15354,7 +15357,7 @@ final class PortalRunCampaign {
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
      * that is not the player's own space.
      */
-    private Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
+    Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = SupportLevel.standsIn(player); // The soul sand under it is ground to place against, not its own space (F-25c6n11a).
