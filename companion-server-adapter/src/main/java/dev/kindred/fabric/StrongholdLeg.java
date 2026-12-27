@@ -1326,6 +1326,7 @@ final class StrongholdLeg {
                     long now = player.getServerWorld().getTime();
                     if (!"SEEK_FOOD".equals(makingsSaid) || now - makingsSaidAt >= 20) {
                         makingsSaid = "SEEK_FOOD";
+                        makingsFor = "SEEK_FOOD for food";
                         makingsSaidAt = now;
                         KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → SEEK_FOOD for food: {}", player.getName().getString(), task.label());
                     }
@@ -1359,7 +1360,10 @@ final class StrongholdLeg {
 
     /** When its line for Prepare's makings was last said, and for what: at most once a second for the same step (F-25c6k3j). */
     private long makingsSaidAt = Long.MIN_VALUE / 2;
-    private String makingsSaid = "";
+    private String makingsSaid = "", makingsFor = "";
+
+    /** What Prepare's makings were last said to be gathering and for what, within the last hundred ticks; else empty (F-25c4hg, log only). */
+    String makingsSaidLately(long now) { return makingsFor.isEmpty() || now - makingsSaidAt > 100 ? "" : makingsFor; }
 
     /**
      * Prepare's spare pickaxe or sword with no task (F-25c6k3j): no makings, or no table. The portal run's own next step
@@ -1405,6 +1409,7 @@ final class StrongholdLeg {
         long now = player.getServerWorld().getTime();
         if (!said.equals(makingsSaid) || now - makingsSaidAt >= 20) {
             makingsSaid = said;
+            makingsFor = said + " for " + step.item();
             makingsSaidAt = now;
             KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → {} for {}: {}", player.getName().getString(), said, step.item(),
                     makings.get().getValue().label());
