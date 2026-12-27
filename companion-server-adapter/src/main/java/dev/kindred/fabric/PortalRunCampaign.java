@@ -1117,6 +1117,54 @@ final class PortalRunCampaign {
                 || treeSeen != null && treeSeen.isWithinDistance(feet, reach) || toldTrees != null && toldTrees.isWithinDistance(feet, reach);
     }
 
+    /**
+     * Its own table, carrying none, taken along as it goes off for the Nether trip's kit's iron (F-25c4gz), whatever it was set down
+     * for: the hold a set-down craft keeps (F-25c7a) is for a craft it is about to make, and it is not, for it is leaving. In arm B, 394
+     * of the 556 minutes later lives climbed back for a table's logs were the chestplate's, most after a table set down past its first
+     * iron and left there.
+     */
+    Optional<Task> tableAlong(NativePlayerBody body) {
+        var player = body.entity();
+        if (player.getInventory().count(Items.CRAFTING_TABLE) > 0) return Optional.empty();
+        var world = player.getServerWorld();
+        // Not by night: its shelter's own steps come first and the way back to the table is not walked; tried again by day.
+        if (world.isNight()) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        var table = knowledge.nearest(world, WorldKnowledge.Kind.CRAFTING_TABLE, feet, p -> p.getSquaredDistance(feet) <= (double) TABLE_ALONG * TABLE_ALONG
+                && ownWorkstations.contains(p.asLong()) && !tablesLeft.contains(p.asLong()) && world.getBlockState(p).isOf(Blocks.CRAFTING_TABLE));
+        if (table.isEmpty()) return Optional.empty();
+        BlockPos at = table.get();
+        if (breakableNow(body, at)) return Optional.of(breakAt(at, "Pick up the crafting table"));
+        if (eyeDistance(player, at) <= REACH) return Optional.empty();
+        // Out of reach: back to it, for a while at most; then that table is left where it stands, as before.
+        long since = tableAlongSince.computeIfAbsent(at.asLong(), ignored -> lastTick);
+        if (lastTick - since > TABLE_ALONG_TICKS) {
+            tableAlongSince.remove(at.asLong());
+            if (tablesLeft.size() < 64) tablesLeft.add(at.asLong());
+            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {}: not reached in {} ticks", player.getName().getString(), at.toShortString(), TABLE_ALONG_TICKS);
+            return Optional.empty();
+        }
+        return Optional.of(go(at, 2.0, true, "Back to its table to take it along"));
+    }
+
+    /** How near its own table must be for it to go back and take it along (F-25c4gz): as near as {@link #tableNear} uses its own. */
+    static final int TABLE_ALONG = 16;
+    /** How long it goes back for one table before that table is left (F-25c4gz). */
+    static final long TABLE_ALONG_TICKS = 600;
+    private final Map<Long, Long> tableAlongSince = new HashMap<>();
+    private final Set<Long> tablesLeft = new HashSet<>();
+
+    /** Its own table within six blocks, known, and breakable now: whatever was set aside around here, this is in reach. */
+    private Optional<Task> ownTableInReach(NativePlayerBody body) {
+        var player = body.entity();
+        // Its own table, just used (live run 57 left one in a branch tunnel where an earlier target had failed, and later lost its
+        // last pickaxe with no table).
+        BlockPos feet = player.getBlockPos();
+        var table = knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.CRAFTING_TABLE, feet,
+                p -> p.getSquaredDistance(feet) <= 36 && ownWorkstations.contains(p.asLong()));
+        return table.filter(at -> breakableNow(body, at)).map(at -> breakAt(at, "Pick up the crafting table"));
+    }
+
     /** Its own table, set down for a pickaxe on the way down, back in hand (F-25c6k6); empty with one carried, or none of its own in reach. */
     Optional<Task> tableBack(NativePlayerBody body) {
         return pickUpWorkstation(body, snapshot(body)).filter(task -> task.label().equals("Pick up the crafting table"));
@@ -6189,12 +6237,8 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         if (s.craftingTables() == 0 && !tableHeldFor(body)) {
-            // Its own table, just used: whatever was set aside around here, this is in reach (live run 57 left one in
-            // a branch tunnel where an earlier target had failed, and later lost its last pickaxe with no table).
-            BlockPos feet = player.getBlockPos();
-            var table = knowledge.nearest(world, WorldKnowledge.Kind.CRAFTING_TABLE, feet,
-                    p -> p.getSquaredDistance(feet) <= 36 && ownWorkstations.contains(p.asLong()));
-            if (table.isPresent() && breakableNow(body, table.get())) return Optional.of(breakAt(table.get(), "Pick up the crafting table"));
+            var table = ownTableInReach(body);
+            if (table.isPresent()) return table;
         }
         if (s.furnaces() == 0 && ItemMoves.count(player.getInventory(), Items.RAW_IRON) == 0) {
             var furnace = nearestWorkstation(player, Blocks.FURNACE, 6);

@@ -829,12 +829,14 @@ final class StrongholdLeg {
             if (set.isPresent()) return set;
         }
         // Not for a shield it has not the makings of (F-25c4gy): its table put down by the trees stayed there as it went for the iron, and
-        // the next one took four of the shield's planks.
-        boolean keeps = item.equals(KitHold.SHIELD) && !campaign.hasMakings(body, item);
+        // the next one took four of the shield's planks. Nor for a chestplate it has not the makings of (F-25c4gz): in arm B its table went
+        // down for the chestplate past its first iron, "not the makings", and was climbed back for.
+        boolean keeps = (item.equals(KitHold.SHIELD) || item.equals(KitHold.CHESTPLATE)) && !campaign.hasMakings(body, item);
         if (keeps && tableKeptIn != campaign.deaths() && campaign.setsTableDown(body)) {
             tableKeptIn = campaign.deaths();
-            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the shield's makings yet (tick {})", body.entity().getName().getString(),
-                    body.entity().getBlockPos().toShortString(), body.entity().getServerWorld().getServer().getTicks());
+            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the {}'s makings yet (tick {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), item.equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                    body.entity().getServerWorld().getServer().getTicks());
         }
         Optional<PortalRunCampaign.Task> q3 = keeps ? Optional.empty() : campaign.craftOrPlaceTable(body, item);
         if (q3.isPresent()) return q3;
@@ -1405,6 +1407,22 @@ final class StrongholdLeg {
             var wood = woodBeforeIron(body, policy);
             if (wood.isPresent()) return wood;
         }
+        // Off for the kit's iron, or the coal that smelts it, with the shield or chestplate still wanted (F-25c4gz): its own table, set
+        // down near here for whatever, taken along first, every time, by day or by night (the night's own iron, F-25c4gg, comes after).
+        if (step.item().equals(KitHold.SHIELD) || step.item().equals(KitHold.CHESTPLATE)) {
+            var off = campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action)
+                    .filter(lacks -> lacks == PortalRunPlanner.Action.MINE_IRON || lacks == PortalRunPlanner.Action.MINE_COAL);
+            var along = off.isPresent() ? campaign.tableAlong(body) : Optional.<PortalRunCampaign.Task>empty();
+            if (along.isPresent()) {
+                if (tableAlongSaidIn != campaign.deaths()) {
+                    tableAlongSaidIn = campaign.deaths();
+                    KindredMod.LOGGER.info("F-25c4gz: {} at {} takes its table along: off for the {}'s {} (tick {})", player.getName().getString(),
+                            player.getBlockPos().toShortString(), step.item().equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                            off.get() == PortalRunPlanner.Action.MINE_IRON ? "iron" : "coal", player.getServerWorld().getServer().getTicks());
+                }
+                return along;
+            }
+        }
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
@@ -1447,6 +1465,8 @@ final class StrongholdLeg {
     private BlockPos shieldWoodFrom;
     /** The count of deaths in which it last said that it keeps its table (F-25c4gy): once a life. */
     private int tableKeptIn = -1;
+    /** The count of deaths in which it last said that it takes its table along for the kit's iron (F-25c4gz): once a life. */
+    private int tableAlongSaidIn = -1;
     private long shieldWoodAgainAt;
     /** The last task given for that wood: its refusals count toward the end of it (F-25c4gy). */
     private PortalRunCampaign.Task shieldLogs;
