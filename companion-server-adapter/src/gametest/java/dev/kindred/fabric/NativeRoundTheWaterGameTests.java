@@ -85,6 +85,50 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
         run(context, "Tighter", 0, 0, 0, TIGHT);
     }
 
+    /**
+     * In plain terms: digging down to its portal a player comes out over an open cave wider than it can step round. It gets there all the same.
+     *
+     * Technical: F-25c6k24c. STAGED: {@link #aFloodedCaveOverItsPortalIsDugDownPastFromFurtherOff}'s ground, the great cave dry. A guard: before the
+     * rule it got there too, by a start away from the hole its dig had ended in (F-35c3).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "roundTheWaterOpenCave", tickLimit = WATCH + 200)
+    public void anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff(TestContext context) {
+        run(context, "Caver", LAKE, 0, 0, CAVE_BEHIND);
+    }
+
+    /**
+     * In plain terms: there again, the cave right under the ground. By its portal's column a dig ends at its first step and none can begin again, so it
+     * gives it up. Still not there four minutes later, it digs down from well clear of the cave, and gets there.
+     *
+     * Technical: F-25c6k24c, e40c16's 505 Kindred, which gave its dig up for good on such a ledge and stood over its portal. STAGED: the cave's roof
+     * two thick. Within {@value #LATER_WATCH} ticks: 6,496 when it went at once, and {@value dev.kindred.core.route.CaveNote#LATER} of waiting.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "roundTheWaterThinRoof", tickLimit = LATER_WATCH + 200)
+    public void whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff(TestContext context) {
+        run(context, "Thinroof", LAKE, 0, 0, CAVE_BEHIND);
+    }
+
+    /**
+     * In plain terms: there again, with a way down through the cave a little off, found only once its dig is given up. It walks down it, and nothing
+     * sends it back to dig from farther off.
+     *
+     * Technical: F-25c6k24c, a guard: e40c16's 202 Echo and three more gave up their dig over a cave and were through by the walk. STAGED: steps round
+     * a solid pillar, from the ground to the portal's own cave, their mouth opened as the dig is given up. No place may be marked.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "roundTheWaterStairs", tickLimit = LATER_WATCH + 200)
+    public void overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked(TestContext context) {
+        run(context, "Stairs", LAKE, 0, 0, CAVE_BEHIND);
+    }
+
+    private static final int LATER_WATCH = 18_000, STAIRS_AT = 20;
+
+    /** Where the {@code k}th of the steps round the pillar is: sixteen to a round. */
+    private static BlockPos stair(int k) {
+        int i = k % 16, side = i / 4, on = i % 4;
+        int x = side == 0 ? on : side == 1 ? 4 : side == 2 ? 4 - on : 0, z = side == 0 ? 0 : side == 1 ? on : side == 2 ? 4 : 4 - on;
+        return new BlockPos(STAIRS_AT + x, -2 - k, 2 + z);
+    }
+
     private static final int CAVE_BEHIND = 4, WIDER = 8, TIGHT = 2;
     /**
      * In plain terms: taken up to the ground from its way across to the portal, it goes back down where it had come down, and digs
@@ -136,7 +180,10 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
     private enum Away { NONE, CALLED, KILLED }
 
     private static void run(TestContext context, String name, int lake, int hall, int pool, int behind, Away away) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (away == Away.NONE ? WATCH : AWAY_WATCH) + 100);
+        boolean thin = name.equals("Thinroof") || name.equals("Stairs"), stairs = name.equals("Stairs"), open = thin || name.equals("Caver");
+        int roof = thin ? 3 : ROOF, watch = away != Away.NONE ? AWAY_WATCH : thin ? LATER_WATCH : WATCH;
+        boolean[] gaveUp = {false};
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 100);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0}, taken = {0};
         BlockPos[] foot = new BlockPos[1];
@@ -167,10 +214,19 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                         // The pool lies where its first dig comes down to: winding round the portal's column, at (1, -4) by then.
                         boolean pond = pool > 0 && y <= -ROOF && y > -ROOF - 4 && x >= 1 - pool / 2 && x < 1 + pool / 2 + pool % 2 && z >= -4 - pool / 2 && z < -4 + pool / 2;
                         int toward = behind == TIGHT ? TIGHT : hall > 0 ? hall : CAVE_TOWARD, high = hall > 0 && x > 8 ? HALL_HIGH : CAVE_HIGH;
-                        if (pond || lake > 0 && y <= -ROOF && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
-                            world.setBlockState(p, water, quiet);
+                        if (pond || lake > 0 && y <= -roof && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
+                            if (!open) world.setBlockState(p, water, quiet);
                         } else if (!(y >= floor && y < floor + high && x >= -behind && x <= toward && Math.abs(z) <= (behind == TIGHT ? TIGHT : CAVE_ALONG))) {
                             world.setBlockState(p, stone, quiet);
+                        }
+                    }
+                    if (stairs) {
+                        for (BlockPos p : BlockPos.iterate(o.add(STAIRS_AT + 1, floor, 3), o.add(STAIRS_AT + 3, -1, 5))) world.setBlockState(p, stone, quiet);
+                        for (int k = 0; k <= UNDER; k++) {
+                            BlockPos p = o.add(stair(k));
+                            world.setBlockState(p, stone, quiet);
+                            // Its mouth stays shut until the dig is given up: open, the walk went down it before any dig was refused.
+                            for (int up = 1; up <= 3; up++) if (p.getY() + up < o.getY() - 2) world.setBlockState(p.up(up), Blocks.AIR.getDefaultState(), quiet);
                         }
                     }
                     BlockPos frame = o.add(0, floor, -1);
@@ -237,6 +293,11 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("ROUND {} at {} as its dig meets the water, a table put on the step above it at {}", name, at.toShortString(), table[0].toShortString());
                         }
                     }
+                    if (f.runtime.campaignForTest(f.id).stronghold().descentGivenUpForTest() && !gaveUp[0]) {
+                        gaveUp[0] = true;
+                        for (int k = 0; stairs && k < 4; k++) for (int up = 1; up <= 3; up++) context.getWorld().setBlockState(origin[0].add(stair(k)).up(up), Blocks.AIR.getDefaultState());
+                        KindredMod.LOGGER.info("ROUND {} gives its dig up after {} ticks at {}", name, ticks[0], at.toShortString());
+                    }
                     if (!through && over[0] < 0 && across <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
                     if (!through && over[0] >= 0) furthest[0] = Math.max(furthest[0], (int) across);
                     // Farther starts set out for: STAGING, that the pool was met at all, and the guard's one.
@@ -245,7 +306,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     last[0] = goal;
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
-                    context.assertTrue(ticks[0] <= (away == Away.NONE ? WATCH : AWAY_WATCH) && (away == Away.NONE || taken[0] > 0) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
+                    context.assertTrue(ticks[0] <= watch && (away == Away.NONE || taken[0] > 0) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + watch
                             + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + (tabled ? ", its table at " + table[0] : "") + "; " + trace);
                 })
                 .createAndAdd(() -> {
@@ -254,7 +315,9 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     int marks = f.runtime.campaignForTest(f.id).waterMarks().size();
                     context.assertTrue(away == Away.NONE || taken[0] > 0, "STAGING: never taken from its way across");
                     context.assertTrue(!tabled || table[0] != null && table[0].getY() < -1, "STAGING: no table on its stairs below the ground: " + table[0]);
-                    context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
+                    context.assertTrue(open || (lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
+                    context.assertTrue(!thin || gaveUp[0], "STAGING: its dig never given up");
+                    context.assertTrue(!stairs || marks == 0, "Down by the walk, and yet marked " + marks + " times");
                     context.assertTrue(pool == 0 || away != Away.NONE || marks == 1, "One farther start for a small pool, its water met once: " + marks);
                     context.assertTrue(away == Away.NONE || held[0] && !held[1], "Spares and errands held on its way across " + held[0] + ", and up on the ground " + held[1]);
                     // Called up: at the same start. Dead: at one of its new life's, clear of the pool's mark and not far off, or down its old stairs with no dig.
