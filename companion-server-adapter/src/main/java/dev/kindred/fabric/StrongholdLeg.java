@@ -1408,7 +1408,7 @@ final class StrongholdLeg {
             if (wood.isPresent()) return wood;
         }
         // Off for the kit's iron, or the coal that smelts it, with the shield or chestplate still wanted (F-25c4gz): its own table, set
-        // down near here for whatever, taken along first, every time.
+        // down near here for whatever, taken along first, every time it goes by day (not by night: see tableAlong).
         if (step.item().equals(KitHold.SHIELD) || step.item().equals(KitHold.CHESTPLATE)) {
             var off = campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action)
                     .filter(lacks -> lacks == PortalRunPlanner.Action.MINE_IRON || lacks == PortalRunPlanner.Action.MINE_COAL);

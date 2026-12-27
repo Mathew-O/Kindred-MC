@@ -1088,23 +1088,56 @@ final class PortalRunCampaign {
      */
     Optional<Task> tableAlong(NativePlayerBody body) {
         var player = body.entity();
-        if (player.getInventory().count(Items.CRAFTING_TABLE) > 0) return Optional.empty();
+        if (player.getInventory().count(Items.CRAFTING_TABLE) > 0) {
+            // In hand: a take-up it asked for is counted, and the walk back is over.
+            if (alongTaking != null) {
+                alongTakenAt.put(alongTaking, lastTick);
+                alongTakenThisLife++;
+                KindredMod.LOGGER.info("F-25c4gz: {} has its table from {} in hand ({} this life)", player.getName().getString(),
+                        BlockPos.fromLong(alongTaking).toShortString(), alongTakenThisLife);
+                alongTaking = null;
+            }
+            alongWalkTo = null;
+            tablesLeft.clear();
+            return Optional.empty();
+        }
         var world = player.getServerWorld();
         // Not by night: its shelter's own steps come first and the way back to the table is not walked; tried again by day.
         if (world.isNight()) return Optional.empty();
         BlockPos feet = player.getBlockPos();
         var table = knowledge.nearest(world, WorldKnowledge.Kind.CRAFTING_TABLE, feet, p -> p.getSquaredDistance(feet) <= (double) TABLE_ALONG * TABLE_ALONG
-                && ownWorkstations.contains(p.asLong()) && !tablesLeft.contains(p.asLong()) && world.getBlockState(p).isOf(Blocks.CRAFTING_TABLE));
+                && ownWorkstations.contains(p.asLong()) && !tablesLeft.contains(p.asLong()) && lastTick >= alongHeldDown.getOrDefault(p.asLong(), 0L)
+                && world.getBlockState(p).isOf(Blocks.CRAFTING_TABLE));
         if (table.isEmpty()) return Optional.empty();
         BlockPos at = table.get();
-        if (breakableNow(body, at)) return Optional.of(breakAt(at, "Pick up the crafting table"));
+        long key = at.asLong();
+        // Taken up here already within TABLE_RETAKE: left down that long, so that a step that sets it down and this one never take
+        // turns with it (F-25c7a's 35 and 37 rounds came from just that).
+        Long taken = alongTakenAt.get(key);
+        if (taken != null && lastTick - taken < TABLE_RETAKE) {
+            alongHeldDown.put(key, lastTick + TABLE_RETAKE);
+            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {} down for {} ticks: taken up there {} ticks ago", player.getName().getString(),
+                    at.toShortString(), TABLE_RETAKE, lastTick - taken);
+            return Optional.empty();
+        }
+        if (breakableNow(body, at)) {
+            alongTaking = key;
+            return Optional.of(breakAt(at, "Pick up the crafting table"));
+        }
         if (eyeDistance(player, at) <= REACH) return Optional.empty();
-        // Out of reach: back to it, for a while at most; then that table is left where it stands, as before.
-        long since = tableAlongSince.computeIfAbsent(at.asLong(), ignored -> lastTick);
-        if (lastTick - since > TABLE_ALONG_TICKS) {
-            tableAlongSince.remove(at.asLong());
-            if (tablesLeft.size() < 64) tablesLeft.add(at.asLong());
-            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {}: not reached in {} ticks", player.getName().getString(), at.toShortString(), TABLE_ALONG_TICKS);
+        // Out of reach: back to it, for TABLE_ALONG_TICKS of the ticks in which it is asked for at most; then that table is left
+        // where it stands, as before.
+        if (alongWalkTo == null || alongWalkTo != key) {
+            alongWalkTo = key;
+            alongWalkTicks = 0;
+        } else {
+            alongWalkTicks += Math.min(lastTick - alongWalkAskedAt, ALONG_GAP);
+        }
+        alongWalkAskedAt = lastTick;
+        if (alongWalkTicks > TABLE_ALONG_TICKS) {
+            alongWalkTo = null;
+            if (tablesLeft.size() < 64) tablesLeft.add(key);
+            KindredMod.LOGGER.info("F-25c4gz: {} leaves its table at {}: not reached in {} ticks of trying", player.getName().getString(), at.toShortString(), TABLE_ALONG_TICKS);
             return Optional.empty();
         }
         return Optional.of(go(at, 2.0, true, "Back to its table to take it along"));
@@ -1112,21 +1145,17 @@ final class PortalRunCampaign {
 
     /** How near its own table must be for it to go back and take it along (F-25c4gz): as near as {@link #tableNear} uses its own. */
     static final int TABLE_ALONG = 16;
-    /** How long it goes back for one table before that table is left (F-25c4gz). */
+    /** How many ticks of being asked for it goes back for one table before that table is left (F-25c4gz). */
     static final long TABLE_ALONG_TICKS = 600;
-    private final Map<Long, Long> tableAlongSince = new HashMap<>();
+    /** The most one gap between two asks counts toward those ticks: longer, it was doing something else. */
+    private static final long ALONG_GAP = 20;
+    /** A table spot taken up twice within this many ticks is left down that long (F-25c4gz). */
+    static final long TABLE_RETAKE = 1_200;
+    private Long alongWalkTo, alongTaking;
+    private long alongWalkTicks, alongWalkAskedAt;
+    private int alongTakenThisLife;
+    private final Map<Long, Long> alongTakenAt = new HashMap<>(), alongHeldDown = new HashMap<>();
     private final Set<Long> tablesLeft = new HashSet<>();
-
-    /** Its own table within six blocks, known, and breakable now: whatever was set aside around here, this is in reach. */
-    private Optional<Task> ownTableInReach(NativePlayerBody body) {
-        var player = body.entity();
-        // Its own table, just used (live run 57 left one in a branch tunnel where an earlier target had failed, and later lost its
-        // last pickaxe with no table).
-        BlockPos feet = player.getBlockPos();
-        var table = knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.CRAFTING_TABLE, feet,
-                p -> p.getSquaredDistance(feet) <= 36 && ownWorkstations.contains(p.asLong()));
-        return table.filter(at -> breakableNow(body, at)).map(at -> breakAt(at, "Pick up the crafting table"));
-    }
 
     /** Its own table, set down for a pickaxe on the way down, back in hand (F-25c6k6); empty with one carried, or none of its own in reach. */
     Optional<Task> tableBack(NativePlayerBody body) {
@@ -1677,6 +1706,8 @@ final class PortalRunCampaign {
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
         errandLookout.died(tick);
+        alongTakenThisLife = 0; // Its tables taken along are counted a life (F-25c4gz).
+        alongTaking = null;
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
         // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
         if (pitTop != null) {
@@ -6200,8 +6231,12 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         if (s.craftingTables() == 0 && !tableHeldFor(body)) {
-            var table = ownTableInReach(body);
-            if (table.isPresent()) return table;
+            // Its own table, just used: whatever was set aside around here, this is in reach (live run 57 left one in
+            // a branch tunnel where an earlier target had failed, and later lost its last pickaxe with no table).
+            BlockPos feet = player.getBlockPos();
+            var table = knowledge.nearest(world, WorldKnowledge.Kind.CRAFTING_TABLE, feet,
+                    p -> p.getSquaredDistance(feet) <= 36 && ownWorkstations.contains(p.asLong()));
+            if (table.isPresent() && breakableNow(body, table.get())) return Optional.of(breakAt(table.get(), "Pick up the crafting table"));
         }
         if (s.furnaces() == 0 && ItemMoves.count(player.getInventory(), Items.RAW_IRON) == 0) {
             var furnace = nearestWorkstation(player, Blocks.FURNACE, 6);
