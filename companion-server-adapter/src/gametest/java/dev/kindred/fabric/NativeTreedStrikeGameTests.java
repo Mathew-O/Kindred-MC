@@ -136,6 +136,14 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
         return started + " spell(s), " + givenUp + " given up, " + ours + " F-25c6p9 line(s)";
     }
 
+    /**
+     * The held hoglin's place from the player's, as each kept moment has them: PICKS {@code Sol-97640}, the hoglin at
+     * (16.21, 6.0, 17.77) less Sol at (16.45, 8.0, 16.51); HIGH {@code Sol-279760}, (17.96, 5.0, 17.08) less (16.40, 8.0, 16.50).
+     */
+    private static final java.util.Map<String, double[]> HOGLIN_FROM = java.util.Map.of(
+            "PICKS", new double[] {16.20963720361012 - 16.450531152688523, -2.0, 17.766282030019056 - 16.514153214239442},
+            "HIGH", new double[] {17.955200297118566 - 16.40481028679345, -3.0, 17.075017541186398 - 16.5016233779202});
+
     /** PICKS, HIGH: the game's own moment, played again by the replay harness. */
     private static void replay(TestContext context, String label, String path, String scene) {
         watch();
@@ -162,6 +170,11 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
             // place across 20 spells in PICKS and 9 in HIGH); a scene's mob starts with no target, and a free one wandered
             // off 139 ticks into a first play, leaving nothing to strike. Any other hoglin in the scene is left free.
             hoglin[0].setAiDisabled(true);
+            // Where it stood in the game, from the player's recorded spot (the body stands on it now), as F-25c6p14's REAL:
+            // the scene's own placement of the body varies a little, and in a first count with the change put the hoglin
+            // from 1.75 to 2.61 across, past the rule's 2.5, where the game's line says 1.7.
+            double[] from = HOGLIN_FROM.get(label);
+            hoglin[0].refreshPositionAndAngles(body.getX() + from[0], body.getY() + from[1], body.getZ() + from[2], hoglin[0].getYaw(), hoglin[0].getPitch());
             hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, body);
             start[0] = body.getServerWorld().getTime();
             pillar[0] = Math.floor(body.getX()) + 0.5;
