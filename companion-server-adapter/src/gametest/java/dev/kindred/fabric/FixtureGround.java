@@ -117,11 +117,25 @@ final class FixtureGround {
      * (F-22c75b).
      */
     static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
-        keep(context, world, min, max, true);
+        keep(context, world, min, max, true, SHELL);
+    }
+
+    /**
+     * As {@link #keep}, for a box far off the test grid (F-22c232): the chunks round it loaded before it is kept, and held till it is put back. A test
+     * that lets go of the chunks it forced a few ticks before its end had the one past its box unloaded by then, what ran into it passed over: a row of
+     * the boat's sea stayed so, and ran on over the next test's ground.
+     */
+    static void keepFar(TestContext context, BlockPos min, BlockPos max) {
+        var world = context.getWorld();
+        BlockPos from = min.add(-FAR_SHELL, 0, -FAR_SHELL), to = max.add(FAR_SHELL, 0, FAR_SHELL);
+        held(world, from, to, true);
+        loaded(world, from, to);
+        keep(context, world, min, max, true, FAR_SHELL);
+        whenDone(context, () -> held(world, from, to, false)); // After its putting back, hooked before it.
     }
 
     /** As above; {@code own} false for what an earlier test left standing, put back as well but no ground of this test's own (F-22c185). */
-    private static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean own) {
+    private static void keep(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean own, int round) {
         int dx = max.getX() - min.getX() + 1, dy = max.getY() - min.getY() + 1, dz = max.getZ() - min.getZ() + 1;
         var states = new BlockState[dx * dy * dz];
         var at = new BlockPos.Mutable();
@@ -131,7 +145,7 @@ final class FixtureGround {
         }
         // A second box kept by the same test once replaced the first, which was then never put back (F-22c75b).
         var boxes = KEPT.computeIfAbsent(context, c -> Collections.synchronizedList(new java.util.ArrayList<>()));
-        var shellNow = shell(world, min, max, SHELL);
+        var shellNow = shell(world, min, max, round);
         boxes.add(new Kept(world, min.toImmutable(), max.toImmutable(), states, shellNow));
         held(world, min, max, true);
         // Its putting back hooked first, on the test's own end, passed, failed, timed out or retried: a keep the reach
@@ -159,7 +173,7 @@ final class FixtureGround {
             // An earlier test's, left standing: its cell is not measured against this test's recorded reach (F-22c185). One in the ground
             // of a test still running is, as before: that would be a neighbour's portal taken from under it.
             boolean leftover = world == context.getWorld() && !FixtureBounds.liveElsewhere(stateOf(context), cell);
-            keep(context, world, cell, cell, !leftover);
+            keep(context, world, cell, cell, !leftover, SHELL);
             world.setBlockState(cell, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         }
         if (!cells.isEmpty()) KindredMod.LOGGER.info("Fixture took away {} portal block(s) within {} of {} before its crossing (F-25c6n4a1)",
@@ -277,7 +291,7 @@ final class FixtureGround {
         forced(world, low, high, true);
         // The chunks round it loaded and held: in one that is not, what stood there is not known and what ran in would not be cleared.
         held(world, from, to, true);
-        roundLoaded(world, low, high);
+        loaded(world, from, to);
         var ground = new Kept(world, low, high, null, shell(world, low, high, FAR_SHELL));
         boolean[] done = {false};
         Runnable clear = () -> {
@@ -296,12 +310,8 @@ final class FixtureGround {
         return clear;
     }
 
-    /**
-     * The chunks within {@link #FAR_SHELL} round {@code min} to {@code max} loaded, so that a {@link #keep} of it knows them (F-22c232). For a box far off the
-     * test grid: one that ends on a chunk's border had the chunk past it not loaded as it was kept, and the boat's sea that ran out into it stayed.
-     */
-    static void roundLoaded(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
-        for (int cx = min.getX() - FAR_SHELL >> 4; cx <= max.getX() + FAR_SHELL >> 4; cx++) for (int cz = min.getZ() - FAR_SHELL >> 4; cz <= max.getZ() + FAR_SHELL >> 4; cz++) world.getChunk(cx, cz);
+    private static void loaded(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.getChunk(cx, cz);
     }
 
     private static void forced(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean forced) {
