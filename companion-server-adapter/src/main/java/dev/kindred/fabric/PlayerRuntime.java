@@ -14104,6 +14104,14 @@ final class PlayerRuntime {
                         b.inTo = new Vec3d(at.getX() + 0.5 + 2 * d.getOffsetX(), boat.getY(), at.getZ() + 0.5 + 2 * d.getOffsetZ());
                         break;
                     }
+                    // F-22c222: against the bank already, no line from there (a line can't set out straight before the hall's door): along
+                    // the bank to the nearest stand with one, not back at the landing. A block inland, the landing is never come to: a
+                    // row at it swings by it till its seconds are up and leaves the boat wherever it is then.
+                    if (bank == null) {
+                        bank = alongTheBank(ground, boat, b, hallAt, cell);
+                        if (bank != null) KindredMod.LOGGER.info("{} bringing: F-22c222: no line sets out from the bank by the boat; along it to the nearest that has one, {}, {}",
+                                entry.data.displayName(), bank.getX(), bank.getZ());
+                    }
                     if (bank == null) {
                         var landing = b.crossing.landing();
                         bank = new BlockPos(landing.x(), landing.y(), landing.z());
@@ -15313,6 +15321,8 @@ final class PlayerRuntime {
     static final int BRING_WANDER_WAIT = 200;
     /** F-22c156c: how often a boat rowed across and left short of the bank is rowed in to it before the bring is given up. */
     static final int BRING_ROWS_IN = 2;
+    /** F-22c222: how far along a bank, in blocks, the boat is rowed to a stand a line sets out from. */
+    static final int BRING_ALONG = 4;
     /** F-22c156e: how long a boat by the bank is waited for to come to rest, in ticks, and the speed a tick it is at rest under. */
     static final int BRING_REST_WAIT = 100;
     static final double BRING_REST_SPEED = 0.01;
@@ -15476,6 +15486,37 @@ final class PlayerRuntime {
     private static String noLineBack(Bring b) {
         return b.shortOfBridge == null ? "No rail line from where the " + b.noun + " wandered to."
                 : "To bring the " + b.noun + " home from where it wandered to, over the water, I need " + b.shortOfBridge + ".";
+    }
+
+    /**
+     * F-22c222: for a boat lying against a bank no line sets out from, the nearest column of that bank, at most {@link #BRING_ALONG} to either side over
+     * water, that a line does set out from; the row in is then to where the boat lies against it, half a block past its middle, so that it ends beside
+     * it. Null when there is none.
+     */
+    private static BlockPos alongTheBank(dev.kindred.core.construction.BaseSite.Ground ground, net.minecraft.entity.vehicle.BoatEntity boat, Bring b,
+                                         dev.kindred.core.construction.Pos hallAt, dev.kindred.core.construction.TradingHall.Cell cell) {
+        BlockPos best = null;
+        double nearest = Double.MAX_VALUE;
+        for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            if (!ground.at(boat.getBlockX() + d.getOffsetX(), boat.getBlockZ() + d.getOffsetZ()).map(c -> c.firm() && !c.water()).orElse(false)) continue;
+            for (var side : new net.minecraft.util.math.Direction[] {d.rotateYClockwise(), d.rotateYCounterclockwise()}) for (int by = 1; by <= BRING_ALONG; by++) {
+                var on = boat.getBlockPos().offset(side, by);
+                if (!ground.at(on.getX(), on.getZ()).map(dev.kindred.core.construction.BaseSite.Column::water).orElse(false)) break;
+                var at = on.offset(d);
+                var line = dev.kindred.core.construction.RailRoute.plan(ground, at.getX(), at.getZ(), hallAt, b.cells, b.layout, cell,
+                        dev.kindred.core.construction.RailRoute.BOAT_ROOM);
+                if (line.isEmpty() || !line.get().bridge().isEmpty()) continue;
+                double away = Math.abs(side.getOffsetX() * (at.getX() + 0.5 - boat.getX()) + side.getOffsetZ() * (at.getZ() + 0.5 - boat.getZ()));
+                if (away < nearest) {
+                    nearest = away;
+                    best = at;
+                    b.inTo = new Vec3d(side.getOffsetX() == 0 ? boat.getX() : at.getX() + 0.5 + 0.5 * side.getOffsetX(), boat.getY(),
+                            side.getOffsetZ() == 0 ? boat.getZ() : at.getZ() + 0.5 + 0.5 * side.getOffsetZ());
+                }
+                break;
+            }
+        }
+        return best;
     }
 
     /** The ground for a line laid again: its own bridge's blocks count as ground, whatever they are made of. */
