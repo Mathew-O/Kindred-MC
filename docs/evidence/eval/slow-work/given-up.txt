@@ -1,0 +1,36 @@
+c16a 20261030 Kindred 63143 0 0 3 deepslate_redstone_ore tier None 6550 True
+c16a 31102026 Echo 76069 1 0 None no way back up to it from 202, - None None 143524 True
+c16a 31102026 Echo 206661 2 0 None no way back up to it from 157, - None None 12932 True
+c16a 31102026 Echo 210564 5 0 None no way back up to it from 159, - None None 9029 True
+c16a 31102026 Echo 211577 5 0 4 deepslate_redstone_ore tier None 8016 True
+c16a 31102026 Echo 212103 3 0 4 deepslate_redstone_ore tier None 7490 True
+c16a 31102026 Echo 215831 7 0 4 deepslate sight None 3762 True
+c16a 31102026 Echo 216635 9 0 2 obsidian tier None 2958 True
+c16a 404 Echo 105463 0 0 2 deepslate_gold_ore tier None 182537 False
+c16a 707 Kindred 167581 7 0 3 snow tier None 2411 True
+c16a 707 Sol 229236 0 0 None no way back up to it from 47, -5 None None 13374 True
+c16a 707 Sol 229580 0 0 0 deepslate sight None 13030 True
+c16a 707 Sol 230324 0 0 3 deepslate_redstone_ore tier None 12286 True
+c16a 707 Sol 230559 0 0 3 deepslate_redstone_ore tier None 12051 True
+c16a 707 Sol 231001 0 0 3 deepslate_redstone_ore tier None 11609 True
+c16a 8675309 Sol 76332 8 0 0 cobblestone reach 10.2 25203 True
+c16a 8675309 Sol 88159 2 0 None its move back to it ran out of t None None 13376 True
+c16a 8675309 Echo 159875 0 0 None no way back up to it from 25, -1 None None 128125 False
+c16b 20261030 Kindred 150088 1 0 0 tuff sight None 2527 True
+c16b 20261030 Echo 48473 9 0 5 deepslate reach 8.0 239527 False
+c16b 31102026 Kindred 67029 0 0 1 deepslate_gold_ore tier None 3465 True
+c16b 404 Echo 46245 9 0 None no way back up to it from 58, -5 None None 38333 True
+c16b 404 Echo 48333 6 0 None the water at 54, -54, -61 does n None None 36245 True
+c16b 404 Echo 51504 4 0 None the water at 58, -54, -60 does n None None 33074 True
+c16b 606 Echo 48986 0 0 3 deepslate_gold_ore tier None 5674 True
+c17 202 Sol 97549 8 0 None no way along to it from -194, -5 None None 118414 True
+c17 202 Sol 98933 8 0 None no way along to it from -187, -5 None None 117030 True
+c17 202 Sol 120375 9 0 None no way along to it from -185, -5 None None 95588 True
+c17 202 Echo 47701 6 0 4 stone reach 4.4 3038 True
+c17 202 Echo 48795 8 0 2 obsidian tier None 1944 True
+c17 8675309 Kindred 64309 9 0 5 deepslate_gold_ore tier None 42949 True
+c17 8675309 Kindred 64758 9 0 0 deepslate_redstone_ore tier None 42500 True
+c17 8675309 Kindred 64825 9 0 0 deepslate_redstone_ore tier None 42433 True
+c17 8675309 Kindred 69295 18 0 5 deepslate reach 4.4 37963 True
+c17 8675309 Kindred 100289 6 0 4 deepslate reach 13.2 6969 True
+by up offset Counter({(3, 'tier'): 6, (2, 'tier'): 3, (4, 'tier'): 2, (0, 'sight'): 2, (5, 'reach'): 2, (4, 'reach'): 2, (0, 'tier'): 2, (4, 'sight'): 1, (0, 'reach'): 1, (1, 'tier'): 1, (5, 'tier'): 1})
