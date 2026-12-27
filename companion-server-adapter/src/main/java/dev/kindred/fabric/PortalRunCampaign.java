@@ -14587,6 +14587,8 @@ final class PortalRunCampaign {
     private BlockPos hogSideTaken;
     private final List<BlockPos> hogLastSealCells = new java.util.ArrayList<>();
     private boolean hogReclosed;
+    /** F-25c6p16: where its last seal stood, for a seal begun again there to take its standing cells along. */
+    private BlockPos hogLastSealFeet;
 
     /** The same column as {@code at}, a step up or down allowed. */
     private static boolean sameColumn(BlockPos feet, BlockPos at) {
@@ -14623,6 +14625,7 @@ final class PortalRunCampaign {
         hogSealCells.clear();
         hogSealSeen = Long.MIN_VALUE;
         hogLastSealCells.clear();
+        hogLastSealFeet = null;
         hogReclosed = false;
         hogSideTaken = null;
         clearOpening();
@@ -14747,6 +14750,7 @@ final class PortalRunCampaign {
                 }
                 hogLastSealCells.clear();
                 hogLastSealCells.addAll(hogSealCells);
+                hogLastSealFeet = hogSealFeet;
                 hogSealFeet = null;
                 hogSealCells.clear();
                 hogChoiceFor = null;
@@ -14788,6 +14792,15 @@ final class PortalRunCampaign {
                 hogSideTaken = null;
                 hogSealFeet = feet.toImmutable();
                 hogSealCells.clear();
+                // Begun again where its last seal stood (F-25c6p16): that seal's cells still standing are its own too, so its
+                // end finds a side of its own to open. Before, it held only what it set now (the head's cell alone, once) and
+                // stood shut in by its own stone.
+                var kept = HoglinUnderFire.carried(hogLastSealCells, hogLastSealFeet, feet, cell -> !passable(world, cell));
+                if (!kept.isEmpty()) {
+                    hogSealCells.addAll(kept);
+                    KindredMod.LOGGER.info("{} F-25c6p16: seals itself in again where it was: its last seal's {} cell(s) still standing kept as its own",
+                            name, kept.size());
+                }
                 hogSealSeen = lastTick;
                 return hoglinUnderFire(body);
             }
