@@ -163,6 +163,19 @@ class SightTest {
     }
 
     @Test
+    void aBlockSetBesideGravelTurnedAwayShowsItNothing() {
+        var scene = new Scene();
+        scene.set(4, -5, 0, Block.GRAVEL).set(5, -5, 0, Block.AIR).set(3, -5, 0, Block.PLANKS); // Its one open face is on the far side.
+        var sight = new Sight();
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+        scene.set(3, -5, 0, Block.GRAVEL).set(3, -4, 0, Block.AIR); // Gravel set down itself.
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(3, -5, 0)));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+    }
+
+    @Test
     void aBeachHoldsUpNoSweep() {
         var bare = new Scene();
         int without = scans(new Sight(), bare, new Cell(0, 0, 0));

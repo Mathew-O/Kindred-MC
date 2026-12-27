@@ -215,7 +215,7 @@ public final class Sight {
                 for (int x = center.x() - radius; x <= center.x() + radius; x++) {
                     Cell pos = new Cell(x, y, z);
                     if (!world.inLoadedChunk(x, y, z) || world.kind(x, y, z) != kind || !exposed(world, pos, kind)) continue;
-                    if (byOpenFace(kind) ? faceSeen(world, eye, pos, kind, new int[1]) : !needsSight(kind) || visible(world, eye, pos)) remember(kind, pos);
+                    if (!needsSight(kind) || visible(world, eye, pos)) remember(kind, pos);
                 }
             }
         }
@@ -546,7 +546,7 @@ public final class Sight {
         for (int dy = -1; dy <= 2; dy++) caveGone(world, new Cell(pos.x(), pos.y() + dy, pos.z()), Forgot.OWN_EDIT);
         // What it put there itself, or laid bare beside the cell it opened, it has seen (F-22c215).
         ownSeen(world, pos);
-        for (Side side : Side.values()) ownSeen(world, pos.offset(side));
+        if (world.inLoadedChunk(pos.x(), pos.y(), pos.z()) && !world.opaqueFullCube(pos.x(), pos.y(), pos.z())) for (Side side : Side.values()) ownSeen(world, pos.offset(side));
     }
 
     private void ownSeen(SightWorld world, Cell at) {
