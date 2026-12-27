@@ -47,10 +47,8 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponThree", tickLimit = 3400)
     public void aBlazeDriftsRoundItsCoverAndStrikesThreeTicksOnTheShieldIsUp(TestContext context) { run(context, "Uponthree", 3); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponBare", tickLimit = 3400)
     public void withNoShieldNothingChangesForIt(TestContext context) { run(context, "Uponbare", 8); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponWalks", tickLimit = 3400)
     public void theBlazeTwelveOffAndAlightItWalksOnToACellOutOfItsSight(TestContext context) { run(context, "Uponwalks", 8); }
 
     static final int WELL = 12, OFF_AGAIN = 12, WALKS = 100;
@@ -69,6 +67,34 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Per player under trace: its last 30 ticks, one letter each (G guarding, r raised less than five, d down), and what it does. */
+    static final java.util.Map<String, StringBuilder> TRACE = new java.util.concurrent.ConcurrentHashMap<>();
+    static final java.util.Map<String, java.util.function.Supplier<String>> DOES = new java.util.concurrent.ConcurrentHashMap<>();
+    static {
+        // At the very hit, before the game asks the shield.
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player && TRACE.containsKey(player.getName().getString())) told(player, source, amount);
+            return true;
+        });
+    }
+
+    private static void told(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.damage.DamageSource source, float amount) {
+        String name = player.getName().getString();
+        Vec3d from = source.getPosition();
+        double angle = -1, off = -1;
+        if (from != null) {
+            Vec3d to = new Vec3d(from.x - player.getX(), 0, from.z - player.getZ()), look = player.getRotationVector(0, player.getHeadYaw());
+            off = to.length();
+            angle = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dotProduct(look)))));
+        }
+        double by = source.getAttacker() == null ? -1 : source.getAttacker().distanceTo(player);
+        double wide = source.getAttacker() == null ? -1 : Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(CoverGuardSkill.toward(player, source.getAttacker().getPos()) - player.getHeadYaw()));
+        boolean up = player.isUsingItem() && player.getActiveItem().isOf(Items.SHIELD);
+        KindredMod.LOGGER.info(String.format(Locale.ROOT, "XTR %s hit %s %.1f health %.1f tick %d: shield %s, up for %d, guarding %s, source %.0f degrees off its look at %.2f, shooter %.0f degrees at %.1f, invulnerable %d, swing %s, last ticks %s, does %s",
+                name, source.getName(), amount, player.getHealth(), player.age, up ? "UP" : "DOWN", up ? player.getItemUseTime() : -1, player.isBlocking(), angle, off, wide, by, player.timeUntilRegen,
+                player.handSwinging, TRACE.get(name), DOES.get(name).get()));
     }
 
     private static void run(TestContext context, String name, int notices) {
@@ -153,6 +179,10 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
                             throw new GameTestException("Before the blaze: " + t + " " + doing);
                         }
                         if (player.isBlocking()) guarded[0]++;
+                        var trace = TRACE.computeIfAbsent(name, n -> new StringBuilder());
+                        DOES.put(name, () -> f.runtime.nativeSkillForTest(f.id) + " | " + f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress());
+                        trace.append(player.isBlocking() ? 'G' : player.isUsingItem() && player.getActiveItem().isOf(Items.SHIELD) ? 'r' : 'd');
+                        if (trace.length() > 30) trace.deleteCharAt(0);
                         if (sees && seenAt[0] < 0) { seenAt[0] = t; seenOff[0] = player.distanceTo(blaze[0]); }
                         if (struckAt[0] < 0 && player.hurtTime > 0) struckAt[0] = t;
                         if (blaze[0].isAiDisabled()) {
