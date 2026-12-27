@@ -359,7 +359,7 @@ final class PlayerRuntime {
     /** The last event the ledgers have folded in. */
     private long ledgersThrough;
     /** Events asked to be written and not yet written, in order: the rules read the ledgers with these folded in. */
-    private final java.util.ArrayDeque<dev.kindred.core.record.WorldEvent> unwritten = new java.util.ArrayDeque<>();
+    private final dev.kindred.core.record.UnwrittenEvents unwritten = new dev.kindred.core.record.UnwrittenEvents();
     /** Factions mode's rules at the game's events (M-06c onward). */
     private final FactionsService factions;
     /** The market's counter (M-06g). */
@@ -21463,21 +21463,15 @@ final class PlayerRuntime {
         }
         var write = database.record(drafts);
         recordFlush = write;
-        unwritten.addAll(drafts);
+        unwritten.asked(drafts, write);
         write.whenComplete((written, failure) -> {
-            if (failure != null) {
-                KindredMod.LOGGER.error("World Record write failed for {} event(s): {}", drafts.size(), drafts.getFirst().kind(), failure);
-                handBack(() -> { for (int i = 0; i < drafts.size(); i++) unwritten.pollFirst(); });
-                return;
-            }
-            handBack(() -> {
-                for (int i = 0; i < drafts.size(); i++) unwritten.pollFirst();
-                for (var event : written) {
-                    ledgers = ledgers.apply(event);
-                    ledgersThrough = Math.max(ledgersThrough, event.id());
-                    webs.recorded(event); // F-32b: what the Record tells everyone.
-                }
-            });
+            if (failure != null) KindredMod.LOGGER.error("World Record write failed for {} event(s): {}", drafts.size(), drafts.getFirst().kind(), failure);
+            // In the order asked, whichever callback comes first: this one can run here at once, before an earlier write's (F-22c212).
+            handBack(() -> unwritten.settle(event -> {
+                ledgers = ledgers.apply(event);
+                ledgersThrough = Math.max(ledgersThrough, event.id());
+                webs.recorded(event); // F-32b: what the Record tells everyone.
+            }));
         });
     }
 
@@ -21490,9 +21484,7 @@ final class PlayerRuntime {
     /** The ledgers with every event asked for and not yet written folded in: what the rules decide from. */
     dev.kindred.core.record.Ledgers projected() {
         requireThread();
-        var state = ledgers;
-        for (var event : unwritten) state = state.apply(event);
-        return state;
+        return unwritten.over(ledgers);
     }
 
     /** Whether this world plays Factions (M-06). */
