@@ -10921,7 +10921,7 @@ final class PortalRunCampaign {
 
     /** When each thing was last made ready on the hotbar, and last seen in its hand, by server tick (F-25c4fr); not saved. */
     private final Map<Item, Long> readiedAt = new HashMap<>(), inHandAt = new HashMap<>();
-    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER;
+    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER, rodSaid = ReadySlot.NEVER;
 
     /**
      * Whether hotbar {@code slot} holds the only water bucket there, where water stays poured: what is brought to the hotbar
@@ -17954,11 +17954,20 @@ final class PortalRunCampaign {
         if (water == null) return Optional.empty();
         if (rod < 0) return craftAtTable(body, "fishing_rod");
         if (rod >= 9) {
-            int free = 8;
-            for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
-            return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(rod), "target", String.valueOf(free)), "Rod to hand"));
+            // As anything made ready (F-25c4gk): never over the only water bucket while another slot can be given up, and marked, so that the
+            // bucket is not brought back over it. In slot 8 whatever it held, the two put each other out 807 times on main-t74's 202.
+            Task ready = swapToHotbar(body, rod, "Rod to hand");
+            int over = Integer.parseInt(ready.args().get("target"));
+            long now = world.getServer().getTicks();
+            if (over != 8 && !inventory.getStack(over).isEmpty() && onlyWaterAt(player, 8) && now - rodSaid >= 200) {
+                KindredMod.LOGGER.info("F-25c4gk: {} readies its rod into slot {}, over {}: slot 8 keeps its water bucket", player.getName().getString(),
+                        over, inventory.getStack(over).getItem());
+                rodSaid = now;
+            }
+            return Optional.of(ready);
         }
         if (Math.sqrt(best) > 6) return Optional.of(go(water, 4.0, true, "To the water to fish"));
+        readiedAt.put(Items.FISHING_ROD, (long) world.getServer().getTicks()); // A cast may last longer than the mark does (F-25c4gk).
         return Optional.of(new Task("native_fish", Map.of("x", String.valueOf(water.getX()), "y", String.valueOf(water.getY()),
                 "z", String.valueOf(water.getZ()), "slot", String.valueOf(rod), "seconds", "60"), "Fish for food"));
     }
