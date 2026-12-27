@@ -31,6 +31,7 @@ STAGED, `NativeFishSightGameTests`, on `f040f6545`; main is the same cases on `4
 
 - `Fish`, the two older cases, in the same forty plays: 40 of 40 on both.
 - **Classes** three times on `9854a7b59`, 11 of 11 each: `RodSlot`, `HotbarSwap`, `Fish`, `FishSight`.
+- **With F-25c4ey3** (#1086, `ce036a966`) merged in for a trial on 2026-12-27: that row's seven cases and this one's six with `RodSlot`'s three, ten times, none red.
 - **Counted on this session's machine, not on Actions.**
 - **By the pond, not by its feet:** in the first build two walks from about one place ended them. In one of two trials the player went to and fro beside the pond, each time from a new place, and walked to it a third time at tick 251.
 
