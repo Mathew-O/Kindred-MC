@@ -118,18 +118,20 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     }
 
     /**
-     * With mobs after it only from a cell on, it goes back into its dig once and then shuts itself in where it stands, not to and fro
-     * between its work and its dig. STAGED, after three plays of F-25c6k40's case of three: its dead end has broken through by one cell into a
-     * dark hall, iron in the hall's far wall, three zombies in the hall, their AI off. The fixture has them after the player at first, till
-     * it has shut itself in, and from then on only while it is three cells or more from there: its work leads on past that line.
+     * With mobs after it behind the rock beside its tunnel, it goes back into its dig once and then shuts itself in where it stands, not to and
+     * fro between its work and its dig. STAGED, after the plays of F-25c6k40's case of three: its dead end has broken through by one cell into a
+     * dark hall, iron in the hall's far wall, three zombies in the hall and after it, their AI off. Once it has shut itself in the fixture sets
+     * them at the hall's near wall, two blocks from its dead end through the rock, where they came of themselves in those plays, and there they
+     * stay, after it all the while. Within two and a half blocks they count as in reach, rock or no, and its work goes on; three cells on they
+     * don't, and it goes back in.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthFro", tickLimit = 3000)
-    public void withMobsAfterItOnlyFromACellOnItDoesNotGoToAndFro(TestContext context) {
+    public void withMobsBehindTheRockBesideItItDoesNotGoToAndFro(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] at = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
-        int[] back = {0}, ticks = {-1}, onto = {0}, shut = {-1};
-        boolean[] stepping = {false}, after = {false}, alive = {false}, told = {false};
+        int[] back = {0}, ticks = {-1}, shut = {-1};
+        boolean[] stepping = {false}, alive = {false}, told = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Froer"))
@@ -181,11 +183,11 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                         if (told[0] || player == null || !player.isAlive()) return;
                         ticks[0]++;
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                        if (shut[0] < 0 && progress.contains("wait behind the wall")) shut[0] = ticks[0];
-                        boolean now = shut[0] < 0 || player.getBlockPos().getManhattanDistance(at[0]) >= 3;
-                        if (now && !after[0] && shut[0] >= 0) onto[0]++;
-                        after[0] = now;
-                        mobs.forEach(mob -> mob.setTarget(now ? player : null));
+                        if (shut[0] < 0 && progress.contains("wait behind the wall")) {
+                            shut[0] = ticks[0];
+                            for (int i = 0; i < 3; i++) mobs.get(i).refreshPositionAndAngles(at[0].getX() + 2.5, at[0].getY() + 1, at[0].getZ() + i - 0.5, 90, 0);
+                        }
+                        mobs.forEach(mob -> mob.setTarget(player));
                         boolean step = progress.contains("back into the passage");
                         if (step && !stepping[0]) back[0]++;
                         stepping[0] = step;
@@ -196,7 +198,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     if (!told[0]) {
                         told[0] = true;
                         alive[0] = f.player() != null && f.player().isAlive();
-                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, {} time(s) with them after it again, at {} from its pocket after {} ticks | {}", back[0], onto[0],
+                        KindredMod.LOGGER.info("DIGMOUTH Froer: {} time(s) back into its dig, shut in first at {}, at {} from its dead end after {} ticks | {}", back[0], shut[0],
                                 f.player().getBlockPos().subtract(at[0]).toShortString(), ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         mobs.forEach(MobEntity::discard);
                     }
@@ -204,7 +206,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
-                    context.assertTrue(onto[0] > 0, "Froer: STAGING: they were never after it again");
+                    context.assertTrue(shut[0] >= 0, "Froer: STAGING: it never shut itself in");
                     context.assertTrue(alive[0] && back[0] <= 1, "Froer: " + back[0] + " time(s) back into its dig in " + ticks[0] + " ticks");
                 })
                 .completeIfSuccessful();
