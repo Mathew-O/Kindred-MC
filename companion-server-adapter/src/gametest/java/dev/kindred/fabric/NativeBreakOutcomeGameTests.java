@@ -76,6 +76,129 @@ public class NativeBreakOutcomeGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: an AI player breaking a block that someone else takes first, as it picks something up from the ground, carries on. Before, it left the game
+     * for good, with nothing lost.
+     *
+     * Technical: F-22c229. STAGED: as {@link #aBlockTheWorldChangesUnbrokenWhileSomethingIsPickedUpLeavesNoBreakToReconcile}, but as it mines the block is broken by
+     * another's hand, and a cobblestone put into its inventory as though picked up. Passes when the break is recorded FAILED with no effect, it is not held, and nothing it held is gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "breakTaken1", tickLimit = 600)
+    public void aBlockAnotherTakesWhileSomethingIsPickedUpLeavesNoBreakToReconcile(TestContext context) {
+        taken(context, "Bereft", false, (player, at) -> {
+            player.getServerWorld().breakBlock(at, false);
+            player.getInventory().insertStack(new ItemStack(Items.COBBLESTONE));
+        });
+    }
+
+    /** The check is not loosened: the same, and one of its bread gone from the pack. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "breakTaken2", tickLimit = 600)
+    public void aBlockAnotherTakesWithABreadGoneStillHoldsTheBreakForAReconcile(TestContext context) {
+        taken(context, "Bereftlost", true, (player, at) -> {
+            player.getServerWorld().breakBlock(at, false);
+            player.getInventory().insertStack(new ItemStack(Items.COBBLESTONE));
+            player.getInventory().getStack(1).decrement(1);
+        });
+    }
+
+    /** Nor with its pickaxe a use more worn, as a break would leave it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "breakTaken4", tickLimit = 600)
+    public void aBlockAnotherTakesWithItsPickaxeWornStillHoldsTheBreakForAReconcile(TestContext context) {
+        taken(context, "Bereftworn", true, (player, at) -> {
+            player.getServerWorld().breakBlock(at, false);
+            player.getInventory().insertStack(new ItemStack(Items.COBBLESTONE));
+            player.getInventory().getStack(0).setDamage(1);
+        });
+    }
+
+    /** With nothing picked up, a block another takes is as it was: no break, and not held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "breakTaken5", tickLimit = 600)
+    public void aBlockAnotherTakesWithNothingPickedUpLeavesNoBreakToReconcile(TestContext context) {
+        taken(context, "Bereftplain", false, (player, at) -> player.getServerWorld().breakBlock(at, false));
+    }
+
+    /**
+     * A break of its own comes with a receipt or not at all (STAGED: the block is changed to stone under it, and its own hand set to break that in the same tick):
+     * the body refuses it, the stone stays, and nothing is held.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "breakTaken3", tickLimit = 600)
+    public void aBreakOfABlockChangedUnderItIsRefusedAndLeavesNoBreakToReconcile(TestContext context) {
+        taken(context, "Refused", false, (player, at) -> {
+            player.getServerWorld().setBlockState(at, Blocks.STONE.getDefaultState());
+            player.interactionManager.tryBreakBlock(at);
+            context.assertTrue(player.getServerWorld().getBlockState(at).isOf(Blocks.STONE), "The break refused, the stone there");
+            player.getInventory().insertStack(new ItemStack(Items.COBBLESTONE));
+        });
+    }
+
+    private static ActionRecord record(java.util.concurrent.atomic.AtomicReference<ActionRecord> last) { return last.get(); }
+
+    /** The writer watched: a held player is out of the world, and its record is read here. */
+    private static java.util.function.UnaryOperator<dev.kindred.core.ActionAdmission.Writer> watch(java.util.concurrent.atomic.AtomicReference<ActionRecord> last) {
+        return writer -> new dev.kindred.core.ActionAdmission.Writer() {
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> prepare(ActionRecord intent) { return writer.prepare(intent); }
+
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> transition(ActionRecord next, long expectedRevision) {
+                if ("native_break".equals(next.kind())) last.set(next);
+                return writer.transition(next, expectedRevision);
+            }
+        };
+    }
+
+    private static void taken(TestContext context, String name, boolean held, java.util.function.BiConsumer<net.minecraft.server.network.ServerPlayerEntity, BlockPos> then) {
+        var last = new java.util.concurrent.atomic.AtomicReference<ActionRecord>();
+        var f = new NativePaidSkillsGameTests.Fixture(context, watch(last), true, 500);
+        BlockPos[] ore = new BlockPos[1];
+        long[] given = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    var player = f.player();
+                    BlockPos feet = player.getBlockPos();
+                    BlockPos at = ore[0] = feet.add(0, 0, 2);
+                    for (BlockPos cell : BlockPos.iterate(at.add(-1, -1, 0), at.add(1, 1, 1))) world.setBlockState(cell, Blocks.STONE.getDefaultState());
+                    world.setBlockState(at, Blocks.DEEPSLATE_REDSTONE_ORE.getDefaultState());
+                    // Facing it (south), nothing between.
+                    player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0, 20);
+                    player.setVelocity(Vec3d.ZERO);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.IRON_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.BREAD, 4));
+                })
+                .createAndAdd(() -> {
+                    BlockPos at = ore[0];
+                    f.runtime.nativeTaskForFixtures(f.source, f.id, "native_break", Map.of("x", String.valueOf(at.getX()),
+                            "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ())));
+                })
+                .createAndAdd(() -> {
+                    // As the ore lights, something is picked up, as a drop from the break before was in the run.
+                    var state = context.getWorld().getBlockState(ore[0]);
+                    context.assertTrue(state.isOf(Blocks.DEEPSLATE_REDSTONE_ORE) && state.get(RedstoneOreBlock.LIT), "The ore lit as mining began");
+                    then.accept(f.player(), ore[0]);
+                    given[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(context.getTick() - given[0] >= 60, "A moment on");
+                    var record = record(last);
+                    KindredMod.LOGGER.info("{}: {} ({}), its body {}", name, record.state(), record.detail(), f.player() == null ? "gone" : "in the world");
+                    if (held) {
+                        context.assertTrue(record.state() == ActionRecord.State.UNCERTAIN && f.runtime.reconciliationBlockedForFixtures(f.id), "Still held for a reconcile: " + record);
+                    } else {
+                        context.assertTrue(record.state() == ActionRecord.State.FAILED, "No effect, not " + record);
+                        context.assertTrue(f.player() != null && f.player().isAlive() && !f.runtime.reconciliationBlockedForFixtures(f.id), "Not held: its body still in the world");
+                        context.assertTrue(f.player().getInventory().count(Items.BREAD) == 4 && f.player().getInventory().count(Items.IRON_PICKAXE) == 1, "Nothing it held gone");
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
      * In plain terms: an AI player digging at gravel, when the gravel drops out of its spot by itself before the player has
      * broken it, and the player picks up something lying at its feet at the same moment, carries on rather than freezing
      * for good as though it could not tell what had happened.

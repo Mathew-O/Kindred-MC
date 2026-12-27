@@ -470,6 +470,109 @@ class DiggerTest {
         assertEquals(Optional.of("pillar Up: pillar up beside the water"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
     }
 
+    /**
+     * 606 Kindred's place in e40c15, under a lake: every way along its level refused for the water by it, but one it dug before; on that one a
+     * floor of its own fill over two open cells of its own stair, a safe step down once the floor is out (F-25c4gv).
+     */
+    private static Scene overItsOwnStair() {
+        var scene = pocket();
+        for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) for (int y = 2; y <= 10; y++) scene.set(x, y, z, Block.WATER);
+        for (Side side : new Side[] {Side.NORTH, Side.SOUTH, Side.WEST}) scene.set(2 * side.dx, 0, 2 * side.dz, Block.WATER).set(2 * side.dx, 1, 2 * side.dz, Block.WATER);
+        scene.set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        for (int y = -3; y <= -2; y++) scene.set(1, y, 0, Block.AIR);
+        return scene;
+    }
+
+    /** Its steps given and done one after another in {@code scene}, blocks and walks alike, {@code most} at most; where it stands at the end first. */
+    private static java.util.List<String> played(Digger digger, Scene scene, int most) {
+        var steps = new java.util.ArrayList<String>();
+        Cell at = new Cell(0, 0, 0);
+        var aside = new HashMap<Long, Long>();
+        for (int i = 0; i < most; i++) {
+            var body = new Body(scene, at) {
+                @Override public String clear(Cell cell, String label) {
+                    scene.set(cell.x(), cell.y(), cell.z(), Block.AIR);
+                    digger.dug(cell);
+                    return super.clear(cell, label);
+                }
+                @Override public Optional<String> fill(Cell cell, String label) {
+                    scene.set(cell.x(), cell.y(), cell.z(), Block.STONE);
+                    return super.fill(cell, label);
+                }
+            };
+            body.aside.putAll(aside);
+            var step = digger.climb(body, "Up");
+            if (step.isEmpty()) break;
+            aside.putAll(body.aside);
+            steps.add(step.get());
+            if (step.get().startsWith("go ")) {
+                String[] to = step.get().substring(3, step.get().indexOf(" Up")).split(", ");
+                at = new Cell(Integer.parseInt(to[0]), Integer.parseInt(to[1]), Integer.parseInt(to[2]));
+                if (step.get().contains("advance")) digger.tunnelled(at);
+                if (at.y() < 0) break;
+            }
+        }
+        return steps;
+    }
+
+    /** F-25c4gv: the step a level lower, dug by the climb on purpose, is taken and not filled by the same climb's tunnel as a pit of its own. */
+    @Test
+    void theStepALevelLowerIsTakenAndNotFilledAgain() {
+        var digger = new Digger();
+        digger.heading(Side.EAST);
+        for (int y = -3; y <= 1; y++) digger.dug(new Cell(1, y, 0));
+        digger.tunnelled(new Cell(1, 0, 0));
+        var steps = played(digger, overItsOwnStair(), 40);
+        assertTrue(steps.stream().filter(s -> s.contains(": fill 1, -1, 0")).count() == 0, "never filled: " + steps);
+        assertTrue(steps.getLast().contains("a level lower: step down"), "and taken: " + steps);
+        // Asked again before it has set off down it: still the step, no fill.
+        var scene = overItsOwnStair();
+        var asked = new Digger();
+        asked.heading(Side.EAST);
+        for (int y = -3; y <= 1; y++) asked.dug(new Cell(1, y, 0));
+        asked.tunnelled(new Cell(1, 0, 0));
+        assertTrue(asked.climb(new Body(scene, new Cell(0, 0, 0)), "Up").orElse("").contains("a level lower: clear 1, -1, 0"));
+        scene.set(1, -1, 0, Block.AIR);
+        for (int i = 0; i < 3; i++) assertTrue(asked.climb(new Body(scene, new Cell(0, 0, 0)), "Up").orElse("").contains("a level lower: step down"), "asked " + i);
+    }
+
+    /** F-25c4gv's guards: a pit it dug itself over a drop is filled as before, under the water where it is no step a level lower, and in any other tunnel. */
+    @Test
+    void aPitOfItsOwnIsFilledAsBefore() {
+        var under = new Digger();
+        under.heading(Side.EAST);
+        for (int y = -3; y <= 1; y++) under.dug(new Cell(1, y, 0));
+        var open = overItsOwnStair().set(1, -1, 0, Block.AIR);
+        assertEquals(Optional.of("place Up: out from under the water: fill 1, -1, 0"), under.climb(new Body(open, new Cell(0, 0, 0)), "Up"));
+        // A cave under its tunnel, broken into by its own step.
+        var roof = pocket().set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        for (int y = -8; y <= -1; y++) roof.set(1, y, 0, Block.AIR);
+        roof.set(1, -9, 0, Block.STONE);
+        var along = new Digger();
+        along.heading(Side.EAST);
+        along.dug(new Cell(1, -1, 0));
+        assertEquals(Optional.of("place Along: fill 1, -1, 0"), along.tunnel(new Body(roof, new Cell(0, 0, 0)), "Along"));
+    }
+
+    /** F-25c4gv: a step a level lower that can't be taken once it is open is let be, not filled and dug again. */
+    @Test
+    void aStepALevelLowerItCannotTakeIsLetBe() {
+        var digger = new Digger();
+        digger.heading(Side.EAST);
+        for (int y = -3; y <= 1; y++) digger.dug(new Cell(1, y, 0));
+        digger.tunnelled(new Cell(1, 0, 0));
+        var scene = overItsOwnStair();
+        assertEquals(Optional.of("break Up: out from under the water, a level lower: clear 1, -1, 0"), digger.climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
+        scene.set(1, -1, 0, Block.AIR);
+        digger.dug(new Cell(1, -1, 0));
+        for (int i = 0; i < 5; i++) {
+            var body = new Body(scene, new Cell(0, 0, 0));
+            body.setAside(new Cell(1, -3, 0), 1_000);
+            var step = digger.climb(body, "Up");
+            assertFalse(step.isPresent() && step.get().contains("1, -1, 0"), "neither filled nor dug: " + step);
+        }
+    }
+
     /** A pocket under one block of stone, water over it everywhere in the scene (F-25c4dz). */
     private static Scene underAPool() {
         var scene = pocket();

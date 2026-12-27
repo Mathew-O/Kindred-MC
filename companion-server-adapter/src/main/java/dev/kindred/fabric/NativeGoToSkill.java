@@ -3,6 +3,7 @@ package dev.kindred.fabric;
 import dev.kindred.core.ActionLease;
 import dev.kindred.core.Checkpoint;
 import dev.kindred.core.SkillBody;
+import dev.kindred.core.route.LegLine;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -393,12 +394,14 @@ final class NativeGoToSkill implements SkillBody {
             if (tread != null) return tread;
             body.stopInputs();
             shutOnArrival(player);
+            sayCaught();
             return Step.completed(Map.of("arrived", feet.toShortString()));
         }
         if (start == null) start = player.getPos();
         if (leg > 0 && player.isOnGround() && Math.hypot(player.getX() - start.x, player.getZ() - start.z) >= leg) {
             body.stopInputs();
             shutOnArrival(player);
+            sayCaught();
             return Step.completed(Map.of("leg", feet.toShortString()));
         }
         if (path == null || fresh) {
@@ -442,11 +445,13 @@ final class NativeGoToSkill implements SkillBody {
             body.stopInputs();
             if (pathComplete) {
                 shutOnArrival(player);
+                sayCaught();
                 return Step.completed(Map.of("arrived", feet.toShortString()));
             }
             // The partial route ends here; another plan from this vantage may see farther.
             if (!replan()) {
                 shutOnArrival(player);
+                sayCaught();
                 return Step.completed(Map.of("closest", feet.toShortString(), "partial", "true"));
             }
             next = path.get(index);
@@ -927,6 +932,46 @@ final class NativeGoToSkill implements SkillBody {
     /** Whether it has said that it keeps to a low way. */
     private boolean lowSaid;
 
+    /** The leg on which it was caught on a corner, whether it has been on its line since, and how often it was caught there (F-25c4eo3). */
+    private BlockPos caughtFrom, caughtTo;
+    private boolean onLine;
+    private int caught;
+
+    /**
+     * The way to face to keep to the line of a level leg one block long on which its shoulder was caught, or null where it goes on as ever
+     * (F-25c4eo3). Half in the side arm of a channel, its shoulder on the corner, it walked at the middle of the next cell: what of that walk
+     * went sideways was just what the current pushed back, and it stood there still. 101 Kindred stood so for 95,000 ticks. So from the first
+     * touch to the leg's end it walks at the line itself, a little ahead: well off it that is nearly straight across, where the walk is the
+     * stronger, and once on it as much aslant as the current asks. Let go on the line instead, it was set back on the corner a dozen times.
+     */
+    private Float alongLine(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next, Vec3d pos) {
+        if (caughtTo != null && !(next.equals(caughtTo) && caughtFrom.equals(from))) sayCaught();
+        if (from == null || from.getY() != next.getY() || from.getManhattanDistance(next) != 1) return null;
+        double off = LegLine.off(from.getX(), from.getZ(), next.getX(), pos.x, pos.z);
+        if (player.horizontalCollision && off > OFF_LINE && off < 1 && (caughtTo == null || onLine)) {
+            caughtFrom = from;
+            caughtTo = next;
+            caught++;
+            onLine = false;
+        }
+        if (caughtTo == null) return null;
+        if (off < ON_LINE) onLine = true;
+        float facing = LegLine.facing(from.getX(), from.getZ(), next.getX(), next.getZ(), pos.x, pos.z);
+        return Float.isNaN(facing) ? null : facing; // Past the next cell's middle: as ever, back to it.
+    }
+    /** Further off than the first its body, 0.6 wide, is over the side of a way one block wide; within the second it is on the line again. */
+    private static final double OFF_LINE = 0.2, ON_LINE = 0.05;
+
+    /** Once a leg, as it leaves it or its walk ends (F-25c4eo3). */
+    private void sayCaught() {
+        if (caughtTo == null) return;
+        KindredMod.LOGGER.info("F-25c4eo3: {} caught on a corner beside its way from {} to {}, {} time(s): on by that way's own line", body.entity().getName().getString(),
+                caughtFrom.toShortString(), caughtTo.toShortString(), caught);
+        caughtFrom = caughtTo = null;
+        caught = 0;
+        onLine = false;
+    }
+
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
         var navigator = footing(new NativeNavigator(player.getServerWorld()));
@@ -1043,6 +1088,13 @@ final class NativeGoToSkill implements SkillBody {
             lowSaid = true; // Once a walk.
             KindredMod.LOGGER.info("F-25c4eo: {} at {} keeps to the low way at {}, not swum up over it", player.getName().getString(), player.getBlockPos().toShortString(),
                     next.toShortString());
+        }
+        // Its shoulder on a corner beside the leg: by the leg's own line (F-25c4eo3), at full strength but for the turn.
+        Float line = low ? alongLine(player, from, next, pos) : null;
+        if (line != null) {
+            float left = body.turnLeft(line);
+            float strength = left > 70 ? 0.25f : left > 40 ? 0.6f : 1.0f;
+            return over > 0.1 && !grounded ? body.dive(lease.get(), strength, line, 10f) : body.walk(lease.get(), strength, 0, false, false, line, 10f);
         }
         if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
         // Nor on the level on its way to a jump over a gap: the hop took it past its take-off and down into the gap (F-25c4fn). Held up by
@@ -1386,6 +1438,9 @@ final class NativeGoToSkill implements SkillBody {
         return true;
     }
 
-    @Override public void halt() { body.stopInputs(); }
+    @Override public void halt() {
+        body.stopInputs();
+        if (body.entity() != null) sayCaught();
+    }
     @Override public boolean settled() { return true; }
 }
