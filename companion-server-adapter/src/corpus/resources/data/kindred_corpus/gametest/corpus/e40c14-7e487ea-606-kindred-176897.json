@@ -1,0 +1,1252 @@
+{
+ "kind": "death",
+ "player": "Kindred",
+ "tick": 176897,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -21,
+  67,
+  -49
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.246165618773343,
+  8.121600046157837,
+  16.246165618773354
+ ],
+ "yaw": 135.0,
+ "pitch": 12.710446,
+ "health": 12.080008,
+ "food": 20,
+ "saturation": 0.8000001,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 14
+    }
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 63
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:diorite",
+    "count": 14
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 31
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 53
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:birch_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 2
+    }
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:beef",
+    "count": 1
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 12
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:birch_planks",
+    "count": 5
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:oak_fence",
+    "count": 1
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 1
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:rail",
+    "count": 1
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:tuff",
+    "count": 1
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 35
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:raw_copper",
+    "count": 2
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:granite",
+    "count": 2
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 49
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:leather",
+    "count": 3
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:sand",
+    "count": 2
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 2
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:dark_oak_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:black_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:white_bed",
+    "count": 1
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:bow",
+    "count": 1
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:blackstone",
+    "count": 5
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:bow",
+    "count": 1
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 2
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:wheat_seeds",
+    "count": 1
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:birch_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 8
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 16
+    }
+   }
+  }
+ ],
+ "selected": 0,
+ "timeOfDay": 8897,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "Interrupted: Fight enderman",
+ "task": "nothing",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "Kindred was slain by Enderman",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [
+   {
+    "at": [
+     16,
+     12,
+     12
+    ],
+    "left": 2147
+   },
+   {
+    "at": [
+     16,
+     8,
+     22
+    ],
+    "left": 2096
+   },
+   {
+    "at": [
+     18,
+     12,
+     14
+    ],
+    "left": 2327
+   },
+   {
+    "at": [
+     21,
+     4,
+     14
+    ],
+    "left": 316
+   },
+   {
+    "at": [
+     22,
+     4,
+     15
+    ],
+    "left": 319
+   },
+   {
+    "at": [
+     22,
+     5,
+     14
+    ],
+    "left": 3919
+   }
+  ],
+  "failures": [
+   {
+    "at": [
+     18,
+     12,
+     14
+    ],
+    "n": 1
+   },
+   {
+    "at": [
+     16,
+     12,
+     12
+    ],
+    "n": 1
+   },
+   {
+    "at": [
+     16,
+     8,
+     22
+    ],
+    "n": 1
+   },
+   {
+    "at": [
+     22,
+     5,
+     14
+    ],
+    "n": 2
+   }
+  ],
+  "approaches": [],
+  "unreachable": [
+   {
+    "at": [
+     31,
+     15,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     15,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     16,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     16,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     13,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     13,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     14,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     14,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     15,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     15,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     16,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     16,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     13,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     13,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     14,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     14,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     15,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     15,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     16,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     16,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     13,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     13,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     14,
+     16
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     14,
+     14
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     15,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     16,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     13,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     31,
+     14,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     15,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     16,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     13,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     29,
+     14,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     15,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     16,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     13,
+     15
+    ],
+    "left": 3499
+   },
+   {
+    "at": [
+     30,
+     14,
+     15
+    ],
+    "left": 3499
+   }
+  ],
+  "coverHeld": [
+   [
+    16,
+    10,
+    16
+   ]
+  ],
+  "treesGivenUp": [],
+  "dug": [
+   [
+    30,
+    4,
+    27
+   ],
+   [
+    30,
+    5,
+    27
+   ]
+  ],
+  "tunnelled": [],
+  "visitedCaves": [],
+  "setAside": [],
+  "known": {
+   "LOG": [
+    [
+     8,
+     16,
+     32
+    ],
+    [
+     8,
+     13,
+     31
+    ],
+    [
+     8,
+     13,
+     32
+    ],
+    [
+     8,
+     14,
+     31
+    ],
+    [
+     8,
+     14,
+     32
+    ],
+    [
+     8,
+     11,
+     31
+    ],
+    [
+     8,
+     11,
+     32
+    ],
+    [
+     8,
+     12,
+     31
+    ],
+    [
+     8,
+     12,
+     32
+    ],
+    [
+     8,
+     9,
+     32
+    ],
+    [
+     8,
+     10,
+     31
+    ],
+    [
+     8,
+     10,
+     32
+    ]
+   ],
+   "STONE": [
+    [
+     31,
+     6,
+     25
+    ],
+    [
+     16,
+     10,
+     16
+    ],
+    [
+     21,
+     7,
+     14
+    ],
+    [
+     21,
+     8,
+     15
+    ],
+    [
+     21,
+     5,
+     14
+    ],
+    [
+     21,
+     6,
+     15
+    ],
+    [
+     21,
+     9,
+     15
+    ]
+   ],
+   "LAVA": [
+    [
+     10,
+     11,
+     0
+    ],
+    [
+     2,
+     9,
+     17
+    ],
+    [
+     6,
+     11,
+     3
+    ],
+    [
+     14,
+     11,
+     1
+    ],
+    [
+     9,
+     11,
+     0
+    ],
+    [
+     1,
+     9,
+     18
+    ],
+    [
+     1,
+     9,
+     17
+    ],
+    [
+     13,
+     11,
+     0
+    ],
+    [
+     13,
+     11,
+     1
+    ],
+    [
+     5,
+     11,
+     3
+    ],
+    [
+     8,
+     11,
+     0
+    ],
+    [
+     0,
+     9,
+     17
+    ],
+    [
+     0,
+     9,
+     18
+    ],
+    [
+     12,
+     11,
+     0
+    ],
+    [
+     4,
+     11,
+     3
+    ],
+    [
+     22,
+     0,
+     13
+    ],
+    [
+     7,
+     11,
+     0
+    ],
+    [
+     3,
+     9,
+     17
+    ],
+    [
+     11,
+     11,
+     0
+    ],
+    [
+     15,
+     11,
+     1
+    ],
+    [
+     15,
+     11,
+     2
+    ]
+   ],
+   "CAVE": [
+    [
+     31,
+     7,
+     25
+    ],
+    [
+     21,
+     8,
+     14
+    ]
+   ],
+   "WARPED": [
+    [
+     2,
+     8,
+     29
+    ],
+    [
+     2,
+     8,
+     30
+    ],
+    [
+     2,
+     8,
+     31
+    ],
+    [
+     1,
+     8,
+     30
+    ],
+    [
+     4,
+     8,
+     31
+    ],
+    [
+     4,
+     8,
+     32
+    ],
+    [
+     4,
+     8,
+     29
+    ],
+    [
+     4,
+     8,
+     30
+    ],
+    [
+     4,
+     8,
+     27
+    ],
+    [
+     4,
+     8,
+     28
+    ],
+    [
+     3,
+     8,
+     30
+    ],
+    [
+     3,
+     8,
+     31
+    ],
+    [
+     3,
+     8,
+     28
+    ],
+    [
+     3,
+     8,
+     29
+    ],
+    [
+     6,
+     8,
+     31
+    ],
+    [
+     6,
+     8,
+     32
+    ],
+    [
+     6,
+     8,
+     29
+    ],
+    [
+     6,
+     8,
+     30
+    ],
+    [
+     6,
+     8,
+     27
+    ],
+    [
+     6,
+     8,
+     28
+    ],
+    [
+     5,
+     8,
+     32
+    ],
+    [
+     5,
+     8,
+     30
+    ],
+    [
+     5,
+     8,
+     31
+    ],
+    [
+     5,
+     8,
+     28
+    ],
+    [
+     5,
+     8,
+     29
+    ],
+    [
+     5,
+     8,
+     26
+    ],
+    [
+     5,
+     8,
+     27
+    ],
+    [
+     8,
+     9,
+     29
+    ],
+    [
+     8,
+     10,
+     26
+    ],
+    [
+     7,
+     9,
+     28
+    ],
+    [
+     7,
+     9,
+     29
+    ],
+    [
+     7,
+     9,
+     30
+    ],
+    [
+     7,
+     8,
+     31
+    ],
+    [
+     7,
+     8,
+     32
+    ],
+    [
+     10,
+     11,
+     30
+    ],
+    [
+     10,
+     11,
+     31
+    ],
+    [
+     10,
+     12,
+     29
+    ],
+    [
+     10,
+     10,
+     32
+    ],
+    [
+     9,
+     9,
+     31
+    ],
+    [
+     12,
+     15,
+     30
+    ],
+    [
+     12,
+     15,
+     31
+    ],
+    [
+     12,
+     15,
+     32
+    ],
+    [
+     11,
+     13,
+     30
+    ],
+    [
+     11,
+     13,
+     31
+    ],
+    [
+     11,
+     13,
+     32
+    ],
+    [
+     14,
+     16,
+     31
+    ],
+    [
+     14,
+     16,
+     32
+    ],
+    [
+     13,
+     16,
+     30
+    ],
+    [
+     13,
+     16,
+     31
+    ],
+    [
+     13,
+     16,
+     32
+    ],
+    [
+     16,
+     16,
+     32
+    ],
+    [
+     15,
+     16,
+     32
+    ],
+    [
+     18,
+     16,
+     32
+    ],
+    [
+     17,
+     16,
+     32
+    ]
+   ]
+  },
+  "strandedAt": [
+   16,
+   8,
+   16
+  ],
+  "strandedWalks": 2,
+  "strandedAgo": 73,
+  "exploreHeading": "east",
+  "exploreStalls": 2,
+  "exploreFailures": 7,
+  "stuckSpells": 3,
+  "legLatchedTicks": 3199,
+  "stuckLevel": 0,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    190,
+    -53,
+    -70
+   ],
+   "netherPortal": [
+    34,
+    0,
+    35
+   ]
+  },
+  "leftOut": 8438
+ },
+ "log": [
+  "[02:38:55] [Server thread/INFO]: Kindred native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:38:55] [Server thread/INFO]: Kindred native_swap COMPLETED [from evaluateEssentialSurvivalCandidates:4455]",
+  "[02:38:55] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -5, 79, -37 [Pick up raw iron]",
+  "[02:38:56] [Server thread/INFO]: Kindred native_break COMPLETED [Make a way west for a fortress: dig -6, 75, -33]",
+  "[02:38:56] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait for the drop to settle]",
+  "[02:38:56] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait for the drop to settle]",
+  "[02:38:56] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait for the drop to settle]",
+  "[02:38:56] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait for the drop to settle]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait for the drop to settle]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_break COMPLETED [Make a way west for a fortress: dig -6, 76, -33]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight enderman]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_goto CANCELLED: A drop held for a mob close by is clear to take [Back off from enderman the way it came]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -3, 79, -35 [Back off from enderman the way it came]",
+  "[02:38:57] [Server thread/INFO]: Kindred native_swap COMPLETED [from evaluateEssentialSurvivalCandidates:4383]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way west for a fortress: walk on]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight enderman]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way west for a fortress: walk on]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight enderman]",
+  "[02:38:58] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight enderman]"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "606",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/606/replays/world/Kindred-176897",
+  "class": "death: enderman",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held",
+  "wave": 1
+ }
+}

@@ -90,7 +90,10 @@ public final class NativeStrongholdRoomSeenGameTests implements FabricGameTest {
                         last[0] = progress;
                         steps.append(since).append(": ").append(progress).append("; ");
                     }
-                    if (progress.contains("Find the portal room")) room[0] = true;
+                    if (!room[0] && progress.contains("Find the portal room")) {
+                        room[0] = true;
+                        KeptLimit.took("stronghold room seen, its plan at the portal room", since, WATCH);
+                    }
                     BlockPos at = player.getBlockPos();
                     boolean inside = Math.abs(at.getX() - middle[0].getX()) <= REACH && Math.abs(at.getZ() - middle[0].getZ()) <= REACH
                             && at.getY() >= middle[0].getY() && at.getY() < middle[0].getY() + ROOF;

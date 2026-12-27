@@ -23,11 +23,26 @@ public final class EncounterRecorder {
     public static final int MAX_FRAMES = 1200, MAX_EVENTS = 16;
     public static final int SCHEMA = 1;
 
-    /** The player as it was. */
-    public record Self(double x, double y, double z, double health, float charge, boolean onGround, boolean blocking, String held) { }
+    /** The player as it was, with the ticks of fire left on it (F-25c4fi). */
+    public record Self(double x, double y, double z, double health, float charge, boolean onGround, boolean blocking, String held, int fireTicks) {
+        public Self(double x, double y, double z, double health, float charge, boolean onGround, boolean blocking, String held) {
+            this(x, y, z, health, charge, onGround, blocking, held, 0);
+        }
+    }
 
-    /** Another creature as the player could know it: its health a belief, with the belief's confidence. */
-    public record Seen(String id, String type, double distance, boolean visible, double believedHealth, double confidence, boolean afterMe) { }
+    /**
+     * Another creature as the player could know it: its health a belief, with the belief's confidence; where it is from the player's
+     * feet, east, up and south (F-25c4fi), not a number while it is out of sight.
+     */
+    public record Seen(String id, String type, double distance, boolean visible, double believedHealth, double confidence, boolean afterMe,
+                       double dx, double dy, double dz) {
+        public Seen {
+            if (!visible) dx = dy = dz = Double.NaN;
+        }
+        public Seen(String id, String type, double distance, boolean visible, double believedHealth, double confidence, boolean afterMe) {
+            this(id, type, distance, visible, believedHealth, confidence, afterMe, Double.NaN, Double.NaN, Double.NaN);
+        }
+    }
 
     /** One tick: the player, what it saw, what it chose to do, and what the game confirmed. */
     public record Frame(long tick, Self self, List<Seen> seen, String decision, List<String> events) {
@@ -86,14 +101,15 @@ public final class EncounterRecorder {
                 .append(",\"self\":{\"x\":").append(number(self.x())).append(",\"y\":").append(number(self.y())).append(",\"z\":").append(number(self.z()))
                 .append(",\"health\":").append(number(self.health())).append(",\"charge\":").append(number(self.charge()))
                 .append(",\"onGround\":").append(self.onGround()).append(",\"blocking\":").append(self.blocking())
-                .append(",\"held\":").append(quote(self.held())).append("},\"seen\":[");
+                .append(",\"held\":").append(quote(self.held())).append(",\"fireTicks\":").append(self.fireTicks()).append("},\"seen\":[");
         for (int i = 0; i < frame.seen().size(); i++) {
             Seen seen = frame.seen().get(i);
             if (i > 0) out.append(',');
             out.append("{\"id\":").append(quote(seen.id())).append(",\"type\":").append(quote(seen.type()))
                     .append(",\"distance\":").append(number(seen.distance())).append(",\"visible\":").append(seen.visible())
                     .append(",\"believedHealth\":").append(number(seen.believedHealth())).append(",\"confidence\":").append(number(seen.confidence()))
-                    .append(",\"afterMe\":").append(seen.afterMe()).append('}');
+                    .append(",\"afterMe\":").append(seen.afterMe())
+                    .append(",\"dx\":").append(number(seen.dx())).append(",\"dy\":").append(number(seen.dy())).append(",\"dz\":").append(number(seen.dz())).append('}');
         }
         out.append("],\"decision\":").append(quote(frame.decision())).append(",\"events\":[");
         for (int i = 0; i < frame.events().size(); i++) {

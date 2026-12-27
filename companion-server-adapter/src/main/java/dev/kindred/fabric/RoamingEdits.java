@@ -80,7 +80,7 @@ final class RoamingEdits {
         if (state.isOf(Blocks.SPAWNER) || state.isOf(Blocks.NETHER_PORTAL) || state.isOf(Blocks.END_PORTAL_FRAME)) return "Protected structure block";
         if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && piglinsAbout(player)) return "A piglin nearby would turn on the player for it";
         BlockPos support = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
-        if (pos.equals(support) && !(underfoot && landing(world, pos.down()))) return "Would remove the block the player stands on";
+        if (pos.equals(support) && !(underfoot && (landing(world, pos.down()) || treeBlock(state) && treeBlock(world.getBlockState(pos.down()))))) return "Would remove the block the player stands on";
         boolean guarded = waterGuarded && (state.isOf(Blocks.OBSIDIAN) && waterGuards(player, pos)
                 || state.isOf(Blocks.COBBLESTONE) && waterBeside(player, pos));
         for (Direction direction : Direction.values()) {
@@ -108,6 +108,17 @@ final class RoamingEdits {
     static boolean clearOfPiglins(net.minecraft.server.world.ServerWorld world, BlockPos ore) {
         return world.getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class,
                 new net.minecraft.util.math.Box(ore).expand(16.0 + 5.0), net.minecraft.entity.LivingEntity::isAlive).isEmpty();
+    }
+
+    /** A tree's own leaves (not ones a player set) or a log with its bark: one lands on the next as on ground, going down a tree (F-25c6k32). */
+    static boolean treeBlock(BlockState state) {
+        return state.isIn(BlockTags.LEAVES) && state.contains(net.minecraft.state.property.Properties.PERSISTENT) && !state.get(net.minecraft.state.property.Properties.PERSISTENT)
+                || state.isIn(BlockTags.LOGS) && !stripped(state);
+    }
+
+    /** A log or wood with its bark taken off: only a player's axe makes one. */
+    static boolean stripped(BlockState state) {
+        return state.isIn(BlockTags.LOGS) && net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath().startsWith("stripped_");
     }
 
     /** Solid ground a step down to land on: a full top face, nothing burning or flowing about it. */
@@ -175,13 +186,13 @@ final class RoamingEdits {
     }
 
     /**
-     * A store of its own (E-43): the storage its administrator assigned it, or a chest of a base it built, while it is
-     * still one; never anybody else's.
+     * A store of its own (E-43): the storage its administrator assigned it, a chest of a base it built, or a chest it placed
+     * itself (F-25c6i10a; the owner's ruling of 2026-12-23), while it is still one; never anybody else's.
      */
     static String ownStoreDenial(ServerPlayerEntity player, BlockPos pos, boolean own, EditPolicy.ServerPolicy policy) {
         String common = common(player, pos, policy);
         if (common != null) return common;
-        return own ? null : "Only a store of its own: its assigned storage, or a chest of a base it built";
+        return own ? null : "Only a store of its own: its assigned storage, a chest of a base it built, or a chest it placed itself";
     }
 
     /**

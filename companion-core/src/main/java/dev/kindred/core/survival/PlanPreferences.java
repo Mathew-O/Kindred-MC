@@ -15,10 +15,11 @@ import java.util.Set;
  * nothing else. They change the order and amount of ordinary work only: no step is skipped that the route
  * needs, no item is given, and the survival checks (fights, shelter, healing) always come first. The
  * playbook's mode (normal play or speedrun) and a way it was advised to take choose between the ways of doing
- * a part of the run (F-25c8).
+ * a part of the run (F-25c8). {@code timed}: it is in a match against a clock or a side (F-25c4ej, slice E), whatever its mode:
+ * a manhunt's players keep the normal mode.
  */
 public record PlanPreferences(Set<Habit> habits, Focus focus, dev.kindred.core.guide.Playbook.Mode mode,
-                              dev.kindred.core.guide.Playbook.Approach advised) {
+                              dev.kindred.core.guide.Playbook.Approach advised, boolean timed) {
     /** Lessons kept for a world, each tied to the note it came with. */
     public enum Habit {
         NONE,
@@ -60,6 +61,15 @@ public record PlanPreferences(Set<Habit> habits, Focus focus, dev.kindred.core.g
     public PlanPreferences(Set<Habit> habits, Focus focus) {
         this(habits, focus, dev.kindred.core.guide.Playbook.Mode.NORMAL, null);
     }
+
+    /** As the whole, in no match against a clock. */
+    public PlanPreferences(Set<Habit> habits, Focus focus, dev.kindred.core.guide.Playbook.Mode mode,
+                           dev.kindred.core.guide.Playbook.Approach advised) {
+        this(habits, focus, mode, advised, false);
+    }
+
+    /** Whether minutes at the start count against it: a speedrun's pace, or a match against a clock or a side. */
+    public boolean hurried() { return timed || mode == dev.kindred.core.guide.Playbook.Mode.SPEEDRUN; }
 
     public PlanPreferences {
         Objects.requireNonNull(habits);

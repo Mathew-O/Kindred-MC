@@ -83,4 +83,16 @@ class SupportLevelTest {
         assertTrue(SupportLevel.onHazard(false, true));
         assertFalse(SupportLevel.onHazard(false, false));
     }
+
+    /** F-25c6n11a: on soul sand (0.875), mud and a path the cell it stands in is the one over the block; on a slab it is the slab's own. */
+    @Test
+    void theCellItStandsInIsOverSoulSandAndInASlabs() {
+        org.junit.jupiter.api.Assertions.assertEquals(34, (int) Math.floor(SupportLevel.standsAt(33.875, true)));
+        org.junit.jupiter.api.Assertions.assertEquals(34, (int) Math.floor(SupportLevel.standsAt(33.9375, true)));
+        org.junit.jupiter.api.Assertions.assertEquals(34, (int) Math.floor(SupportLevel.standsAt(34.0, true)));
+        org.junit.jupiter.api.Assertions.assertEquals(33, (int) Math.floor(SupportLevel.standsAt(33.5, true)));
+        // Afloat or in the air, the player's own block, as before.
+        org.junit.jupiter.api.Assertions.assertEquals(62, (int) Math.floor(SupportLevel.standsAt(62.85, false)));
+        org.junit.jupiter.api.Assertions.assertEquals(34, (int) Math.floor(SupportLevel.standsAt(34.95, false)));
+    }
 }

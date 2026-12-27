@@ -135,8 +135,8 @@ final class NativePillarAction extends NativeRecordedAction {
         var stack = player.getInventory().getStack(slot);
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem bi)) return Step.blocked("Owned hotbar slot does not hold a placeable block", true);
         blockItem = bi;
-        cell = player.getBlockPos().toImmutable();
-        if (!cell.equals(planned)) return Step.blocked("The player is no longer where the pillar was planned", true);
+        cell = SupportLevel.standsIn(player).toImmutable();
+        if (!cell.equals(planned) && !player.getBlockPos().equals(planned)) return Step.blocked("The player is no longer where the pillar was planned", true);
         support = cell.down();
         if (!world.isChunkLoaded(cell) || !world.isInBuildLimit(cell.up(2))) return Step.blocked("The pillar would leave loaded build space", true);
         if (!player.isOnGround() || world.getBlockState(support).getCollisionShape(world, support).isEmpty()) {

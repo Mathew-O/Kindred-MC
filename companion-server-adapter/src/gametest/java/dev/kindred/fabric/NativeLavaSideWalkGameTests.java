@@ -54,7 +54,7 @@ import java.util.Set;
  * </ul>
  */
 public final class NativeLavaSideWalkGameTests implements FabricGameTest {
-    private static final int WATCH = 600;
+    static final int WATCH = 600;
 
     private static BlockPos at303(int x, int y, int z) { return new BlockPos(x - 85, y - 58, z + 115); }
 
@@ -62,7 +62,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
 
     /** What a walk came to: where it was at its best, whether it had ended, and touched lava. */
 
-    private record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks) { }
+    record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks, int rises) { }
 
     @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSideFall", tickLimit = WATCH + 900)
     public void turningIntoAGapBesideALavafallItGoesThrough(TestContext context) {
@@ -82,7 +82,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     }
 
     /** The pool's corner in the wide plot; the ways lie on its surface, {@link #Y}. */
-    private static final int X = 30, Z = 30, Y = 4;
+    static final int X = 30, Z = 30, Y = 4;
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideDetour", tickLimit = WATCH + 900)
     public void aJumpItCannotMakeSafelyItGoesRoundByLand(TestContext context) {
@@ -110,7 +110,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     }
 
     /** What stands at a place in the pool: lava (or a dry drop), the way, a dry hole three deep to jump, a wall three high by one, packed ice in the way. */
-    private static final int WAY = 1, HOLE = 2, WALL = 3, ICE = 4;
+    static final int WAY = 1, HOLE = 2, WALL = 3, ICE = 4;
 
     /**
      * A pad, a dry hole two long east of it, a block of packed ice with lava straight on past it, and from that block a way one wide
@@ -145,10 +145,10 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         run(context, name, new BlockPos(X + 2, Y + 1, Z + 7), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
     }
 
-    private interface Way { int at(int x, int z); }
+    interface Way { int at(int x, int z); }
 
     /** A pool walled round, 32 by 20, of lava or three deep and dry, and {@code way} in it, level with its surface. */
-    private static void pool(TestContext context, boolean lava, Way way) {
+    static void pool(TestContext context, boolean lava, Way way) {
         FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(X - 3, 0, Z - 3)), context.getAbsolutePos(new BlockPos(X + 30, Y + 5, Z + 18)));
         for (int x = -3; x <= 30; x++) for (int z = -3; z <= 18; z++) for (int y = 0; y <= Y + 5; y++) {
             boolean wall = x == -3 || x == 30 || z == -3 || z == 18;
@@ -159,13 +159,14 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         }
     }
 
-    private interface Done { boolean of(Walked walked); }
+    interface Done { boolean of(Walked walked); }
 
-    private static void run(TestContext context, String name, BlockPos start, BlockPos goal, String range, boolean partial, Done pass) {
+    static void run(TestContext context, String name, BlockPos start, BlockPos goal, String range, boolean partial, Done pass) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos from = context.getAbsolutePos(start), to = context.getAbsolutePos(goal);
         Walked[] walked = {null};
-        int[] tick = {0}, waiting = {0};
+        int[] tick = {0}, waiting = {0}, rises = {0};
+        double[] was = {Double.NaN};
         double[] least = {Double.MAX_VALUE};
         boolean[] logged = {false}, cut = {!name.equals("Interrupted")};
         // Where it takes off from on 303, a block round its middle: cut off there, still or slowing, once.
@@ -204,17 +205,19 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                         tick[0]++;
                         boolean lava = player.isInLava() || !player.isAlive();
                         least[0] = Math.min(least[0], player.getZ());
+                        if (player.getY() - was[0] > 0.3) rises[0]++;
+                        was[0] = player.getY();
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
                         boolean ended = tick[0] > 5 && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
                         if (trail.length() < 1500) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s ", player.getX() - from.getX(), player.getY() - from.getY(), player.getZ() - from.getZ(), player.isSprinting() ? "s" : ""));
-                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0]);
+                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0], rises[0]);
                         if (lava || ended || tick[0] >= WATCH || pass.of(now)) walked[0] = now;
                     }
                     context.assertTrue(walked[0] != null, "Walking: " + tick[0]);
                 })
                 .createAndAdd(() -> {
                     boolean passed = !walked[0].lava && pass.of(walked[0]);
-                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks,
+                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, %d rises, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks, walked[0].rises,
                             walked[0].at.x - from.getX(), walked[0].at.y - from.getY(), walked[0].at.z - from.getZ());
                     if (!logged[0]) {
                         logged[0] = true;

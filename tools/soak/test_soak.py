@@ -30,6 +30,19 @@ class ConsoleInventoryTest(unittest.TestCase):
                 'id: "minecraft:iron_pickaxe"}, {count: 1, Slot: 2b, id: "minecraft:shield"}]')
         self.assertEqual([("minecraft:dirt", 3), ("minecraft:iron_pickaxe", 1), ("minecraft:shield", 1)], report.stacks(text))
 
+    def test_turn_faults_are_counted_and_shown_red(self):
+        text = "\n".join([
+            "[10:00:00] [Server thread/ERROR] (Kindred) TURN FAULT: Ash's turn failed (1 of this kind, 1 in the last minute); its action is stopped and play goes on",
+            "java.lang.IllegalStateException: boom",
+            "[10:00:01] [Server thread/ERROR] (Kindred) TURN FAULT: Ash's turn failed again: java.lang.IllegalStateException: boom (2 of this kind, 2 in the last minute)",
+            "[10:00:02] [Server thread/INFO] (Kindred) Ash crafted oak_planks"])
+        count, lines = report.turn_faults(text)
+        self.assertEqual(2, count)
+        self.assertTrue(all("TURN FAULT:" in l for l in lines))
+        self.assertEqual((0, []), report.turn_faults(""))
+        self.assertEqual("0", report.red(0))
+        self.assertEqual("\U0001F534 2", report.red(2))
+
     def test_nothing_read_from_no_entity(self):
         self.assertEqual([], report.stacks("No entity was found"))
         self.assertEqual({}, dict(report.items(None)))

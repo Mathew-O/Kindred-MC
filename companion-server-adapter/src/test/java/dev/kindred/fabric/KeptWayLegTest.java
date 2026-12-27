@@ -1,0 +1,38 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.route.KeptWay;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** The leg tells its kept way what became of each step, and a death makes it forget (F-35c2). */
+class KeptWayLegTest {
+    private final StrongholdLeg leg = new StrongholdLeg(null);
+
+    private static PortalRunCampaign.Task task(String label) { return new PortalRunCampaign.Task("native_goto", Map.of(), label); }
+
+    @Test
+    void aRefusedWalkIsFollowedByAMadeWayAndADeathForgetsIt() {
+        var kept = leg.keptWayForTest();
+        assertEquals(KeptWay.Way.WALK, kept.ask(0, 90));
+        leg.taskEnded(task("Walk to the portal"), false);
+        assertEquals(KeptWay.Way.MAKE, kept.ask(1, 90));
+        leg.taskStarted(task("Make a way to the portal: walk on"));
+        leg.taskEnded(task("Make a way to the portal: walk on"), true);
+        assertEquals(KeptWay.Way.MAKE, kept.ask(20, 90));
+        leg.died();
+        assertEquals(KeptWay.Way.WALK, kept.ask(40, 90));
+    }
+
+    @Test
+    void anotherTaskSaysNothingOfIt() {
+        var kept = leg.keptWayForTest();
+        kept.ask(0, 90);
+        leg.taskStarted(task("Walk to the portal"));
+        leg.taskStarted(task("Get out of the water: to dry ground"));
+        leg.taskEnded(task("Get out of the water: to dry ground"), false);
+        assertEquals(KeptWay.Way.WALK, kept.ask(30, 90));
+    }
+}

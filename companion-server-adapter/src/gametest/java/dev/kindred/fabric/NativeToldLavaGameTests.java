@@ -171,6 +171,8 @@ public final class NativeToldLavaGameTests implements FabricGameTest {
         boolean[] walked = {false}, aside = {false}, hunted = {false}, walking = {false}, twice = {false};
         StringBuilder seen = new StringBuilder();
         String[] failed = {null};
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         var runner = context.createTimedTaskRunner().createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"));
         for (int n = 0; n < names.length; n++) {
             String name = names[n];
@@ -290,12 +292,12 @@ public final class NativeToldLavaGameTests implements FabricGameTest {
                     ++watched[0];
                     if (rivalless) {
                         boolean done = aside[0] && hunted[0] && (!unsafe || twice[0]);
-                        context.assertTrue(watched[0] <= BUDGET || done, "In " + BUDGET + " ticks, set aside " + aside[0] + (unsafe ? " (cut short twice " + twice[0] + ", set off " + setOffs[0] + " times)" : "")
+                        limit.holds(context, watched[0] <= BUDGET || done, "In " + BUDGET + " ticks, set aside " + aside[0] + (unsafe ? " (cut short twice " + twice[0] + ", set off " + setOffs[0] + " times)" : "")
                                 + ", hunted after " + hunted[0] + ": " + seen);
                         context.assertTrue(done, "Not yet");
                     } else {
                         boolean lava = walker.getInventory().count(Items.LAVA_BUCKET) > 0;
-                        context.assertTrue(watched[0] <= BUDGET || lava, "No bucket of lava in " + BUDGET + " ticks: " + seen);
+                        limit2.holds(context, watched[0] <= BUDGET || lava, "No bucket of lava in " + BUDGET + " ticks: " + seen);
                         context.assertTrue(lava, "Not yet");
                     }
                 })

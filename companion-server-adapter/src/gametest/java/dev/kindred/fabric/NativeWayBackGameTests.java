@@ -27,12 +27,14 @@ import net.minecraft.util.math.Vec3d;
  * its start. D is A's from its bottom, 26 under daylight, shut in on every side by its own night's shelter. Passes once it
  * is under open sky. E is 101 Sol's in e40c13, which goes down 16 before it goes up, its four dirt cells filled in. F is
  * 20261030 Echo's there, whose way out goes down 27 to a rise of three it cannot walk: it must not go down it, {@value
- * #LOWER} blocks lower at most in {@value #WATCHED} ticks, and climb by hand as today (Amendment 3). GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
+ * #LOWER} blocks lower at most in {@value #WATCHED} ticks, and climb by hand as today (Amendment 3). ROOFED is a short
+ * level way to where it last saw the sky, {@value #ROOF} of dirt over it since: it climbs out by hand and is not brought back there after each
+ * step up (F-25c6k16d). GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
  * bedrock a few cells on: given up for the climb within {@value #GIVEN_UP} ticks, and not asked for again.
  */
 public final class NativeWayBackGameTests implements FabricGameTest {
     /** From where it stands to daylight, from the lowest corner of its box. */
-    private static final String DEEP = ""
+    static final String DEEP = ""
             + "3,17,32 4,16,32 4,15,31 5,14,31 5,13,30 5,12,29 5,11,28 6,10,28 6,9,27 6,8,26 5,7,26 5,7,25 4,6,25 3,5,25 3,4,24 2,3,24 1,2,24 0,1,24 0,0,25 0,0,26 "
             + "0,0,27 0,0,28 0,0,29 0,0,30 0,0,31 0,0,32 0,0,33 0,0,34 0,0,35 0,0,36 0,0,37 0,0,38 0,0,39 0,0,40 0,0,41 0,0,42 0,0,43 1,0,43 2,0,43 3,0,43 3,0,42 "
             + "3,0,41 3,0,40 3,0,39 3,0,38 3,0,37 3,0,36 3,0,35 3,0,34 3,0,33 3,0,32 3,0,31 3,0,30 3,0,29 3,0,28 3,0,27 3,0,26 3,0,25 3,0,24 3,0,23 4,0,23 5,0,23 "
@@ -77,6 +79,8 @@ public final class NativeWayBackGameTests implements FabricGameTest {
             + "9,29,25 9,30,26 9,31,27 9,32,28 9,33,29 9,34,30 9,35,31 9,36,32 9,37,33 9,38,34 9,39,35 9,40,36 9,41,37";
     /** A plain stair, 24 up, for {@link Kind#HOME}. */
     private static final String STAIR = java.util.stream.IntStream.rangeClosed(0, 24).mapToObj(i -> "4," + i + "," + (28 - i)).collect(java.util.stream.Collectors.joining(" "));
+    /** Three level cells, for {@link Kind#ROOFED}. */
+    private static final String ROOFED = "6,0,4 5,0,4 4,0,4";
     static final int OUT = 2_400, OUT_LONG = 3_600, GIVEN_UP = 600, WATCHED = 1_200, LOWER = 3, HOME = 2_000, HELD_BELOW = 600;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackDip", tickLimit = OUT + 400)
@@ -124,9 +128,14 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Walkshome", STAIR, HOME, Kind.HOME);
     }
 
-    private enum Kind { OPEN, FILLED, LAKE, SEALED, SOL, FOOT, PICKAXES, SHUT, HOME }
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackRoofed", tickLimit = OUT + 400)
+    public void itsDaylightRoofedOverItClimbsOutAndIsNotBroughtBack(TestContext context) {
+        run(context, "Roofedover", ROOFED, OUT, Kind.ROOFED);
+    }
 
-    private static List<BlockPos> cells(String way, BlockPos low) {
+    enum Kind { OPEN, FILLED, LAKE, SEALED, SOL, FOOT, PICKAXES, SHUT, HOME, ROOFED }
+
+    static List<BlockPos> cells(String way, BlockPos low) {
         var cells = new ArrayList<BlockPos>();
         for (String cell : way.split(" ")) {
             String[] at = cell.split(",");
@@ -162,6 +171,11 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 })
                 // Whether a cell is under open sky is its sky light, which lags a block set on the same tick.
                 .createAndAdd(() -> context.assertTrue(context.getTick() - began[0] >= 60, "The light settling"))
+                // And a wide lake's on a busy runner by more than that: the start read as daylight then, and its way in began there (F-25c6k16d).
+                .createAndAdd(() -> {
+                    context.assertTrue(context.getWorld().isSkyVisible(daylight.up()) == (kind != Kind.ROOFED), "The light at its daylight");
+                    FixtureGround.roofed(context, start.up(), began[0]);
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     var inventory = player.getInventory();
@@ -238,7 +252,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static void ground(TestContext context, List<BlockPos> way, Kind kind) {
+    static void ground(TestContext context, List<BlockPos> way, Kind kind) {
         var world = context.getWorld();
         BlockPos start = way.getFirst(), daylight = way.getLast();
         BlockPos low = start, high = start;
@@ -273,12 +287,15 @@ public final class NativeWayBackGameTests implements FabricGameTest {
             if (x == 0 && z == 0 && y >= 0 || stair) continue;
             world.setBlockState(daylight.add(x, y, z), Blocks.BEDROCK.getDefaultState());
         }
+        // Dirt over all of it, as high as a roof of ROOF over where it last saw the sky, its way left open under it.
+        if (kind == Kind.ROOFED) for (BlockPos at : BlockPos.iterate(low.withY(start.getY()), high.withY(start.getY() + 1 + ROOF)))
+            if (way.stream().noneMatch(cell -> cell.equals(at) || cell.up().equals(at))) world.setBlockState(at, Blocks.DIRT.getDefaultState(), Block.NOTIFY_LISTENERS);
         if (kind == Kind.SHUT) for (BlockPos at : BlockPos.iterate(way.get(SHUT).add(-1, -1, -1), way.get(SHUT).add(1, 2, 1)))
             if (!at.equals(start) && !at.equals(start.up())) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
     }
 
-    /** How far each way the lake lies from over its start; the cell filled in, and the cell the bedrock is round. */
-    private static final int LAKE = 22, FILLED = 80, SHUT = 6, SEALED = 150;
+    /** How far each way the lake lies from over its start; the cell filled in, and the cell the bedrock is round; the roof's blocks. */
+    private static final int LAKE = 22, FILLED = 80, SHUT = 6, SEALED = 150, ROOF = 6;
     /** Where {@link #SOL} starts, from the lowest corner of its box. */
     private static final int[] SOL_START = {0, 16, 31};
 }

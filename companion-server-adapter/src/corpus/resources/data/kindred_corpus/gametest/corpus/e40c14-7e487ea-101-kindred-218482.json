@@ -1,0 +1,362 @@
+{
+ "kind": "death",
+ "player": "Kindred",
+ "tick": 218482,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -178,
+  64,
+  -116
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.5,
+  12.0,
+  16.5
+ ],
+ "yaw": 90.0,
+ "pitch": 0.0,
+ "health": 20.0,
+ "food": 20,
+ "saturation": 1.8000001,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 12
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 1
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:dirt",
+    "count": 12
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:white_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 2
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:beef",
+    "count": 2
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:wheat_seeds",
+    "count": 1
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:white_bed",
+    "count": 1
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:wooden_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 48
+    }
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:leather",
+    "count": 2
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:chicken",
+    "count": 1
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 12
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:sand",
+    "count": 4
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 43
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 2
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:porkchop",
+    "count": 1
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:basalt",
+    "count": 64
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:blackstone",
+    "count": 17
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:magma_block",
+    "count": 1
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 2
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:basalt",
+    "count": 36
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 8
+   }
+  }
+ ],
+ "selected": 2,
+ "timeOfDay": 17072,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: Find a Nether fortress for blazes",
+ "task": "nothing",
+ "stance": "PRESS_ON",
+ "habits": "[]",
+ "cause": "Kindred tried to swim in lava",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "known": {
+   "LAVA": [
+    [
+     15,
+     7,
+     7
+    ],
+    [
+     15,
+     7,
+     8
+    ],
+    [
+     15,
+     7,
+     9
+    ],
+    [
+     25,
+     7,
+     11
+    ],
+    [
+     25,
+     7,
+     13
+    ],
+    [
+     27,
+     7,
+     8
+    ],
+    [
+     27,
+     7,
+     9
+    ],
+    [
+     26,
+     7,
+     9
+    ],
+    [
+     26,
+     7,
+     10
+    ],
+    [
+     26,
+     7,
+     15
+    ],
+    [
+     26,
+     7,
+     16
+    ],
+    [
+     29,
+     7,
+     7
+    ],
+    [
+     29,
+     7,
+     8
+    ],
+    [
+     29,
+     6,
+     16
+    ],
+    [
+     29,
+     6,
+     14
+    ],
+    [
+     29,
+     6,
+     15
+    ],
+    [
+     28,
+     7,
+     6
+    ],
+    [
+     28,
+     7,
+     7
+    ],
+    [
+     28,
+     7,
+     8
+    ],
+    [
+     28,
+     7,
+     9
+    ],
+    [
+     28,
+     6,
+     18
+    ],
+    [
+     28,
+     6,
+     19
+    ]
+   ]
+  },
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    -511,
+    64,
+    -350
+   ],
+   "netherPortal": [
+    113,
+    6,
+    72
+   ]
+  }
+ },
+ "log": [
+  "[02:44:40] [Server thread/INFO]: Kindred native_goto BLOCKED: Route to -165, 80, -89 is blocked [Explore south for a fortress]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through south for a fortress: clear -165, 71, -97]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through south for a fortress: clear -165, 67, -97]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore east for a fortress]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through east for a fortress: clear -164, 67, -98]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore east for a fortress]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore north for a fortress]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through north for a fortress: clear -165, 67, -99]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through west for a fortress: clear -166, 67, -98]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:44:40] [Server thread/INFO]: Kindred died at -165, 66, -98: Kindred tried to swim in lava (tick 218482, day, under cover, hunger 20, armour 0, holding dirt, no shield; doing \"native_wait\" in \"End: Fortress: heal before going on\"; stance PRESS_ON, focus NONE, habits [])"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "101",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/101/replays/world/Kindred-218482",
+  "class": "death: lava",
+  "staged": "the ground cut from the kept world at the end of the run, round its last footing before the fall; no mobs; the player made from its recording at the death, moved to that footing with its places moved with it and what it had set aside or found blocked left out; nothing given beyond what it held",
+  "wave": 1
+ }
+}

@@ -17,6 +17,11 @@ import java.util.function.Predicate;
  */
 public final class SetAside {
     private final Map<Long, Long> blockedUntil = new HashMap<>();
+    /**
+     * Those of them set aside for a refusal, and until when; the rest were only climbed from ({@link #leftBehind}), not to be
+     * stepped back down into (F-25c6k23).
+     */
+    private final Map<Long, Long> refusedUntil = new HashMap<>();
     /** Columns round a target no walk reached: skipped until the back-off ends and the player has moved off. */
     private final Map<Long, Long> unreachableUntil = new HashMap<>();
     /** Where the player stood when each column was given up. */
@@ -34,6 +39,7 @@ public final class SetAside {
         int count = failures.merge(pos.asLong(), 1, Integer::sum);
         long until = tick + (2400L << Math.min(count - 1, 5));
         blockedUntil.merge(pos.asLong(), until, Math::max); // The exact target, whatever kind it was.
+        refusedUntil.merge(pos.asLong(), until, Math::max);
         told(pos.asLong(), until, "avoid (failure " + count + ")");
         if (!column) return;
         int across = pool ? 6 : 1, up = pool ? 2 : 6;
@@ -66,6 +72,7 @@ public final class SetAside {
             keys.remove();
             unreachableUntil.remove(entry.getKey());
             blockedUntil.remove(entry.getKey());
+            refusedUntil.remove(entry.getKey());
             forgotten++;
         }
         return forgotten;
@@ -77,15 +84,36 @@ public final class SetAside {
         return until != null && until > now;
     }
 
+    /**
+     * Whether the cell with key {@code key} is set aside at {@code now} for a refusal, a walk or a step there that did not go,
+     * and not only as one climbed from (F-25c6k23): what a step up to it, or a walk along its level, asks.
+     */
+    public boolean refused(long key, long now) {
+        Long until = refusedUntil.get(key);
+        return until != null && until > now && blocked(key, now);
+    }
+
     /** The cell with key {@code key} set aside until {@code until} at least. */
     public void until(long key, long until) {
         blockedUntil.merge(key, until, Math::max);
+        refusedUntil.merge(key, until, Math::max);
         told(key, until, "until");
+    }
+
+    /**
+     * The cell with key {@code key}, stood in and climbed on from, set aside until {@code until} at least so that it is not stepped
+     * back down into; not {@link #refused} for it. In e40c14 505 Echo, walked back down its pit again and again, was refused every
+     * step up out of it for having climbed them: 104 minutes at its foot (F-25c6k23).
+     */
+    public void leftBehind(long key, long until) {
+        blockedUntil.merge(key, until, Math::max);
+        told(key, until, "left behind");
     }
 
     /** The cell with key {@code key} set aside until {@code until}, whatever it was set aside until before. */
     public void put(long key, long until) {
         blockedUntil.put(key, until);
+        refusedUntil.put(key, until);
         told(key, until, "put");
     }
 
@@ -127,6 +155,7 @@ public final class SetAside {
     /** Everything set aside looked at afresh: the cells, the columns and the failure counts. */
     public void clear() {
         blockedUntil.clear();
+        refusedUntil.clear();
         unreachableUntil.clear();
         unreachableFrom.clear();
         failures.clear();

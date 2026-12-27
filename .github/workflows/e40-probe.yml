@@ -69,6 +69,13 @@ on:
 permissions:
   contents: read
   actions: read
+# The libraries come from the cache main's own build saved (build.yml's `junit` job), and no job here saves one (F-22c174).
+# Each saved its own before, and a job new to the cache took the newest of any: the E-40 score's, with a quarter of the
+# libraries, so its gate's jobs fetched the rest at once and Maven Central refused them (429). A cache missing or renamed is no
+# error: the libraries are fetched, as before, and the step after says how much there was. The setting is not in the action's
+# docs that could be found: a small size there is how it shows that it stopped working.
+env:
+  GRADLE_BUILD_ACTION_CACHE_KEY_JOB: junit
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -138,6 +145,15 @@ jobs:
           java-version: '21'
       - if: inputs.jar_run == ''
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        if: inputs.jar_run == ''
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Build the jar, with the Fabric API it runs beside
         if: inputs.jar_run == ''
         working-directory: asked
@@ -296,6 +312,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - uses: actions/download-artifact@v4
         with:
           pattern: e40-seed-*

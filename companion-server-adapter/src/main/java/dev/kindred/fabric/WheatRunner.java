@@ -159,6 +159,9 @@ final class WheatRunner {
         };
     }
 
+    /** Its search for seeds in the grass, while it is on it; null otherwise. */
+    SeedRunner searching() { return seeds; }
+
     private SeedRunner lastSeeds;
     /** Walks to a harvest's drops, at most a few, before it says it has none. */
     private static final int MOST_WAITS = 4;

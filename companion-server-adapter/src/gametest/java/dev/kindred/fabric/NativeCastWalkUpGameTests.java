@@ -57,6 +57,7 @@ public final class NativeCastWalkUpGameTests implements FabricGameTest {
         BlockPos[] lastEnd = {null};
         String[] over = {null};
         StringBuilder seen = new StringBuilder();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "WalkUp"))
@@ -128,7 +129,7 @@ public final class NativeCastWalkUpGameTests implements FabricGameTest {
                                 + walkUps[0] + " walks up) in " + watched[0] + " ticks, at " + player.getBlockPos().subtract(o).toShortString() + ": " + seen));
                     }
                     boolean lava = player.getInventory().count(Items.LAVA_BUCKET) > 0;
-                    context.assertTrue(++watched[0] <= BUDGET || lava, within("No bucket of lava in " + BUDGET + " ticks (" + walkUps[0] + " walks up, "
+                    limit.holds(context, ++watched[0] <= BUDGET || lava, within("No bucket of lava in " + BUDGET + " ticks (" + walkUps[0] + " walks up, "
                             + inPlace[0] + " where they began); at " + player.getBlockPos().subtract(o).toShortString() + ": " + seen));
                     context.assertTrue(lava, "Not yet");
                 })

@@ -134,6 +134,15 @@ public final class Ranch {
     private UUID blocker, behind;
     private long blockedSince = -1;
     private int relined;
+    /**
+     * The one it is on its way out to bring round to the gate, and since when (F-22c88): asked again before its walk out has begun, as the
+     * game asks it, it is still going. Null while it is not.
+     */
+    private UUID rounding;
+    private long roundSince = -1;
+    /** Whether this go has been said yet, and what there is to say of it (F-22c88), for the log. */
+    private boolean roundSaid;
+    private String roundNote;
     private long waitingSince = -1, clearSince = -1, gatewaySince = -1;
     /** Whether the animal it leads has been brought round to the front of the gate. */
     private boolean lined;
@@ -406,6 +415,13 @@ public final class Ranch {
      * or out of the pen, to the gate) is asked for again as before.
      */
     public void refused() {
+        // Its way out to bring one round refused: that go spent, the one it goes for not given up for it (F-22c88).
+        if (rounding != null) {
+            endRound("its way out was refused");
+            goingFor = null;
+            goingToSpot = false;
+            return;
+        }
         if (goingFor == null) return;
         if (goingToSpot) {
             lastSeen.remove(goingFor);
@@ -418,6 +434,21 @@ public final class Ranch {
         }
         goingFor = null;
         goingToSpot = false;
+    }
+
+    /** Its go at bringing one round spent without getting out: it waits inside again, as for any other (F-22c88). */
+    private void endRound(String why) {
+        roundNote = "its go at bringing the " + kind.noun() + " " + rounding.toString().substring(0, 8) + " round spent: " + why;
+        rounding = null;
+        roundSince = -1;
+        waitingSince = -1;
+    }
+
+    /** What there is to say of its goes at bringing one round, once each, for the log (F-22c88); null when nothing. */
+    public String takeRoundNote() {
+        String note = roundNote;
+        roundNote = null;
+        return note;
     }
 
     /** Two or more of the kind outside in the row of {@code mouth}, within a block of it across: jammed at a way in one wide. */
@@ -526,6 +557,9 @@ public final class Ranch {
             }
         }
         if (lead.isEmpty()) {
+            // One given up and still in sight is not "no other in sight" (F-22c88).
+            boolean stood = seen.animals().stream().anyMatch(a -> a.kind() == kind && wanted.test(a) && !inside(a.at()) && givenUp.contains(a.id()));
+            if (stood) return leave(seen, (adultsIn == 1 ? "Only one " + kind.noun() + " in the pen; " : "") + "one in sight would not come in");
             return leave(seen, adultsIn == 1 ? "Only one " + kind.noun() + " in the pen; no other in sight" : "No " + kind.plural() + " in sight to bring in");
         }
         if (seen.food() <= 0) return leave(seen, "No " + foodName() + " to lead " + kind.plural() + " with");
@@ -551,12 +585,27 @@ public final class Ranch {
             waitingSince = -1;
         }
         double apart = Math.sqrt(animal.at().distanceSquared(seen.feet()));
+        // Out, its way out is done; and with another one led, or that one come in, there is none to make (F-22c88).
+        if (rounding != null && (!in || !rounding.equals(animal.id()))) rounding = null;
         if (in) lined = false;
         if (in) {
             if (apart > FOLLOWING + 4) {
                 // Not following: out for it with the food put away, so the one inside stays.
                 waitingSince = -1;
                 return out(seen, "Open the gate", "Out for another " + kind.noun());
+            }
+            // On its way out to bring this one round, till it is out (F-22c88). Asked again before the walk out had begun, it began
+            // its wait inside anew, and the go was spent without a step outside; with every go lost so, a cow behind the pen or
+            // at its fence was given up as one that "would not come in" (CI runs 51248441146 and 51264015375).
+            if (rounding != null) {
+                if (seen.tick() - roundSince <= COME_IN) {
+                    if (!roundSaid) {
+                        roundSaid = true;
+                        roundNote = "still on its way out to bring the " + kind.noun() + " " + rounding.toString().substring(0, 8) + " round to the gate";
+                    }
+                    return out(seen, "Open the gate", "Out to bring the " + kind.noun() + " round to the gate");
+                }
+                endRound("not out after " + COME_IN + " ticks");
             }
             // Following: across the pen for it to come in. One that will not come in is left, and another fetched.
             if (waitingSince < 0) waitingSince = seen.tick();
@@ -572,6 +621,9 @@ public final class Ranch {
             if (beside && seen.tick() - waitingSince > 2 * DRAW && relined < RELINES) {
                 relined++;
                 waitingSince = -1;
+                rounding = animal.id();
+                roundSince = seen.tick();
+                roundSaid = false;
                 return out(seen, "Open the gate", "Out to bring the " + kind.noun() + " round to the gate");
             }
             if (seen.tick() - waitingSince > COME_IN) {
@@ -677,6 +729,7 @@ public final class Ranch {
 
     private Step leave(Observation seen, String why) {
         phase = Phase.LEAVE;
+        rounding = null;
         outcome = why;
         return next(seen);
     }

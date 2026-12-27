@@ -1,0 +1,398 @@
+{
+ "kind": "death",
+ "player": "Echo",
+ "tick": 133904,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -63,
+  36,
+  -19
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.503762172822242,
+  8.875,
+  16.34328964684348
+ ],
+ "yaw": 1.2737112,
+ "pitch": 18.034952,
+ "health": 6.3378572,
+ "food": 17,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:white_bed",
+    "count": 1
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:sand",
+    "count": 1
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 4
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:gunpowder",
+    "count": 1
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 55
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 108
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:soul_sand",
+    "count": 1
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:furnace",
+    "count": 1
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:oak_sapling",
+    "count": 3
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:oak_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 2
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 8
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:clay_ball",
+    "count": 64
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:bamboo",
+    "count": 64
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 2
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:bamboo",
+    "count": 58
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:bamboo",
+    "count": 64
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 8
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:moss_block",
+    "count": 1
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:azalea",
+    "count": 1
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 4
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:string",
+    "count": 2
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:clay_ball",
+    "count": 56
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 28,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 2
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 21
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:egg",
+    "count": 1
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 24
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:oak_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 17
+    }
+   }
+  }
+ ],
+ "selected": 3,
+ "timeOfDay": 10365,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: fight back - Take cover from skeleton (tried elsewhere 1 time)",
+ "task": "Take cover from skeleton",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "Echo was shot by Skeleton",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [],
+  "failures": [],
+  "approaches": [
+   {
+    "at": [
+     16,
+     10,
+     3
+    ],
+    "n": 1
+   }
+  ],
+  "unreachable": [],
+  "coverHeld": [
+   [
+    15,
+    11,
+    7
+   ],
+   [
+    15,
+    10,
+    7
+   ]
+  ],
+  "treesGivenUp": [],
+  "dug": [
+   [
+    23,
+    8,
+    27
+   ]
+  ],
+  "tunnelled": [
+   [
+    16,
+    10,
+    2
+   ],
+   [
+    16,
+    10,
+    1
+   ],
+   [
+    16,
+    10,
+    0
+   ]
+  ],
+  "visitedCaves": [],
+  "setAside": [],
+  "known": {},
+  "exploreHeading": "east",
+  "exploreStalls": 0,
+  "exploreFailures": 53,
+  "stuckSpells": 1,
+  "legLatchedTicks": 3169,
+  "stuckLevel": 1,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    -48,
+    -52,
+    -123
+   ],
+   "netherPortal": [
+    46,
+    5,
+    19
+   ]
+  },
+  "leftOut": 18959
+ },
+ "log": [
+  "[02:34:45] [Server thread/INFO]: Echo native_break COMPLETED [Cut through west for a fortress: clear -29, 41, 2]",
+  "[02:34:46] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way west for a fortress: walk on]",
+  "[02:34:47] [Server thread/INFO]: Echo native_break COMPLETED [Cut through west for a fortress: clear -40, 44, 8]",
+  "[02:34:48] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way west for a fortress]",
+  "[02:34:49] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way north for a fortress: walk on]",
+  "[02:34:50] [Server thread/INFO]: Echo native_fight COMPLETED [Fight skeleton]",
+  "[02:34:50] [Server thread/INFO]: Echo native_goto COMPLETED [Pick up arrow]",
+  "[02:34:50] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[02:34:50] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[02:34:50] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through north for a fortress: advance]",
+  "[02:34:50] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Cut through north for a fortress: advance]",
+  "[02:34:51] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight skeleton]",
+  "[02:34:51] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton the way it came]",
+  "[02:34:51] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:34:52] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:34:52] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton]",
+  "[02:34:52] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:34:53] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:34:53] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton]",
+  "[02:34:53] [Server thread/INFO]: Echo native_place CANCELLED: The player died [Take cover from skeleton]"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "404",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/404/replays/world/Echo-133904",
+  "class": "death: skeleton",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held",
+  "wave": 1
+ }
+}

@@ -23,7 +23,7 @@ class RoutePlannerTest {
     enum Block { AIR, STONE, WATER, LAVA }
 
     /** A terrain in memory: air everywhere in its box but where a block is set, and nothing loaded outside it. */
-    static final class Box implements Terrain {
+    static class Box implements Terrain {
         private final Map<Cell, Block> blocks = new HashMap<>();
 
         Box set(int x, int y, int z, Block block) {

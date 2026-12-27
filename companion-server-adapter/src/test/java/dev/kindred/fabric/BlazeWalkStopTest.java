@@ -70,4 +70,25 @@ class BlazeWalkStopTest {
     void oneStepHomeNeverStopsAnother() {
         for (String latest : HOME) for (String running : HOME) assertFalse(BlazeWalkStop.stops(true, true, latest, running, false), latest + ", " + running);
     }
+
+    @Test
+    void aWaitBehindCoverEndsOnceTheBlazeSeesIt() {
+        long justEnded = 0;
+        for (String wait : new String[] {"Keep behind cover from blaze", "Out of the blaze's sight: a moment"}) {
+            assertTrue(BlazeWalkStop.endsWait(true, true, WITHDRAW, wait, justEnded), "the withdraw is its latest step: " + wait);
+            assertTrue(BlazeWalkStop.endsWait(true, true, wait, wait, BlazeWalkStop.ASK_AGAIN), "the goal is asked anew: " + wait);
+            assertFalse(BlazeWalkStop.endsWait(true, true, wait, wait, BlazeWalkStop.ASK_AGAIN - 1), "no more often than a wait's own length: " + wait);
+            assertFalse(BlazeWalkStop.endsWait(true, false, WITHDRAW, wait, 1000), "out of its sight: " + wait);
+            assertFalse(BlazeWalkStop.endsWait(false, true, WITHDRAW, wait, 1000), "no hurt spell: " + wait);
+        }
+        assertFalse(BlazeWalkStop.endsWait(true, true, WITHDRAW, "Rest behind cover from blaze", 1000), "a fed player's rest is as before");
+    }
+
+    @Test
+    void onlyABackOffFromABlazeEndsForTheWithdraw() {
+        assertTrue(BlazeWalkStop.endsBackOff(true, true, WITHDRAW, "Back off from blaze the way it came"));
+        assertFalse(BlazeWalkStop.endsBackOff(true, true, WITHDRAW, "Back off from zombie"));
+        assertFalse(BlazeWalkStop.endsBackOff(true, true, "Keep behind cover from blaze", "Back off from blaze"), "no cell to go to");
+        assertFalse(BlazeWalkStop.endsBackOff(false, true, WITHDRAW, "Back off from blaze"));
+    }
 }

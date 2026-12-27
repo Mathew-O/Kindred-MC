@@ -118,6 +118,7 @@ public final class NativeToldPortalGameTests implements FabricGameTest {
         int[] ownObsidian = {0};
         StringBuilder seen = new StringBuilder();
         String[] failed = {null};
+        var limit = new KeptLimit();
         var runner = context.createTimedTaskRunner().createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"));
         for (int n = 0; n < names.length; n++) {
             String name = names[n];
@@ -210,7 +211,7 @@ public final class NativeToldPortalGameTests implements FabricGameTest {
                         case FAR -> own && watched[0] > 200;
                         case HALF_BUILT -> campaign.portalBegun() && campaign.litPortal(walker).isPresent();
                     };
-                    context.assertTrue(watched[0] <= BUDGET || done, kase + " not done in " + BUDGET + " ticks: walked " + walked[0] + ", adopted " + campaign.portalAdopted()
+                    limit.holds(context, watched[0] <= BUDGET || done, kase + " not done in " + BUDGET + " ticks: walked " + walked[0] + ", adopted " + campaign.portalAdopted()
                             + ", begun " + campaign.portalBegun() + ", own obsidian steps " + ownObsidian[0] + ": " + seen);
                     context.assertTrue(done, "Not yet");
                 })

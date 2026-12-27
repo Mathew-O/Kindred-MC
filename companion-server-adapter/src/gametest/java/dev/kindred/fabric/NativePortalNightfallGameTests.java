@@ -37,6 +37,9 @@ import java.util.List;
  * bed, and it is never in the Nether. Main at least 9 of 10, the change at least 19 of 20.
  * Nightstay: its plan is not to cross yet (no sword, no stone: the trip's makings first). Nighthungry: to cross, but at food 6
  * with nothing to eat, where the crossing is held for food (F-25c6j1).
+ *
+ * Nightmild: Nighthungry at food 12, where the crossing is held as well (F-25c4ea1). It must also never have passed over its bed for a crossing it is
+ * held from ("goes through its portal ... before its bed for the night"): without that it dug a shelter first and slept in the end all the same. The change 40 of 40.
  */
 public final class NativePortalNightfallGameTests implements FabricGameTest {
     static final int WATCH = 1200;
@@ -65,21 +68,28 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallStay", tickLimit = WATCH + 1800)
     public void notToCrossYetItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
-        guard(context, "Nightstay", false);
+        guard(context, "Nightstay", 20);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallHungry", tickLimit = WATCH + 1800)
     public void tooHungryToCrossItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
-        guard(context, "Nighthungry", true);
+        guard(context, "Nighthungry", 6);
     }
 
-    private static void guard(TestContext context, String name, boolean hungry) {
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallMild", tickLimit = WATCH + 1800)
+    public void heldAtHomeAtFoodTwelveItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
+        guard(context, "Nightmild", 12);
+    }
+
+    private static void guard(TestContext context, String name, int food) {
+        boolean hungry = food < 20;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos corner = context.getAbsolutePos(new BlockPos(OPEN - 1, TOP, OPEN)), feet = corner.add(1, 1, -2);
         var site = new PortalRunCampaign.PortalSite(corner, Direction.EAST, Direction.SOUTH, feet);
         long[] started = {-1};
         Boolean[] verdict = {null};
         String[] last = {""};
+        List<String> passed = name.equals("Nightmild") ? NativeBlazeHurtGameTests.watch(context, name, " goes through its portal at ") : List.of();
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -100,12 +110,12 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     inventory.setStack(6, new net.minecraft.item.ItemStack(net.minecraft.item.Items.WHITE_BED));
                     for (int slot = 0; slot < 36; slot++) {
                         var stack = inventory.getStack(slot);
-                        boolean food = stack.contains(net.minecraft.component.DataComponentTypes.FOOD);
+                        boolean edible = stack.contains(net.minecraft.component.DataComponentTypes.FOOD);
                         boolean sword = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS);
-                        if (hungry ? food : sword) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
+                        if (hungry ? edible : sword) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
                     }
                     player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(hungry ? 6 : 20);
+                    player.getHungerManager().setFoodLevel(food);
                     player.getHungerManager().setSaturationLevel(0);
                     f.runtime.campaignForTest(f.id).portalSiteForTest(site);
                     f.runtime.campaignForTest(f.id).followUps().spareGivenUpForTest();
@@ -135,11 +145,12 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     }
                     if (verdict[0] == null && !crossed && !asleep && since < WATCH) throw new net.minecraft.test.GameTestException("Neither asleep nor through, " + since + " ticks");
                     if (verdict[0] == null) {
-                        verdict[0] = asleep && !crossed;
-                        KindredMod.LOGGER.info("Portal nightfall ({}): asleep {}, crossed {} at {} ticks", name, asleep, crossed, since);
+                        long overBed = passed.stream().filter(l -> l.startsWith(name + " goes through its portal at ")).count();
+                        verdict[0] = asleep && !crossed && overBed == 0;
+                        KindredMod.LOGGER.info("Portal nightfall ({}): asleep {}, crossed {} at {} ticks, its bed passed over {} time(s)", name, asleep, crossed, since, overBed);
                         KindredMod.LOGGER.info("Portal nightfall ({}) steps, from the frame's corner: {}", name, steps);
                     }
-                    context.assertTrue(verdict[0], GameTestMessages.cap(name + " did not sleep the night by its portal: " + steps));
+                    context.assertTrue(verdict[0], GameTestMessages.cap(name + " did not sleep the night by its portal, or passed over its bed first: " + steps));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -183,6 +194,15 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(open ? 1000 : NIGHT);
                     if (open) openGround(context, HALF);
+                    // The scene's portal is in its plot, which nothing clears: put out as the case ends, or it stands lit for the next (F-22c185).
+                    else FixtureGround.whenDone(context, () -> {
+                        for (BlockPos cell : BlockPos.iterate(frame.add(-4, 0, -4), frame.add(4, 6, 4))) {
+                            if (context.getWorld().getBlockState(cell).isOf(Blocks.NETHER_PORTAL)) {
+                                context.getWorld().setBlockState(cell, Blocks.AIR.getDefaultState(),
+                                        net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+                            }
+                        }
+                    });
                     context.assertTrue(context.getWorld().getBlockState(site.at(1, 1)).isOf(Blocks.NETHER_PORTAL), "Its portal stands lit in the scene");
                     var player = f.player();
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);

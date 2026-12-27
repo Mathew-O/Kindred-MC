@@ -35,7 +35,25 @@ import java.util.UUID;
 public final class NativeRanchGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ranch", tickLimit = 6000)
     public void anAiPlayerPensAPairOfCowsWithItsOwnWoodAndBreedsThem(TestContext context) {
+        pair(context, false);
+    }
+
+    /**
+     * F-22c88. As the first, the second cow stood behind the pen, against its far fence, whenever the player waits for it inside, as in
+     * #906's CI (run 51248441146, attempt 2: a block north of the north fence, "would not come in"). The player goes out and brings it
+     * round to the gate before it would give her up, and has the pair and a calf. Staged: the cow, set back there each tick the player is in the pen with the other
+     * one, until it has once stepped outside for it; let be from then on.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ranchBehind", tickLimit = 6000)
+    public void aCowBehindThePenIsGoneOutForAndBroughtRound(TestContext context) {
+        pair(context, true);
+    }
+
+    private static void pair(TestContext context, boolean behind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5800);
+        // Staged (F-22c88): the ticks a cow was held behind the pen; whether the player has been outside since.
+        int[] held = {0};
+        boolean[] letBe = {false};
         UUID[] id = new UUID[1], player = new UUID[1], cows = new UUID[2];
         long[] doneAt = {-1};
         BlockPos o = context.getAbsolutePos(new BlockPos(4, 0, 4));
@@ -78,12 +96,32 @@ public final class NativeRanchGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startRanch(f.source, id[0], pen, Ranch.Kind.COW) == 1, "Ranch started");
                 })
                 .createAndAdd(() -> {
+                    if (behind && !letBe[0] && player(f, player[0]) != null) {
+                        var world = context.getWorld();
+                        var wren = player(f, player[0]).getBlockPos();
+                        var one = world.getEntity(cows[0]);
+                        var two = world.getEntity(cows[1]);
+                        boolean waits = one != null && two != null && inside(pen, wren) && inside(pen, one.getBlockPos()) != inside(pen, two.getBlockPos());
+                        if (waits) {
+                            var out = inside(pen, one.getBlockPos()) ? two : one;
+                            out.refreshPositionAndAngles(pen.getX() + 1.5, pen.getY(), pen.getZ() - 0.5, 0, 0);
+                            out.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            if (held[0]++ == 0) KindredMod.LOGGER.info("Ranch: STAGED, a cow behind the pen, at {}", out.getBlockPos().subtract(pen).toShortString());
+                        } else if (held[0] > 0 && !inside(pen, wren) && !wren.equals(gate)) {
+                            letBe[0] = true;
+                            KindredMod.LOGGER.info("Ranch: STAGED, the player outside for it, the cow let be, held {} ticks", held[0]);
+                        }
+                    }
                     // Until the ranch is done: the pen built, the pair in, a calf, the gate shut behind.
                     var status = f.runtime.ranchStatus(id[0]);
                     context.assertTrue(status.isEmpty(), "Ranch done: " + status.orElse("") + "; " + f.runtime.buildStatus(id[0]).orElse(""));
                     doneAt[0] = context.getWorld().getTime();
                 })
                 .createAndAdd(() -> {
+                    if (behind) context.assertTrue(held[0] > 0, "Staged: a cow behind the pen as the player waited inside");
+                    // Gone out for while it still waited for her: at 300 ticks (Ranch's COME_IN) it gives one up that would not come in.
+                    if (behind) context.assertTrue(letBe[0] && held[0] < 300, "Out for the cow behind the pen before it would give her up: " + held[0]
+                            + " ticks waited inside, out for her since: " + letBe[0]);
                     var world = context.getWorld();
                     int fences = 0;
                     for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {

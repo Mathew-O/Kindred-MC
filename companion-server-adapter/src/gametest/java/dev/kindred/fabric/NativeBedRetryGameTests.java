@@ -82,7 +82,16 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + standZ, 180, 10);
                     player.setVelocity(Vec3d.ZERO);
                     stage.accept(o);
-                    world.setTimeOfDay(14_000);
+                })
+                .createAndAdd(() -> {
+                    // The light works itself out over the ticks after the pocket is built, and whether a player is under ground goes by
+                    // it: woken before, it thought itself in the open and began to dig down (F-22c213a).
+                    var world = context.getWorld();
+                    boolean open = world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, o.getX(), o.getZ()) <= o.getY() + 1;
+                    context.assertTrue(world.isSkyVisible(o.up()) == open, "The light in its pocket not yet worked out");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(14_000);
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
                 })
@@ -169,7 +178,10 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
     public void standingOverItsBedsRoomItStepsClearAndSetsTheBedDownFirstTime(TestContext context) {
         night(context, "Stepper", 0.2, o -> { }, (seen, foot, watched, note) -> {
             context.assertTrue(seen.size() <= 1, "Its bed tried " + seen.size() + " times: " + note);
-            if (context.getWorld().getBlockState(foot).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) return true;
+            if (context.getWorld().getBlockState(foot).isIn(net.minecraft.registry.tag.BlockTags.BEDS)) {
+                KeptLimit.took("bed step, its bed down", watched, WATCH);
+                return true;
+            }
             context.assertTrue(watched <= WATCH, "No bed down after " + WATCH + " ticks of night: " + seen.size() + " tries; " + note);
             return false;
         });

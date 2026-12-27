@@ -33,6 +33,7 @@ final class WorldDig implements DigTerrain {
     @Override public boolean passThrough(int x, int y, int z) { return walk.passThrough(x, y, z); }
     @Override public dev.kindred.core.route.Side leaf(int x, int y, int z) { return walk.leaf(x, y, z); }
     @Override public boolean supports(int x, int y, int z) { return walk.supports(x, y, z); }
+    @Override public boolean belowLava(int x, int y, int z) { return walk.belowLava(x, y, z); }
     @Override public boolean bears(int x, int y, int z) { return walk.bears(x, y, z); }
     @Override public boolean scorches(int x, int y, int z) { return walk.scorches(x, y, z); }
     @Override public boolean bottomHalf(int x, int y, int z) { return walk.bottomHalf(x, y, z); }

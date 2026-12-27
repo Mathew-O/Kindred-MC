@@ -108,6 +108,17 @@ public final class Storage {
         revision++;
     }
 
+    /**
+     * A container it no longer has (F-25c6i10a: a chest it placed itself, broken or set again by anyone): what it knew
+     * there is no longer counted as its stock, and a container set in its place starts afresh. Whether it knew one there.
+     */
+    public boolean forget(Place place) {
+        Objects.requireNonNull(place);
+        if (stores.remove(place) == null) return false;
+        revision++;
+        return true;
+    }
+
     /** How many of an item it has stored, in all its containers. */
     public int stored(String item) {
         int total = 0;

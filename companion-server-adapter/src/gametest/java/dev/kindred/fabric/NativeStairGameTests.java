@@ -46,23 +46,29 @@ public final class NativeStairGameTests implements FabricGameTest {
     }
 
     /**
-     * As the last, staged: each of the staircase's records acknowledged 50 ms late, as a loaded runner's disk can. The
+     * As the last, staged: each of the staircase's records acknowledged {@value #LATE} server ticks late, as a loaded runner's disk can. The
      * climb stands on a step only while that step's record is readied (it is set from it), and that is the records'
      * wait, not a stop of its own: it still makes no stop of its own between steps and climbs at a step a second or
      * better in its own time, and it does wait for its records.
      * On #310's CI (run 43628641803) the open climb stood still 6 ticks, its longest, where 10 copies here stood still
      * none.
+     *
+     * In ticks, not in the 50 ms it once was (F-22c184): the hold is counted in ticks, and where one took 35 ms the record was back while the
+     * player was still in the air, with nothing left to hold for.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairOpenSlowRecords", tickLimit = 1400)
     public void inTheOpenItStandsOnAStepOnlyWhileItsRecordIsReadied(TestContext context) {
-        climb(context, false, 6, 50);
+        climb(context, false, 6, LATE);
     }
+
+    /** Server ticks a record is late, staged: what 50 ms came to on CI (F-22c184). */
+    private static final int LATE = 10;
 
     /**
      * Sets up the pad, the ledge and (if asked) the wall, sends the player up, and checks what it built and
      * how steadily it climbed.
      */
-    private static void climb(TestContext context, boolean wall, int height, long recordDelayMillis) {
+    private static void climb(TestContext context, boolean wall, int height, int recordDelayTicks) {
         Set<UUID> flights = ConcurrentHashMap.newKeySet();
         AtomicInteger verified = new AtomicInteger();
         // The staircase's records not yet acknowledged: while one is out, a step it stands on is the records' wait (the
@@ -81,11 +87,14 @@ public final class NativeStairGameTests implements FabricGameTest {
             }
             private CompletableFuture<ActionRecord> out(CompletableFuture<ActionRecord> written) {
                 recordsOut.incrementAndGet();
-                // Staged: acknowledged late, as a loaded runner's disk can.
-                var acknowledged = recordDelayMillis <= 0 ? written : written.thenCompose(record -> CompletableFuture.supplyAsync(() -> record,
-                        CompletableFuture.delayedExecutor(recordDelayMillis, java.util.concurrent.TimeUnit.MILLISECONDS)));
-                // Counted in once the server thread has the acknowledgement, as the staircase's own admission has it.
                 var server = context.getWorld().getServer();
+                // Staged: acknowledged late, as a loaded runner's disk can, by so many of the server's ticks from when it was written.
+                var acknowledged = recordDelayTicks <= 0 ? written : written.thenCompose(record -> {
+                    var late = new CompletableFuture<ActionRecord>();
+                    server.execute(() -> context.runAtTick(context.getTick() + recordDelayTicks, () -> late.complete(record)));
+                    return late;
+                });
+                // Counted in once the server thread has the acknowledgement, as the staircase's own admission has it.
                 return acknowledged.whenComplete((record, failure) -> server.execute(recordsOut::decrementAndGet));
             }
         }, true);
@@ -177,7 +186,7 @@ public final class NativeStairGameTests implements FabricGameTest {
                             + " ticks, " + heldForRecords[0] + " of them held for its records");
                     context.assertTrue(longestStill[0] <= 2, "No stop between steps: stood still " + longestStill[0] + " ticks (and "
                             + heldForRecords[0] + " held for its records)");
-                    if (recordDelayMillis > 0) context.assertTrue(heldForRecords[0] > 2, "Staged: it held for its late records: " + heldForRecords[0] + " ticks");
+                    if (recordDelayTicks > 0) context.assertTrue(heldForRecords[0] > 2, "Staged: it held for its late records: " + heldForRecords[0] + " ticks");
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
                     f.runtime.stop();

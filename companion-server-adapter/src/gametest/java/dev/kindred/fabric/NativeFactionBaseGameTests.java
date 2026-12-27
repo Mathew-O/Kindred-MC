@@ -240,6 +240,7 @@ public final class NativeFactionBaseGameTests implements FabricGameTest {
                     var base = f.runtime.currentBase(f.id);
                     context.assertTrue(base.isPresent() && base.get().stage().equals("cabin") && placed(context, base.get()) > 0,
                             "Its cabin's first blocks placed: " + base + " / " + f.runtime.buildStatus(f.id).orElse("") + " / " + f.runtime.baseNote(f.id));
+                    if (begun[0] < 0) KeptLimit.took("faction base, its cabin begun", now - start[0], BEGIN);
                     begun[0] = now;
                     context.assertTrue(f.runtime.goalForTest(f.id) == dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL, "Its goal still its goal");
                     for (BlockPos at : placedAt(context, base.get())) {

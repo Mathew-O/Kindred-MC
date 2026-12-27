@@ -39,6 +39,12 @@ public interface Terrain {
     /** Whether the block's collision top is a full step's footing: between 0.8 and 1.0 of a block high. */
     boolean supports(int x, int y, int z);
 
+    /**
+     * Whether a body it holds up stands lower than the surface of lava in the cell beside it (soul sand, mud): there, lava
+     * level with the floor is beside the body (F-25c6n11).
+     */
+    default boolean belowLava(int x, int y, int z) { return false; }
+
     /** Whether the block's collision top is at least 0.8 of a block high, a fence's or a wall's taller top included. */
     boolean bears(int x, int y, int z);
 

@@ -99,11 +99,11 @@ def world_key(scene):
 
 def batches(scenes):
     """CorpusGameTests' batches: lists of scene ids, in order."""
-    order = sorted(scenes, key=lambda i: (world_key(scenes[i]), i))
+    order = sorted(scenes, key=lambda i: (layout.wave(scenes[i]), world_key(scenes[i]), i))
     out, group, members = [], None, []
     for sid in order:
         key = world_key(scenes[sid])
-        its = key[:max(0, key.rfind("/"))]
+        its = (layout.wave(scenes[sid]), key[:max(0, key.rfind("/"))])
         members.append(scenes[sid])
         if not out or len(out[-1]) >= C["BATCH"] or its != group or (C["clockFits"] and not clock_fits(members)):
             out.append([])
