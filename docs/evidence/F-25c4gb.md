@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gb-mould-1227), at the lead's word; the row was REFACTOR's, never begun; from [F-25c4ga](F-25c4ga.md) and F-25c4hk's plays
 Build: main `2ba6daad4` (train 85) with this branch's change; read on main `9b7b01b29`; the plays on train 84's head `fcb06d92c`
-Status: open (outline agreed by the lead; built, its code not yet read; not counted)
+Status: open (built, its code read by the lead at `be9e9354a`, his four changes in; the count to come)
 
 **The to and fro is what is seen. Beneath it lies a block behind the frame that the player wants and can't set, and no word on what to do then.**
 
@@ -39,6 +39,8 @@ So a stand counted as a stand would end the walking, and the player would stand 
 | Case | Ground | Passes when | Bar |
 |---|---|---|---|
 | HOLE | 202 Sol's moment as kept, tick 102,320 | one more obsidian in a frame of its own, alive, within 3,000 ticks | main red in at least 14 of 20; 40 of 40 |
+| WEB | 8675309 Sol's kept moment on main-t72c, tick 51,080, eight of ten cast | one more obsidian in that same frame, alive, within 3,000 ticks | the same |
+| FLOOR | a frame in an open hall, nine of ten cast, its moulds standing but the last one's water's; three of the front row's four floors dug out one deep, as 202 Sol had it at 13:48:38 | the tenth cast within 1,200 ticks | the same, if it qualifies |
 | NOTHING (guard) | a frame in an open hall, nine of ten cast: behind the last one nothing in sight to set a block against | let go with its words within 1,200 ticks, at most four blocks set | 40 of 40 |
 | ALONG (guard) | F-25c4bx2's and bx3's own cases | as they are | 40 of 40 |
 | STANDS (guard) | 303 Kindred's, F-25c4ga's own case | as it is | 40 of 40 |
@@ -51,18 +53,18 @@ So a stand counted as a stand would end the walking, and the player would stand 
 | 202 Sol's at 118,560, nine of ten | **0** | the tenth cast in 10 of 10, by tick 74 |
 | 8675309 Sol's cobweb | 2 | seven gave the frame up and cast elsewhere, one cast its ninth |
 
-So 118,560 is no case and is only told, by the lead's word. A kept moment doesn't carry which stands were refused, and from a clean start the block goes in: what held it there was not seen again. The floor's mend stays in the rule and is shown by no play.
+So 118,560 is no case and is only told, by the lead's word; FLOOR is staged in its place. A kept moment doesn't carry which stands were refused, and from a clean start the block goes in: what held it there was not seen again. **FLOOR qualifies** (the lead, before any of its plays) if seven or more of ten plays with everything but the floor's mend end without the tenth obsidian. Fewer, and that mend comes out.
 
-**The cobweb** is out of the clearing's reach by 0.07, reckoned from the ground and not played. Nothing is built for it; with this rule such a frame is let go with its reason.
+**The cobweb** is out of the clearing's reach by 0.07, reckoned from the ground. For a mould's place alone, what stands there is now cleared at a player's own reach: its nearest point within 4.5 of the eyes and in sight.
 
 ## As built
 
 - `alongTheFloor` counts the frame's own stands as there. `mendMould` is asked once a pour has been refused with its mould wanting; `letGoUnmoulded` once every stand has been refused and nothing can be mended.
-- **A refused pour is counted against the stand, not the pour,** while such a mould is wanting. Three refusals set the pour aside for 1,200 ticks, and the player stood there with stands left to try.
+- **A refused pour is counted against the stand, not the pour,** while such a mould is wanting. Three refusals set the pour aside for 1,200 ticks, and the player stood there with stands left to try. Once from any one place: refused there again, it counts as on main, so a pour asked again and again from beside the frame is set aside at its third.
 - **A mend goes only against a face in the player's sight.** The first build set one against the back of its own obsidian and finished NOTHING's frame. `placeBlock` and `native_place` ask for reach alone, on main and for every block a player sets. That is not this row's; it is told to the lead.
-- **Its lines,** each once a spell: "F-25c4gb stays", "F-25c4gb mends", "F-25c4gb lets go".
+- **Its lines,** each once a spell: "F-25c4gb stays", "F-25c4gb mends", "F-25c4gb lets go", the last with how many stands refused the pour and how many were only set aside just then and not asked. A frame let go leaves none of its refused places to the next.
 
-## Tried, twenty plays a case, not counted
+## Tried at `be9e9354a`, before the lead's four changes, twenty plays a case, not counted
 
 | Case | With it | Main `2ba6daad4` |
 |---|---|---|
@@ -72,6 +74,10 @@ So 118,560 is no case and is only told, by the lead's word. A kept moment doesn'
 **The cobweb with the rule, ten plays:** none circles; in ten of ten the frame is let go, eight obsidian in it, after 108 to 591 ticks. On main one of ten cast its ninth.
 
 The 22 casting classes and this one, once: 142 of 142.
+
+## The count, its rules set before its first play
+
+40 plays each of HOLE, WEB, NOTHING and, if it qualifies, FLOOR, 40 of 40 each. The same proofs on main `2ba6daad4` 20 plays each, at least 14 red. The casting classes and this one once before it and twice after. A play lost to the machine is told and played again; any other red misses the bar.
 
 ## Another fault, not in it
 

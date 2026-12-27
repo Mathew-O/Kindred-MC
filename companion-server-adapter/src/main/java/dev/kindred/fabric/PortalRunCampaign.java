@@ -1560,10 +1560,11 @@ final class PortalRunCampaign {
                     pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
         }
         // A pour refused for want of a face, its mould one that no stand sets: said of this stand, not of the pour, till each stand has been tried and the
-        // frame is mended or let go. Set aside at the third, it stood before its frame a minute with stands left to try (F-25c4gb).
-        if ("native_cast".equals(task.skill()) && pos != null && pos.equals(bareFor) && why != null && why.contains(NativeCastAction.NO_FACE)) {
+        // frame is mended or let go. Set aside at the third, it stood before its frame a minute with stands left to try. Once from any one place: refused
+        // there again, off its stands say, it counts as any other step that fails (F-25c4gb).
+        if ("native_cast".equals(task.skill()) && pos != null && pos.equals(bareFor) && why != null && why.contains(NativeCastAction.NO_FACE)
+                && castFailedStands.add(lastFeet.asLong())) {
             castFailedFrom = lastFeet;
-            castFailedStands.add(lastFeet.asLong());
             return;
         }
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
@@ -13217,7 +13218,7 @@ final class PortalRunCampaign {
                 }
                 boolean water = b >= 1;
                 Optional<Task> clearMould = within(body, site, at[0], back, () -> {
-                    if (!clearableNow(body, back)) return Optional.empty();
+                    if (!clearableNow(body, back) && !mouldClearable(body, back)) return Optional.empty();
                     if (mouldClearSaid.add(back.asLong())) {
                         KindredMod.LOGGER.info("F-25c4dv-marker: {} clears {} at {} for a mould: no face for the pour's {}", player.getName().getString(),
                                 Registries.BLOCK.getId(world.getBlockState(back).getBlock()).getPath(), back.toShortString(), water ? "water" : "lava");
@@ -13275,6 +13276,17 @@ final class PortalRunCampaign {
             if (feet.equals(front.offset(site.toward().getOpposite())) && passable(world, front) && passable(world, front.up())) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether what stands in a mould's place can be broken from here by a player's own reach, its nearest point within 4.5 of the eyes and in sight, where
+     * {@link #breakableNow} asks for its middle within {@value #REACH}: behind a top cell's water that middle is 4.37 from the nearest stand, and a cobweb there held
+     * 8675309's Sol before its frame for 9,000 ticks on main-t72c (F-25c4gb).
+     */
+    private boolean mouldClearable(NativePlayerBody body, BlockPos pos) {
+        var player = body.entity();
+        return player.canInteractWithBlockAt(pos, 0) && body.miningEligible(pos) && RoamingEdits.breakDenial(player, pos, policy, false) == null
+                && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
     }
 
     /**
@@ -13374,11 +13386,22 @@ final class PortalRunCampaign {
         String why = "nothing to pour against for " + cell.toShortString() + ": no stand sets the mould at " + mould.toShortString() + " ("
                 + Registries.BLOCK.getId(player.getServerWorld().getBlockState(mould).getBlock()).getPath() + "), "
                 + (set == 0 ? "nothing it could mend" : "mended with " + set + " and still refused");
-        KindredMod.LOGGER.info("F-25c4gb lets go: {} gives up the frame site at {}: {}; {} obsidian cast there, from {}", player.getName().getString(), site.origin().toShortString(), why,
-                frameObsidian(player.getServerWorld(), site), player.getBlockPos().toShortString());
+        // How many of its stands refused the pour, and how many it could stand on were only set aside just now, so not asked.
+        var navigator = new NativeNavigator(player.getServerWorld());
+        int refused = 0, aside = 0;
+        for (BlockPos stand : stands(site)) {
+            if (castFailedStands.contains(stand.asLong())) refused++;
+            else if (blocked(stand) && navigator.standable(stand)) aside++;
+        }
+        KindredMod.LOGGER.info("F-25c4gb lets go: {} gives up the frame site at {}: {}; refused from {} stands, {} more only set aside just now; {} obsidian cast there, from {}",
+                player.getName().getString(), site.origin().toShortString(), why, refused, aside, frameObsidian(player.getServerWorld(), site), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": " + why);
         abandonedSites.add(siteKey(site));
         clearTriedFrom.clear();
+        castFailedStands.clear();
+        nothingFrom.clear();
+        castFailedFrom = null;
+        bareFor = null;
         portalSite = null;
         return Optional.empty();
     }

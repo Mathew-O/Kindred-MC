@@ -22,7 +22,10 @@ import java.util.List;
  * It fills that and pours on, where it went to and fro before. Where nothing can be mended it leaves the frame and says why.
  *
  * Technical: F-25c4gb. HOLE is 202 Sol's kept moment in e40c17 (run 52113845892, tick 102,320), its ground, bag, memory and goal, played by {@link ReplayGameTests#play}:
- * passes once an obsidian more stands in the box than at first, alive, within {@value #KEPT} ticks. NOTHING, a guard, is STAGED as {@link NativeOreOverFrameGameTests}, nine of ten cast, and all behind and over the
+ * passes once an obsidian more stands in the box than at first, alive, within {@value #KEPT} ticks. WEB is 8675309 Sol's on
+ * main-t72c (tick 51,080), a cobweb where its top cell's water needs a face: one obsidian more in that same frame, within the same. FLOOR is STAGED on what 202 Sol had
+ * later in that game: nine of ten cast in an open hall, the last one's water wanting a block that only the third of its front stands reaches, and the ground of that
+ * stand and two more dug out one deep: the tenth cast within {@value #LET_GO} ticks. NOTHING, a guard, is STAGED as {@link NativeOreOverFrameGameTests}, nine of ten cast, and all behind and over the
  * frame open, so that the last one's water has no face and no mould can be set from in front: the frame let go with this row's words within {@value #LET_GO} ticks,
  * at most four blocks set for it.
  */
@@ -30,9 +33,15 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
     static final int KEPT = 3000, LET_GO = 1200;
 
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-102320", batchId = "castMouldHole", tickLimit = KEPT + 1000)
-    public void aHoleUnderItsMouldIsFilledAndTheFirstCast(TestContext context) { kept(context, "sol-102320"); }
+    public void aHoleUnderItsMouldIsFilledAndTheFirstCast(TestContext context) { kept(context, "sol-102320", null); }
 
-    private static void kept(TestContext context, String id) {
+    @GameTest(templateName = "kindred_gametest:f25c4gb/sol-51080", batchId = "castMouldWeb", tickLimit = KEPT + 1000)
+    public void aCobwebInItsMouldsPlaceIsClearedAndTheFrameCastOn(TestContext context) {
+        BlockPos origin = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(17, 8, 17);
+        kept(context, "sol-51080", new PortalRunCampaign.PortalSite(origin, Direction.WEST, Direction.SOUTH, origin.add(-1, 0, -2)));
+    }
+
+    private static void kept(TestContext context, String id, PortalRunCampaign.PortalSite frame) {
         JsonObject replay;
         try {
             var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest")
@@ -45,7 +54,7 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
         String[] verdict = {null};
         ReplayGameTests.play(context, replay, "f25c4gb-" + id, 1, KEPT, body -> { }, body -> {
             if (verdict[0] != null) return verdict[0];
-            int now = inBox(context, replay);
+            int now = frame == null ? inBox(context, replay) : inFrame(context, frame);
             if (seen[1] < 0) seen[1] = now;
             seen[0]++;
             if (body.isDead() || body.getHealth() <= 0) verdict[0] = "died after " + seen[0] + " ticks";
@@ -71,13 +80,18 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldNothing", tickLimit = LET_GO + 600)
-    public void withNothingToMendItLetsTheFrameGoAndSaysWhy(TestContext context) {
-        String name = "NoMould";
+    public void withNothingToMendItLetsTheFrameGoAndSaysWhy(TestContext context) { hall(context, "NoMould", false); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldFloor", tickLimit = LET_GO + 600)
+    public void itsStandsGroundDugOutItIsMendedAndTheTenthCast(TestContext context) { hall(context, "NoFloor", true); }
+
+    /** An open hall with the frame in it, nine of ten cast; {@code floor}: its moulds standing but the last one's water's, three of the front row's four floors gone. */
+    private static void hall(TestContext context, String name, boolean floor) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, LET_GO + 500);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name, "F-25c4gb mends", "F-25c4gb lets go", " gives up the frame site");
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 8, 40));
         var site = new PortalRunCampaign.PortalSite(o.add(-1, 0, 0), Direction.EAST, Direction.NORTH, o.add(0, 0, 2));
-        BlockPos start = site.front(1, 0);
+        BlockPos start = site.front(floor ? 0 : 1, 0);
         int[] ticks = {0};
         String[] verdict = {null};
         boolean[] laid = {false};
@@ -97,7 +111,12 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
                     for (BlockPos p : BlockPos.iterate(min, max)) world.setBlockState(p, Blocks.STONE.getDefaultState());
                     for (BlockPos p : BlockPos.iterate(o.add(-9, 0, -9), o.add(9, 11, 9))) world.setBlockState(p, Blocks.AIR.getDefaultState());
                     for (int[] corner : new int[][]{{0, 0}, {3, 0}, {0, 4}, {3, 4}}) world.setBlockState(site.at(corner[0], corner[1]), Blocks.COBBLESTONE.getDefaultState());
-                    for (int[] c : new int[][]{{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {2, 4}}) world.setBlockState(site.at(c[0], c[1]), Blocks.OBSIDIAN.getDefaultState());
+                    for (int[] c : new int[][]{{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {floor ? 1 : 2, 4}}) world.setBlockState(site.at(c[0], c[1]), Blocks.OBSIDIAN.getDefaultState());
+                    if (floor) {
+                        for (int[] c : new int[][]{{0, 1}, {0, 2}, {0, 3}, {0, 4}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, {1, 4}, {1, 5}, {2, 4}})
+                            world.setBlockState(site.at(c[0], c[1]).offset(site.toward()), Blocks.COBBLESTONE.getDefaultState());
+                        for (int across = 1; across <= 3; across++) world.setBlockState(site.front(across, -1), Blocks.AIR.getDefaultState());
+                    }
                     for (int x : new int[]{-8, 8}) for (int z : new int[]{-8, 8}) world.setBlockState(o.add(x, 0, z), Blocks.GLOWSTONE.getDefaultState());
                     var player = f.player();
                     player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 180, 0);
@@ -125,10 +144,12 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
                         long set = lines.stream().filter(l -> l.startsWith("F-25c4gb mends")).count();
                         if (player == null || player.isDead()) verdict[0] = "Died";
                         else if (set > 4) verdict[0] = "More than four blocks set";
+                        else if (floor && inFrame(context, site) >= 10) verdict[0] = "";
+                        else if (floor && lines.stream().anyMatch(l -> l.startsWith("F-25c4gb lets go"))) verdict[0] = "Let go";
                         else if (lines.stream().anyMatch(l -> l.startsWith("F-25c4gb lets go"))) verdict[0] = "";
                         else if (inFrame(context, site) >= 10) verdict[0] = "The tenth cast: the ground is not as meant";
-                        else if (ticks[0] >= LET_GO) verdict[0] = "Not let go";
-                        if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND nothing: {} at {}, {} set; {}", verdict[0].isEmpty() ? "AS MEANT" : verdict[0], ticks[0], set, String.join("; ", lines));
+                        else if (ticks[0] >= LET_GO) verdict[0] = floor ? "The tenth not cast" : "Not let go";
+                        if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND {}: {} at {}, {} set; {}", name, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], ticks[0], set, String.join("; ", lines));
                     }
                     if (verdict[0] == null) throw new GameTestException("Watching: " + ticks[0]);
                     context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(verdict[0] + " at " + ticks[0] + "; " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress() + "; " + String.join("; ", lines)));
