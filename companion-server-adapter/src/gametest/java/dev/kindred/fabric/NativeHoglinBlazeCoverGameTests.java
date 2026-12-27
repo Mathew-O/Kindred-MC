@@ -63,6 +63,8 @@ import java.util.List;
  */
 public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 10, LATE = 600;
+    /** AGAIN: judged no sooner than this after its second hoglin came (F-25c6p16), so its second seal can end. */
+    static final int AGAIN_JUDGED = 600;
     /** Under this, the hoglin first seen after it leaves no way: a failure so is UNSEEN, counted aside (at most 4 in 40 a case). */
     static final double UNSEEN_OFF = 4.0;
     /** The hoglin's distance across: as e40c14's nearest common (6.7, 7.6); farther, with time to seal; the first staging's. */
@@ -72,7 +74,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     static final String CANCEL = "A hoglin is after it; out of its reach first";
 
     enum Case {
-        HURT(NEAR, false), SEAL(FAR, false), NO_BLOCKS(NEAR, false), OPEN(OPEN_OFF, true), NO_HOGLIN(NEAR, false), LATE(NEAR, false);
+        HURT(NEAR, false), SEAL(FAR, false), NO_BLOCKS(NEAR, false), OPEN(OPEN_OFF, true), NO_HOGLIN(NEAR, false), LATE(NEAR, false), AGAIN(FAR, false);
         final int off;
         final boolean early;
         Case(int off, boolean early) { this.off = off; this.early = early; }
@@ -83,6 +85,19 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverSeal", tickLimit = 6000)
     public void badlyHurtBehindBlazeCoverAFarHoglinItSealsItselfInAndComesOut(TestContext context) { run(context, "Coverseal", Case.SEAL); }
+
+    /**
+     * In plain terms: sealed in from a hoglin, opened, and looking out, it sees a hoglin come for it again and seals itself in
+     * again; when that one is gone too, it opens a side and comes out, rather than standing walled in by its own stone.
+     *
+     * Technical: F-25c6p16, from #1067's red (shard 3, Coverseal): a seal begun again in the same column held only the cells it
+     * set itself (the head's alone), so at its end there was "nothing of its own to open" at its feet, and it stood shut in
+     * some 3,450 ticks. STAGED as SEAL; and once, as its look out begins ("Hole up from the hoglin: a look out"), a second
+     * adult hoglin {@value #FAR} off, after it. Judged as SEAL, {@value #AGAIN_JUDGED} ticks after the second hoglin at the
+     * soonest: no death inside a closed seal, and alive, out within {@value #OUT} ticks after the hoglins are taken away.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverAgain", tickLimit = 7000)
+    public void sealedInAgainFromAHoglinAsItLooksOutItStillOpensASideAndComesOut(TestContext context) { run(context, "Coveragain", Case.AGAIN); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverOpen", tickLimit = 6000)
     public void badlyHurtInTheOpenAHoglinOnItAtOnceIsAFigure(TestContext context) { run(context, "Coveropen", Case.OPEN); }
@@ -106,6 +121,10 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
         // Read only, never the verdict (F-22c206): the seal's end by its own line, the first tick open after it, and the first
         // tick after that it is closed in again with a cover step under way.
         long[] sealEndAt = {-1}, openAfterEnd = {-1}, closedAgainAt = {-1};
+        // F-25c6p16: the second hoglin, AGAIN's, and when it came; what closed the player in again, its cover or its seal.
+        HoglinEntity[] second = new HoglinEntity[1];
+        long[] againAt = {-1};
+        String[] closedAgainBy = {""};
         boolean[] died = {false}, said = {false}, diedClosedIn = {false};
         int[] cancelsAtJudge = {-1};
         double[] firstSeen = {Double.NaN};
@@ -181,7 +200,10 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                         if (sealEndAt[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: seal from the hoglin ends"))) sealEndAt[0] = t;
                         boolean shut = closedIn(nether, player.getBlockPos());
                         if (sealEndAt[0] >= 0 && openAfterEnd[0] < 0 && !shut && !progress.contains("Hole up")) openAfterEnd[0] = t;
-                        else if (openAfterEnd[0] >= 0 && closedAgainAt[0] < 0 && shut && progress.contains("cover")) closedAgainAt[0] = t;
+                        else if (openAfterEnd[0] >= 0 && closedAgainAt[0] < 0 && shut && (progress.contains("cover") || progress.contains("Hole up"))) {
+                            closedAgainAt[0] = t;
+                            closedAgainBy[0] = progress.contains("Hole up") ? "its seal" : "its cover";
+                        }
                     }
                     if (!progress.equals(last[0]) && steps.length() < 1500) {
                         last[0] = progress;
@@ -205,6 +227,19 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                             hoglin[0] = hog;
                         }
                     }
+                    // AGAIN (F-25c6p16), STAGED: once, as its look out begins, a second hoglin after it.
+                    if (kase == Case.AGAIN && againAt[0] < 0 && !died[0] && progress.contains("a look out")) {
+                        BlockPos spot = spotAway(nether, player, blaze[0], p[0], FAR, true);
+                        context.assertTrue(spot != null, "No floor " + FAR + " off for the second hoglin");
+                        var hog = EntityType.HOGLIN.create(nether);
+                        hog.refreshPositionAndAngles(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
+                        hog.setBaby(false);
+                        hog.setPersistent();
+                        nether.spawnEntity(hog);
+                        hog.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
+                        second[0] = hog;
+                        againAt[0] = t;
+                    }
                     // The fixture's own reading for UNSEEN, not p9's: the distance across at the first tick the hoglin is after
                     // the player and the player has it in clear sight.
                     if (Double.isNaN(firstSeen[0]) && !died[0] && hoglin[0] != null && hoglin[0].isAlive() && hoglin[0].getTarget() == player
@@ -215,12 +250,16 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                         if (!died[0]) throw new net.minecraft.test.GameTestException("Waiting for its cover: " + t);
                     } else if (cancelsAtJudge[0] < 0) {
                         if (t - came[0] < JUDGED) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                        if (kase == Case.AGAIN && (againAt[0] < 0 || t - againAt[0] < AGAIN_JUDGED)) {
+                            throw new net.minecraft.test.GameTestException(againAt[0] < 0 ? "AGAIN: its look out not yet begun: " + t : "AGAIN: watching its second seal: " + t);
+                        }
                         cancelsAtJudge[0] = cancels(lines, name);
                         atJudge[0] = progress;
                         hogAtJudge[0] = hoglin[0] == null ? "none" : String.format(java.util.Locale.ROOT, "%s, %.1f off, %.1f below, %s",
                                 hoglin[0].isAlive() ? "alive" : "dead", Math.hypot(hoglin[0].getX() - player.getX(), hoglin[0].getZ() - player.getZ()),
                                 player.getY() - hoglin[0].getY(), hoglin[0].getTarget() == player ? "after it" : "not after it");
                         if (hoglin[0] != null) hoglin[0].discard(); // STAGED: the hoglin taken away.
+                        if (second[0] != null) second[0].discard(); // and AGAIN's second.
                         gone[0] = t;
                         outFrom[0] = player.getBlockPos();
                     }
@@ -244,26 +283,28 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     // itself in and never comes out would pass.
                     boolean met = switch (kase) {
                         case HURT -> noLoop && !byHoglin && (!alive || outAt[0] >= 0);
-                        case SEAL -> noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
+                        case SEAL, AGAIN -> noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
                         case OPEN, NO_BLOCKS, LATE -> alive && noLoop;
                         case NO_HOGLIN -> !sealOrUp;
                     };
                     // UNSEEN only excuses a failure: a run that meets the bar passes, however late it saw the hoglin.
                     boolean unseen = (kase == Case.HURT || kase == Case.SEAL) && !met && seenLate;
+                    if (kase == Case.AGAIN && againAt[0] < 0) met = false; // Its staging never came: not a pass.
                     // The verdict is fixed once, at the judging: the runner retries a step that throws, and a failure retried
                     // passed once the player came out, however late (count 2). A failure stays one to the test's end.
                     if (!said[0]) verdict[0] = met || unseen;
                     boolean pass = verdict[0];
                     String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s%s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
-                            came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + String.format(java.util.Locale.ROOT, "; read only (F-22c206): the seal ends @%d, open @%d, closed again by its cover @%d", sealEndAt[0], openAfterEnd[0], closedAgainAt[0]) + "; its steps:" + steps;
+                            came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + String.format(java.util.Locale.ROOT, "; read only (F-22c206): the seal ends @%d, open @%d, closed in again @%d%s", sealEndAt[0], openAfterEnd[0], closedAgainAt[0], closedAgainBy[0].isEmpty() ? "" : " by " + closedAgainBy[0]) + (kase == Case.AGAIN ? "; the second hoglin came @" + againAt[0] : "") + "; its steps:" + steps;
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, unseen ? "UNSEEN (first in clear sight and after it " + (Double.isNaN(firstOff) ? "never" : String.format(java.util.Locale.ROOT, "%.1f off", firstOff)) + ")" : pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
                     // Asserted (and so in CI) only what must hold every run: SEAL and the guard. HURT is logged since the climb
                     // was taken out after count 4: without it the player does there what main does.
-                    if (kase == Case.SEAL || kase == Case.NO_HOGLIN) context.assertTrue(pass, kase + ": " + GameTestMessages.cap(done));
+                    if (kase == Case.SEAL || kase == Case.AGAIN || kase == Case.NO_HOGLIN) context.assertTrue(pass, kase + ": " + GameTestMessages.cap(done));
                     if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
                     if (hoglin[0] != null && hoglin[0].isAlive()) hoglin[0].discard();
+                    if (second[0] != null && second[0].isAlive()) second[0].discard();
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
