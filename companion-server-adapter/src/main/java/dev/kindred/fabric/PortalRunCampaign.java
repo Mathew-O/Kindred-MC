@@ -13958,6 +13958,8 @@ final class PortalRunCampaign {
                 treedWaits = treedStrikes = 0;
                 treedEyeSaid = false;
                 treedNoBlowSaid = false;
+                stepDownSaid = Long.MIN_VALUE; // A new spell tells its steps down anew, over the same cells too.
+                stepDownRefused = null;
                 treedNextNote = lastTick + TREED_GIVE_UP;
                 KindredMod.LOGGER.info("{} treed spell at {} in {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
                         player.getServerWorld().getRegistryKey().getValue().getPath(), treedSeen(player, hoglin, targeted));
