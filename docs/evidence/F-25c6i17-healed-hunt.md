@@ -386,6 +386,19 @@ So the fault is read from the code, not seen in play. With a real wooden sword t
 
 **The lead's word on it:** the bar stays at one dead in 80 and is missed; no new bar for the same code. #1027 goes on with that written on it, for on main all ten die there. F-25c6i17a stays open with exactly this criterion unmet, and the cave-room case doesn't join CI; the other fifteen do. It is a class of its own, `NativeLowRoofRoomGameTests`, named with its reason in the list of classes run apart (`tools/support-batch-01/support.py`). The gate still decides.
 
+### Main and F-25c6k35 with F-25c6k40 taken in: the classes, three times (2026-12-27)
+
+On 88b08a6d0, which holds main's train 82 and #1125 (256b89dfc). One clash: two new blocks side by side in `PortalRunCampaign`, both kept. In the fight the order is now: under its roof before an enderman; the shield for a blaze's shots (F-25c6i15); the step back into its dig (F-25c6k35).
+
+**51 classes that fight, hunt pearls or build a roof, 258 tests, three rounds on one machine: 258, 257 and 258.** The one red is main's `NativeFlameBetweenGameTests`, "a flame at its feet is left and the fight goes on": badly hurt by a blaze, the player rested behind cover till its 900 ticks were over. No rule of F-25c6i17's acts without an enderman. Its class alone, 36 plays a side:
+
+| "A flame at its feet" | Failed | Median ticks |
+| --- | --- | --- |
+| With F-25c6i17 | 0 | 129 |
+| 256b89dfc, without it | 1 | 128 |
+
+The gate is next: this head against #1125's, by the lead's word, so that both sides hold what it will land with.
+
 ## F-25c6i17h: a block of its roof every four ticks, not six (filed, no code)
 
 The three who died in the cave room lacked one or two blocks when the third blow came. A block goes up about every six ticks; the game lets a player place one every four. First a look: where the six go (the look at the cell, the placing, the check after it), and what else counts on six and would move with it, F-25c6p9's margin for a seal for one. Then an outline. After F-25c6k40.
