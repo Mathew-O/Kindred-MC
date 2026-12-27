@@ -2,8 +2,8 @@
 
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gb-mould-1227), at the lead's word; the row was REFACTOR's, never begun; from [F-25c4ga](F-25c4ga.md) and F-25c4hk's plays
-Build: none yet; read on main `9b7b01b29`; the plays on train 84's head `fcb06d92c`
-Status: open (outline with the lead; no code)
+Build: main `9b7b01b29` with this branch's change; read on main `9b7b01b29`; the plays on train 84's head `fcb06d92c`
+Status: open (outline agreed by the lead; built, its code not yet read; not counted)
 
 **The to and fro is what is seen. Beneath it lies a block behind the frame that the player wants and can't set, and no word on what to do then.**
 
@@ -29,7 +29,7 @@ So a stand counted as a stand would end the walking, and the player would stand 
 ## Outline
 
 1. **On one of its frame's own stands, it isn't sent back to the middle one.** Only a player off all of them digs along. A mould's block that no stand can set is passed on to 2, not to the way back.
-2. **Then it mends what is missing, a block at a time, from what it carries:** first the floor under the front row; then one block for the mould to be set against, if that can be set from a stand. At most four blocks a cell; each said once.
+2. **Then it mends what is missing, a block at a time, from what it carries:** first the floor under the front row; then one block for the mould to be set against, if that can be set from a stand. At most four blocks a mould and eight a frame; each said once. It keeps four for a shelter and two for each obsidian still wanting. Never into a cell of the frame, its opening or the two rows in front, never into water or lava, and only from a stand it is on.
 3. **Nothing to mend, or mended and still refused from every stand:** the frame is let go with its own words, "nothing to pour against at …", and what stands there. Until F-25c4hk is in, that is a give-up as any other.
 
 **Not in it:** the moulds taken out by the next site belong to F-25c4hk: a frame set aside keeps its moulds as it keeps its obsidian.
@@ -44,7 +44,7 @@ So a stand counted as a stand would end the walking, and the player would stand 
 | ALONG (guard) | F-25c4bx2's and bx3's own cases | as they are | 40 of 40 |
 | STANDS (guard) | 303 Kindred's, F-25c4ga's own case | as it is | 40 of 40 |
 
-HOLE circled in 9 of 10 plays unchanged. FLOOR has not been played yet.
+HOLE circled in 9 of 10 plays unchanged. FLOOR is played ten times on main first: under 7 red of 10 it goes out as proof and is only told (the lead). 8675309 Sol's cobweb is played ten times on main too, for the page.
 
 ## Another fault, not in it
 
@@ -52,4 +52,4 @@ e40c16 arm A's 404 Echo, from 07:35: no circle. It had filled its bucket 280 blo
 
 ## The mark, the lead's, for its first thirty full games
 
-Players with the pair, or the dig along, over 50 times: none, done; one, read; two or more, back. The tunnel above would count toward it, and is not mended here.
+Players with the pair by turns over 50 times: none, done; one, read; two or more, back. The tunnel above doesn't count: it is F-25c4hl.
