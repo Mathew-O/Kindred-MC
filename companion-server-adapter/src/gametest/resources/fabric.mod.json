@@ -167,6 +167,7 @@
       "dev.kindred.fabric.NativeWakeInTheOpenGameTests",
       "dev.kindred.fabric.NativePitReachGameTests",
       "dev.kindred.fabric.NativeBedRoomCoverGameTests",
+      "dev.kindred.fabric.NativeBedWetRoomGameTests",
       "dev.kindred.fabric.NativeTripWoodGameTests",
       "dev.kindred.fabric.NativeReserveBoundGameTests",
       "dev.kindred.fabric.NativeReserveClimbGameTests",
