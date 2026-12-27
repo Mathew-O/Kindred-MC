@@ -29,9 +29,11 @@
 | **F-25c4ea1, with F-25c4ea3** | Nether deaths of players that went in under 18 food with nothing to eat | 11, 3 | 1 or fewer: done. 4 or more: it comes back |
 | **F-25c4gn** | casts refused, against fish caught | 22 against 20; 38 against 102 | a quarter or fewer: done. As many or more: it comes back |
 | **F-25c4gw** | refusals of "Room for its bed" | see below | no spell of them |
-| **F-25c6n24** | stuck minutes in the Nether with no pickaxe and the makings of one in the pack; 171.9 in main-t73 | by CENSUS 2's reading | 5 or fewer |
+| **F-25c6n24** | stuck minutes in the Nether with no pickaxe and the makings of one in the pack; 171.9 in main-t73 ([makings.py](makings.py), CENSUS 2's rule) | 0, 23.9 | 5 or fewer |
 
 `marks.py` here gives the first four, from the consoles; on main-t76, e40c15 and both arms of e40c16 it gives the figures those pages have.
+**F-25c6n24's mark was met by arm A without the change** (0 minutes; five stays, 42.8, had no pickaxe and no makings). So here 5 or fewer meets the mark and shows little by itself: the change's own lines are told beside it. A stay with no bag kept near it is named beside the figure. On main-t73 the script gives CENSUS 2's figures: 19 stays and 171.9, in all 25 and 254.7.
+
 **F-25c4gw's before:** main-t72c 7,299, a spell of 3,601 the longest; main-t76 42; e40c15 none; e40c16 A 3,600, all one spell; B 467, one spell.
 
 ## Told, no mark
