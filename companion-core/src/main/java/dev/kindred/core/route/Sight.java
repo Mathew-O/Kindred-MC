@@ -48,15 +48,50 @@ public final class Sight {
 
     /** Sight lines a scan has for the kinds seen by an open face, of their own, so that a beach holds up nothing else (F-22c215). */
     private static final int FACE_LINES_PER_SCAN = 24;
-    /** Gravel and obsidian passed in a sweep while those were spent, looked at first in the scans after, the next sweep's too: no sweep waits for them. */
+    /** The lines a scan has for stone alone: there is more of it than of all the others, and it holds up none of them. */
+    private static final int STONE_LINES_PER_SCAN = 48;
+    /** Blocks of these kinds passed in a sweep while the lines were spent, looked at first in the scans after, the next sweep's too: no sweep waits for them. */
     private static final int FACE_BACKLOG = 1024;
+    /** Stone or a log not seen is asked again once the eyes have moved so far, */
+    private static final int REFUSED_UNTIL_MOVED = 4;
+    /** or at each pass while it is as near the eyes as this. */
+    private static final int ALWAYS_ASKED = 6;
+    /** At most so many logs of one tree are remembered at one sight of it. */
+    private static final int TREE_LOGS = 64;
 
     private final ArrayDeque<Cell> caveBacklog = new ArrayDeque<>();
-    /** Those, the nearest to where its feet were first, and the same as a set. */
-    private final java.util.TreeSet<Passed> faceBacklog = new java.util.TreeSet<>(Comparator.comparingLong(Passed::off).thenComparingLong(p -> p.at().asLong()));
-    private final java.util.HashSet<Cell> facesPassed = new java.util.HashSet<>();
+    private final FaceQueue faces = new FaceQueue(FACE_LINES_PER_SCAN), stones = new FaceQueue(STONE_LINES_PER_SCAN);
+    /** Stone and logs asked and not seen, each with where the eyes were then. */
+    private final Map<Long, double[]> refused = new java.util.HashMap<>();
 
     private record Passed(Cell at, long off) { }
+
+    /** The lines a scan has for some kinds seen by an open face, and those that wait for them, the nearest to where its feet were first. */
+    private static final class FaceQueue {
+        private final int perScan;
+        private final int[] left = {0};
+        private final java.util.TreeSet<Passed> waiting = new java.util.TreeSet<>(Comparator.comparingLong(Passed::off).thenComparingLong(p -> p.at().asLong()));
+        private final java.util.HashSet<Cell> passed = new java.util.HashSet<>();
+
+        FaceQueue(int perScan) { this.perScan = perScan; }
+
+        void add(Cell at, Cell feet) {
+            if (!passed.add(at)) return;
+            waiting.add(new Passed(at, distanceSquared(at, feet)));
+            if (waiting.size() > FACE_BACKLOG) passed.remove(waiting.pollLast().at()); // Full: the farthest goes.
+        }
+
+        Cell next() {
+            Cell at = waiting.pollFirst().at();
+            passed.remove(at);
+            return at;
+        }
+
+        void clear() {
+            waiting.clear();
+            passed.clear();
+        }
+    }
     private final Map<Kind, Map<Long, Cell>> known = new EnumMap<>(Kind.class);
     /** The columns where it saw still water open to the air, the last {@value #WATER_COLUMNS} (F-35j). */
     private final java.util.LinkedHashSet<Long> waterColumns = new java.util.LinkedHashSet<>();
@@ -78,8 +113,9 @@ public final class Sight {
         waterColumns.clear();
         sweep.clear();
         caveBacklog.clear();
-        faceBacklog.clear();
-        facesPassed.clear();
+        faces.clear();
+        stones.clear();
+        refused.clear();
     }
 
     /** A column's key, as the game keys a chunk position: x in the low half, z in the high. */
@@ -99,7 +135,10 @@ public final class Sight {
      * Whether a kind is remembered once a sight line reaches one of its open faces (F-22c215). Not by {@link #visible}, which aims at the block's
      * middle: on a floor or a beach that line meets the block before it, and gravel in plain view would go unseen.
      */
-    public static boolean byOpenFace(Kind kind) { return kind == Kind.GRAVEL || kind == Kind.OBSIDIAN; }
+    public static boolean byOpenFace(Kind kind) { return kind == Kind.GRAVEL || kind == Kind.OBSIDIAN || restsRefused(kind); }
+
+    /** Of those, the two there are most of: one not seen rests till the eyes have moved ({@link #resting}). */
+    private static boolean restsRefused(Kind kind) { return kind == Kind.STONE || kind == Kind.LOG; }
 
     /**
      * A place a player could stand in a cave: two blocks of air over a stone floor, out of daylight (sky light at most 7,
@@ -129,7 +168,10 @@ public final class Sight {
         lastEye = eye;
         reached(world, feet);
         // A sweep ends once the cave floors it passed over are looked at too: what was not seen in it is known not there.
-        if (swept()) rebuildSweep(feet);
+        if (swept()) {
+            rebuildSweep(feet);
+            refused.values().removeIf(from -> apart(from, eye) >= REFUSED_UNTIL_MOVED * REFUSED_UNTIL_MOVED);
+        }
         int reads = 0;
         int raycasts = 0, caveRaycasts = 0;
         while (!caveBacklog.isEmpty() && caveRaycasts < RAYCASTS_PER_SCAN) {
@@ -138,14 +180,8 @@ public final class Sight {
             caveRaycasts++;
             if (visible(world, eye, floor)) remember(Kind.CAVE, floor);
         }
-        int[] faceLines = {FACE_LINES_PER_SCAN};
-        while (!faceBacklog.isEmpty() && faceLines[0] > 0) {
-            Cell at = faceBacklog.pollFirst().at();
-            facesPassed.remove(at);
-            if (!world.inLoadedChunk(at.x(), at.y(), at.z())) continue;
-            Kind kind = world.kind(at.x(), at.y(), at.z());
-            if (kind != null && byOpenFace(kind) && !known.get(kind).containsKey(at.asLong()) && faceSeen(world, eye, at, kind, faceLines)) remember(kind, at);
-        }
+        waitingLookedAt(world, eye, faces);
+        waitingLookedAt(world, eye, stones);
         while (cursor < sweep.size() && reads < BLOCK_READS_PER_SCAN) {
             int[] section = sweep.get(cursor);
             if (!world.sectionLoaded(section[0], section[1], section[2])) {
@@ -183,16 +219,13 @@ public final class Sight {
                             if (visible(world, eye, pos)) remember(kind, pos);
                         } else if (byOpenFace(kind)) {
                             // What it knows it has seen: no line for it again.
-                            if (known.get(kind).containsKey(pos.asLong())) {
+                            if (known.get(kind).containsKey(pos.asLong()) || resting(pos, eye)) {
                                 index++;
                                 continue;
                             }
-                            if (faceLines[0] > 0) {
-                                if (faceSeen(world, eye, pos, kind, faceLines)) remember(kind, pos);
-                            } else if (facesPassed.add(pos)) {
-                                faceBacklog.add(new Passed(pos, distanceSquared(pos, feet)));
-                                if (faceBacklog.size() > FACE_BACKLOG) facesPassed.remove(faceBacklog.pollLast().at()); // Full: the farthest goes.
-                            }
+                            FaceQueue queue = kind == Kind.STONE ? stones : faces;
+                            if (queue.left[0] > 0) lookAt(world, eye, pos, kind, queue.left);
+                            else queue.add(pos, feet);
                         } else {
                             remember(kind, pos);
                         }
@@ -201,6 +234,77 @@ public final class Sight {
                 index++;
             }
             if (index >= 4096) nextSection();
+        }
+    }
+
+    /** A scan's lines for these kinds made new, and spent first on what waits for them. */
+    private void waitingLookedAt(SightWorld world, double[] eye, FaceQueue queue) {
+        queue.left[0] = queue.perScan;
+        while (!queue.waiting.isEmpty() && queue.left[0] > 0) {
+            Cell at = queue.next();
+            if (!world.inLoadedChunk(at.x(), at.y(), at.z())) continue;
+            Kind kind = world.kind(at.x(), at.y(), at.z());
+            if (kind != null && byOpenFace(kind) && !known.get(kind).containsKey(at.asLong())) lookAt(world, eye, at, kind, queue.left);
+        }
+    }
+
+    /** One block of these kinds looked at: seen, it is remembered, a log with the rest of its tree; stone or a log not seen rests. */
+    private void lookAt(SightWorld world, double[] eye, Cell at, Kind kind, int[] lines) {
+        if (faceSeen(world, eye, at, kind, lines) || kind == Kind.LOG && crownSeen(world, eye, at, lines)) {
+            if (kind == Kind.LOG) treeSeen(world, at);
+            else remember(kind, at);
+            refused.remove(at.asLong());
+        } else if (restsRefused(kind)) refused.put(at.asLong(), eye);
+    }
+
+    /** Whether it was asked and not seen from near where the eyes are, and isn't close by them (F-22c215). */
+    private boolean resting(Cell at, double[] eye) {
+        double[] from = refused.get(at.asLong());
+        return from != null && apart(from, eye) < REFUSED_UNTIL_MOVED * REFUSED_UNTIL_MOVED
+                && fromMiddle(at, eye) > ALWAYS_ASKED * ALWAYS_ASKED;
+    }
+
+    /** How far apart two places of the eyes are, squared. */
+    private static double apart(double[] a, double[] b) { return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]); }
+
+    /** How far the eyes are from a block's middle, squared. */
+    private static double fromMiddle(Cell at, double[] eye) {
+        double x = at.x() + 0.5 - eye[0], y = at.y() + 0.5 - eye[1], z = at.z() + 0.5 - eye[2];
+        return x * x + y * y + z * z;
+    }
+
+    /** Whether one line from its eyes meets the crown over a log, or the top of its trunk, as {@link #treeInView} looks at a tree far off. */
+    private static boolean crownSeen(SightWorld world, double[] eye, Cell log, int[] lines) {
+        Cell top = log;
+        for (int up = 0; up < TREE_LOGS / 2; up++) {
+            Cell over = top.up();
+            if (!world.inLoadedChunk(over.x(), over.y(), over.z())) break;
+            boolean leaves = world.leaves(over.x(), over.y(), over.z());
+            if (!leaves && !world.log(over.x(), over.y(), over.z())) break;
+            top = over;
+        }
+        if (top.equals(log)) return false; // A lone log, looked at by its faces already.
+        double reach = HORIZONTAL_RADIUS + 8;
+        if (fromMiddle(top, eye) > reach * reach) return false;
+        lines[0]--;
+        Cell hit = world.ray(eye[0], eye[1], eye[2], top.x() + 0.5, top.y() + 0.5, top.z() + 0.5, false);
+        return hit == null || manhattan(hit, top) <= 3 && (world.leaves(hit.x(), hit.y(), hit.z()) || world.log(hit.x(), hit.y(), hit.z()));
+    }
+
+    /** A log seen, and with it the logs that touch it, on to the end of its tree: those with a face open, as the sweep keeps them. */
+    private void treeSeen(SightWorld world, Cell log) {
+        var reached = new java.util.LinkedHashSet<Cell>(List.of(log));
+        var next = new ArrayDeque<Cell>(reached);
+        remember(Kind.LOG, log);
+        while (!next.isEmpty()) {
+            Cell at = next.poll();
+            for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                Cell near = at.add(dx, dy, dz);
+                if (reached.size() >= TREE_LOGS || reached.contains(near) || !world.inLoadedChunk(near.x(), near.y(), near.z()) || !world.log(near.x(), near.y(), near.z())) continue;
+                reached.add(near);
+                next.add(near);
+                if (exposed(world, near, Kind.LOG)) remember(Kind.LOG, near);
+            }
         }
     }
 
