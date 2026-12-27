@@ -93,6 +93,20 @@ Main-t76's 202 Sol stood again and again with only that line, and main-t73's 202
 
 **So one reason for most of it: an explorer with no pickaxe doesn't dig netherrack by hand.** Not shown: that the way dug leads out. The kept moment is the nearest one, up to 11 blocks off.
 
+## The seven held by the code, again on train 81's main (27 December)
+
+The same moments as kept, three plays each, 6,000 ticks, on `970e8b5d`. Before, none of them was out in any play. For a few seconds of these plays a build ran beside them.
+
+| Player | Out | The mend |
+|---|---|---|
+| e40c15 707 Sol | 3 of 3 | F-25c4gq |
+| e40c15 606 Sol | 3 of 3 | F-25c6n26, F-25c6n22 |
+| t76 202 Kindred | 3 of 3 | F-25c4gp |
+| t76 404 Kindred | 3 of 3 | F-25c4go |
+| e40c15 606 Echo | 1 of 3; off its portal in all three, 23 blocks, and back near it in two | F-25c6n26, F-25c6n22 |
+| e40c15 404 Sol | 1 of 3 | rests (F-25c4eo6) |
+| t76 101 Kindred | 0 of 3; its bed's loop is gone (F-25c4gw), the climb out from under its lake still finds no step | none |
+
 ## What this can't tell
 
 - The ground is the block kept round the player, 33 by 17 by 33, walled. What a player would do past its edge isn't seen.
