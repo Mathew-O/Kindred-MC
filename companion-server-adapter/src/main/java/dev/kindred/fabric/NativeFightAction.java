@@ -168,6 +168,15 @@ final class NativeFightAction extends NativeRecordedAction {
     private int quiet, away, heldWear = -1;
     /** How long it stays so with no blow come, and with the blaze out of reach. */
     static final int HOLD_QUIET = 100, HOLD_AWAY = 10;
+    /** How far off a blaze alight keeps its shield up, or brings it up again. */
+    static final double HOLD_WITHIN = 8;
+
+    /** Whether a blow or a shot of {@code from} that its shield stops throws it onto safe ground: it is thrown as far all the same. Not in lava, nor with lava or a drop behind it. */
+    static boolean groundBehind(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity from) {
+        return !player.isInLava() && safeFrom(new NativeNavigator(player.getServerWorld()), player.getX(), player.getY(), player.getZ(),
+                CoverGuardSkill.toward(player, from.getPos()) + 180, from);
+    }
+
     /** How soon after a blow its own swing comes: the shield is up and guarding again well before the next, 20 ticks on. */
     private static final int SWING_AFTER = 4;
 
@@ -186,11 +195,13 @@ final class NativeFightAction extends NativeRecordedAction {
         quiet = came ? 0 : quiet + 1;
         // Knocked off by its own hit, or drifted off, a blaze alight is about to shoot: the shield stays up till it is dark and its last shot has landed.
         // Down ten ticks after it was out of reach, four of six players that had caught the blow were shot dead. Dark, it rests five seconds: time for a block.
-        boolean shots = shotsDue(player, target, distance, visible) || visible && target.isOnFire();
+        // Only near by: further off it goes on, to a block or a cell out of sight.
+        boolean shots = (shotsDue(player, target, distance, visible) || visible && target.isOnFire()) && distance <= HOLD_WITHIN;
         away = visible && distance <= CoverGuardSkill.UPON || shots ? 0 : away + 1;
         boolean second = CoverGuardSkill.seen(player).stream().anyMatch(blaze -> blaze != target);
-        if (away > HOLD_AWAY || quiet > HOLD_QUIET || second || !CoverGuardSkill.serves(player)) {
-            settle(second ? "A second blaze in sight; the shield down" : away > HOLD_AWAY ? "The blaze is out of reach; the shield down"
+        boolean ground = groundBehind(player, target);
+        if (away > HOLD_AWAY || quiet > HOLD_QUIET || second || !ground || !CoverGuardSkill.serves(player)) {
+            settle(!ground ? "Lava or a drop behind it; the shield down" : second ? "A second blaze in sight; the shield down" : away > HOLD_AWAY ? "The blaze is out of reach; the shield down"
                     : quiet > HOLD_QUIET ? "No blow in " + HOLD_QUIET + " ticks; the shield down" : "The shield serves no more", true);
             return waiting();
         }

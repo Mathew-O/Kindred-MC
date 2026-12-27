@@ -15,6 +15,7 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.GameTestException;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /**
@@ -29,6 +30,10 @@ import net.minecraft.world.World;
  * <ul>
  *   <li><b>EIGHT</b> ticks from sight to notice, near the middle of the nine: the bar.</li>
  *   <li><b>THREE</b>, less than a shield takes to guard: told beside it.</li>
+ *   <li><b>NO SHIELD</b>: EIGHT with none in its hand, told: nothing changes for it.</li>
+ *   <li><b>WALKS ON</b>, a guard: five ticks after the blow, taken or caught (STAGED: its health set to {@value #WELL} as the blaze is set, so that it lives through one, and back to badly
+ *   hurt here), the blaze is {@value #OFF_AGAIN} off, alight, its mind off, and a wall of bedrock stands so that the cell two steps south is out of its sight. Passes when, within {@value #WALKS} ticks, it is out of the
+ *   blaze's sight more than a block from where it stood, or behind a block of its own.</li>
  * </ul>
  * Passes when the player is alive {@value #AFTER} ticks on. A STAGING ERROR, which fails, when it dies or never waits before the blaze is set.
  */
@@ -42,7 +47,34 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponThree", tickLimit = 3400)
     public void aBlazeDriftsRoundItsCoverAndStrikesThreeTicksOnTheShieldIsUp(TestContext context) { run(context, "Uponthree", 3); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponBare", tickLimit = 3400)
+    public void withNoShieldNothingChangesForIt(TestContext context) { run(context, "Uponbare", 8); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeUponWalks", tickLimit = 3400)
+    public void theBlazeTwelveOffAndAlightItWalksOnToACellOutOfItsSight(TestContext context) { run(context, "Uponwalks", 8); }
+
+    static final int WELL = 12, OFF_AGAIN = 12, WALKS = 100;
+
+    /** WALKS ON: the blaze struck, then {@value #OFF_AGAIN} off east, alight, its mind off; a wall three high south of the player's cover, two steps off. */
+    private static void farOff(BlazeEntity blaze, net.minecraft.server.network.ServerPlayerEntity player, BlockPos p) {
+        var world = player.getServerWorld();
+        for (int dy = 0; dy <= 2; dy++) for (int dz = 2; dz <= 4; dz++) world.setBlockState(p.add(2, dy, dz), net.minecraft.block.Blocks.BEDROCK.getDefaultState());
+        blaze.setAiDisabled(true);
+        blaze.setTarget(player);
+        blaze.refreshPositionAndAngles(p.getX() + 0.5 + OFF_AGAIN, p.getY() + 2, p.getZ() - 1.5, 90, 0);
+        try {
+            var fire = BlazeEntity.class.getDeclaredMethod("setFireActive", boolean.class);
+            fire.setAccessible(true);
+            fire.invoke(blaze, true);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void run(TestContext context, String name, int notices) {
+        boolean walks = name.equals("Uponwalks"), bare = name.equals("Uponbare");
+        long[] offAt = {-1}, blow = {-1};
+        Vec3d[] stood = {null};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1];
@@ -71,7 +103,7 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
                     BlockPos by = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     player.refreshPositionAndAngles(by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 180, 0);
                     NativeStrongholdGameTests.stockedForTheNether(player);
-                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    if (!bare) player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
@@ -109,6 +141,7 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
                             rested[0] = !died && !sees && player.isOnGround() && doing.startsWith("native_wait") ? rested[0] + 1 : 0;
                             if (died || t > STAGE_BY) verdict[0] = "STAGING ERROR: " + (died ? "died" : "never at rest") + " " + t;
                             else if (rested[0] >= RESTED) {
+                                if (walks) player.setHealth(WELL);
                                 // Forgotten its target, dark, at the block's far corner.
                                 blaze[0].setTarget(null);
                                 blaze[0].setAiDisabled(true);
@@ -129,12 +162,34 @@ public final class NativeBlazeUponGameTests implements FabricGameTest {
                                 blaze[0].setTarget(player);
                             }
                         }
-                        if (!died && t < AFTER) throw new GameTestException("Watching: " + t + " " + doing);
+                        if (walks && !died) {
+                            if (blow[0] < 0 && player.getAttacker() == blaze[0]) blow[0] = t;
+                            // A few ticks on, so that the player has taken note of the blow, caught or not.
+                            if (offAt[0] < 0 && blow[0] >= 0 && t - blow[0] >= 5) {
+                                farOff(blaze[0], player, p[0]);
+                                // As hurt on both sides from here, whether the blow was caught or not.
+                                player.setHealth(NativeBlazeHurtGameTests.HURT);
+                                player.extinguish();
+                                offAt[0] = t;
+                                stood[0] = player.getPos();
+                            } else if (offAt[0] >= 0) {
+                                boolean hidden = !player.canSee(blaze[0]) && player.isOnGround();
+                                if (hidden && t - offAt[0] > 5 || t - offAt[0] > WALKS) {
+                                    String told = String.format(Locale.ROOT, "%s %d ticks after the blaze was far off, %.1f from where it stood, shield up %d ticks, health %.1f", hidden ? "out of its sight" : "still in its sight",
+                                            t - offAt[0], player.getPos().distanceTo(stood[0]), guarded[0], player.getHealth());
+                                    KindredMod.LOGGER.info("Blaze-upon fixture ({}): {}; {}", name, hidden ? "PASS" : "FAIL", told);
+                                    verdict[0] = hidden ? "" : told;
+                                }
+                            }
+                        }
+                        if (verdict[0] == null && !died && t < AFTER) throw new GameTestException("Watching: " + t + " " + doing);
+                        if (verdict[0] == null) {
                         String told = String.format(Locale.ROOT, "%s%d ticks after the blaze was set; it came in sight at %d, %.1f off; first hurt at %d; shield up %d ticks; health %.1f; the blaze %s; %s", died ? "Died, " : "", t,
                                 seenAt[0], seenOff[0], struckAt[0], guarded[0], player.getHealth(), blaze[0].isAlive() ? "alive" : "dead",
                                 lines.stream().filter(l -> l.startsWith(name + " died at ")).findFirst().map(l -> l.replaceFirst("^.*?: ", "")).orElse(""));
                         KindredMod.LOGGER.info("Blaze-upon fixture ({}): {}; {}", name, died ? "FAIL" : "PASS", GameTestMessages.cap(told));
-                        verdict[0] = died ? GameTestMessages.cap(told) : "";
+                        verdict[0] = died || walks ? GameTestMessages.cap(told) : "";
+                        }
                     }
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                     if (blaze[0].isAlive()) blaze[0].discard();
