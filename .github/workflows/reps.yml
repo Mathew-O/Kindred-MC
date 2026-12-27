@@ -13,15 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: c24-a, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C3}
-          - {name: c24-b, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C3}
-          - {name: c24-c, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C3}
-          - {name: c24-d, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C3}
-          - {name: c24-wo, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C1}
           - {name: c24-zero, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 10, kind: C2}
-          - {name: c24-cl1, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 3, kind: D1}
-          - {name: c24-cl2, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 3, kind: D2}
-          - {name: c24-cl3, ref: fcae18801df36d8e2f3466074390f2e66ff8c393, runs: 3, kind: D3}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +64,7 @@ jobs:
           if [ "${{ matrix.kind }}" = "C1" ]; then KEEP="whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff"; fi
           if [ "${{ matrix.kind }}" = "C2" ]; then KEEP="overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked"; fi
           if [ "${{ matrix.name }}" = "c24-wo" ]; then sed -i '/^        caveLater(player, portal, below);$/d' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java | cut -f2)" = 1; fi
-          if [ "${{ matrix.name }}" = "c24-zero" ]; then sed -i 's/LATER = 4_800;/LATER = 0;/' companion-core/src/main/java/dev/kindred/core/route/CaveNote.java; test "$(git diff --numstat companion-core/src/main/java/dev/kindred/core/route/CaveNote.java | cut -f2)" = 1; fi
+          if [ "${{ matrix.name }}" = "c24-zero" ]; then sed -i 's/LATER = 4_800;/LATER = 100;/' companion-core/src/main/java/dev/kindred/core/route/CaveNote.java; test "$(git diff --numstat companion-core/src/main/java/dev/kindred/core/route/CaveNote.java | cut -f2)" = 1; fi
           if [ -n "$KEEP" ]; then
           python3 - companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeRoundTheWaterGameTests.java $KEEP <<'PY'
           import sys
