@@ -59,7 +59,33 @@ public record StrongholdRunSnapshot(
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
         boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
-        int foodPoints, boolean rodsHome, boolean huntsPearls) {
+        int foodPoints, boolean rodsHome, boolean huntsPearls, int armorSlots) {
+
+    /** {@link #armorSlots}: its head, chest, legs and feet each held by an iron (or better) piece, worn or carried (F-25c4he); or none known. */
+    public static final int HEAD = 1, CHEST = 2, LEGS = 4, FEET = 8, SLOTS_UNKNOWN = -1;
+
+    /** As before F-25c4he: the places its armour fills not known, so a piece is asked for by their count, as then. */
+    public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+                                 int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
+                                 int blazeRods, int blazePowder, int enderPearls, int eyes,
+                                 boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+                                 int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+                                 boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks,
+                                 int weaponTier, int foodPoints, boolean rodsHome, boolean huntsPearls) {
+        this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
+                blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
+                strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
+                weaponTier, foodPoints, rodsHome, huntsPearls, SLOTS_UNKNOWN);
+    }
+
+    /**
+     * Whether a place may take a piece of its own (F-25c4he): none there as good as iron, worn or carried. With the places not known,
+     * by the count as before: a helmet while fewer than two pieces are held, boots while fewer than three.
+     */
+    public boolean freeFor(int slot) {
+        if (armorSlots >= 0) return (armorSlots & slot) == 0;
+        return slot == HEAD ? armorPieces < 2 : slot == FEET ? armorPieces < 3 : armorPieces == 0;
+    }
 
     /** As before F-25c6i17: well enough for the enderman fight. */
     public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
