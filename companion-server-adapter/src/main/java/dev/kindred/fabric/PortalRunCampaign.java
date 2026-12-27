@@ -9382,6 +9382,7 @@ final class PortalRunCampaign {
      * had it stays as the last way, begun once in {@value #NO_GAIN_WALKS} ticks, as with a pickaxe (F-22c207).
      */
     private Optional<Task> handWalkOrClimb(NativePlayerBody body, String label) {
+        if (!Boolean.getBoolean("kindred.never")) return retrace(body, label).or(() -> climb(body, label)); // Throwaway: without the rule.
         stoodOnly = true;
         try {
             return handWalkOrClimbNow(body, label);
