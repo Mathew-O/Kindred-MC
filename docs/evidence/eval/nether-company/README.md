@@ -5,7 +5,7 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i29. A read, n
 - **1. It can't be told: they are never together.** A teammate was within 32 blocks for 0.31 of the 17.9 hours. The mark asked for three.
 - **2. Waiting would often have had company.** In 52 of 104 lone crossings (50%) a teammate went in, or was on its way in, within ten minutes. The mark asked for a third.
 - **3. Hardly a trip brings anything back.** Every one was for blaze rods. Three took a rod, and all three died there. None was made for what a teammate had, or for its own lost things.
-- **By the marks, no outline.** Point 1's part fails, and 20 trips of 127 (16%) turned round at once, where a quarter was asked.
+- **By the marks, no outline: the row rests.** Point 1's part fails, and 20 trips of 127 (16%) turned round at once, where a quarter was asked.
 - **Found on the way: a portal that comes out at a deadly place is used again and again.** Seven trips went through a way out where one of the three had died within two minutes. All seven died there too.
 
 ## 1. By nearness
@@ -82,6 +82,7 @@ Six more were still in at the end of the game.
 - **e40c16's arm A, 606:** all eight trips of the game came out at 14, 67, -16, a small place shut in, with lava and magma cubes by it. All eight died within four blocks of it, seven of them in 8 to 19 seconds, over 180,000 ticks. All three players, each more than once.
 - **e40c17, 8675309:** two trips, both dead beside it to piglins, each in half a minute.
 - **So it is two games of thirty, and mostly one.** It is 8 of the 73 deaths, all the same.
+- **Filed as F-25c6i30, not built.** The lead's condition is a second game with three or more deaths within 16 blocks and 200 ticks of one way out. 8675309's two don't meet it, so e40c18 decides.
 
 ## What this can't tell
 
