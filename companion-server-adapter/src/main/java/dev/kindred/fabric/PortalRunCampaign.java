@@ -6079,10 +6079,21 @@ final class PortalRunCampaign {
     private Item roomDropItem;
     private long[] roomDropRecord;
 
+    /** The plain drop last offered of each item: its mark is made then, and is only an offer's until that drop is done (F-25c4hd). */
+    private final Map<Item, Task> plainDrops = new HashMap<>();
+    /** When it last said a craft's room throws what was marked as thrown and never was, in its own ticks (F-25c4hd, log only). */
+    private long offeredOnlySaidAt = Long.MIN_VALUE / 2;
+
     /** A room drop done: thrown now, for the rule against throwing again what came straight back. */
     private void roomDropEnded(Task task, boolean completed) {
-        if (task == null || !task.equals(roomDrop)) return;
-        if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2]});
+        if (task == null) return;
+        // The plain drop, marked when it was offered: done now (F-25c4hd).
+        if (completed && "native_discard".equals(task.skill())) plainDrops.forEach((item, offered) -> {
+            long[] mark = droppedSurplus.get(item);
+            if (task.equals(offered) && mark != null) mark[3] = 1;
+        });
+        if (!task.equals(roomDrop)) return;
+        if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2], 1});
         roomDrop = null;
     }
 
@@ -6113,6 +6124,9 @@ final class PortalRunCampaign {
                     && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD) && !valuable(stack);
             if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
             long[] dropped = droppedSurplus.get(stack.getItem());
+            // For a craft's room, only what was thrown (F-25c4hd): offered while a walk ran and never done, three kinds of stone stood as thrown, and at
+            // its table with a full pack it had nothing to drop.
+            if (dropped != null && dropped[3] == 0 && !forWhat.isEmpty()) dropped = null;
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
@@ -6135,11 +6149,19 @@ final class PortalRunCampaign {
                     ItemMoves.count(inventory, inventory.getStack(bestSlot).getItem()), Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath(), forWhat);
         }
         Item item = inventory.getStack(bestSlot).getItem();
-        long[] record = {lastTick, feet.asLong(), ItemMoves.count(inventory, item) - bestCount};
+        long[] record = {lastTick, feet.asLong(), ItemMoves.count(inventory, item) - bestCount, 0}, before = droppedSurplus.get(item);
+        if (!forWhat.isEmpty() && before != null && before[3] == 0 && BlockPos.fromLong(before[1]).getSquaredDistance(feet) <= 3 * 3
+                && (ItemMoves.count(inventory, item) > before[2] || lastTick - before[0] < 100) && lastTick - offeredOnlySaidAt >= 1200) {
+            offeredOnlySaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c4hd: {} drops {}{}: marked as thrown {} ticks ago, a drop offered and never done", player.getName().getString(),
+                    Registries.ITEM.getId(item).getPath(), forWhat, lastTick - before[0]);
+        }
         var drop = new Task("native_discard", Map.of("slot", String.valueOf(bestSlot), "count", String.valueOf(bestCount)),
                 "Drop surplus " + Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath().replace('_', ' ') + forWhat);
-        if (forWhat.isEmpty()) droppedSurplus.put(item, record);
-        else {
+        if (forWhat.isEmpty()) {
+            droppedSurplus.put(item, record);
+            plainDrops.put(item, drop);
+        } else {
             roomDrop = drop;
             roomDropItem = item;
             roomDropRecord = record;
