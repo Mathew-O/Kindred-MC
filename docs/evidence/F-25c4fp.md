@@ -153,3 +153,48 @@ Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 fa
 - **A tick with no step:** from the console line "<player> goal at ...: ... waiting for a feasible step" to its next "goal at" line that says anything else. That line is written each time those words change. The clock is the test server's own, one line every 20 ticks.
 - **The spell:** the whole play, from "made in" to its verdict. Every play counts, passed or failed; those that pass are told apart as well.
 - **The script:** [standing.py](f25c4fp/standing.py). Tried on the gate's own twenty plays of this scene, which are not among the forty: within 20 ticks of the judge's own number in all ten of main's. There main's median was 1,310 and this change's 200, so what the forty will show is half known already.
+
+### The forty plays: cleared by that rule
+
+| | Main, 20 | This change, 20 |
+|---|---|---|
+| **Ticks with no step, median** | **1,290** (0 to 1,640) | **200** (0 to 200) |
+| of the plays that pass | 990 (16) | 0 (4) |
+| of the plays that fail | 1,560 (4) | 200 (16) |
+| **Died** | **0** | **0** |
+| Failed by the judge | 4 | 16 |
+
+200 is under half of 1,290, and no deaths on either side. None of the forty was lost or made again. **The judge itself would still stop it:** 16 failed against 4.
+
+| Play | Main: no step | Judge | This change: no step | Moves on at | Judge |
+|---|---|---|---|---|---|
+| 1 | 1440 | passes | 200 | 2320 | fails |
+| 2 | 980 | passes | 200 | 2320 | fails |
+| 3 | 1620 | passes | 0 | - | passes |
+| 4 | 1500 | fails | 200 | 3420 | fails |
+| 5 | 1520 | fails | 0 | - | passes |
+| 6 | 1600 | fails | 0 | - | passes |
+| 7 | 1640 | fails | 200 | 2940 | fails |
+| 8 | 1520 | passes | 200 | 2320 | fails |
+| 9 | 0 | passes | 200 | 2500 | fails |
+| 10 | 1000 | passes | 0 | - | passes |
+| 11 | 0 | passes | 200 | 2480 | fails |
+| 12 | 0 | passes | 200 | 2240 | fails |
+| 13 | 1220 | passes | 200 | 2500 | fails |
+| 14 | 1580 | passes | 200 | 2660 | fails |
+| 15 | 0 | passes | 200 | 2180 | fails |
+| 16 | 0 | passes | 200 | 2340 | fails |
+| 17 | 1520 | passes | 200 | 2480 | fails |
+| 18 | 0 | passes | 200 | 2240 | fails |
+| 19 | 1360 | passes | 200 | 2700 | fails |
+| 20 | 940 | passes | 200 | 2300 | fails |
+
+**Is it standing under another name? No.** By [doing.py](f25c4fp/doing.py), over the last 1,400 ticks of a play, when both have come to the wall of the box (medians):
+
+| | Main | This change |
+|---|---|---|
+| Blocks broken | 4 | 20.5 |
+| New places its goal lines name | 2 | 35 |
+
+- It goes back to the room it began in, digs a new tunnel out of it, looks through the cave there and digs down again. That is why it fails: it is within 8 blocks of its start.
+- **It gains nothing by it here:** the box holds no lava, and part of that is ground it has been over before. "Look around", a wait too, is 223 ticks a play against 146 on main.
