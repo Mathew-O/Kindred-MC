@@ -273,6 +273,10 @@
    140,
    40
   ],
+  "nativenetherwayhomegametests.hurtaboveitsportalitdigsdowntoit": [
+   140,
+   40
+  ],
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": [
    56,
    40
@@ -2779,6 +2783,7 @@
   "nativehomestepgametests.hurtandunfedbesideitsportalitstepsin": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativehomestepgametests.withitsportalshutoffitisrefusedasbefore": "F-25c6n20: the ground round its portal and a plain north of it, 95 by 110 in all, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": "F-25c6n24: open ground 32 by 17 under its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
+  "nativenetherwayhomegametests.hurtaboveitsportalitdigsdowntoit": "F-25c6n24: a block of netherrack 32 by 17 round its portal, and the withdraw's hall 96 east of the portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withnopickaxeanditsmakingsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.withatableandlogsitmakesoneanddigshome": "F-25c6n24: a block of netherrack 32 by 17 round its portal; the staged crossing also keeps any other portal it takes away",
   "nativenetherwayhomegametests.overasheetoflavaitdigsnoneinandkeepsnearitsportal": "F-25c6n24: a block of netherrack 64 by 17 round its portal, a sheet of lava through it; the staged crossing also keeps any other portal it takes away",

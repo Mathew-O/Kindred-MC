@@ -35,6 +35,9 @@ import java.util.List;
  * {@link NativeHomeStepGameTests}), and is set on open ground {@value #UNDER} below its portal, cobblestone in its pack. Passes in the
  * Overworld again within {@value #UNDER_WITHIN} ticks.
  *
+ * <p>HIGH, UNDER turned over: hurt and hungry by the same blaze, a pickaxe in its pack, it is set in PICK's pocket {@value #HIGH_OVER} above its portal
+ * and {@value #DEEP_ACROSS} along. Passes in the Overworld again within {@value #UNDER_WITHIN} ticks.
+ *
  * <p>The guards: NONE, PICK's pocket and no sticks nor wood: its pack is as it was after {@value #WATCH} ticks. OPEN, badly hurt, the
  * makings held and an open walk home: it goes home by it, no pickaxe begun.
  *
@@ -50,17 +53,19 @@ import java.util.List;
  * between it and the portal's level. It passes in the Overworld again within {@value #CAVE_WITHIN} ticks.
  */
 public final class NativeNetherWayHomeGameTests implements FabricGameTest {
-    static final int ACROSS = 14, OVER = 6, UNDER = 12, PICK_WITHIN = 1500, UNDER_WITHIN = 900, WATCH = 600, HALL = 96, GONE = 20, OUT_BY = 400, SHEET_OVER = 10, DEEP_OVER = 30, DEEP_ACROSS = 5, DEEP_WITHIN = 3000, CAVE_OVER = 12, CAVE_WITHIN = 3000, SHEET_WEST = -40, OFF = 8;
+    static final int ACROSS = 14, OVER = 6, UNDER = 12, PICK_WITHIN = 1500, UNDER_WITHIN = 900, WATCH = 600, HALL = 96, GONE = 20, OUT_BY = 400, SHEET_OVER = 10, DEEP_OVER = 30, DEEP_ACROSS = 5, DEEP_WITHIN = 3000, CAVE_OVER = 12, CAVE_WITHIN = 3000, HIGH_OVER = 12, SHEET_WEST = -40, OFF = 8;
     /** SPRING's sources, from the portal: beside the stair from its dig's start, or on it. */
     static final List<BlockPos> SPRINGS = List.of(new BlockPos(11, 4, 0), new BlockPos(9, 3, -2), new BlockPos(8, 2, 0));
 
     enum Scene {
-        PICK, TABLE, UNDER, NONE, OPEN, SHEET, SPRING, DEEP, CAVE;
+        PICK, TABLE, UNDER, NONE, OPEN, SHEET, SPRING, DEEP, CAVE, HIGH;
+        /** Hurt by a blaze it has seen, so that it asks for home itself, and its pickaxe left to it. */
+        boolean blaze() { return this == UNDER || this == HIGH; }
         boolean planks() { return this == PICK || this == OPEN || this == SHEET || this == SPRING || this == DEEP || this == CAVE; }
-        int over() { return this == SHEET ? SHEET_OVER : this == DEEP ? DEEP_OVER : this == CAVE ? CAVE_OVER : OVER; }
+        int over() { return this == SHEET ? SHEET_OVER : this == DEEP ? DEEP_OVER : this == CAVE ? CAVE_OVER : this == HIGH ? HIGH_OVER : OVER; }
         /** How far the block of ground goes to either side of the portal's line. */
         int side() { return this == CAVE ? 18 : 8; }
-        int across() { return this == DEEP ? DEEP_ACROSS : ACROSS; }
+        int across() { return this == DEEP || this == HIGH ? DEEP_ACROSS : ACROSS; }
         int west() { return this == SHEET ? SHEET_WEST : this == DEEP ? -23 : -8; }
         int high() { return over() + 5; }
     }
@@ -91,6 +96,9 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeCave", tickLimit = 5000)
     public void overACaveItGoesAsideAndGetsHome(TestContext context) { run(context, "Caver", Scene.CAVE); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeHigh", tickLimit = 3600)
+    public void hurtAboveItsPortalItDigsDownToIt(TestContext context) { run(context, "Higher", Scene.HIGH); }
 
     private static boolean food(ItemStack stack) { return stack.contains(net.minecraft.component.DataComponentTypes.FOOD); }
 
@@ -125,12 +133,12 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     var nether = context.getWorld().getServer().getWorld(World.NETHER);
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     BlockPos portal = p[0], hall = portal.add(HALL, 0, 0);
-                    FixtureGround.keep(context, nether, portal.add(scene.west() - 1, -UNDER - 3, -scene.side() - 1), scene == Scene.UNDER ? hall.add(17, 12, 10) : portal.add(24, scene.high() + 1, scene.side() + 1));
-                    if (scene == Scene.UNDER) NativeBlazeWithdrawGameTests.hall(nether, hall, true);
+                    FixtureGround.keep(context, nether, portal.add(scene.west() - 1, -UNDER - 3, -scene.side() - 1), scene.blaze() ? hall.add(17, Math.max(12, scene.high() + 1), 10) : portal.add(24, scene.high() + 1, scene.side() + 1));
+                    if (scene.blaze()) NativeBlazeWithdrawGameTests.hall(nether, hall, true);
                     ground(nether, portal, scene, true);
                     NativeFortressWalkGameTests.portal(context, nether, portal);
                     FixtureGround.whenDone(context, () -> {
-                        if (scene == Scene.UNDER) NativeBlazeWithdrawGameTests.hall(nether, hall, false);
+                        if (scene.blaze()) NativeBlazeWithdrawGameTests.hall(nether, hall, false);
                         ground(nether, portal, scene, false);
                     });
                     context.getWorld().setTimeOfDay(1000);
@@ -154,7 +162,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     BlockPos portal = p[0];
                     context.assertTrue(player.getBlockPos().isWithinDistance(portal, 4), "Came out by its portal: at " + player.getBlockPos() + ", the portal at " + portal);
                     var inventory = player.getInventory();
-                    for (int i = 0; i < inventory.size(); i++) if (food(inventory.getStack(i)) || scene != Scene.UNDER && inventory.getStack(i).isIn(ItemTags.PICKAXES)) inventory.setStack(i, ItemStack.EMPTY);
+                    for (int i = 0; i < inventory.size(); i++) if (food(inventory.getStack(i)) || !scene.blaze() && inventory.getStack(i).isIn(ItemTags.PICKAXES)) inventory.setStack(i, ItemStack.EMPTY);
                     if (scene.planks()) {
                         inventory.setStack(6, new ItemStack(Items.OAK_PLANKS, 5));
                         inventory.setStack(7, new ItemStack(Items.STICK, 28));
@@ -171,7 +179,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
                     player.fallDistance = 0;
                     hurt[0] = context.getTick();
                     given[0] = held(player);
-                    if (scene != Scene.UNDER) {
+                    if (!scene.blaze()) {
                         BlockPos at = scene == Scene.OPEN ? portal.add(ACROSS, 0, 0) : portal.add(scene.across(), scene.over(), 0);
                         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
                         lines.clear();
@@ -212,7 +220,8 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
             else if (unseen[0] < 0) unseen[0] = now;
             else if (now - unseen[0] >= GONE) {
                 blaze.discard();
-                player.refreshPositionAndAngles(portal.getX() + 5.5, portal.getY() - UNDER, portal.getZ() + 0.5, 90, 0);
+                BlockPos at = scene == Scene.HIGH ? portal.add(scene.across(), scene.over(), 0) : portal.add(5, -UNDER, 0);
+                player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
                 player.fallDistance = 0;
                 lines.clear();
                 set[0] = now;
@@ -236,7 +245,7 @@ public final class NativeNetherWayHomeGameTests implements FabricGameTest {
             }
             else if (scene == Scene.NONE) failure = home ? "STAGING ERROR: home through solid rock" : !held(player).equals(given) ? "Its pack changed" : after >= WATCH ? "" : null;
             else if (home) failure = scene == Scene.OPEN && made ? "A pickaxe begun with the walk open" : "";
-            else if (after >= (scene == Scene.UNDER ? UNDER_WITHIN : scene == Scene.OPEN ? WATCH : scene == Scene.DEEP ? DEEP_WITHIN : scene == Scene.CAVE ? CAVE_WITHIN : PICK_WITHIN)) failure = "Not home";
+            else if (after >= (scene.blaze() ? UNDER_WITHIN : scene == Scene.OPEN ? WATCH : scene == Scene.DEEP ? DEEP_WITHIN : scene == Scene.CAVE ? CAVE_WITHIN : PICK_WITHIN)) failure = "Not home";
         }
         if (failure == null) return null;
         String told = String.format(java.util.Locale.ROOT, "%s: %d ticks after, health %.1f, at %s from its portal, pickaxes, planks, sticks, logs, tables %s, given %s", name,
