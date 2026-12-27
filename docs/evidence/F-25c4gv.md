@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude (LOOPS), claude/f25c4gv-own-step-down-1227, at the lead's word; found in main-t77's ten games (e40c15); a child of F-25c4
 Build: on F-25c4gp's head `7cf62fd84` (#1088, train 79's main in it), which changes the same method
-Status: in progress (built; the core and the staged case green in single plays; the count, the classes and the gate to come)
+Status: in progress (counted 2026-12-27, every bar met; the classes and the gate to come)
 
 ## What was seen
 
@@ -34,6 +34,14 @@ Status: in progress (built; the core and the staged case green in single plays; 
 **STAGED in four points:** the player stands where it stood for the loop, two blocks from where the recording begins; the hour is held; the water on the box's outer faces is stone; what lay dropped is left out. Its bag, hunger, health and its goal's memory are the recording's.
 
 **Played before the count:** by main's `Digger` twice, red both times, one cell filled three times within 110 ticks. With the rule six times: gone down the step after 63 to 66 ticks, no cell filled.
+
+## The count: every bar met (2026-12-27, Actions run 52067853175, c325e6bc9)
+
+| | With the rule, 40 plays | The same tree with F-25c4gp's `Digger` (7cf62fd84), 10 plays |
+| --- | --- | --- |
+| The staged case | **40,** gone down the step after 62 to 70 ticks | **fails 10,** one cell filled three times within 100 to 105 ticks |
+| Cells filled | none | - |
+| Its line | once in each | never |
 
 ## What it does not do
 
