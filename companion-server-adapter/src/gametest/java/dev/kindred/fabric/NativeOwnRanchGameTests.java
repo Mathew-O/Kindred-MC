@@ -1178,14 +1178,14 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         boolean inGateCell = player.getBlockX() == gate.getX() && player.getBlockZ() == gate.getZ();
                         // Back inside and still leaving before it has turned for the cow, it was not out: the cow goes back in, and is set again
                         // the next time (F-22c217).
-                        if (cowSet[0] != null && cowWas[0] != null && heldFrom[0] < 0 && inPen(cowPen, player.getBlockPos()) && status.contains("leaving the pen")) {
+                        if (cowSet[0] != null && cowWas[0] != null && heldFrom[0] < 0 && !leftPen(cowPen, player.getPos()) && status.contains("leaving the pen")) {
                             pair[1].refreshPositionAndAngles(cowWas[0].x, cowWas[0].y, cowWas[0].z, 0, 0);
                             pair[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                             KindredMod.LOGGER.info("Own herd: the cow set back in, the player inside again at {} and still leaving, tick {} (F-22c217)", player.getPos(), world.getTime());
                             cowSet[0] = null;
                             cowWas[0] = null;
                         }
-                        if (cowSet[0] == null && !inPen(cowPen, player.getBlockPos()) && !inGateCell && !gateOpen
+                        if (cowSet[0] == null && leftPen(cowPen, player.getPos()) && !inGateCell && !gateOpen
                                 && status.contains("leaving the pen")) {
                             cowWas[0] = pair[1].getPos();
                             pair[1].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
@@ -1270,6 +1270,15 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * Whether a player at {@code at} has left the pen at {@code pen}: past the middle of its fence, or up on it. One that leans on the fence
+     * inside has its middle in the fence's row of blocks, and is in no cell of the pen's, but it isn't out (F-22c217).
+     */
+    private static boolean leftPen(BlockPos pen, net.minecraft.util.math.Vec3d at) {
+        double x = at.x - pen.getX(), z = at.z - pen.getZ();
+        return x < 0.5 || x > 6.5 || z < 0.5 || z > 6.5 || at.y >= pen.getY() + 1 && (x < 1 || x >= 6 || z < 1 || z >= 6);
     }
 
     /** Within the pen's interior: its fences' cells excluded. */
