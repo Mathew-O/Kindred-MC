@@ -178,6 +178,7 @@
       "dev.kindred.fabric.NativeWeaponToHandGameTests",
       "dev.kindred.fabric.NativeCastRefusalGameTests",
       "dev.kindred.fabric.NativeCastStandsGameTests",
+      "dev.kindred.fabric.NativeLowerStepGameTests",
       "dev.kindred.fabric.NativeCastPoolGameTests",
       "dev.kindred.fabric.NativeCastWalkUpGameTests",
       "dev.kindred.fabric.NativeObsidianPickupGameTests",

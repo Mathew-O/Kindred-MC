@@ -1,0 +1,44 @@
+# F-25c4gv: the step down it digs under a lake is taken, not filled and dug again
+
+Date: 2026-12-27
+Agent / branch: Claude (LOOPS), claude/f25c4gv-own-step-down-1227, at the lead's word; found in main-t77's ten games (e40c15); a child of F-25c4
+Build: on F-25c4gp's head `7cf62fd84` (#1088, train 79's main in it), which changes the same method
+Status: in progress (built; the core and the staged case green in single plays; the count, the classes and the gate to come)
+
+## What was seen
+
+606 Kindred, no pickaxe, was under a lake for the last 25,000 ticks of its game. **For some 7,400 of them, six minutes, it stood at 177, 51, -74 and dug one block of dirt at 178, 50, -74 and put it back, 260 times** (ticks 276,945 to 284,312). In the other nine games such a fill came twice, once each.
+
+**Why, by the code** (`Digger`): on its way out from under the water it asks for a tunnel along its own level first, and for a step a level lower where every way along is refused.
+1. The level is refused. It digs the floor ahead for the step down: "a level lower: clear".
+2. Asked again, the tunnel comes first. It sees an open cell it dug itself over a drop, here its own old stair, and fills it as "a pit it dug itself".
+3. With the floor back, the level is refused again.
+
+## The rule (the lead's outline)
+
+- **A step a level lower that the way out from under the water has dug is not filled by the same way's tunnel.** It is remembered until that way begins afresh: a step up taken, or 600 ticks without asking for it.
+- **Kept while the step down is given, too.** The first version forgot it as the step was given. Asked again before the player had set off, the tunnel filled it once more: one of two plays failed so.
+- **A step it can't take after all is let be:** the staircase turns to the next side, as it does for any side refused.
+- **As before:** a pit of its own that isn't such a step is filled, under the water and in every other tunnel.
+- **It says so once a spell of 600 ticks:** "climb: its own step a level lower at ... left open under the water, not filled (F-25c4gv)".
+
+## Cases and bars, before the count
+
+| Case | Bar |
+| --- | --- |
+| Core, `DiggerTest`: the step dug is taken and never filled, also when asked again before it has set off; one it can't take is neither filled nor dug again; a pit of its own is filled as before, under the water and over a cave | green |
+| `NativeLowerStepGameTests.theStepDownItDigsUnderTheLakeIsTakenAndNotFilledAgain`, STAGED from the kept moment `Kindred-280300`: more than two blocks from that cell within 1,200 ticks, alive, no cell round it filled twice | main's `Digger` red in at least 7 of 10, by one cell filled three times; with the rule 40 of 40 |
+| The classes that dig or climb under water | three times, all green; a red on the known list is named |
+| One gate against main | the paired gate's own rule |
+
+**STAGED in four points:** the player stands where it stood for the loop, two blocks from where the recording begins; the hour is held; the water on the box's outer faces is stone; what lay dropped is left out. Its bag, hunger, health and its goal's memory are the recording's.
+
+**Played before the count:** by main's `Digger` twice, red both times, one cell filled three times within 110 ticks. With the rule six times: gone down the step after 63 to 66 ticks, no cell filled.
+
+## What it does not do
+
+**It doesn't free a player from under the lake.** The staged ground played on for 7,200 ticks, once a side, uncounted: by main's `Digger` it never left the cell and filled the one block 148 times. With the rule it went down, came up on two other sides, stood waiting for a step and moved about under the water, and was still under the lake at the end, seven blocks lower. The lake itself is F-25c4gq's and F-25c4eo5's.
+
+## Read next
+
+Whole games with it on main: no cell filled more than twice "out from under the water", and where a player with this line stands 1,200 ticks later.

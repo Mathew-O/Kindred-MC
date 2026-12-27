@@ -178,6 +178,12 @@ public final class Digger {
     private Cell underWaterLast;
     /** Whether the last staircase step down it chose was the step itself, not a block cleared for it. */
     private boolean steppedDown;
+    /**
+     * The steps a level lower this way out from under the water has dug on purpose or gone down by (F-25c4gv): no pit of its own for
+     * the same way's tunnel to fill. Said once a spell.
+     */
+    private final Set<Long> lowerSteps = new HashSet<>();
+    private long lowerSaidAt = Long.MIN_VALUE / 2;
     private Cell settleAt;
     private long settleSince;
     /** Cells it cleared on its way; a pit of its own is filled, not turned from. */
@@ -379,6 +385,7 @@ public final class Digger {
             underWaterFarthest = 0;
             underWaterStalls = 0;
             underWaterLast = feet;
+            lowerSteps.clear();
         }
         // Where it last gave up, not again soon, nor while it has not moved off (F-35n): with only the time, it came back
         // into the same box under the water once the wait was out, the way it had left it.
@@ -447,6 +454,10 @@ public final class Digger {
         }
         underWaterHeading = heading;
         if (lower.isPresent()) {
+            // Dug, the step is the next to take: its tunnel, asked first, filled it as a pit of its own, and it was dug again, 260 times in
+            // some 7,400 ticks (606 Kindred in e40c15, F-25c4gv). Kept while the step is given too: asked again before it had set off, the
+            // tunnel filled it once more. One it can't take after all is let be, and the staircase turns.
+            lowerSteps.add(feet.offset(heading).down().asLong());
             if (steppedDown) body.setAside(feet, now + 2400);
             return lower;
         }
@@ -840,8 +851,14 @@ public final class Digger {
             }
             // A pit it dug itself over a drop (a staircase step that broke through a cave's ceiling): fill it and go on. Toward
             // lava at its level, any drop on the way, as a player bridges a cave to the lava it sees across it (F-25c4ak).
-            if (!refused && passable(world, ahead.down()) && (bridgeDrops || passable(world, ahead.down(2)) && dug.contains(ahead.down().asLong()))
-                    && fluid(world, ahead.down()) == Terrain.Fluid.NONE) {
+            // But not the step a level lower it has just dug on its way out from under the water (F-25c4gv).
+            boolean pit = !refused && passable(world, ahead.down()) && (bridgeDrops || passable(world, ahead.down(2)) && dug.contains(ahead.down().asLong()))
+                    && fluid(world, ahead.down()) == Terrain.Fluid.NONE;
+            if (pit && tunnelByHand && lowerSteps.contains(ahead.down().asLong())) {
+                if (body.now() - lowerSaidAt > 600) body.diagnostic("climb: its own step a level lower at " + at(ahead.down()) + " left open under the water, not filled (F-25c4gv)");
+                lowerSaidAt = body.now();
+                no = "its own step down " + at(ahead.down());
+            } else if (pit) {
                 Optional<T> fill = body.fill(ahead.down(), label + ": fill " + at(ahead.down()));
                 if (fill.isPresent()) return fill;
             }
