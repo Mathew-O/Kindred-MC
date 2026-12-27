@@ -1055,6 +1055,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         long[] heldFrom = {-1};
         String[] onFence = {null};
         int[] calvesKept = {0};
+        long[] leanedAt = {-1};
         boolean[] walkedIn = {false};
         net.minecraft.util.math.Vec3d[] pushedFrom = {null}, cowWas = {null};
         String[] heldOutside = {null};
@@ -1173,6 +1174,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         var back = leaning ? new net.minecraft.util.math.Vec3d(gate.getX() + 1.5, pushedFrom[0].y, gate.getZ() + 0.075) : pushedFrom[0];
                         player.refreshPositionAndAngles(back.x, back.y, back.z, player.getYaw(), player.getPitch());
                         player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        leanedAt[0] = world.getTime();
                         onFence[0] = "back at " + player.getBlockPos().toShortString() + ", tick " + world.getTime();
                         KindredMod.LOGGER.info("Own herd: STAGED (F-22c217), the player on the fence's top for a tick, {}, {}", onFence[0], status);
                     } else if (pushed && player != null && pushedFrom[0] == null && !gateOpen && inPen(cowPen, player.getBlockPos()) && status.contains("leaving the pen")) {
@@ -1210,6 +1212,12 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                             pair[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                             cowSet[0] = "cow " + cow + " at " + pair[1].getBlockPos().toShortString() + ", tick " + world.getTime();
                             KindredMod.LOGGER.info("Own herd: STAGED, a cow set just outside the shut gate as it left, {}, the player at {}", cowSet[0], player.getPos());
+                        }
+                        // Leaning (F-22c217): asked in the tick it leans there. Left to the end, another animal that slipped out had the ranch
+                        // bring one back all the same, and a play passed though the player had been taken for out.
+                        if (leaning && leanedAt[0] == world.getTime() && heldFrom[0] < 0 && failed[0] == null) {
+                            if (cowSet[0] != null) failed[0] = "leaning on the fence inside, at " + player.getPos() + ", the player is taken for out: a cow stays outside, " + cowSet[0];
+                            else KindredMod.LOGGER.info("Own herd: leaning on the fence inside, the player isn't taken for out, tick {} (F-22c217)", world.getTime());
                         }
                         // Staged (F-22c88b), from outside: the first tick it brings the cow back with the gate still shut, the player
                         // set once on the cell its lead round to the gate's front makes for, outside, four before the gate: so the gate
