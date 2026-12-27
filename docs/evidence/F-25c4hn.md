@@ -43,3 +43,18 @@ Then the classes that stand on the furnace, three times each against main, with 
 ## Tried so far, not counted
 
 Main five times: GOLD red each time, set down 60 or 61 times in 2,400 ticks; LONG, NO_FUEL and IRON_FIRST red as well, the two guards met. With it, in the form that is counted but for one line, three times: all six met, GOLD with one placing. **Before any count the LONG case was changed twice:** it had called a furnace set down for raw iron found meanwhile a miss, and it is staged by the hold's own beginning now.
+
+## The count: every bar met
+
+On `bdc793d5a`, main at `2ba6daad4` with this class put in, two servers side by side.
+
+| Case | Main, 20 | With it, 40 |
+|---|---|---|
+| GOLD | **0** | **40** |
+| NO_GOLD (guard) | 20 | 40 |
+| NIGHT (guard) | 20 | 40 |
+| LONG | 0 | 40 |
+| NO_FUEL | 0 | 40 |
+| IRON_FIRST | 0 | 40 |
+
+With it GOLD was met after 10 to 50 ticks, the furnace set down once in every play.
