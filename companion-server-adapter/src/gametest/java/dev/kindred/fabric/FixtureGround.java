@@ -257,6 +257,44 @@ final class FixtureGround {
         }
     }
 
+    /**
+     * Ground a test lays far off the test grid, where nothing stood, {@code min} to {@code max}: its chunks forced while the test runs, and as it
+     * ends all of it made air again, and the fluid that ran out of it with it, as {@link #restore} does for a kept box (F-22c232). Asked before the
+     * ground is laid. Each such test cleared its own box by hand, without updates, so water that had run past its edge was never told to drain:
+     * 707's pools stood one block outside theirs as the wood trip's case was laid beside it, and lifted its player off its way.
+     *
+     * @return what is done as the test ends, once only: for a test that asks for it sooner
+     */
+    static Runnable farGround(TestContext context, BlockPos min, BlockPos max) {
+        var world = context.getWorld();
+        BlockPos low = min.toImmutable(), high = max.toImmutable();
+        BlockPos from = low.add(-SHELL, 0, -SHELL), to = high.add(SHELL, 0, SHELL);
+        forced(world, low, high, true);
+        // The chunks round it loaded and held: in one that is not, what stood there is not known and what ran in would not be cleared.
+        held(world, from, to, true);
+        for (int cx = from.getX() >> 4; cx <= to.getX() >> 4; cx++) for (int cz = from.getZ() >> 4; cz <= to.getZ() >> 4; cz++) world.getChunk(cx, cz);
+        var ground = new Kept(world, low, high, null, shell(world, low, high));
+        boolean[] done = {false};
+        Runnable clear = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            for (BlockPos at : BlockPos.iterate(low, high)) {
+                if (!world.getBlockState(at).isAir()) world.setBlockState(at, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            var self = stateOf(context);
+            var boxes = KEPT.get(context);
+            clearSpilled(context, self, boxes == null ? java.util.List.of() : java.util.List.copyOf(boxes), ground, FixtureBounds.othersPlots(self), FixtureBounds.othersKept(self));
+            held(world, from, to, false);
+            forced(world, low, high, false);
+        };
+        whenDone(context, clear);
+        return clear;
+    }
+
+    private static void forced(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, boolean forced) {
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.setChunkForced(cx, cz, forced);
+    }
+
     /** The shell round a box kept from {@code min} to {@code max}: its fluid cells now, outside the box. */
     private static Shell shell(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
         var smin = new BlockPos(min.getX() - SHELL, world.getBottomY(), min.getZ() - SHELL);

@@ -66,6 +66,55 @@ public final class NativeFixtureGroundGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: ground a test lays far off is taken away as it ends, and the water that ran out of it with it; water that stood there before stays.
+     *
+     * Technical: {@link FixtureGround#farGround} (F-22c232), which the tests with ground four thousand blocks off use. STAGED: a floor ten up and a
+     * hundred off, a source on its edge that runs out and falls, a source in a stone cup by it from before; what is done at the end asked for here.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, skyAccess = true, batchId = "fixtureGroundFar", tickLimit = 400)
+    public void waterThatRanOutOfGroundLaidFarOffGoesWithItAndWhatWasThereStays(TestContext context) {
+        var world = context.getWorld();
+        var server = world.getServer();
+        BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN).add(4000, 10, 0);
+        BlockPos min = o, max = o.add(4, 3, 4), before = o.add(-5, 1, 2);
+        long[] laid = {-1};
+        Runnable[] end = {null};
+        java.util.Set<Long> already = new java.util.HashSet<>();
+        int quiet = net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS;
+        Runnable cupAway = () -> {
+            for (BlockPos p : BlockPos.iterate(before.add(-1, -1, -1), before.add(1, 0, 1))) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
+        };
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> {
+                    FixtureGround.whenDone(context, cupAway);
+                    for (BlockPos p : BlockPos.iterate(before.add(-1, -1, -1), before.add(1, 0, 1))) world.setBlockState(p, Blocks.STONE.getDefaultState());
+                    world.setBlockState(before, Blocks.WATER.getDefaultState());
+                    FixtureGround.simulated(context, min.add(-FixtureGround.SHELL, 0, -FixtureGround.SHELL), max.add(FixtureGround.SHELL, 0, FixtureGround.SHELL));
+                    outside(context, min, max, before, already, true);
+                    end[0] = FixtureGround.farGround(context, min, max);
+                    for (int x = 0; x <= 4; x++) for (int z = 0; z <= 4; z++) world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
+                    // On the floor's east edge, with nothing east of it: it runs out of the box and falls.
+                    world.setBlockState(o.add(4, 1, 2), Blocks.WATER.getDefaultState());
+                    laid[0] = server.getTicks();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(server.getTicks() - laid[0] >= 100, "A hundred ticks on");
+                    int out = outside(context, min, max, before, already, false);
+                    context.assertTrue(out > 0, "The water ran out of the ground: " + out + " cells");
+                    end[0].run();
+                    laid[0] = server.getTicks();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(server.getTicks() - laid[0] >= 20, "Twenty ticks on");
+                    for (BlockPos p : BlockPos.iterate(min, max)) context.assertTrue(world.getBlockState(p).isAir(), "Its ground taken away, but at " + p.subtract(o));
+                    int out = outside(context, min, max, before, already, false);
+                    context.assertTrue(out == 0, "No water round it: " + out + " cells");
+                    context.assertTrue(world.getFluidState(before).isStill(), "The water there before still stands");
+                })
+                .completeIfSuccessful();
+    }
+
+    /**
      * STAGED (F-22c185): a portal an earlier test left lit, sixteen past this test's plot, is taken away before a crossing and put
      * back after it, and is not taken for ground of this test's own, past its recorded reach. As train 70's shard 3 had it: the bedded
      * nightfall case's portal, still lit in its scene as the crossing class's next case began.
