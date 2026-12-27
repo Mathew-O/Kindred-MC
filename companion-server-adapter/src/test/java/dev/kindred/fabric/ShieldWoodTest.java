@@ -54,4 +54,14 @@ class ShieldWoodTest {
         assertEquals(BEGINS, wood.pass(3_000, 2, true, true, 2_000));
         assertEquals(0, wood.refusals());
     }
+
+    @Test
+    void withNoLogLeftItIsOver() {
+        var wood = new ShieldWood();
+        wood.pass(0, 1, true, true, 5_000);
+        assertTrue(wood.active());
+        wood.end();
+        assertFalse(wood.active());
+        assertEquals(NONE, wood.pass(20, 1, true, true, 4_980));
+    }
 }

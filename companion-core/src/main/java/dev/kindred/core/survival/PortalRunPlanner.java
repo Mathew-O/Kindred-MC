@@ -39,7 +39,7 @@ public final class PortalRunPlanner {
     /** Iron ingots in a chestplate. */
     static final int CHESTPLATE_IRON = 8;
     /** Trees this close are worth a detour for a shield's wood or spare sticks; farther ones are not. */
-    static final int TREE_RANGE = 24;
+    public static final int TREE_RANGE = 24;
     /**
      * Before the work below, a tree this close is worth the walk for the stick reserve and the trip's wood: live run 68
      * went down a cave by spawn with two sticks, the nearest tree forty blocks off, and climbed fifty-five blocks for logs
@@ -950,11 +950,13 @@ public final class PortalRunPlanner {
     public static Optional<Step> shieldWood(PortalRunSnapshot s, WorldFacts facts) {
         Objects.requireNonNull(s);
         Objects.requireNonNull(facts);
-        if (s.shields() > 0 || s.pickaxeTier() < 2 || s.ironIngots() + s.rawIron() > 0) return Optional.empty();
-        if (facts.distance(WorldFacts.Source.TREE).orElse(Integer.MAX_VALUE) > TREE_RANGE) return Optional.empty();
-        int wanted = shieldWoodWanted(s);
-        if (s.woodUnits() >= wanted) return Optional.empty();
-        return Optional.of(new Step(Action.GATHER_LOGS, "", (wanted - s.woodUnits() + 3) / 4, Stage.DONE, "Gather logs for a shield before its iron"));
+        if (!shieldWoodShort(s) || facts.distance(WorldFacts.Source.TREE).orElse(Integer.MAX_VALUE) > TREE_RANGE) return Optional.empty();
+        return Optional.of(new Step(Action.GATHER_LOGS, "", (shieldWoodWanted(s) - s.woodUnits() + 3) / 4, Stage.DONE, "Gather logs for a shield before its iron"));
+    }
+
+    /** Whether it lacks that wood, wherever the trees are: begun, it goes on by this alone, for under a tree's own trunk no tree is in sight. */
+    public static boolean shieldWoodShort(PortalRunSnapshot s) {
+        return s.shields() == 0 && s.pickaxeTier() >= 2 && s.ironIngots() + s.rawIron() == 0 && s.woodUnits() < shieldWoodWanted(s);
     }
 
     /** The planks' worth {@link #shieldWood} asks for. */

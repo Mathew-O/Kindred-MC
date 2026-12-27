@@ -78,11 +78,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
         for (int in = 0; in <= LONG; in++) for (int z = -1; z <= 1; z++)
             for (int y = -down(in); y <= -(in == 0 ? 0 : down(in - 1)) + 2; y++) world.setBlockState(o.add(-MOUTH - in, y, z), Blocks.AIR.getDefaultState());
         for (BlockPos at : iron(o)) world.setBlockState(at, Blocks.IRON_ORE.getDefaultState());
-        for (BlockPos foot : feet(o, scene)) {
-            for (int y = 0; y < 5; y++) world.setBlockState(foot.up(y), Blocks.OAK_LOG.getDefaultState());
-            for (BlockPos leaf : BlockPos.iterate(foot.add(-2, 3, -2), foot.add(2, 5, 2)))
-                if (world.getBlockState(leaf).isAir()) world.setBlockState(leaf, Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true));
-        }
+        if (scene != Scene.FAR) grow(world, o, scene);
         if (scene == Scene.WALLED) for (BlockPos cell : BlockPos.iterate(o.add(5, -DEEP, -1), o.add(15, 7, 12)))
             if (cell.getX() == o.getX() + 5 || cell.getX() == o.getX() + 15 || cell.getZ() == o.getZ() - 1 || cell.getZ() == o.getZ() + 12 || cell.getY() == o.getY() + 7)
                 world.setBlockState(cell, Blocks.BEDROCK.getDefaultState());
@@ -90,6 +86,14 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
         for (int x = 0; x < 4; x++) for (int y = 0; y < 5; y++) if (x == 0 || x == 3 || y == 0 || y == 4) world.setBlockState(foot.add(x, y, 0), Blocks.OBSIDIAN.getDefaultState());
         for (int x = 1; x < 3; x++) for (int y = 1; y < 4; y++) world.setBlockState(foot.add(x, y, 0), Blocks.NETHER_PORTAL.getDefaultState().with(NetherPortalBlock.AXIS, Direction.Axis.X),
                 net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+    }
+
+    private static void grow(net.minecraft.server.world.ServerWorld world, BlockPos o, Scene scene) {
+        for (BlockPos foot : feet(o, scene)) {
+            for (int y = 0; y < 5; y++) world.setBlockState(foot.up(y), Blocks.OAK_LOG.getDefaultState());
+            for (BlockPos leaf : BlockPos.iterate(foot.add(-2, 3, -2), foot.add(2, 5, 2)))
+                if (world.getBlockState(leaf).isAir()) world.setBlockState(leaf, Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true));
+        }
     }
 
     private static void stage(ServerPlayerEntity player, Scene scene) {
@@ -167,7 +171,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
                     var knowledge = f.runtime.campaignForTest(f.id).knowledge();
                     knowledge.in(context.getWorld().getRegistryKey().getValue().toString());
                     for (BlockPos at : iron(o)) knowledge.remember(WorldKnowledge.Kind.IRON_ORE, at);
-                    for (BlockPos foot : feet(o, scene)) for (int y = 0; y < 5; y++) knowledge.remember(WorldKnowledge.Kind.LOG, foot.up(y));
+                    if (scene != Scene.FAR) for (BlockPos foot : feet(o, scene)) for (int y = 0; y < 5; y++) knowledge.remember(WorldKnowledge.Kind.LOG, foot.up(y));
                     context.getWorld().setTimeOfDay(from);
                 })
                 .createAndAdd(() -> {
@@ -175,6 +179,11 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     var player = f.player();
                     world.setTimeOfDay(from + t);
+                    // The far trees only once it is on its way: with trees in sight as it wakes unarmed, its first steps are toward them.
+                    if (scene == Scene.FAR && t == 60) {
+                        grow(world, o, scene);
+                        for (BlockPos foot : feet(o, scene)) for (int y = 0; y < 5; y++) f.runtime.campaignForTest(f.id).knowledge().remember(WorldKnowledge.Kind.LOG, foot.up(y));
+                    }
                     var bots = f.runtime.panelBots(dev.kindred.core.Actor.console());
                     String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
@@ -205,7 +214,7 @@ public final class NativeShieldWoodGameTests implements FabricGameTest {
                         case WOODY, TABLE, NOCOAL -> shield[0] < 0 ? "No shield in " + watch + " ticks"
                                 : !below[0] ? "Its shield made above, not by its iron"
                                 : scene == Scene.WOODY && shield[0] > WITHIN ? "Its shield after " + shield[0] + " ticks, over " + WITHIN
-                                : scene == Scene.TABLE && before[0] > 2 ? before[0] + " logs with a table carried"
+                                : scene == Scene.TABLE && before[0] > 3 ? before[0] + " logs with a table carried"
                                 : scene == Scene.NOCOAL && trips[0] != 1 ? "Off for wood " + trips[0] + " times" : null;
                         case FAR, EVENING -> lines[0] > 0 ? "Wood first" : !first[0].equals("MINE_IRON") ? "Its first step for the shield: " + first[0] : null;
                         case NIGHTFALL -> lines[0] > 0 ? "Wood first by night" : null;

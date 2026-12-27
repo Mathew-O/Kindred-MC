@@ -9,6 +9,8 @@ package dev.kindred.fabric;
  */
 final class ShieldWood {
     static final long BOUND_TICKS = 1_200, DAY_LEFT = 1_500;
+    /** With no log it could go to, how long till it is asked again. */
+    static final long AGAIN = 200;
     static final int REFUSALS = 2;
 
     /** What a pass came to: nothing to do for it, wood first and begun just now, wood first, its wood just in, or given up just now. */
@@ -20,8 +22,8 @@ final class ShieldWood {
     private int refused;
 
     /**
-     * A pass at the shield's makings: {@code deaths} its count so far; {@code wanted}, the planner asks for wood first; {@code day},
-     * it is day and it stands above ground; {@code dayLeft}, ticks to the day's end.
+     * A pass at the shield's makings: {@code deaths} its count so far; {@code wanted}, wood to fetch first; {@code day}, it is
+     * day; {@code dayLeft}, ticks to the day's end.
      */
     Verdict pass(long now, int deaths, boolean wanted, boolean day, long dayLeft) {
         if (deaths != deathsSeen) {
@@ -47,6 +49,9 @@ final class ShieldWood {
 
     /** Whether it is after that wood now. */
     boolean active() { return since >= 0 && !over; }
+
+    /** No log left that it could go to. */
+    void end() { over = true; }
 
     /** A walk of it was refused. */
     void refused() { if (active()) refused++; }

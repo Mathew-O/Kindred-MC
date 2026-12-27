@@ -941,21 +941,22 @@ final class PortalRunCampaign {
         return PortalRunPlanner.toward(snapshot(body), facts(body.entity()), item);
     }
 
-    /** Its step for the wood of its shield before the iron ({@link PortalRunPlanner#shieldWood}, F-25c4gy), with what it holds in planks' worth and what is wanted. */
-    record WoodFirst(PortalRunPlanner.Step step, int held, int wanted, int treeOff) { }
+    /** What it holds toward its shield's wood, in planks' worth, and wants; whether a tree is near enough to begin, and how far off (F-25c4gy). */
+    record WoodFirst(boolean lacks, boolean near, int held, int wanted, int treeOff) { }
 
-    Optional<WoodFirst> shieldWood(NativePlayerBody body) {
+    WoodFirst shieldWood(NativePlayerBody body) {
         var snapshot = snapshot(body);
         var known = facts(body.entity());
-        return PortalRunPlanner.shieldWood(snapshot, known).map(step -> new WoodFirst(step, snapshot.woodUnits(), PortalRunPlanner.shieldWoodWanted(snapshot),
-                known.distance(WorldFacts.Source.TREE).orElse(-1)));
+        return new WoodFirst(PortalRunPlanner.shieldWoodShort(snapshot), PortalRunPlanner.shieldWood(snapshot, known).isPresent(), snapshot.woodUnits(),
+                PortalRunPlanner.shieldWoodWanted(snapshot), known.distance(WorldFacts.Source.TREE).orElse(-1));
     }
 
-    /** The task of that step: its own, never a climb or a search for a tree (F-25c4gy). */
-    Optional<Task> shieldLogs(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+    /** The task for that wood: logs within {@link PortalRunPlanner#TREE_RANGE} of where it began, never a climb or a search for a tree (F-25c4gy). */
+    Optional<Task> shieldLogs(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos began) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
-        return gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs");
+        int most = PortalRunPlanner.TREE_RANGE;
+        return gather(body, WorldKnowledge.Kind.LOG, LOGS_WITHIN, "logs", log -> log.getSquaredDistance(began) <= most * most);
     }
 
     /** The ticks of this day still to come before its plan takes shelter (F-25c4gy); none by night. */
@@ -6328,6 +6329,11 @@ final class PortalRunCampaign {
     /** A crafting table to work at: one of its own within 16 blocks, or any within reach. */
     boolean tableNear(NativePlayerBody body) {
         return nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 16).isPresent() || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
+    }
+
+    /** Whether what it holds makes {@code item}, its logs counted as planks. */
+    boolean hasMakings(NativePlayerBody body, String item) {
+        return body.makings(item) != dev.kindred.core.guide.Makings.Choice.NONE;
     }
 
     /** Craft at a crafting table: one close by, else one it carries set down, else one made from four planks. */
