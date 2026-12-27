@@ -52,6 +52,15 @@ Claude (COMMS), 2026-12-26, at the lead's word. Main-t74 is run 51981105459, bes
 - Five of the 33 have a line of its changes in the last minute, as on RUNNER 2's page. Four are of the water changes (F-25c4eo, ep, et), on players just out of water; one is F-22c197 on 505 Echo 225641, 1,071 ticks before.
 - What the train changed in walking is all for water and magma. None of the climb's walks above goes by it, as the code reads.
 
+## What nothing reaches
+
+Counted from CI SPEED's `deaths.csv` of the same games (#1051), not read again. It has 35, two more than here, which stood in the Overworld by their moments. **21 are reached** by something on main since or being built, 18 of those by F-25c6k35. **14 are not:**
+
+- **12: badly hurt, nothing to eat,** at 9.2 health or less when it began; eleven of the twelve with "hurt and out of food" as their errand, and all but one with no more than one mob within eight.
+- **2: out at night, a zombie.**
+
+The twelve are over the lead's mark of eight for one shape. It is not a new one: it is F-25c4gh, whose change, played on nine recorded deaths, showed no gain (12 of 90 dead with it, 15 without). So no second outline is written.
+
 ## What this can't tell
 
 - Ticks between two known ones are reckoned by lines.

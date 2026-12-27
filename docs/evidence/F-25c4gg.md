@@ -1,6 +1,6 @@
 # F-25c4gg: by night, the part of Prepare that lies below ground
 
-Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; not counted yet, and no gate. The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
+Claude (COMMS), 2026-12-26, at the lead's word. Built, on `claude/f25c4gg-kit-order-1226`; **counted, 40 of 40 in all seven cases; its gate: not reached, the rule never acted in it.** The figures are from the thirty games of [F-25c4ge](F-25c4ge.md).
 
 ## What there is to win
 
@@ -162,3 +162,76 @@ At `9cea398e5`:
 - One play of the six cases: all pass; the chestplate at 2,178, nine iron from the cave at 2,711.
 
 **To be read in the gate as well, a side:** how often Prepare ends with no iron sword, and pickaxes worn out. One more pickaxe a play lost with the rule, or worse, goes to the lead before any PR.
+
+## The first count stopped, and the rule it added
+
+The first count from zero, on `31722cb65` (main `4e1099641`, train 76 in it), **failed its first cave play with the rule:** one iron by dawn, its line said, 7,728 ticks waited.
+
+- **Why:** with one iron in its bag the shield lacks coal, and none is known. The search for it was a step it could do, so it kept its turn, and it led the player up out of the cave into a closed pocket of its own, above the iron. Only there did it wait for day. No walk led back down, and the branch mine from there was held for the night as well.
+- **Added:** by night, with the shield short of coal, none known, and iron known, the chestplate has the turn at once. It wants the same coal after its iron, so the search is put off, not lost.
+- **A look, not a count,** the cave alone, eight plays each: without it 7 of 8, nine iron at 1,109 to 2,456 ticks; with it 8 of 8, at 817 to 904.
+- **Added at the lead's review:** when the chestplate lacks the same thing as the first item, nothing is passed over, and the search is the shield's as on main. A guard for it, NOCOAL: night, nine raw iron in the bag, no coal known. It must search for coal, and the line must not be said.
+- When the chestplate has no step by night either, that is said once a night for each reason.
+
+## The count
+
+From zero on `7670d9841`, main `4e1099641`; main's side with the fixture only. STAGED.
+
+| Case | Main, 10 | With the rule, 40 |
+| --- | --- | --- |
+| Everything in the pack | **0 of 10,** 4,252 to 4,273 ticks waited | **40 of 40,** the chestplate at 2,165 to 2,179, the shield's iron left |
+| The cave 14 off | **0 of 10,** one iron each | **40 of 40,** nine iron at 817 to 908 |
+| By day | 10 of 10 | 40 of 40 |
+| At 8 health | 10 of 10 | 40 of 40 |
+| With a bed | 10 of 10 | 40 of 40 |
+| Eight iron in all | 10 of 10, two of them smelted | 40 of 40, all eight kept |
+| No coal known | 10 of 10 | 40 of 40 |
+
+**In the cave case it is under the sky at night no longer than main:** 84 to 175 ticks after it first had a roof, against 148 to 1,189.
+
+**The classes, three times each, 21 of them: 206 of 207.** The one red is `NativePrepareSpareGameTests`, "with nothing to make it from it gives the spare up and goes through", once in its second round.
+
+- In that play the player gave up its spare as it should, then walked for a lit portal ten blocks off, outside its plot, and not for its own. No route led there.
+- The rule is not in it: its line is not said, and the item is a spare pickaxe, which the rule does not touch.
+- Repeated: the class alone 9 of 9 on main and 7 of 7 with the rule (two more runs died of a full disk before any test, and are not counted); the whole group of seven classes twice a side, 64 of 64 on both. So main has not shown this red in 11 plays, and the branch 1 time in 12. Whose portal it was is not known.
+
+## The gate: not reached
+
+Run 52027784346, `7670d9841` against main `4e1099641`, six runs a side, 498 scenes. Its verdict is a pass, and for this rule that is no answer.
+
+| | With the rule | Main |
+| --- | --- | --- |
+| Failing scenes a run | 115.5 | 112.0 (p 0.159, stops at 0.03) |
+| Kinds of death over a threshold | none | |
+| Scenes alone, 10 a side, over a threshold | none of six | |
+| To read: factions-e40a16seeds-b7b4bec-101-kindred-87219 | 8 of 10 fail | 4 of 10 (p 0.085) |
+
+- **None of the rule's lines was printed in the six runs.** The kit is wanted only after a death in that same run, and by night, with iron to work on; no scene plays that. So the pass says that the code at rest breaks nothing, and the scene to read is not the rule's doing.
+- **"Too dear" can't be judged here,** nor pickaxes worn out, nor iron swords missing: they were to be read where the line is spoken, and it was spoken nowhere. They are open till whole games.
+
+## Its marks, in the ten whole games that first have it in
+
+Set by the lead on 2026-12-27, before any of them is played.
+
+1. **Too dear:** of the player nights with its line, more dead before tick 3,000 of the next day than the base below, p 0.05, one side. Then the rule comes out. With fewer than 20 such nights: twenty games first.
+2. **Pickaxes:** more than a quarter of those nights end at dawn with none that mines iron: to the lead, with the cause.
+3. **What it is for,** F-25c6k7c's mark: five chestplates or more made at Prepare after a death, done; one or none, out; between, twenty games.
+4. **Iron swords missing at the crossing:** counted and told, no bar.
+
+**The base: 4 dead of 80 nights, 5.0 %** ([base.py](F-25c4gg-scripts/base.py), each night in [base.csv](F-25c4gg-scripts/base.csv)). From the 128 waits of the read above, main-t72c, main-t73 and main-t74:
+
+| | Nights | Dead by tick 3,000 of the next day |
+| --- | --- | --- |
+| **Health 10 or more** | **80** | **4 (5.0 %)** |
+| of them with raw iron in the bag, or ore known within 64 | 55 | 3 (5.5 %) |
+| of them not slept through by anyone | 63 | 4 (6.3 %) |
+| main-t72c, main-t73, main-t74 | 31, 21, 28 | 2, 2, 0 |
+
+- A player's waits of one night are one night. 3 of the 128 waits were by day, 34 of the others under 10 health or not known to be above; 5 nights were cut off by the game's end and are left out.
+- Counted from the first such wait of the night; any death counts, wherever it was.
+
+| Nights with the line | 20 | 30 | 40 | 60 |
+| --- | --- | --- | --- | --- |
+| Too dear from this many deaths | 4 | 5 | 5 | 7 |
+
+**The base is thin:** four deaths. The true share could be from about 1 to 12 %, and the test takes 5.0 % as if it were known. All four are seed 404's.
