@@ -470,6 +470,7 @@
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativePiglinLedgeGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
+      "dev.kindred.fabric.NativeFullPackFoodGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativeFallingFoodGameTests",
       "dev.kindred.fabric.NativePrepareSpareGameTests",
