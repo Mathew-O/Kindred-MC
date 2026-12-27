@@ -731,7 +731,10 @@ final class NativePlayerBody implements BodyAdapter {
     void inReckonedJump() { reckonedJumpAt = entity().getServer().getTicks(); }
 
     /** Whether it is in the air in such a jump (F-25c6n32): cut short there, it comes down in what the jump was over. */
-    boolean midReckonedJump() { return !entity().isOnGround() && entity().getServer().getTicks() - reckonedJumpAt <= 1; }
+    boolean midReckonedJump() {
+        return !entity().isOnGround() && !entity().isInLava() && !entity().isTouchingWater() && entity().getServer().getTicks() - reckonedJumpAt <= 1;
+    }
+
     /** Once a time under, whichever walk says it. */
     private boolean goesOnSaid;
     boolean goesOnSaid() { return goesOnSaid; }

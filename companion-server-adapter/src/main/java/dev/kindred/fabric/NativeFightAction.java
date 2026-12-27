@@ -549,16 +549,14 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = "down where it is, by the lava";
             return body.move(issuedLease, 0, 0, false, false, yaw);
         }
-        boolean lavaAhead = player.isOnGround() && navigator.core().lavaAlong(player.getX(), player.getY(), player.getZ(), yaw, AIR_DRIFT, overLava(player)) < Double.POSITIVE_INFINITY;
-        if (lavaAhead) tellFooting(player, target, "no nearer to it, lava on the way");
-        if (!lavaAhead && footing(player, navigator, yaw, WALK_ON)) {
-            unsafe = 0;
+        if (footing(player, navigator, yaw, WALK_ON)) {
             guardClosingIn(target, visible);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             if (climb && !heavy(target) && player.distanceTo(target) < BLOW_NEAR && intoLava(player, navigator, target, yaw + 180, true)) {
                 tellFooting(player, target, "no hop up to it, lava within a blow's reach behind it");
                 climb = false;
-            }
+                if (++unsafe > UNSAFE_TICKS) decision = "unsafe"; // Pushing against that step gets it no nearer: the fight is given up as at any edge.
+            } else unsafe = 0;
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
         } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
             guardClosingIn(target, visible);
@@ -945,6 +943,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private static final double AIR_DRIFT = 1.6, BLOW_NEAR = 5;
     /** How far a body's side is kept out of lava along a step: a tick's walk or run and the slide after it, with a little over (F-25c6n32). */
     private static final double WALK_ON = 0.6, RUN_ON = 1.0;
+    private static final float[] WALKED_TURNS = {0, 35, -35, 70, -70, 90, -90, 105, -105, 140, -140};
     private long footingToldAt = Long.MIN_VALUE / 2;
 
     /** Where a drop too deep to be safe is taken for lava: the Nether, whose floor it is (F-25c6n32). */
@@ -1009,6 +1008,14 @@ final class NativeFightAction extends NativeRecordedAction {
                     return body.move(issuedLease, 1.0f, 0, player.isOnGround() && player.horizontalCollision || player.isTouchingWater(), true, yaw);
                 }
             }
+        }
+        // In a lane between lava no way is wide enough for a run: at a walk, then, rather than stand by what it runs from (F-25c6n32).
+        for (boolean wanted : new boolean[]{true, false}) for (float turn : WALKED_TURNS) {
+            float yaw = away + turn;
+            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw)) continue;
+            fleeTurn = turn;
+            fledAt = now;
+            return body.move(issuedLease, 1.0f, 0, player.isTouchingWater(), false, yaw);
         }
         return body.move(issuedLease, 0, 0, false, false, away);
     }
