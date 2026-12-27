@@ -1,6 +1,6 @@
 # F-25c4gq: afloat in its own shaft, one wide, a ledge one block too high
 
-Claude (COMMS), 2026-12-27, at the lead's word. Read, outlined, built; not counted yet.
+Claude (COMMS), 2026-12-27, at the lead's word. Read, outlined, built; **counted, every bar met; the gate to come.**
 
 **707 Sol in e40c15** (run 52034793102, build `2dd9f2885`): in the water at 301, 40, -192 from tick 15,104 to the game's end. 193 of the batch's 824 stuck minutes.
 
@@ -103,3 +103,21 @@ By STRONGHOLD, asked:
 **Out, for Sol's moments,** set here before the count: of its goal lines in the watch's last half, no more than one in twenty is a step to get out of the water, and it is alive to the end ([out.py](F-25c4gq-scripts/out.py)); on main it is one in two. The scenes' own pass asks for progress in its run, and it may be dry and still fail that: at night, shut in, it waits for day.
 
 **Bars for the count:** main red in at least 7 of 10 in ONE WIDE and LAID WRONG; 40 of 40 in the five cases; Sol's three moments ten times each, out in at least 27 of 30; F-25c4fl's and F-25c4eo's water cases three times; one paired gate, read by the two lines.
+
+## The count
+
+From zero on `102cfe128`, main `c9e38f071`; main's side with the fixture only. STAGED but Sol's moments.
+
+| Case | Main, 10 | With it, 40 |
+| --- | --- | --- |
+| ONE WIDE | **0 of 10** | **40 of 40** |
+| LAID WRONG | **0 of 10** | **40 of 40** |
+| BY HAND | 0 of 10 | 40 of 40 |
+| ALL BY WATER: waits, no block spent | 7 of 10; in 3 a block was spent | 40 of 40, said once each |
+| BARE: waits | 10 of 10 | 40 of 40 |
+
+Out after 168 to 215 ticks, one block each time.
+
+**Sol's three moments, ten times each: 28 of 30 out and alive;** the bar was 27. On main 0 of 3, in two looks at each. The two that do not count were out within some seconds as well, and mined coal at the end: their scene was over early, with 39 and 40 goal lines in all, so three water steps weighed more than one in twenty. The measure stands as it was set.
+
+**The water classes, three times each: 177 of 177.** LedgeStep, AirFirst, Cove, FallTop, LowTunnel, SeaShore, WaterExit; Pool, UnderAlready, OpenFall, SeenAir, BubbleColumn, DeepWalk, WaterBox. F-25c4fl's four put down two blocks, two, none and none each time, as on main.
