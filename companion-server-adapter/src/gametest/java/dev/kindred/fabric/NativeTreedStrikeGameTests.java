@@ -46,8 +46,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * STAGED in every case: the player's own pillar put in its memory as its own pillar-up would have left it (in PICKS and
  * HIGH, its three blocks as the game's console shows it set them, added to the kept replay's memory; main drops the
  * entry as not known, and has no use for it). The flat guards hold the hoglin's AI so it stays where it is put (said so: a
- * hoglin's own wandering would make the distances a matter of chance); PICKS and HIGH leave the scene's hoglins free, the
- * nearest told it is after the player, as the game's line says it was.
+ * hoglin's own wandering would make the distances a matter of chance). PICKS and HIGH hold the nearest hoglin likewise,
+ * after the player, where the scene has it, as the game's lines give it (the same place spell after spell); any other is
+ * left free. Staging amended after the criteria and before any counted run, the criteria unchanged: in a first play the
+ * free hoglin wandered off.
  */
 public final class NativeTreedStrikeGameTests implements FabricGameTest {
     /** PICKS and HIGH: the hoglin dead and the player off its pillar within this many ticks of the scene's start. */
@@ -156,7 +158,10 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
             hoglins.sort(java.util.Comparator.comparingDouble(body::squaredDistanceTo));
             hoglin[0] = hoglins.getFirst();
             hoglin[0].setImmuneToZombification(true);
-            // STAGED: the nearest after the player, as the game's line said ("after it"); a scene's mob starts with none.
+            // STAGED: the nearest held where it stands and after the player, as the game's lines give it (after it, the same
+            // place across 20 spells in PICKS and 9 in HIGH); a scene's mob starts with no target, and a free one wandered
+            // off 139 ticks into a first play, leaving nothing to strike. Any other hoglin in the scene is left free.
+            hoglin[0].setAiDisabled(true);
             hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, body);
             start[0] = body.getServerWorld().getTime();
             pillar[0] = Math.floor(body.getX()) + 0.5;
