@@ -447,14 +447,17 @@ public final class Navigator {
      * Nearest dry place to stand around {@code from}, searched in growing square rings so the first ring with a
      * match gives the closest shore. Used to leave deep water before breath runs out.
      */
-    public Optional<Cell> nearestDryStand(Cell from, int radius, int vertical) {
+    public Optional<Cell> nearestDryStand(Cell from, int radius, int vertical) { return nearestDryStand(from, radius, vertical, vertical); }
+
+    /** The same, at most {@code up} over {@code from} and {@code down} under it (F-25c4eo5). */
+    public Optional<Cell> nearestDryStand(Cell from, int radius, int up, int down) {
         for (int ring = 1; ring <= radius; ring++) {
             Cell best = null;
             double bestDistance = Double.MAX_VALUE;
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.abs(dx) != ring && Math.abs(dz) != ring) continue;
-                    for (int dy = -vertical; dy <= vertical; dy++) {
+                    for (int dy = -down; dy <= up; dy++) {
                         Cell feet = from.add(dx, dy, dz);
                         if (!standable(feet) || !dry(feet) || !dry(feet.down())) continue;
                         double distance = feet.squaredDistance(from);
@@ -481,10 +484,15 @@ public final class Navigator {
     /** The positions the last {@link #nearestReachableDryStand} search expanded; 0 before any. */
     public int lastDryStandExpanded() { return lastDryStandExpanded; }
 
+    /** The way the last {@link #nearestReachableDryStand} search went, to the stand it found or the nearest it came; empty before any (F-25c4eo5). */
+    private List<Cell> lastDryStandWay = List.of();
+    public List<Cell> lastDryStandWay() { return lastDryStandWay; }
+
     public Optional<Cell> nearestReachableDryStand(Cell from, int maxNodes, int maxHorizontalRadius, Predicate<Cell> allowed) {
         Path path = find(from, from, feet -> standable(feet) && dry(feet) && dry(feet.down()) && allowed.test(feet),
                 maxNodes, maxHorizontalRadius);
         lastDryStandExpanded = path.expanded();
+        lastDryStandWay = path.nodes();
         return path.complete() && !path.nodes().isEmpty() ? Optional.of(path.nodes().getLast()) : Optional.empty();
     }
 
@@ -514,6 +522,94 @@ public final class Navigator {
             if (!safeToEnter(cell)) return false;
         }
         return true;
+    }
+
+    /**
+     * How far along {@code yawDegrees} the first lava is that a push that way would carry a body at x, y, z into, up to
+     * {@code reach}, or infinite: in the cells it goes through, under them, or under an open drop no deeper than a safe one. A wall
+     * ends the push (E-07e4). Sampled as {@link #safeKnockback} is.
+     */
+    public double lavaAlong(double x, double y, double z, double yawDegrees, double reach) {
+        return lavaAlong(x, y, z, yawDegrees, reach, false);
+    }
+
+    /**
+     * As {@link #lavaAlong(double, double, double, double, double)}; with {@code drops}, an open drop deeper than a safe one counts as lava too (F-25c6n32). In
+     * the Nether that is what mostly lies under one, and what is down there can't be seen from beside its edge.
+     */
+    public double lavaAlong(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
+        double radians = Math.toRadians(yawDegrees);
+        double sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
+            Cell cell = new Cell((int) Math.floor(x + sx * r), fy, (int) Math.floor(z + sz * r));
+            if (lava(cell)) return r;
+            if (!clear(cell)) return Double.POSITIVE_INFINITY;
+            boolean open = true;
+            for (int k = 1; open && k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                open = passable(cell.down(k));
+            }
+            if (drops && open && loaded(cell.down(MAX_SAFE_DROP + 1))) return r;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * As {@link #lavaAlong(double, double, double, double, double, boolean)}, for a body thrown that way (F-25c6n32): a wall it comes against stops it across the
+     * wall and not along it. On a ledge with walls at its sides a blow at a slant took the player along one and off the open end.
+     */
+    public double lavaThrown(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
+        double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0.6, step = 0.6; r <= reach + 0.01; r += 0.5, step = 0.5) {
+            double nx = x + sx * step, nz = z + sz * step;
+            if (!thrownInto(nx, fy, nz)) {
+                boolean alongX = thrownInto(nx, fy, z), alongZ = thrownInto(x, fy, nz);
+                if (!alongX && !alongZ) return Double.POSITIVE_INFINITY;
+                if (alongX) nz = z;
+                else nx = x;
+            }
+            x = nx;
+            z = nz;
+            Cell cell = new Cell((int) Math.floor(x), fy, (int) Math.floor(z));
+            if (lava(cell)) return r;
+            boolean open = true;
+            for (int k = 1; open && k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                open = passable(cell.down(k));
+            }
+            if (drops && open && loaded(cell.down(MAX_SAFE_DROP + 1))) return r;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private boolean thrownInto(double x, int y, double z) {
+        Cell cell = new Cell((int) Math.floor(x), y, (int) Math.floor(z));
+        return lava(cell) || clear(cell);
+    }
+
+    /**
+     * Whether a body {@code width} wide at x, y, z, moved by {@code step} along {@code yawDegrees}, would touch lava at its feet or its head that it does not
+     * touch now (F-25c6n32): along each axis by itself too, as a body pressed to a wall slides along it. {@link #safeToEnter} asks for its middle's cell only.
+     */
+    public boolean wades(double x, double y, double z, double yawDegrees, double width, double step) {
+        double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians) * step, sz = Math.cos(radians) * step;
+        return touches(x + sx, y, z + sz, width, x, z) || touches(x + sx, y, z, width, x, z) || touches(x, y, z + sz, width, x, z);
+    }
+
+    private boolean touches(double x, double y, double z, double width, double nowX, double nowZ) {
+        double half = width / 2;
+        int fy = (int) Math.floor(y + 0.01);
+        for (int cx = (int) Math.floor(x - half); cx <= (int) Math.floor(x + half); cx++) for (int cz = (int) Math.floor(z - half); cz <= (int) Math.floor(z + half); cz++) {
+            boolean now = cx + 1 > nowX - half && cx < nowX + half && cz + 1 > nowZ - half && cz < nowZ + half;
+            if (!now && (lava(new Cell(cx, fy, cz)) || lava(new Cell(cx, fy + 1, cz)))) return true;
+        }
+        return false;
+    }
+
+    private boolean lava(Cell cell) {
+        return loaded(cell) && terrain.fluid(cell.x(), cell.y(), cell.z()) == Terrain.Fluid.LAVA;
     }
 
     public boolean safeToEnter(Cell ahead) {
