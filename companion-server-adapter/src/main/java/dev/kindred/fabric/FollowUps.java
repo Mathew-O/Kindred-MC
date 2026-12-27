@@ -233,6 +233,9 @@ final class FollowUps {
         return provisions;
     }
 
+    /** Its shield waits for day, its chestplate having the turn (F-25c4gg): the shield's own clock stands meanwhile. */
+    void shieldPassedOver() { clocks.kit.passOver(); }
+
     /** The task at this gate has begun, or its gathering is given up: what it still lacks goes unmet. */
     void end(Objective objective, ServerPlayerEntity player, String why) {
         Gate gate = gates.computeIfAbsent(objective, key -> new Gate());
