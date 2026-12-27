@@ -71,6 +71,8 @@ They fail as their ground is set, before a block is dug, and only in company wit
 
 It stands in a hill on the sea's floor with water on every side; the way out is up and a swim, which this rule does not give. So those minutes are not this rule's to win; F-25c4hb (COMMS) takes them up.
 
+**303 Kindred's kept moment (e40c16, tick 226,600), played by STRONGHOLD** with this rule merged into main 498b50187, ten plays of some 4,150 ticks: "fill" 0 times, where main has some 140 a play; its line once in each. Still under the sea in 9 of 10, dry, two blocks lower; one came out. Those nine then open and seal their shelter by turns, some 20 times a play; not read yet, and not known to be this rule's doing. What gets Kindred out there is a change of STRONGHOLD's own, on trial.
+
 ## Read next
 
 Whole games with it on main: no cell filled more than twice "out from under the water", and where a player with this line stands 1,200 ticks later.
