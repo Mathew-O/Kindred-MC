@@ -170,7 +170,8 @@ public final class NativePaidSkillsGameTests implements FabricGameTest {
             runtime.start();
             // Never schedule stop below DEFAULT: per-test values near tickLimit used to fire mid-retry and flake the suite.
             stopsAt = Math.max(stopAtTick, DEFAULT_STOP_AT_TICK);
-            context.runAtTick(stopsAt, () -> runtime.stop());
+            // Not twice: a second stop throws from its closed stores, and a test that had failed since its own stop then said that instead of why.
+            context.runAtTick(stopsAt, () -> { if (runtime.running()) runtime.stop(); });
             stopWhenDone(context);
         }
 
