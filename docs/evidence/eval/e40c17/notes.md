@@ -76,7 +76,7 @@ Both had been in once before and gone straight home by this rule. `HungryTrip` k
 
 Nothing was uncertain there: the block was in its bag and no bucket had been used. Neither #1110 (F-22c228) nor #1129 (F-22c229) touches this. The message comes nowhere else in the last eight batches.
 
-## New: a hungry player with a full pack stands on meat it can't pick up
+## New: a hungry player with a full pack stands on meat it can't pick up: F-25c4bi2
 
 **72 of the batch's stuck minutes, 7 a game;** in e40c16's two arms no stuck window ended this way. 606 Kindred 36, 20261030 Kindred 21, 505 Echo 15.
 
@@ -118,18 +118,18 @@ Read from recordings and code; no test was made.
 
 ## The longest stays
 
-| Player | Ticks | Place | Min | What it repeats |
+| Player | Ticks | Place, first to last | Min | What it does, by its goal lines from first to last |
 | --- | --- | --- | --- | --- |
 | 606 Sol | 72100 to the end | 221, 44, -157 | 180 | nothing: blocked, above |
-| 505 Sol | 139800 to 205223 | from -118, 43, 132 to -85, 60, -370 | 22 | up out of a hoglin's reach, then along its fortress for blazes |
-| 8675309 Sol | 263243 to the end | 32, 19, 121 | 21 | Prepare, for logs: clears 32, 21, 121 by hand, again and again |
-| 606 Echo | 177674 on | 293, 25, -46 | 14 | the clock not running: "Hole up: wait behind the wall" |
-| 505 Sol | 94600 to 107800 | -134, 55, 115 | 9 | pillared up from a hoglin |
-| 505 Echo | 222320 to 234520 | -57, 61, -67 | 9 | stands on fish with a full pack, in water |
-| 101 Sol | 117020 to 127860 | -305, -52, -239 | 9 | Iron: "waiting for a feasible step" |
-| 606 Kindred | 215740 to 227460 | 325, 72, -101 | 9 | stands on meat with a full pack |
+| 505 Sol | 139800 to 205223 | -117, 45, 122 to -85, 60, -370 | 22 | **on its way, not in a circle:** cuts, bridges and walks some 500 blocks north to its fortress and along it, takes a rod (183439); at the end about -79, 53, -424, "Make a way onto the fortress" |
+| 8675309 Sol | 263243 to the end | 36, 20, 116 to 37, 66, 129 | 21 | **slow, not in a circle:** climbs by hand for logs, with no pickaxe and no wood, Y 20 to 66, never more than three levels back (F-25c4hg's kind) |
+| 606 Echo | 177674 on | 293, 24, -46 to 293, 24, -45 | 14 | climbs by hand to Y 28, goes back down from a zombie and shuts itself in; "Hole up: wait behind the wall" from about 180100 on, the clock not running |
+| 505 Sol | 94600 to 107800 | -134, 55, 115 | 9 | up on its pillar, the hoglin below; "try elsewhere" twice, never off it |
+| 505 Echo | 222320 to 234520 | -76, 61, -62 to -57, 61, -67 | 9 | in water: stands on fish with a full pack at -57, 61, -67, then at -49, 61, -77, then at the first again |
+| 101 Sol | 117020 to 127860 | -304, -54, -238 to -305, -52, -239 | 9 | up two levels toward coal, then in one cell: "to the wall", "Climb to the cave", "waiting for a feasible step" by turns |
+| 606 Kindred | 215740 to 227460 | 347, 73, -132 to 344, 72, -175 | 9 | stands on meat with a full pack at three places one after the other, some 3,600 ticks at each |
 
-Apart from the lost player no stay is over 22 minutes. In e40c16's table four of arm A's and one of arm B's are over 40.
+The minutes are the stuck clock's: it runs while nothing of its goal is gained, a slow climb or a long way included. Apart from the lost player no stay is over 22 minutes. In e40c16's table four of arm A's and one of arm B's are over 40.
 
 ## Told, no mark
 
@@ -145,6 +145,12 @@ Apart from the lost player no stay is over 22 minutes. In e40c16's table four of
 | F-25c6k42 | 45 times in all ten games, 27 of them for gravel |
 | F-25c4ey3 | sets out for water it has seen 187 times in 6 games, **and leaves it 122 times with "no water to fish there"**; five bouts ended fed |
 | F-25c4gq, F-25c6k25, F-25c6p14 | no line in ten games |
+
+## What the lead decided, 2026-12-27
+
+- The marks are accepted as above. F-25c4gg comes out (FACTIONS A).
+- The full pack is F-25c4bi2 (LOOPS), the clock left running F-25c4ea1 (c) (COMMS), 606 Sol F-22c233 (MODES). F-25c4ey3's 122 empty trips are read by CENSUS 2.
+- e40c18 waits for train 84, F-25c4bi2 and F-22c233 on main.
 
 ## What this can't tell
 
