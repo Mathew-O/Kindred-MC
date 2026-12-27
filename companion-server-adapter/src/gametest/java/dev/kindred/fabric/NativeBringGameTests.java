@@ -565,7 +565,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 26 on the lake: the librarian first by the field's west end; the boat that takes it up broken, once, its item on the water two blocks from
      * the field's fence and four from either bank (F-22c179). 27 the same with a drowned, its AI off, in the water three blocks from the item.
      * 31 as 26, the item two blocks out from the south bank, its dry stand in place and the item out of reach from it (F-22c220).
-     * 33 as 8, the held boat set so that the first push stops short of it; and Hal, for each push after that, set 0.7 behind the cart's
+     * 33 as 8, the held boat set so that the first push stops short of it; and Hal, for each push after that, set at rest 0.8 behind the cart's
      * middle, within the half block it takes for its stand (F-22c223).
      * 32 on the lake: the librarian first by the field's west end; the boat rowed across come to rest against the bank straight before the
      * hall's door, the one column of the bank no line sets out from; there again after a row in that ran out its twenty seconds (F-22c222).
@@ -585,7 +585,8 @@ public final class NativeBringGameTests implements FabricGameTest {
         long[] boatOutAt = {-1}, boatBackAt = {-1};
         net.minecraft.entity.ItemEntity[] boatAfloat = {null};
         // F-22c223: the carts Hal was set close behind.
-        java.util.Set<java.util.UUID> closeStands = new java.util.HashSet<>(), pushedCarts = new java.util.HashSet<>();
+        java.util.Map<java.util.UUID, Integer> closeStands = new java.util.HashMap<>();
+        java.util.Set<java.util.UUID> pushedCarts = new java.util.HashSet<>();
         // F-22c222: how many ticks the row in under way has gone on.
         int[] rowInFor = {0};
         boolean[] asideOnce = {false};
@@ -1062,7 +1063,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     // slower than that meets the boat inside the fifth whatever the gap. Never anything given.
                     if (onBed == 33 && shortSets[0] == 0) for (var cart : context.getWorld().getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class,
                             librarian[0].getBoundingBox().expand(8), net.minecraft.entity.Entity::isAlive)) pushedCarts.add(cart.getUuid());
-                    // F-22c223, STAGED: 33, a push after one that stopped short: Hal 0.7 behind the cart's middle before it begins, once a cart, where
+                    // F-22c223, STAGED: 33, a push after one that stopped short: Hal at rest 0.8 behind the cart's middle before it begins, once a cart, where
                     // a gentle push stepped back out of the cart after two shoves, as CI's three did (#1087, run of 27 December).
                     if (onBed == 33 && shortSets[0] > 0 && f.player() != null && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat && !boat.hasVehicle()) {
@@ -1072,16 +1073,16 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 pushedCarts.add(cart.getUuid());
                                 continue;
                             }
-                            double bx = f.player().getX() - cart.getX(), bz = f.player().getZ() - cart.getZ(), off = Math.hypot(bx, bz);
-                            if (!closeStands.add(cart.getUuid())) continue;
+                            // Held there ten ticks, at rest and touching nothing, so that a walk under way gives the push no start.
+                            int held = closeStands.merge(cart.getUuid(), 1, Integer::sum);
+                            if (held > 10) continue;
                             // Behind it: on its far side from the boat.
-                            boolean alongX = Math.abs(boat.getX() - cart.getX()) >= Math.abs(boat.getZ() - cart.getZ());
-                            bx = cart.getX() - boat.getX();
-                            bz = cart.getZ() - boat.getZ();
-                            f.player().refreshPositionAndAngles(cart.getX() + (alongX ? Math.signum(bx) * 0.7 : 0), f.player().getY(),
-                                    cart.getZ() + (alongX ? 0 : Math.signum(bz) * 0.7), f.player().getYaw(), f.player().getPitch());
+                            double bx = cart.getX() - boat.getX(), bz = cart.getZ() - boat.getZ();
+                            boolean alongX = Math.abs(bx) >= Math.abs(bz);
+                            f.player().refreshPositionAndAngles(cart.getX() + (alongX ? Math.signum(bx) * 0.8 : 0), f.player().getY(),
+                                    cart.getZ() + (alongX ? 0 : Math.signum(bz) * 0.8), f.player().getYaw(), f.player().getPitch());
                             f.player().setVelocity(net.minecraft.util.math.Vec3d.ZERO);
-                            KindredMod.LOGGER.info("Bring: STAGED, Hal 0.7 behind the cart for push {} after the first, {} before", closeStands.size(), String.format("%.2f", off));
+                            if (held == 1) KindredMod.LOGGER.info("Bring: STAGED, Hal at rest 0.8 behind the cart for push {} after the first", closeStands.size());
                         }
                     }
                     if ((onBed == 8 || onBed == 33) && String.valueOf(f.runtime.bringNote(f.id)).contains("[PUSH]")

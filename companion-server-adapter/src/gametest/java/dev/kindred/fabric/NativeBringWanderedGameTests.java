@@ -161,7 +161,7 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
      *
      * Technical: F-22c223, from #1087's CI: from close behind, a gentle push (F-22c98c) stepped back out of the cart after two shoves, at 0.094 a
      * tick; a cart takes nothing up below a tenth. STAGED: the first push stops short, as F-22c98c's case has it; for each one after it, Hal
-     * 0.7 behind the cart. Fails when the bring is given up with "The cart wouldn't take the librarian up" or the librarian isn't brought home.
+     * at rest 0.8 behind the cart. Fails when the bring is given up with "The cart wouldn't take the librarian up" or the librarian isn't brought home.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringGentleFromClose", tickLimit = 14000)
     public void aGentlePushFromCloseBehindTheCartIsStillEnough(TestContext context) {
