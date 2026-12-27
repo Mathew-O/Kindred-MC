@@ -13,10 +13,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: i18, part: p1, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
-          - {side: i18, part: p2, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
-          - {side: i18, part: p3, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
-          - {side: i18, part: p4, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 744b48e31f38fbeab8188c3f482838ee128ac03f}
+          - {side: main, part: p1, n: 10, classes: "NativeBlazeRhythmGameTests NativeThreeBlazesGameTests", sha: 30d52b8a85a4fedc4f46f0834fc39707b93acf69}
+          - {side: main, part: p2, n: 10, classes: "NativeBlazeRhythmGameTests NativeThreeBlazesGameTests", sha: 30d52b8a85a4fedc4f46f0834fc39707b93acf69}
+          - {side: main, part: p3, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 30d52b8a85a4fedc4f46f0834fc39707b93acf69}
+          - {side: main, part: p4, n: 10, classes: "NativeBlazeRhythmGameTests", sha: 30d52b8a85a4fedc4f46f0834fc39707b93acf69}
+          - {side: branch, part: p1, n: 10, classes: "NativeBlazeRhythmGameTests NativeThreeBlazesGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: p2, n: 10, classes: "NativeBlazeRhythmGameTests NativeThreeBlazesGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: p3, n: 10, classes: "NativeBlazeRhythmGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: p4, n: 10, classes: "NativeBlazeRhythmGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: k1, n: 3, classes: "NativeFightForDropGameTests NativeUnreachedFoeGameTests NativeFightLogGameTests NativeHeldToFightGameTests NativeBlazeInReachGameTests NativeBlazeReachGameTests NativeBlazeShadowGameTests NativeBlazeWorldCoverGameTests NativeRodsHomeGameTests NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeHoglinTossGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: k2, n: 3, classes: "NativeFightForDropProgressGameTests NativeNearFoeGameTests NativeWaterFightGameTests NativeBackOffFlipGameTests NativeBlazeLavaRimGameTests NativeBlazeRoundWallGameTests NativeBlazeWalkStopGameTests NativeCombatGameTests NativeEdgeFightGameTests NativeFactionBackOffGameTests NativeHoglinGroundFightGameTests NativeStruckBackOffGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
+          - {side: branch, part: k3, n: 3, classes: "NativeEndLegWatchdogGameTests NativeLowFoeGameTests NativeEndermanFightGameTests NativeBlazeHurtGameTests NativeBlazePointBlankGameTests NativeBlazeSeekSeenGameTests NativeBlazeWithdrawGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightControlGameTests NativeHoglinBlazeCoverGameTests NativeHoglinHoldGameTests", sha: fd1fe7affc422fbcbba5550f17437c469ecf61c3}
     steps:
       - uses: actions/checkout@v4
         with:
