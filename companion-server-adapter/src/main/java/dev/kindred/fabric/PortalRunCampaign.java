@@ -3829,6 +3829,7 @@ final class PortalRunCampaign {
                 ItemMoves.count(inventory, Items.LAVA_BUCKET), ItemMoves.count(inventory, Items.WATER_BUCKET));
         event("gives up the frame site at " + site.origin().toShortString() + ": " + why + "; " + cast + " obsidian left cast there");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, why, null);
         portalSite = null;
         strandedSite = null;
         strandedGivenUp = true;
@@ -13087,6 +13088,7 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         if (ItemMoves.count(inventory, Items.LAVA_BUCKET) == 0) return lavaForCast(body);
         keptOrDropped(player);
+        takeUpAgain(body);
         if (portalSite == null) {
             clearTriedFrom.clear();
             nothingFrom.clear();
@@ -13148,6 +13150,7 @@ final class PortalRunCampaign {
                         neverDrains.add(key);
                         wetSiteLeft = true;
                         abandonedSites.add(siteKey(site));
+                        remember(player, site, KeptFrames.Cause.FOR_GOOD, "water in it", null);
                         clearTriedFrom.clear();
                         portalSite = null;
                         return Optional.empty();
@@ -13166,6 +13169,7 @@ final class PortalRunCampaign {
                     KindredMod.LOGGER.info("{} gives up the frame site at {}: the water at {} does not drain and no block can be put in it from here",
                             player.getName().getString(), site.origin().toShortString(), open.toShortString());
                     abandonedSites.add(siteKey(site));
+                    remember(player, site, KeptFrames.Cause.FOR_GOOD, "water in it", null);
                     clearTriedFrom.clear();
                     portalSite = null;
                     return Optional.empty();
@@ -13347,6 +13351,7 @@ final class PortalRunCampaign {
                     player.getName().getString(), site.origin().toShortString(), Math.round(backNearest), BACK_TICKS, cell.toShortString(), cast, player.getBlockPos().toShortString());
             event("gives up the frame site at " + site.origin().toShortString() + ": no way back to its stand");
             abandonedSites.add(siteKey(site));
+            remember(player, site, KeptFrames.Cause.PLACE, "no way back to its stand", null);
             clearTriedFrom.clear();
             backFor = null;
             portalSite = null;
@@ -13465,6 +13470,7 @@ final class PortalRunCampaign {
                 player.getName().getString(), site.origin().toShortString(), why, refused, aside, frameObsidian(player.getServerWorld(), site), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": " + why);
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "a mould no stand sets", null);
         clearTriedFrom.clear();
         castFailedStands.clear();
         nothingFrom.clear();
@@ -13568,7 +13574,10 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("{} gives up the frame site at {}: cannot clear {} ({}); refused: {} from {}", player.getName().getString(),
                 site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, cell),
                 player.getBlockPos().toShortString());
+        String refused = refusal(body, cell);
         abandonedSites.add(siteKey(site));
+        remember(player, site, refused.startsWith("tier") ? KeptFrames.Cause.BLOCK : refused.startsWith("rule") ? KeptFrames.Cause.FOR_GOOD : KeptFrames.Cause.PLACE, refused,
+                refused.startsWith("tier") ? player.getServerWorld().getBlockState(cell) : null);
         clearTriedFrom.clear();
         portalSite = null;
         return Optional.empty();
@@ -13676,6 +13685,7 @@ final class PortalRunCampaign {
                 site.origin().toShortString(), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way back up to it");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "no way back up to it", null);
         clearTriedFrom.clear();
         digBackSite = null;
         portalSite = null;
@@ -13770,6 +13780,7 @@ final class PortalRunCampaign {
                 site.origin().toShortString(), feet.toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way along to it");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "no way along to it", null);
         clearTriedFrom.clear();
         digBackSite = null;
         digAlong = false;
@@ -13874,6 +13885,8 @@ final class PortalRunCampaign {
 
     /** Where a site search last found no room, so it is not repeated every tick from the same spot. */
     private BlockPos noSiteFrom;
+    /** Whether its last search for a site found none (F-25c4hp). */
+    private boolean noSiteLast;
 
     /** Nodes a walk to a frame site's stand may search, from within a few blocks of it. */
     private static final int SITE_ROUTE_NODES = 600;
@@ -13886,7 +13899,13 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         BlockPos feet = player.getBlockPos();
+        // None found for a while with frames of its own kept off: their moulds are given free (F-25c4hp).
+        if (noSiteLast && keptFrames.looked(false, worldName(player), lastTick)) {
+            noSiteFrom = null;
+            KindredMod.LOGGER.info("F-25c4hp gives the moulds free: {} at {} has found no room for a frame in {} ticks", player.getName().getString(), feet.toShortString(), KeptFrames.NO_ROOM);
+        }
         if (feet.equals(noSiteFrom)) return Optional.empty();
+        Set<Long> kept = keptFrames.cells(worldName(player));
         // Never a site over its own cast: in front of it, in its opening or over its top. The same frame found again, its own
         // obsidian in its frame's cells and nowhere else, first. In E-40's iteration 31 the five "cannot clear (obsidian)"
         // give-ups were each its own cast, in the front row of a site chosen one row back from the frame it was building; on
@@ -13898,7 +13917,7 @@ final class PortalRunCampaign {
         boolean sayNow = lastTick - siteMarkerAt >= 20;
         if (!own.isEmpty()) {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
-                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !overOwn(s, own) && sameFrame(s, own));
+                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !KeptFrames.across(s, kept) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
                 if (sayNow) {
                     siteMarkerAt = lastTick;
@@ -13912,7 +13931,7 @@ final class PortalRunCampaign {
         int[] passedOver = {0};
         Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
             if (abandonedSites.contains(siteKey(s)) || neverDrains(s)) return false;
-            if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
+            if (KeptFrames.across(s, kept) || !own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
                 passedOver[0]++;
                 return false;
             }
@@ -13924,7 +13943,9 @@ final class PortalRunCampaign {
                     feet.toShortString(), passedOver[0], site.map(s -> "takes the one at " + s.origin().toShortString() + " facing " + s.toward()).orElse("none taken"));
         }
         site.ifPresent(this::held);
+        keptFrames.looked(site.isPresent(), worldName(player), lastTick);
         if (site.isEmpty()) noSiteFrom = feet;
+        noSiteLast = site.isEmpty();
         return site;
     }
 
@@ -13944,6 +13965,67 @@ final class PortalRunCampaign {
             }
         }
         return Optional.empty();
+    }
+
+    /** The frames it let go with most of their obsidian in them (F-25c4hp). */
+    private final KeptFrames keptFrames = new KeptFrames();
+
+    /** For fixtures: a frame it let go, as if just now from {@code from} for no way to it. */
+    void keptFrameForTest(ServerPlayerEntity player, PortalSite site, BlockPos from) {
+        held(site);
+        abandonedSites.add(siteKey(site));
+        keptFrames.letGo(new KeptFrames.Kept(site, worldName(player), from, KeptFrames.Cause.PLACE, "put in by a fixture", null), 10, k -> frameObsidian(player.getServerWorld(), k.site()));
+    }
+
+    private static String worldName(ServerPlayerEntity player) { return player.getServerWorld().getRegistryKey().getValue().toString(); }
+
+    /** A frame let go: remembered with most of its obsidian in it, and said (F-25c4hp). */
+    private void remember(ServerPlayerEntity player, PortalSite site, KeptFrames.Cause cause, String why, BlockState block) {
+        var world = player.getServerWorld();
+        int cast = frameObsidian(world, site);
+        keptFrames.letGo(new KeptFrames.Kept(site, worldName(player), player.getBlockPos().toImmutable(), cause, why, block), cast, k -> frameObsidian(world, k.site()))
+                .ifPresent(what -> KindredMod.LOGGER.info("F-25c4hp {}: {} let go the frame at {}, {} obsidian in it, from {}: {}; {}", what.startsWith("keeps") ? "keeps" : "forgets",
+                        player.getName().getString(), site.origin().toShortString(), cast, player.getBlockPos().toShortString(), why, what));
+    }
+
+    /**
+     * A frame of its own it let go, taken up again in place of the one it works on or looks for: near it, from another place than it was let go from, a walk to one of its
+     * stands of {@value KeptFrames#STEPS} steps at most, lava and water in hand, nothing after it, and more obsidian in it. Echo of 404 stood a block from its frame with
+     * nine cast and worked on another (F-25c4hp). A told portal comes before any cast, and once one is lit nothing is cast.
+     */
+    private void takeUpAgain(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (!keptFrames.due(lastTick) || player.getHealth() < 6 || !threats(player).isEmpty() || ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) == 0) return;
+        PortalSite now = portalSite;
+        int cast = now == null ? 0 : frameObsidian(world, now);
+        BlockPos feet = player.getBlockPos();
+        var navigator = new NativeNavigator(world);
+        var again = keptFrames.again(worldName(player), feet, cast, k -> frameObsidian(world, k.site()), state -> NativeBreakAction.bestTool(body, state) != -2, k -> {
+            var stands = stands(k.site());
+            if (stands.contains(feet)) return true;
+            var path = navigator.find(feet, k.site().stand(), at -> stands.contains(at) && navigator.standable(at), SITE_ROUTE_NODES, 16);
+            return path.complete() && path.nodes().size() - 1 <= KeptFrames.STEPS;
+        });
+        if (again.isEmpty()) return;
+        var frame = again.get();
+        KindredMod.LOGGER.info("F-25c4hp takes up again: {} at {} its frame at {}, {} obsidian in it, let go from {} for {}; {}", player.getName().getString(), feet.toShortString(),
+                frame.site().origin().toShortString(), frameObsidian(world, frame.site()), frame.from() == null ? "-" : frame.from().toShortString(), frame.why(),
+                now == null ? "it had no other" : "leaves the one at " + now.origin().toShortString() + " with " + cast);
+        event("takes up again its frame at " + frame.site().origin().toShortString());
+        portalSite = frame.site();
+        portalAdopted = false;
+        // The one it leaves is not given up: remembered if most of it is cast.
+        if (now != null) remember(player, now, KeptFrames.Cause.PLACE, "left for another with more cast", null);
+        clearTriedFrom.clear();
+        castFailedStands.clear();
+        nothingFrom.clear();
+        castFailedFrom = null;
+        bareFor = null;
+        standRefused = null;
+        digBackSite = null;
+        backFor = null;
+        digAlong = false;
     }
 
     /** Frames it has held, the last few dozen: the obsidian in their frame's cells is its own cast or placing (F-25c4du1). */
@@ -20173,6 +20255,26 @@ final class PortalRunCampaign {
                 memory.add("portalSite", site);
             }
         }
+        // The frames it let go and would take up again (F-25c4hp), those wholly in the box.
+        var frames = new com.google.gson.JsonArray();
+        for (var frame : keptFrames.all()) {
+            int[] first = inBox(frame.site().at(0, 0), origin, width, height), last = inBox(frame.site().at(3, 4), origin, width, height);
+            int[] stand = inBox(frame.site().stand(), origin, width, height);
+            if (first == null || last == null || stand == null) { left[0]++; continue; }
+            var one = new com.google.gson.JsonObject();
+            one.add("origin", array(first));
+            one.addProperty("along", frame.site().along().asString());
+            one.addProperty("toward", frame.site().toward().asString());
+            one.add("stand", array(stand));
+            one.addProperty("world", frame.world());
+            one.addProperty("cause", frame.cause().name());
+            one.addProperty("why", frame.why());
+            int[] from = inBox(frame.from(), origin, width, height);
+            if (from != null) one.add("from", array(from));
+            if (frame.block() != null) one.addProperty("block", Registries.BLOCK.getId(frame.block().getBlock()).toString());
+            frames.add(one);
+        }
+        if (!frames.isEmpty()) memory.add("keptFrames", frames);
         memory.addProperty("leftOut", left[0]);
         return memory;
     }
@@ -20234,7 +20336,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite", "keptFrames");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -20336,6 +20438,19 @@ final class PortalRunCampaign {
                 portalSite = new PortalSite(first, along, toward, stand);
                 portalAdopted = site.has("adopted") && site.get("adopted").getAsBoolean();
             }
+        }
+        if (memory.has("keptFrames")) for (var element : memory.getAsJsonArray("keptFrames")) {
+            var one = element.getAsJsonObject();
+            BlockPos first = at.apply(one.get("origin")), stand = at.apply(one.get("stand"));
+            Direction along = one.has("along") ? Direction.byName(one.get("along").getAsString()) : null;
+            Direction toward = one.has("toward") ? Direction.byName(one.get("toward").getAsString()) : null;
+            if (first == null || stand == null || along == null || toward == null) { dropped.add("keptFrames: " + one); continue; }
+            var site = new PortalSite(first, along, toward, stand);
+            var block = one.has("block") ? Registries.BLOCK.get(net.minecraft.util.Identifier.of(one.get("block").getAsString())).getDefaultState() : null;
+            held(site);
+            abandonedSites.add(siteKey(site));
+            keptFrames.letGo(new KeptFrames.Kept(site, one.get("world").getAsString(), one.has("from") ? at.apply(one.get("from")) : null, KeptFrames.Cause.valueOf(one.get("cause").getAsString()),
+                    one.get("why").getAsString(), block), 10, k -> 10);
         }
         if (memory.has("home")) {
             BlockPos pos = at.apply(memory.get("home"));
