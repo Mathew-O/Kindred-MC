@@ -536,6 +536,40 @@ public final class Navigator {
     }
 
     /**
+     * As {@link #lavaAlong(double, double, double, double, double, boolean)}, for a body thrown that way (F-25c6n32): a wall it comes against stops it across the
+     * wall and not along it. On a ledge with walls at its sides a blow at a slant took the player along one and off the open end.
+     */
+    public double lavaThrown(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
+        double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0.6, step = 0.6; r <= reach + 0.01; r += 0.5, step = 0.5) {
+            double nx = x + sx * step, nz = z + sz * step;
+            if (!thrownInto(nx, fy, nz)) {
+                boolean alongX = thrownInto(nx, fy, z), alongZ = thrownInto(x, fy, nz);
+                if (!alongX && !alongZ) return Double.POSITIVE_INFINITY;
+                if (alongX) nz = z;
+                else nx = x;
+            }
+            x = nx;
+            z = nz;
+            Cell cell = new Cell((int) Math.floor(x), fy, (int) Math.floor(z));
+            if (lava(cell)) return r;
+            boolean open = true;
+            for (int k = 1; open && k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                open = passable(cell.down(k));
+            }
+            if (drops && open && loaded(cell.down(MAX_SAFE_DROP + 1))) return r;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private boolean thrownInto(double x, int y, double z) {
+        Cell cell = new Cell((int) Math.floor(x), y, (int) Math.floor(z));
+        return lava(cell) || clear(cell);
+    }
+
+    /**
      * Whether a body {@code width} wide at x, y, z, moved by {@code step} along {@code yawDegrees}, would touch lava at its feet or its head that it does not
      * touch now (F-25c6n32): along each axis by itself too, as a body pressed to a wall slides along it. {@link #safeToEnter} asks for its middle's cell only.
      */

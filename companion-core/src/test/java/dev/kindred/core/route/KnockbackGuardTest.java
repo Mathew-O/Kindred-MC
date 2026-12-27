@@ -126,4 +126,25 @@ class KnockbackGuardTest {
         assertFalse(nav.wades(0.4, 0, 0.6, 90, 0.6, 0.35));
         assertTrue(nav.wades(0.4, 0, 0.6, 0, 0.6, 0.35));
     }
+
+    /** F-25c6n32: on a ledge walled at its sides a blow at a slant takes it along the wall and off the open end; a wall behind it stops it. */
+    @Test
+    void aBlowAtASlantGoesAlongTheWall() {
+        var box = new RoutePlannerTest.Box();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+            boolean wall = Math.abs(z) > 1;
+            if (x >= -1 || wall) box.set(x, -1, z, RoutePlannerTest.Block.STONE);
+            else box.set(x, -3, z, RoutePlannerTest.Block.LAVA);
+            if (wall) for (int y = 0; y <= 3; y++) box.set(x, y, z, RoutePlannerTest.Block.STONE);
+        }
+        var nav = new Navigator(box);
+        // Toward -x and +z, 50 degrees off the ledge's line: a straight look meets the wall first.
+        assertEquals(Double.POSITIVE_INFINITY, nav.lavaAlong(0.9, 0, 0.5, 40, 3.3, true));
+        assertTrue(nav.lavaThrown(0.9, 0, 0.5, 40, 3.3, true) <= 3.3);
+        assertEquals(Double.POSITIVE_INFINITY, nav.lavaThrown(0.9, 0, 0.5, 0, 3.3, true));
+        // Before a jump the sides count as well: the mob is on one by the time it comes down. Standing, 45 degrees round.
+        assertTrue(KnockbackGuard.lightIntoLava(nav, 1.4, 0, 0.5, 0, true, true));
+        assertFalse(KnockbackGuard.lightIntoLava(nav, 1.4, 0, 0.5, 0, false, true));
+        assertFalse(KnockbackGuard.lightIntoLava(nav, 4.5, 0, 0.5, 90, true, true));
+    }
 }

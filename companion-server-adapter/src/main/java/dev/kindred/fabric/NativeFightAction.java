@@ -551,7 +551,7 @@ final class NativeFightAction extends NativeRecordedAction {
         }
         boolean lavaAhead = player.isOnGround() && navigator.core().lavaAlong(player.getX(), player.getY(), player.getZ(), yaw, AIR_DRIFT, overLava(player)) < Double.POSITIVE_INFINITY;
         if (lavaAhead) tellFooting(player, target, "no nearer to it, lava on the way");
-        if (!lavaAhead && footing(player, navigator, yaw)) {
+        if (!lavaAhead && footing(player, navigator, yaw, WALK_ON)) {
             unsafe = 0;
             guardClosingIn(target, visible);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
@@ -930,7 +930,7 @@ final class NativeFightAction extends NativeRecordedAction {
         int[] walkable = {0, 0};
         for (int[] step : steps) {
             float heading = yaw - (step[0] != 0 ? 45 : 90) * step[1];
-            if (!footing(player, navigator, heading)) continue;
+            if (!footing(player, navigator, heading, WALK_ON)) continue;
             if (walkable[0] == 0 && walkable[1] == 0) walkable = step;
             double radians = Math.toRadians(heading);
             double x = player.getX() - Math.sin(radians), z = player.getZ() + Math.cos(radians);
@@ -943,6 +943,8 @@ final class NativeFightAction extends NativeRecordedAction {
 
     /** How far on a body goes that walks off an edge or is steered in the air, and how near a foe's blow may come at it in a hop (F-25c6n32). */
     private static final double AIR_DRIFT = 1.6, BLOW_NEAR = 5;
+    /** How far a body's side is kept out of lava along a step: a tick's walk or run and the slide after it, with a little over (F-25c6n32). */
+    private static final double WALK_ON = 0.6, RUN_ON = 1.0;
     private long footingToldAt = Long.MIN_VALUE / 2;
 
     /** Where a drop too deep to be safe is taken for lava: the Nether, whose floor it is (F-25c6n32). */
@@ -957,9 +959,9 @@ final class NativeFightAction extends NativeRecordedAction {
      * A heading of the fight's own that is safe to take: the ground ahead ({@link NativeNavigator#safeHeading}), and no lava its body would brush on the way (F-25c6n32).
      * In e40c16 two players backing off in 606's portal slid along its frame until a side of them was in the lava, the cell under their middle still their own.
      */
-    private boolean footing(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float heading) {
+    private boolean footing(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float heading, double way) {
         if (!navigator.safeHeading(player, heading)) return false;
-        if (player.isInLava() || !navigator.core().wades(player.getX(), player.getY(), player.getZ(), heading, player.getWidth(), 0.35)) return true;
+        if (player.isInLava() || !navigator.core().wades(player.getX(), player.getY(), player.getZ(), heading, player.getWidth(), way)) return true;
         tellFooting(player, null, "no step that way, its side would be in the lava");
         return false;
     }
@@ -1001,7 +1003,7 @@ final class NativeFightAction extends NativeRecordedAction {
             for (float magnitude : new float[]{0, 35, 70, 105, 140}) {
                 for (float turn : magnitude == 0 ? new float[]{0} : new float[]{side * magnitude, -side * magnitude}) {
                     float yaw = away + turn;
-                    if (!footing(player, navigator, yaw) || wanted && !open(player, yaw)) continue;
+                    if (!footing(player, navigator, yaw, RUN_ON) || wanted && !open(player, yaw)) continue;
                     fleeTurn = turn;
                     fledAt = now;
                     return body.move(issuedLease, 1.0f, 0, player.isOnGround() && player.horizontalCollision || player.isTouchingWater(), true, yaw);

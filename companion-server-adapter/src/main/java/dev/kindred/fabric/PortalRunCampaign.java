@@ -17439,7 +17439,9 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         var held = body.entity();
         feetCanDig = surfacing(running) && feetHeldUnder(held) && breakableNow(body, BlockPos.ofFloored(held.getX(), held.getY() + 0.2, held.getZ()));
+        overGap = body.midReckonedJump();
         String stop = stopFor(body.entity(), running);
+        overGap = false;
         if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
@@ -17705,14 +17707,14 @@ final class PortalRunCampaign {
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
-            if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
+            if (feetDigGoesOn(player, running) || landsItsJumpFirst(player, running)) return null; // F-25c6k31.
             return HOGLIN_AFTER_IT;
         }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
-        if (hissHeard() && creeperAfter(player) == null) return feetDigGoesOn(player, running) || landsItsStairFirst(player, running) ? null : HISS_HEARD_STOP;
+        if (hissHeard() && creeperAfter(player) == null) return feetDigGoesOn(player, running) || landsItsStairFirst(player, running) || landsItsJumpFirst(player, running) ? null : HISS_HEARD_STOP;
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
         MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
@@ -17728,7 +17730,7 @@ final class PortalRunCampaign {
             return null;
         }
         if (feetDigGoesOn(player, running)) return null; // F-25c6k31.
-        if (landsItsStairFirst(player, running)) return null;
+        if (landsItsStairFirst(player, running) || landsItsJumpFirst(player, running)) return null;
         return FIGHT_BACK_FIRST;
     }
 
@@ -17762,6 +17764,23 @@ final class PortalRunCampaign {
             stairWaitSaid = true;
             KindredMod.LOGGER.info("{} lands its stair's step before it fights, {} up from where it jumped (F-25c6l2a)", player.getName().getString(),
                     String.format(java.util.Locale.ROOT, "%.2f", player.getY() - stairGroundY));
+        }
+        return true;
+    }
+
+    /** Set for one asking of {@link #stopFor}: its body is in the air in a jump its walk had reckoned (F-25c6n32). */
+    private boolean overGap;
+    private long jumpWaitSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * In the air over a gap, on a jump its walk had reckoned over lava or a deep drop, a player comes down on the far side before it turns to a mob (F-25c6n32), as from
+     * a stair's step (F-25c6l2a). In e40c16 606 Kindred was cut there at a sprint, and the fight's own slower steering took it down into the lava between.
+     */
+    private boolean landsItsJumpFirst(ServerPlayerEntity player, Task running) {
+        if (!overGap || !"native_goto".equals(running.skill())) return false;
+        if (lastTick - jumpWaitSaidAt >= 20) {
+            jumpWaitSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6n32: {} lands its jump at {} before it fights", player.getName().getString(), player.getBlockPos().toShortString());
         }
         return true;
     }

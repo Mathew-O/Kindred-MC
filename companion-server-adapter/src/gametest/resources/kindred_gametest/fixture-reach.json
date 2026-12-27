@@ -29,6 +29,26 @@
  ],
  "elsewhere_enforced": true,
  "nether": {
+  "nativelavafootinggametests.onaledgeoverlavaacubeneverthrowsitoff": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.backingoffinitsportalsframeitneverstepsintothelavabesideit": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.afteracubeacrossagapitnevergoesdownintothelava": [
+   24,
+   24
+  ],
+  "nativelavafootinggametests.withnolavaaboutitfightsacubeasbefore": [
+   32,
+   32
+  ],
+  "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
+   32,
+   32
+  ],
   "nativebridgeboilsgametests.inthenetheritsbucketdoesnotletitstandup": [
    40,
    24

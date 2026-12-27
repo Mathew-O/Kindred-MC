@@ -23,6 +23,8 @@ public final class KnockbackGuard {
     public static final double LIGHT_STANDING = 2.4, LIGHT_JUMP = 3.3;
     private static final float[] HEAVY_FAN = {0, -45, 45, -90, 90};
     private static final float[] LIGHT_FAN = {0};
+    /** A light one goes round the player between its look and its blow, farther in the twelve ticks of a jump (that takes the wider fan): F-25c6n32. */
+    private static final float[] ROUND_FAN = {0, -45, 45};
 
     private KnockbackGuard() {
     }
@@ -54,7 +56,10 @@ public final class KnockbackGuard {
 
     /** Whether a light hitter's blow could carry a body into lava, standing or {@code jumping} (F-25c6n32); {@code drops}: a deep drop counts as lava. */
     public static boolean lightIntoLava(Navigator navigator, double x, double y, double z, float away, boolean jumping, boolean drops) {
-        return navigator.lavaAlong(x, y, z, away, jumping ? LIGHT_JUMP : LIGHT_STANDING, drops) < Double.POSITIVE_INFINITY;
+        for (float turn : jumping ? HEAVY_FAN : ROUND_FAN) {
+            if (navigator.lavaThrown(x, y, z, away + turn, jumping ? LIGHT_JUMP : LIGHT_STANDING, drops) < Double.POSITIVE_INFINITY) return true;
+        }
+        return false;
     }
 
     /** Whether a heavy hitter's blow, at the older length, could carry the body over an edge that is not lava's: a deep drop, or fire. */
