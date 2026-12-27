@@ -62,4 +62,21 @@ class HoglinUnderFireTest {
         assertEquals(20, HoglinUnderFire.arrives(6));
         assertEquals(0, HoglinUnderFire.arrives(1.5));
     }
+
+    @Test
+    void aSealBegunAgainWhereItWasTakesAlongItsLastSealsStandingCells() {
+        var feet = new net.minecraft.util.math.BlockPos(0, 64, 0);
+        var last = java.util.List.of(feet.east(), feet.east().up(), feet.west(), feet.west().up(), feet.north(), feet.north().up());
+        java.util.Set<net.minecraft.util.math.BlockPos> broken = java.util.Set.of(feet.east().up(), feet.east());
+        java.util.function.Predicate<net.minecraft.util.math.BlockPos> standing = cell -> !broken.contains(cell);
+        // The same column: those still standing, not the side it opened.
+        assertEquals(java.util.List.of(feet.west(), feet.west().up(), feet.north(), feet.north().up()), HoglinUnderFire.carried(last, feet, feet, standing));
+        // A step up or down is the same column.
+        assertEquals(4, HoglinUnderFire.carried(last, feet, feet.up(), standing).size());
+        // Another column, two steps off, or no last seal: none.
+        assertTrue(HoglinUnderFire.carried(last, feet, feet.east(), standing).isEmpty());
+        assertTrue(HoglinUnderFire.carried(last, feet, feet.up(2), standing).isEmpty());
+        assertTrue(HoglinUnderFire.carried(last, null, feet, standing).isEmpty());
+        assertTrue(HoglinUnderFire.carried(java.util.List.of(), feet, feet, standing).isEmpty());
+    }
 }
