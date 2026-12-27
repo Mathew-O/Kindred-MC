@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A (claude/f25c4gz-wood-errand-1227, with F-25c4gz), at the lead's word
 Build: #1117's head `589c3182b` (F-25c4gy on train 81's main), main merged in after train 82, and this change
-Status: in progress (code in, with the lead; nothing counted)
+Status: in progress (counted, every bar met; the classes 3 of 3; the gate under way)
 
 ## The fault (the lead's read of arm B and arm A, ten games each)
 
@@ -76,13 +76,21 @@ less = comes back.
 
 ## Results
 
-- The code: `StrongholdRunPlanner.ironKept` (8 ingots, 9 with a shield wanted, while the kit wants an iron chestplate;
-  no iron sword, helmet or boots from them), `StrongholdRunSnapshot.armorSlots` and `freeFor` (which places are held,
-  iron or better, worn or carried; no piece for one already held), and `StrongholdLeg`'s line once a life.
-- JUnit: `ChestplateFirstTest` 4 of 4; the core and adapter suites, 1,878 tests, 0 failures.
-- The fixture and the counts: to come, after the lead has read the code.
+- The code: `StrongholdRunPlanner.ironPieces` (8 ingots kept, 9 with a shield wanted, while the kit wants an iron
+  chestplate: no iron sword, helmet or boots from them; with nothing kept the shield's ingot off what helmet and boots ask,
+  as on main), `StrongholdRunSnapshot.armorSlots` and `freeFor` (no piece for a place held, iron or better, worn or
+  carried), `withheld` and `StrongholdLeg`'s two lines, once a life each, while Prepare plans.
+- JUnit: `ChestplateFirstTest` 7 of 7; `StrongholdRunPlannerTest` 29, `KitPlannerTest` 6 (after F-25c4gg's case came out),
+  `PortalRunPlannerTest` 47; the core and adapter suites, 1,878 tests, 0 failures, on the first code.
+- **The count** (Actions run 52122084107; job logs read):
+  - Main with the fixture (`1f29971e8`), ×10: PLATE failed 10 of 10 (boots at 35 to 39 ticks, no chestplate); WORN failed
+    10 of 10 (four more ingots handed at 98 to 126 ticks, a second pair made).
+  - The branch (`c8266fe20`), ×40: PLATE 40 of 40 (the chestplate at 1,021 to 1,065 ticks, median 1,044, no helmet or
+    boots before it); WORN 40 of 40 (one pair). Each play said its line: PLATE "holds 4 iron for its chestplate: no
+    iron_boots from it first"; WORN "makes no iron_boots: a place it already has a piece for".
+- The classes three times, with F-25c4gz's (run 52130031264): 34 of 34 in each round, 615, 617 and 609 s. The gate: with
+  F-25c4gz's, run 52130077432, to come.
 
 ## Remaining
 
-- `NativePlateFirstGameTests` on the branch; the counts (main red, the change 19 of 20 then 40 of 40); one class round
-  with F-25c4gz; one short gate.
+- The gate's verdict; the mark, in e40c18.

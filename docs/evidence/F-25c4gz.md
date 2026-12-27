@@ -4,7 +4,7 @@ Date: 2026-12-27
 Agent / branch: Claude, FACTIONS A, at the lead's word; read on claude/f25c4gt-kit-held-1227 (it rode with F-25c4gt's
 pull request); built on claude/f25c4gz-wood-errand-1227, on F-25c4he
 Build: #1117's head `589c3182b` (F-25c4gy), main after train 82 merged in, F-25c4he (`c8266fe20`), and this change
-Status: in progress (criteria, fixture and code read by the lead; counts under way)
+Status: in progress (counted, every bar met; the classes 3 of 3; the gate under way)
 
 ## The question
 
@@ -177,6 +177,21 @@ no climb and no tree search:
   F-25c4gg's removal.
 - **The mark** (e40c18): as above, 5.8 or fewer minutes a later life = done, 9.3 or more = back.
 
+## Results
+
+- **The count** (Actions run 52129871551; job logs read):
+  - The base (F-25c4he's head with the fixture, `ad660e84b`), ×10: TABLE and NONE each failed 10 of 10, its table not
+    carried, a step for logs after its first step toward iron (TABLE at 458 to 2,263 ticks, NONE at 455 to 2,105).
+  - The change (`9ea151c7b`), ×40: TABLE and NONE each 40 of 40, its table carried at its first step toward iron, no step
+    for logs in the 12,000 ticks, the chestplate made at 2,183 to 2,190 ticks.
+  - **Take-ups:** one a life in all 80 plays ("has its table ... in hand (1 this life)"); the stop on a spot taken up twice
+    never came.
+- **The classes three times** (Actions run 52130031264, at `9ea151c7b`, with F-25c4he's): `NativeTripKitGameTests`,
+  `NativeWeaponGiveUpGameTests`, `NativePrepareMakingsGameTests`, `NativePrepareSpareGameTests`,
+  `NativeFoodLookEndGameTests`, `NativeFurnaceTakenGameTests`, `NativeShieldWoodGameTests`, `NativePlateFirstGameTests` and
+  `NativeTableAlongGameTests`: 34 of 34 cases in each round, 615, 617 and 609 s.
+- **The gate** (F-25c4he, this row and F-25c4gg's removal): run 52130077432, to come.
+
 ## Remaining
 
-- The counts (TABLE and NONE), three class rounds, the short gate.
+- The gate's verdict; the mark, in e40c18.
