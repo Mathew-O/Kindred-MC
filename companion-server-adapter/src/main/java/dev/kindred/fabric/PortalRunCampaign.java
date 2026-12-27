@@ -18902,10 +18902,11 @@ final class PortalRunCampaign {
                 && TerritoryGuard.mayWork(player, herdAt(water)));
     }
 
-    /** How far off a tree may be for the wood of a table for its rod, how long it is after its rod at most, how long the fishing rests then (F-25c4ey4). */
-    static final int ROD_TREE_WITHIN = 32, ROD_TRIES = 1200, ROD_RESTS = 2400;
+    /** How far off a tree may be for the wood of a table for its rod, how long it is after its rod at most, how long the fishing rests then,
+     * and how long a table it sets down for the rod may be neither in its bag nor yet a block it knows (F-25c4ey4). */
+    static final int ROD_TREE_WITHIN = 32, ROD_TRIES = 1200, ROD_RESTS = 2400, ROD_TABLE_GOING = 60;
     /** Since when it is after its rod, or -1, when it last was, and where it began to look for a log; till when it lets the fishing be. */
-    private long rodSince = -1, rodAskedAt = -1, rodRestsUntil = Long.MIN_VALUE / 2;
+    private long rodSince = -1, rodAskedAt = -1, rodRestsUntil = Long.MIN_VALUE / 2, rodTableSaid = Long.MIN_VALUE / 2;
     private BlockPos rodWoodFrom;
     private boolean rodMakesSaid;
 
@@ -18927,7 +18928,12 @@ final class PortalRunCampaign {
      */
     private boolean rodToHave(ServerPlayerEntity player) {
         if (player.getInventory().count(Items.FISHING_ROD) > 0) return true;
-        return rodMakings(player) && lastTick >= rodRestsUntil && (rodTable(player) || !nightNow(player) && treeWithin(player, player.getBlockPos(), ROD_TREE_WITHIN));
+        return rodMakings(player) && lastTick >= rodRestsUntil && (rodTable(player) || rodTableGoing() || !nightNow(player) && treeWithin(player, player.getBlockPos(), ROD_TREE_WITHIN));
+    }
+
+    /** Whether the table it last set down was for the rod, not made since, and that no more than {@value #ROD_TABLE_GOING} ticks ago (F-25c4ey4). */
+    private boolean rodTableGoing() {
+        return "fishing_rod".equals(tableFor) && !tableForMade && lastTick - (tableForUntil - TABLE_FOR_TICKS) <= ROD_TABLE_GOING;
     }
 
     /** The fishing let be for {@value #ROD_RESTS} ticks, said as it begins. */
@@ -18962,6 +18968,13 @@ final class PortalRunCampaign {
             if (step.isEmpty() && (!player.isOnGround() || player.isTouchingWater() || distracted(player, "drop"))) return Optional.empty();
             if (step.isEmpty()) step = makeRoomFor(player, "fishing_rod");
             if (step.isEmpty()) rodRests(player, "no way to make its rod here");
+        } else if (rodTableGoing()) {
+            // Its table just set down: out of its bag, and not yet a block it knows. It was taken for no table, and the fishing let be.
+            if (lastTick - rodTableSaid > ROD_TABLE_GOING) {
+                KindredMod.LOGGER.info("F-25c4ey4: {} waits for the table it sets down for its rod (tick {})", player.getName().getString(), lastTick);
+            }
+            rodTableSaid = lastTick;
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Its rod before the water: a moment"));
         } else {
             if (rodWoodFrom == null) rodWoodFrom = player.getBlockPos().toImmutable();
             step = logFor(body, policy, rodWoodFrom, ROD_TREE_WITHIN);
