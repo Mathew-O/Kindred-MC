@@ -94,7 +94,8 @@ public final class NativeBedRetryGameTests implements FabricGameTest {
                     // The light works itself out over the ticks after the pocket is built, and whether a player is under ground goes by
                     // it: woken before, it thought itself in the open and began to dig down (F-22c213a).
                     var world = context.getWorld();
-                    boolean open = world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, o.getX(), o.getZ()) <= o.getY() + 1;
+                    boolean open = true; // Open to the sky by the blocks over it: the field's own lid lets the light through.
+                    for (int y = o.getY() + 1; y < world.getTopY(); y++) open &= !world.getBlockState(o.withY(y)).isOpaque();
                     context.assertTrue(world.isSkyVisible(o.up()) == open, "The light in its pocket not yet worked out");
                 })
                 .createAndAdd(() -> {
