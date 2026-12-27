@@ -1,0 +1,82 @@
+# Throwaway (LOOPS): one case, 150 plays a side, for F-25c4ea2's missed bar. Never merged. Limits: docs/evidence/F-25c4ea2.md.
+name: LOOPS one case (F-22c244)
+on:
+  push:
+    branches: [claude/f22c244-count-1227]
+permissions:
+  contents: read
+env:
+  BRANCH: "387ed722117f98107758ec74fea48fd317354f47"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1}
+          - {side: without, part: 1}
+          - {side: branch, part: 2}
+          - {side: without, part: 2}
+          - {side: branch, part: 3}
+          - {side: without, part: 3}
+          - {side: branch, part: 4}
+          - {side: without, part: 4}
+          - {side: branch, part: 5}
+          - {side: without, part: 5}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BRANCH }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          python3 - "${{ matrix.side }}" <<'P'
+          import sys
+          side=sys.argv[1]; A='companion-server-adapter/src/main/java/dev/kindred/fabric/'
+          def put(f,a,b):
+              s=open(A+f,encoding='utf-8').read(); assert s.count(a)==1,(f,a,s.count(a)); open(A+f,'w',encoding='utf-8').write(s.replace(a,b))
+          if side in ('without','before'):
+              put('PlayerRuntime.java','if (entry.mealTaskId == null || creeper) return offered;','if (true) return offered;')
+              s=open(A+'PlayerRuntime.java',encoding='utf-8').read(); i=s.index('if (true) return offered;'); j=s.index('\n    }\n',i)
+              open(A+'PlayerRuntime.java','w',encoding='utf-8').write(s[:i]+'return offered;'+s[j:])
+          if side=='without':
+              put('PortalRunCampaign.java','if (tick - lastTick > 20) return false;\n        var player = body.entity();\n        var world = player.getServerWorld();\n        boolean begun','if (tick >= 0 || tick - lastTick > 20) return false;\n        var player = body.entity();\n        var world = player.getServerWorld();\n        boolean begun')
+              put('PortalRunCampaign.java','if (rawMeatHeld(body.entity()) == 0) return Optional.empty();','if (lastTick >= 0 || rawMeatHeld(body.entity()) == 0) return Optional.empty();')
+          if side=='before':
+              put('PortalRunCampaign.java','cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), shutIn());','cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), false);')
+          P
+          # The one case, ten times a server, nothing else of its class.
+          python3 - <<'Q'
+          import re
+          F='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java'
+          s=open(F,encoding='utf-8').read()
+          i=s.index('    public void afterAWholeDayHeldItIsLetThroughAndStays('); k=s.rindex('    @GameTest(',0,i); j=s.index('\n    }\n',i)+7
+          ann=s[k:i]; body=s[i:j]
+          s=re.sub(r'    @GameTest\([^\n]*\)\n','',s[:k]+'@@HERE@@'+s[j:])
+          new=''.join(ann.replace('"hungryGateLimit"','"hungryGateLimit%d"'%n)+body.replace('AndStays(','AndStays%d('%n) for n in range(1,11))
+          s=s.replace('@@HERE@@',new); assert s.count('@GameTest(')==10
+          open(F,'w',encoding='utf-8').write(s)
+          Q
+          git log -1 --format='%H %s'; git diff --stat
+          python3 -c "import json; p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeHungryCrossingGameTests']; json.dump(d,open(p,'w'),indent=2)"
+          mkdir -p out
+          for i in 1 2 3; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/$i.xml 2>/dev/null || true
+            echo "$i ended" | tee -a "$GITHUB_STEP_SUMMARY"; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
