@@ -1,16 +1,16 @@
 # Probe card: e40c17
 
-**DRAFT until the build is filled in.** Written by Claude (RUNNER 2), 2026-12-27, before the build is on main. The marks are the lead's or the row's own page's, each set before these games. None moves once a game has started.
+**The build and the lead's last marks were filled in on 2026-12-27, before the games began.** Written by Claude (RUNNER 2) earlier that day. The marks are the lead's or the row's own page's, each set before these games. None moves once a game has started.
 
 | | |
 | --- | --- |
-| **Build** | main with train 81 and F-25c4gt's rule (#1112, train 82): `?` |
-| Checked before the start | #1112 and every row below are in it: ? |
+| **Build** | **main `e511f40218015d17eac4b30e2cd45cff99524bae`** (train 82), F-25c4gt's rule in it |
+| Checked before the start | in it, each at the head its train merged: #1112 (F-25c4gt), #1102 (F-25c4ea3), #1094 (F-25c4gn), #1096 (F-25c4gw), #1098 (F-25c6n24), #1089, #1088, #1099, #994, #1092, #1086, #1080. **Not in it:** F-25c4he's mend, F-25c4gz, F-25c6k45 with F-25c6k46, F-22c215 |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length, scenario | 288,000 ticks; `goal=dragon; ticks=288000; cap=24`; no key |
 | Played on | GitHub's runners, ten jobs |
 | Beside it | [e40c16](../e40c16/notes.md): its arm A (main before the rule) and its arm B (the trial). Neither is this build, so a difference is told and not judged |
-| Stop rule | none on results. A game cut short is no figure and is played again whole. Nothing is read before all ten are in, but **a player blocked for good (F-22c228) is told at once** |
+| Stop rule | none on results. A game cut short is no figure; one cut by a lost machine is started again once, and both runs are named. Nothing is read before all ten are in, but **a player blocked for good (F-22c228) is told at once** |
 
 ## The exit table
 
@@ -25,6 +25,10 @@
 
 | Row | The count | Before: e40c16 A, B | Mark |
 | --- | --- | --- | --- |
+| **F-25c4gt** (the lead) | deaths over the ten games | 87, 64 | **75 or fewer: it stays. 87 or more: it comes back.** Between: told |
+| | games with a crossing after a death ([again.py](../e40c16/again.py)) | 8, 8 | fewer than 4: to the lead at once, whatever the deaths say |
+| **F-25c4ha** (the lead) | later lives fed as they go down, by the script of its own read | told with the figure | 40% or more: COMMS' row stays unbuilt |
+| **F-22c207** (the lead) | minutes on turning climbs by hand | told with the figure | 12 or fewer: done. 30 or more: it comes back |
 | **F-25c4gg** | chestplates made at Prepare after a death, **only those with its line in the 12,000 ticks before** | 0, 1 | 5 or more: done. 1 or fewer: out, no further reprieve (the lead). Between: twenty games |
 | **F-25c4ea1, with F-25c4ea3** | Nether deaths of players that went in under 18 food with nothing to eat | 11, 3 | 1 or fewer: done. 4 or more: it comes back |
 | **F-25c4gn** | casts refused, against fish caught | 22 against 20; 38 against 102 | a quarter or fewer: done. As many or more: it comes back |
@@ -38,9 +42,12 @@
 
 ## Told, no mark
 
-- **F-25c4gt:** later lives in which the old clock ran out, how many had both pieces after, died without, or were held at the end ([held.py](../e40c16/held.py), [open_holds.py](../e40c16/open_holds.py)); the arm B figures were 34, 8, 10 and 16. Games with a crossing after a death: 8 and 8.
+- **How long F-25c4gt holds:** later lives in which the old clock ran out, how many had both pieces after, died without, or were held at the end ([held.py](../e40c16/held.py), [open_holds.py](../e40c16/open_holds.py)); the arm B figures were 34, 8, 10 and 16. Games with a crossing after a death: 8 and 8.
 - **Wood in the hold:** the share of its time on logs, 48% in arm B. F-25c4gz's mend is not in this build; its mark is for e40c18.
 - **Blocked players:** 1 and 0.
+- **F-25c4he, the base for e40c18** (the lead): later lives that ask for an iron chestplate, how many make one, and the iron boots, helmets and swords made before the first. The lead's count of e40c16: arm A 41 asked, 9 made; arm B 39 and 17, ten lives with three pairs of boots. From the console: a life ends at "died at"; asked is a goal line that names "iron chestplate"; before it is before the life's first chestplate, or in a life without one.
+- **Spells "waiting for a feasible step" at Prepare:** 7 in arm A, 12 in arm B (the lead's count).
+- **A player still knows of gravel it has not seen** (F-22c215 is not in this build): an advantage it should not have, in this batch as in those beside it.
 - Deaths by world and life, hours in the Nether; the longest stays, each with player, ticks and place.
 - Lines of F-25c4go, F-25c4gp, F-25c4gq, F-25c6k25, F-25c6k42, F-25c4ey3 and F-25c6p14, which are open till a whole game shows them: where each acted, and what came of it.
 
