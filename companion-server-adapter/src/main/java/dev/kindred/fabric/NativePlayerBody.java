@@ -746,6 +746,17 @@ final class NativePlayerBody implements BodyAdapter {
     /** It knows of none: its own way then, however long, until its head is out. */
     void noAirKnown() { under = Under.NONE_KNOWN; }
     boolean goesOnUnder() { return under == Under.NONE_KNOWN; }
+
+    /** The server's tick at which its walk last had it in a jump it had reckoned, over lava or a deep drop (F-25c6n9, F-25c6n12). */
+    private long reckonedJumpAt = Long.MIN_VALUE / 2;
+
+    void inReckonedJump() { reckonedJumpAt = entity().getServer().getTicks(); }
+
+    /** Whether it is in the air in such a jump (F-25c6n32): cut short there, it comes down in what the jump was over. */
+    boolean midReckonedJump() {
+        return !entity().isOnGround() && !entity().isInLava() && !entity().isTouchingWater() && entity().getServer().getTicks() - reckonedJumpAt <= 1;
+    }
+
     /** Once a time under, whichever walk says it. */
     private boolean goesOnSaid;
     boolean goesOnSaid() { return goesOnSaid; }

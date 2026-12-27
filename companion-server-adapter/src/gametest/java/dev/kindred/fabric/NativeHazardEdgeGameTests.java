@@ -215,6 +215,14 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
                 nether.setBlockState(feet.add(c[0], 0, c[1]), Blocks.NETHERRACK.getDefaultState());
                 nether.setBlockState(feet.add(c[0], 1, c[1]), Blocks.NETHERRACK.getDefaultState());
             }
+            // The corner's cell shut from above and from its two outer sides, so that only the gap leads there: moved on by F-25c4fp from the top of its own stair,
+            // where it stood to the end before, it came down into that cell over the wall.
+            BlockPos corner = feet.add(1, 0, 1);
+            nether.setBlockState(corner.up(2), Blocks.NETHERRACK.getDefaultState());
+            for (int y = 0; y <= 1; y++) {
+                nether.setBlockState(corner.add(1, y, 0), Blocks.NETHERRACK.getDefaultState());
+                nether.setBlockState(corner.add(0, y, 1), Blocks.NETHERRACK.getDefaultState());
+            }
         };
         var s = stage(context, "Hotgap", ground, 0.5, 0.5);
         BlockPos corner = s.feet().add(1, 0, 1), east = s.feet().add(1, 0, 0), south = s.feet().add(0, 0, 1);

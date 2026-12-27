@@ -1,0 +1,31 @@
+24 deaths
+c16a 101 Kindred 107515 tried to swim in lava to escape Magma Cube | a 27 | shown 2 at -19 h 5.1 | most 20 at -20 h 5.1 | blocks 967 ground False | lava [0, 0] | []
+c16a 101 Kindred 151460 tried to swim in lava (tick 151460, day, u | a 18 | shown 0 at -18 h 4.3 | most 18 at -18 h 4.3 | blocks 157 ground False | lava [-2, 0] | []
+c16a 101 Kindred 269706 was slain by Magma Cube (tick 269706, day, | a 448 | shown 23 at -405 h 6.0 | most 231 at -268 h 6.0 | blocks 3 ground False | lava [] | []
+c16a 101 Echo 115640 was slain by Magma Cube (tick 115640, day, | a 29 | shown 0 at -29 h 7.3 | most 1 at -29 h 7.3 | blocks 180 ground True | lava [] | []
+c16a 606 Kindred 103297 was slain by Magma Cube (tick 103297, day, | a 31 | shown 0 at -31 h 7.3 | most 17 at -18 h 7.3 | blocks None ground False | lava [-10] | []
+c16a 606 Kindred 150636 burned to death (tick 150636, day, under c | a 154 | shown 38 at -122 h 6.0 | most 75 at -75 h 3.03 | blocks 969 ground False | lava [-138] | []
+c16a 606 Sol 142986 tried to swim in lava (tick 142986, day, u | a 136 | shown 0 at -136 h 10.0 | most 43 at -100 h 9.087 | blocks 63 ground False | lava [-129, 0] | []
+c16a 606 Sol 272973 tried to swim in lava (tick 272973, day, u | a 30 | shown 0 at -30 h 8.4 | most 20 at -20 h 4.5 | blocks 283 ground False | lava [0] | []
+c16a 606 Echo 106738 tried to swim in lava to escape Magma Cube | a 20 | shown 0 at -20 h 9.9 | most 11 at -20 h 9.9 | blocks 962 ground False | lava [0] | []
+c16a 606 Echo 148512 tried to swim in lava (tick 148512, day, u | a 29 | shown 0 at -29 h 9.9 | most 20 at -29 h 9.9 | blocks 598 ground False | lava [0, 0] | []
+c16a 606 Echo 207410 tried to swim in lava to escape Magma Cube | a 28 | shown 0 at -28 h 9.0 | most 20 at -20 h 5.0 | blocks 541 ground False | lava [0] | []
+c16a 606 Echo 275619 tried to swim in lava (tick 275619, day, u | a 18 | shown 0 at -18 h 7.5 | most 9 at -18 h 7.5 | blocks 529 ground False | lava [0] | []
+c16b 101 Kindred 196868 was slain by Magma Cube (tick 196868, day, | a 609 | shown 223 at -560 h 9.9 | most 253 at -564 h 9.92 | blocks 286 ground False | lava [] | [('ghast', 1)]
+c16b 101 Sol 129033 tried to swim in lava to escape Magma Cube | a 35 | shown 15 at -35 h 6.7 | most 35 at -35 h 6.7 | blocks 494 ground False | lava [-4, 0] | []
+c16b 31102026 Echo 82390 was slain by Magma Cube (tick 82390, day,  | a 39 | shown 0 at -39 h 9.7 | most 20 at -20 h 3.4 | blocks 242 ground False | lava [] | []
+c16b 404 Echo 131505 tried to swim in lava to escape Magma Cube | a 31 | shown 0 at -31 h 9.9 | most 31 at -31 h 9.9 | blocks 278 ground False | lava [-4, 0] | []
+c16b 606 Kindred 80037 tried to swim in lava (tick 80037, day, un | a 34 | shown 23 at -34 h 8.3 | most 34 at -34 h 8.3 | blocks 299 ground False | lava [-2, 0] | []
+c17 101 Kindred 84919 tried to swim in lava to escape Magma Cube | a 19 | shown 0 at -19 h 5.0 | most 7 at -7 h 5.0 | blocks 640 ground False | lava [-3, 0] | []
+c17 20261030 Echo 260849 was slain by Magma Cube (tick 260849, day, | a 112 | shown 14 at -104 h 8.26 | most 86 at -86 h 5.1 | blocks 134 ground False | lava [] | [('piglin', 2)]
+c17 303 Echo 115514 was slain by Magma Cube (tick 115514, day, | a 180 | shown 8 at -126 h 9.645 | most 10 at -127 h 9.645 | blocks 292 ground True | lava [] | []
+c17 404 Kindred 81606 was slain by Magma Cube (tick 81606, day,  | a 913 | shown 284 at -721 h 0.36 | most 324 at -749 h 0.36 | blocks 64 ground False | lava [] | []
+c17 404 Kindred 168584 tried to swim in lava (tick 168584, day, u | a 450 | shown 242 at -418 h 4.8 | most 283 at -436 h 4.8 | blocks 421 ground True | lava [0] | []
+c17 404 Echo 282937 tried to swim in lava to escape Magma Cube | a 142 | shown 26 at -142 h 8.7 | most 92 at -142 h 8.7 | blocks 63 ground True | lava [-6, 0] | [('skeleton', 27)]
+c17 505 Sol 205223 was slain by Magma Cube (tick 205223, day, | a 71 | shown 14 at -71 h 8.685 | most 15 at -71 h 8.685 | blocks 618 ground True | lava [] | [('wither_skeleton', 1)]
+survived 2 under 10 at start of shown 2
+40 deaths shown 3 most 8 | survived shown 2 most 2
+50 deaths shown 3 most 7 | survived shown 2 most 2
+60 deaths shown 3 most 7 | survived shown 2 most 2
+80 deaths shown 3 most 6 | survived shown 1 most 2
+100 deaths shown 3 most 4 | survived shown 0 most 2
