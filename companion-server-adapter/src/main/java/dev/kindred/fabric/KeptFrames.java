@@ -91,6 +91,17 @@ final class KeptFrames {
         return Optional.empty();
     }
 
+    /** The frames {@code site} stands on or across, by its own obsidian: each has had its one time by that, and is no longer kept. */
+    List<Kept> takenBy(PortalSite site, String world) {
+        var by = kept.stream().filter(k -> k.world().equals(world) && across(site, cells(k, true))).toList();
+        for (Kept frame : by) {
+            kept.remove(frame);
+            noWalkFrom.remove(frame);
+            taken.add(key(frame.site(), world));
+        }
+        return by;
+    }
+
     private static boolean far(BlockPos a, BlockPos b, double within) { return a.getSquaredDistance(b) > within * within; }
 
     private static boolean off(BlockPos feet, BlockPos from) { return from == null || feet.getSquaredDistance(from) >= ELSEWHERE * ELSEWHERE; }
@@ -98,12 +109,15 @@ final class KeptFrames {
     /** The cells no new site may lie across: the frames' own and, till they are given free, the moulds behind them. */
     Set<Long> cells(String world) {
         Set<Long> cells = new HashSet<>();
-        for (Kept frame : kept) {
-            if (!frame.world().equals(world)) continue;
-            for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) {
-                if (up <= 4) cells.add(frame.site().at(across, up).asLong());
-                if (!mouldsFree) cells.add(frame.site().at(across, up).offset(frame.site().toward()).asLong());
-            }
+        for (Kept frame : kept) if (frame.world().equals(world)) cells.addAll(cells(frame, !mouldsFree));
+        return cells;
+    }
+
+    private static Set<Long> cells(Kept frame, boolean moulds) {
+        Set<Long> cells = new HashSet<>();
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) {
+            if (up <= 4) cells.add(frame.site().at(across, up).asLong());
+            if (moulds) cells.add(frame.site().at(across, up).offset(frame.site().toward()).asLong());
         }
         return cells;
     }

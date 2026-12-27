@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; parts C and D of [F-25c4hk](F-25c4hk.md)'s outline
 Build: on F-25c4hk's head, with F-25c4gb and F-25c4du2 in it; main `2ba6daad4`
-Status: open (outline agreed; built, not yet read by the lead, not counted)
+Status: open (built, read by the lead at `e8282da40`; one change since, with the lead; not counted)
 
 Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their players near them again with lava in hand, 3 blocks or more from where they had let go, within 37 to 738 ticks. 160,509 ticks went by to those players' next lit portals. Echo of 404 stood one block from nine obsidian and worked on another frame.
 
@@ -18,7 +18,8 @@ Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their play
 - **A walk not found** isn't looked for again until it stands 3 or more off.
 - **Once.** Let go a second time it is forgotten, its moulds with it.
 - **The frame it leaves** is not given up. It is remembered only if it has 6 itself.
-- **No new site across it:** its frame, opening, row in front or the row over them on the remembered frame's cells or the row behind. The dig for room for a frame keeps off them too: staged, it took a mould out.
+- **From its other side:** its own frame, or one beside it that stands on some of its obsidian, is still found first, as F-25c4du1 has it. That is the remembered frame's one time, and the moulds are its own to clear then.
+- **No other new site across it:** its frame, opening, row in front or the row over them on the remembered frame's cells or the row behind. The dig for room for a frame keeps off them too: staged, it took a mould out.
 - **No room:** no site found for 1,200 ticks, and the moulds are given free, the obsidian not.
 - **Never while a teammate's told portal is walked to,** nor once one is lit: `toldPortal` stands before the cast, and with a lit portal nothing is cast.
 - **Its lines:** "F-25c4hp keeps", "takes up again", "forgets", "gives the moulds free".
@@ -30,26 +31,32 @@ Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their play
 | Case | Ground | Passes when | Bar |
 |---|---|---|---|
 | BESIDE | 404 Echo's kept moment, tick 53,360; the frame put in as let go from where it was, since a moment of that day holds none | the tenth cast in it within 300 ticks | 40 of 40; main red in 14 of 20 or more |
-| MOULDS | an open hall, eight cast, moulds behind; the player three behind it, as 202 Sol was | it casts in another, or the ninth in this, every obsidian and mould still there, within 1,200 | the same |
+| OTHER SIDE (guard) | an open hall, eight cast, moulds behind; the player three behind it, as 202 Sol was; lava for sixteen casts in a corner | ten standing in one frame it has held, whichever, none of the eight lost, within 1,200 ticks | 40 of 40; its ticks told beside the other side's |
 | ONCE (guard) | nine cast, no mould to be had | taken up once, let go, forgotten, not again to 2,400 | 40 of 40 |
 | FEWER (guard) | six in the one let go, seven in the one it works on, side by side | the eighth cast in that | 40 of 40 |
 | NO ROOM (guard) | shut in bedrock behind the frame | the moulds given free and a site held within 2,400 | 40 of 40 |
 | FAR ROUND (guard) | bedrock between, six off by line and some forty steps round | it casts in one of its own, the old one not taken up, no more than 200 ticks later than main | 40 of 40 |
 
-On main BESIDE is as recorded, and in the others the frame is held as its own with no site: what main knows.
+**The other side is F-25c4hk's head,** `6c4d03182`, not main: this row stands on F-25c4gb, and in OTHER SIDE main's players stop in the to and fro that F-25c4gb mends. There BESIDE is as recorded, and in the others the frame is held as its own with no site: what that side knows.
 
-## Tried at `0f24466c5`, twenty plays a case, not counted
+## The case that was wrong: a mould gone is not the player's loss
 
-| Case | With it | Main `2ba6daad4` |
-|---|---|---|
-| BESIDE | 20 of 20, the tenth cast at tick 38 to 40 | red 20 of 20 |
-| MOULDS | 20 of 20, at 165 to 173 | red 20 of 20, a mould gone at 156 to 161 |
-| ONCE | 20 of 20 | not played |
-| FEWER | 20 of 20, at 164 to 169 | not played |
-| NO ROOM | 20 of 20, at 1,337 to 1,342 | not played |
-| FAR ROUND | 20 of 20, at 142 to 165 | 20 of 20, at 149 to 163 |
+The first form of this case (MOULDS) passed when no mould was gone and the player had cast in another frame. The lead asked when a frame is *finished*. Ten plays a side, to ten in one frame, 2,400 ticks at most:
 
-The 22 casting classes, the four new ones and `ReplayGameTests`, once: 172 of 172. The adapter's unit tests, once: no failure.
+| Side | Finished | At tick | How |
+|---|---|---|---|
+| Main | 1 of 10 | 604 | nine stop in F-25c4gb's to and fro |
+| F-25c4hk's head, without this row | 10 of 10 | 647 to 691, one 975 | nine by a frame beside the old one that stands on three of its obsidian; one took the old one from behind, let it go and did the same |
+| This row as first built | 10 of 10 | 818 to 864 | a new frame six behind, from nothing |
+| This row now, its own frame allowed from the other side | 10 of 10 | 650 to 672, four at 970 to 984 | as without it |
+
+So the first form cost some 180 ticks. The four at some 975 against one are the second path, by where the player stands as it chooses; at ten a side that says nothing either way (p .15, one-sided), and the count will tell it.
+
+## Tried, not counted
+
+At `0f24466c5`, before that change, twenty plays a case: BESIDE 20 of 20, the tenth cast at tick 38 to 40, main red 20 of 20; ONCE, FEWER and NO ROOM 20 of 20 each; FAR ROUND 20 of 20 at 142 to 165, main at 149 to 163. The 22 casting classes, the four new ones and `ReplayGameTests`, once: 172 of 172. The adapter's unit tests: no failure.
+
+After it: OTHER SIDE 12 of 12, NO ROOM 2 of 2, BESIDE, ONCE, FEWER and FAR ROUND once each. BESIDE on F-25c4hk's head red 3 of 3.
 
 ## The mark, the lead's, for its first thirty full games
 

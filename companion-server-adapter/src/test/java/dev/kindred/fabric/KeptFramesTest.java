@@ -96,4 +96,15 @@ class KeptFramesTest {
         assertFalse(KeptFrames.across(across, frames.cells(HERE)), "The moulds free");
         assertTrue(KeptFrames.across(site(0), frames.cells(HERE)), "The obsidian not");
     }
+
+    @Test
+    void takenFromItsOtherSideItHasHadItsTime() {
+        var frames = new KeptFrames();
+        frames.letGo(kept(0, KeptFrames.Cause.PLACE), 8, standing(8));
+        frames.letGo(kept(20, KeptFrames.Cause.PLACE), 8, standing(8));
+        var behind = new PortalRunCampaign.PortalSite(new BlockPos(3, 0, 0), Direction.WEST, Direction.SOUTH, new BlockPos(2, 0, -2));
+        assertEquals(java.util.List.of(site(0)), frames.takenBy(behind, HERE).stream().map(KeptFrames.Kept::site).toList());
+        assertEquals(java.util.List.of(site(20)), frames.all().stream().map(KeptFrames.Kept::site).toList());
+        assertTrue(frames.letGo(kept(0, KeptFrames.Cause.PLACE), 9, standing(9)).orElseThrow().startsWith("forgets"));
+    }
 }

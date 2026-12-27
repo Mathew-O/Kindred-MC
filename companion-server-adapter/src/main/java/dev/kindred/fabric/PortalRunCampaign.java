@@ -13918,8 +13918,13 @@ final class PortalRunCampaign {
         boolean sayNow = lastTick - siteMarkerAt >= 20;
         if (!own.isEmpty()) {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
-                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !KeptFrames.across(s, kept) && !overOwn(s, own) && sameFrame(s, own));
+                    s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
+                // One it had let go, from its other side or beside it with some of its obsidian: that is its one time, the moulds its own to clear (F-25c4hp).
+                for (var frame : keptFrames.takenBy(again.get(), worldName(player))) {
+                    KindredMod.LOGGER.info("F-25c4hp takes up again: {} at {} its frame at {} by the site at {} facing {}, let go for {}", player.getName().getString(), feet.toShortString(),
+                            frame.site().origin().toShortString(), again.get().origin().toShortString(), again.get().toward(), frame.why());
+                }
                 if (sayNow) {
                     siteMarkerAt = lastTick;
                     KindredMod.LOGGER.info("F-25c4du1-marker: {} takes up its own frame again at {} facing {}", player.getName().getString(),

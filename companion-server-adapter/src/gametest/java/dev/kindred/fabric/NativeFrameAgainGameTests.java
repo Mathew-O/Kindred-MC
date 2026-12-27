@@ -24,9 +24,9 @@ import java.util.List;
  *
  * Technical: F-25c4hp. BESIDE is 404 Echo's kept moment in e40c16's arm B (run 52070287297, tick 53,360), a block from the stand of the frame it had let go at 46,245
  * with nine of ten cast, played by {@link ReplayGameTests#play}. A kept moment of that day holds no frame let go: the test puts it in, as let go from where it was.
- * Passes once the tenth stands in it within {@value #SOON} ticks. The rest STAGED in an open hall of stone, a frame in its middle with its moulds behind it. MOULDS: eight cast, the
- * player three behind it, as 202 Sol gave its frame up in e40c17 at 97,549 and then took it from its other side, the moulds in its way: passes once it casts in another, or the ninth in
- * this, every obsidian and mould of it still there. ONCE: nine cast and no moulds, so that no stand can pour the tenth, put in as let go; taken up again once, let go for good, and not again to
+ * Passes once the tenth stands in it within {@value #SOON} ticks. The rest STAGED in an open hall of stone, a frame in its middle with its moulds behind it. OTHER_SIDE, a guard: eight cast, the
+ * player three behind it, as 202 Sol gave its frame up in e40c17 at 97,549 and then took it from its other side; lava for sixteen casts in a corner: passes once ten stand
+ * in one frame it has held, whichever, none of the eight lost, within {@value #WATCHED} ticks. ONCE: nine cast and no moulds, so that no stand can pour the tenth, put in as let go; taken up again once, let go for good, and not again to
  * {@value #LONG} ticks. FEWER: the frame let go has six, the one it works on beside it seven: passes as the eighth is cast in that. NO_ROOM: shut in bedrock behind the
  * frame, the only site the one across its moulds: they are given free and it holds a site within {@value #LONG}. FAR_ROUND: a bedrock wall between, the frame six off
  * and forty steps round: passes as it casts in a frame of its own, the old one not taken up.
@@ -34,7 +34,7 @@ import java.util.List;
 public final class NativeFrameAgainGameTests implements FabricGameTest {
     static final int SOON = 300, WATCHED = 1200, LONG = 2400;
 
-    private enum Case { MOULDS, ONCE, FEWER, NO_ROOM, FAR_ROUND }
+    private enum Case { OTHER_SIDE, ONCE, FEWER, NO_ROOM, FAR_ROUND }
 
     @GameTest(templateName = "kindred_gametest:f25c4hp/echo-53360", batchId = "frameAgainBeside", tickLimit = SOON + 1000)
     public void besideTheFrameItLetGoItCastsTheTenth(TestContext context) {
@@ -68,8 +68,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "frameAgainMoulds", tickLimit = WATCHED + 600)
-    public void itsNextFrameIsNotAcrossTheMouldsOfTheOneItLetGo(TestContext context) { staged(context, "FrameMoulds", Case.MOULDS, WATCHED); }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "frameAgainOther", tickLimit = WATCHED + 600)
+    public void fromBehindItFinishesAFrameAsSoonAsBefore(TestContext context) { staged(context, "FrameOther", Case.OTHER_SIDE, WATCHED); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "frameAgainOnce", tickLimit = LONG + 600)
     public void letGoASecondTimeItIsLeftForGood(TestContext context) { staged(context, "FrameOnce", Case.ONCE, LONG); }
@@ -82,6 +82,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "frameAgainFarRound", tickLimit = LONG + 600)
     public void aFrameFarRoundIsNotGoneBackTo(TestContext context) { staged(context, "FrameFarRound", Case.FAR_ROUND, LONG); }
+
+    private static final java.util.Map<java.util.UUID, java.util.LinkedHashMap<PortalRunCampaign.PortalSite, Integer>> HELD = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static int cast(TestContext context, PortalRunCampaign.PortalSite site) {
         int n = 0;
@@ -113,13 +115,13 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
         // FEWER: the one it works on, six east of the other.
         var other = new PortalRunCampaign.PortalSite(o.add(5, 0, 0), Direction.EAST, Direction.NORTH, o.add(6, 0, 2));
         BlockPos start = switch (kind) {
-            case MOULDS -> o.add(0, 0, -3);
+            case OTHER_SIDE -> o.add(0, 0, -3);
             case ONCE -> site.stand().add(0, 0, 4);
             case FEWER -> other.stand();
             case NO_ROOM -> o.add(0, 0, -3);
             case FAR_ROUND -> o.add(-3, 0, 8);
         };
-        int before = switch (kind) { case MOULDS, NO_ROOM, FAR_ROUND -> 8; case ONCE -> 9; case FEWER -> 6; };
+        int before = switch (kind) { case OTHER_SIDE, NO_ROOM, FAR_ROUND -> 8; case ONCE -> 9; case FEWER -> 6; };
         int[] ticks = {0};
         boolean[] laid = {false}, another = {false};
         String[] verdict = {null};
@@ -141,6 +143,8 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                     // NO_ROOM: a room behind the frame, as wide as it, and the frame's own; nothing else.
                     BlockPos low = kind == Case.NO_ROOM ? o.add(-1, 0, -3) : o.add(-12, 0, -12), high = kind == Case.NO_ROOM ? o.add(2, 6, 0) : o.add(12, 11, 12);
                     for (BlockPos p : BlockPos.iterate(low, high)) world.setBlockState(p, Blocks.AIR.getDefaultState());
+                    // OTHER_SIDE: a pool of lava in a corner, sixteen, for as many casts as it takes.
+                    if (kind == Case.OTHER_SIDE) for (BlockPos p : BlockPos.iterate(o.add(-11, -1, -11), o.add(-8, -1, -8))) world.setBlockState(p, Blocks.LAVA.getDefaultState());
                     lay(context, site, before, kind != Case.ONCE);
                     if (kind == Case.FEWER) lay(context, other, 7, true);
                     if (kind == Case.NO_ROOM) for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) world.setBlockState(site.at(across, up), Blocks.BEDROCK.getDefaultState());
@@ -164,7 +168,7 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     var campaign = f.runtime.campaignForTest(f.id);
-                    campaign.keptFrameForTest(f.player(), site, kind == Case.MOULDS ? start : null);
+                    campaign.keptFrameForTest(f.player(), site, kind == Case.OTHER_SIDE ? start : null);
                     if (kind == Case.FEWER) campaign.portalSiteForTest(other);
                 })
                 .createAndAdd(() -> {
@@ -194,10 +198,19 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
         if (player == null || player.isDead()) return "Died";
         long again = lines.stream().filter(l -> l.startsWith("F-25c4hp takes up again")).count();
         switch (kind) {
-            case MOULDS -> {
+            case OTHER_SIDE -> {
                 if (cast(context, site) < before) return "Its obsidian gone";
-                for (int[] c : MOULDS) if (!context.getWorld().getBlockState(site.at(c[0], c[1]).offset(site.toward())).isOf(Blocks.COBBLESTONE)) return "A mould gone";
-                return cast(context, site) > before || held != null && apart(held, site) && cast(context, held) > 0 ? "" : at < budget ? null : another ? "None cast in the other" : "No other site";
+                if (held != null && HELD.computeIfAbsent(player.getUuid(), k -> new java.util.LinkedHashMap<>()).putIfAbsent(held, 0) == null)
+                    KindredMod.LOGGER.info("FRAMEMOULDS {} tick {}: its site {} facing {}", player.getName().getString(), at, held.origin().subtract(site.origin()).toShortString(), held.toward());
+                for (var one : HELD.getOrDefault(player.getUuid(), new java.util.LinkedHashMap<>()).entrySet()) {
+                    int cast = cast(context, one.getKey());
+                    if (cast != one.getValue()) {
+                        KindredMod.LOGGER.info("FRAMEMOULDS {} tick {}: {} cast at {} facing {}", player.getName().getString(), at, cast, one.getKey().origin().subtract(site.origin()).toShortString(), one.getKey().toward());
+                        one.setValue(cast);
+                    }
+                    if (cast >= 10) return "";
+                }
+                return at < budget ? null : "No frame with ten cast";
             }
             case ONCE -> {
                 if (again > 1) return "Taken up twice";
