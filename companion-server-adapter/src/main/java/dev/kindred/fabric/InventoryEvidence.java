@@ -104,6 +104,15 @@ record InventoryEvidence(ItemStack[] stacks, String description) {
         return true;
     }
 
+    /** Whether what it holds of {@code item} is worn no more than before, all of it taken together (F-22c229): {@link #onlyGained} looks past wear. */
+    boolean noMoreWorn(NativePlayerBody body, net.minecraft.item.Item item) {
+        int was = 0, now = 0;
+        for (ItemStack stack : stacks) if (stack.isOf(item)) was += stack.getDamage();
+        var inventory = body.entity().getInventory();
+        for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).isOf(item)) now += inventory.getStack(i).getDamage();
+        return now <= was;
+    }
+
     /**
      * As {@link #onlyGained}, with up to {@code spent} of {@code item} set aside as given up: everything else held before is
      * still held, at least as many of each (F-25c4bp2: an empty bucket given up as it filled, anything new picked up).

@@ -1,0 +1,124 @@
+seed,player,tick,minutes,y,clock,night,cause,row,reached,why
+101,Echo,186520,3.0,73,yes,0.06,"slow work, or many short things",,0,hunts
+101,Echo,280420,3.0,70,yes,0.0,looks about and turns back on its own ground,,0,
+101,Kindred,127689,3.8,24,no,0.5,recovers behind its own wall,,0,
+101,Sol,117020,9.0,-54,yes,,no step in its plan,F-25c4fp,9.0,
+202,Echo,76800,3.0,45,yes,,out of a hoglin's reach: waits it out,,0,6.8 across: past F-25c6p14's reach
+202,Echo,126555,5.4,34,no,0.65,a fight begun and broken off at once,,0,"1,467 times with a creeper, health 2"
+202,Echo,168300,3.0,23,yes,1.0,back up for the kit's wood,F-25c4gz,3.0,"sealed and opened by turns, by night"
+202,Echo,276880,3.0,63,yes,0.83,"slow work, or many short things",,0,"fishes, and eats"
+202,Kindred,137900,3.0,39,yes,0.0,no step in its plan,F-25c4fp,3.0,
+202,Sol,98560,3.0,-46,yes,,the cast's two steps undo each other,,0,"""step closer"" and ""dig along to the frame"""
+202,Sol,107440,3.0,-56,yes,0.0,"slow work, or many short things",,0,a dig to its lava
+202,Sol,114800,3.0,-55,yes,0.0,the cast's two steps undo each other,,0,"""step closer"" and ""dig along to the frame"""
+202,Sol,128440,3.0,-54,yes,0.63,"slow work, or many short things",,0,a dig to its lava
+202,Sol,136300,3.0,-54,yes,0.0,"slow work, or many short things",,0,a dig to its lava
+202,Sol,217520,6.1,-49,yes,0.07,no step in its plan,F-25c4fp,6.1,
+202,Sol,259400,6.0,-7,yes,,out of a hoglin's reach: waits it out,,0,two fifths of it; the rest its way to the portal
+20261030,Echo,57180,3.0,-54,yes,,"slow work, or many short things",,0,branch mine for lava
+20261030,Echo,100840,3.0,69,yes,0.16,"on its own long way back to daylight, begun again and again",,0,93 blocks down on it
+20261030,Echo,129640,3.0,85,yes,,its look for food and its way back take turns,F-25c4gc,3.0,"hurt, no pickaxe, 625 cobblestone and 11 sticks in its pack"
+20261030,Echo,185120,3.0,65,yes,,its look for food and its way back take turns,,0,
+20261030,Echo,200280,3.0,84,yes,,its look for food and its way back take turns,,0,
+20261030,Echo,207940,3.0,84,yes,,its look for food and its way back take turns,,0,
+20261030,Echo,225820,3.0,64,yes,0.0,"slow work, or many short things",,0,"fishes, in and out of the water"
+20261030,Echo,237360,3.0,-46,yes,0.97,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+20261030,Echo,244580,3.0,-43,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+20261030,Kindred,96700,3.0,68,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+20261030,Kindred,109960,3.0,69,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+20261030,Kindred,128220,6.0,75,yes,,stands on food with a full pack,F-25c4bi2,6.0,
+20261030,Kindred,152080,6.0,99,yes,,stands on food with a full pack,F-25c4bi2,6.0,
+20261030,Kindred,164040,3.0,89,yes,,stands on food with a full pack,F-25c4bi2,3.0,
+20261030,Kindred,170680,3.0,91,yes,,its look for food and its way back take turns,,0,
+20261030,Kindred,177940,3.0,106,yes,,its climb by hand and its own way back turn each other round,,0,to a daylight no higher
+20261030,Kindred,253200,3.0,89,yes,0.0,no step in its plan,F-25c4fp,3.0,
+20261030,Sol,116160,6.0,85,yes,1.0,"held at its portal for food, by night, near the surface",,0,food not offered at night; no other work
+303,Kindred,51380,3.0,40,yes,,"held off the fortress by a piglin, and bridging",,0,no wait of ten seconds
+303,Sol,124580,3.0,79,yes,0.1,back up for the kit's wood,F-25c4gz,3.0,
+303,Sol,215060,3.8,-28,yes,0.28,no step in its plan,F-25c4fp,3.8,
+303,Sol,223980,7.4,-23,yes,0.26,no step in its plan,F-25c4fp,7.4,
+31102026,Echo,191580,3.0,61,yes,0.0,"climbs by hand, turned round by the way it came",F-25c6k33,3.0,and food by turns
+31102026,Echo,199840,3.0,75,yes,0.0,looks about and turns back on its own ground,,0,
+31102026,Kindred,31614,4.2,63,no,0.0,in the water and out again,,0,a flooded cave by a shore
+31102026,Kindred,73252,4.0,18,no,0.0,recovers behind its own wall,,0,
+31102026,Kindred,98800,3.0,15,yes,0.0,"on its own long way back to daylight, begun again and again",,0,
+31102026,Kindred,109760,3.0,18,yes,,"on its own long way back to daylight, begun again and again",,0,
+31102026,Kindred,276460,3.0,62,yes,1.0,no step in its plan,,0,night under the sky: F-25c4fp waits there on purpose
+31102026,Sol,74260,3.0,58,yes,0.0,its climb by hand and its own way back turn each other round,,0,to a daylight no higher; F-25c6k33 holds the other walk back alone
+31102026,Sol,96460,3.0,51,yes,0.0,its climb by hand and its own way back turn each other round,,0,to a daylight no higher; F-25c6k33 holds the other walk back alone
+31102026,Sol,172540,3.0,63,yes,0.0,no step in its plan,F-25c4fp,3.0,
+31102026,Sol,192100,3.0,59,yes,0.0,its climb by hand and its own way back turn each other round,,0,to a daylight no higher; F-25c6k33 holds the other walk back alone
+31102026,Sol,267940,3.0,73,yes,0.0,looks about and turns back on its own ground,,0,
+404,Echo,60460,6.0,13,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+404,Echo,88020,3.0,-45,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+404,Echo,153640,3.0,20,yes,0.16,back up for the kit's wood,F-25c4gz,3.0,
+404,Echo,188680,3.0,15,yes,0.76,back up for the kit's wood,F-25c4gz,3.0,
+404,Echo,253940,6.0,18,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+404,Kindred,95620,3.0,19,yes,0.0,"slow work, or many short things",,0,"its furnace and ""no way on"" by turns"
+404,Kindred,255640,3.0,12,yes,1.0,no step in its plan,F-25c4fp,3.0,"by night, but deep: not under the sky, nor dug in"
+404,Kindred,273607,5.3,19,no,0.53,behind its wall from an enderman,,0,
+404,Kindred,284220,3.0,30,yes,1.0,no step in its plan,F-25c4fp,3.0,"by night, but deep: not under the sky, nor dug in"
+404,Sol,195940,3.0,62,yes,0.0,"slow work, or many short things",,0,iron and food by turns
+404,Sol,231700,3.0,60,yes,1.0,back up for the kit's wood,F-25c4gz,3.0,its shelter opened and sealed by turns
+404,Sol,271160,3.0,76,yes,0.0,no step in its plan,F-25c4fp,3.0,
+505,Echo,62240,6.0,-52,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+505,Echo,79180,3.0,35,yes,0.0,"on its own long way back to daylight, begun again and again",,0,and its stair by turns
+505,Echo,92140,3.0,-18,yes,,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+505,Echo,194780,3.0,62,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,245440: fishing half of it
+505,Echo,222320,9.0,62,yes,0.07,stands on food with a full pack,F-25c4bi2,9.0,245440: fishing half of it
+505,Echo,236300,3.0,63,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,245440: fishing half of it
+505,Echo,245440,3.0,62,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,245440: fishing half of it
+505,Kindred,5580,3.0,63,yes,0.0,no step in its plan,F-25c4fp,3.0,
+505,Kindred,23320,3.0,63,yes,0.0,no step in its plan,F-25c4fp,3.0,
+505,Kindred,42540,3.0,45,yes,,no step in its plan,F-25c4fp,3.0,
+505,Kindred,48520,3.0,45,yes,0.0,no step in its plan,F-25c4fp,3.0,
+505,Sol,94600,9.0,55,yes,0.0,"out of a hoglin's reach: the block it can't set, its edge underfoot",,0,"""Nothing solid underfoot"" 28,213 times"
+505,Sol,111400,3.0,55,yes,0.0,"out of a hoglin's reach: the block it can't set, its edge underfoot",,0,"""Nothing solid underfoot"" 28,213 times"
+505,Sol,118600,6.0,55,yes,0.1,"out of a hoglin's reach: the block it can't set, its edge underfoot",,0,"""Nothing solid underfoot"" 28,213 times"
+505,Sol,139800,21.3,43,yes,0.84,"at the fortress: hoglin, piglin and no step by turns",F-25c4fp,6.6,its waits of ten seconds or more are 6.7 of 21.3
+606,Echo,35720,3.0,48,yes,,"slow work, or many short things",,0,waits for the team's portal
+606,Echo,74020,3.0,-40,yes,,"on its own long way back to daylight, begun again and again",,0,"194 steps to go, 186, 190, 188, 194"
+606,Echo,85520,6.0,-48,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+606,Echo,112060,3.0,-44,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+606,Echo,134182,3.9,26,no,1.0,recovers behind its own wall,,0,a creeper among them
+606,Echo,154988,6.7,17,no,,"shut in by a zombie, health 1, nothing to eat",,0,one stay
+606,Echo,173380,3.0,24,yes,,"shut in by a zombie, health 1, nothing to eat",,0,one stay
+606,Echo,177674,13.5,24,no,,"shut in by a zombie, health 1, nothing to eat",,0,one stay
+606,Echo,270280,3.0,-9,yes,0.0,"slow work, or many short things",,0,to ore it saw
+606,Echo,276660,3.0,-27,yes,1.0,"slow work, or many short things",,0,to ore it saw
+606,Kindred,85000,3.0,28,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+606,Kindred,126880,3.0,91,yes,,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,132140,3.0,64,yes,0.91,"held at its portal for food, by night, near the surface",,0,food not offered at night; no other work
+606,Kindred,148300,3.0,108,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,173500,3.0,70,yes,,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,195540,6.0,74,yes,0.0,stands on food with a full pack,F-25c4bi2,6.0,
+606,Kindred,215740,9.0,73,yes,,stands on food with a full pack,F-25c4bi2,9.0,
+606,Kindred,239880,3.0,73,yes,,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,246420,3.0,78,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,263940,3.0,75,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+606,Kindred,268760,3.0,71,yes,0.0,stands on food with a full pack,F-25c4bi2,3.0,
+606,Sol,60492,189.6,44,yes,0.41,lost to the game: a hole in its ceiling it could not close,F-22c233,189.6,
+707,Echo,64300,3.0,19,yes,,"slow work, or many short things",,0,smelts and mines
+707,Echo,125160,3.0,74,yes,0.0,its look for food and its way back take turns,,0,
+707,Echo,144600,3.0,61,yes,0.0,its look for food and its way back take turns,,0,
+707,Echo,195680,3.0,82,yes,0.0,looks about and turns back on its own ground,,0,
+707,Kindred,53880,3.0,63,yes,0.0,no step in its plan,F-25c4fp,3.0,
+707,Kindred,68740,3.0,57,yes,,no step in its plan,F-25c4fp,3.0,
+707,Sol,109000,3.0,96,yes,1.0,"held at its portal for food, by night, near the surface",,0,food not offered at night; no other work
+707,Sol,113860,3.0,96,yes,1.0,"held at its portal for food, by night, near the surface",,0,food not offered at night; no other work
+707,Sol,192660,3.0,74,yes,,its look for food and its way back take turns,,0,
+707,Sol,199860,3.0,91,yes,,looks about and turns back on its own ground,,0,
+707,Sol,221960,3.0,100,yes,,its look for food and its way back take turns,,0,
+8675309,Echo,58860,3.0,30,yes,0.5,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+8675309,Echo,91546,4.0,77,no,1.0,recovers behind its own wall,,0,
+8675309,Echo,152800,3.0,36,yes,0.77,no step in its plan,F-25c4fp,3.0,
+8675309,Echo,228520,3.0,63,yes,1.0,no step in its plan,,0,night under the sky: F-25c4fp waits there on purpose
+8675309,Kindred,71320,3.0,-54,yes,0.17,the cast's two steps undo each other,,0,"""up out of the lava's reach"" and ""look for room"""
+8675309,Kindred,76660,3.0,-54,yes,0.0,"slow work, or many short things",,0,a dig to its lava
+8675309,Kindred,83860,3.0,-53,yes,0.72,"slow work, or many short things",,0,a dig to its lava
+8675309,Kindred,109000,3.0,-35,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+8675309,Kindred,114020,3.0,-33,yes,1.0,"held at its portal for food, by night, deep",,0,food not offered at night; no other work
+8675309,Kindred,191320,3.0,56,yes,0.07,looks about and turns back on its own ground,,0,
+8675309,Kindred,196380,3.0,61,yes,0.0,its climb by hand and its own way back turn each other round,,0,to a daylight no higher
+8675309,Sol,255860,3.0,19,yes,1.0,"slow work, or many short things",,0,to ore it saw
+8675309,Sol,263243,20.6,19,yes,0.21,back up for the kit's wood,F-25c4gz,20.6,20.6 minutes by hand from one stay

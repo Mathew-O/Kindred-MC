@@ -272,8 +272,24 @@ final class NativePlayerBody implements BodyAdapter {
         while (!ownEdits.isEmpty()) each.accept(ownEdits.removeFirst());
     }
 
+    /** Its own last breaks, each with its number, receipt or none (F-22c229): a break that lands as its authority ends, or of a block changed under it, leaves no receipt. */
+    private final java.util.ArrayDeque<Map.Entry<Long, BlockPos>> ownBreaks = new java.util.ArrayDeque<>();
+    private long ownBreakCount;
+
+    /** The number of its own last break: what an action keeps as it begins, to ask {@link #brokeSince}. */
+    long ownBreakCount() { requireThread(); return ownBreakCount; }
+
+    /** Whether it broke the block at {@code position} itself after its {@code since}th break; true as well where that is no longer known. */
+    boolean brokeSince(long since, BlockPos position) {
+        requireThread();
+        if (ownBreakCount - since > ownBreaks.size()) return true;
+        return ownBreaks.stream().anyMatch(own -> own.getKey() > since && own.getValue().equals(position));
+    }
+
     private void recordMiningBreak(BlockPos position, BlockState previousState) {
         requireThread();
+        if (ownBreaks.size() >= OWN_EDITS) ownBreaks.removeFirst();
+        ownBreaks.addLast(Map.entry(++ownBreakCount, position.toImmutable()));
         if (player.getWorld().getBlockState(position) != previousState) ownEdit(position);
         if (!current(controls) || miningTarget == null || !miningTarget.equals(position) || miningState != previousState
                 || player.getWorld().getBlockState(position) == previousState
@@ -337,6 +353,12 @@ final class NativePlayerBody implements BodyAdapter {
     private FightEnd fightEnd;
 
     void fightEnded(FightEnd end) { fightEnd = end; }
+
+    /** When it was last said that it keeps to its dig in a fight (F-25c6k35): once a spell, not once a fight. */
+    long keptToDigSaidAt = Long.MIN_VALUE / 2;
+    /** Its age when it last stepped back into its dig before several mobs (F-25c6k35): not again before a blow of its own; and when that was last said. */
+    int steppedIntoDigAge = Integer.MIN_VALUE;
+    long steppedIntoDigSaidAt = Long.MIN_VALUE / 2;
 
     /** The last fight's end, once. */
     java.util.Optional<FightEnd> takeFightEnd() {
@@ -724,6 +746,17 @@ final class NativePlayerBody implements BodyAdapter {
     /** It knows of none: its own way then, however long, until its head is out. */
     void noAirKnown() { under = Under.NONE_KNOWN; }
     boolean goesOnUnder() { return under == Under.NONE_KNOWN; }
+
+    /** The server's tick at which its walk last had it in a jump it had reckoned, over lava or a deep drop (F-25c6n9, F-25c6n12). */
+    private long reckonedJumpAt = Long.MIN_VALUE / 2;
+
+    void inReckonedJump() { reckonedJumpAt = entity().getServer().getTicks(); }
+
+    /** Whether it is in the air in such a jump (F-25c6n32): cut short there, it comes down in what the jump was over. */
+    boolean midReckonedJump() {
+        return !entity().isOnGround() && !entity().isInLava() && !entity().isTouchingWater() && entity().getServer().getTicks() - reckonedJumpAt <= 1;
+    }
+
     /** Once a time under, whichever walk says it. */
     private boolean goesOnSaid;
     boolean goesOnSaid() { return goesOnSaid; }
