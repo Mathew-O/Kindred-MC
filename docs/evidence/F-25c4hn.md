@@ -58,3 +58,22 @@ On `bdc793d5a`, main at `2ba6daad4` with this class put in, two servers side by 
 | IRON_FIRST | 0 | 40 |
 
 With it GOLD was met after 10 to 50 ticks, the furnace set down once in every play.
+
+## The classes, three times: clean
+
+130 of 130 each time on both sides. Seconds a class, the least and the most of three rounds:
+
+| Class | Cases | With it | Main |
+|---|---|---|---|
+| `NativePortalCampaign` | 99 | 355 to 369 | 375 to 400 |
+| `NativeOverworldGold` | 6 | 28 to 33 | 30 to 32 |
+| `NativeNetherite` | 4 | 17 | 17 to 18 |
+| `NativeFoodStock` | 6 | 13 to 14 | 14 |
+| `NativeFurnaceTaken` | 4 | 10 to 12 | 11 to 12 |
+| `NativeSmelter` | 1 | 10 | 10 |
+| `NativeSmelt` | 5 | 4 to 6 | 7 to 9 |
+| `NativeFurnaceWait` | 1 | 6 to 7 | 7 |
+| `NativeTableLoop` | 3 | 2 to 3 | 3 |
+| `NativeCastTable` | 1 | 1 | 1 |
+
+The row's own lines came in none of them: no other class's player comes to the rule.
