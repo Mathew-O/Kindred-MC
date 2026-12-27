@@ -17570,6 +17570,19 @@ final class PortalRunCampaign {
         // through the cell the next block was coming down into, and was buried there (F-25c4cl).
         if (comingDownOnTheWay(world, player.getBlockPos(), nearest.getBlockPos())) return Optional.of(settle(label));
         BlockPos at = nearest.getBlockPos();
+        // The drop itself still coming down, nothing under it yet: a moment for it to land, five seconds at most (F-22c219). A walk to
+        // where it hangs is refused, there being nothing to stand on, and the drop was set aside for two minutes: obsidian falling
+        // into the hole its lava had left.
+        if (!nearest.isOnGround() && world.getFluidState(at).isEmpty() && world.getFluidState(at.down()).isEmpty()
+                && world.getBlockState(at.down()).getCollisionShape(world, at.down()).isEmpty()) {
+            if (fallWaits.size() > 256) fallWaits.clear();
+            Long since = fallWaits.putIfAbsent(nearest.getUuid(), lastTick);
+            if (since == null) {
+                KindredMod.LOGGER.info("F-22c219: {} waits for its drop to land, at {} with nothing under it: {} (tick {})", player.getName().getString(),
+                        at.toShortString(), label.toLowerCase(java.util.Locale.ROOT), lastTick);
+            }
+            if (since == null || lastTick - since < 100) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Wait for the drop to land"));
+        }
         // Its walk to a drop just refused (F-22c114): the leaves in the way broken by hand, or else the drop set aside, as
         // a refused walk sets it aside.
         if (refusedPickup != null) {
@@ -17588,6 +17601,9 @@ final class PortalRunCampaign {
         if (intoIt != null) return intoIt;
         return Optional.of(go(at, 0.6, false, label));
     }
+
+    /** Since when it has waited for each drop to land, by the drop's id (F-22c219). */
+    private final Map<java.util.UUID, Long> fallWaits = new HashMap<>();
 
     /** A drop's cell whose walk was just refused, for its next look (F-22c114); null when there is none. */
     private BlockPos refusedPickup;
