@@ -141,3 +141,15 @@ game has no such wall.
 **The lead's ruling (2026-12-26):** the judge changes, not the player: F-27a21, CI SPEED's, as it was this change the judge stopped. This code stays as it is. With F-27a21 on main: main in, and one new gate, with no new count if its own Java is the same by patch-id. If that gate stops it, for any scene, it is stopped.
 
 Of the other scenes where it acted: `e40a20-79a9aad-8675309-kindred-94280`, 9 failed against 6 (p = 0.15), of the same shape in part; `e40a14-80b7150-101-echo-75842`, acted in 5, none of them failed, 5 against 8.
+
+## The one new gate stops it for one scene, and the rule written for that (52100006509, 2026-12-27)
+
+`81e01fc52` (main in, own Java lines unchanged) against main `970e8b5d8`: 118.7 failing scenes a run here, 119.0 there, p = 0.556, no kind of death over. **Stopped by `diag-holepit-079bdc2-202-kindred-74540` alone, 9 failed of 10 against 0.** The other eight scenes played alone are even; `707-echo-80020` isn't among them any more.
+
+**The lead's rule of 26 December, for this scene and no other:** it may be settled by 20 plays alone a side. Cleared if the branch's median of ticks with no step is at most half of main's and its deaths are not more. Otherwise the stop stands and the row closes. No third gate.
+
+**How it is played and counted, written before any of the forty:**
+- **The gate's own two commits,** unchanged, 20 plays each, side by side on one machine: `KINDRED_CORPUS_ONLY=<the scene>` with `runCorpus`, each from an empty corpus world, 3,600 ticks a play, as the gate plays it. A play whose server ends before its verdict is made again and named here.
+- **A tick with no step:** from the console line "<player> goal at ...: ... waiting for a feasible step" to its next "goal at" line that says anything else. That line is written each time those words change. The clock is the test server's own, one line every 20 ticks.
+- **The spell:** the whole play, from "made in" to its verdict. Every play counts, passed or failed; those that pass are told apart as well.
+- **The script:** [standing.py](f25c4fp/standing.py). Tried on the gate's own twenty plays of this scene, which are not among the forty: within 20 ticks of the judge's own number in all ten of main's. There main's median was 1,310 and this change's 200, so what the forty will show is half known already.
