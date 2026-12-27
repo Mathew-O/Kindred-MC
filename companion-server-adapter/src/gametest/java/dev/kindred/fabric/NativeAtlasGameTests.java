@@ -615,6 +615,7 @@ public final class NativeAtlasGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "atlasLastWrite", tickLimit = 1600)
     public void whatItsAtlasLearnedJustBeforeAStopIsOnDiskWhenTheStopIsDone(TestContext context) {
+        context.getWorld().setTimeOfDay(1000); // Its own morning, not the hour the test before it left (F-22c209).
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         BlockPos[] there = new BlockPos[1];
