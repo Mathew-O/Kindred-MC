@@ -145,6 +145,7 @@
       "dev.kindred.fabric.NativeObstructedPortalGameTests",
       "dev.kindred.fabric.NativeCavernLedgeGameTests",
       "dev.kindred.fabric.NativeLakeBedClimbGameTests",
+      "dev.kindred.fabric.NativeOverheadKnownGameTests",
       "dev.kindred.fabric.NativeSeabedWaterGameTests",
       "dev.kindred.fabric.NativeWaterShapeGameTests",
       "dev.kindred.fabric.NativeSealedUnderSeaGameTests",

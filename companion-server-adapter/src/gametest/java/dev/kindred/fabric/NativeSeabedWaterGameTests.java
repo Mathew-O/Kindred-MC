@@ -107,7 +107,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
     }
 
     /** Kindred's kit on 606 at that point, as made: the cast route's with both buckets empty, cobblestone to seal with or none. */
-    private static void kit(net.minecraft.server.network.ServerPlayerEntity player, boolean blocks) {
+    static void kit(net.minecraft.server.network.ServerPlayerEntity player, boolean blocks) {
         var inventory = player.getInventory();
         inventory.clear();
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
@@ -129,7 +129,7 @@ public final class NativeSeabedWaterGameTests implements FabricGameTest {
      * sweep of what is round it, sight lines and all, until the water over its tunnel is among what it saw. Nothing is told
      * it; it saw the sea, not the seabed or what is under it.
      */
-    private static void seeTheSea(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, BlockPos tunnel) {
+    static void seeTheSea(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, BlockPos tunnel) {
         var player = f.player();
         player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 8, o.getZ() - SEA - 0.5, 0, 20);
         player.setVelocity(Vec3d.ZERO);
