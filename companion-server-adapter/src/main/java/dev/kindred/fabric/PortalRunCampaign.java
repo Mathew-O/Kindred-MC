@@ -1406,15 +1406,11 @@ final class PortalRunCampaign {
             lavaNoNearer = nearer || brokenOff ? 0 : lavaNoNearer + 1;
             lavaLegFrom = null;
             if (lavaLegStalls >= 2 && castLava != null) {
-                BlockPos toward = castLava;
-                avoid(toward, false, tick);
-                if (lavaNoNearer >= 2) {
-                    // The pool, what it knows of it: one source at a time, each had two legs of its own.
-                    var pool = dev.kindred.core.route.LavaPool.of(cell(toward), knowledge.all(WorldKnowledge.Kind.LAVA).stream().map(PortalRunCampaign::cell).toList());
-                    for (var source : pool) avoid(pos(source), false, tick);
-                    KindredMod.LOGGER.info("F-25c4eo7: {} sets the lava at {} aside, {} source(s) of its pool: two legs toward it got no nearer (tick {})", who, toward.toShortString(),
-                            pool.size(), tick);
-                }
+                // Both got no nearer: the part of the pool round it too, for one source at a time each had two legs of its own.
+                boolean pool = lavaNoNearer >= 2;
+                avoid(castLava, false, pool, tick);
+                KindredMod.LOGGER.info("F-25c4eo7: {} sets the {} at {} aside, two legs toward it {} (tick {})", who, pool ? "lava's pool" : "one source of lava", castLava.toShortString(),
+                        pool ? "got no nearer" : "came to nothing, not both for want of a way", tick);
                 lavaNoNearer = 0;
                 castLava = null;
                 lavaLegStalls = 0;
