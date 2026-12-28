@@ -2,7 +2,7 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4ib-last-resort-1228, at the lead's word
-Status: **rests, by the lead's word of 28 December: not built now. e40c21's ten games decide (the mark, below). Read, outlined and played as throwaway code; none of it is on this branch.**
+Status: **rests, by the lead's word of 28 December. e40c21 was over the mark to play it again (58.6 minutes a game), and it isn't played: its nine stays are four different causes, and each goes to a row of its own (below). Read, outlined and played as throwaway code; none of it is on this branch.**
 
 Read over the sixty full games since e40c16: e40c16 and its second arm, e40c17, 18, 19, 20.
 
@@ -189,8 +189,55 @@ The ticks are the middle one of the plays that got off and lived.
 
 **The form for that day:** the clock at 12,000 ticks; the one turn; first a walk or a pillar without digging, then the water, then the dry tunnel. Its own blocks are out. **The water only from a room with three open floor cells or more;** from less nothing is opened beside or under water. That guard is a case of its own: 40 plays, nobody drowned.
 
+## e40c21, the mark read
+
+Run [52330729566](https://github.com/Mathew-O/Kindred-MC/actions/runs/52330729566), main `d51be9591`, ten games. **58.6 minutes past the ten-minute point a game,** over the 12 for playing it again; 48 in e40c20. No lost player. Nine stays, 676 minutes, six players in three games; seven games have none.
+
+| Seed, player | Stuck min | What it says there | Kept moments, the first so many ticks in | Goes to |
+|---|---|---|---|---|
+| 606 Sol | 158.9, to the end | Nether, no pickaxe: "waiting for a feasible step", looks for the way back to the portal | 4, 4,469 | CI SPEED |
+| 101 Kindred | 157.4, to the end | Nether, no pickaxe: digs and climbs by turns | 5, 4,259 | CI SPEED |
+| 505 Echo | 110.4, 25.1, 10.9 | one water hole at -13, 56, -30, with a pickaxe | 1, 53,324; none; none | STRONGHOLD |
+| 505 Kindred | 54.6 | the same hole | 1, 54,953 | STRONGHOLD |
+| 101 Sol | 75.7, to the end | "Hole up: wait behind the wall", with a pickaxe | none | F-25c4ie, below |
+| 505 Sol | 68.3 | "Out of the hoglin's reach: wait it out" | 23, 1,837 | FACTIONS A |
+| 505 Kindred | 14.9 | the same, another hoglin | 5, 3,621 | FACTIONS A |
+
+Past the ten minutes, by cause: no pickaxe in the Nether 296, the water hole 161, behind a wall 66, a hoglin 63.
+
+**Not played, the lead's word:** the bar asked for five moments in which main stays in, and moments of four causes, two of them one hole, say nothing of one net. 606 Sol and 101 Kindred went up through solid netherrack by F-25c4hg's pillar by hand and stood under the Nether's bedrock (the lead's reading); F-25c6n25 may free them.
+
+**It comes back** if ten full games show 12 minutes a game or more past the ten-minute point that belong to none of these rows.
+
+## F-25c4ie: F-25c4hx's rule with a pickaxe too? Read, nothing built
+
+**The question, the lead's:** F-25c4hx lets a player go after 1,200 ticks behind its closed wall with none of the mobs seen, but only one without a pickaxe. Would it have let 101 Sol go? Mark: 30 minutes or more over e40c19 to e40c21 that the rule would have ended, an outline; under 15, it rests.
+
+**Why the condition is there:** with a pickaxe a player has a way out of its own by then. After the same 1,200 ticks it digs away from the mob on its own level (F-25c4au). The rule was for those who can't.
+
+**The stays,** by `shut_in_minutes.py` with its pickaxe question turned round: 109 with a pickaxe, 173 stuck minutes. Two are of ten minutes or more.
+
+| | 101 Sol, e40c21 | 404 Sol, e40c20 |
+|---|---|---|
+| Stuck minutes | 75.4, to the end | 33.5, till it died |
+| Holds it | zombies after it, four when last counted | zombies, a zombie villager, a creeper |
+| One seen from behind the wall | no line says so | none till its wall opened at the end |
+| Health, food | 20, 20 as it shut itself in | 6, 16, no armour |
+| The rule would have acted | at about tick 198,900, 74 minutes before the end | at about 184,950, 32 minutes before the end |
+
+By the letter that is some 106 minutes, over the mark. **But both are F-25c4ic's fault, and that is mended in F-25c4ic's own change:** they did begin to dig away, and shut each cell again at once.
+
+- 101 Sol dug 26 cells away from a zombie, all at head height, and filled all 26 again. 404 Sol: six of six.
+- In the thirty games 64 cells were dug so and 36 filled again; 28 of the 29 in e40c21.
+- `d51be9591`, which e40c21 played, doesn't have F-25c4ic.
+- 404 Sol's ground was played with a rule much like this one (F-25c4id): it freed nobody more.
+
+**So:** it rests until ten games with F-25c4ic are in. If a player with a pickaxe then still stands ten minutes or more behind its own wall, the question is open again. By [slip.py](F-25c4ib-scripts/slip.py) and [with_pickaxe.py](F-25c4ib-scripts/with_pickaxe.py).
+
+**Not known:** that a player let out so lives. F-25c4ic's cases have two zombies; 101 Sol had four after it.
+
 ## Limits
 - The kept ground is 33 by 17 by 33 blocks. What is past it isn't known, and the offline search reads all of it, hidden rock too. It shows that a way was there, not that a player would find it.
 - Where a stay has no kept moment, what refuses is from the console only.
 - "Out" in the table is where the game got them out by itself, by whatever step.
-- Scripts: [F-25c4ib-scripts](F-25c4ib-scripts/). `scan.py` needs F-25c4hx's `shut_in_minutes.py`, which is on that branch and not on main yet.
+- Scripts: [F-25c4ib-scripts](F-25c4ib-scripts/). `scan.py` needs F-25c4hx's `shut_in_minutes.py`, in `tools/eval`.
