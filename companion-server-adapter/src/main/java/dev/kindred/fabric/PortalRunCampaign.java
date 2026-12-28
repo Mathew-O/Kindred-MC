@@ -6780,7 +6780,7 @@ final class PortalRunCampaign {
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
                     : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8)
                     // Dug by the hundred in the Nether and on no list, it filled the bags that rods lay before (F-25c6i35a).
-                    : stack.isOf(Items.NETHERRACK) && !wanted.contains(Items.NETHERRACK) && (!forWhat.isEmpty() || lastTick - mobAboutAt >= AFTER_A_MOB) ? RoomForDrop.netherrackOver(stack.getCount(), netherrackTotal) : 0;
+                    : stack.isOf(Items.NETHERRACK) && !wanted.contains(Items.NETHERRACK) && (!forWhat.isEmpty() || free == 0 && lastTick - mobAboutAt >= AFTER_A_MOB) ? RoomForDrop.netherrackOver(stack.getCount(), netherrackTotal) : 0;
             boolean over = surplus <= 0 && !forWhat.isEmpty() && ItemMoves.count(inventory, stack.getItem()) - stack.getCount() >= ROOM_STACK_KEEP
                     && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD) && !valuable(stack);
             if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
