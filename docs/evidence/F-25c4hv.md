@@ -212,7 +212,7 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 
 **Main with train 89** (`3ffc8587d`) merged in: one conflict, two lines side by side, both kept; own lines unchanged file by file.
 
-**BARRED and ISLAND tested nothing on CI's old server.** Both passed there with no ground kept as stood on. A pass of theirs on a server past tick 12,000 before the mend says nothing.
+**SEEN, BARRED and ISLAND tested nothing on CI's old server.** They passed there with no ground kept as stood on. A pass of theirs on a server past tick 12,000 before the mend says nothing.
 
 **The rule itself is not touched, a restart included.** In a game `plan()` marks the ground each pass with the server's own tick (`PlayerRuntime` hands it `server.getTicks()`), and asks for new ground with that same tick. The memory is not saved, and the server's ticks begin at 0 again: after a restart nothing is kept, all ground is new, and the ways go as before this rule. Ground stood on before a restart may so be looked at once more.
 
@@ -224,3 +224,16 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 3. **Without the rule** (main `3ffc8587d` with these same cases), on an old server: NEW red in at least 14 of 20.
 
 Three plays made while the waiting case was set up count for nothing: in the first two it came after SEEN, so SEEN was on a young server; the third showed it first. All were green. The count began after them.
+
+### The recount's result, on `84b50e706` (28 December)
+
+| | server | NECK | NEW | ISLAND | SEEN | LOGS | BARRED |
+|---|---|---|---|---|---|---|---|
+| the cause: before the mend (`724c9f516`) | old | 10/10 | **0/10** | 10/10 | 10/10 | 10/10 | 9/10 |
+| with the rule and the mend | old | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| with the rule and the mend | young | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| without the rule (`3ffc8587d` with these cases) | old | 0/20 | **0/20** | 20/20 | 20/20 | 20/20 | 20/20 |
+
+All three marks are met. Each play had a server of its own; each old one was at tick 12,501 when the first case began. BARRED's one red before the mend is on the same unmarked ground as NEW's ten. ISLAND, SEEN, LOGS and BARRED pass without the rule too: they guard against what the rule could break, and don't show that it helps.
+
+The run that was red on NEW here (this class and 16 others, NEW at tick 81,000) passes with the mend, 88 of 88 cases.
