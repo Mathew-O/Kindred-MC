@@ -65,3 +65,103 @@ Not staged: a climb whose blocks to go are known, and one with makings to name. 
 
 The first ten full games that have F-25c4gz, F-25c6k33 and this line in, by the marks above, doubled to twenty games' worth: **100 minutes or more, an outline; under 50, it rests.**
 By the lead's word it never goes before a row that takes away stuck minutes: at most 13.8 of its minutes are such.
+
+## Judged on e40c18: an outline (the lead's word, 2026-12-27)
+
+Ten full games with F-25c4gz, F-25c6k33 and the line in, run 52176815722. The better clock counts, by the lead's word: `stuck_by_change.py`'s, which reckons ticks between known ones by lines. This page's own moves on only at the lines that name a tick, and runs short.
+
+| Ten games | Climbs | Bag known | At most spared | Spared, bag known | Doubled |
+|---|---|---|---|---|---|
+| Left, by the rules above | 65 | 42 | 91.5 min | **80.2 min** | **160** (100 or more: an outline) |
+| The same on this page's older clock | 112 | 37 | 88.0 | 37.0 | 74 |
+
+- **The line gives the bag for 92 of all 148 climbs.** 23 of them had no block at all; each of the others had enough for every step.
+- A step is 2.86 blocks dug by hand, at some 112 ticks a block.
+- 7 of the 65 ended in a death within 1,200 ticks.
+
+## Outline: with no pickaxe and blocks in the bag, up by a pillar
+
+**Why the rule that is there doesn't act.** `wayUpBy` asks `pillarOut` first of all when there is no pickaxe, but it wants two things that a climb by hand never has together:
+1. **"Boxed in": no side to walk out by.** After its first step the player stands on its own stair, and the stair behind it is a side to walk out by. So from the second step on it is never boxed in.
+2. **Open head room.** `pillarOut` digs nothing. Under rock it gives nothing, and the climb digs its stair: over the head, the landing, the landing's head.
+
+**404 Sol, 205,351 to 253,117, by this.** Under rock, then on its own stair, 442 blocks in its bag: `pillarOut` could act nowhere. 74 blocks up, 240 dug, 36.2 of 39.8 minutes digging.
+
+**The rule, in `Digger.climb`.** Its dig would be by hand and a block to put down is in the bag:
+- It digs the one block over its head, by the climb's own checks as they are: nothing with sand or gravel on it, water or lava beside it, an island's edge, or a cell set aside.
+- Then, instead of digging the landing, it puts a block under itself (`native_pillar`), and again.
+- **Where the step up needs no digging it is taken, as now.** Where the block over the head is refused it does what it does now: turns, a step aside, along under the water.
+- Afloat, or with its feet not on ground: as now.
+- A pillar refused twice from one cell: the stair from there, for 1,200 ticks, as beside the water (F-25c4bf).
+- One line a climb, with the block count at its start.
+
+**Before it, unchanged:** its own way back (F-25c6k16, F-25c6k48), its night seal, the way out from under water. And **F-25c4gc's rule *a*: a pickaxe from its makings comes first.** It would not have helped 404 Sol: 324 stone, 13 sticks and 3 planks, one plank short of a table. Where it does act, it takes climbs away from this row.
+
+**What it changes besides time.** The shaft is one wide and shut below by its own blocks, so nothing follows it up. But it can't walk back down, and it uses a block a level.
+
+**Cases, STAGED,** no pickaxe, solid stone, a small pocket at the bottom, no way back known:
+
+| Case | Role | Met when |
+|---|---|---|
+| STONE, 101 cobblestone, eight up to open sky | bar | out on top within 2,400 ticks. Main needs some 8 x 2.86 x 150 = 3,400: red in at least 14 of 20; with it 40 of 40 |
+| GRAVEL over the column at the fourth block | guard | on top alive within 6,000 |
+| WATER beside the column at the fourth block | guard | on top alive within 6,000, no water let in from a pillar |
+| NO BLOCKS | guard | the stair as on main |
+| PICKAXE | guard | the stair as on main, no pillar |
+| CAVE: the column opens into a cave | guard | goes on by walking or its step, no pillar in the open |
+
+Each guard on main 18 of 20 or more, else it is a bar for the change only.
+
+**Proof from 404 Sol's climb:** no moment was kept there (its next is 263,844). So its ground is made again from the run's seed at -157, -19, -231 with its bag, ten plays a side, 6,000 ticks each: blocks risen, told. Main's own pace was 74 in 47,800 ticks, some 9 in 6,000; with one block a level and deepslate at 300 ticks I expect 15 to 18. That is reckoned, not measured.
+
+**Then** the climb classes three times with times (`NativeHandPillarAside`, `NativeKeptClimb`, `NativeHandClimbTurn`, `NativeHandClimbSaid`, `NativeNightClimb`, `NativeCoverClimb`, `NativeStrandedHigh` and those that stand on `Digger`), and a short gate.
+
+**Proposed mark, first ten full games, on `stuck_by_change.py`'s clock, by the rules above:** minutes a pillar would have spared where the bag is known: 80.2 now. **20 or fewer: done. 50 or more: back.** Beside it: deaths within 1,200 ticks of a climb by hand, 7 of 65 now; more than 1 in 6 comes to the lead.
+
+**Not in it:** the climbs taken out for their walks back (F-25c6k33, F-25c6k48) hold another 137.5 minutes where the bag is known. This rule would reach their digging too, but not the walks.
+
+## The build (2026-12-28), on train 87's head `7936dcb38`
+
+`Digger.climb` asks `handPillar` first; it only ever puts the block under the feet. The block over the head stays the climb's own to dig or refuse, in the same order as before, so a refused one is not asked for again by the pillar.
+
+**It pillars only when all of this holds:**
+- No pickaxe held, on its feet, not in water, and no liquid beside the cell over its head.
+- The cell over its head is dug, and rock on all four sides of it: a shaft, not a cave.
+- Every step up to be had from there would need digging by hand. One that needs none, or that a tool or a fist breaks at once, is taken as before.
+- No mob after it within 16 blocks (the lead's third point). Then its stair as ever.
+- More than eight blocks in the bag. Refused twice from one cell: not from there for 1,200 ticks.
+
+**The blocks it uses** are `SEALING`, what it makes its ways and walls with already: dirt, coarse dirt, stone, cobblestone, cobbled deepslate, andesite, diorite, granite, tuff, netherrack. Never wood, ore or obsidian, nor what the task at hand keeps (`spendNever`). It keeps eight of them, and the last three stones a tool can be made of.
+
+**In its own shaft `pillarOut` no longer acts,** or it would have spent the eight: boxed in there, the older rule took over from the second block on.
+
+**A mob from above, asked by the lead.** Played once, not counted: a cave three high opens over the shaft with one mob in it; no weapon, no armour, 20 health.
+
+| Killed | Main | Pillar, no stop for a mob | Pillar, with the stop |
+|---|---|---|---|
+| Zombie, after it from the start | 3 of 7 | 3 of 3 | 4 of 7 |
+| Zombie, not after it yet | 3 of 4 | - | 0 of 4 |
+| Spider or skeleton, after it from the start | 0 of 6 | 1 of 6 | 0 of 11 |
+| Spider or skeleton, not after it yet | 0 of 2 | - | 0 of 8 |
+
+- **No worse than main by these few plays, and no proof of better.** An unarmed player loses that fight on the stair as well.
+- My first three zombie plays on main had no death, and I took the pillar for much the worse. Four more a side showed otherwise.
+
+**Does its own way back lead down a pillar?** By the code, no: both walks back go to daylight or higher ground, never down. A later errand below digs anew, where a stair could have been walked.
+
+## Criteria for the count (written before it)
+
+`NativeHandPillarGameTests`, STAGED: solid rock up to open sky, a pocket three long and two high, eight up.
+
+| Case | Role | Met when | Main | With it |
+|---|---|---|---|---|
+| STONE | bar | on top alive within 2,400 ticks | red in at least 14 of 20 | 40 of 40 |
+| DEEPSLATE | told | ticks to the top | told | told |
+| GRAVEL, WATER | guards | on top alive within 7,000 | 18 of 20 or more each | 40 of 40 each |
+| NO_BLOCKS, PICKAXE | guards | on top within 7,000, no pillar by hand | 18 of 20 or more each | 40 of 40 each |
+| CAVE | guard | out into the cave, no pillar by hand in it | 18 of 20 or more | 40 of 40 |
+| FEW, eleven blocks | bar for the change only | on top within 7,000, never fewer than eight left once it pillars | told | 40 of 40 |
+
+**Played, not counted.** STONE after 1,042 to 1,194 ticks; main not on top at 2,400. DEEPSLATE 1,941 and 2,243, main 5,895. FEW spent three and kept eight. In the form that is counted: the class 8 of 8, eleven climb classes once 36 of 36. **Changed before any count:** the stop for a mob, "a shaft, not a cave", and the CAVE case, which had called a shaft in the rock beside the cave open.
+
+Told beside the count: 404 Sol's ground from the seed, STAGED, ten plays a side.
