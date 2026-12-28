@@ -345,7 +345,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logs.updateLoggers(); appender.stop(); });
     }
 
-    private static MobEntity spawn(TestContext context, EntityType<? extends MobEntity> kind, BlockPos at, NativePaidSkillsGameTests.Fixture after) {
+    static MobEntity spawn(TestContext context, EntityType<? extends MobEntity> kind, BlockPos at, NativePaidSkillsGameTests.Fixture after) {
         var mob = kind.create(context.getWorld());
         mob.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
         mob.setBaby(false);
@@ -357,7 +357,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     }
 
     /** The narrow place the campaign has noted by its own look: read, never set. */
-    private static BlockPos snug(NativePaidSkillsGameTests.Fixture f) {
+    static BlockPos snug(NativePaidSkillsGameTests.Fixture f) {
         try {
             var field = PortalRunCampaign.class.getDeclaredField("snug");
             field.setAccessible(true);
