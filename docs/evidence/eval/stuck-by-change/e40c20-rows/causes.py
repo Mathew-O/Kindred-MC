@@ -68,8 +68,8 @@ def main():
         print(f'| {NAMES[k][0]} | {NAMES[k][1]} | {NAMES[k][2]} | {m:.1f} | {win[k]} | {len(who[k])} | {len(games[k])} |')
     print('all', round(sum(tot.values()), 1))
     coming, owner = {k for k in tot if NAMES[k][2] == 'coming'}, {k for k in tot if NAMES[k][2] == 'owner'}
-    # A wall held by mobs unseen: F-25c4hx for one with no pickaxe (606 Echo), F-25c4ib's second act for 404 Sol, past its first ten minutes at the place.
-    extra = {'606': per['606']['wall'], '404': per['404']['wall'] - 10}
+    # A wall held by mobs unseen: F-25c4ib's second act for 404 Sol, past its first ten minutes at the place. F-25c4hx is not asked by day under 10 health.
+    extra = {'404': per['404']['wall'] - 10}
     six = collections.Counter()
     for (s, _), m in SIX.items():
         six[s] += m

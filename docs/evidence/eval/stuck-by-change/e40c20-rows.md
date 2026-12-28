@@ -2,16 +2,16 @@
 
 Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c20, run 52268017819, ten games on main `a7ef2cc3d` (trains 90 and 91), 990.8 stuck minutes in the four columns. Six players hold 665 of them, each with a row of its own ([e40c20](../e40c20/notes.md)). This is the other 24: **325.2 minutes, 32.5 a game,** and 1.9 more in near circles. A read; no code, nothing played. [Every window as CSV](e40c20-rows.csv), [the scripts](e40c20-rows/); the form is [e40c19's](e40c19-rows.md).
 
-**With the six gone and every row that is coming working wholly, 6 of ten games are under 24 minutes, 23.1 a game. By half, 4 and 27.9.** The bar is 7. It is met only with F-25c4ea5 as well, which waits for the owner, and only if all of it works wholly: 7 and 18.0.
+**With the six gone and every row that is coming working wholly, 6 of ten games are under 24 minutes, 23.6 a game. By half, 4 and 28.1.** The bar is 7. It is met only with F-25c4ea5 as well, which waits for the owner, and only if all of it works wholly: 7 and 18.4.
 
-**One cause without a row passes the lead's mark: behind its own blocks, badly hurt, held by mobs it doesn't see.** 42.4 minutes, three players, three games. Below.
+**One cause that had no row passes the lead's mark: behind its own blocks, badly hurt, held by mobs it doesn't see.** 42.4 minutes, three players, three games. Below.
 
 ## By cause
 
 | Cause | Row | How it stands | Minutes | Windows | Players | Games |
 |---|---|---|---|---|---|---|
 | Held for food at its portal, by night, deep | F-25c4ea5 | with the owner | 51.0 | 17 | 9 | 7 |
-| **Behind its own blocks, badly hurt, held by mobs it doesn't see** | **none** | F-25c4hx takes the one with no pickaxe, F-25c4ib the one over ten minutes | **42.4** | 7 | 3 | 3 |
+| **Behind its own blocks, badly hurt, held by mobs it doesn't see** | **F-25c4ic, F-25c4id** | F-25c4ib takes the one over ten minutes | **42.4** | 7 | 3 | 3 |
 | Two steps of its own that undo each other on the spot | F-25c4hr | coming | 27.2 | 4 | 3 | 3 |
 | Held for food at its portal, near the surface or by day | none | | 21.0 | 7 | 5 | 4 |
 | Climbs up from deep to look for animals | none | | 21.0 | 7 | 5 | 4 |
@@ -37,7 +37,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c20, run 52268017819, ten 
 
 ## By game
 
-"Coming": F-25c4hr, F-25c4eo7, F-25c6k50, F-25c4hx for 606 Echo, and F-25c4ib for 404 Sol past its first ten minutes. "The owner's": F-25c4ea5. "Half": half of those minutes stay, and where the six are in, half of theirs.
+"Coming": F-25c4hr, F-25c4eo7, F-25c6k50, and F-25c4ib for 404 Sol past its first ten minutes. "The owner's": F-25c4ea5. "Half": half of those minutes stay, and where the six are in, half of theirs.
 
 | Seed | Now | Without the six | Coming, wholly | Coming by half, the six gone | Coming by half, the six by half | With the owner's, wholly | By half, the six gone | By half, the six by half |
 |---|---|---|---|---|---|---|---|---|
@@ -48,10 +48,10 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c20, run 52268017819, ten 
 | 31102026 | 188.5 | **18.0** | **18.0** | **18.0** | 103.2 | **6.0** | **12.0** | 97.2 |
 | 404 | 166.0 | 64.0 | 40.0 | 52.0 | 103.0 | 31.0 | 47.5 | 98.5 |
 | 505 | 123.0 | 36.2 | **21.1** | 28.7 | 72.0 | **6.1** | **21.2** | 64.5 |
-| 606 | 60.4 | 60.4 | **18.2** | 39.3 | 39.3 | **18.2** | 39.3 | 39.3 |
+| 606 | 60.4 | 60.4 | **22.3** | 41.3 | 41.3 | **22.3** | 41.3 | 41.3 |
 | 707 | 35.1 | 35.1 | 29.1 | 32.1 | 32.1 | 29.1 | 32.1 | 32.1 |
 | 8675309 | 193.0 | 28.0 | 28.0 | 28.0 | 110.5 | 25.0 | 26.5 | 109.0 |
-| **A game** | 99.2 | 32.7 | **23.1** | 27.9 | 61.2 | 18.0 | 25.4 | 58.6 |
+| **A game** | 99.2 | 32.7 | **23.6** | 28.1 | 61.4 | 18.4 | 25.6 | 58.8 |
 | **Under 24** | 1 | 4 | **6** | 4 | 1 | 7 | 5 | 1 |
 
 A bound, not a forecast: a player set free may be held by something else, and one long stay can come from a cause nobody has seen.
@@ -82,7 +82,11 @@ All three have nothing to eat and a bar under 18, so waiting heals nothing. By d
 
 **What speaks against it:** two of the three died within 700 ticks of getting out, at 6 and 0.8 health. The rule frees minutes; whether it saves a life isn't shown. By their numbers the stay costs them only time, as neither hunger nor a mob had hurt them in it.
 
-**And how firm the mark is:** 34.0 of the 42.4 are one player. Without what F-25c4hx takes it is 38.4 and two players.
+**And how firm the mark is:** 34.0 of the 42.4 are one player.
+
+**Put right on 2026-12-28:** this page first gave 606 Echo's 4.1 minutes to F-25c4hx. That rule isn't asked there: under 10 health, with nothing to eat and by day, `holeUp` returns before it. The table by game has the 4.1 back in 606.
+
+**Played since:** the three kept moments, five plays an arm, on [F-25c4ic](../../F-25c4ic.md)'s page. The slip's mend had nothing to do there, and the wider rule freed nobody more. The slip is mended by itself; the wider rule rests.
 
 ## The others with a row, a line each
 
