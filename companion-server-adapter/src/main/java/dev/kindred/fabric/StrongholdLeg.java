@@ -2019,6 +2019,28 @@ final class StrongholdLeg {
     private static final int WAY_INTO_KEPT = 8;
     private boolean madeWayIntoLogged;
 
+    /** When that way last gave a step, for how long after it still counts as under way, and whether flint left on it was said (F-25c6k24e). */
+    private long wayIntoAt = Long.MIN_VALUE / 2;
+    static final int WAY_INTO_GOES_ON = 100;
+    private boolean flintLeftSaid;
+
+    /**
+     * In plain terms: a player digging its way into its lit portal does not turn aside for flint that fell out of the gravel.
+     *
+     * Technical: F-25c6k24e. In CI's four red plays of {@code NativeWayInGameTests} two to five steps for flint on this way put it past its time:
+     * waits for it to fall, walks refused, walks done. It lay in the way's own cells, where it is picked up in passing. Lit as far as the player
+     * knows: not one it sees is out. Whether {@code drop} is left.
+     */
+    boolean leavesFlint(ServerPlayerEntity player, BlockPos drop) {
+        BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null, feet = player.getBlockPos();
+        if (portal == null || campaign.lastTick() - wayIntoAt > WAY_INTO_GOES_ON || !portal.isWithinDistance(feet, WAY_INTO_KEPT)
+                || PortalRunCampaign.portalSeenGone(player, portal)) return false;
+        if (!flintLeftSaid) KindredMod.LOGGER.info("F-25c6k24e: {} leaves the flint at {} lying: it makes its way into its portal at {}", player.getName().getString(),
+                drop.toShortString(), portal.toShortString());
+        flintLeftSaid = true;
+        return true;
+    }
+
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
      * level, the player on the surface) is walked to a leg at a time; a leg that got it no closer is followed by a way
@@ -3113,7 +3135,7 @@ final class StrongholdLeg {
                 refusedWaysInto++;
                 makingWayInto = true;
                 wayIntoStep = null;
-                wayHeldSaid = false;
+                wayHeldSaid = flintLeftSaid = false;
                 refusedWalkIn = true;
                 dugToPortalWalkFrom = 0;
                 KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
@@ -3136,6 +3158,7 @@ final class StrongholdLeg {
                     if (step.isPresent()) {
                         step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                         wayIntoStep = step.get();
+                        wayIntoAt = campaign.lastTick();
                         return step;
                     }
                     makingWayInto = false;
@@ -3156,7 +3179,7 @@ final class StrongholdLeg {
                     } else if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
                         wayIntoStep = null;
-                        wayHeldSaid = false;
+                        wayHeldSaid = flintLeftSaid = false;
                         makingWayInto = true;
                         dugToPortalWalkFrom = 0;
                         // Its own line, apart from the descent's (F-25c6k): a second way it acts, counted on its own, once a descent.
@@ -3169,6 +3192,7 @@ final class StrongholdLeg {
                         if (step.isPresent()) {
                             step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                             wayIntoStep = step.get();
+                            wayIntoAt = campaign.lastTick();
                             return step;
                         }
                         makingWayInto = false;
