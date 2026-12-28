@@ -1318,6 +1318,7 @@ final class PortalRunCampaign {
         }
         if (task != null && task.equals(rescueTask)) rescueTaskFinished(completed, why, tick);
         if (task != null) stronghold.taskFinished(task, completed, tick);
+        if (task != null) stronghold.knownWay().ended(task, completed, why, lastFeet); // F-25c6k50
         if (task != null && task.equals(relocateWalk)) relocateWalk = null; // Ended, however: the next look judges it.
         // Logs cut at trees it has not told its team of: told once, for a teammate short of wood to walk to (F-25c4cc). Logs
         // cut where it was told of trees: it got there.
@@ -4372,6 +4373,7 @@ final class PortalRunCampaign {
         seaWay.note(body.entity(), tick);
         noteWalkedDown(body.entity());
         noteWayIn(body.entity());
+        stronghold.notesItsWay(body.entity()); // F-25c6k50
         waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), afloat(body.entity(), lastFeet), body.entity().isOnGround());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
@@ -10866,6 +10868,11 @@ final class PortalRunCampaign {
         return true;
     }
 
+    /** The cells it has stood in since it was last under open sky where {@code player} is, and what bore it in them (F-25c6k50); null with none. */
+    List<Cell> wayInHere(ServerPlayerEntity player) { return waysIn.get(player.getServerWorld().getRegistryKey()); }
+
+    Map<Cell, dev.kindred.core.route.WayBack.Footing> wayFootingHere(ServerPlayerEntity player) { return wayFooting.getOrDefault(player.getServerWorld().getRegistryKey(), Map.of()); }
+
     /** Each tick of its plan: where it stands added to its way in, begun afresh under open sky. */
     private void noteWayIn(ServerPlayerEntity player) {
         var world = player.getServerWorld();
@@ -10875,6 +10882,11 @@ final class PortalRunCampaign {
         Cell feet = cell(lastFeet);
         if (world.isSkyVisible(lastFeet.up())) {
             if (way.size() == 1 && way.getFirst().equals(feet)) return;
+            if (way.size() > 1 && stronghold.knownWay().leaving()) { // The way it left its portal by, before it is forgotten (F-25c6k50).
+                way.add(feet);
+                noteFooting(footing, world, lastFeet);
+                stronghold.knownWay().daylight(player, way, footing);
+            }
             way.clear();
             footing.clear();
             way.add(feet);

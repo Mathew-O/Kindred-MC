@@ -1,0 +1,126 @@
+package dev.kindred.core.route;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The ways a player knows down to its portals (F-25c6k50): what is kept of what it walked, for how many portals, and when a walk down one is over. */
+class KnownWaysTest {
+    private static final Cell PORTAL = new Cell(0, 0, 0);
+
+    /** A stair from its portal's foot up {@code levels}, the portal first. */
+    private static List<Cell> stair(int levels) {
+        var cells = new ArrayList<Cell>();
+        for (int i = 0; i <= levels; i++) cells.add(new Cell(i, i, 0));
+        return cells;
+    }
+
+    private static Map<Cell, WayBack.Footing> ground(List<Cell> cells) {
+        var footing = new HashMap<Cell, WayBack.Footing>();
+        for (Cell cell : cells) footing.put(cell, WayBack.Footing.GROUND);
+        return footing;
+    }
+
+    @Test
+    void theWayLeftByIsGoneDownFromItsFarEnd() {
+        var up = stair(20);
+        assertEquals(up.reversed(), KnownWays.down(up, ground(up)));
+    }
+
+    @Test
+    void aFallTooDeepIsNoPartOfAWay() {
+        var walked = new ArrayList<Cell>(List.of(new Cell(0, 0, 0), new Cell(1, 0, 0), new Cell(1, 5, 0), new Cell(2, 5, 0)));
+        assertEquals(List.of(), KnownWays.down(walked, ground(walked)));
+        walked.set(2, new Cell(1, 3, 0));
+        walked.set(3, new Cell(2, 3, 0));
+        // Three down is a step it takes; into water any depth is.
+        assertEquals(4, KnownWays.down(walked, ground(walked)).size());
+    }
+
+    @Test
+    void whatItWasSetAcrossIsNoStepAndNoWayBeginsInTheAir() {
+        var walked = new ArrayList<Cell>(List.of(new Cell(0, 0, 0), new Cell(1, 0, 0), new Cell(0, 60, 4)));
+        assertEquals(List.of(), KnownWays.down(walked, ground(walked)));
+        var up = stair(5);
+        var footing = ground(up);
+        up.add(new Cell(6, 7, 0)); // Jumped, and in the air.
+        assertEquals(new Cell(5, 5, 0), KnownWays.down(up, footing).getFirst());
+    }
+
+    @Test
+    void roundAFallByTheWayItAlsoWalked() {
+        // Down a hole of six once, and round it by steps another time.
+        var walked = new ArrayList<Cell>();
+        for (int i = 0; i <= 6; i++) walked.add(new Cell(i, i, 1));
+        walked.add(new Cell(6, 6, 0));
+        walked.add(new Cell(0, 0, 0)); // The fall.
+        walked.add(new Cell(0, 0, 1));
+        for (int i = 1; i <= 6; i++) walked.add(new Cell(i, i, 1));
+        walked.add(new Cell(7, 6, 1));
+        var down = KnownWays.down(walked, ground(walked));
+        assertEquals(new Cell(7, 6, 1), down.getFirst());
+        assertEquals(new Cell(0, 0, 1), down.getLast());
+        assertFalse(down.contains(new Cell(0, 0, 0)));
+    }
+
+    @Test
+    void aWayLongerThanIsKeptIsNone() {
+        var up = stair(KnownWays.CELLS);
+        assertEquals(List.of(), KnownWays.down(up, ground(up)));
+        assertEquals(KnownWays.CELLS, KnownWays.down(stair(KnownWays.CELLS - 1), ground(up)).size());
+    }
+
+    @Test
+    void fourPortalsTwoWaysEachAndTheOldestLetGo() {
+        var ways = new KnownWays();
+        for (int i = 0; i < 5; i++) {
+            ways.keep(new Cell(i * 100, 0, 0), KnownWays.End.CAME, stair(3));
+            ways.keep(new Cell(i * 100, 0, 0), KnownWays.End.LEFT, stair(4));
+        }
+        assertEquals(0, ways.to(PORTAL).size());
+        assertEquals(2, ways.to(new Cell(401, 0, 0)).size()); // The portal's other column is the same portal.
+    }
+
+    @Test
+    void theNearerIsOfferedAndACutOneNeverAgain() {
+        var ways = new KnownWays();
+        var came = ways.keep(PORTAL, KnownWays.End.CAME, stair(30).reversed());
+        var far = stair(30).stream().map(cell -> cell.add(0, 0, 90)).toList();
+        ways.keep(PORTAL, KnownWays.End.LEFT, far.reversed());
+        Cell feet = new Cell(30, 30, -10);
+        assertEquals(came, ways.nearest(PORTAL, feet, way -> true).orElseThrow());
+        ways.drop(came);
+        assertTrue(ways.nearest(PORTAL, feet, way -> true).isEmpty()); // The other is more than 64 off.
+    }
+
+    @Test
+    void theClockCountsCellsLeftAndOnlyWhileItIsAskedFor() {
+        var walk = new KnownWayWalk();
+        long tick = 0;
+        assertTrue(walk.goesOn(100, tick));
+        tick += 5_000; // A night: not asked for.
+        assertTrue(walk.goesOn(100, tick));
+        for (int t = 0; t < KnownWayWalk.STALL - 20; t += 20) assertTrue(walk.goesOn(100, tick += 20));
+        assertFalse(walk.goesOn(100, tick += 20));
+        assertTrue(walk.goesOn(99, tick += 20));
+    }
+
+    @Test
+    void cutOnlyAfterALegAShortLegAndACellFurtherOn() {
+        var walk = new KnownWayWalk();
+        assertEquals(KnownWayWalk.LEG, walk.leg());
+        assertFalse(walk.cut());
+        assertEquals(KnownWayWalk.SHORT, walk.leg());
+        assertFalse(walk.cut());
+        assertEquals(KnownWayWalk.ROUND, walk.leg());
+        assertTrue(walk.cut());
+        walk.goesOn(9, 1);
+        assertEquals(0, walk.tries());
+    }
+}
