@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c4ia: NativeCarpetRetreatGameTests on main with the fixture (75fa05987), 20 runs. Never merged.
+# Throwaway (FACTIONS A): F-25c4ia: the change (83d68f7ab) x40, and its guards x40. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,10 +13,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: base-1, ref: 75fa059870e02c1863e4ea0ef6b20f17729f3e39, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: base-2, ref: 75fa059870e02c1863e4ea0ef6b20f17729f3e39, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: base-3, ref: 75fa059870e02c1863e4ea0ef6b20f17729f3e39, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: base-4, ref: 75fa059870e02c1863e4ea0ef6b20f17729f3e39, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-1, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-2, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-3, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-4, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-5, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-6, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-7, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: chg-8, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
+          - {name: guard-1, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-2, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-3, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-4, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-5, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-6, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-7, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: guard-8, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
