@@ -41,7 +41,7 @@ Shut in and only waiting, with a meal offered: **the meal takes the wait's place
 F-25c4ea2's SHUT_IN keeps its 400 ticks; when it eats its raw beef there is told (the lead's first bar was 100).
 
 - **One round of the classes that come to these waits before any count,** then twice with times: those whose players waited so in the full suite's logs (#1160's run), and those that name them.
-- **The gate** is F-25c4ea2's.
+- **The gate** is F-25c4ea2's. It passed (run 52184180365): 22 meals eaten in a wait there, no death within 200 ticks of one.
 - **First ten full games** (the lead's): waits of 200 ticks or more with 2 or more points in the bag and no bite, by `holes.py`: 0 or 1 done, 4 or more back (some 5 in ten games now).
 
 ## Counted, 2026-12-27 (run 52174940007, 6b8bbafe9, with F-25c4ea2)
