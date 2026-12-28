@@ -57,6 +57,9 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(2);
                     player.getHungerManager().setSaturationLevel(0f);
                     f.runtime.stuckTicksForFixtures(f.id, 30);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {

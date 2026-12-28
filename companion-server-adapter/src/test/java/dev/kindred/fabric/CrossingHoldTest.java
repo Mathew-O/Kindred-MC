@@ -55,6 +55,19 @@ class CrossingHoldTest {
     }
 
     @Test
+    void nearFullAndUnhurtAMealInAHoldIsKept() {
+        var hold = hold();
+        assertFalse(hold.keepsMeal(18, false)); // No hold on.
+        assertNull(hold.pass(0, 1_000, 64, CrossingHold.Step.OTHER, false));
+        assertTrue(hold.keepsMeal(17, false));
+        assertTrue(hold.keepsMeal(19, false));
+        assertFalse(hold.keepsMeal(16, false));
+        assertFalse(hold.keepsMeal(17, true));
+        hold.reset();
+        assertFalse(hold.keepsMeal(17, false));
+    }
+
+    @Test
     void nothingGainedGivesItUpAfterEighteenHundredTicksOfDaylight() {
         String why = "nothing gained in " + NOTHING + " ticks of daylight";
         assertEquals(NOTHING + ": " + why, run(hold(), LIGHT, 0, CrossingHold.Step.NONE));

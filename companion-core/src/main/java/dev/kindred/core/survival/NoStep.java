@@ -23,6 +23,7 @@ public final class NoStep {
         SHELTER("dug in for the night"),
         NIGHT("night, under the sky"),
         MOB("a hostile near"),
+        SEA("shut in below the sea, its look out is due"),
         HEALING("healing, and it can"),
         FURNACE("its furnace burning in reach"),
         PORTAL("its portal's cooldown"),
@@ -40,10 +41,11 @@ public final class NoStep {
     /**
      * What the player is in, as facts of its own. {@code listed} is false when the plan is empty in words other than "no
      * feasible step"; {@code ownWater} when the water it poured for obsidian still stands in reach, it carries none, and a step at that obsidian is
-     * set aside: that ends by itself; {@code hurt} with {@code foodLevel} and {@code foodHeld} tell whether standing would heal it.
+     * set aside: that ends by itself; {@code hurt} with {@code foodLevel} and {@code foodHeld} tell whether standing would heal it;
+     * {@code seaDue} when shut in below the sea it will open a block to look once it has been there long enough ({@link SeaTry#due}): that ends by itself.
      */
     public record Seen(boolean listed, boolean fortress, boolean dugIn, boolean nightUnderSky, boolean hostileNear, boolean hurt,
-                       int foodLevel, boolean foodHeld, boolean furnaceBurning, boolean portalCooldown, boolean handingOver, boolean edge, boolean ownWater) { }
+                       int foodLevel, boolean foodHeld, boolean furnaceBurning, boolean portalCooldown, boolean handingOver, boolean edge, boolean ownWater, boolean seaDue) { }
 
     /** What to do now: nothing; {@code hold} for a purpose, said the first time; or move, the {@code n}th on end. */
     public record Answer(boolean move, int n, Purpose hold, boolean say, long stood) { }
@@ -61,6 +63,8 @@ public final class NoStep {
         if (s.dugIn()) return Optional.of(Purpose.SHELTER);
         if (s.nightUnderSky()) return Optional.of(Purpose.NIGHT);
         if (s.hostileNear()) return Optional.of(Purpose.MOB);
+        // Its look out waits longer than this does: moved on along the bottom first, it never came to it (F-25c4eo6).
+        if (s.seaDue()) return Optional.of(Purpose.SEA);
         // Health comes back by itself only from eighteen food up: under it, with nothing to eat, it would wait for ever.
         if (s.hurt() && (s.foodLevel() >= 18 || s.foodHeld())) return Optional.of(Purpose.HEALING);
         if (s.furnaceBurning()) return Optional.of(Purpose.FURNACE);

@@ -110,7 +110,8 @@ public final class NativeCoveredWalkGameTests implements FabricGameTest {
                     player.setVelocity(Vec3d.ZERO);
                     world.setTimeOfDay(1_000);
                     var campaign = f.runtime.campaignForTest(f.id);
-                    // STAGED: the trees it saw before it went down.
+                    // STAGED: the trees it saw before it went down, of this world, or its first look round forgets them (F-22c215).
+                    campaign.knowledge().in(world.getRegistryKey().getValue().toString());
                     for (BlockPos foot : List.of(t.add(-20, 0, -6), t.add(-24, 0, 7), t.add(-28, 0, 0))) {
                         for (int y = 0; y < 5; y++) campaign.knowledge().remember(WorldKnowledge.Kind.LOG, foot.up(y));
                     }
