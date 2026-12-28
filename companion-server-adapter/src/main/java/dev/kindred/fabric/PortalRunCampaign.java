@@ -4376,6 +4376,9 @@ final class PortalRunCampaign {
 
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
+        // For this turn alone, whoever takes it: later it could shut a place whose air it has seen since (F-25c4eo7).
+        boolean refusedNow = openingRefused;
+        openingRefused = false;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
@@ -4485,8 +4488,7 @@ final class PortalRunCampaign {
             return sea;
         }
         // The opening it swam out by and came back in, shut behind it before another way out is looked for (F-25c4eo7).
-        if (openingRefused) {
-            openingRefused = false;
+        if (refusedNow) {
             opening.refused(body.entity(), body.refusedInto(), tick);
         }
         Optional<Task> shut = opening.step(body, tick);

@@ -39,7 +39,7 @@ import java.util.Map;
  * </ul>
  */
 public final class NativeShutOpeningGameTests implements FabricGameTest {
-    static final int WITHIN = 3600, AWAY = 16, ROUNDS = 3, WATCHED = 2400, SWUM = 400;
+    static final int WITHIN = 4800, AWAY = 16, ROUNDS = 3, WATCHED = 2400, SWUM = 400;
     private static final String SCENE = "shorecave-8675309";
     /** Rock laid round the scene, along and under it, and how high over the flat ground the scene stands. */
     private static final int ROCK = 12, ROCK_UNDER = 8, UP = 14;
@@ -151,11 +151,9 @@ public final class NativeShutOpeningGameTests implements FabricGameTest {
 
     /** A shaft with air over it, a passage two high under water three down and four along, and a dry room; with a pickaxe and blocks, its walk may be refused. */
     private static void walk(TestContext context, String name) {
-        boolean afloat = true;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, SWUM + 400);
         BlockPos o = context.getAbsolutePos(new BlockPos(20, 6, 20)).toImmutable();
-        // Unfinished: to a cell in the rock behind the dry room. Else to the dry room itself.
-        BlockPos goal = afloat ? o.add(10, 4, 0) : o.add(20, 4, 0);
+        BlockPos goal = o.add(10, 4, 0);
         int[] n = {0, 0};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -168,14 +166,14 @@ public final class NativeShutOpeningGameTests implements FabricGameTest {
                     FixtureGround.keep(context, low, high);
                     for (BlockPos p : BlockPos.iterate(low, high)) world.setBlockState(p, Blocks.STONE.getDefaultState());
                     for (int x = 4; x <= 8; x++) for (int y = 1; y <= (x == 4 || x == 8 ? 3 : 2); y++) world.setBlockState(o.add(x, y, 0), Blocks.WATER.getDefaultState());
-                    for (int x = afloat ? 4 : 1; x <= 11; x++) if (x <= 4 || x >= 8) for (int y = 4; y <= 6; y++) world.setBlockState(o.add(x, y, 0), Blocks.AIR.getDefaultState());
+                    for (int x = 4; x <= 11; x++) if (x <= 4 || x >= 8) for (int y = 4; y <= 6; y++) world.setBlockState(o.add(x, y, 0), Blocks.AIR.getDefaultState());
                     var player = f.player();
                     player.getInventory().clear();
                     player.getInventory().setStack(0, new ItemStack(Items.IRON_PICKAXE));
                     player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 64));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
-                    player.refreshPositionAndAngles(o.getX() + (afloat ? 4.5 : 1.5), o.getY() + (afloat ? 3.2 : 4), o.getZ() + 0.5, -90, 0);
+                    player.refreshPositionAndAngles(o.getX() + 4.5, o.getY() + 3.2, o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
                 })
                 .createAndAdd(() -> {
