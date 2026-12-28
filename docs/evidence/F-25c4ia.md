@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (FACTIONS A), `claude/f25c4ia-carpet-retreat-1228`, at the lead's word; found by the lead in e40c20 (run 52268017819)
 Base: main `a7ef2cc3d`
-Status: in progress. Criteria and fixtures committed first; the base to count next; no code yet.
+Status: in progress. Criteria and fixtures first (`75fa05987`); the code (`83d68f7ab`); counted, every bar met; the classes played once; the gate passed; CI on the PR to come.
 
 ## What happened
 
@@ -50,6 +50,68 @@ e40c20's 404 Echo stood **102 stuck minutes, from tick 47,583 to the game's end,
 
 **Then:** every class that touches the retreat once, with times; one short gate; the PR without the lead.
 
-**`retreatRefusal`'s other caller:** PlayerRuntime's `hotFloorHeld`, on magma with none of the eight cells free. With a side refused for its height there, it is held one side sooner, and walks off by F-25c6n15's way to the nearest cool floor. It is told on this page once read.
+**`retreatRefusal`'s other caller:** PlayerRuntime's `hotFloorHeld` (line 3771 on main), on magma with none of the eight cells free.
+- With a side refused for its height there, it is held one side sooner. It then walks off by F-25c6n15's way to the nearest floor that doesn't burn, which jumps where it must.
+- Before, that side was offered to the retreat and refused every tick, as 404's was.
+- In the counts and classes below, F-25c6n15's "no cell beside it to step to" came 127 times in the guards and 42 in the classes: the magma cases built for it, every one passing (`NativeHotFloorGameTests`' seven among them).
+- Whether any of those holds was for the new reason can't be read: "a step of … up" is said only in a hazard spell's line, which comes when a task is cancelled. It came 0 times in these runs. SOUL's refused north side was not said either; its plays show it by the side taken.
 
 **Mark, first ten full games:** hazard spells of over 600 ticks: 0 = done; any = read (1 in sixty games until now).
+
+## The counts (Actions, run on the count branch `claude/f25c4ia-count-1228`, never merged)
+
+**Base: main with the fixture, `75fa05987`** (run 52281859305, ×20):
+
+| Case | Main |
+| --- | --- |
+| KEPT | red 20 of 20: "Replay 1: undecided after 600 ticks" |
+| CARPET | red 20 of 20: standing at its own cell at 70.0625, "Retreat needs a clear, supported, loaded non-hazardous goal" |
+| SOUL | red 20 of 20: burned on the magma, never stepping off |
+
+All three reach the bar of 14. SOUL is red, so it stays.
+
+**The change, `83d68f7ab`** (run 52282213790, ×40): **KEPT, CARPET and SOUL each 40 of 40.**
+- Off in 3 to 9 ticks, 4 at the median.
+- CARPET and KEPT never hurt. SOUL's lowest health was 20.
+- The F-25c4ia line came in all 80 CARPET and KEPT plays, "a step of 0.06 down". It never came in SOUL, where the old test would not have refused the south side.
+
+**Guards, the same run, ×40: every case 40 of 40 (20 cases):**
+- `NativeHazardEdgeGameTests` (4), `NativeSupportHazardGameTests` (4), `NativeRetreatHeadwayGameTests` (4);
+- `NativeSurvivalGameTests` (8), F-25c4am's case among them ("off the middle of its cell at a lava pool's edge it steps back to the solid cell").
+- The F-25c4ia line came 0 times in them.
+
+**Every class that touches the retreat, once, with times** (run 52282404784; 32 classes, 241 cases): **241 of 241.**
+
+| Job | Classes | Cases | Took |
+| --- | --- | --- | --- |
+| a | `NativePortalCampaignGameTests` | 99 | 280 s |
+| b | Companion, BackOffFlip, Bridge, Rescue, Survival, DefensivePrerequisites, Combat | 56 | 163 s |
+| c | HotFloor, StairOverLava, LavaProbe, NetherLavaExplore, Gaze, Attention, UnreachedFoe, Movement | 43 | 156 s |
+| d | AlightGoesOn, BubbleColumn, CarpetRetreat, FireColumn, FireEdge, HazardEdge, HazardSpellLog, HeldToFight, KnockbackLava, MagmaCorner, PortalLava, RefusedWall, RetreatHeadway, SoulStand, TacticalRefresh, ToldLava | 43 | 205 s |
+
+**Where the new line came outside the cases:** once, in `NativeTacticalRefreshGameTests` ("Netherer").
+- Knocked 0.79 into the air by a piglin and a hoglin, its retreat south was allowed where the old test read air.
+- The retreat completed, and the case passed.
+- That is case 1 of the list (a raised start) in a fight, not on a carpet.
+
+## The gate: passed
+
+Run 52282290253, `83d68f7ab` against main `a7ef2cc3d`:
+- three runs a side, 498 scenes, then three more a side and eight scenes alone, ten a side;
+- **107.0 failing a run with the change, 111.7 on main, p 0.854;**
+- no death kind and no scene alone over a threshold (the nearest p 0.17).
+
+**Its own line came 4, 3 and 5 times by run.** Six deaths came within 200 ticks after one, all in lava. Read by hand, each is a replay of a death that went the same way, and main fails the same scenes. Failed runs on the branch and on main:
+
+| Scene | Branch | Main |
+| --- | --- | --- |
+| e40c12-6927f5d-303-sol-106935 | 1 of 3 | 1 of 3 |
+| e40a22-d2389c9-707-kindred-51330 | 1 of 3 | 2 of 3 |
+| f29e-on-292680596-echo-63513 | 3 of 3 | 3 of 3 |
+| e40a20-79a9aad-505-kindred-60851 | 3 of 3 (alone, 4 of 10) | 1 of 3 (alone, 4 of 10) |
+
+**What the line shows there, and what it means.** Its "a step of 0.7 to 0.9 down" is a player standing in lava one deep: its height is the lava's, over the cell's floor.
+- The hazard retreat out of such lava, to a dry side `retreatRefusal` calls free, was refused before for the same reason as on the carpet. Now it runs.
+- In f29e Echo 63513 it first stepped the player out of the lava it began in (the retreat completed).
+- Later, at 0.9 health, F-25c6n34 asked "out of it first, a step east" and the step was allowed. It died in it, as it did in the recorded game and on main.
+- So the change also lets the hazard retreat leave lava one deep by a side's step. That is what `retreatRefusal` meant, and no harm shows over the three runs, but it is wider than the carpet. The lead may want it in the PR's first lines, and it is there.
