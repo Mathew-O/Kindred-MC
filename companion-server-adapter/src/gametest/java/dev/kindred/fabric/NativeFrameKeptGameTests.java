@@ -28,9 +28,11 @@ import java.util.List;
  * pocket six over the floor and seven off: passes once a ninth is cast in it, or it is let go with a reason; fails if it pours off its stands, or stands on one block
  * for over {@value #STILL} ticks. NONE, a guard: the same from three below, nothing cast: given up as before, no going back. OVERHEAD: nine cast, the floor of the
  * row in front dug out, so that it stands in the row behind, and stone over the last one, its middle 4.36 from its eyes: the tenth cast within {@value #WATCHED}.
+ * WET, a guard: 20261030 Kindred's kept moment in e40a20 (tick 77,460), nothing cast, the site it takes under water: passes once it begins a cast, at that site or
+ * another, within {@value #WET_FOR} ticks. In the joint gate, its room cleared by the longer reach, it went to and fro there at a fill it could not get to, 20 of 20.
  */
 public final class NativeFrameKeptGameTests implements FabricGameTest {
-    static final int KEPT = 3000, WATCHED = 1200, STILL = 1200, ABOVE_FOR = 4000;
+    static final int KEPT = 3000, WATCHED = 1200, STILL = 1200, ABOVE_FOR = 4000, WET_FOR = 3600;
 
     private enum Case { ABOVE, NONE, OVERHEAD }
 
@@ -49,15 +51,36 @@ public final class NativeFrameKeptGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "frameKeptOverhead", tickLimit = WATCHED + 600)
     public void aBlockWithinItsArmsReachIsClearedAndTheTenthCast(TestContext context) { staged(context, "FrameOverhead", Case.OVERHEAD, WATCHED); }
 
-    private static void kept(TestContext context, boolean givenBack) {
-        JsonObject replay;
+    @GameTest(templateName = "kindred_gametest:f25c4hk/kindred-77460", skyAccess = true, batchId = "frameKeptWet", tickLimit = WET_FOR + 1000)
+    public void withNothingCastASiteUnderWaterIsLeftAsBefore(TestContext context) {
+        JsonObject replay = moment("kindred-77460");
+        String name = ReplayGameTests.replayName("f25c4hk-wet", replay.get("player").getAsString(), replay.get("tick").getAsLong(), 1);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, "F-25c4hk reach", " gives up the frame site");
+        int[] ticks = {0};
+        String[] verdict = {null};
+        ReplayGameTests.play(context, replay, "f25c4hk-wet", 1, WET_FOR, body -> { }, body -> {
+            if (verdict[0] != null) return verdict[0];
+            ticks[0]++;
+            if (body.isDead() || body.getHealth() <= 0) verdict[0] = "died after " + ticks[0] + " ticks";
+            else if (lines.stream().anyMatch(l -> l.startsWith(name + " goal at ") && l.contains("Cast obsidian at"))) verdict[0] = "";
+            if (verdict[0] != null || ticks[0] == WET_FOR - 5) KindredMod.LOGGER.info("FRAMEKEPT wet: {} at {}, {} cells by the longer reach; {}", verdict[0] == null ? "undecided" : verdict[0].isEmpty() ? "AS MEANT" : verdict[0],
+                    ticks[0], lines.stream().filter(l -> l.startsWith("F-25c4hk reach")).count(), said(lines));
+            return verdict[0];
+        });
+    }
+
+    private static JsonObject moment(String kept) {
         try {
             var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest")
-                    .flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/f25c4hk/sol-80600.json")).orElseThrow();
-            replay = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                    .flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/f25c4hk/" + kept + ".json")).orElseThrow();
+            return com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (java.io.IOException unreadable) {
             throw new IllegalStateException("The kept moment could not be read", unreadable);
         }
+    }
+
+    private static void kept(TestContext context, boolean givenBack) {
+        JsonObject replay = moment("sol-80600");
         // Recorded with its corner at -41, -62, 49; the frame at -17, -51, 50.
         BlockPos origin = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(24, 11, 1);
         var site = new PortalRunCampaign.PortalSite(origin, Direction.EAST, Direction.NORTH, origin.add(1, 0, 2));
