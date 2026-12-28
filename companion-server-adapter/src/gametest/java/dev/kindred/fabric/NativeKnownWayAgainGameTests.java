@@ -24,11 +24,11 @@ import net.minecraft.world.World;
  */
 public final class NativeKnownWayAgainGameTests implements FabricGameTest {
     static final int DEPTH = 60, TUNNEL = 40, OFF = 90;
-    static final int WATCH = 6_000;
+    static final int WATCH = 6_000, LAND_WATCH = 2_500;
     private static final int WEST = -24, EAST = 94, SIDE = 54, THIN = 12, DEEP_SIDE = 6, FOOT = -DEPTH - 1;
     /** Where it begins, by the column over its portal, where its walk to the portal ends; the way's far end; and the tunnel's near end: past under where it begins, or 30 short of it. */
     private static final int BEGINS = 1, TOP = BEGINS + OFF, UNDER = -20, SHORT = BEGINS + 30;
-    /** The lava at the way's first steps is gone after so many ticks. */
+    /** The lava at the way's first steps is gone after so many ticks, and the player set by them. */
     private static final int LAVA_FOR = 1_500;
 
     private enum Case { BURIED, HOLLOW, PIT, LAVA }
@@ -96,16 +96,17 @@ public final class NativeKnownWayAgainGameTests implements FabricGameTest {
 
     private static BlockPos frame(BlockPos o) { return o.add(1, FOOT, -2); }
 
-    /** Lava on its first steps, held by the step below them shut; or neither. */
+    /** Lava on its first step, held by the next two shut, which open to the sky and would let it in past the lava; or neither. */
     private static void lava(TestContext context, BlockPos o, boolean there) {
-        for (int i = 1; i <= 2; i++) set(context.getWorld(), o.add(TOP - i, -i, 0), (there ? Blocks.LAVA : Blocks.AIR).getDefaultState());
-        for (int up = 0; up <= 2; up++) set(context.getWorld(), o.add(TOP - 3, -3 + up, 0), (there ? Blocks.STONE : Blocks.AIR).getDefaultState());
+        set(context.getWorld(), o.add(TOP - 1, -1, 0), (there ? Blocks.LAVA : Blocks.AIR).getDefaultState());
+        for (int i = 2; i <= 3; i++) for (int up = 0; up <= 2; up++) set(context.getWorld(), o.add(TOP - i, -i + up, 0), (there ? Blocks.STONE : Blocks.AIR).getDefaultState());
     }
 
     private static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 400);
         BlockPos o = context.getAbsolutePos(new BlockPos(27, 6, 60)).up(100).toImmutable(), start = o.add(begins(kind)).toImmutable();
         var way = way(kind).stream().map(cell -> o.add(cell).toImmutable()).toList();
+        int watch = kind == Case.BURIED || kind == Case.HOLLOW ? LAND_WATCH : WATCH;
         int[] ticks = {0}, atFoot = {0}, inHollow = {0}, onSteps = {0}, tookAt = {-1};
         String[] verdict = {null}, last = {""};
         StringBuilder seen = new StringBuilder();
@@ -143,16 +144,20 @@ public final class NativeKnownWayAgainGameTests implements FabricGameTest {
                     int t = ticks[0]++;
                     boolean through = player != null && player.getServerWorld().getRegistryKey() == World.NETHER;
                     int taken = NativeKnownWayGameTests.told(f.runtime, f.id, "knownWaysTakenForTest");
-                    if (kind == Case.LAVA && t == LAVA_FOR) lava(context, o, false);
+                    if (kind == Case.LAVA && t == LAVA_FOR) {
+                        lava(context, o, false);
+                        // It goes by the lava it remembers till it sees it gone: set by the way's mouth, where it does.
+                        player.refreshPositionAndAngles(o.getX() + TOP + 0.5, o.getY(), o.getZ() + 0.5, 90, 45);
+                    }
                     if (taken > 0 && tookAt[0] < 0) tookAt[0] = t;
                     if (!through && player != null) {
                         BlockPos at = player.getBlockPos().subtract(o);
                         if (kind == Case.HOLLOW && Math.abs(at.getZ()) <= 5 && at.getX() >= HOLLOW && at.getX() <= HOLLOW + 16 && at.getY() < -1 && at.getY() > -THIN) inHollow[0]++;
-                        if (kind == Case.LAVA && t < LAVA_FOR && at.getX() >= TOP - TUNNEL && at.getX() < TOP && at.getZ() == 0 && at.getY() < 0) onSteps[0]++;
+                        if (kind == Case.LAVA && t < LAVA_FOR && (player.isInLava() || at.equals(new BlockPos(TOP - 1, -1, 0)))) onSteps[0]++; // The steps past the lava it may cross on any other errand.
                     }
                     if (player == null || !player.isAlive()) verdict[0] = through ? "" : "Died";
                     else if (through) verdict[0] = "";
-                    else if (t >= WATCH) verdict[0] = "Not through";
+                    else if (t >= watch) verdict[0] = "Not through";
                     if (inHollow[0] > 0 && "".equals(verdict[0])) verdict[0] = "In the hollow";
                     if (onSteps[0] > 0) verdict[0] = "On its way with lava there";
                     if (!through && player != null) {

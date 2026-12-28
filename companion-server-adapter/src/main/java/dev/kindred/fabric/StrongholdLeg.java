@@ -3465,6 +3465,9 @@ final class StrongholdLeg {
         }
         // Fetching the wood its dig down lacks (F-25c6k6): until it has enough, not back to the portal between two trees.
         if (woodFor != null) {
+            // Away for the wood of a dig: a way it knows, refused as it set out, is asked for again meanwhile (F-25c6k53).
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
             if (wood.isPresent()) return wood;
         }
@@ -4721,6 +4724,9 @@ final class StrongholdLeg {
         // Away for wood it has a clock of its own, the trip's (F-25c6k6a). By how far off the portal was, a trip up out of the ground could
         // only lose, and the way back only make up what it had lost: on 707 it broke off a dig, or sent it elsewhere, in 9 of 11.
         if (woodFor != null && woodSearch.holdsTheLeg(woodPickaxe)) return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "away for the wood its dig down lacks");
+        // On a way it knows it has a clock of its own too, the cells left of it (F-25c6k53): round by the way's far end it is no nearer its portal till it is far down,
+        // and it was sent elsewhere halfway down its stairs. This clock stands meanwhile, and is not begun anew.
+        if (knownWay().going()) return new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "on its own way to the portal");
         // From its last place (F-25c6k25) on a clock of its own: begun after a climb it was no nearer than its walk had been, and was taken for stuck eleven down.
         if (descentPortal != null && descentShaft == null && lastFrom != null) return new Headway(WALK_TO_PORTAL, lastFrom, below, null);
         if (descentPortal != null && descentShaft != null) return new Headway(WALK_TO_PORTAL, (asideHome != null ? asideFrom : descentShaft).withY(portal.getY()), below, null);

@@ -22,6 +22,8 @@ public final class KnownWays {
     public static final int PORTALS = 4, CELLS = 600;
     /** A way is offered from no further than this from one of its cells. */
     public static final int WITHIN = 64;
+    /** Or from no further than this from its far end, where it came out or went in, and no further along x or z than a walk is looked for (F-25c6k53). */
+    public static final int FAR_END = 128, LOOKED = 96;
     /** Two feet cells of one portal lie no further apart than this. */
     private static final int SAME = 3;
     /** So many joins are closed in looking for a way without a fall or a rise too steep. */
@@ -95,6 +97,17 @@ public final class KnownWays {
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /** The ways to {@code portal} that a walk from {@code feet} may be looked for to (F-25c6k53): near enough to one of its cells, or to its far end. */
+    public List<Way> around(Cell portal, Cell feet, Predicate<Way> may) {
+        return to(portal).stream().filter(way -> way.cells().get(nearestCell(way.cells(), feet)).squaredDistance(feet) <= (long) WITHIN * WITHIN
+                || farEndWithin(way, feet)).filter(may).toList();
+    }
+
+    public static boolean farEndWithin(Way way, Cell feet) {
+        Cell end = way.cells().getFirst();
+        return end.squaredDistance(feet) <= (long) FAR_END * FAR_END && Math.abs(end.x() - feet.x()) <= LOOKED && Math.abs(end.z() - feet.z()) <= LOOKED;
     }
 
     /** Where along {@code way} it is nearest {@code feet}; of two as near, the further along. */

@@ -99,6 +99,36 @@ class KnownWaysTest {
         assertTrue(ways.nearest(PORTAL, feet, way -> true).isEmpty()); // The other is more than 64 off.
     }
 
+    @Test
+    void aWayIsLookedForFromItsFarEndTooWithin128() {
+        var ways = new KnownWays();
+        var way = ways.keep(PORTAL, KnownWays.End.LEFT, stair(60).reversed());
+        assertEquals(List.of(way), ways.around(PORTAL, new Cell(150, 60, 0), w -> true)); // 90 from the far end, and from its nearest cell.
+        assertEquals(List.of(), ways.around(PORTAL, new Cell(157, 60, 0), w -> true)); // 97 along one side: past where any walk is looked for.
+        assertEquals(List.of(way), ways.around(PORTAL, new Cell(140, 60, 90), w -> true));
+        assertEquals(List.of(), ways.around(PORTAL, new Cell(155, 60, 95), w -> true));
+        assertEquals(List.of(), ways.around(PORTAL, new Cell(60, 60, 0), w -> false));
+        assertTrue(ways.nearest(PORTAL, new Cell(150, 60, 0), w -> true).isEmpty());
+    }
+
+    @Test
+    void refusedInAHoleItIsAskedAgainOutOfItAndNotAtOnce() {
+        var rest = new WayRest();
+        assertTrue(rest.mayAsk(PORTAL, 0));
+        assertTrue(rest.refused(PORTAL, 400, true, 100));
+        assertFalse(rest.mayAsk(new Cell(8, 0, 0), 1_299)); // Out of it, and too soon.
+        assertFalse(rest.mayAsk(new Cell(7, 0, 0), 50_000)); // Still in it.
+        assertTrue(rest.mayAsk(new Cell(8, 0, 0), 1_300));
+        assertFalse(rest.refused(PORTAL, 401, true, 2_000));
+        assertFalse(rest.mayAsk(new Cell(90, 0, 0), 7_999));
+        assertTrue(rest.mayAsk(PORTAL, 8_000));
+        assertFalse(rest.refused(PORTAL, 6_000, false, 8_000));
+        assertTrue(rest.mayAsk(PORTAL, 9_200));
+        rest.refused(PORTAL, 1, true, 9_000);
+        rest.over();
+        assertTrue(rest.mayAsk(PORTAL, 9_000));
+    }
+
     /** The passes of a player climbing out, its stairs cut behind it: asked at each, a cell higher each time. How often its way out so far was found. */
     private static int found(WayOut out, long letGoTill, int passes) {
         var wayIn = new ArrayList<>(stair(20));

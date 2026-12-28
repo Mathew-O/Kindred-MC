@@ -5,6 +5,7 @@ import dev.kindred.core.route.KnownWayWalk;
 import dev.kindred.core.route.KnownWays;
 import dev.kindred.core.route.WayBack;
 import dev.kindred.core.route.WayOut;
+import dev.kindred.core.route.WayRest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,8 @@ import net.minecraft.util.math.Direction;
  *
  * Technical: F-25c6k50. The ways are cut out of the way in its campaign keeps since daylight (F-25c6k16): the one it came by as it stands by its lit portal and could step in from there with
  * nothing dug, the one it left by as it is out under the sky again, or as it is asked for on the way. Offered by {@link StrongholdLeg} only where a dig down would begin, or would but for want of a
- * start or a pickaxe. Only cells it stood in; the ground looked at is no further ahead than its next leg. In the Overworld only.
+ * start or a pickaxe. Got onto by a whole walk alone (F-25c6k53): to whichever cell of a way that walk comes to first, looked for once an
+ * offer, by the search and within the bounds of any walk. Only cells it stood in; the ground looked at is no further ahead than its next leg. In the Overworld only.
  */
 final class KnownWayDown {
     static final String STEP = "Down its own way to the portal";
@@ -29,10 +31,10 @@ final class KnownWayDown {
     private static final int BY = 6, GONE = 16;
     /** Nothing is opened as near its portal as this: its frame stands there. */
     private static final int FRAME = 3;
-    /** How far it looks for lava on the way; cells opened with no gain, walks to a way's first cell with no gain, and for how long a way is left for a danger on it. */
-    private static final int SIGHT = 32, CLEARS = 8, WALKS = 2, FOR_DANGER = 1_200;
-    /** Nearer its first cell than this is a gain. */
-    private static final int GAIN = 2;
+    /** How far it looks for lava on the way; cells opened with no gain, walks to a way refused before its walk there is looked for anew, how often that is, and for how long a way is left for a danger on it. */
+    private static final int SIGHT = 32, CLEARS = 8, WALKS = 2, LOOKS = 3, FOR_DANGER = 1_200;
+    /** Cells on, at most, that a leg of its walk to a way ends. */
+    private static final int APPROACH = 20;
 
     private final PortalRunCampaign campaign;
     private final KnownWays ways = new KnownWays();
@@ -40,11 +42,14 @@ final class KnownWayDown {
     /** The portal it is or was last by, and where it last looked from. */
     private Cell by, looked;
     private boolean here;
-    /** The way it goes, the cell of it it makes for first or -1 once on it, whether the other one has been tried, and its walks there with no gain. */
+    /** The way it goes, the cell of it its walk leads to or -1 once on it, that walk and how far along it it has come, how often it was looked for, and its legs refused. */
     private KnownWays.Way on;
-    private int entry = -1, walks, clears;
-    private boolean otherEntry;
-    private double nearest;
+    private int entry = -1, come, looks, walks, clears;
+    private List<Cell> approach = List.of();
+    private PortalRunCampaign.Task leg;
+    private final WayRest rest = new WayRest();
+    /** The longest a look for a walk took, in microseconds. */
+    private long longest;
     /** Ways left alone, and until when: past the end of time until it has been through. */
     private final Map<KnownWays.Way, Long> aside = new HashMap<>();
     private final WayOut out = new WayOut();
@@ -55,6 +60,8 @@ final class KnownWayDown {
 
     int taken() { return taken; }
     int dropped() { return dropped; }
+    /** On a way it knows, or on its walk to one. */
+    boolean going() { return on != null; }
     /** It has been by its portal and not under the sky since. */
     boolean leaving() { return out.on(); }
 
@@ -74,6 +81,7 @@ final class KnownWayDown {
         by = to;
         out.begins(at);
         aside.clear(); // There again: what was left alone may be tried again.
+        rest.over();
         if (wayIn == null || wayIn.size() < 2 || !wayIn.getLast().equals(at)) return;
         keep(player, KnownWays.End.CAME, wayIn.reversed(), footing);
     }
@@ -111,23 +119,72 @@ final class KnownWayDown {
             var walked = out.soFar(wayIn, feet, campaign.lastTick());
             if (!walked.isEmpty()) keep(player, KnownWays.End.LEFT, walked, footing);
         }
-        var way = ways.nearest(to, feet, w -> free(w) && !barred(player, w, KnownWays.nearestCell(w.cells(), feet)));
-        if (way.isEmpty()) return Optional.empty();
-        on = way.get();
+        var way = ways.nearest(to, feet, w -> free(w) && Math.sqrt(w.cells().get(KnownWays.nearestCell(w.cells(), feet)).squaredDistance(feet)) <= 1.5);
+        if (way.isPresent() && barred(player, way.get(), KnownWays.nearestCell(way.get().cells(), feet))) return Optional.empty();
+        var walked = way.isPresent() || !rest.mayAsk(feet, campaign.lastTick()) ? null : lookedFor(player, portal, ways.around(to, feet, this::free));
+        if (way.isEmpty() && walked == null) return Optional.empty();
+        if (walked != null && barred(player, walked.way(), walked.entry())) {
+            aside.put(walked.way(), campaign.lastTick() + FOR_DANGER); // Not looked for again at each pass.
+            return Optional.empty();
+        }
+        on = way.orElseGet(() -> walked.way());
         who = player.getName().getString();
         walk.reset();
-        walks = clears = 0;
-        nearest = Double.MAX_VALUE;
-        otherEntry = false;
+        walks = clears = come = 0;
+        looks = 1;
+        leg = null;
         int close = KnownWays.nearestCell(on.cells(), feet);
-        double off = Math.sqrt(on.cells().get(close).squaredDistance(feet));
-        // Out in the open its far end, under the sky as a rule, is walked to more often than a cell under the ground.
-        entry = off <= 1.5 ? -1 : PortalRunCampaign.outInTheOpen(player) && Math.sqrt(on.cells().getFirst().squaredDistance(feet)) <= KnownWays.WITHIN ? 0 : close;
+        entry = walked == null ? -1 : walked.entry();
+        approach = walked == null ? List.of() : walked.cells();
+        int first = entry < 0 ? close : entry;
         taken++;
         KindredMod.LOGGER.info("F-25c6k50: {} at {} takes the way it {} to its portal at {}: {} off at {}, {} steps from there, no dig (tick {})", player.getName().getString(),
-                player.getBlockPos().toShortString(), on.end() == KnownWays.End.CAME ? "came by" : "left by", portal.toShortString(), Math.round(off),
-                at(on.cells().get(Math.max(entry, entry < 0 ? close : 0))), on.cells().size() - 1 - (entry < 0 ? close : entry), campaign.lastTick());
+                player.getBlockPos().toShortString(), on.end() == KnownWays.End.CAME ? "came by" : "left by", portal.toShortString(), Math.round(Math.sqrt(on.cells().get(first).squaredDistance(feet))),
+                at(on.cells().get(first)), on.cells().size() - 1 - first, campaign.lastTick());
+        if (entry >= 0 && entry != close) KindredMod.LOGGER.info("F-25c6k53: {} goes round to it by a whole walk of {} steps, and not toward its nearest cell at {}, {} under it (tick {}; the longest look {} us)",
+                who, approach.size() - 1, at(on.cells().get(close)), feet.y() - on.cells().get(close).y(), campaign.lastTick(), longest);
         return next(body, portal);
+    }
+
+    /** A whole walk to a way: the way, the cell of it the walk ends in, and the walk. */
+    private record Walked(KnownWays.Way way, int entry, List<Cell> cells) { }
+
+    /** The whole walk to the first cell of {@code to} it comes to, or null for none. Two looks at most. */
+    private Walked lookedFor(ServerPlayerEntity player, BlockPos portal, List<KnownWays.Way> to) {
+        Cell feet = NativeNavigator.cell(player.getBlockPos());
+        if (to.isEmpty() || !player.isOnGround() && !player.isTouchingWater()) return null;
+        var cells = new HashMap<Cell, Walked>();
+        Cell far = null, close = null;
+        for (var way : to) {
+            for (int i = 0; i < way.cells().size(); i++) cells.put(way.cells().get(i), new Walked(way, i, List.of()));
+            if (KnownWays.farEndWithin(way, feet)) far = nearer(feet, far, way.cells().getFirst(), KnownWays.FAR_END);
+            close = nearer(feet, close, way.cells().get(KnownWays.nearestCell(way.cells(), feet)), KnownWays.WITHIN);
+        }
+        if (far == null && close == null) return null; // Carried off too far from the way it was on: nothing looked for.
+        // Out in the open a way's far end, under the sky as a rule, is walked to more often than a cell under the ground.
+        boolean open = PortalRunCampaign.outInTheOpen(player);
+        int seen = 0;
+        for (Cell target : new Cell[] {open ? far : close, open ? close : far}) {
+            if (target == null) continue;
+            long began = System.nanoTime();
+            var found = NativeGoToSkill.wholeWalk(player, NativeNavigator.pos(target), at -> cells.containsKey(NativeNavigator.cell(at)));
+            longest = Math.max(longest, (System.nanoTime() - began) / 1000);
+            if (found.complete()) {
+                var end = cells.get(NativeNavigator.cell(found.end()));
+                return new Walked(end.way(), end.entry(), found.nodes().stream().map(NativeNavigator::cell).toList());
+            }
+            seen = Math.max(seen, found.expanded());
+            if (seen <= WayRest.SMALL) break; // All the ground there is: another end of it is no nearer.
+        }
+        boolean small = rest.refused(feet, seen, far != null, campaign.lastTick());
+        KindredMod.LOGGER.info("F-25c6k53: {} at {}: no whole walk to a way it knows to its portal at {}, {} cells of ground looked at: {} (tick {}; the longest look {} us)", player.getName().getString(),
+                player.getBlockPos().toShortString(), portal.toShortString(), seen, small ? "shut in, asked again " + WayRest.AWAY + " blocks from here and " + WayRest.SOON + " ticks on"
+                        : "asked again " + (far != null ? WayRest.LATER + " ticks on" : WayRest.SOON + " ticks on, its far end too far off to be looked for"), campaign.lastTick(), longest);
+        return null;
+    }
+
+    private static Cell nearer(Cell feet, Cell one, Cell other, int within) {
+        return other.squaredDistance(feet) > (long) within * within || one != null && one.squaredDistance(feet) <= other.squaredDistance(feet) ? one : other;
     }
 
     private boolean free(KnownWays.Way way) { return campaign.lastTick() >= aside.getOrDefault(way, Long.MIN_VALUE); }
@@ -141,28 +198,24 @@ final class KnownWayDown {
         if (on.portal().squaredDistance(NativeNavigator.cell(portal)) > 9) return ends(player, "its portal is now " + portal.toShortString(), 0);
         if (campaign.dugInForTheNight(player)) return Optional.empty();
         List<Cell> cells = on.cells();
-        int last = cells.size() - 1, along = WayBack.along(cells, feet, 0.5);
-        if (along < 0) along = WayBack.along(cells, feet, 1.5);
+        int last = cells.size() - 1, along = WayBack.along(cells, feet, 0.5), walked = entry < 0 ? -1 : WayBack.along(approach, feet, 1.5);
+        // Still on its walk there, a cell of the way beside it may lie the other side of rock.
+        if (along < 0 && (entry < 0 || walked == approach.size() - 1)) along = WayBack.along(cells, feet, 1.5);
         if (feet.squaredDistance(on.portal()) <= BY * BY && (along == last || NativeGoToSkill.walkIntoPortalFinds(player, portal))) return ends(player, "by its portal", 0);
         if (along < 0) {
-            if (!player.isOnGround() && !player.isTouchingWater()) return Optional.empty(); // On a step of it, in the air.
-            if (entry < 0) { // Off it, by a fight say: back to the nearest of it.
-                entry = KnownWays.nearestCell(cells, feet);
-                walks = 0;
-                nearest = Double.MAX_VALUE;
+            if (!player.isOnGround() && !player.isTouchingWater()) return Optional.ofNullable(leg); // On a step of it, in the air: on with the leg it is on, or another errand has it for that pass.
+            if (walked >= 0) come = walked; // Else off its walk, by a fight or the walk it was on before: back to it, each leg a whole walk or none.
+            if (entry < 0 || walks >= WALKS) { // Off the way itself, or refused on its walk there: a whole walk to it from here.
+                var anew = looks++ < LOOKS ? lookedFor(player, portal, List.of(on)) : null;
+                if (anew == null) return ends(player, "no walk to it", looks > LOOKS ? campaign.lastTick() + WayRest.LATER : 0);
+                entry = anew.entry();
+                approach = anew.cells();
+                come = walks = 0;
             }
-            Cell first = cells.get(entry);
-            double off = Math.sqrt(first.squaredDistance(feet));
-            if (!walk.goesOn(cells.size() + (int) off, campaign.lastTick())) return ends(player, "no nearer its first cell for " + KnownWayWalk.STALL + " ticks", WayOut.FOR_GOOD);
-            if (walks >= WALKS) {
-                int other = entry == 0 ? KnownWays.nearestCell(cells, feet) : 0;
-                if (otherEntry || other == entry || Math.sqrt(cells.get(other).squaredDistance(feet)) > KnownWays.WITHIN) return ends(player, "no walk to it at " + at(first), WayOut.FOR_GOOD);
-                otherEntry = true;
-                entry = other;
-                walks = 0;
-                nearest = Double.MAX_VALUE;
-            }
-            return Optional.of(PortalRunCampaign.go(NativeNavigator.pos(cells.get(entry)), 1, true, STEP + ": to where it begins"));
+            int left = approach.size() - 1 - come;
+            if (!walk.goesOn(cells.size() + left, campaign.lastTick())) return ends(player, "no nearer its first cell for " + KnownWayWalk.STALL + " ticks", campaign.lastTick() + WayRest.LATER);
+            leg = PortalRunCampaign.go(NativeNavigator.pos(approach.get(come + Math.min(APPROACH, left))), 0.8, false, STEP + ": to where it begins");
+            return Optional.of(leg);
         }
         entry = -1;
         if (!walk.goesOn(last - along, campaign.lastTick())) return ends(player, "no step nearer for " + KnownWayWalk.STALL + " ticks", WayOut.FOR_GOOD);
@@ -178,7 +231,8 @@ final class KnownWayDown {
         }
         int to = Math.min(along + walk.leg(), last);
         while (to > along + 1 && cells.get(to).squaredDistance(feet) > 20 * 20) to--;
-        return Optional.of(PortalRunCampaign.go(NativeNavigator.pos(cells.get(to)), 0.8, false, STEP));
+        leg = PortalRunCampaign.go(NativeNavigator.pos(cells.get(to)), 0.8, false, STEP);
+        return Optional.of(leg);
     }
 
     /** A step of it ended: {@code why} it was refused, or empty. */
@@ -190,11 +244,8 @@ final class KnownWayDown {
         }
         Cell feet = NativeNavigator.cell(at);
         if (entry >= 0) {
-            double off = Math.sqrt(on.cells().get(entry).squaredDistance(feet));
-            if (off <= nearest - GAIN) {
-                nearest = off;
-                walks = 0;
-            } else if (completed || noWay(why)) walks++;
+            if (completed) walks = 0;
+            else if (noWay(why)) walks++;
             return;
         }
         if (completed) {

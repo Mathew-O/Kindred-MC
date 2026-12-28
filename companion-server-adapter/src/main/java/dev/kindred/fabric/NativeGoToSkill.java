@@ -328,6 +328,13 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
+    /** The way a walk from where the player stands would take toward {@code target}, ended at the first cell of {@code goal}, or short of one: the same search, looked for once (F-25c6k53). */
+    static NativeNavigator.Path wholeWalk(net.minecraft.server.network.ServerPlayerEntity player, BlockPos target, java.util.function.Predicate<BlockPos> goal) {
+        var navigator = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors();
+        navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
+        return navigator.find(restingOn(player, navigator), target, goal, NativeNavigator.DEFAULT_MAX_NODES, 96);
+    }
+
     /** A swim for air (F-25c4et): its way under water is not asked whether its breath covers it, as staying is no better. */
     private boolean forAir;
 
