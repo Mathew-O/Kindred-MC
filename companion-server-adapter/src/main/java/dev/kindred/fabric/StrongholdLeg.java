@@ -1122,14 +1122,14 @@ final class StrongholdLeg {
                 }
                 continue;
             }
-            Headway before = headway;
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
             // A fight it has failed at three times running is set aside (F-25c6i34): passed over, and the plan's next step asked for. Given all the same, the campaign dropped the
             // whole plan for it, and the player stood without a step in the blaze's sight: in e40c16 303 Sol from 17.2 health to 8.6 in 490 ticks, the fight before it unhurt.
             // Nor the walk up to that same foe, asked for once it is farther than a fight reaches: it led the player straight back to it.
+            // The fight's clock (F-25c6k3) runs on while its foe is in sight and passed over, unless the next step has one of its own: stopped, that foe was given up for good after twice
+            // the time, NativeFightForDropGameTests.
             if (task.isPresent() && (step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE || step.action() == StrongholdRunPlanner.Action.FIGHT_ENDERMAN)
                     && passesOver(task.get())) {
-                headway = before; // Asking for the fight had set it to the fight's own.
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): set aside");
                 if (campaign.lastTick() - fightPassedAt >= 200) {
                     KindredMod.LOGGER.info("F-25c6i34: {} passes over \"{}\", set aside, for the plan's next step ({} health, tick {})", player.getName().getString(), task.get().label(),
