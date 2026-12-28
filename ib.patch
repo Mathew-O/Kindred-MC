@@ -1,0 +1,153 @@
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+index 4efc54e2b..89d82d00e 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+@@ -443,7 +443,7 @@ public final class ReplayGameTests implements FabricGameTest {
+      * body each tick, replaces the replay's own pass: null while undecided, "" once passed, else what is wrong; still
+      * undecided at the replay's budget, it fails.
+      */
+-    private static void play(TestContext context, JsonObject replay, String scene, int run, int ticks, BlockPos inset,
++    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks, BlockPos inset,
+                              java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
+         var testWorld = context.getWorld();
+         var server = testWorld.getServer();
+diff --git a/companion-server-adapter/src/gametest/resources/fabric.mod.json b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+index 453af3d36..d2adcbc4c 100644
+--- a/companion-server-adapter/src/gametest/resources/fabric.mod.json
++++ b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+@@ -458,6 +458,7 @@
+       "dev.kindred.fabric.NativeSealsOnceGameTests",
+       "dev.kindred.fabric.NativeFightsFromDigGameTests",
+       "dev.kindred.fabric.NativeShutInGameTests",
++      "dev.kindred.fabric.NativeLastResortTrialGameTests",
+       "dev.kindred.fabric.NativeStandLetGoGameTests",
+       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
+       "dev.kindred.fabric.NativeLowFoeGameTests",
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+index 49dc5027b..e0f6640df 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+@@ -9678,7 +9678,7 @@ final class PlayerRuntime {
+         }
+ 
+         boolean escapingWater = !creeperThreat && (entry.waterEscapeTaskId != null && entry.waterEscapeTaskId.equals(entry.currentTaskId)
+-                || PortalRunCampaign.surfacing(entry.activeCampaignTask) && !body.entity().isInLava() && !body.entity().isOnFire());
++                || (PortalRunCampaign.surfacing(entry.activeCampaignTask) || LastResort.is(entry.activeCampaignTask) && body.entity().getAir() > 20) && !body.entity().isInLava() && !body.entity().isOnFire());
+         // A goal's creeper work or walling-in, and any recorded fight, deals with a hissing creeper by itself (a wall,
+         // a raised shield, or a sprint away): cutting it short for a one-block retreat would only cost the time it needs.
+         boolean handlingCreeper = PortalRunCampaign.urgentTask(entry.activeCampaignTask) || "native_fight".equals(entry.skillId);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index 791728780..bd8e84872 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -1252,6 +1252,7 @@ final class PortalRunCampaign {
+             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
+         }
+         if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
++        if (rescueBody != null) lastResort.ended(rescueBody.entity(), task, completed, why, tick);
+         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
+         if (task != null && completed && ("native_break".equals(task.skill()) || "native_mine".equals(task.skill()))) { // Log only (F-25c6k35).
+             dugAt = tick;
+@@ -2178,6 +2179,11 @@ final class PortalRunCampaign {
+             progress = stageLabel(stage) + ": up out of the sea, stays up";
+             given = body.entity().isTouchingWater() ? Optional.of(new Task("native_wait", Map.of("seconds", "1", "tread", "true"), SeaWayOut.LABEL + "stays up")) : Optional.empty();
+         }
++        if (given.isPresent() && lastResort.keptFrom(body.entity(), given.get(), tick)) {
++            setAside.put(given.get(), tick + 1_200);
++            progress = stageLabel(stage) + ": not back to where it stood";
++            given = Optional.empty();
++        }
+         given = given.map(task -> coverFirst(body, task));
+         lastGiven = given.orElse(null);
+         lowSaid(body.entity(), tick);
+@@ -2530,6 +2536,14 @@ final class PortalRunCampaign {
+             if (let > 0) treesLetGoAt = tick; // F-25c4gs1, log only.
+         }
+         Optional<Task> planned = plan(body, policy, tick);
++        // F-25c4ib, throwaway: its one turn. The stuck clock runs on through it.
++        Optional<Task> resort = lastResort.step(body, planned, seaWay.seaTop(), harmed(body.entity(), planned), tick);
++        if (resort.isPresent()) {
++            progress = stageLabel(stage) + ": " + resort.get().label();
++            lastActive = true;
++            leg.pass(null, 0, false);
++            return resort;
++        }
+         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
+         // steps already leave the surface's: it waits in its shelter, its way in sealed, and nothing moves it out before
+         // morning, the watchdog's move elsewhere included. On 606 in E-40's iteration 11 (`e40a11-744c636`) Kindred, dug
+@@ -10760,6 +10774,46 @@ final class PortalRunCampaign {
+ 
+     /** Shut in below the sea, a block opened to look for the way up through the water (F-25c4eo6; at first F-25c4dg's roof). */
+     private final SeaWayOut seaWay = new SeaWayOut(this);
++    private final LastResort lastResort = new LastResort(this);
++
++    LastResort lastResortForTest() { return lastResort; }
++
++    private boolean harmed(ServerPlayerEntity player, Optional<Task> planned) {
++        if (player.isInsideWall() || player.isOnFire() || player.isInLava() || planned.isPresent() && "native_eat".equals(planned.get().skill())) return true;
++        if (player.hurtTime > 0 && player.getAttacker() != null) return true;
++        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob), player, "last resort").isEmpty();
++    }
++
++    /** Its own wall, but for what stands toward them. */
++    boolean ownBlock(BlockPos at) {
++        if (!ownWall.containsKey(at.asLong())) return false;
++        if (awayFrom == null && dangerSeen != null && lastTick - dangerSeenAt < 2_400) {
++            awayFrom = dangerSeen;
++            boolean toward = towardThem(lastFeet, at);
++            awayFrom = null;
++            return !toward;
++        }
++        return awayFrom == null || !towardThem(lastFeet, at);
++    }
++
++    private ServerPlayerEntity lastResortBody() { return rescueBody == null ? null : rescueBody.entity(); }
++
++    Optional<Task> digUnder(NativePlayerBody body, BlockPos under, String label) {
++        if (RoamingEdits.breakDenial(body.entity(), under, policy, false, true) != null) return Optional.empty();
++        return Optional.of(new Task("native_break", coords(under, Map.of("collect", "false", "underfoot", "true")), label));
++    }
++
++    Optional<Task> placeForced(NativePlayerBody body, BlockPos cell, String label) {
++        takeBack(cell);
++        return placeBlock(body, cell, label);
++    }
++
++    Optional<Task> pillarFor(NativePlayerBody body, String label) {
++        int slot = slotFor(body.entity(), body.entity().getBlockPos());
++        if (slot < 0) return Optional.empty();
++        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, label + ": ready a block"));
++        return Optional.of(new Task("native_pillar", coords(body.entity().getBlockPos(), Map.of("slot", String.valueOf(slot))), label));
++    }
+ 
+     void seaTopForTest(int y) { seaWay.seaTopForTest(y); }
+     int[] seaTriesForTest() { return seaWay.countsForTest(); }
+@@ -20022,6 +20076,7 @@ final class PortalRunCampaign {
+             return stop == null && LowRoofStand.WAIT.equals(running.label()) && lowRoof.back(body.entity()) ? "The enderman is back" : stop;
+         }
+         if (running != null && (running.label().startsWith("Fight enderman") || running.label().startsWith("Back off from enderman")) && lowRoof.due(body.entity(), roofGround(body))) return LowRoofStand.FIRST;
++        if (running != null && lastResortBody() != null && lastResort.stops(lastResortBody(), running)) return "Water in over it; thought of anew";
+         if (seaWay.stops(held, running, lastTick)) return SeaWayOut.TURNED;
+         overGap = body.midReckonedJump();
+         String stop = stopFor(body.entity(), running);
+@@ -20241,7 +20296,7 @@ final class PortalRunCampaign {
+             if (surfacing(running) && feetHeld.digs(now, feetCanDig)) return FEET_HELD_STOP;
+             digsItsFeet = digsFeetUnder(player, running, now);
+         }
+-        if (running != null && !digOutInWater && !digsItsFeet && !surfacing(running) && PlayerRuntime.inDeepWater(player)
++        if (running != null && !digOutInWater && !digsItsFeet && !surfacing(running) && !(LastResort.is(running) && player.getAir() > 40) && PlayerRuntime.inDeepWater(player)
+                 && (player.getAir() < player.getMaxAir() * 2 / 3 && !running.label().startsWith(OVERHEAD + ": reseal ")
+                         || !running.skill().equals("native_goto") && !climbingOut(running) && !gathering(running) && !fillingBucket(running)
+                                 && !"native_fight".equals(running.skill()) && !overheadStep(running))) {
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/SeaWayOut.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/SeaWayOut.java
+index 07bf15fee..ac0f79218 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/SeaWayOut.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/SeaWayOut.java
+@@ -66,6 +66,7 @@ final class SeaWayOut {
+ 
+     /** Fixtures stand their ground elsewhere: where the sea's top is there. */
+     void seaTopForTest(int y) { seaTop = y; }
++    int seaTop() { return seaTop; }
+ 
+     void died() {
+         phase = Phase.NONE;

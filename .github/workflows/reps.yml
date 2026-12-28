@@ -13,8 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: hxc-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 3, kind: HA}
-          - {name: hxc-b, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 3, kind: HB}
+          - {name: ib-n-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IN}
+          - {name: ib-n-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IN}
+          - {name: ib-a-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IA}
+          - {name: ib-a-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IA}
+          - {name: ib-b-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IB}
+          - {name: ib-b-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IB}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,6 +77,9 @@ jobs:
           if [ "${{ matrix.kind }}" = "NE" ]; then CLS=NativeWayInGameTests; fi
           if [ "${{ matrix.kind }}" = "WC" ]; then CLS="NativeFootOfTheDigGameTests NativeHomeStepGameTests NativeMovesOnAgainGameTests NativeNetherLavaExploreGameTests NativeNetherWayHomeGameTests NativePortalDoorstepGameTests NativePortalWalkInGameTests NativeSealedPortalGameTests NativeWalkOrClimbGameTests NativeWayInGameTests"; fi
           if [ "${{ matrix.name }}" = "k24e-wo" ]; then sed -i 's/Predicate<ItemEntity> left = drop -> .*;$/Predicate<ItemEntity> left = drop -> false;/' companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java | cut -f2)" = 1; git diff | grep '^[+-] '; fi
+          case "${{ matrix.kind }}" in I*) CLS=NativeLastResortTrialGameTests; git apply joint/ib.patch; tar xzf joint/ib-new.tgz; git status --short;; esac
+          case "${{ matrix.kind }}" in IA|IB) echo with > companion-server-adapter/src/gametest/resources/lastresort-with.txt;; esac
+          if [ "${{ matrix.kind }}" = "IB" ]; then echo dry > companion-server-adapter/src/gametest/resources/lastresort-dry-first.txt; fi
           if [ "${{ matrix.kind }}" = "HA" ]; then CLS="NativeFightsFromDigGameTests NativePortalCampaignGameTests NativeMealBehindWallGameTests NativeLowRoofElseGameTests NativeCookFirstGameTests NativeMobRhythmGameTests NativePortalWalkInGameTests NativeOwnPortalGameTests NativeCoverCellGameTests"; fi
           if [ "${{ matrix.kind }}" = "HB" ]; then CLS="NativeSealsOnceGameTests NativeOwnShelterGameTests NativeWayInGameTests NativeBackOffFlipGameTests NativeHealedHuntGameTests NativeKnockbackLavaGameTests NativePortalNightfallGameTests NativeWayOffGameTests"; fi
           if [ "${{ matrix.kind }}" = "HX" ]; then CLS=NativeShutInGameTests; fi
@@ -119,7 +126,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'SHUTIN \|F-25c4hx: \|STAND \|F-25c6k52: \|Own shelter out\|F-25c6k24e:\|FLINTWAY \|F-25c6k48:\|OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'RESORT \|F-25c4ib: \|died at\|SHUTIN \|F-25c4hx: \|STAND \|F-25c6k52: \|Own shelter out\|F-25c6k24e:\|FLINTWAY \|F-25c6k48:\|OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
             if [ "${{ matrix.kind }}" = "PC" ]; then
               S=companion-server-adapter/src/corpus; cp joint/scenes/*.json $S/resources/data/kindred_corpus/gametest/corpus/; cp joint/scenes/*.gz $S/structures/
