@@ -183,11 +183,11 @@ The same thirty games, no code, nothing played; [look9.py](../../F-25c4ea9-scrip
 
 **What it is to tell:** how soon a player that has been held and found nothing gets food if it looks on, farther. Throwaway code, not the build.
 
-- **Grounds:** three of the holds' own, by rule and not by choice: of the crossings after a hold ended for "nothing gained", the ones with the longest time to the next food, one a batch, on the game's own seed.
-- **STAGED:** a fresh world of that seed; the player put at that portal with its bar, its health and an empty bag at that time of day; every animal within 96 blocks taken away, as they had been eaten. What was built or dug there is not.
-- **Two sides, five plays a ground each:** main as it is, and main with the hold's clocks off while the bag is empty and its look begun from where it stands, 160 blocks out at the least. To the first food, a death, or 72,000 ticks.
+- **Grounds, earned and not staged:** `tools/eval/run.py` stops a whole game at a line of its console and keeps its world (`--stop-on`), and plays on from it, on two builds, as often as wanted (`--from-stage`, `--other-build`, `--repeat`). So: main from seed 101 on, in the order of `seeds-10.txt`, each stopped at the first hold that ends "let through hungry, nothing gained in 1800 ticks of daylight". The first three seeds that come to it are the grounds. The player, its empty bag, its bar and the animals already eaten are then what the game made of them. Never a qualifying run.
+- **Two sides, five plays a ground each:** main as it is, and main with the hold's clocks off while the bag is empty and its look begun from where it stands, 160 blocks out at the least. What is measured: from the start to that player's first food, its death, or 72,000 ticks. The hold's clock isn't kept over a restart, so main holds it once more before it lets it through; that time counts on both sides.
 - **Bars:** the mean ticks to food, the unfed up to their end, and the stuck minutes in 1,000 of them, put in the price's formula. **2.0 or fewer added and 0.3 or more saved: the outline in full.** Over 4.0: it rests. Between: to the lead.
-- **Not known yet:** whether the test server can be started on a game's seed with a player put down there; that is looked at first, before anything is written.
+- **Told beside it:** the same two numbers for main's side; what the other two players of each world did meanwhile isn't judged.
+- **What it takes:** three games up to their stop, then thirty plays of up to 72,000 ticks, on one machine.
 
 ## F-25c4ea8, one figure more: it rests
 
