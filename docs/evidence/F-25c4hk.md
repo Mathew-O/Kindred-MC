@@ -194,3 +194,11 @@ Ticks between the log's own tick marks are reckoned from the lines. One cell is 
 `diag-holepit-079bdc2-8675309-echo-51440`, 5 of 10 against 0, p = 0.016, not over the limit: a branch mine for iron. No frame, no cast, no line of the four rows in any of its twenty plays.
 
 Read with [read.py](F-25c4hk-scripts/read.py) and [where.py](F-25c4hk-scripts/where.py). No mend made; the lead decides.
+
+## The lead's word, 28 December: B only for a frame with obsidian of its own in it
+
+`ownReach`, in all four places the longer reach sits (the clearing, F-25c4du2's block without a drop, the row's own spots, the refusal's words): `frameObsidian(site) > 0`, the count A asks for. It counts obsidian in the frame's ten cells, cast by the player or not. With none the site is judged by the old 4.3 to a block's middle, as without B.
+
+**The guard, WET** (`NativeFrameKeptGameTests`): 77460's kept moment, nothing given back, under open sky as in the gate. Passes once a cast is begun within 3,600 ticks.
+
+**The to and fro at a fill it can't reach, counted in full games: never.** In e40c17's and e40c18's twenty games no player went to fill in water standing in its frame at all. In e40c16's twenty it came twice, one player, each filled at once and nobody sent out of the water for it ([fill.py](F-25c4hk-scripts/fill.py)). So no row: 20 player-minutes were asked. It is not F-25c4eo7's to and fro, which is on a walk through water.
