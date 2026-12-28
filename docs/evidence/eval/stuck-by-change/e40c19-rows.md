@@ -51,7 +51,7 @@ The five in the first five lines are at 15 minutes or more.
 
 **606 Sol, tick 132,200 to the end: three causes, one after the other, 73 minutes.**
 
-1. **Turned away from its portal, 5 to 6 off.** At tick 132,429 it has dug its way to 253, -51, -132, the portal at 248, -53, -130. From there F-25c6r1's step sends it to the stand at 249, -54, -131, which no way leads to: 517 times by tick 150,000, the walk refused each time. It climbs, comes back and is sent again. **F-25c6k45 doesn't reach it:** the walk in finds no way either, the last blocks are rock. Before the step took over it was digging just those blocks.
+1. **Turned away from its portal, 5 to 6 off.** At tick 132,429 it has dug its way to 253, -51, -132, the portal at 248, -53, -130. From there F-25c6r1's step sends it to the stand at 249, -54, -131, which no way leads to: 517 times by tick 150,000, the walk itself begun and refused 36 times and set aside at every third; its turn then goes to a climb. It climbs, comes back and is sent again. **F-25c6k45 doesn't reach it:** the walk in finds no way either, the last blocks are rock. Before the step took over it was digging just those blocks.
 2. **Climbs by hand** from Y -48 to Y 0, 152,000 to 220,000, its pickaxe gone.
 3. **Shut in by itself from tick 220,860 to the end, 67,000 ticks.** See F-25c4hx.
 
@@ -72,7 +72,7 @@ The five in the first five lines are at 15 minutes or more.
 - **What holds it:** `outmatchedBy` counts mobs within 12 whose target is the player. It doesn't ask whether the player sees them. Behind a closed wall it sees none.
 - **Which mob:** a zombie for Echo, by its own label. For Sol no line says. At 18.5 health with a shield and an iron sword only three or more on foot hold it, by the code.
 - **What ends it:** after 2,400 ticks it is let go for one look, and begins again. After 1,200 it digs away from the mob, but that takes a tool, and neither had a pickaxe. Being healed doesn't end it.
-- **When the mobs do let go, it can't get out:** F-25c4ft opens the wall, but not "by hand": "No owned tool can harvest cobblestone", five times. 404 Sol the same once, at tick 159,500, and then no step for 3,842 ticks.
+- **When the mobs do let go, it can't get out:** F-25c4ft opens the wall, but not "by hand": "No owned tool can harvest cobblestone", five times. 404 Sol was refused so once, at tick 165,498, and climbed out another way within some 200 ticks. Its 3,842 ticks without a step came before that, from 159,674, behind another wall of its own: its three early moves elsewhere (F-25c4fp) were each refused from in there. (Corrected 2026-12-28: first written the other way round.)
 - **Not new in this build:** both rules were in e40c18's.
 
 ## Do the three hold?
