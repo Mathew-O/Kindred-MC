@@ -68,6 +68,8 @@ public final class Digger {
          * enough of them for a bridge, a wall and its next pickaxe. None by default.
          */
         default int handPillarSlot() { return -1; }
+        /** No pillar at {@code feet} in a climb by hand, for {@code over}, the block it would have to dig next and may not: for its line. */
+        default void handPillarHeld(Cell feet, Cell over, String label) { }
 
         /** A walk to within {@code range} of {@code to}; {@code partial}, as far as the way goes. */
         T go(Cell to, double range, boolean partial, String label);
@@ -1408,7 +1410,8 @@ public final class Digger {
      * In a climb by hand, a block of its own under its feet once the block over its head is dug, in place of the two more a stair would have
      * it dig (F-25c4hg). 404 Sol dug 240 blocks by hand for 74 up, 442 in its bag: the pillar out of a hole asks for no side open, and
      * on its own stair the stair behind it is one. The block over its head stays the climb's own to dig or refuse. Not where a step up is to
-     * be had with nothing dug by hand, nor in a cave, where the cell over its head is open to a side; nor refused twice here within a minute.
+     * be had with nothing dug by hand, nor in a cave, where the cell over its head is open to a side; nor refused twice here within a minute; nor
+     * under a block it could not dig once up there.
      */
     private <T> Optional<T> handPillar(Body<T> body, Navigator walk, Cell feet, String label, long now) {
         var world = body.world();
@@ -1444,6 +1447,14 @@ public final class Digger {
         }
         if (!byHand) {
             no("no pillar by hand, no side to dig by hand");
+            return Optional.empty();
+        }
+        // The block over its head once up there is one it must be able to dig. Not looked at, 8675309 Kindred put netherrack under itself below a block
+        // with water beside it: that it may not dig, no side was left, and its way out from one lower was shut under its feet for 165 minutes.
+        Cell next = feet.up(3);
+        if (!passable(world, next) && (falls(world, next.up()) || body.islandEdge(next) || !headRoomDiggable(body, feet.up()))) {
+            body.handPillarHeld(feet, next, label);
+            no("no block under itself, the one over it can't be dug");
             return Optional.empty();
         }
         if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
