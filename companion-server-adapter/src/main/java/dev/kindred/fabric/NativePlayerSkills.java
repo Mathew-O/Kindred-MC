@@ -58,7 +58,7 @@ final class NativePlayerSkills {
             case "native_retreat" -> new SkillDescriptor(id, Set.of("direction", "blocks"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
             // Rising through lava is slow, a block in a second and a half or so; a lake's depth and width take a while.
-            case "native_lava_escape" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of(), Set.of(), Set.of(),
+            case "native_lava_escape" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("onto"), Set.of(), Set.of(),
                     Duration.ofSeconds(40), Duration.ofSeconds(4), 0);
             case "native_equip" -> new SkillDescriptor(id, Set.of("slot"), Set.of("swap"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -271,7 +271,7 @@ final class NativePlayerSkills {
         if (id.equals("native_retreat")) return new Retreat(body, lease, arguments.get("direction"), Integer.parseInt(arguments.get("blocks")));
         if (id.equals("native_lava_escape")) {
             return new LavaEscape(body, lease, new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")),
-                    Integer.parseInt(arguments.get("z"))));
+                    Integer.parseInt(arguments.get("z"))), Boolean.parseBoolean(arguments.get("onto")));
         }
         if (id.equals("native_swap")) {
             int source = Integer.parseInt(arguments.get("source"));
@@ -959,8 +959,11 @@ final class NativePlayerSkills {
                 return Step.blocked("Retreat " + why, true);
             }
             float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+            // In lava on soul sand it wades a block in 50 to 75 ticks, 20 health: it swims, the jump held (F-25c6n36).
+            boolean swims = player.isInLava() && (player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.SOUL_SAND)
+                    || player.getServerWorld().getBlockState(player.getBlockPos().down()).isOf(Blocks.SOUL_SAND));
             // Move with sprint to clear hazard rapidly
-            if (!body.move(lease.get(), distance < 0.5 ? 0.4f : 1.0f, 0, false, true, yaw)) {
+            if (!body.move(lease.get(), distance < 0.5 && !swims ? 0.4f : 1.0f, 0, swims, true, yaw)) {
                 return Step.blocked("Movement authority denied", true);
             }
             return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), sinceNearer == 0);
@@ -983,9 +986,12 @@ final class NativePlayerSkills {
         final Supplier<ActionLease> lease;
         final BlockPos goalFeet;
         final Vec3d goal;
+        /** Onto its goal's own block and no other, to its middle: one block with lava round it, off which the way it came carried it (F-25c6n36). */
+        final boolean onto;
         double best = Double.MAX_VALUE;
 
-        LavaEscape(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos goalFeet) {
+        LavaEscape(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos goalFeet, boolean onto) {
+            this.onto = onto;
             this.body = body;
             this.lease = lease;
             this.goalFeet = goalFeet;
@@ -1013,7 +1019,8 @@ final class NativePlayerSkills {
             if (checkpoint.isPresent()) return Step.blocked("Lava escape cannot replay a saved route", true);
             var player = body.entity();
             Vec3d delta = goal.subtract(player.getPos());
-            if (!player.isInLava() && player.isOnGround()) {
+            boolean out = !player.isInLava() && player.isOnGround();
+            if (out && (!onto || delta.horizontalLength() < 0.25)) {
                 body.stopInputs();
                 return Step.completed(Map.of("out", "true", "remainingMillimeters", String.valueOf(Math.round(delta.length() * 1000))));
             }
@@ -1023,7 +1030,7 @@ final class NativePlayerSkills {
             if (closer) best = distance;
             float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
             // Across while rising: the jump swims it up, and at the bank's wall the fluid's own edge hop lifts it over.
-            if (!body.move(lease.get(), delta.horizontalLength() < 0.2 ? 0 : 1.0f, 0, true, true, yaw)) {
+            if (!body.move(lease.get(), delta.horizontalLength() < 0.2 ? 0 : out ? 0.4f : 1.0f, 0, !out, !out, yaw)) {
                 return Step.blocked("Movement authority denied", true);
             }
             return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), closer);
