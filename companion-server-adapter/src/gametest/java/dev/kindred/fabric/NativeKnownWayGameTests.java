@@ -34,7 +34,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     /** Its level at the portal's foot: one below the portal's lowest cell. */
     private static final int FOOT = -DEPTH - 1;
 
-    private enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING, CUT_BELOW;
+    enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING, CUT_BELOW;
 
         /** On its way out from its portal, and not yet out. */
         boolean out() { return this == CLIMBING || this == CUT_BELOW; }
@@ -138,7 +138,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         return open;
     }
 
-    private static void kit(ServerPlayerEntity player, BlockPos at, Case kind) {
+    static void kit(ServerPlayerEntity player, BlockPos at, Case kind) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
         player.setVelocity(Vec3d.ZERO);
         player.getInventory().clear();
@@ -152,7 +152,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     }
 
     /** STAGED: its gathering for the trip and for a spare pickaxe over, as they are after their time: it is bound for its portal. */
-    private static void bound(PlayerRuntime runtime, java.util.UUID id, ServerPlayerEntity player) {
+    static void bound(PlayerRuntime runtime, java.util.UUID id, ServerPlayerEntity player) {
         var wants = runtime.campaignForTest(id).followUps();
         NativeDigBudgetGameTests.spareGivenUp(wants);
         wants.end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: gathering for the Nether trip has stalled");
@@ -161,7 +161,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     private static final int NO_MEMORY = -1;
 
     /** How often it set out on a way it knew, or dropped one; {@link #NO_MEMORY} on a build that keeps no such ways. */
-    private static int told(PlayerRuntime runtime, java.util.UUID id, String what) {
+    static int told(PlayerRuntime runtime, java.util.UUID id, String what) {
         try {
             return (int) StrongholdLeg.class.getDeclaredMethod(what).invoke(runtime.campaignForTest(id).stronghold());
         } catch (NoSuchMethodException without) {
