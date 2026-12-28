@@ -1163,9 +1163,21 @@ final class NativeFightAction extends NativeRecordedAction {
             if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw)) continue;
             fleeTurn = turn;
             fledAt = now;
+            if (!navigator.core().wades(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), RUN_ON)) tellWalkedOff(player, threat, turn);
             return body.move(issuedLease, 1.0f, 0, player.isTouchingWater(), false, yaw);
         }
         return body.move(issuedLease, 0, 0, false, false, away);
+    }
+
+    private long walkedOffToldAt = Long.MIN_VALUE / 2;
+
+    /** Said where it flees at a walk and no lava is why, at most once a second: before F-25c6n32 it stood still there. */
+    private void tellWalkedOff(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.Entity threat, float turn) {
+        long now = player.getServerWorld().getTime();
+        if (now - walkedOffToldAt < 20) return;
+        walkedOffToldAt = now;
+        KindredMod.LOGGER.info("F-25c6n32: {} at {} flees the {} {} off at a walk, turned {}: no way safe for a run, no lava by it", player.getName().getString(), player.getBlockPos().toShortString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(threat.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threat)), Math.round(turn));
     }
 
     /** No wall a stride ahead along {@code yaw}: nothing solid at head height (a step at the feet alone is jumped). */

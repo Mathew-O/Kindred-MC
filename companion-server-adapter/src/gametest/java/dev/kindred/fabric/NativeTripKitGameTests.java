@@ -149,7 +149,7 @@ public final class NativeTripKitGameTests implements FabricGameTest {
         logContext.updateLoggers();
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
         StringBuilder trail = new StringBuilder();
-        String[] last = {""}, summary = {""};
+        String[] last = {""}, summary = {""}, told = {null};
         BlockPos[] stand = new BlockPos[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -209,12 +209,24 @@ public final class NativeTripKitGameTests implements FabricGameTest {
                     context.assertTrue(crossed[0] >= 0 || ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
+                    // Tried again after its verdict (F-22c181): that verdict, kept.
+                    if (told[0] != null) {
+                        context.assertTrue(false, told[0]);
+                        return;
+                    }
                     summary[0] = "crossed at " + crossed[0] + ", a shield " + shield[0] + ", a chestplate " + chest[0] + ", the firm line at " + firmLine[0]
                             + ", would have crossed at " + wouldLine[0] + ", its food given up at " + foodLine[0] + "; its lines " + lines + "; its steps:" + trail;
                     KindredMod.LOGGER.info("Trip kit fixture {}: {}", name, GameTestMessages.cap(summary[0]));
+                    // Checked before its runtime is stopped (F-25c4gz, the lead's word): checked after it, a failure read as the
+                    // harness's second stop, a RejectedExecutionException, and not as what failed.
+                    try {
+                        check.check(new Read(crossed[0], shield[0], chest[0], firmLine[0], wouldLine[0], foodLine[0], lines, GameTestMessages.cap(summary[0])));
+                    } catch (RuntimeException failed) {
+                        told[0] = String.valueOf(failed.getMessage());
+                        throw failed;
+                    }
                     f.runtime.stop();
                 })
-                .createAndAdd(() -> check.check(new Read(crossed[0], shield[0], chest[0], firmLine[0], wouldLine[0], foodLine[0], lines, GameTestMessages.cap(summary[0]))))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }

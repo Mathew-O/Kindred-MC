@@ -99,4 +99,13 @@ class WaterMarksTest {
         six.add(new Cell(200, 53, 62));
         assertFalse(marks.lastPlace("overworld", column, six), "and no seventh for one portal");
     }
+
+    @Test
+    void overAnOpenCaveOnlyWithADropOnAllFourSides() {
+        assertTrue(WaterMarks.overACave("dig down: SOUTH a drop past the step; WEST a drop past the step; NORTH a drop past the step; EAST a drop past the step; "));
+        assertFalse(WaterMarks.overACave("dig down: SOUTH a drop past the step; WEST a drop past the step; NORTH liquid by the landing; EAST a drop past the step; "));
+        assertFalse(WaterMarks.overACave("dig down: SOUTH a drop past the step; WEST a drop past the step; NORTH a drop past the step; "));
+        assertFalse(WaterMarks.overACave(""));
+        assertFalse(WaterMarks.forWater("dig down: SOUTH a drop past the step; WEST a drop past the step; NORTH a drop past the step; EAST a drop past the step; "));
+    }
 }
