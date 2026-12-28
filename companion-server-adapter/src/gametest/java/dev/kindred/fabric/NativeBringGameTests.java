@@ -1073,14 +1073,15 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
-                    // Staged (F-22c276, case 36): a bring begun, the librarian not in its boat yet walks to the hall's front, as it strolled there in CI;
-                    // and a boat that takes it up there stands where CI's did, against the hall.
+                    // Staged (F-22c276, case 36): the librarian, not in its boat yet, walks toward the hall, and a bring begun, to the hall's front, as it
+                    // strolled there in CI; and a boat that takes it up within six blocks of there stands where CI's did, against the hall.
                     if (onBed == 36 && offLineSets[0] == 0) {
                         double x = origin[0].getX() + 4.45, z = origin[0].getZ() + 8.72;
-                        boolean there = librarian[0].squaredDistanceTo(x, librarian[0].getY(), z) < 9;
+                        boolean there = librarian[0].squaredDistanceTo(x, librarian[0].getY(), z) < 36;
                         if (librarian[0].getVehicle() == null) {
                             atTheHall[0] = false;
-                            if (String.valueOf(f.runtime.bringNote(f.id)).endsWith("]") && !there) librarian[0].getNavigation().startMovingTo(x, origin[0].getY(), z, 2.5);
+                            boolean begun = String.valueOf(f.runtime.bringNote(f.id)).endsWith("]");
+                            librarian[0].getNavigation().startMovingTo(x, origin[0].getY(), begun ? z : z + 4.5, 2.5);
                         } else if (there && !atTheHall[0] && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                             atTheHall[0] = true;
                             boat.refreshPositionAndAngles(origin[0].getX() + 3.03, boat.getY(), z, boat.getYaw(), 0);
