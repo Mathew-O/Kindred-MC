@@ -100,11 +100,14 @@ public final class NativeFishSightGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(5);
                     player.getHungerManager().setSaturationLevel(0);
                     player.refreshPositionAndAngles(o.getX() + 11.5, o.getY() + 7, o.getZ() + 4.5, -90, 30);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     if (scene.told()) {
                         // STAGED: told of this world first, or its first look round would forget it again (F-27a14).
                         var knows = f.runtime.campaignForTest(f.id).knowledge();
-                        knows.in(world.getRegistryKey().getValue().toString());
+                        knows.in(context.getWorld().getRegistryKey().getValue().toString());
                         for (int x = 14; x <= 18; x++) for (int z = 2; z <= 6; z++) knows.remember(WorldKnowledge.Kind.WATER, o.add(x, 6, z));
                     }
                     began[0] = context.getTick();

@@ -74,6 +74,7 @@ public final class NativeTripDownGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "At the foot"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     // Sealed in for the night: the way on ahead, and the stair's next step and the head room over it.
@@ -528,6 +529,7 @@ public final class NativeTripDownGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "In the pocket"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     start[0] = context.getTick();
