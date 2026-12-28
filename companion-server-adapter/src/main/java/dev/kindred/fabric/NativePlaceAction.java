@@ -57,10 +57,13 @@ final class NativePlaceAction extends NativeRecordedAction {
     /** What was in the cell as vanilla refused it: the player's own body, another's and its kind, or neither (F-25c6i12). */
     private String inTheWay(net.minecraft.world.World world, BlockPos cell) {
         var box = new net.minecraft.util.math.Box(cell);
-        if (box.intersects(body.entity().getBoundingBox())) return " (in the way: its own body)";
+        if (box.intersects(body.entity().getBoundingBox())) return OWN_BODY;
         return world.getOtherEntities(body.entity(), box, e -> e.isAlive() && !e.isSpectator() && e.intersectionChecked).stream().findFirst()
-                .map(e -> " (in the way: " + Registries.ENTITY_TYPE.getId(e.getType()).getPath() + ")").orElse(" (in the way: neither its own body nor another's)");
+                .map(e -> IN_THE_WAY + Registries.ENTITY_TYPE.getId(e.getType()).getPath() + ")").orElse(IN_THE_WAY + "neither its own body nor another's)");
     }
+
+    /** How such a refusal names what was in the cell, and its own body there ({@link FramePlaceTaken} matches them). */
+    static final String IN_THE_WAY = " (in the way: ", OWN_BODY = IN_THE_WAY + "its own body)";
 
     /** The reason a placement that left the cell as it was is refused with. */
     static final String NO_EFFECT = "Block placement produced no effect or was obstructed";
