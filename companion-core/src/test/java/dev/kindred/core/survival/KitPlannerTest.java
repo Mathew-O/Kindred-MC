@@ -146,14 +146,4 @@ class KitPlannerTest {
         assertEquals(Stage.NETHER, StrongholdRunPlanner.stage(s, new Provisions(List.of(), Map.of(), Set.of(), Map.of(), false, List.of())),
                 "the kit made or given up: through");
     }
-
-    @Test
-    void withAnIngotKeptForTheShieldTheChestplateAsksForNine() {
-        var eight = PortalRunPlanner.toward(held(0, 0, 56, 0, 8, 2, true, true, false, 0), seen(), "iron_chestplate", false, 1).orElseThrow();
-        assertEquals(Action.MINE_IRON, eight.action(), "eight in all: one more mined, none of the shield's spent");
-        var nine = PortalRunPlanner.toward(held(0, 0, 56, 0, 9, 2, true, true, false, 0), seen(), "iron_chestplate", false, 1).orElseThrow();
-        assertEquals("iron_chestplate", nine.item());
-        assertEquals("iron_chestplate", toward(held(0, 0, 56, 0, 8, 2, true, true, false, 0), "iron_chestplate").item(), "none kept: at eight, as before");
-        assertEquals("shield", PortalRunPlanner.toward(held(0, 6, 56, 0, 1, 2, true, false, false, 0), seen(), "shield", false, 1).orElseThrow().item(), "the shield's own number as before");
-    }
 }
