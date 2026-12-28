@@ -222,3 +222,5 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 1. **The cause:** NEW as it was before the mend (`724c9f516`), on an old server: red in at least 7 of 10.
 2. **With the rule and the mend:** each case 40 of 40, from zero, 20 on an old server and 20 on a young one. It stops at the first red.
 3. **Without the rule** (main `3ffc8587d` with these same cases), on an old server: NEW red in at least 14 of 20.
+
+Three plays made while the waiting case was set up count for nothing: in the first two it came after SEEN, so SEEN was on a young server; the third showed it first. All were green. The count began after them.

@@ -6,9 +6,9 @@ import net.minecraft.test.TestContext;
 
 /**
  * F-25c4hv, for its counts alone and not in the build: waits until the server is past tick 12,500, so the cases after it begin on a server older than the 12,000
- * ticks for which ground is kept as stood on. Its batch comes first (oldserver.sh puts it first in the list; its id falls in the first place).
+ * ticks for which ground is kept as stood on. Its batch comes first, as each log shows: the batch ids fall that way with this class last in the list (oldserver.sh).
  */
-public final class NativeOldServerGameTests implements FabricGameTest {
+public final class NativeAgedServerGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "oldServerIdle", tickLimit = 14_000)
     public void theServerGrowsOld(TestContext context) {
         context.createTimedTaskRunner()
