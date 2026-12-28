@@ -29,7 +29,8 @@ import java.util.function.BiConsumer;
  * e40c12r (main 6927f5d8) 303 Sol died twice at 107, 67, -83: fire to the north, west and north-west, its fire ticks rising (218 to
  * 292; 216 to 242), its rest to heal given and called off every tick, the cell to its east free.
  *
- * STAGED in the Nether, a closed netherrack room, the cells about it as recorded there: those three fires, on netherrack; no floor to
+ * STAGED in the Nether, a closed room, its floor two of netherrack in a shell of bedrock (F-22c253: alight and nothing more it goes on with its goal since F-25c6i28, and had dug out
+ * through the floor into the world's own lava), the cells about it as recorded there: those three fires, on netherrack; no floor to
  * the south, south-east and south-west; ground to the east and north-east. 16 health, food 19, nothing to eat, a goal running.
  * Not as recorded: the goal (its portal's), and where in its cell it stood, which was not kept.
  *
@@ -50,7 +51,7 @@ public final class NativeFireEdgeGameTests implements FabricGameTest {
     private record Stage(NativePaidSkillsGameTests.Fixture f, ServerWorld nether, BlockPos feet, List<String> lines, TimedTaskRunner runner) { }
 
     /**
-     * A closed netherrack room in the Nether round its feet cell; {@code ground} lays the cells about the feet; the
+     * A closed room in the Nether, netherrack in bedrock, round its feet cell; {@code ground} lays the cells about the feet; the
      * player set at the feet cell plus ({@code ox}, {@code oz}), and a goal begun.
      */
     private static Stage stage(TestContext context, String name, BiConsumer<ServerWorld, BlockPos> ground, double ox, double oz) {
@@ -78,8 +79,8 @@ public final class NativeFireEdgeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     FixtureGround.keep(context, nether, feet.add(-6, -3, -6), feet.add(6, 4, 6));
                     for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -3; dy <= 4; dy++) {
-                        boolean shell = Math.abs(dx) == 6 || Math.abs(dz) == 6 || dy <= -1 || dy == 4;
-                        nether.setBlockState(feet.add(dx, dy, dz), shell ? Blocks.NETHERRACK.getDefaultState() : Blocks.AIR.getDefaultState());
+                        boolean shell = Math.abs(dx) == 6 || Math.abs(dz) == 6 || dy == -3 || dy == 4;
+                        nether.setBlockState(feet.add(dx, dy, dz), (shell ? Blocks.BEDROCK : dy <= -1 ? Blocks.NETHERRACK : Blocks.AIR).getDefaultState());
                     }
                     ground.accept(nether, feet);
                     int cx = feet.getX() >> 4, cz = feet.getZ() >> 4;
