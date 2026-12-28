@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p25's trial, e40c21 505's three treed stays x5 on main (5075de4fb, the trial's test alone) and on the change (7e4bda6f3). Never merged.
+# Throwaway (FACTIONS A): F-25c6p25's second trial, three grounds x8 plays a side, main (50efbd369) and the change (06663bd5b); the first five valid plays a ground counted, a play with no hoglin within 16 at the start not. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,16 +13,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: p25-main-1, ref: 5075de4fb0b6d75608bdf84bd5d17772b1efeb63, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-main-2, ref: 5075de4fb0b6d75608bdf84bd5d17772b1efeb63, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-main-3, ref: 5075de4fb0b6d75608bdf84bd5d17772b1efeb63, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-main-4, ref: 5075de4fb0b6d75608bdf84bd5d17772b1efeb63, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-main-5, ref: 5075de4fb0b6d75608bdf84bd5d17772b1efeb63, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-change-1, ref: 7e4bda6f3e5f9c2f4243710a54ffbfa18714ca37, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-change-2, ref: 7e4bda6f3e5f9c2f4243710a54ffbfa18714ca37, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-change-3, ref: 7e4bda6f3e5f9c2f4243710a54ffbfa18714ca37, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-change-4, ref: 7e4bda6f3e5f9c2f4243710a54ffbfa18714ca37, cls: NativeLeftBeTrialGameTests, runs: 1}
-          - {name: p25-change-5, ref: 7e4bda6f3e5f9c2f4243710a54ffbfa18714ca37, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-1, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-2, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-3, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-4, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-5, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-6, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-7, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-main-8, ref: 50efbd369a8080a7fe040d8bd5371c8b50ad3f57, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-1, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-2, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-3, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-4, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-5, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-6, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-7, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
+          - {name: p25b-change-8, ref: 06663bd5bb1c81eba762046afdbac3816738e8b9, cls: NativeLeftBeTrialGameTests, runs: 1}
     steps:
       - uses: actions/checkout@v4
         with:
