@@ -4043,6 +4043,14 @@ final class StrongholdLeg {
         return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0 && !PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR);
     }
 
+    /** Whether {@code step}, the plan's, is one toward that pickaxe, and not a moment waited for one: a move elsewhere ends for it (F-25c6n31). */
+    boolean pickaxeGoesFirst(PortalRunCampaign.Task step) {
+        return pickaxeWait.on() && step != null && step.equals(pickaxeStep) && !"native_wait".equals(step.skill());
+    }
+
+    /** Whether a dig or walk of a move elsewhere under way is stopped for it: there is such a step now. */
+    boolean pickaxeBeforeMove(ServerPlayerEntity player) { return pickaxeGoesFirst(pickaxeStep) && pickaxeBeforePortal(player); }
+
     /** The step toward that pickaxe last given out: any other task begun is not its time (F-25c6n31). */
     private PortalRunCampaign.Task pickaxeStep;
 
@@ -4079,7 +4087,9 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> step = Optional.empty();
         String lacks = "";
         if (need.makes()) {
-            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN));
+            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN))
+                    // Its table refused where it stood, its own body in the way: a few blocks on, not a wait for its time to run out.
+                    .or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
             lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
         } else if (need.stone() >= 3 && day) {
             if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
