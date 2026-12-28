@@ -106,9 +106,9 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
                     campaign.homeForTest(home);
                     if (kind == Case.NEW || kind == Case.SEEN) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.SOUTH);
                     if (kind == Case.BARRED) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.NORTH);
-                    for (int x = LOW; x <= HIGH; x += 4) for (int z = LOW; z <= HIGH; z += 4) if (stood(kind, x, z)) remember(campaign, o.add(x, 0, z));
+                    for (int x = LOW; x <= HIGH; x += 4) for (int z = LOW; z <= HIGH; z += 4) if (stood(kind, x, z)) remember(context, campaign, o.add(x, 0, z));
                     // Past its field's own edges too: behind the wall alone is there new ground.
-                    if (kind == Case.BARRED) for (int x = LOW - 48; x <= HIGH + 48; x += 4) for (int z = WALL + 6; z <= HIGH + 48; z += 4) remember(campaign, o.add(x, 0, z));
+                    if (kind == Case.BARRED) for (int x = LOW - 48; x <= HIGH + 48; x += 4) for (int z = WALL + 6; z <= HIGH + 48; z += 4) remember(context, campaign, o.add(x, 0, z));
                     began[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
@@ -142,9 +142,9 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
     }
 
     /** STAGED: ground it has stood on just now; nothing on a build that keeps no such memory. */
-    private static void remember(PortalRunCampaign campaign, BlockPos at) {
+    private static void remember(TestContext context, PortalRunCampaign campaign, BlockPos at) {
         try {
-            PortalRunCampaign.class.getDeclaredMethod("stoodOnForTest", BlockPos.class).invoke(campaign, at);
+            PortalRunCampaign.class.getDeclaredMethod("stoodOnForTest", BlockPos.class, long.class).invoke(campaign, at, (long) context.getWorld().getServer().getTicks());
         } catch (NoSuchMethodException without) {
             // The build before F-25c4hv.
         } catch (ReflectiveOperationException e) {

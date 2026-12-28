@@ -10305,8 +10305,8 @@ final class PortalRunCampaign {
 
     private boolean newGround(BlockPos at) { return stoodGround.isNew(at.getX(), at.getZ(), lastTick); }
 
-    /** STAGED: it stood at {@code at} just now (fixtures only). */
-    void stoodOnForTest(BlockPos at) { stoodGround.stood(at.getX(), at.getZ(), lastTick); }
+    /** STAGED: it stood at {@code at} at {@code tick}, the server's (fixtures only): its own last tick is none yet before its first plan. */
+    void stoodOnForTest(BlockPos at, long tick) { stoodGround.stood(at.getX(), at.getZ(), tick); }
 
     /** Once a look, as its way or what decided it changes: where it goes, whether for new ground, and whether home's reach would have kept it from there (F-25c4hv). */
     private void lookSaid(ServerPlayerEntity player, BlockPos feet, Direction way, Direction was, BlockPos ahead) {

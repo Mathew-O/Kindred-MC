@@ -205,3 +205,10 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 **All 151 scenes in which a player looked for animals, on either side:** 183 deaths with it, 188 without; more of them in 23 scenes, fewer in 26. Of these the 76 in which a look turned to new ground: 123 against 131. **Errands for food that ended because it ate, in all scenes: 256 against 201;** by run 35, 34, 40, 51, 45, 51 against 27, 21, 44, 38, 39, 32.
 
 **What this can't tell:** a scene is a box 33 across with the test's own ground round it, and a play lasts minutes. How a player fares that walks 200 blocks on for food, only whole games show.
+
+## CI's red on NEW, and train 89 (28 December)
+
+**`gametests (4)` on `8ddee0817`: NEW, no cow struck in 500 ticks.** The staging's fault, not the rule's. The old ground was marked by the campaign's own last tick, which is none before its first plan. On a server just started that is some hundred ticks ago; on CI's, at tick 333,000, it was more than 12,000 ago, and all ground was new. The marks now carry the server's tick. **The count stands:** in it each server played these six cases alone, and none was near tick 12,000 when its ground was marked. The same red came here on the merge below, with 16 other classes before it, at tick 81,000.
+
+**Main with train 89** (`3ffc8587d`) merged in: one conflict, two lines side by side, both kept; own lines unchanged file by file.
+
