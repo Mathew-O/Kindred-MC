@@ -13,15 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: hx-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HX}
-          - {name: hx-b, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HX}
-          - {name: hx-c, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HX}
-          - {name: hx-d, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HX}
-          - {name: st-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 20, kind: ST}
-          - {name: st-b, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 20, kind: ST}
-          - {name: hxm-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HM}
-          - {name: hxm-b, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HM}
-          - {name: hxw-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 10, kind: HW}
+          - {name: hxc-a, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 3, kind: HA}
+          - {name: hxc-b, ref: fb2035418ccf9b66253611b8a7209ae785c551f9, runs: 3, kind: HB}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,6 +73,8 @@ jobs:
           if [ "${{ matrix.kind }}" = "NE" ]; then CLS=NativeWayInGameTests; fi
           if [ "${{ matrix.kind }}" = "WC" ]; then CLS="NativeFootOfTheDigGameTests NativeHomeStepGameTests NativeMovesOnAgainGameTests NativeNetherLavaExploreGameTests NativeNetherWayHomeGameTests NativePortalDoorstepGameTests NativePortalWalkInGameTests NativeSealedPortalGameTests NativeWalkOrClimbGameTests NativeWayInGameTests"; fi
           if [ "${{ matrix.name }}" = "k24e-wo" ]; then sed -i 's/Predicate<ItemEntity> left = drop -> .*;$/Predicate<ItemEntity> left = drop -> false;/' companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java | cut -f2)" = 1; git diff | grep '^[+-] '; fi
+          if [ "${{ matrix.kind }}" = "HA" ]; then CLS="NativeFightsFromDigGameTests NativePortalCampaignGameTests NativeMealBehindWallGameTests NativeLowRoofElseGameTests NativeCookFirstGameTests NativeMobRhythmGameTests NativePortalWalkInGameTests NativeOwnPortalGameTests NativeCoverCellGameTests"; fi
+          if [ "${{ matrix.kind }}" = "HB" ]; then CLS="NativeSealsOnceGameTests NativeOwnShelterGameTests NativeWayInGameTests NativeBackOffFlipGameTests NativeHealedHuntGameTests NativeKnockbackLavaGameTests NativePortalNightfallGameTests NativeWayOffGameTests"; fi
           if [ "${{ matrix.kind }}" = "HX" ]; then CLS=NativeShutInGameTests; fi
           if [ "${{ matrix.kind }}" = "ST" ]; then CLS="NativeStandLetGoGameTests NativePortalAboveGameTests"; fi
           if [ "${{ matrix.kind }}" = "HM" ]; then CLS="NativeShutInGameTests NativeStandLetGoGameTests"; git apply joint/hx-main.patch; sed -i '/if (gone) campaign.waitedForTest/d' companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeShutInGameTests.java; git diff --stat; fi
