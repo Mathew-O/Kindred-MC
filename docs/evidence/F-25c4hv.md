@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (COMMS), the read claude/f25c4hv-hungry-on-top-1228, the build claude/f25c4hv-new-ground-1228 on main with train 87, at the lead's word; from the causes nobody has in e40c18's rows (#1177)
 Read: e40c18's fourteen windows, and all looks for animals and all fishings of e40c17 and e40c18, twenty full games. No code, nothing played
-Status: **being built, by the lead's word of 28 December: the ring and new ground first (last section). Criteria below, committed before the fixture and the code.** B is not built in that form; what is left of it is F-25c4hw, which rests
+Status: **built and counted, every bar met; its classes clean; its gate running** (28 December, last section). Open: that gate, CI, ten whole games. B is not built in that form; what is left of it is F-25c4hw, which rests
 
 ## What decides it
 
@@ -164,3 +164,22 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 - The last row is on the staging as it is counted: at first the ground past the field's own edges was new too, so the player went to try those walls as well (250 to 2,020 in seven plays). New ground is behind the one wall alone, as the lead has it.
 - **How the walks to the wall ended:** every refused walk in BARRED's trial plays, 162 in all, by "No walkable route". None was cut short.
 - A count begun on `614b5a182` was stopped before its first round had ended, for the condition above. It counts for nothing.
+
+## The count (28 December), on `dd2d4fb35`
+
+From zero, two worktrees side by side, one play of each case a server, none in the Nether. Without it: main `ab824b7d4` with this fixture only. STAGED.
+
+| Case | Without it, 20 | With it, 40 | With it: ticks, least, middle, most |
+|---|---|---|---|
+| **NECK** | **0 of 20** in 1,200 | **40 of 40** | 231, 234, 235 |
+| **NEW** | **0 of 20** in 500 | **40 of 40** | 221, 224, 225 |
+| ISLAND | 20 of 20 | **40 of 40** | never in the water in 1,200 |
+| SEEN | 20 of 20 (44 to 50) | **40 of 40** | 45, 46, 49 |
+| LOGS | 20 of 20 | **40 of 40** | within the reach in 1,200 |
+| BARRED, limit 2,000 | 20 of 20 (247, 685, 1,180) | **40 of 40** | 251, 689, 1,340 |
+
+Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable route".
+
+**What the count can't show:** the ground is flat and laid by the fixture, no mob is about, and the old ground is told to the player, not walked.
+
+**The classes** ([the list](f25c4hv/classes.txt)): 31, 218 cases, those in whose CI logs (#1154's green run 52196468734) a player explores for animals. Once: **218 of 218,** in two halves side by side, 576 and 586 seconds. The new line came 203 times in them: no new ground open to it 120, new ground there 58, turned to it 25.
