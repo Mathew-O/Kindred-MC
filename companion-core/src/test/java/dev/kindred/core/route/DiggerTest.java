@@ -766,4 +766,108 @@ class DiggerTest {
         }
         assertTrue(most <= 4, "advances in a row with nothing dug, its walls all over a drop: " + most + " (" + steps + ")");
     }
+
+    /** F-25c4ib: a body that is told why a climb gives no step, at a tick of its own. */
+    private static final class Asks extends Body {
+        final java.util.List<String> said = new java.util.ArrayList<>();
+        long tick = 100;
+
+        Asks(Scene world, Cell feet) { super(world, feet); }
+
+        @Override public long now() { return tick; }
+        @Override public boolean saysWhyNoClimb() { return true; }
+        @Override public String climbsWith() { return pickaxe ? "1 pickaxe(s)" : "no pickaxe"; }
+        @Override public void diagnostic(String line) { if (line.endsWith("(F-25c4ib)")) said.add(line); }
+    }
+
+    @Test
+    void aClimbShutOnEverySideSaysWhyOnceAPlaceAndAgainAfterAWhile() {
+        var body = new Asks(pocket(), new Cell(0, 0, 0));
+        body.pickaxe = false; // Rock it can't break, nothing by hand.
+        var digger = new Digger();
+        assertEquals(Optional.empty(), digger.climb(body, "Up"));
+        assertEquals(1, body.said.size());
+        String line = body.said.getFirst();
+        assertTrue(line.startsWith("climb: no step from 0, 0, 0 [Up], no pickaxe: "), line);
+        for (String side : java.util.List.of("NORTH ", "EAST ", "SOUTH ", "WEST ")) assertTrue(line.contains(side + "can't be broken from here, by tool or hand, 0, 2, 0; "), line);
+        assertTrue(line.contains("no wall within four to go to"), line);
+        for (int i = 0; i < 50; i++, body.tick += 20) assertEquals(Optional.empty(), digger.climb(body, "Up"));
+        assertEquals(1, body.said.size(), "Once a place");
+        body.tick = 100 + Digger.NO_CLIMB_AGAIN;
+        digger.climb(body, "Up");
+        assertEquals(2, body.said.size());
+    }
+
+    @Test
+    void whatIsSaidIsTheRuleThatRefused() {
+        var water = new Asks(pocket().set(0, 3, 0, Block.WATER), new Cell(0, 0, 0));
+        water.pickaxe = false;
+        assertEquals(Optional.empty(), new Digger().climb(water, "Up"));
+        assertTrue(water.said.getFirst().contains("NORTH water by 0, 2, 0; "), water.said.getFirst());
+        var aside = new Asks(pocket(), new Cell(0, 0, 0));
+        aside.setAside(new Cell(0, 2, 0), 5000);
+        assertEquals(Optional.empty(), new Digger().climb(aside, "Up"));
+        assertTrue(aside.said.getFirst().contains("NORTH set aside 0, 2, 0; "), aside.said.getFirst());
+        var landing = new Asks(pocket(), new Cell(0, 0, 0));
+        for (var side : java.util.List.of(new Cell(0, 1, -1), new Cell(1, 1, 0), new Cell(0, 1, 1), new Cell(-1, 1, 0))) landing.setAside(side, 5000);
+        assertEquals(Optional.empty(), new Digger().climb(landing, "Up"));
+        assertTrue(landing.said.getFirst().contains("NORTH its landing refused before, 0, 1, -1; "), landing.said.getFirst());
+        assertTrue(landing.said.getFirst().contains("1 pickaxe(s)"), landing.said.getFirst());
+    }
+
+    @Test
+    void aClimbWithAStepSaysNothingAndIsTheSameToldOrNot() {
+        for (Block over : new Block[]{Block.STONE, Block.AIR, Block.WATER, Block.GRAVEL}) for (int x = -1; x <= 1; x++) {
+            var scene = pocket().set(x, 2, 0, over).set(0, 1, 1, over);
+            var told = new Asks(scene, new Cell(0, 0, 0));
+            assertEquals(new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"), new Digger().climb(told, "Up"));
+            assertEquals(new Digger().climb(told, "Up").isPresent() ? 0 : 2, told.said.size());
+        }
+    }
+
+    /** Every question put to {@code target}, in order and with its answer, but the few the line itself needs (F-25c4ib). */
+    @SuppressWarnings("unchecked")
+    private static <T> T noted(Class<T> type, Object target, java.util.List<String> asked) {
+        var own = java.util.Set.of("saysWhyNoClimb", "climbsWith", "diagnostic", "now", "feet", "world");
+        return (T) java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (self, method, args) -> {
+            var real = (target instanceof DigTerrain ? DigTerrain.class : Digger.Body.class).getMethod(method.getName(), method.getParameterTypes());
+            real.setAccessible(true);
+            Object answer = real.invoke(target, args);
+            if (!own.contains(method.getName())) asked.add(method.getName() + java.util.Arrays.toString(args) + " " + answer);
+            return method.getName().equals("world") ? noted(DigTerrain.class, answer, asked) : answer;
+        });
+    }
+
+    @Test
+    void toldWhyAClimbAsksTheSameQuestionsInTheSameOrderAndNoMore() {
+        var random = new java.util.Random(25);
+        var kinds = new Block[]{Block.STONE, Block.STONE, Block.STONE, Block.AIR, Block.WATER, Block.LAVA, Block.GRAVEL};
+        int none = 0;
+        for (int i = 0; i < 4000; i++) {
+            var scene = pocket();
+            for (int n = random.nextInt(40); n > 0; n--) scene.set(random.nextInt(7) - 3, random.nextInt(6) - 1, random.nextInt(7) - 3, kinds[random.nextInt(kinds.length)]);
+            scene.set(0, 0, 0, Block.AIR).set(0, 1, 0, Block.AIR);
+            var told = new Asks(scene, new Cell(0, 0, 0));
+            var untold = new Body(scene, new Cell(0, 0, 0));
+            told.pickaxe = untold.pickaxe = random.nextInt(4) == 0;
+            for (int n = random.nextInt(4); n > 0; n--) {
+                var cell = new Cell(random.nextInt(3) - 1, 1 + random.nextInt(2), random.nextInt(3) - 1);
+                told.setAside(cell, 5000);
+                untold.setAside(cell, 5000);
+            }
+            var askedTold = new java.util.ArrayList<String>();
+            var askedUntold = new java.util.ArrayList<String>();
+            Digger.Body<String> a = noted(Digger.Body.class, told, askedTold);
+            Digger.Body<String> b = noted(Digger.Body.class, untold, askedUntold);
+            var one = new Digger();
+            var other = new Digger();
+            for (int again = 0; again < 3; again++) {
+                var step = one.climb(a, "Up");
+                assertEquals(other.climb(b, "Up"), step);
+                if (step.isEmpty()) none++;
+            }
+            assertEquals(askedUntold, askedTold);
+        }
+        assertTrue(none > 1000, "climbs with no step among them: " + none);
+    }
 }
