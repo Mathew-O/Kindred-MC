@@ -72,7 +72,7 @@ All three have nothing to eat and a bar under 18, so waiting heals nothing. By d
 - **Line 1577:** a block of "Hole up" is set aside for 6,000 ticks. 606 Echo sealed itself in at 269,202 and had no step until 275,199. F-25c4ft would open it sooner, but not with a hostile within eight, seen or not.
 - **F-25c4fp doesn't help:** it stands by on "a hostile near".
 
-**And one plain slip beside it, line 19160.** After 1,200 ticks a player with a pickaxe digs away from the mob. `digAwayFrom` finds the side by the level alone; the seal before it asks with the height in it. With the mob higher up, the cell at head height counts as toward it, and is filled as soon as it is dug. **Nine of the 27 cells dug so in these ten games were filled again, all nine at head height:** 404 Sol six, 20261030 Kindred two, 8675309 Sol one. That is what the code gives with the mob higher up; how high the mobs stood isn't in the lines. 404 Sol never got a step away.
+**And one plain slip beside it, line 19160.** After 1,200 ticks a player with a pickaxe digs away from the mob. `digAwayFrom` finds the side by the level alone; the seal before it asks with the height in it. With the mob higher up, the cell at head height counts as toward it, and is filled as soon as it is dug. **Nine of the 24 cells dug so in these ten games were filled again, all nine at head height:** 404 Sol six, 20261030 Kindred two, 8675309 Sol one. That is what the code gives with the mob higher up; how high the mobs stood isn't in the lines. 404 Sol never got a step away.
 
 **Outline:**
 
