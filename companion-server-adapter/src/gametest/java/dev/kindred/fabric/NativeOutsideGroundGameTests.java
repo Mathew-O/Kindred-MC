@@ -94,22 +94,23 @@ public final class NativeOutsideGroundGameTests implements FabricGameTest {
         BlockPos at = context.getAbsolutePos(new BlockPos(3, 4, 3)).toImmutable();
         ended = false;
         running = at;
-        context.waitAndRun(60, () -> {
-            running = null;
-            context.assertTrue(ended, "STAGING: the other laid its block and ended");
-            context.assertTrue(context.getWorld().getBlockState(at).isOf(Blocks.LAPIS_BLOCK), "Its plot as it was: " + context.getWorld().getBlockState(at));
-            context.complete();
-        });
+        // The two of a batch begin a few ticks apart, either first: each waits for the other.
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(ended, "STAGING: the other laid its block and ended"))
+                .expectMinDurationAndRun(20, () -> context.assertTrue(context.getWorld().getBlockState(at).isOf(Blocks.LAPIS_BLOCK), "Its plot as it was: " + context.getWorld().getBlockState(at)))
+                .createAndAdd(() -> running = null)
+                .completeIfSuccessful();
     }
 
     /** What lays the block for the guard above, and ends. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "outsideGroundRunning", tickLimit = 200)
     public void itLaysABlockInTheRunningOnesPlotAndEnds(TestContext context) {
-        context.waitAndRun(10, () -> {
-            context.assertTrue(running != null, "STAGING: the other runs");
-            context.getWorld().setBlockState(running, Blocks.LAPIS_BLOCK.getDefaultState());
-            ended = true;
-            context.complete();
-        });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(running != null, "STAGING: the other runs"))
+                .createAndAdd(() -> {
+                    context.getWorld().setBlockState(running, Blocks.LAPIS_BLOCK.getDefaultState());
+                    ended = true;
+                })
+                .completeIfSuccessful();
     }
 }
