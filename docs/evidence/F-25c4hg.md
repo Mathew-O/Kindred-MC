@@ -285,3 +285,18 @@ So the veto could have stopped 36 at most, one in 19. A console doesn't say why 
 Out: more than 8 blocks from where it was set down at some tick of the 3,600, and alive at the end.
 
 **Played, not counted:** main 0 of 1, never more than 1.2 off. With the mend 5 of 5, 23.9 off at the farthest in each. The kept moment itself, already on the block, with the mend: 0 of 5, told only.
+
+**Counted (`41d6404a2` against main `a7ef2cc3d`), every bar met:**
+
+| | Main | With the mend |
+|---|---|---|
+| Out of the scene | **0 of 20,** never more than 1.2 blocks off | **40 of 40,** 23.3 to 25.2 off at the farthest |
+| `itsWaterStands` | 20 of 20 | 40 of 40 |
+| `NativeHandPillarGameTests`, eight cases, unchanged | not played | 40 of 40 each |
+
+One ground: forty plays are forty of one place.
+
+**The climbing classes,** 46, once a side: 287 of 287 tests on both, 1,386 s with the mend and 1,426 on main; no test more than 4.5 s apart. They are the 43 of the first count and its mend, `NativeWayBackGameTests`, `NativeLavaBlockGameTests` and `NativeHandPillarGameTests`.
+The veto spoke for three players in them (water, gravel and a lake's bed over the shaft), all green.
+
+No gate, by the lead's word: it only takes pillars away, and then the stair is dug as before this change.
