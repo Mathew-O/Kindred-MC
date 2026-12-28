@@ -25,6 +25,33 @@ class PickaxeWaitTest {
     }
 
     @Test
+    void givenUpItBeginsOnceMoreAsItsPackComesToHoldAllItTakes() {
+        var wait = new PickaxeWait();
+        wait.pass(0, true, 0, false);
+        assertFalse(wait.gaveUp());
+        for (long tick = 1; tick <= 1 + PickaxeWait.NO_STEP; tick++) wait.pass(tick, false, 0, false);
+        assertFalse(wait.on());
+        assertTrue(wait.gaveUp());
+        assertEquals(Verdict.NONE, wait.pass(200, true, 0, false), "a step, but not all it takes");
+        assertEquals(Verdict.NONE, wait.pass(201, false, 9, true), "all it takes, but no step");
+        assertEquals(Verdict.BEGINS, wait.pass(202, true, 9, true));
+        assertEquals(Verdict.STEP, wait.pass(203, true, 9, true));
+        assertEquals(Verdict.OVER, wait.pass(203 + PickaxeWait.BOUND, true, 9, true));
+        assertEquals(Verdict.NONE, wait.pass(3000, true, 9, true), "once");
+        wait.reset();
+        assertFalse(wait.gaveUp());
+        assertEquals(Verdict.BEGINS, wait.pass(3001, true, 9, true));
+    }
+
+    @Test
+    void givenUpWithAllItTakesInItsPackItDoesNotBeginAgain() {
+        var wait = new PickaxeWait();
+        wait.pass(0, true, 9, true);
+        assertEquals(Verdict.OVER, wait.pass(PickaxeWait.BOUND, true, 9, true));
+        assertEquals(Verdict.NONE, wait.pass(PickaxeWait.BOUND + 1, true, 9, true));
+    }
+
+    @Test
     void nothingGainedInItsBoundEndsItAndAGainBeginsTheBoundAgain() {
         var wait = new PickaxeWait();
         wait.pass(0, true, 0);

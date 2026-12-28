@@ -2823,6 +2823,12 @@ final class PortalRunCampaign {
             endRelocating();
             legRelocate = false;
         }
+        // A pickaxe to be had is made before the move goes on (F-25c6n31): given its turn at each pass, the move had 606 Kindred dig by hand for 1,200 ticks
+        // on e40c19 with stone, sticks, logs and a table in its pack, until its pickaxe's time was up.
+        if (legRelocate && relocate != null && planned.isPresent() && stronghold.pickaxeGoesFirst(planned.get())) {
+            KindredMod.LOGGER.info("F-25c6n31: {} ends its move elsewhere to {} for its pickaxe: {} (tick {})", player.getName().getString(), relocate.toShortString(), planned.get().label(), tick);
+            endRelocating();
+        }
         if (legRelocate) {
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
                 KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
@@ -3988,6 +3994,11 @@ final class PortalRunCampaign {
         relocateLevel = false;
         relocateFloor = Integer.MIN_VALUE;
         relocateWalk = null;
+    }
+
+    /** A walk, dig or way of a move elsewhere, by its label. */
+    private static boolean ofMoveElsewhere(Task task) {
+        return task.label().startsWith("dig toward elsewhere") || task.label().startsWith("try elsewhere") || task.label().startsWith("make a way elsewhere");
     }
 
     /** A frame standing at {@code site} taken as its own portal's, as if it had built it there (fixtures only). */
@@ -12293,6 +12304,9 @@ final class PortalRunCampaign {
         return null;
     }
 
+    /** A walk of a few blocks to where its workstation can be set down, with nowhere for it here. */
+    static final String ROOM_FOR_STATION = "Walk to room for a workstation";
+
     /** Puts an owned block item on solid ground beside the player, moving it to the hotbar first if needed. */
     private Optional<Task> placeItem(NativePlayerBody body, Item item, String label) {
         return placeItem(body, item, label, spot -> false);
@@ -12353,7 +12367,7 @@ final class PortalRunCampaign {
             for (Direction side : Direction.Type.HORIZONTAL) {
                 BlockPos stand = cell.offset(side);
                 if (stand.equals(feet) || !standable(world, stand) || blocked(stand) || unreachable(stand) || !ground && besideTheVoid(world, stand)) continue;
-                return Optional.of(go(stand.toImmutable(), 0.5, false, "Walk to room for a workstation"));
+                return Optional.of(go(stand.toImmutable(), 0.5, false, ROOM_FOR_STATION));
             }
         }
         return Optional.empty();
@@ -19597,6 +19611,7 @@ final class PortalRunCampaign {
         // On its way to the portal as its pickaxe is begun (F-25c6n31): stopped, or it is carried on, down and in. e40c16's 101 Kindred was asked for the
         // craft 4 times on its last stair and 404 Kindred for room in its pack 7 times, the walk under way throughout.
         if (running != null && StrongholdLeg.towardPortal(running) && stronghold.pickaxeBeforePortal(player)) return StrongholdLeg.PICKAXE_STOP;
+        if (running != null && ofMoveElsewhere(running) && stronghold.pickaxeBeforeMove(player)) return StrongholdLeg.PICKAXE_STOP;
         if (running != null && StrongholdLeg.CLOSE_ON_ENDERMAN.equals(running.label()) && stronghold.endermanLost(player)) {
             KindredMod.LOGGER.info("F-25c6i11: {} gives up the enderman it walks up to: lost from sight", player.getName().getString());
             return "The enderman is lost from sight";
