@@ -108,7 +108,9 @@ By seed the mark's figure is 6% (606) to 42% (303, 48 samples); by trip 24% in t
 1. **No outline by the marks.** The digging is what the ground asks for; seeing is not the trouble; the waits are under a third.
 2. **What stands out is outside them: the turns.** 81% are "no way on", after 11 blocks in the middle. The search goes only north, east, south or west, looks for a stand on one line, and turns when that line ends. In 27% of the digging's ticks it saw open ground leading 16 blocks farther out, in any direction.
 3. **A read that would settle it:** at each "no way on", what ended the way (the step, the drop, the lava), and whether open ground in its sight led farther out. The ground for it is made.
-4. **The waits are worth a word of their own,** as they touch all digging in every game and not only this: about 6 of a netherrack block's 8 to 9 ticks. A server at 20 ticks a second would wait fewer; how many isn't measured. The records are there so that nothing is done twice, and I propose no change to that.
+4. **The waits are no fault (the lead).** A person's client waits 5 ticks after each block it breaks: in 1.21.1's `ClientPlayerInteractionManager` `blockBreakingCooldown` is set to 5, looked up again here. With 2 to 3 ticks for netherrack that is 7 to 8 a block. Ours take 8 to 9; much faster would be faster than a person can.
+
+**The lead's word, 2026-12-28:** accepted, and the row rests. Why the search turns is F-25c6v4.
 
 ## What this can't tell
 
