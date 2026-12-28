@@ -16,7 +16,7 @@ class SeenWatchTest {
         assertEquals(Optional.of(SeenWatch.Verdict.SEEN), watch.begun(Sight.Kind.STONE, new Cell(1, 0, 0), HERE, ANYWHERE));
         watch.noted(Sight.Kind.GRAVEL, new Cell(2, 0, 0), THERE, false);
         assertEquals(Optional.of(SeenWatch.Verdict.SEEN), watch.begun(Sight.Kind.GRAVEL, new Cell(2, 0, 0), HERE, FROM_THERE));
-        assertEquals("2 begun to gravel, obsidian, stone or logs, 0 of them to a place never in its sight; 0 by its own hand, 0 told or kept from before", watch.sums("Iron").orElseThrow());
+        assertEquals("2 begun to gravel, obsidian, stone or logs, 0 of them to a place never in its sight; 0 by its own hand, 0 told or kept from before, 0 not judged", watch.sums("Iron").orElseThrow());
     }
 
     @Test
@@ -39,7 +39,17 @@ class SeenWatchTest {
         watch.noted(Sight.Kind.LOG, new Cell(2, 0, 0), null, false);
         assertEquals(Optional.of(SeenWatch.Verdict.TOLD), watch.begun(Sight.Kind.LOG, new Cell(2, 0, 0), HERE, NOWHERE));
         watch.told(new Cell(9, 0, 0));
-        assertTrue(watch.sums("Wood").orElseThrow().endsWith("0 of them to a place never in its sight; 1 by its own hand, 2 told or kept from before"));
+        assertTrue(watch.sums("Wood").orElseThrow().endsWith("0 of them to a place never in its sight; 1 by its own hand, 2 told or kept from before, 0 not judged"));
+    }
+
+    @Test
+    void stonesPushNoTreeOutAndWhatIsNoLongerNotedIsNotJudged() {
+        var watch = new SeenWatch();
+        watch.noted(Sight.Kind.LOG, new Cell(1, 0, 0), THERE, false);
+        for (int i = 0; i <= SeenWatch.KEPT; i++) watch.noted(Sight.Kind.STONE, new Cell(i, 5, 0), THERE, false);
+        assertEquals(Optional.of(SeenWatch.Verdict.SEEN), watch.begun(Sight.Kind.LOG, new Cell(1, 0, 0), HERE, FROM_THERE));
+        assertEquals(Optional.of(SeenWatch.Verdict.UNJUDGED), watch.begun(Sight.Kind.STONE, new Cell(0, 5, 0), HERE, NOWHERE), "the oldest stone, out");
+        assertEquals(Optional.of(SeenWatch.Verdict.NEVER), watch.begun(Sight.Kind.STONE, new Cell(1, 5, 0), HERE, NOWHERE));
     }
 
     @Test

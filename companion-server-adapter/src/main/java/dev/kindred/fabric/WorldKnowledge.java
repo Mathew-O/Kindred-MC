@@ -130,14 +130,19 @@ final class WorldKnowledge {
             }
         }
         if (kind != Sight.Kind.LOG) return false;
-        // Its tree: the line to the log meets a log or leaves close by it, or the line to the top over it does.
-        BlockPos top = at;
-        for (int up = 0; up < 32 && treePart(world, top.up()); up++) top = top.up();
-        for (BlockPos of : top.equals(at) ? List.of(at) : List.of(at, top)) {
-            BlockHitResult hit = lineTo(world, player, eye, Vec3d.ofCenter(of));
-            if (hit.getType() == HitResult.Type.MISS || treePart(world, hit.getBlockPos()) && hit.getBlockPos().getManhattanDistance(of) <= 4) return true;
+        // Its tree: the line to the log meets a log or leaves close by it, or one to its crown does, the top over the log or over a column within two of it.
+        if (treeMet(world, player, eye, at)) return true;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (!world.isChunkLoaded(at.add(dx, 0, dz))) continue;
+            BlockPos top = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, at.add(dx, 0, dz)).down();
+            if (top.getY() >= at.getY() && top.getY() - at.getY() <= 32 && treePart(world, top) && treeMet(world, player, eye, top)) return true;
         }
         return false;
+    }
+
+    private static boolean treeMet(ServerWorld world, ServerPlayerEntity player, Vec3d eye, BlockPos of) {
+        BlockHitResult hit = lineTo(world, player, eye, Vec3d.ofCenter(of));
+        return hit.getType() == HitResult.Type.MISS || treePart(world, hit.getBlockPos()) && hit.getBlockPos().getManhattanDistance(of) <= 4;
     }
 
     private static boolean treePart(ServerWorld world, BlockPos at) {

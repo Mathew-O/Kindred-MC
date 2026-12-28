@@ -10,10 +10,10 @@ import java.util.Map;
  *
  * Technical: F-22c215, log only. It leans on nothing of {@link Sight}'s rule: told where the eyes were as a place came into memory, it looks for itself as
  * a walk to it or a break of it begins, once from where the player stands and, that failing, once from there. One target is one, however many of its steps
- * begin in a row. In memory alone, {@value #KEPT} places, the oldest out first.
+ * begin in a row. In memory alone, {@value #KEPT} places of each kind, the oldest out first; one no longer noted and not in sight now isn't judged.
  */
 public final class SeenWatch {
-    static final int KEPT = 8_192;
+    static final int KEPT = 32_768;
     /** So many places never in sight are told by name. */
     static final int NAMED = 3;
 
@@ -22,17 +22,15 @@ public final class SeenWatch {
         boolean sees(double[] eye, Sight.Kind kind, Cell at);
     }
 
-    /** What came of one: in sight now or as it became known; laid bare or set by its own hand; from a teammate or an earlier start; none of it. */
-    public enum Verdict { SEEN, OWN, TOLD, NEVER }
+    /** What came of one: in sight now or as it became known; laid bare or set by its own hand; from a teammate or an earlier start; none of it; or no longer noted. */
+    public enum Verdict { SEEN, OWN, TOLD, NEVER, UNJUDGED }
 
     /** {@code eye} null: not by its own eyes. */
     private record Note(double[] eye, boolean own) { }
 
-    private final Map<Long, Note> notes = new LinkedHashMap<>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<Long, Note> eldest) { return size() > KEPT; }
-    };
+    private final Map<Sight.Kind, Map<Long, Note>> notes = new java.util.EnumMap<>(Sight.Kind.class);
     private final List<String> named = new ArrayList<>();
-    private int walks, never, own, told;
+    private int walks, never, own, told, unjudged;
     private Cell last;
     private String saidAs = "";
     private int saidWalks;
@@ -45,8 +43,11 @@ public final class SeenWatch {
     /** A place come into memory with the eyes at {@code eye}, or by its own hand; {@code eye} null, by neither: told, or kept from before. */
     public void noted(Sight.Kind kind, Cell at, double[] eye, boolean ownHand) {
         if (!watches(kind)) return;
-        notes.remove(at.asLong());
-        notes.put(at.asLong(), new Note(eye, ownHand));
+        var places = notes.computeIfAbsent(kind, k -> new LinkedHashMap<>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<Long, Note> eldest) { return size() > KEPT; }
+        });
+        places.remove(at.asLong());
+        places.put(at.asLong(), new Note(eye, ownHand));
     }
 
     /** Another world: nothing noted holds there. */
@@ -68,20 +69,24 @@ public final class SeenWatch {
         if (!watches(kind) || at.equals(last)) return java.util.Optional.empty();
         last = at;
         walks++;
-        Note note = notes.get(at.asLong());
+        Note note = notes.getOrDefault(kind, Map.of()).get(at.asLong());
         if (look.sees(eye, kind, at) || note != null && note.eye != null && look.sees(note.eye, kind, at)) return java.util.Optional.of(Verdict.SEEN);
-        if (note != null && note.own) {
+        if (note == null) {
+            unjudged++;
+            return java.util.Optional.of(Verdict.UNJUDGED);
+        }
+        if (note.own) {
             own++;
             return java.util.Optional.of(Verdict.OWN);
         }
-        if (note != null && note.eye == null) {
+        if (note.eye == null) {
             told++;
             return java.util.Optional.of(Verdict.TOLD);
         }
         never++;
         if (named.size() < NAMED) {
-            named.add(kind.name().toLowerCase(java.util.Locale.ROOT) + " " + at.x() + ", " + at.y() + ", " + at.z() + (note == null ? " (not noted)"
-                    : String.format(java.util.Locale.ROOT, " (known from %.0f, %.0f, %.0f)", Math.floor(note.eye[0]), Math.floor(note.eye[1]), Math.floor(note.eye[2]))));
+            named.add(kind.name().toLowerCase(java.util.Locale.ROOT) + " " + at.x() + ", " + at.y() + ", " + at.z()
+                    + String.format(java.util.Locale.ROOT, " (known from %.0f, %.0f, %.0f)", Math.floor(note.eye[0]), Math.floor(note.eye[1]), Math.floor(note.eye[2])));
         }
         return java.util.Optional.of(Verdict.NEVER);
     }
@@ -93,6 +98,6 @@ public final class SeenWatch {
         if (walks == saidWalks) return java.util.Optional.empty();
         saidWalks = walks;
         return java.util.Optional.of(walks + " begun to gravel, obsidian, stone or logs, " + never + " of them to a place never in its sight" + (named.isEmpty() ? "" : ": " + String.join("; ", named))
-                + "; " + own + " by its own hand, " + told + " told or kept from before");
+                + "; " + own + " by its own hand, " + told + " told or kept from before, " + unjudged + " not judged");
     }
 }
