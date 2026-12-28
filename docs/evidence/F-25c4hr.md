@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (COMMS), claude/f25c4hr-by-turns-1228, at the lead's word; found by CI SPEED (`eval/slow-work/e40c18.md`); the sister of F-25c4fp
 Read: the consoles of e40c16 A and B, e40c17 and e40c18, forty full games
-Status: **an outline, no code. What decides it is read; to rest till F-25c6k48 is in ten full games, if the lead agrees**
+Status: **an outline, no code. It rests on its mark (section 5), by the lead's word of 28 December**
 
 ## What decides it
 
@@ -66,9 +66,9 @@ Till out is counted for 12,000 ticks at most. Longer or more steps gain little a
 ## 4. Its limits
 
 - **F-25c4fp:** a player with no step. Here it always has one. "Waiting for a feasible step" may be one of the three.
-- **F-25c6k48:** by its own [measure](https://github.com/Mathew-O/Kindred-MC/blob/claude/f25c6k48-own-way-back-1227/docs/evidence/f25c6k48/turns.py) 6 stays and 18.0 minutes in e40c18, three games; in e40c17 the 5 and 15.0 of its page. **Three of the six are 31102026 Echo's, with "Get out of the water" by turns in them.** Its rule never holds in water, so whether it reaches those is REFACTOR's to say.
+- **F-25c6k48:** by its own [measure](https://github.com/Mathew-O/Kindred-MC/blob/claude/f25c6k48-own-way-back-1227/docs/evidence/f25c6k48/turns.py) 6 stays and 18.0 minutes in e40c18, three games; in e40c17 the 5 and 15.0 of its page. **Three of the six are 31102026 Echo's, with "Get out of the water" by turns in them.** REFACTOR ran them through its rule: it acts there, at about the tenth to twelfth asking, on the dry cell at 10 or 11, 63, 160. Whether the climb from there gets Echo out is not shown; if not, F-25c4eo10 opens.
 - **F-25c4gb:** the frame's steps are left out here.
-- **A move elsewhere that goes to and fro itself** ("make a way elsewhere", "dig toward elsewhere": 505 Echo and 505 Sol of e40c18) is not this rule's: it would begin the move that is failing. 13 spells in forty games; no row.
+- **A move elsewhere that goes to and fro itself** ("make a way elsewhere", "dig toward elsewhere": 505 Echo and 505 Sol of e40c18) is not this rule's: it would begin the move that is failing. 13 spells in forty games: [F-25c4hu](F-25c4hu.md).
 
 ## 5. The mark
 
