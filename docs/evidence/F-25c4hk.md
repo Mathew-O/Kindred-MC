@@ -231,3 +231,5 @@ Run [52237144445](https://github.com/Mathew-O/Kindred-MC/actions/runs/5223714444
 
 - **The two scenes named beforehand:** 77460 and 81060 0 of 3 failed on both sides. In all twelve plays the first cast is begun and the spell ends at tick 2,555 to 2,590.
 - **None of the four rows printed a line in any of the runs.** So the gate says there is no broad harm, and nothing at all of what the four rows do: their counts do. The two scenes that B reached into with nothing cast are the only place where it had acted often, and it no longer does.
+
+**On main with train 91 and F-25c4gb in it** (`b6bf28ee1`): the four rows' own lines are as gated but for one, the list of what a kept moment holds, where both sides had added a name. The adapter's unit tests pass and the casting classes are 180 of 180, 550 seconds.
