@@ -127,3 +127,40 @@ It said of thirty games (main-t72c, t73, t74): "in the Nether the bag makes no d
 - Ticks are reckoned between console lines, to some tens.
 
 Scripts, run in this order: [trips.py](trips.py), [why19.py](why19.py), then [q1.py](q1.py), [q2.py](q2.py), [q3.py](q3.py) and [after.py](after.py). They need `slow2.py` from [slow-work](../slow-work/) and the games' consoles.
+
+## The price of the longer look, on thirty games (2026-12-28): it rests
+
+Claude (LOOPS), at the lead's word; F-25c4ea9 is mine from here. e40c18, e40c19 and e40c20, no code, nothing played. [price9.py](../../F-25c4ea9-scripts/price9.py).
+
+**The outline priced:** with nothing to eat no clock lets a player through; it is held, looking farther by day and sheltered by night, till it next picks up food.
+
+**The lead's mark, before the count:** 0.3 deaths a game or more saved and 2.0 stuck minutes a game or fewer added: the outline in full. Over 4.0 minutes: it rests.
+
+| Crossings with nothing in the bag | All | Bar 6 or less | 7 to 13 | 14 or more |
+| --- | --- | --- | --- | --- |
+| In thirty games | 69, in 26 games | 24 | 17 | 28 |
+| Died there | 28 | 2 | 6 | 20 |
+| Ticks to the next food, the middle case | 30,741 | 34,131 | 29,097 | 30,741 |
+| Never found any again | 20 | 10 | 6 | 4 |
+| Held longer, minutes a game | 72.0 | 25.1 | 23.8 | 33.9 |
+| Deaths there, a game | 0.93 | 0.07 | 0.20 | 0.67 |
+| ... less the Overworld's 0.40 an hour over the time held longer | 0.48 | 0.17 | 0.16 | 0.23 |
+| **Saved, deaths a game** (0.3) | **0.45** | -0.10 | 0.04 | 0.44 |
+| **Added, stuck minutes a game** (2.0; over 4.0 rests) | **15.8** | 5.5 | 5.2 | 7.5 |
+
+- **It would save enough and cost four times what it may. It rests,** at every bar.
+- **At food 6 or less it saves nothing:** 2 of 24 died there, as the next rule turns them back at once. The hold and that rule contradict each other, and it is cheap that they do.
+- **How the cost is made:** 0.183 stuck minutes in 1,000 ticks of today's hungry holds (115 holds, 1.62 million ticks), times 2.59 million ticks. By all 147 holds it is 14.4. Crossings of one player before the same food are one stretch. The three bars' stretches overlap, so they add up to more than the first column.
+- **Not taken off:** the 10.2 stuck minutes a game these players have in those same stretches today. With them off 5.7 are left, still over 4.0.
+- **What it would take:** at that rate 2.0 minutes a game are some 4,700 ticks more a crossing, and 4.0 some 9,500. The next food was 30,741 off in the middle case, with today's look. A look that finds it six times as soon would meet the mark. Nothing here says that looking farther does that.
+- **What this can't tell:** whether the wider look finds food sooner, and whether its ticks are as often stuck ones as today's; a player that walks isn't stuck. Only a play would show either.
+
+## F-25c4ea8, one figure more: it rests
+
+Of the twelve trips to a fortress that went in with 1 to 11 food points ([the stages' table](../fortress-stages/again.md)), how many would have had 12 or more with their raw meat cooked, and had stone, fuel and a table or its wood in the bag at the crossing? **6 or more: an outline.**
+
+- Six would have had 12 or more: 16, 16, 16, 24, 24 and 30 points.
+- **Three of the six had it all: 3, where 6 were asked.** e40c19 606 Echo, e40c20 202 Sol, e40c20 8675309 Echo: each had just made a stone pickaxe at its table and taken the table along, with coal and stone.
+- Two had no table in the next bag on record, 1,274 and 6,317 ticks on, and had set none down in the Nether (e40c19 505 Echo, 202 Kindred). One can't be told: its next bag is 19,156 ticks on, with neither table nor fuel (e40c18 505 Kindred). So 4 at the most.
+
+Script: [six8.py](../../F-25c4ea9-scripts/six8.py).
