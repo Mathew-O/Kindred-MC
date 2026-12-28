@@ -173,19 +173,19 @@ seed,player,tick,minutes,column,cause,row
 31102026,Echo,79100,3.0,official or missed,below ground without a pickaxe,
 31102026,Kindred,85100,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
 31102026,Kindred,88860,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
-31102026,Kindred,242620,3.0,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,246361,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,249831,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,253301,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,256771,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,260241,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,263711,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,267180,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,270650,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,274120,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,277590,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,281060,2.36,official or missed,"afloat in open water, no shore in sight",
-31102026,Kindred,284530,2.36,official or missed,"afloat in open water, no shore in sight",
+31102026,Kindred,242620,3.0,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,246361,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,249831,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,253301,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,256771,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,260241,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,263711,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,267180,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,270650,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,274120,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,277590,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,281060,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
+31102026,Kindred,284530,2.36,official or missed,"afloat in open water, no shore in sight",F-25c4if
 31102026,Sol,65700,3.0,official or missed,round and round for a fortress or its blazes,
 31102026,Sol,75760,3.0,official or missed,looks for wood,
 404,Echo,169800,3.0,official or missed,fishes for food,
@@ -313,7 +313,7 @@ seed,player,tick,minutes,column,cause,row
 606,Sol,277222,3.0,official or missed,under the Nether's bedrock without a pickaxe,F-25c6n25
 606,Sol,280814,3.0,official or missed,under the Nether's bedrock without a pickaxe,F-25c6n25
 606,Sol,284407,3.0,official or missed,under the Nether's bedrock without a pickaxe,F-25c6n25
-707,Echo,98690,7.5,clock not running,on magma: a fight begun and cut every tick,
+707,Echo,98690,7.5,clock not running,on magma: a fight begun and cut every tick,F-25c6i38
 707,Kindred,16164,3.7,clock not running,"behind its own blocks, hardly hurt: waits, opens, shuts again",
 707,Kindred,21392,6.1,clock not running,"behind its own blocks, hardly hurt: waits, opens, shuts again",
 707,Sol,30680,3.0,official or missed,"branch mines, ore and the furnace",

@@ -4,7 +4,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 
 **With the five places gone 4 of ten games are under 24 minutes** (101, 202, 20261030, 707). **Each of five more is one row short of it.** 606 needs two.
 
-**One new cause stands out: afloat in open water with no shore in sight.** 31.3 minutes, one player, to the end of the game; no row. It alone decides 31102026.
+**One new cause stands out: afloat in open water with no shore in sight.** 31.3 minutes, one player, to the end of the game; F-25c4if. It alone decides 31102026.
 
 ## The four seeds, and the other two
 
@@ -13,7 +13,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 | **303** | 26.5 | held for food by its portal, by night, deep (F-25c4ea5, with the owner): 9.0 | 17.5 | behind its own blocks, badly hurt (F-25c4id, rests), 8.1: 18.3 |
 | **8675309** | 30.1 | in the water of its own dig, looks for a way out (no row): 7.6 | 22.5 | the hoglins, 6.0, just miss: 24.1 |
 | **404** | 33.0 | F-25c4ea5: 12.0 | 21.0 | fishing for food (no row), 12.0: 21.0 |
-| **31102026** | 52.3 | afloat in open water (no row): 31.3 | 21.0 | none; without it 46.3 at best |
+| **31102026** | 52.3 | afloat in open water (F-25c4if): 31.3 | 21.0 | none; without it 46.3 at best |
 | 505, its two places gone | 27.2 | waits for the team's portal: 9.0 | 18.2 | the search round for a fortress, 6.0: 21.2 |
 | 606, its place gone | 45.8 | none alone; F-25c4ea5, 15.0 | 30.8 | with the 7.9 behind its own blocks: 22.9 |
 
@@ -43,7 +43,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 | *On a pillar over a hoglin* | F-25c6p9 | FACTIONS A | *84.0* | 28 | 2 | 1 |
 | *Behind its wall with a pickaxe* | F-25c4ic | in review, not in this build | *77.9* | 2 | 1 | 1 |
 | Held for food at its portal, by night, deep | F-25c4ea5 | with the owner | **63.0** | 21 | 11 | 7 |
-| **Afloat in open water, no shore in sight** | **none** | | **31.3** | 13 | 1 | 1 |
+| **Afloat in open water, no shore in sight** | **F-25c4if** | read, a small mend outlined | **31.3** | 13 | 1 | 1 |
 | Round and round for a fortress or its blazes | none; the turns are F-25c6v5's | | 21.3 | 8 | 6 | 5 |
 | Below ground without a pickaxe | none | | 19.3 | 6 | 3 | 3 |
 | Behind its own blocks, hardly hurt | none | | 17.7 | 4 | 2 | 2 |
@@ -55,7 +55,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 | Badly hurt or hungry on top: looks for food | none | | 9.0 | 3 | 2 | 2 |
 | Behind its own blocks, badly hurt | F-25c4id | rests | 8.1 | 3 | 1 | 1 |
 | In the water of its own dig, looks for a way out | none | | 7.6 | 2 | 1 | 1 |
-| On magma: a fight begun and cut every tick | none | | 7.5 | 1 | 1 | 1 |
+| On magma: a fight begun and cut every tick | F-25c6i38 | read, a mend outlined | 7.5 | 1 | 1 | 1 |
 | Looks for wood | none | | 6.0 | 2 | 2 | 2 |
 | Lava, water or obsidian for its portal | none | | 6.0 | 2 | 2 | 2 |
 | No step in its plan: a drop or water beside it | none | | 6.0 | 2 | 1 | 1 |
@@ -84,16 +84,11 @@ Near circles outside the 202 place: 2.9.
 | **A game** | 113.6 | 29.2 | 22.9 |
 | **Under 24** | 2 | 4 | 6 |
 
-## Afloat in open water
+## Afloat in open water: F-25c4if
 
-31102026 Kindred, from about 240,985 to the end, 47,000 ticks. No pickaxe.
+31102026 Kindred, from tick 240,985 to the end, 47,000 ticks, no pickaxe. [Read since](../../F-25c4if.md): it swam back to within three blocks of the shore twice, and each time a move elsewhere, made ready while it swam, took it out again. After that nothing was left to ask for. It is a fault in the code with a small mend, and the only case in forty games.
 
-- It leaves the shore at -180, 64, 100 and sees others 22 to 31 blocks off, said 66 times up to tick 244,297; it swims for them, gets no nearer in 300 ticks, and lets go, 14 times (F-25c4ep). A swim that fails gives that shore up.
-- Twice it swims back toward the dry ground it stood on, at -179, 63, 101, and doesn't get there. That ground is given up too.
-- **From 244,626 on it is at -153, 61, 50, and nothing is left to ask for:** "up for air" in some 2,050 log lines, "waiting for a feasible step" between, no shore in sight said once. The clock's "try elsewhere" moves it 24 blocks at a time, in ten moves round a square: at the end it is 87 blocks east and 22 north of where that began.
-- It is F-25c4ec's old loop with that row's own help used up. That rule takes a shore it sees; here it sees none, and the ones it saw are closed until it stands dry.
-
-**What a mend might be, for the lead (no code):** with nothing dry in sight or in memory, swim on in one line instead of round a square, looking as it goes, and let the shores given up count again once it has moved well away. What stopped the first swims, 22 to 31 blocks from the shore it saw, isn't read here and comes first.
+**Put right the same day:** this page first said that it swam for shores it saw and gave each up. It never set out for one; those lines are offers.
 
 ## Three marks of mine, read on these ten games
 
@@ -110,7 +105,7 @@ Near circles outside the 202 place: 2.9.
 
 ## The others worth a word
 
-- **707 Echo, 7.5, and it died of it:** on magma at 68, 33, -454 a fight with a hoglin was begun and cut for the hazard 2,842 times in some 9,000 ticks, from 20 health to none: "discovered the floor was lava". The shape is F-25c6i20's and F-25c6n34's, a fight given and cut by turns with the way out, for flame and for lava. Magma isn't among them by the look of it; not read in the code.
+- **707 Echo, 7.5, and it died of it:** on magma at 68, 33, -454 a fight with a hoglin was begun and cut for the hazard 2,842 times. [Read since](../../F-25c6i38.md): crouched it was safe for seven minutes; it died in the last 207 ticks, standing up, with a free cell beside it.
 - **8675309 Sol, 7.6:** "no way out yet, head out and looking", at 65, 21, 16 in a flooded dig. It is the step the water hole's players have too (F-25c4eo11). Whether it is the same cause isn't read.
 - **404's fishing, 12.0:** 404 Sol and Echo caught 7, 3 and 8 fish in those windows. It is slow, and it brings food.
 - **31102026 Echo, 9.0:** no pickaxe, in a cell at -31, 24, 188, no climb by hand and no walk home for some 12,000 ticks; it got out later.
