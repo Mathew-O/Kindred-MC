@@ -149,10 +149,10 @@ Claude (LOOPS), at the lead's word; F-25c4ea9 is mine from here. e40c18, e40c19 
 | **Added, stuck minutes a game** (2.0; over 4.0 rests) | **15.8** | 5.5 | 5.2 | 7.5 |
 
 - **It would save enough and cost four times what it may. It rests,** at every bar.
-- **At food 6 or less it saves nothing:** 2 of 24 died there, as the next rule turns them back at once. The hold and that rule contradict each other, and it is cheap that they do.
+- **At food 6 or less it saves nothing:** 2 of 24 died there, as the next rule turns them back at once. The hold and that rule contradict each other, but it costs little.
 - **How the cost is made:** 0.183 stuck minutes in 1,000 ticks of today's hungry holds (115 holds, 1.62 million ticks), times 2.59 million ticks. By all 147 holds it is 14.4. Crossings of one player before the same food are one stretch. The three bars' stretches overlap, so they add up to more than the first column.
 - **Not taken off:** the 10.2 stuck minutes a game these players have in those same stretches today. With them off 5.7 are left, still over 4.0.
-- **What it would take:** at that rate 2.0 minutes a game are some 4,700 ticks more a crossing, and 4.0 some 9,500. The next food was 30,741 off in the middle case, with today's look. A look that finds it six times as soon would meet the mark. Nothing here says that looking farther does that.
+- **What it would take:** at that rate 2.0 minutes a game are some 4,700 ticks more a crossing, and 4.0 some 9,500. With today's look the mean is some 37,500. A look that finds food eight times as soon would meet the mark. Nothing here says that looking farther does that.
 - **What this can't tell:** whether the wider look finds food sooner, and whether its ticks are as often stuck ones as today's; a player that walks isn't stuck. Only a play would show either.
 
 ## F-25c4ea8, one figure more: it rests
