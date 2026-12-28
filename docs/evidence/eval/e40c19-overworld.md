@@ -105,7 +105,7 @@ So the two rows reach about half the hungry deaths in both batches, as the lead 
   - "Get out of the water" was cancelled for a fight ten times or more;
   - it backed off from a zombie and ran from a creeper;
   - it bobbed up "still getting out" and was shot by a skeleton, never having reached dry ground.
-- **To the lead, as an outline if wanted.** Neither batch says whether a rule would save these, so this is a sort, not yet a course. A first look would be:
+- **Filed as [F-25c4hy](../F-25c4hy.md) at the lead's word; its first look rests with its table.** What was offered here: Neither batch says whether a rule would save these, so this is a sort, not yet a course. A first look would be:
   - whether the mob cancelling the walk was in reach;
   - whether dry ground was within a few blocks at the first cancel;
   - and what the player did between cancels.
