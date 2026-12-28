@@ -2442,6 +2442,9 @@ final class StrongholdLeg {
 
     /** Whether the walk in found its way when last looked for, from where, into which portal, and when (F-25c6k45). */
     private boolean walksIn;
+    /** The walk to a stand by its portal let go as no way leads there, and the portal its line was last said for (F-25c6k52). */
+    private PortalRunCampaign.Task standLetGo;
+    private BlockPos standLetGoFor;
     private BlockPos walksInFrom, walksInto, walksInTold;
     private long walksInAt = Long.MIN_VALUE / 2;
 
@@ -3335,6 +3338,8 @@ final class StrongholdLeg {
                         refusedWalkIn = false;
                         dugToPortalWalkFrom = -1;
                         campaign.takeUpAgain(walkIn);
+                        if (standLetGo != null) campaign.takeUpAgain(standLetGo); // The way made may lead to its stand now (F-25c6k52).
+                        standLetGo = null;
                     }
                     Optional<PortalRunCampaign.Task> down = beginNetherDown(body, portal, feet, below, across);
                     if (down.isPresent()) return down;
@@ -3376,6 +3381,15 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             // Not where the walk in finds its way as things stand, by a side with nothing over it (F-25c6k45).
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
+            // Nor to a stand no way leads to (F-25c6k52): refused, it is let go, and the walk in asked, whose refusal has the way in made. e40c19's
+            // 606 Sol, six from its portal with rock between, was sent to such a stand for 17 minutes, a climb each time that walk was set aside.
+            if (stepUp.isPresent() && campaign.setAside(stepUp.get())) {
+                if (!portal.equals(standLetGoFor)) KindredMod.LOGGER.info("F-25c6k52: {} lets its stand by the portal at {} go, no way to it from {}, {} off",
+                        player.getName().getString(), portal.toShortString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                standLetGoFor = portal.toImmutable();
+                standLetGo = stepUp.get();
+                stepUp = Optional.empty();
+            }
             if (stepUp.isPresent() && walksIn(player, portal, feet, walkIn)) return Optional.of(walkIn);
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
