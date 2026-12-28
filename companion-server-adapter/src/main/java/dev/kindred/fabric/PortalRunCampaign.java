@@ -1287,6 +1287,9 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_place".equals(task.skill()) && drainCell != null && task.label().equals(DRAIN_FILL + drainCell.toShortString())) frameWater.filled(drainCell.asLong());
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        // Refused where it began, for the opening it would have gone out by to be shut (F-25c4eo7); and a block of that put in.
+        if (task != null && !completed && WaterOpening.REFUSED.equals(why)) openingRefused = true;
+        if (task != null && completed && "native_place".equals(task.skill())) opening.placed(task.label());
         // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
         if (task != null && !completed && WALK_OUT_LABEL.equals(task.label()) && why != null && (why.startsWith("Route to ") || why.startsWith("No walkable route"))
                 && walksOut.refused(cell(lastFeet), tick)) {
@@ -4439,6 +4442,9 @@ final class PortalRunCampaign {
 
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
+        // For this turn alone, whoever takes it: later it could shut a place whose air it has seen since (F-25c4eo7).
+        boolean refusedNow = openingRefused;
+        openingRefused = false;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
@@ -4550,6 +4556,15 @@ final class PortalRunCampaign {
         if (sea.isPresent()) {
             progress = stageLabel(stage) + ": " + sea.get().label();
             return sea;
+        }
+        // The opening it swam out by and came back in, shut behind it before another way out is looked for (F-25c4eo7).
+        if (refusedNow) {
+            opening.refused(body.entity(), body.refusedInto(), tick);
+        }
+        Optional<Task> shut = opening.step(body, tick);
+        if (shut.isPresent()) {
+            progress = stageLabel(stage) + ": " + shut.get().label();
+            return shut;
         }
         Optional<Task> air = surface(body);
         if (air.isPresent() && surfacing(air.get()) && position(air.get().args()) != null) {
@@ -5294,6 +5309,8 @@ final class PortalRunCampaign {
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
         seaWay.died();
+        opening.died();
+        openingRefused = false;
         outOfTheWater();
         airMemory.forget();
         dryMemory.forget();
@@ -5435,7 +5452,13 @@ final class PortalRunCampaign {
         if (held && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
         var dry = held ? Optional.<BlockPos>empty() : undivedSearch(1, lowest, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> undivedSearch(2, lowest, world, navigator, feet, 4000, 16, p -> !blocked(p)));
-        if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
+        if (dry.isPresent()) {
+            Task out = go(dry.get(), 0.8, true, "Get out of the water: to dry ground");
+            if (!opening.may(player)) return Optional.of(out);
+            var args = new HashMap<>(out.args());
+            args.put(WaterOpening.ARGUMENT, "true");
+            return Optional.of(new Task(out.skill(), Map.copyOf(args), out.label()));
+        }
         // None in reach where it swims: back to the dry ground it last stood on, as a player swims back the way it came
         // (M-06m3). Its own memory only, the cell it stood on; no look at what is there now. A swim there that fails gives
         // it up until it stands dry again, and it does as before. In M-06k9's shipped runs a claim walk carried Kindred,
@@ -10836,6 +10859,9 @@ final class PortalRunCampaign {
 
     /** Shut in below the sea, a block opened to look for the way up through the water (F-25c4eo6; at first F-25c4dg's roof). */
     private final SeaWayOut seaWay = new SeaWayOut(this);
+    /** The opening of its tunnel it swam out by and came back in (F-25c4eo7); and whether a way by it was just refused. */
+    private final WaterOpening opening = new WaterOpening(this);
+    private boolean openingRefused;
 
     void seaTopForTest(int y) { seaWay.seaTopForTest(y); }
     int[] seaTriesForTest() { return seaWay.countsForTest(); }
