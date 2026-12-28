@@ -41,7 +41,7 @@ import java.util.function.BiConsumer;
  * <li>Nearby, the guard: in the middle of the same cell, no fire touching it. No hazard spell and not alight while it stands
  * in that cell, over at most {@value #WATCH} ticks. Main at least 9 of 10, the change at least 19 of 20.</li>
  * <li>Cornered, asked for by the lead: Fireside with walls two high to the east and north-east, so no cell of the eight to step to.
- * Judged as Fireside. The change at least 19 of 20; main's count reported.</li>
+ * Judged as Fireside. The change at least 19 of 20; main's count reported. Since F-25c6i28 a guard only: with F-25c6n5d taken out it fails 3 of 10, Fireside 7 (F-22c253).</li>
  * </ul>
  */
 public final class NativeFireEdgeGameTests implements FabricGameTest {
