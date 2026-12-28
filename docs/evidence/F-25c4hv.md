@@ -182,4 +182,4 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 
 **What the count can't show:** the ground is flat and laid by the fixture, no mob is about, and the old ground is told to the player, not walked.
 
-**The classes** ([the list](f25c4hv/classes.txt)): 31, 218 cases, those in whose CI logs (#1154's green run 52196468734) a player explores for animals. Once: **218 of 218,** in two halves side by side, 576 and 586 seconds. The new line came 203 times in them: no new ground open to it 120, new ground there 58, turned to it 25.
+**The classes** ([the list](f25c4hv/classes.txt)): 31, 218 cases, those in whose CI logs (#1154's green run 52196468734) a player explores for animals. Once: **218 of 218,** in two halves side by side, 576 and 586 seconds. The same classes once on main `ab824b7d4`: 218 of 218, 647 and 648 seconds. Batch by batch, by the clock, none of the 179 is more than 4 seconds slower with the change; in all 1,087 seconds against 1,135. The new line came 203 times in them: no new ground open to it 120, new ground there 58, turned to it 25.
