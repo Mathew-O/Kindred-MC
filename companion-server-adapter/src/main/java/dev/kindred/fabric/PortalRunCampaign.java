@@ -19377,7 +19377,10 @@ final class PortalRunCampaign {
                 Vec3d toward = danger.getPos().subtract(Vec3d.ofBottomCenter(feet));
                 open.sort(java.util.Comparator.comparingDouble(cell -> cell.getSquaredDistance(danger.getBlockPos())));
                 for (BlockPos cell : open) {
-                    if (occupied(world, cell) || away && Vec3d.ofCenter(cell).subtract(Vec3d.ofCenter(feet)).dotProduct(toward) <= 0) continue;
+                    if (occupied(world, cell) || away && !faces(feet, cell, toward)) {
+                        if (away) sayLeftOpen(player, feet, cell, danger, toward);
+                        continue;
+                    }
                     Optional<Task> place = placeBlock(body, cell, "Hole up: seal " + cell.toShortString());
                     if (place.isPresent()) return place;
                 }
@@ -19844,7 +19847,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> digAwayFrom(NativePlayerBody body, net.minecraft.entity.LivingEntity danger) {
         BlockPos feet = body.entity().getBlockPos();
-        double dx = feet.getX() - danger.getX(), dz = feet.getZ() - danger.getZ();
+        double dx = feet.getX() + 0.5 - danger.getX(), dz = feet.getZ() + 0.5 - danger.getZ(); // From the middle of its cell, as faces() asks (F-25c4ic).
         var ways = new java.util.ArrayList<>(Direction.Type.HORIZONTAL.stream().toList());
         ways.sort(java.util.Comparator.comparingDouble(way -> -(way.getOffsetX() * dx + way.getOffsetZ() * dz)));
         for (Direction way : ways) {
@@ -19853,6 +19856,28 @@ final class PortalRunCampaign {
             if (along.isPresent()) return along;
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether an open {@code cell} round {@code feet} is on the side the mob is on, {@code toward} it. A cell beside it by the level alone, as {@link #digAwayFrom}
+     * finds its way: with the height in it, the cell at its head it had just dug away from a mob higher up counted as toward that mob and was filled again
+     * (F-25c4ic, e40c20's 404 Sol, six times). The one over its head by the height, or it would stay open under the mob.
+     */
+    private static boolean faces(BlockPos feet, BlockPos cell, Vec3d toward) {
+        int dx = cell.getX() - feet.getX(), dz = cell.getZ() - feet.getZ();
+        return dx == 0 && dz == 0 ? (cell.getY() - feet.getY()) * toward.y > 0 : dx * toward.x + dz * toward.z > 0;
+    }
+
+    /** The cell the line of F-25c4ic was last said for. */
+    private BlockPos leftOpenSaid;
+
+    /** Log only, once a cell (F-25c4ic): one it leaves open that the height alone would have had it fill. */
+    private void sayLeftOpen(ServerPlayerEntity player, BlockPos feet, BlockPos cell, net.minecraft.entity.LivingEntity danger, Vec3d toward) {
+        if (cell.equals(leftOpenSaid) || occupied(player.getServerWorld(), cell) || Vec3d.ofCenter(cell).subtract(Vec3d.ofCenter(feet)).dotProduct(toward) <= 0) return;
+        leftOpenSaid = cell.toImmutable();
+        KindredMod.LOGGER.info("F-25c4ic: {} leaves {} open, dug away from the {} {} higher up, {} off on the level (tick {})", player.getName().getString(), cell.toShortString(),
+                danger.getType().getName().getString().toLowerCase(java.util.Locale.ROOT), String.format(java.util.Locale.ROOT, "%.1f", toward.y),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(toward.x, toward.z)), lastTick);
     }
 
     /** How long it has waited behind its own wall for what it doesn't see, with nothing to dig with (F-25c4hx). */
