@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (COMMS), the read claude/f25c4hv-hungry-on-top-1228, the build claude/f25c4hv-new-ground-1228 on main with train 87, at the lead's word; from the causes nobody has in e40c18's rows (#1177)
 Read: e40c18's fourteen windows, and all looks for animals and all fishings of e40c17 and e40c18, twenty full games. No code, nothing played
-Status: **built and counted, every bar met; its classes clean; its gate running** (28 December, last section). Open: that gate, CI, ten whole games. B is not built in that form; what is left of it is F-25c4hw, which rests
+Status: **built and counted, every bar met; its classes clean; its gate passed and read** (28 December, last section). Open: CI, ten whole games. B is not built in that form; what is left of it is F-25c4hw, which rests
 
 ## What decides it
 
@@ -183,3 +183,25 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 **What the count can't show:** the ground is flat and laid by the fixture, no mob is about, and the old ground is told to the player, not walked.
 
 **The classes** ([the list](f25c4hv/classes.txt)): 31, 218 cases, those in whose CI logs (#1154's green run 52196468734) a player explores for animals. Once: **218 of 218,** in two halves side by side, 576 and 586 seconds. The same classes once on main `ab824b7d4`: 218 of 218, 647 and 648 seconds. Batch by batch, by the clock, none of the 179 is more than 4 seconds slower with the change; in all 1,087 seconds against 1,135. The new line came 203 times in them: no new ground open to it 120, new ground there 58, turned to it 25.
+
+## The gate (28 December)
+
+**Paired gate [52214213699](https://github.com/Mathew-O/Kindred-MC/actions/runs/52214213699), `dd2d4fb35` against main `ab824b7d4`, six runs a side: passes.** 111.3 failing scenes a run against 110.2, p 0.381; no kind of death and no scene over a threshold. **It saw the change act:** new ground named 194 to 235 times a run, turned to 28 to 48 times. The ring's own words never came: no scene's look led past 192 from home, so the ring rests on NECK alone.
+
+**Read for it: eight scenes in which a skeleton shot the player within 200 ticks of a look.** Six runs a side:
+
+| Scene | Died with it | Without |
+|---|---|---|
+| e40a20-79a9aad-8675309-kindred-28514 | 6 | 4 |
+| e40a24-83321ac-707-sol-143252 | 3 | 1 |
+| factions-e40a16seeds-b7b4bec-404-kindred-143470 | 4 | 2 |
+| factions-110-d5057a4-110-kindred-263604 | 1 | 5 |
+| e40c4-b23acc0-303-kindred-210785 | 5 | 6 |
+| f29e-on-4h-31102026-sol-96403 | 6 | 6 |
+| f29e-on-4h-8675309-sol-217180 | 6 | 5 |
+| e40a23-3115b1c-101-sol-113884 | 5 | 6 |
+| **Together** | **36** | **35** |
+
+**All 151 scenes in which a player looked for animals, on either side:** 183 deaths with it, 188 without; more of them in 23 scenes, fewer in 26. Of these the 76 in which a look turned to new ground: 123 against 131. **Errands for food that ended because it ate, in all scenes: 256 against 201;** by run 35, 34, 40, 51, 45, 51 against 27, 21, 44, 38, 39, 32.
+
+**What this can't tell:** a scene is a box 33 across with the test's own ground round it, and a play lasts minutes. How a player fares that walks 200 blocks on for food, only whole games show.
