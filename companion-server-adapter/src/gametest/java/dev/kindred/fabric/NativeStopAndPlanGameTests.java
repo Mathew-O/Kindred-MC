@@ -28,7 +28,7 @@ import net.minecraft.util.math.Vec3d;
  * <p>MOVE (F-25c6k30): on the End goal, its lit portal twenty off, on open stone by day; its leg's move elsewhere begun
  * ({@code moveForWeapon}, the leg's own move), then a husk {@value #HUSK_OFF} off, set on it. It has a stone sword, {@value #HEALTH}
  * health, nothing to eat. Passes when the husk is dead and the player alive, within {@value #WATCH} ticks. MOVE_GUARD: no husk; it
- * gets {@value #GONE} blocks along its move, no step put before it.
+ * gets {@value #GONE} blocks along, on its move as it gets there, no step put before it.
  *
  * <p>SAND (F-25c6k31): one block of sand in its feet's cell, its eyes clear; HUSK_BY: a husk on a ledge two up beside it, its AI
  * off so that it stays, as Sol's did. Passes when the husk is dead and then the player out of the sand. HUSK_OFF_REACH: a husk
@@ -69,6 +69,8 @@ public final class NativeStopAndPlanGameTests implements FabricGameTest {
         HuskEntity[] husk = new HuskEntity[1];
         ServerPlayerEntity[] body = new ServerPlayerEntity[1];
         int[] ticks = {0};
+        long[] begun = {-1};
+        String[] offIt = {null};
         float[] lowest = {20};
         StringBuilder seen = new StringBuilder();
         start(context, f, name)
@@ -91,6 +93,9 @@ public final class NativeStopAndPlanGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o) && f.player().age > SETTLED, "In place, and settled"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> context.assertTrue(progress(f).contains("End"), "On its way to the End: " + progress(f)))
+                // Its campaign has had a turn (F-22c263): a move begun before its first has its clock from tick 0, and was gone a tick later where the test
+                // ran later than the watchdog's spell into the server's time. Both cases passed all the same.
+                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id).lastTickForTest() > 0, "Its campaign's first turn"))
                 .createAndAdd(() -> {
                     var player = f.player();
                     if (attacked) {
@@ -105,6 +110,11 @@ public final class NativeStopAndPlanGameTests implements FabricGameTest {
                     husk[0] = husk(context, player, new Vec3d(o.getX() + 0.5 + way.x, o.getY(), o.getZ() + 0.5 + way.z), false);
                 })
                 .createAndAdd(() -> {
+                    if (begun[0] < 0) begun[0] = context.getTick();
+                    context.assertTrue(context.getTick() > begun[0], "A tick after its move began");
+                    context.assertTrue(f.runtime.campaignForTest(f.id).relocateTargetForTest() != null, "Its leg's move elsewhere still on a tick later: " + progress(f));
+                })
+                .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = body[0];
                     lowest[0] = Math.min(lowest[0], player.getHealth());
@@ -116,6 +126,9 @@ public final class NativeStopAndPlanGameTests implements FabricGameTest {
                         context.assertTrue(!husk[0].isAlive(), "The husk still alive");
                     } else {
                         context.assertTrue(Math.hypot(player.getX() - o.getX() - 0.5, player.getZ() - o.getZ() - 0.5) >= GONE, "Not yet " + GONE + " along");
+                        // On its move as it gets there, judged once: off to look for animals it got as far, whatever went before the move (F-22c263).
+                        if (offIt[0] == null) offIt[0] = progress(f).contains("try elsewhere, toward ") ? "" : "Got " + GONE + " off, but not on its move: " + progress(f);
+                        context.assertTrue(offIt[0].isEmpty(), offIt[0]);
                     }
                 })
                 .createAndAdd(() -> done(f, name, ticks[0], lowest[0], seen))

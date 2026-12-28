@@ -35,6 +35,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **e40c18:** 57.4 minutes a game; 32.8 and 2 of 10 under the bar if every row in hand works wholly. [By row, and why the nights held for food are three times as many](e40c18-rows.md).
 
+**e40c19:** 69.5 minutes a game; 23.8 and 7 of 10 under the bar if every row named works wholly, most of them not built. [By row, with the stays the clock does not count](e40c19-rows.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |

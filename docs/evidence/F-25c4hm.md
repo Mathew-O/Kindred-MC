@@ -92,6 +92,53 @@ After wood a player turns from a tree it stands at, or from one its walk ended s
 
 Both, with `NativeCoveredWalkGameTests`, `NativeKnownLogsKeptOutGameTests` and `NativeLogsKeptOutGameTests`: 6 of 6 tests in each of three rounds, on main `2ba6daad4`. In the older classes the line came too, with their own staged reasons: "set aside" by the tree the fixture set aside, "built in" by the trunks with planks set against them, once with "given up 25 off".
 
+## The line's first two batches, read (2026-12-28)
+
+Claude (LOOPS), at the lead's word; no code. e40c18 (b81e971b4, run 52176815722) and e40c19 (3ffc8587d, run 52234822854), ten whole games each. Script: `F-25c4hm-scripts/left_lines.py`.
+
+**In short: no one rule stands behind half of the minutes on wood that follow a tree left uncut; the largest has 39% and 36%. The two that say "hangs too high" have 66% and 71% together. Their minutes lie in three games of ten, then two, and what a mend could reach is about two of ten games a batch, each time the worlds with few trees. I would build nothing.**
+
+**The lead, 2026-12-28: closed, not met.** The two "hangs too high" rules were named apart before the read and need different steps to mend, so they count as two. It opens again when 15 or more official stuck minutes in ten full games lie on a tree that hangs too high.
+
+Counted: from a line to the player's next log, its death or the game's end, only while its goal is about logs or trees; with several lines each minute goes to the latest.
+
+| The rule its line names | e40c18: lines | min | share | games with 5+ min | e40c19: lines | min | share | games with 5+ min |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Over 5 above its feet | 55 | 94.4 | **39%** | 31102026: 42, 404: 27 | 37 | 45.2 | 35% | 101: 30 |
+| No ground within 5 under it | 13 | 66.4 | 27% | 202: 44, 31102026: 20 | 20 | 47.0 | **36%** | 31102026: 36 |
+| Gone: no longer a log | 13 | 72.2 | 30% | 31102026: 48, 303: 23 | 12 | 13.1 | 10% | none |
+| Tried before: no way to it, or its cut failed | 9 | 3.8 | 2% | none | 9 | 12.2 | 9% | 101: 10 |
+| Built in | 1 | 0.2 | 0% | none | 6 | 9.6 | 7% | 404: 9 |
+| Stranded, held till it is up, no landing, dangerous | 17 | 4.9 | 2% | none | 4 | 2.6 | 2% | none |
+| **All** | 108 | 241.9 | | 5 games | 88 | 129.6 | | 6 games |
+| Both "hangs too high" together | 68 | 160.7 | 66% | 31102026, 202, 404 | 57 | 92.1 | 71% | 31102026, 101 |
+
+**Where those minutes go**
+
+| | e40c18 | e40c19 |
+| --- | --- | --- |
+| All, as above | 241.9 | 129.6 |
+| Less nights waited out with wood as the goal | 169.5 | 129.6 |
+| Of those, in steps begun within 48 blocks across of the tree | 60.4 | 47.5 |
+| ... and not climbing for the surface | 24.1 | 25.3 |
+| ... games with 5 or more of them | none | 101: 8.2 |
+
+- **Most of it is far from the tree:** climbing by hand out of a deep mine (202 Kindred 37, 101 Sol 23), looking for trees in a land with few (all of 31102026), nights.
+- **404 Echo's 25 minutes in e40c18 are no crown.** It stood at Y 55 below a whole tree on higher ground and dug up by hand toward the surface with 333 blocks in its bag. That is F-25c4hg's matter.
+
+**Far off isn't free, though: a tree cut there might have ended the dry spell.** So the most a mend for hanging crowns could give, as if each crown left (nothing under its lowest log) had ended it:
+
+| | e40c18 | e40c19 |
+| --- | --- | --- |
+| All that follows a crown left | 81 | 79 |
+| ... with two blocks in its bag to stand on | 9 | 40 |
+| ... with three logs of it known, what a table and a pickaxe take | 12 | 4 |
+| Games with 5 or more | 31102026: 60, 202: 10 | 31102026: 36, 101: 34 |
+
+- **At the very most eight minutes a game, and some 70 of the 80 in two games of ten.** Those players mostly had an empty bag and knew of one log there.
+- **How much the line misses:** the older count (`trees_left.py`) finds 23 trees left in e40c18 with no log for 1,200 ticks after; 15 have a line. After the other eight 67 minutes on wood follow, 64 of them in 31102026's same dry spells.
+- **Since F-22c215's second step (in e40c19 only) logs are known by sight alone.** Lines went from 108 to 88. Whether that is the reason can't be told from them.
+
 ## Limits
 
 - Places are known only where a line gives one, so a pass by a tree can be missed or a visit cut in two.

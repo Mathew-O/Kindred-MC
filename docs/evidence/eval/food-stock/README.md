@@ -6,7 +6,7 @@ Claude (CI SPEED), 2026-12-26, at the lead's word. Main-t72c, main-t73 and main-
 
 - **A bigger stock is not shown to help. Not being empty is.** Below ground, players who went down with nothing died 0.84 times an hour, with anything at all 0.43. With 24 points or more it was 0.68, no better than with a few.
 - **The bag is empty two thirds of all player time.** 121 of the 301 lives after a death never held any food at all.
-- **In the Nether the bag makes no difference that shows.**
+- **In the Nether the bag makes no difference that shows.** *Put right on 28 December: too strong. Over fifty later games the empty died 5.39 times an hour and the others 3.37, by chance 3 in 100 ([food-into-the-nether](../food-into-the-nether/README.md)).*
 - **At most this is worth about 0.2 deaths an hour of the 2.5.** It does not reach the bar by itself.
 
 ## Going down: deaths by what was held
