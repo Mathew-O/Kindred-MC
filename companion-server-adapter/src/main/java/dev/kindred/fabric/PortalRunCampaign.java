@@ -2346,6 +2346,7 @@ final class PortalRunCampaign {
     private BlockPos ownWaterSaid;
     /** The obsidian's site a walk to a drop its own water had carried off was last said to have ended in that water at: once a site (F-22c256). */
     private BlockPos carriedSaid;
+    private final dev.kindred.core.route.PouredWater pouredWater = new dev.kindred.core.route.PouredWater();
     /** Walks on into the caves that ended in deep water near {@code caveDipAt}, and the caves near {@code cavesHeldAt} left alone until {@code cavesHeldUntil} (F-25c4cf). */
     private BlockPos caveDipAt, cavesHeldAt;
     private int caveDips;
@@ -2400,7 +2401,8 @@ final class PortalRunCampaign {
         }
         // A drop that water carried off, to a cell of its own by now dry, perhaps: the walk to it goes through the same water. Counted, the third set
         // the drop's cell aside, and its tenth obsidian was left in plain sight once the water was back (F-22c256, #1187's CI).
-        if (obsidianSite != null && walk.label().startsWith("Pick up ") && dev.kindred.core.route.PouredWater.carriedTo(cell(obsidianSite.water()), cell(at)) && inPouredWater(world, lastFeet)) {
+        if (obsidianSite != null && walk.label().startsWith("Pick up ") && dev.kindred.core.route.PouredWater.carriedTo(cell(obsidianSite.water()), cell(at)) && inPouredWater(world, lastFeet)
+                && pouredWater.leavesOut(cell(obsidianSite.water()), cell(at))) {
             if (!obsidianSite.lava().equals(carriedSaid)) KindredMod.LOGGER.info("F-22c256: {} walks to a drop its own water carried to {}, and ends in that water at {}: not counted [{}]",
                     forgetsAs == null ? "It" : forgetsAs, at.toShortString(), lastFeet.toShortString(), walk.label());
             carriedSaid = obsidianSite.lava();

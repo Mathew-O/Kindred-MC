@@ -28,6 +28,17 @@ class PouredWaterTest {
     }
 
     @Test
+    void tenWalksToADropAreLeftOutAndTheNextIsNot() {
+        var walks = new PouredWater();
+        Cell drop = new Cell(6, 64, -3);
+        for (int i = 1; i <= PouredWater.LEFT_OUT; i++) assertTrue(walks.leavesOut(SOURCE, drop), "walk " + i);
+        assertFalse(walks.leavesOut(SOURCE, drop));
+        assertTrue(walks.leavesOut(SOURCE, new Cell(5, 64, -3)), "another drop");
+        assertFalse(walks.leavesOut(SOURCE, drop), "still");
+        assertTrue(walks.leavesOut(new Cell(30, 64, 0), drop), "another site");
+    }
+
+    @Test
     void aDropLiesWhereItCouldHaveBeenCarried() {
         assertTrue(PouredWater.carriedTo(SOURCE, new Cell(6, 64, -3)), "as #1187's CI had it");
         assertFalse(PouredWater.carriedTo(SOURCE, new Cell(8, 64, -3)));

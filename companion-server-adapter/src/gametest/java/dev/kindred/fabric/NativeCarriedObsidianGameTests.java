@@ -23,16 +23,22 @@ import java.util.List;
  * Technical: F-22c256, STAGED, every case: a stone floor under the open sky, by day, the portal goal with nine obsidian. CARRIED: a lava source in the floor, a water bucket; as its obsidian
  * is mined, the drop is set down where #1187's CI had it, five along and three across from the lava's cell, the poured water standing. As it sets
  * out for it, {@value #DIPS} times, the player is put in the cell it mined, that water over it, where it had slipped there. It passes with ten in its pack within
- * {@value #WITHIN} ticks, and fails as the drop's cell is set aside, though it may come by it later. POND, the guard: the tenth lies on a block in the middle of a pond of still water, three deep and {@value #POND} to each side, and there is no lava; {@value #DIPS} times as it sets out, and each time
+ * {@value #WITHIN} ticks, and fails as the drop's cell is set aside, though it may come by it later. BARRED, a guard: the same, but put there each time it sets out. It passes when the drop's cell is set aside, so that it ends. POND, a guard: the tenth lies on a block in the middle of a pond of still water, three deep and {@value #POND} to each side, and there is no lava; {@value #DIPS} times as it sets out, and each time
  * it comes within five of the drop, it is put under the pond by the near bank. It passes when the drop's cell is set aside.
  */
 public final class NativeCarriedObsidianGameTests implements FabricGameTest {
     static final int WITHIN = 700, DEEP = 6, POND = 9, DIPS = 3;
 
-    enum Scene { CARRIED, POND }
+    enum Scene { CARRIED, BARRED, POND;
+
+        boolean poured() { return this != POND; }
+    }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "carriedObsidian", tickLimit = WITHIN + 500)
     public void theObsidianItsOwnWaterCarriedOffIsFetched(TestContext context) { run(context, "Carrier", Scene.CARRIED); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "carriedBarred", tickLimit = WITHIN + 500)
+    public void itsOwnWaterInItsWayEachTimeItLetsTheObsidianBeInTheEnd(TestContext context) { run(context, "Barrier", Scene.BARRED); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "carriedPond", tickLimit = WITHIN + 500)
     public void aDropAcrossOtherWaterIsStillSetAside(TestContext context) { run(context, "Ponder", Scene.POND); }
@@ -55,7 +61,7 @@ public final class NativeCarriedObsidianGameTests implements FabricGameTest {
                     BlockPos low = o.add(-24, -DEEP, -24), high = o.add(28, 8, 24);
                     FixtureGround.keep(context, low, high);
                     for (BlockPos p : BlockPos.iterate(low, high)) world.setBlockState(p, (p.getY() < o.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
-                    if (scene == Scene.CARRIED) world.setBlockState(lava, Blocks.LAVA.getDefaultState());
+                    if (scene.poured()) world.setBlockState(lava, Blocks.LAVA.getDefaultState());
                     else {
                         for (BlockPos p : BlockPos.iterate(island.add(-POND, -3, -POND), island.add(POND, -1, POND))) world.setBlockState(p, Blocks.WATER.getDefaultState());
                         for (int y = 1; y <= 3; y++) world.setBlockState(island.down(y), Blocks.STONE.getDefaultState());
@@ -84,7 +90,7 @@ public final class NativeCarriedObsidianGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     if (began[0] < 0) began[0] = context.getTick();
                     long ticks = context.getTick() - began[0];
-                    if (scene == Scene.CARRIED && !carried[0]) for (var item : world.getEntitiesByClass(ItemEntity.class, new Box(lava).expand(2, 2, 2), i -> i.isAlive() && i.getStack().isOf(Items.OBSIDIAN))) {
+                    if (scene.poured() && !carried[0]) for (var item : world.getEntitiesByClass(ItemEntity.class, new Box(lava).expand(2, 2, 2), i -> i.isAlive() && i.getStack().isOf(Items.OBSIDIAN))) {
                         // STAGED: carried off, as #1187's CI had it: past the water's end, at rest.
                         item.setPosition(lava.getX() + 5.02, lava.getY() + 1, lava.getZ() - 2.48);
                         item.setVelocity(Vec3d.ZERO);
@@ -95,7 +101,7 @@ public final class NativeCarriedObsidianGameTests implements FabricGameTest {
                     boolean over = scene == Scene.POND && player != null && player.squaredDistanceTo(island.toCenterPos()) < 5 * 5;
                     boolean setsOut = progress.contains("Pick up obsidian");
                     if (!setsOut) ashore[0] = true;
-                    if (over || setsOut && ashore[0] && dips[0] < DIPS && player != null && (scene == Scene.POND || carried[0])) {
+                    if (over || setsOut && ashore[0] && (dips[0] < DIPS || scene == Scene.BARRED) && player != null && (scene == Scene.POND || carried[0])) {
                         ashore[0] = false;
                         dips[0]++;
                         BlockPos in = scene == Scene.POND ? o.add(5, -3, 0) : lava;
@@ -103,10 +109,10 @@ public final class NativeCarriedObsidianGameTests implements FabricGameTest {
                     }
                     int held = player == null ? 0 : player.getInventory().count(Items.OBSIDIAN);
                     var campaign = f.runtime.campaignForTest(f.id);
-                    boolean aside = campaign != null && campaign.blocked(scene == Scene.POND ? island : lava.add(5, 1, -3));
+                    boolean aside = campaign != null && campaign.blocked(!scene.poured() ? island : lava.add(5, 1, -3));
                     String failure = player == null || !player.isAlive() ? "The player died"
                             : scene == Scene.CARRIED ? aside ? "The obsidian its own water carried off set aside" : held >= 10 ? carried[0] ? "" : "Staging: in its pack before it was carried off" : ticks >= WITHIN ? "The obsidian its own water carried off let be" : null
-                            : aside ? "" : held >= 10 ? "Staging: the pond kept it from nothing" : ticks >= WITHIN ? "Never set aside" : null;
+                            : aside ? "" : held >= 10 ? "Staging: the water kept it from nothing" : ticks >= WITHIN ? "Never set aside" : null;
                     if (failure == null) throw new GameTestException("Watching: " + ticks);
                     if (failure.isEmpty() && dips[0] < DIPS) failure = "Staging: in the water " + dips[0] + " times";
                     String told = scene + ": " + ticks + " ticks after its goal, obsidian " + held + ", carried off " + carried[0] + ", put in the water " + dips[0] + " times, set aside " + aside;
