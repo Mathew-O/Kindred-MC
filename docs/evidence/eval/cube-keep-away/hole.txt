@@ -1,0 +1,22 @@
+STONE 1 DEAD  was slain by Magma Cube at 1650 | big/medium blows 5 in the air 5 small 2 other 0 | left None | cubes at the end 8 | hp 1.9
+IRON 1 time time at 3599, health 6.434998, 4 cube(s) left, in | big/medium blows 4 in the air 4 small 1 other 0 | left None | cubes at the end 4 | hp 6.4
+STONE 2 time time at 3599, health 8.894999, 7 cube(s) left, in | big/medium blows 3 in the air 3 small 1 other 0 | left None | cubes at the end 7 | hp 8.9
+IRON 2 DEAD  was slain by Magma Cube at 2535 | big/medium blows 6 in the air 6 small 0 other 0 | left None | cubes at the end 4 | hp 0.8
+STONE 3 time time at 3599, health 0.38999844, 7 cube(s) left, in | big/medium blows 6 in the air 6 small 2 other 0 | left None | cubes at the end 7 | hp 0.4
+IRON 3 time time at 3599, health 0.83999777, 6 cube(s) left, in | big/medium blows 6 in the air 6 small 0 other 0 | left None | cubes at the end 6 | hp 0.8
+STONE 4 time time at 3599, health 5.099998, 5 cube(s) left, in | big/medium blows 5 in the air 5 small 0 other 0 | left None | cubes at the end 5 | hp 5.1
+IRON 4 time time at 3599, health 7.3349986, 4 cube(s) left, in | big/medium blows 4 in the air 4 small 1 other 0 | left None | cubes at the end 4 | hp 7.3
+STONE 5 DEAD  was slain by Magma Cube at 2460 | big/medium blows 4 in the air 4 small 4 other 0 | left None | cubes at the end 4 | hp 0.4
+IRON 5 time time at 3599, health 7.769998, 4 cube(s) left, in | big/medium blows 3 in the air 3 small 2 other 0 | left None | cubes at the end 4 | hp 7.8
+STONE 6 DEAD  was slain by Magma Cube at 960 | big/medium blows 6 in the air 6 small 0 other 0 | left None | cubes at the end 2 | hp 0.8
+IRON 6 time time at 3599, health 9.794998, 3 cube(s) left, in | big/medium blows 3 in the air 3 small 1 other 0 | left None | cubes at the end 3 | hp 9.8
+STONE 7 time time at 3599, health 0.83999777, 4 cube(s) left, in | big/medium blows 6 in the air 6 small 0 other 0 | left None | cubes at the end 4 | hp 0.8
+IRON 7 time time at 3599, health 6.434998, 2 cube(s) left, in | big/medium blows 4 in the air 4 small 1 other 0 | left None | cubes at the end 2 | hp 6.4
+STONE 8 DEAD  was slain by Magma Cube at 335 | big/medium blows 6 in the air 6 small 0 other 0 | left None | cubes at the end 1 | hp 0.8
+IRON 8 time time at 3599, health 0.8249984, 4 cube(s) left, in | big/medium blows 5 in the air 5 small 3 other 0 | left None | cubes at the end 4 | hp 0.8
+STONE 9 DEAD  was slain by Magma Cube at 1005 | big/medium blows 6 in the air 6 small 1 other 0 | left None | cubes at the end 6 | hp 0.6
+IRON 9 time time at 3599, health 5.999998, 7 cube(s) left, in | big/medium blows 5 in the air 5 small 0 other 0 | left None | cubes at the end 7 | hp 6.0
+STONE 10 time time at 3599, health 7.3349986, 4 cube(s) left, in | big/medium blows 4 in the air 4 small 1 other 0 | left None | cubes at the end 4 | hp 7.3
+IRON 10 time time at 3599, health 10.919998, 2 cube(s) left, in | big/medium blows 3 in the air 3 small 0 other 0 | left None | cubes at the end 2 | hp 10.9
+Counter({'struck by big/medium in hole': 20, ('IRON', 'time'): 9, ('STONE', 'DEAD'): 5, ('STONE', 'time'): 5, ('IRON', 'DEAD'): 1, 'left': 0, 'so, on its feet': 0})
+blows by big/medium in the hole (size, its feet over, own height): [((4, 1.58, 0.42), 44), ((2, 1.58, 0.42), 21), ((4, 1.2, 1.18), 5), ((4, 1.58, 0.8), 4), ((4, 1.62, 0.75), 3), ((4, 0.83, 1.17), 3), ((4, 1.06, 1.25), 2), ((4, 1.25, 0.75), 2), ((4, 1.35, 1.02), 2), ((4, 1.0, 1.0), 2), ((4, 1.38, 1.0), 2), ((2, 1.54, 1.0), 1), ((4, 1.12, 1.25), 1), ((4, 1.13, 1.25), 1), ((2, 1.38, 1.17), 1)]
