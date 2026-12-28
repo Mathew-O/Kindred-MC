@@ -1361,28 +1361,28 @@
    0
   ],
   "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.hurtitsealsthemoffagain": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.twopiglinsaresealedoffagain": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": [
    20,
@@ -3429,10 +3429,10 @@
   "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.alonezombieiskilled": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": "Its box five out from the player each way, and one cell longer to the north for the skeleton's ledge, moved out of a blow's reach (F-25c6i33)",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",

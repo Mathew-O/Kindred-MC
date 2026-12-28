@@ -78,7 +78,9 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    // Always the same place in its chunk (F-22c267): the player looks through one chunk section after another, and with the hall in the
+                    // next one it saw it 4 ticks later, now and then only after its seal was in; then it knew of no hall and dug another way.
+                    BlockPos above = f.player().getBlockPos().up(105), o = origin[0] = above.add(6 - (above.getX() & 15), 0, 8 - (above.getZ() & 15)).toImmutable();
                     int r = 20;
                     FixtureGround.keep(context, o.add(-r - 1, -5, -r - 1), o.add(r + 1, 11, r + 1));
                     for (BlockPos cell : BlockPos.iterate(o.add(-r, -4, -r), o.add(r, 10, r))) {
