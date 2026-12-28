@@ -51,7 +51,7 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
 
     private static boolean stood(Case kind, int x, int z) {
         return land(kind, x, z) && switch (kind) {
-            case NEW, SEEN -> x >= 50;
+            case NEW, SEEN -> x >= 56; // Its squares of eight reach four farther: well off the place it looks at to the west, 28 from its start.
             case ISLAND -> true;
             case NECK, LOGS -> z < 70;
         };
