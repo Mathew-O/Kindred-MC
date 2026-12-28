@@ -558,7 +558,12 @@ final class NativeGoToSkill implements SkillBody {
             // Asked this time under already and sent on by such a way again, whoever planned it: no second refusal.
             body.noAirKnown();
         }
-        if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
+        // Nor on an unfinished way that ends under water, its head out: there is no air at the end of it, only the last cell the search came to. Of
+        // such a way 20261030 Echo dived 299 times ten blocks down a flooded cleft, and was taken up out of it each time (F-25c4eo7).
+        boolean endsUnder = goesUnder && !forAir && !player.isSubmergedInWater() && endsUnder();
+        if (!noDive && endsUnder) KindredMod.LOGGER.info("F-25c4eo7: {} at {} doesn't dive on an unfinished way toward {}, it ends under water at {}", player.getName().getString(),
+                feet.toShortString(), target.toShortString(), path.getLast().toShortString());
+        if (!noDive && (endsUnder || player.isTouchingWater() && goesUnder && !breathFor(player))) {
             noDive = true;
             KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
                     feet.toShortString(), target.toShortString());
@@ -904,6 +909,9 @@ final class NativeGoToSkill implements SkillBody {
                 player.getBlockPos().toShortString(), target.toShortString(), seen ? (path.indexOf(air) - index + 1) + " blocks on" : "not known", player.getAir(),
                 String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
     }
+
+    /** An unfinished way with no air on it from here on: its last cell is under water (F-25c4eo7). */
+    private boolean endsUnder() { return !pathComplete && headUnder(nextAir()); }
 
     /** Whether it has said that it dives; once a walk. */
     private boolean diveSaid;

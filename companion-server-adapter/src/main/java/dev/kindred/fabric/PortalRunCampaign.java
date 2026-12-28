@@ -1402,7 +1402,11 @@ final class PortalRunCampaign {
             lavaLegStalls = nearer ? 0 : lavaLegStalls + 1;
             lavaLegFrom = null;
             if (lavaLegStalls >= 2 && castLava != null) {
-                avoid(castLava, false, tick);
+                // The pool, every source of it that it knows: one at a time, each had two legs of its own (F-25c4eo7).
+                BlockPos pool = castLava;
+                for (BlockPos source : List.copyOf(knowledge.all(WorldKnowledge.Kind.LAVA))) if (source.getSquaredDistance(pool) <= 16 * 16) avoid(source, false, tick);
+                avoid(pool, false, tick);
+                KindredMod.LOGGER.info("F-25c4eo7: {} sets the lava at {} aside, no leg toward it gets nearer (tick {})", who, pool.toShortString(), tick);
                 castLava = null;
                 lavaLegStalls = 0;
             }
