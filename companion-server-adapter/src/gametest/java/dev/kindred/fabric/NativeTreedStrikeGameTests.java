@@ -42,6 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   killed with the sword from above, never hurt, as on main); <b>LOW</b> (on the ground with the hoglin after it from 6
  *   across: up out of its reach, as on main).</li>
  *   <li><b>HAND</b> (cobblestone and bread only, 2.0 above): told, no bar.</li>
+ *   <li><b>FREE</b>, in {@link NativeTreedStrikeFreeGameTests}, counted by hand and never run by the build: SWORD's ground with
+ *   the hoglin free; whether it is ever hurt on its pillar is told.</li>
  * </ul>
  * STAGED in every case: the player's own pillar put in its memory as its own pillar-up would have left it (in PICKS and
  * HIGH, its three blocks as the game's console shows it set them, added to the kept replay's memory; main drops the
@@ -83,15 +85,6 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedStrikeLow", tickLimit = 3000)
     public void onTheGroundWithAHoglinAfterItItGoesUpOutOfItsReachAsBefore(TestContext context) {
         flat(context, Ground.LOW);
-    }
-
-    /**
-     * FREE, told only (the lead's, before the change's count): SWORD's ground and kit with the hoglin's AI free. Is the player
-     * ever hurt while it stands on its pillar, 2.0 above? Once or more and the whole step down is wrong.
-     */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedStrikeFree", tickLimit = 3000)
-    public void twoAboveWithASwordAndTheHoglinFreeWhetherItIsHurtOnItsPillarIsTold(TestContext context) {
-        flat(context, Ground.FREE);
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedStrikeHand", tickLimit = 3000)
@@ -235,7 +228,7 @@ public final class NativeTreedStrikeGameTests implements FabricGameTest {
     }
 
     /** STEP, SWORD, LOW, HAND: staged on flat stone. */
-    private static void flat(TestContext context, Ground ground) {
+    static void flat(TestContext context, Ground ground) {
         watch();
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         String name = switch (ground) { case STEP -> "TreedStep"; case SWORD -> "TreedSword"; case LOW -> "TreedLow"; case HAND -> "TreedHand"; case FREE -> "TreedFree"; };
