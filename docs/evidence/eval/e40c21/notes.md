@@ -58,10 +58,10 @@ Both had no pickaxe and hundreds of blocks in the bag. The step was "climb away 
 | **F-25c6i35a**, rods | **0** left for a full bag | 4 in twenty games | none | **met** |
 | **F-25c6i35a**, drops' cells | **72** | 135, 89, 63 | 10 or fewer; 40 back | **it comes back** |
 | **F-25c4eo7** | **about 209** minutes in the water and out again, 201 of them the two in 505 | 63.1 in e40c19 | 10 or fewer; 30 back | **back by the letter.** It is neither of the row's two shapes: `shapes.py` finds 2.2 minutes of the first and none of the second |
-| **F-25c4hx** | **0.0** minutes; its line not once | 3.9, 54.6 | 4 or fewer | **met, without its rule acting** |
-| **F-25c6k52** | **0** times sent to such a stand | 517 in e40c19 | under 20 | **met, not seen** |
-| **F-25c6n31** | **none shown** | 1, 1 | none | two crossings without a pickaxe. 303 Kindred had no table. 20261030 Echo crossed with no line of the rule, and what it held isn't on record |
-| **F-22c242**, step 1 | **8** blocks refused, of 103 lines; none set elsewhere; no shelter open | | none; 3 back | **it comes back.** 5 of the 8 are 606 Echo's. Seen for one: a creeper in the way (20261030 Sol) |
+| **F-25c4hx** | **0.0** minutes; its line not once | 3.9, 54.6 | 4 or fewer | **not met with in e40c21,** so not shown to be its doing |
+| **F-25c6k52** | **0** times sent to such a stand | 517 in e40c19 | under 20 | **not met with in e40c21,** so not shown to be its doing |
+| **F-25c6n31** | **1** of 58 crossings: 303 Kindred, tick 121,645, with stone, sticks and a table at hand (found by CENSUS 2; I had taken it for a player with no table) | 1, 1 | none; one to the lead | **one.** It had given up 14,000 ticks before, and given up stays so until a crossing |
+| **F-22c242**, step 1 | **8** blocks refused of 115; none set elsewhere; no shelter open | | none; 3 back | **back by the letter.** None was refused for its face: six for an inventory changed meanwhile, two for a creeper in the cell (CENSUS 2's read, `eval/stuck-by-change/e40c21-rows.md`, #1260) |
 | **F-25c6k45** | **8.4** minutes | 7.4 | 5 or fewer; 30 back | between |
 | **F-25c4ea2** | **115** raw meals | 62 | 40 or fewer; over 100 back | **it comes back** |
 | **F-25c6p9**, part 1 | **2** players: 505 Sol 59 times, 202 Sol 3 | 1 | none; two back | **it comes back** |
@@ -83,7 +83,7 @@ Both had no pickaxe and hundreds of blocks in the bag. The step was "climb away 
 
 - **F-25c6k50, told:** a way was taken 45 times. It ended by the portal 9 times, for "no walk to it" 25 times, cut and dropped 8 times, no nearer in 1,200 ticks 3 times. **Two players spent 64 and 89 minutes over a portal they had been at, both in 202.** The mark asks for two stays of ten minutes; theirs are many short ones round one place.
 - **Trips to a fortress told home for food before a blaze: 11** of 30, as before.
-- **Minutes past the ten-minute point: 58.6 a game** by `scan.py`, nobody lost. REFACTOR reads it; 12 or more plays F-25c4ib's net again.
+- **Minutes past the ten-minute point: 58.6 a game** by `scan.py`, nobody lost. 12 or more was to play F-25c4ib's net again; by the lead's word it isn't.
 - **Treed by a baby hoglin:** three spells, 707 Sol 131601, 8675309 Echo 83493, 8675309 Sol 191597. The last went on for over 3,600 ticks.
 - **F-25c6i35a:** 28 throws for a drop, 13 drops left, 21 passed by as not needed.
 - **F-25c6n31:** eleven times a player with none was let through as nothing was in reach; most made or found one before they crossed.
@@ -106,9 +106,9 @@ Two players came home with five rods. **606 Echo,** 3 rods, tick 259,910, was sh
 - By hand 33.5 minutes a game (33.8). Waiting for daylight 75.1.
 - F-22c215: 0 of 2,600 walks never in sight.
 
-## What I would do next
+## Who takes what (the lead, 28 December)
 
-1. **F-25c4hg only for a climb to daylight or in the Overworld, or with a way down its own blocks.** 316 minutes, the largest single thing here, and this rule made both.
-2. **The top of a fall of water** (505, 201 minutes): a third shape for F-25c4eo7.
-3. **A way to a portal under a flooded cave** (202, 152 minutes).
-4. **The wall with nothing to wait for** (101 Sol) and **the pillar over one hoglin** (505 Sol), 144 together: both would be reached by F-25c4ib's net.
+- **F-25c4hg** isn't changed yet. A veto in the Nether alone frees nobody: the stair by hand goes up there as well, only slower. CI SPEED tries digging by hand sideways on these two (F-25c6n25, F-25c6n48); if that doesn't do it, the climb gets an end after some 24 blocks. Of seven such climbs in twenty games five came out after 10 to 19.
+- **505's water:** F-25c4eo11 (STRONGHOLD). **202's portal:** F-25c6k53 (COMMS); it is F-25c6k50's, whose mark by twenty games stands. **505 Sol's hoglin:** F-25c6p25 (FACTIONS A). **101 Sol's wall:** F-25c4ic's fault, mended in train 94.
+- **F-22c242** rests, with a new mark for the next ten. **F-25c4ea2** to CI SPEED and **F-25c6i35a's drops' cells** to LOOPS, each a read. **F-25c6n36** to NETHER LAVA. **F-25c4ia's spell** is F-25c6i38's (CENSUS 2), and so is **F-25c6n31's** mend.
+- **F-25c4ib** rests and isn't played again: its minutes had four causes, each with a row of its own now.
