@@ -103,6 +103,22 @@
    60,
    60
   ],
+  "nativemagmafightgametests.withfreegroundbesideititstepsoffandfightsthen": [
+   60,
+   60
+  ],
+  "nativemagmafightgametests.withfreegroundtwooffitwalksoffandfightsthen": [
+   60,
+   60
+  ],
+  "nativemagmafightgametests.withnonenearitfightsoncrouched": [
+   60,
+   60
+  ],
+  "nativemagmafightgametests.withitsstepoffrefuseditfightsoncrouched": [
+   60,
+   60
+  ],
   "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": [
    60,
    60
@@ -3519,6 +3535,10 @@
   "nativethreeblazesgametests.threeblazesarefoughtbetweentheirshots": "Nether hall round where it comes out, 25 each way, as NativeBlazeRhythmGameTests's, by whose staging it is played",
   "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeblazerhythmgametests.withnoshieldablazeisfoughtasbefore": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativemagmafightgametests.withfreegroundbesideititstepsoffandfightsthen": "Nether hall round where it comes out of its own portal, 17 each way with its shell, as NetherHall lays it (F-25c6i38)",
+  "nativemagmafightgametests.withfreegroundtwooffitwalksoffandfightsthen": "Nether hall round where it comes out of its own portal, 17 each way with its shell, as NetherHall lays it (F-25c6i38)",
+  "nativemagmafightgametests.withnonenearitfightsoncrouched": "Nether hall round where it comes out of its own portal, 17 each way with its shell, as NetherHall lays it (F-25c6i38)",
+  "nativemagmafightgametests.withitsstepoffrefuseditfightsoncrouched": "Nether hall round where it comes out of its own portal, 17 each way with its shell, as NetherHall lays it (F-25c6i38)",
   "nativeflamebetweengametests.aflamebetweenitandablazeisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflamebetweenitandazombieisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflamebetweenlavaandawallisnotgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",

@@ -4992,11 +4992,13 @@ final class PlayerRuntime {
         }
         if (isHazardousSituation(player) && !alightAlone) {
             String direction = retreatDirection(player);
+            // Off a hot floor its step or walk has had its turns there: a fight on offer goes before it now, all else after it as ever (F-25c6i38).
+            double outRank = hotFloorOnly(player) && entry.offHotFloor.givenUp(server.getTicks()) ? 90.0 : 99.0;
             if (direction != null) {
 
                 // Found a safe retreat direction
                 UUID taskId = UUID.nameUUIDFromBytes(("hazard_retreat:" + entry.data.id() + ":" + feetPos.asLong() + ":" + direction).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, outRank,
                         dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                 candidates.add(new NativeTaskCandidate(candidate, "native_retreat", Map.of("direction", direction, "blocks", "1")));
             }
@@ -5004,13 +5006,12 @@ final class PlayerRuntime {
             // nearest floor that does not burn. In e40c14's 101 Kindred stood on it with every task cancelled for the hazard, 41 of them, until it was dead.
             entry.hotFloorNoWay = false;
             if (direction == null && hotFloorHeld(player)) {
-                var way = new NativeNavigator(world).overHotFloor();
-                var cool = way.nearestReachableDryStand(feetPos, HOT_FLOOR_NODES, HOT_FLOOR_REACH, way::coolStand);
+                var cool = hotFloorWay(entry, player, true);
                 entry.hotFloorNoWay = cool.isEmpty();
                 if (cool.isPresent()) {
                     BlockPos to = cool.get();
                     UUID taskId = UUID.nameUUIDFromBytes(("off_hot_floor:" + entry.data.id() + ":" + to.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, outRank,
                             dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                     entry.hotFloorTaskId = taskId;
                     candidates.add(new NativeTaskCandidate(candidate, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
@@ -6772,20 +6773,78 @@ final class PlayerRuntime {
             entry.campaignTasks.put(id, t);
         }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
-        // A flame at its feet and a cell beside it to step to: out of it first, and then the fight (F-25c6i20). Ranked alike, the fight cut for the flame was kept as the task
-        // at hand, given and cut again every other tick, and the player stood in the fire until it was dead, all eight cells round it free.
-        boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
-        // In lava, or over it, with a way out: the same, the way out first (F-25c6n34). In e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground,
-        // until they were dead; none lived through a spell of lava with a fight in it.
-        String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry, entry.nativeBody.entity()) : null;
-        BlockPos onward = out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? onFromLavaBlock(entry, entry.nativeBody.entity()) : null;
-        if (onward != null) out = "off its block to " + onward.toShortString();
-        else if (out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null && secondLavaBlock(entry, entry.nativeBody.entity()) != null) out = "a second block to go on by";
-        if (out != null && record) tellLavaFirst(entry, t.label(), out);
+        // A hazard at its feet or under them and a way out of it on offer: out of it first, and then the fight. Ranked alike, the fight cut for the hazard was kept as the task at hand, given and cut again until the player was dead.
+        boolean outFirst = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && outOfHazardFirst(entry, entry.nativeBody.entity(), record ? t.label() : null) != null;
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
-                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame || out != null ? 90.0 : urgent ? 99.0 : 70.0,
+                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, outFirst ? 90.0 : urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
+    }
+
+    /**
+     * What goes before a fight for the hazard it stands in or on, or null with nothing of the kind or no way out of it: one test for the three. {@code fight}: what gives way, for the line; null to say nothing.
+     * <ul>
+     * <li>A flame at its feet and a cell beside it to step to (F-25c6i20): the player stood in the fire until it was dead, all eight cells round it free.</li>
+     * <li>In lava, or over it (F-25c6n34): in e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground, until they were dead; none lived through a spell of lava
+     * with a fight in it.</li>
+     * <li>On magma (F-25c6i38), {@link #offHotFloorFirst}.</li>
+     * </ul>
+     */
+    private String outOfHazardFirst(Entry entry, ServerPlayerEntity player, String fight) {
+        if (flameAtFeetOnly(player)) {
+            String cell = retreatDirection(player);
+            if (cell != null) return "a step " + cell;
+        }
+        String out = wayOutOfLava(entry, player);
+        BlockPos onward = out == null ? onFromLavaBlock(entry, player) : null;
+        if (onward != null) out = "off its block to " + onward.toShortString();
+        else if (out == null && secondLavaBlock(entry, player) != null) out = "a second block to go on by";
+        if (out != null) {
+            if (fight != null) tellLavaFirst(entry, fight, out);
+            return out;
+        }
+        return offHotFloorFirst(entry, player, fight);
+    }
+
+    /**
+     * On magma and nothing worse, the way off it that goes before a fight (F-25c6i38): the cell beside it, or the walk to ground that does not burn within {@value dev.kindred.core.survival.OffHotFloor#WITHIN} blocks; null with neither,
+     * or once that has had its turns ({@link dev.kindred.core.survival.OffHotFloor}). Then the fight goes on, crouched, and is not cut. e40c21's 707 Echo had a fight begun and cut there 2,843 times, for seven minutes with the
+     * ground two blocks off and at last with it beside it, until the floor had killed it.
+     */
+    private String offHotFloorFirst(Entry entry, ServerPlayerEntity player, String fight) {
+        if (!hotFloorOnly(player)) return null;
+        String cell = retreatDirection(player), out = null, why = "no way off it found";
+        if (cell != null) out = "a step " + cell;
+        else {
+            var to = hotFloorWay(entry, player, false);
+            double off = to.map(at -> Math.sqrt(at.getSquaredDistance(player.getBlockPos()))).orElse(0.0);
+            if (to.isPresent() && off <= dev.kindred.core.survival.OffHotFloor.WITHIN) out = "the walk to " + to.get().toShortString();
+            else if (to.isPresent()) why = String.format(java.util.Locale.ROOT, "the ground that doesn't burn is %.0f off", off);
+        }
+        if (out != null && !entry.offHotFloor.first(server.getTicks())) {
+            why = "its way off, " + out + ", has had its turns";
+            out = null;
+        }
+        if (fight != null) {
+            String line = out != null ? "off it first, " + out + ", then \"" + fight + "\"" : "\"" + fight + "\" goes on, crouched: " + why;
+            int kind = out != null ? 1 : 2;
+            if ((entry.hotFightTold & kind) == 0) KindredMod.LOGGER.info("F-25c6i38: {} on magma at {}, {} health: {} (tick {})", entry.data.displayName(), player.getBlockPos().toShortString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), line, server.getTicks());
+            entry.hotFightTold |= kind;
+        }
+        return out;
+    }
+
+    /** The nearest ground that does not burn it can walk to over the hot floor it is on (F-25c6n15): looked for anew if {@code now} says so, it has moved, or a second has gone by. */
+    private java.util.Optional<BlockPos> hotFloorWay(Entry entry, ServerPlayerEntity player, boolean now) {
+        BlockPos feet = player.getBlockPos();
+        if (now || !feet.equals(entry.hotFloorLookedFrom) || server.getTicks() - entry.hotFloorLookedAt >= 20) {
+            var way = new NativeNavigator(player.getServerWorld()).overHotFloor();
+            entry.hotFloorTo = way.nearestReachableDryStand(feet, HOT_FLOOR_NODES, HOT_FLOOR_REACH, way::coolStand);
+            entry.hotFloorLookedFrom = feet.toImmutable();
+            entry.hotFloorLookedAt = server.getTicks();
+        }
+        return entry.hotFloorTo;
     }
 
     /**
@@ -9719,6 +9778,14 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor the walk off a hot floor that has no cell beside it to step to, crouched; nor, with no way off it, whatever it does there (F-25c6n15).
         boolean offHotFloor = (entry.hotFloorNoWay || entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)) && hotFloorHeld(body.entity());
+        // Nor a fight there with no way off that goes before it (F-25c6i38): crouched, the floor does it no harm.
+        boolean stepsOff = busy && (entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)
+                || "native_retreat".equals(entry.skillId) && (entry.tacticalRetreatTaskId == null || !entry.tacticalRetreatTaskId.equals(entry.currentTaskId)));
+        boolean hot = hotFloorOnly(body.entity());
+        entry.offHotFloor.tick(hot, body.entity().isOnGround(), stepsOff, body.entity().getBlockPos().asLong());
+        if (!hot && body.entity().isOnGround()) entry.hotFightTold = 0;
+        if (hot && usable && busy && !offHotFloor && ("native_fight".equals(entry.skillId) || PortalRunCampaign.combatTask(entry.activeCampaignTask)))
+            offHotFloor = offHotFloorFirst(entry, body.entity(), entry.activeCampaignTask == null ? entry.skillId : entry.activeCampaignTask.label()) == null;
         // Nor the block it sets into the lava to climb out on (F-25c6n36).
         boolean settingLavaBlock = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId);
         boolean settingInLava = settingLavaBlock
@@ -22922,6 +22989,12 @@ final class PlayerRuntime {
         private boolean lavaBlockRefused;
         private long lavaBlockToldAt = Long.MIN_VALUE / 2, lavaBlockSince = Long.MIN_VALUE / 2;
         private boolean hotFloorNoWay;
+        /** F-25c6i38: how its way off a hot floor and a fight take turns there; which of its two lines were said in this spell; and the last look for the ground that does not burn. */
+        private final dev.kindred.core.survival.OffHotFloor offHotFloor = new dev.kindred.core.survival.OffHotFloor();
+        private int hotFightTold;
+        private java.util.Optional<BlockPos> hotFloorTo = java.util.Optional.empty();
+        private BlockPos hotFloorLookedFrom;
+        private long hotFloorLookedAt = Long.MIN_VALUE / 2;
         private long hotFloorToldAt = Long.MIN_VALUE / 2;
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */
         private boolean hazardSpellLogged;
