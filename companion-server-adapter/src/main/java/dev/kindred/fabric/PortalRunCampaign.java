@@ -11581,6 +11581,7 @@ final class PortalRunCampaign {
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
         @Override public int handPillarSlot() { return PortalRunCampaign.this.handPillarSlot(player); }
+        @Override public void handPillarHeld(Cell feet, Cell over, String label) { PortalRunCampaign.this.handPillarHeld(player, pos(feet), pos(over), label); }
         @Override public boolean portal(Cell cell) {
             var at = player.getServerWorld();
             return at.getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL) || at.getBlockState(pos(cell.up())).isOf(Blocks.NETHER_PORTAL);
@@ -19734,6 +19735,17 @@ final class PortalRunCampaign {
     /** Ticks without one after which the next is another climb's, for its line. */
     private static final int HAND_PILLAR_GAP = 1200;
     private long handPillarTick = Long.MIN_VALUE / 2;
+
+    /** When it last let a pillar be for the block over it, for its line: once a climb, as {@link #handPillared}'s. */
+    private long handPillarHeldTick = Long.MIN_VALUE / 2;
+
+    private void handPillarHeld(ServerPlayerEntity player, BlockPos feet, BlockPos over, String label) {
+        if (lastTick - handPillarHeldTick > HAND_PILLAR_GAP) {
+            KindredMod.LOGGER.info("F-25c4hg: {} puts no block under itself at {}, it could not dig {} from there; its stair instead: {} (tick {})", player.getName().getString(), feet.toShortString(), over.toShortString(),
+                    label, lastTick);
+        }
+        handPillarHeldTick = lastTick;
+    }
 
     /** A block of its own put under it in a climb by hand (F-25c4hg): said once a climb; its bag is in the climb's own line. */
     private void handPillared(Task task, long tick) {

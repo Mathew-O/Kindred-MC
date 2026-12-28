@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -468,6 +469,47 @@ class DiggerTest {
         scene.set(0, 2, -1, Block.GRAVEL).set(0, 2, -2, Block.WATER);
         for (int y = 3; y <= 10; y++) scene.set(0, y, -1, Block.AIR);
         assertEquals(Optional.of("pillar Up: pillar up beside the water"), new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up"));
+    }
+
+    /** A body with no pickaxe that punches any stone in reach and has blocks of its own to stand on (F-25c4hg). */
+    private static final class BareHanded extends Body {
+        Cell held;
+        BareHanded(Scene world) {
+            super(world, new Cell(0, 0, 0));
+            pickaxe = false;
+        }
+        @Override public boolean handClearable(Cell cell) { return Math.sqrt(cell.squaredDistance(feet.up())) <= 3 && !world.empty(cell.x(), cell.y(), cell.z()); }
+        @Override public int handPillarSlot() { return 0; }
+        @Override public void handPillarHeld(Cell feet, Cell over, String label) { held = over; }
+    }
+
+    /** F-25c4hg: with no pickaxe, the block over its head dug, one of its own goes under it. */
+    @Test
+    void inAClimbByHandItGoesUpOnItsOwnBlocks() {
+        var body = new BareHanded(pocket().set(0, 2, 0, Block.AIR));
+        assertEquals(Optional.of("pillar Up: pillar up by hand"), new Digger().climb(body, "Up"));
+        assertNull(body.held);
+    }
+
+    /** F-25c4hg: not where it could not dig the block over its head once up there: water by it, or gravel on it. Its stair instead, as 8675309 Kindred's west. */
+    @Test
+    void itPutsNoBlockUnderItselfBelowOneItCouldNotDigFromThere() {
+        for (var scene : java.util.List.of(pocket().set(0, 2, 0, Block.AIR).set(0, 3, -1, Block.WATER), pocket().set(0, 2, 0, Block.AIR).set(0, 4, 0, Block.GRAVEL))) {
+            var body = new BareHanded(scene);
+            var step = new Digger().climb(body, "Up");
+            assertTrue(step.isPresent() && step.get().startsWith("break Up: clear") && step.get().endsWith(" by hand"), "its stair: " + step);
+            assertEquals(new Cell(0, 3, 0), body.held);
+        }
+        var aside = new BareHanded(pocket().set(0, 2, 0, Block.AIR));
+        aside.setAside(new Cell(0, 3, 0), 1000);
+        assertTrue(new Digger().climb(aside, "Up").orElse("").startsWith("break Up: clear"), "set aside");
+    }
+
+    /** F-25c4hg: open over that, water by it or not, there is nothing to dig, and it goes up. */
+    @Test
+    void withTheNextCellOpenItGoesUp() {
+        var body = new BareHanded(pocket().set(0, 2, 0, Block.AIR).set(0, 3, 0, Block.AIR));
+        assertEquals(Optional.of("pillar Up: pillar up by hand"), new Digger().climb(body, "Up"));
     }
 
     /**

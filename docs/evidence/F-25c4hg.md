@@ -250,3 +250,38 @@ More than 1 climb in 6 dead within 1,200 ticks comes to the lead. Each death wit
 - Before the mend, on the merged head: SHUT red in 8 of 10. The 32 other classes that say "by hand" or "own way back" and had been left out, played once with the eleven and this change's own: 271 of 271 tests.
 
 **Merged with main `3ffc8587d`:** its own lines are as counted. A step of this climb counts as a pillar of its own for F-25c6p9 too, which takes a block from under a player only with a hoglin after it close below, as it does with main's `pillarOut`; read in the code, not played.
+
+## It walled a player in: no pillar under a block it may not dig (2026-12-28)
+
+**Seen in e40c20 (10 full games, the first with this climb in).** 8675309 Kindred, no pickaxe, climbing for food, put netherrack under itself at -61, 12, 204 (tick 100,740). It stood there for the rest of its game, 165 minutes.
+
+- The cell over its head was dug and dry, which is all that was looked at. The next one up, -61, 15, 204, has water beside it, so the climb may not dig it.
+- On top of its block no side was left either: every pocket has water beside its head room. One lower there was a way on, and its own block shut it.
+
+**The mend, a veto and nothing more** (`Digger.handPillar`): no pillar where the block over its head *after* it is solid and one the climb would not dig: a liquid beside it, set aside, an island's edge, sand or gravel on it, or not to be cleared by hand.
+Then it digs its stair, as main did before this change. One line a climb: `F-25c4hg: <who> puts no block under itself at <where>, it could not dig <cell> from there; its stair instead: <the climb> (tick <n>)`. Once the stair has dug that block or gone round it, it pillars again.
+
+**What it does not do:** it frees nobody who already stands on such a block.
+
+**How often, from e40c20's consoles** ([script](f25c4hg/veto.py)): 669 pillars in 88 climbs. After 628 the block over its head was dug next, 5 had it open. After 34 another cell was dug, one player walked off, and after one, Kindred's, nothing was dug again.
+So the veto could have stopped 36 at most, one in 19. A console doesn't say why a block was not dug, so how many of the 36 it would have stopped is not known.
+
+**The scene, `NativePillarLookUpGameTests`, STAGED:** the ground of the kept moment (tick 104,380), its own bag, health 2.5 and hunger 5, set down at -61, 12, 204 with the netherrack out of the cell. The hour and the difficulty are held, water at the sides is held in by glass, three gravel blocks that hang over water or air are stone.
+
+- **The first scene was wrong.** The water beside those blocks is the foot of a fall that comes in through the top of the recording. With nothing to feed it, it drained, and a side opened that Kindred never had. One play a side in it: main got out (18.7 off), the mend was 3.4 off at the end, had been 21.2.
+- Now the seed's own ground stands over it up to Y 26, with the fall's source at Y 22. The case asks for the water when the player is set down, and `itsWaterStands` asks for it again after a whole watch with nobody there.
+- **The measure was changed with it,** at the lead's word and before any count: from "more than 8 blocks off after 3,600 ticks" to the one below. The first fails a player that got out and came back by.
+
+**Criteria, written before the count:**
+
+| | Asked |
+|---|---|
+| Main, this scene | not out in at least 14 of 20 |
+| With the mend | out in 40 of 40 |
+| `itsWaterStands` | in every run, both sides |
+| `NativeHandPillarGameTests`, unchanged, with the mend | 40 of 40 each case |
+| The climbing classes | once a side, with times |
+
+Out: more than 8 blocks from where it was set down at some tick of the 3,600, and alive at the end.
+
+**Played, not counted:** main 0 of 1, never more than 1.2 off. With the mend 5 of 5, 23.9 off at the farthest in each. The kept moment itself, already on the block, with the mend: 0 of 5, told only.
