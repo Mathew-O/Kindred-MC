@@ -30,7 +30,9 @@ import net.minecraft.util.math.Vec3d;
  * #LOWER} blocks lower at most in {@value #WATCHED} ticks, and climb by hand as today (Amendment 3). ROOFED is a short
  * level way to where it last saw the sky, {@value #ROOF} of dirt over it since: it climbs out by hand and is not brought back there after each
  * step up (F-25c6k16d). GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
- * bedrock a few cells on: given up for the climb within {@value #GIVEN_UP} ticks, and not asked for again.
+ * bedrock a few cells on: given up for the climb within {@value #GIVEN_UP} ticks, and not asked for again. A player out on top
+ * before the case ends came into that same way again from its open end, and led back out of it, which the case took for the
+ * shut way asked for again: so once it stands under open sky the way beyond the bedrock is filled in (F-25c4hg).
  */
 public final class NativeWayBackGameTests implements FabricGameTest {
     /** From where it stands to daylight, from the lowest corner of its box. */
@@ -155,6 +157,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         // HOME: the top reached, then the tick it was last at the top before being 8 or more below it again, and its legs since.
         int[] top = {-1}, down = {-1}, legsSince = {0};
         String[] last = {""}, first = {null}, verdict = {null};
+        boolean[] filled = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -229,6 +232,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                     }
                     lowest[0] = Math.min(lowest[0], feet.getY() - start.getY());
                     boolean out = context.getWorld().isSkyVisible(feet.up()) && feet.getY() >= daylight.getY() - 1;
+                    if (kind == Kind.SHUT && out && !filled[0]) filled[0] = fillBeyond(context, whole, feet, on);
                     String said = on + " ticks on at " + feet.subtract(start).toShortString() + " of " + daylight.subtract(start).toShortString() + ", "
                             + ownWaySteps[0] + " legs of its own way back, " + handDug[0] + " dug by hand, lowest " + lowest[0] + (kind == Kind.HOME ? ", at the foot again at " + down[0] + ", legs since " + legsSince[0] : "") + "; first " + first[0] + "; last " + progress;
                     boolean guard = kind == Kind.PICKAXES || kind == Kind.SHUT || kind == Kind.FOOT || kind == Kind.HOME;
@@ -250,6 +254,23 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** SHUT, out on top: its old way from the bedrock's far side up to daylight filled with stone, once it stands {@value #CLEAR} or more from all of it. */
+    private static boolean fillBeyond(TestContext context, List<BlockPos> way, BlockPos feet, int on) {
+        var world = context.getWorld();
+        int top = way.getLast().getY() - 1;
+        var open = new java.util.LinkedHashSet<BlockPos>();
+        for (int i = SHUT + 2; i < way.size(); i++) {
+            BlockPos cell = way.get(i);
+            // As ground() opened it: the cell, the room over it, and a drop onto it.
+            for (int y = cell.getY(); y <= Math.min(top, Math.max(cell.getY() + 2, way.get(i - 1).getY() + 1)); y++)
+                if (world.getBlockState(cell.withY(y)).isAir()) open.add(cell.withY(y));
+        }
+        for (BlockPos at : open) if (at.getSquaredDistance(feet) < CLEAR * CLEAR) return false;
+        for (BlockPos at : open) world.setBlockState(at, Blocks.STONE.getDefaultState());
+        KindredMod.LOGGER.info("Way back fixture SHUT: out at {} after {} ticks, its old way filled in, {} blocks", feet.subtract(way.getFirst()).toShortString(), on, open.size());
+        return true;
     }
 
     static void ground(TestContext context, List<BlockPos> way, Kind kind) {
@@ -296,6 +317,8 @@ public final class NativeWayBackGameTests implements FabricGameTest {
 
     /** How far each way the lake lies from over its start; the cell filled in, and the cell the bedrock is round; the roof's blocks. */
     private static final int LAKE = 22, FILLED = 80, SHUT = 6, SEALED = 150, ROOF = 6;
+    /** How far from every block of it a player stands when its old way is filled in. */
+    private static final int CLEAR = 4;
     /** Where {@link #SOL} starts, from the lowest corner of its box. */
     private static final int[] SOL_START = {0, 16, 31};
 }

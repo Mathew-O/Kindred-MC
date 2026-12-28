@@ -16,6 +16,11 @@ import net.minecraft.util.math.BlockPos;
  * world are as they were or as the action left them, never both, never twice (F-31m).
  */
 public final class NativeTurnFaultGameTests implements FabricGameTest {
+    /**
+     * How far from where the player died its drops are looked for (F-22c258): thrown over the edge of the test's floor, onto ground two lower, a stack
+     * now and then comes to lie a little over eight blocks off.
+     */
+    private static final int DROPS_WITHIN = 12;
 
     /**
      * In plain terms: a bug that throws while an AI player is putting down a block costs that player its action, nothing
@@ -261,7 +266,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 .createAndAdd(() -> kept(context, verdict, 2, () -> {
                     var player = f.player();
                     if (!player.isAlive()) return "Connected dead";
-                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(8);
+                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(DROPS_WITHIN);
                     var drops = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, near, e -> true);
                     StringBuilder seen = new StringBuilder();
                     String wrong = null;
@@ -427,7 +432,7 @@ public final class NativeTurnFaultGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> kept(context, verdict, 0, () -> {
                     var player = f.player();
-                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(8);
+                    var near = new net.minecraft.util.math.Box(fell[0], fell[0]).expand(DROPS_WITHIN);
                     var drops = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, near, e -> true);
                     StringBuilder seen = new StringBuilder();
                     String wrong = null;
