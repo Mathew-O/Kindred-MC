@@ -1,0 +1,75 @@
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java
+new file mode 100644
+index 000000000..1177c7f0c
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java
+@@ -0,0 +1,32 @@
++package dev.kindred.fabric;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++/** THROWAWAY: a search on the Nether's own ground, each tick logged. */
++public class V3PaceGameTests implements FabricGameTest {
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace0", tickLimit = 9000)
++    public void pace0(TestContext context) { run(context, "Vara"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace1", tickLimit = 9000)
++    public void pace1(TestContext context) { run(context, "Vero"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace2", tickLimit = 9000)
++    public void pace2(TestContext context) { run(context, "Vidar"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace3", tickLimit = 9000)
++    public void pace3(TestContext context) { run(context, "Vilma"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace4", tickLimit = 9000)
++    public void pace4(TestContext context) { run(context, "Vonn"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace5", tickLimit = 9000)
++    public void pace5(TestContext context) { run(context, "Vala"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace6", tickLimit = 9000)
++    public void pace6(TestContext context) { run(context, "Vesk"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace7", tickLimit = 9000)
++    public void pace7(TestContext context) { run(context, "Vim"); }
++    private static void run(TestContext context, String name) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8900);
++        long[] set = {-1};
++        NativeNetherCoverageGameTests.crossed(context, f, name, stand -> { }, stand -> { set[0] = context.getTick(); }, () -> {
++            boolean dead = f.player() == null || !f.player().isAlive() || f.player().getServerWorld().getRegistryKey() != net.minecraft.world.World.NETHER;
++            if (!dead && context.getTick() - set[0] < 6000) throw new net.minecraft.test.GameTestException("Searching");
++            f.runtime.stop();
++        });
++    }
++}
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
+index 3c927431a..67155dc7f 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
+@@ -38,6 +38,7 @@ import java.util.function.Supplier;
+ final class NativeBreakAction extends NativeRecordedAction {
+     private static final int COLLECT_TICKS = 70;
+ 
++    static final java.util.Map<java.util.UUID, String> V3 = new java.util.HashMap<>(); // THROWAWAY
+     private enum Phase { PREPARING, SWAPPING, MINING, COLLECTING, DONE }
+ 
+     private final NativePlayerBody body;
+@@ -293,6 +294,7 @@ final class NativeBreakAction extends NativeRecordedAction {
+     @Override
+     public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
+         if (halted || checkpoint.isPresent()) return Step.blocked("A recorded break never replays a saved attempt", true);
++        V3.put(body.entity().getUuid(), result != null ? "BREAK_SETTLE" : "BREAK_" + phase);
+         if (admission == null) {
+             issuedLease = lease.get();
+             claim = claims.acquire(issuedLease.taskId(), issuedLease.sessionEpoch(), List.of(claimKey), System.currentTimeMillis(), 20_000).orElse(null);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+index 040359cf4..8501df521 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+@@ -4394,6 +4394,12 @@ final class PlayerRuntime {
+                     entry.shareFaults--;
+                     throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s share of the shared tick");
+                 }
++                if (entry.nativeBody.entity() != null) { // THROWAWAY
++                    var v3p = entry.nativeBody.entity(); boolean busy = entry.runner != null && runnerBusy(entry);
++                    String act = !busy ? "IDLE" : "native_break".equals(entry.skillId) ? NativeBreakAction.V3.getOrDefault(v3p.getUuid(), "BREAK_NEW") : entry.skillId;
++                    KindredMod.LOGGER.info("V3|{}|{}|{}|{}|{}|{}|{}|{}|{}", entry.data.displayName(), tick, System.nanoTime() / 1000, act, String.format(java.util.Locale.ROOT, "%.3f", v3p.getX()), String.format(java.util.Locale.ROOT, "%.3f", v3p.getY()), String.format(java.util.Locale.ROOT, "%.3f", v3p.getZ()), v3p.isOnGround(), entry.goalProgress.replaceAll(".* - ", ""));
++                    NativeBreakAction.V3.remove(v3p.getUuid());
++                }
+                 if (replays != null && tick % 20 == 0) replays.note(entry.data.displayName(), entry.nativeBody.entity(), tick);
+                 if (replays != null && tick % 20 == 0) captureSpell(entry);
+                 if (atlasOn) keepAtlas(entry, entry.nativeBody.entity(), tick);
