@@ -187,3 +187,19 @@ Told beside the count: 404 Sol's ground from the seed, STAGED, ten plays a side.
 
 **Climb classes,** eleven, three times a side: 36 of 36 each time on both. All cases together took 407, 409 and 399 s with it, 416, 421 and 406 s on main. The largest gap against it is within main's own spread:
 `NativeStrandedHigh`'s ledge took 7.7, 7.7 and 4.1 s, on main 4.0, 8.0 and 4.1.
+
+## 404 Sol's ground, from the seed (told, not counted)
+
+STAGED: a server of its own on seed 404, Sol set down where e40c18's Sol began its climb (-157, -20, -230) in a pocket three long and two high. 324 cobblestone, 118 dirt, 13 sticks, 3 planks, 8 bread; no pickaxe, armour or weapon; morning, mobs as the game has them.
+In the game it was night and Sol knew its way in; here it is a new player that knows no sky. Its 118 other blocks were not on record, so dirt stands for them. Ten plays a side, 6,000 ticks each.
+
+| | Blocks risen in 6,000 ticks | Deaths |
+|---|---|---|
+| Main | 6 in nine plays, 18 in one | 0 |
+| With it | **19 in all ten** | 0 |
+
+- **The one main play with 18:** a skeleton shot at it, and it shut its pocket on every side. Boxed in, main's own `pillarOut` acts, and it rose by that. It is the same way up, had by chance.
+- **One ground, not ten.** The nine and the ten are alike to the block, so this says how it goes there and no more.
+- 15 to 18 was reckoned before it. Main's 6 is short of the game's own pace there, some 9.
+
+**Seen beside it, on both sides:** the new Sol at once walks for logs at -124, -34, -218, with 42 solid cells on the straight line from its eyes. A log is remembered once it touches air within the sweep, seen or not. That is F-22c215's step 2 (stone and logs), open; nothing here changes it.
