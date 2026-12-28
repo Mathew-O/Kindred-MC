@@ -51,6 +51,9 @@ package dev.kindred.core.survival;
  *                          to eat, since it came: home with what it has (F-25c6i8)
  * @param huntsPearls       well enough to begin an enderman fight for its pearl, or in one already ({@link PearlHunt#may},
  *                          F-25c6i17)
+ * @param kept              what lies in chests of its own that it can get to (F-25c6i10); the counts above are its bag's alone
+ * @param chestWood         the planks' worth of wood from which it makes a chest for its rods (F-25c6i10): with a table to make
+ *                          first, or without; 0 while it wants none
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
@@ -59,7 +62,35 @@ public record StrongholdRunSnapshot(
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
         boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
-        int foodPoints, boolean rodsHome, boolean huntsPearls, int armorSlots) {
+        int foodPoints, boolean rodsHome, boolean huntsPearls, int armorSlots, Kept kept, int chestWood) {
+
+    /** What lies in chests of its own that it can get to (F-25c6i10): rods, powder, pearls and eyes it put there. */
+    public record Kept(int rods, int powder, int pearls, int eyes) {
+        public static final Kept NONE = new Kept(0, 0, 0, 0);
+
+        public boolean any() { return rods + powder + pearls + eyes > 0; }
+
+        /** "1 rod(s), 0 powder, 0 pearl(s), 0 eye(s)". */
+        public String text() { return rods + " rod(s), " + powder + " powder, " + pearls + " pearl(s), " + eyes + " eye(s)"; }
+    }
+
+    public StrongholdRunSnapshot {
+        java.util.Objects.requireNonNull(kept);
+    }
+
+    /** As before F-25c6i10: nothing in a chest of its own, and no chest wanted. */
+    public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+                                 int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
+                                 int blazeRods, int blazePowder, int enderPearls, int eyes,
+                                 boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+                                 int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+                                 boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks,
+                                 int weaponTier, int foodPoints, boolean rodsHome, boolean huntsPearls, int armorSlots) {
+        this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
+                blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
+                strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
+                weaponTier, foodPoints, rodsHome, huntsPearls, armorSlots, Kept.NONE, 0);
+    }
 
     /** {@link #armorSlots}: its head, chest, legs and feet each held by an iron (or better) piece, worn or carried (F-25c4he); or none known. */
     public static final int HEAD = 1, CHEST = 2, LEGS = 4, FEET = 8, SLOTS_UNKNOWN = -1;
@@ -129,8 +160,14 @@ public record StrongholdRunSnapshot(
         return blazeRods > 0 || blazePowder >= 2;
     }
 
-    /** Eyes it has or can make now from what it carries: one per pearl, two per rod or powder. */
+    /** Eyes it has or can make now, from what it carries and what lies in its own chests: one per pearl, two per rod or powder. */
     public int eyesPossible() {
-        return eyes + Math.min(enderPearls, blazePowder + 2 * blazeRods);
+        return eyes + kept.eyes() + Math.min(enderPearls + kept.pearls(), powderWorth());
     }
+
+    /** The powder it has or can make, in its bag and its own chests. */
+    public int powderWorth() { return blazePowder + kept.powder() + 2 * (blazeRods + kept.rods()); }
+
+    /** The pearls and eyes it has, in its bag and its own chests. */
+    public int pearlsHeld() { return enderPearls + eyes + kept.pearls() + kept.eyes(); }
 }

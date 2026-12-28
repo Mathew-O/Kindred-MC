@@ -7,6 +7,7 @@ import dev.kindred.core.survival.EyeFlights;
 import dev.kindred.core.survival.PearlHunt;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
+import dev.kindred.core.survival.RodsKept;
 import dev.kindred.core.survival.StrongholdRunPlanner;
 import dev.kindred.core.survival.StrongholdRunSnapshot;
 import net.minecraft.block.Blocks;
@@ -226,6 +227,7 @@ final class StrongholdLeg {
     StrongholdLeg(PortalRunCampaign campaign) {
         this.endFight = new EndFightLeg(campaign, this);
         this.campaign = campaign;
+        this.rodsChest = new RodsChest(campaign);
     }
 
     /** The leg has begun: the portal is lit, or the player has already been through it. */
@@ -923,7 +925,9 @@ final class StrongholdLeg {
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
                 Math.max(weapon, p.swordTier()), p.foodPoints(),
-                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning), slots);
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning), slots,
+                keepsRods() ? rodsChest.kept(player.getName().getString()) : StrongholdRunSnapshot.Kept.NONE,
+                overworld(player) && keepsRods() ? rodsChest.wood(player, overworldPortal) : 0);
     }
 
     /**
@@ -961,6 +965,17 @@ final class StrongholdLeg {
      * asked again before the spell is over, and would not have known of it.
      */
     void badlyHurt(ServerPlayerEntity player) { rodsHome(player, true, false); }
+
+    /** Its rods put away by its portal, and taken out again (F-25c6i10). */
+    private final RodsChest rodsChest;
+
+    /** Only until it looks for the stronghold (F-25c6i10): from then on what it has goes with it. */
+    private boolean keepsRods() { return flights.isEmpty() && estimate == null; }
+
+    void ownChests(List<RodsChest.Own> chests) { rodsChest.told(chests); }
+
+    /** Whether the chest at {@code pos} is for its rods (F-25c6i10). */
+    boolean rodsChestAt(BlockPos pos) { return rodsChest.forRods(pos, overworldPortal); }
 
     /** Going home with its rods (F-25c6i8), until it is through or has none. */
     private boolean rodsHome;
@@ -1017,6 +1032,7 @@ final class StrongholdLeg {
     Optional<PortalRunCampaign.Task> next(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         observe(player);
+        if (!overworld(player)) rodsChest.away(); // F-25c6i10.
         var s = snapshot(player, p);
         lastSnapshot = s;
         noteFightGains(s);
@@ -1087,7 +1103,7 @@ final class StrongholdLeg {
                     String.join(", ", withheld.placeHeld()), s.ironIngots(), campaign.lastTick());
         }
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
-        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
+        if (s.hurt() && s.endermanSeen() && s.pearlsHeld() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
                 && campaign.lastTick() - hurtEndermanToldAt >= 20) {
             hurtEndermanToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
@@ -1151,6 +1167,12 @@ final class StrongholdLeg {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
             if (task.isEmpty()) refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): no task");
+            // Its stop for logs over, a few more from the same trees for its rods' chest (F-25c6i10): before a craft, an errand or its portal only.
+            if (task.isPresent() && WOOD_BEFORE.contains(step.action())) {
+                Optional<PortalRunCampaign.Task> more = rodsChest.moreLogs(body, policy, s.logs(), overworld(player) && !s.hurt() && s.chestWood() > 0
+                        && s.planks() + 4 * s.logs() < RodsKept.WITH_TABLE + (s.shields() == 0 ? PortalRunPlanner.SHIELD_PLANKS : 0));
+                if (more.isPresent()) task = more;
+            }
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
                 if (gate != null) followUps.idle(gate, player, true);
@@ -1179,6 +1201,8 @@ final class StrongholdLeg {
     private boolean spareHeldSaid;
 
     /** The steps on toward the fortress or its blazes that a piglin seen with no gold worn holds (F-25c6p) and stops (F-25c6p1). */
+    private static final java.util.Set<StrongholdRunPlanner.Action> WOOD_BEFORE = java.util.EnumSet.of(StrongholdRunPlanner.Action.CRAFT, StrongholdRunPlanner.Action.FOLLOW_UP,
+            StrongholdRunPlanner.Action.GATHER_STONE, StrongholdRunPlanner.Action.ENTER_PORTAL);
     static final java.util.Set<StrongholdRunPlanner.Action> ONWARD = java.util.EnumSet.of(StrongholdRunPlanner.Action.FIND_FORTRESS,
             StrongholdRunPlanner.Action.SEEK_BLAZE, StrongholdRunPlanner.Action.FIGHT_BLAZE);
 
@@ -1240,6 +1264,7 @@ final class StrongholdLeg {
             if (completed) shieldWood.worked();
             else shieldWood.refused();
         }
+        rodsChest.taskEnded(task, completed);
         over(task, completed);
         var way = task == null ? null : wayOf(task);
         if (way != null) keptWay.ended(way, completed);
@@ -1252,6 +1277,7 @@ final class StrongholdLeg {
         if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
         crossingHoldOver = healingHoldOver = false;
         pickaxeWait.reset(); // F-25c6n31.
+        rodsChest.away(); // F-25c6i10.
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -1386,6 +1412,7 @@ final class StrongholdLeg {
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
             case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
+            case TAKE_RODS -> rodsChest.takeOut(player);
             case ENTER_PORTAL -> reentryHeld(step, p, body, policy).or(() -> crossingFood(step, s, p, body, policy)).or(() -> enterPortal(body, policy));
             case FIND_FORTRESS -> pickaxeInTheNether(body, policy).or(() -> turnBack(body, policy)).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -3053,6 +3080,11 @@ final class StrongholdLeg {
                 && !world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL) && world.getBlockState(overworldPortal).isOf(Blocks.NETHER_PORTAL)) {
             Optional<PortalRunCampaign.Task> cooks = campaign.cooksBeforeCrossing(body);
             if (cooks.isPresent()) return cooks;
+        }
+        // Its rods and pearls into a chest of its own by the portal, so that a death over there does not lose them (F-25c6i10).
+        if (overworld(player) && keepsRods() && stage == StrongholdRunPlanner.Stage.NETHER && !campaign.dugInForTheNight(player)) {
+            Optional<PortalRunCampaign.Task> away = rodsChest.putAway(body, policy, overworldPortal);
+            if (away.isPresent()) return away;
         }
         if (world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
             // What it takes across, once an entry (F-25c6j): its food and saturation and the food it holds. In E-40's
@@ -5016,8 +5048,8 @@ final class StrongholdLeg {
         if (lastSnapshot == null) return "";
         var kinds = new ArrayList<String>();
         if (StrongholdRunPlanner.stage(lastSnapshot).ordinal() <= StrongholdRunPlanner.Stage.BLAZE_RODS.ordinal()
-                && 2 * lastSnapshot.blazeRods() + lastSnapshot.blazePowder() + lastSnapshot.eyes() < StrongholdRunPlanner.PEARLS_TARGET) kinds.add("blaze");
-        if (lastSnapshot.enderPearls() + lastSnapshot.eyes() < StrongholdRunPlanner.PEARLS_TARGET) kinds.add("enderman");
+                && StrongholdRunPlanner.rodsShort(lastSnapshot)) kinds.add("blaze");
+        if (lastSnapshot.pearlsHeld() < StrongholdRunPlanner.PEARLS_TARGET) kinds.add("enderman");
         if (provisions.chunks().stream().anyMatch(c -> c.need() == Need.STRING)) kinds.add("spider");
         return String.join(",", kinds);
     }

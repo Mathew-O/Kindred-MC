@@ -75,7 +75,9 @@ public final class StrongholdRunPlanner {
         /** Explore the stronghold for the portal room, throwing an eye when the way is unclear. */
         FIND_PORTAL_ROOM,
         /** One chunk of the follow-up queue: gather or craft {@link Step#count()} of the need named by {@link Step#item()}. */
-        FOLLOW_UP
+        FOLLOW_UP,
+        /** Take what it put in its own chest out again (F-25c6i10). */
+        TAKE_RODS
     }
 
     /**
@@ -278,6 +280,7 @@ public final class StrongholdRunPlanner {
             steps.add(new Step(Action.HUNT, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH_HUNT));
             steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH));
         }
+        if (!nether && (stage == Stage.PREPARE || stage == Stage.NETHER)) chest(s, provisions, stage, steps);
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
             case PREPARE -> {
@@ -288,11 +291,13 @@ public final class StrongholdRunPlanner {
             case FORTRESS -> steps.add(Step.of(Action.FIND_FORTRESS, stage, "Find a Nether fortress for blazes"));
             // Not in a hurt spell (F-25c6i3a), as the blaze fight is not: the search walked it straight back into the fire.
             case BLAZE_RODS -> {
-                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods() - s.kept().rods(), stage, "Look for blazes about the fortress"));
             }
-            case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.enderPearls() - s.eyes(), stage, "Look for endermen for pearls"));
+            case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.pearlsHeld(), stage, "Look for endermen for pearls"));
             case RETURN -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal with rods and pearls"));
             case EYES -> {
+                // What lies in its own chest first (F-25c6i10): the bag alone may not make them.
+                if (s.kept().any()) steps.add(Step.of(Action.TAKE_RODS, stage, TAKE_OUT));
                 if (s.blazePowder() == 0 && s.blazeRods() > 0) {
                     steps.add(Step.craft("blaze_powder", 1, stage, "Grind a blaze rod into powder"));
                 }
@@ -307,6 +312,24 @@ public final class StrongholdRunPlanner {
             default -> { }
         }
         return steps;
+    }
+
+    /** Its own chest emptied for the eyes, by its why (F-25c6i10). */
+    public static final String TAKE_OUT = "Take its rods and pearls out of its chest";
+    /** The chest its rods are to lie in, by its why (F-25c6i10). */
+    public static final String RODS_CHEST = "A chest for its rods";
+
+    /**
+     * A chest carried along for the rods it brings home (F-25c6i10), from wood it holds over what the trip's own tools and shield
+     * still take: never a walk for wood, and nothing waits for it. Before the errands and the boat, which take the same planks.
+     */
+    private static void chest(StrongholdRunSnapshot s, Provisions provisions, Stage stage, List<Step> steps) {
+        if (s.chestWood() <= 0) return;
+        int first = (s.shields() == 0 && provisions.kit().contains("shield") ? PortalRunPlanner.SHIELD_PLANKS : 0)
+                + (s.pickaxes() < 2 && s.sticks() < 2 && !provisions.spareGivenUp() ? 2 : 0);
+        if (s.planks() + 4 * s.logs() < s.chestWood() + first) return;
+        if (s.planks() < s.chestWood()) steps.add(Step.craft("planks", 1, stage, RODS_CHEST));
+        else steps.add(Step.craft("chest", 1, stage, RODS_CHEST));
     }
 
     /** The way home from the Nether for food, by its why. */
@@ -339,12 +362,12 @@ public final class StrongholdRunPlanner {
 
     /** An enderman in sight whose pearl it is short of, a weapon for it, and not on its way home with rods: what a hunt asks besides its health (F-25c6i17). */
     public static boolean wantsEnderman(StrongholdRunSnapshot s) {
-        return s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && armed(s) && !s.goesHomeWithRods();
+        return s.endermanSeen() && s.pearlsHeld() < PEARLS_TARGET && armed(s) && !s.goesHomeWithRods();
     }
 
     /** Short of powder for the eyes wanted, counting rods (two powder each), powder and eyes already made. */
-    static boolean rodsShort(StrongholdRunSnapshot s) {
-        return 2 * s.blazeRods() + s.blazePowder() + s.eyes() < PEARLS_TARGET;
+    public static boolean rodsShort(StrongholdRunSnapshot s) {
+        return s.powderWorth() + s.eyes() + s.kept().eyes() < PEARLS_TARGET;
     }
 
     /** The Nether's part is done: rods and pearls for the eyes wanted, or enough for the search with the hunt stalled. */
@@ -355,7 +378,7 @@ public final class StrongholdRunPlanner {
      */
     static boolean netherDone(StrongholdRunSnapshot s) {
         if (rodsShort(s)) return false;
-        return s.enderPearls() + s.eyes() >= PEARLS_TARGET || s.pearlHuntStalled();
+        return s.pearlsHeld() >= PEARLS_TARGET || s.pearlHuntStalled();
     }
 
     /**

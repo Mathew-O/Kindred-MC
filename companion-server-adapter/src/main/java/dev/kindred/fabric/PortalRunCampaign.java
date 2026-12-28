@@ -7109,7 +7109,7 @@ final class PortalRunCampaign {
     }
 
     /** A hostile it sees within 16 blocks, after it or not. */
-    private static boolean seesHostile(ServerPlayerEntity player) {
+    static boolean seesHostile(ServerPlayerEntity player) {
         return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
                 mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
     }
@@ -7386,6 +7386,9 @@ final class PortalRunCampaign {
     boolean tableNear(NativePlayerBody body) {
         return nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 16).isPresent() || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
     }
+
+    /** A crafting table of its own within 16 blocks. */
+    boolean tableAbout(ServerPlayerEntity player) { return nearestWorkstation(player, Blocks.CRAFTING_TABLE, 16).isPresent(); }
 
     /** Whether what it holds makes {@code item}, its logs counted as planks. */
     boolean hasMakings(NativePlayerBody body, String item) {
@@ -8015,7 +8018,7 @@ final class PortalRunCampaign {
         return wayCells.contains(cell.asLong());
     }
 
-    private static Map<String, String> coords(BlockPos pos, Map<String, String> extra) {
+    static Map<String, String> coords(BlockPos pos, Map<String, String> extra) {
         var args = new LinkedHashMap<String, String>();
         args.put("x", String.valueOf(pos.getX()));
         args.put("y", String.valueOf(pos.getY()));
@@ -12163,7 +12166,7 @@ final class PortalRunCampaign {
      * Lava on any side, or water above or beside, which would pour into the opening; or a liquid held up by sand or
      * gravel resting on it, which comes down after the column once the block under it is dug (F-25c4bg).
      */
-    private static boolean liquidNear(ServerWorld world, BlockPos pos) {
+    static boolean liquidNear(ServerWorld world, BlockPos pos) {
         for (Direction direction : Direction.values()) {
             var fluid = world.getFluidState(pos.offset(direction));
             if (fluid.isIn(FluidTags.LAVA) || direction != Direction.DOWN && fluid.isIn(FluidTags.WATER)) return true;
@@ -18454,7 +18457,7 @@ final class PortalRunCampaign {
     }
 
     /** Room for the player to stand: solid ground under two open cells, no liquid. */
-    private static boolean standable(ServerWorld world, BlockPos pos) {
+    static boolean standable(ServerWorld world, BlockPos pos) {
         return sturdy(world, pos.down()) && world.getBlockState(pos).isAir() && world.getBlockState(pos.up()).isAir();
     }
 
@@ -18464,7 +18467,7 @@ final class PortalRunCampaign {
     }
 
     /** Plain ground a player digs by hand or with a pickaxe: dirt, grass, stone, nothing with contents. */
-    private static boolean diggable(ServerWorld world, BlockPos pos) {
+    static boolean diggable(ServerWorld world, BlockPos pos) {
         var state = world.getBlockState(pos);
         float hardness = state.getHardness(world, pos);
         return sturdy(world, pos) && hardness >= 0 && hardness <= 2.0f && !state.hasBlockEntity();

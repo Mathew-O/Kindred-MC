@@ -6419,6 +6419,7 @@ final class PlayerRuntime {
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
         teamPortalNote(entry, body);
+        entry.campaign.stronghold().ownChests(placedAsKnown(entry)); // Its rods' chest (F-25c6i10).
         // Once a tick (F-25c6j8): asked again in the same tick, with no task started, finished or refused since, the
         // answer is the one it gave.
         var task = entry.campaign.decide(body, edits, server.getTicks());
@@ -16706,6 +16707,8 @@ final class PlayerRuntime {
                 if (PlacedChests.single(world, placed.pos())) out.add(new OwnStore(placed.pos(), dev.kindred.core.team.Storage.Whose.OWN, true));
                 continue;
             }
+            // Not known from afar, with someone else by it (F-25c6i10): its plan counts on what lies there until it is back.
+            if (!player.getBlockPos().isWithinDistance(placed.pos(), CHEST_MISSED)) continue;
             it.remove();
             entry.placedDirty = true;
             forgetStore(entry, placed.world(), placed.pos());
@@ -16735,6 +16738,25 @@ final class PlayerRuntime {
         entry.ownStores = null; // Reckoned again: it goes from its stores, said so, as it is read.
         return null;
     }
+
+    /**
+     * The Overworld chests it placed itself and what it counted in each (F-25c6i10): its own record, no chest looked at. Reckoned
+     * by {@link #ownStores} first, which finds out by one near it that is gone.
+     */
+    private List<RodsChest.Own> placedAsKnown(Entry entry) {
+        if (entry.placedChests.isEmpty() || entry.nativeBody == null || !entry.nativeBody.connected()) return List.of();
+        ownStores(entry, entry.nativeBody.entity());
+        var out = new ArrayList<RodsChest.Own>();
+        for (var placed : entry.placedChests) {
+            if (!placed.world().equals("minecraft:overworld") || entry.untrustedStores.contains(placed.pos().asLong())) continue;
+            var place = new dev.kindred.core.team.Storage.Place(placed.world(), placed.pos().getX(), placed.pos().getY(), placed.pos().getZ());
+            out.add(new RodsChest.Own(placed.pos(), entry.storage.store(place).map(dev.kindred.core.team.Storage.Store::counts).orElse(Map.of())));
+        }
+        return out;
+    }
+
+    /** From how far it can tell that a chest it placed stands there no more (F-25c6i10). */
+    private static final int CHEST_MISSED = 16;
 
     private static PlacedChest placedChest(Entry entry, ServerPlayerEntity player, BlockPos pos) {
         String dimension = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -16853,6 +16875,8 @@ final class PlayerRuntime {
                 if (entry.untrustedStores.contains(store.pos().asLong()) || !world.isChunkLoaded(store.pos())
                         || !(world.getBlockEntity(store.pos()) instanceof net.minecraft.inventory.Inventory)) continue;
                 if (player.getBlockPos().getSquaredDistance(store.pos()) > 24 * 24) continue;
+                // The chest its rods lie in is for them alone (F-25c6i10).
+                if (store.placed() && entry.campaign != null && entry.campaign.stronghold().rodsChestAt(store.pos())) continue;
                 if (target == null || player.getBlockPos().getSquaredDistance(store.pos()) < player.getBlockPos().getSquaredDistance(target)) target = store.pos();
             }
             if (stow.isEmpty() || target == null) {
