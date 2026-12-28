@@ -376,7 +376,7 @@ final class SeaWayOut {
                 .min(Comparator.comparingDouble(player::squaredDistanceTo)).map(mob -> mob.getType().getName().getString().toLowerCase(java.util.Locale.ROOT)).orElse(null);
     }
 
-    private static boolean pickaxe(ServerPlayerEntity player) {
+    static boolean pickaxe(ServerPlayerEntity player) {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return true;
         return false;
