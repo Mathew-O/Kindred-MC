@@ -86,7 +86,7 @@ Six more were still in at the end of the game.
 
 ### e40c18 (2026-12-28): not met, and the deaths have a row of their own
 
-Ten games, run 52176815722: 58 trips, 27 deaths, read by the same `exits.py`.
+Ten games, run 52176815722: 58 trips, 25 deaths, read by the same `exits.py`. It says 27: two trips came home by no line of a portal, and those two died in the Overworld (303 Sol at 271868, 505 Kindred at 192331; [deaths.csv](../e40c18/deaths.csv)). In the thirty games above all 73 were in the Nether.
 
 - **606 again, by the same way out,** 15, 67, -17. The first trip came home. The five after it died within 16 blocks of it, 2.3, 2.0, 3.2, 0.2 and 0.4 minutes after coming out.
 - **By the lead's condition it is not met:** none of the five came within 200 ticks. It is also the same place as in e40c16, not a second one.
