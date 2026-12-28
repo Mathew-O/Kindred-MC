@@ -207,8 +207,17 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
     @GameTest(templateName = "kindred_gametest:f25c6p25/" + KINDRED, batchId = "leftBeNoPick", tickLimit = NO_PICK + 900)
     public void withNoPickaxeItTakesItsOwnBlockByHandAndStrikes(TestContext context) {
         Scene scene = new Scene();
+        boolean[] landed = {false};
         ReplayGameTests.play(context, kept(KINDRED), "f25c6p26-nopick", 1, NO_PICK, staged("nopick", scene, null), body -> {
             hold(body, scene);
+            // Where it lands off its column's middle once its block is gone: a break that collects nothing ends at once, while
+            // it is still falling, where a collecting one held it over its column (F-22c57).
+            if (!landed[0] && body.isOnGround() && body.getY() < scene.top - 0.5) {
+                landed[0] = true;
+                KindredMod.LOGGER.info("F-25c6p26 fixture nopick: down a block at {} ticks, {} off its column's middle ({} across from where it stood), {} below its top",
+                        scene.n, String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(body.getX() - (Math.floor(scene.x) + 0.5), body.getZ() - (Math.floor(scene.z) + 0.5))),
+                        String.format(java.util.Locale.ROOT, "%.2f", scene.across(body)), String.format(java.util.Locale.ROOT, "%.2f", scene.top - body.getY()));
+            }
             HoglinEntity h = scene.hoglin(body);
             boolean struck = h == null || h.getHealth() < scene.hogHealth - 0.01f;
             double above = h == null ? Double.NaN : body.getY() - h.getY();

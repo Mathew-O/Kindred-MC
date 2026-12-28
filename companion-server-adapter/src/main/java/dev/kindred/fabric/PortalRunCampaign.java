@@ -8569,6 +8569,20 @@ final class PortalRunCampaign {
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 
+    /**
+     * As {@link #handClearable}, for the block under its own feet (F-25c6p26): the break asked as it will be made, underfoot,
+     * so the landing under it is what decides, not the standing on it that {@code handClearable}'s break refuses.
+     */
+    private boolean underfootByHand(NativePlayerBody body, BlockPos pos) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return false;
+        float hardness = world.getBlockState(pos).getHardness(world, pos);
+        if (hardness < 0 || hardness > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        return RoamingEdits.breakDenial(player, pos, policy, false, true) == null;
+    }
+
     boolean handClearable(NativePlayerBody body, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -17545,7 +17559,7 @@ final class PortalRunCampaign {
         }
         // With no pickaxe at all, by hand, nothing dropped (F-25c6p26): a break that collects asks for a tool that harvests the
         // block and was refused, 13,101 times under e40c21's 505 Kindred, for a cobblestone a hand breaks in some 200 ticks.
-        if (handClearable(body, under)) return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true", "collect", "false")), OUT_OF_REACH + ": down a block of its own by hand"));
+        if (underfootByHand(body, under)) return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true", "collect", "false")), OUT_OF_REACH + ": down a block of its own by hand"));
         return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true")), OUT_OF_REACH + ": down a block of its own"));
     }
 
