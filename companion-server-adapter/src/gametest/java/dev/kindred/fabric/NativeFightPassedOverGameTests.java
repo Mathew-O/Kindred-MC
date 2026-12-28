@@ -26,8 +26,7 @@ import java.util.Locale;
  *
  * Technical: F-25c6i34. The End trip's plan gave the fight that had just been set aside, and the campaign dropped the whole plan for it: "waiting for a feasible step", in the blaze's
  * sight. STAGED: a closed hall in the Nether where the player comes through on its End goal, {@value #FLOOR} out each way, a stream of lava {@value #WIDE} wide across all of it,
- * {@value #EDGE} east of the player: no way over, and no ledge to jump from. The foe stands {@value #PAST} past the lava, held in its place each tick, in plain view. Past the lava the hall is of obsidian:
- * of brick, the player looked for blazes along bricks it could not walk to, four times on end in one play of forty, and had gone 3.9 blocks when its time was up. The player is
+ * {@value #EDGE} east of the player: no way over, and no ledge to jump from. The foe stands {@value #PAST} past the lava, held in its place each tick, in plain view. The player is
  * stocked as {@link NativeStrongholdGameTests} has it, fed; its health is put back up as it falls under 14, so that no volley decides.
  * <ul>
  *   <li><b>BLAZE</b>: at the rods' stage, the hall of nether bricks; a blaze, its AI on: it shoots.</li>
@@ -41,7 +40,7 @@ import java.util.Locale;
  * walk up to the foe: it does not turn between the fight and another step. The steps it is given by turns are told, not judged: a dig goes "advance", "clear", "advance".
  */
 public final class NativeFightPassedOverGameTests implements FabricGameTest {
-    static final int FLOOR = 24, ROOF = 9, EDGE = 5, WIDE = 5, PAST = 3, OFF = 6, WITHIN = 100, AGAIN = 100, GUARDED = 600;
+    static final int FLOOR = 24, EDGE = 5, WIDE = 5, PAST = 3, OFF = 6, WITHIN = 100, AGAIN = 100, GUARDED = 600;
 
     enum Case { BLAZE, ENDERMAN, NOTHING_ELSE }
 
@@ -81,11 +80,10 @@ public final class NativeFightPassedOverGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
-                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - ROOF - 1; // As NativeFlameBetweenGameTests: a portal under the roof leaves the hall no room.
+                    int room = nether.getLogicalHeight() - NetherHall.BEDROCK - 9 - 1; // As NativeFlameBetweenGameTests: a portal under the roof leaves the hall no room.
                     if (player.getBlockY() > room) player.refreshPositionAndAngles(player.getX(), room, player.getZ(), player.getYaw(), 0);
-                    BlockPos feet = NetherHall.build(context, player, FLOOR, ROOF, 2, (kind == Case.NOTHING_ELSE ? Blocks.OBSIDIAN : Blocks.NETHER_BRICKS).getDefaultState(),
-                            (x, y, z) -> y == -1 && x >= EDGE && x < EDGE + WIDE && Math.abs(z) <= FLOOR ? Blocks.LAVA.getDefaultState()
-                                    : x >= EDGE + WIDE && (y < 0 || y == ROOF || x > FLOOR || Math.abs(z) > FLOOR) ? Blocks.OBSIDIAN.getDefaultState() : null, false);
+                    BlockPos feet = NetherHall.build(context, player, FLOOR, 9, 2, (kind == Case.NOTHING_ELSE ? Blocks.OBSIDIAN : Blocks.NETHER_BRICKS).getDefaultState(),
+                            (x, y, z) -> y == -1 && x >= EDGE && x < EDGE + WIDE && Math.abs(z) <= FLOOR ? Blocks.LAVA.getDefaultState() : null, false);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     boolean ender = kind == Case.ENDERMAN;
