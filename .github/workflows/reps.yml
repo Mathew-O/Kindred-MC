@@ -13,12 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: ib-n-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IN}
-          - {name: ib-n-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IN}
-          - {name: ib-a-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IA}
-          - {name: ib-a-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IA}
-          - {name: ib-b-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 3, kind: IB}
-          - {name: ib-b-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 2, kind: IB}
+          - {name: hr-n-1, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 1, kind: IN}
+          - {name: hr-n-2, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 1, kind: IN}
+          - {name: hr-n-3, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 1, kind: IN}
+          - {name: hr-n-4, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 1, kind: IN}
+          - {name: hr-n-5, ref: 2652a8d423801464f0bcb5918862d3b223791dd0, runs: 1, kind: IN}
     steps:
       - uses: actions/checkout@v4
         with:
