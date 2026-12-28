@@ -545,6 +545,7 @@
       "dev.kindred.fabric.NativeLavaFootingGameTests",
       "dev.kindred.fabric.NativeFightHopGameTests",
       "dev.kindred.fabric.NativeOffTheDropGameTests",
+      "dev.kindred.fabric.NativeByItsToesGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",

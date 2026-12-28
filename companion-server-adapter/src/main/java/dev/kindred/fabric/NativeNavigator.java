@@ -257,8 +257,27 @@ final class NativeNavigator {
      * The block a body moving along {@code yaw} is about to enter is one it may walk into: standable or swimmable,
      * a wall or one-block step up, or a drop no deeper than {@link #MAX_SAFE_DROP}, and never lava or fire.
      * Direct steering (a fight chase, walking onto a drop) checks this where it does not follow a planned route.
+     * A body {@link #byItsToes by its toes} over a drop may only step onto ground (F-25c6n46).
      */
     boolean safeHeading(net.minecraft.entity.Entity body, float yaw) {
+        return byItsToes(body) ? core.offItsToes(body.getX(), body.getZ(), cell(ahead(body, yaw, TOE_STEP))) : safeAhead(body, yaw);
+    }
+
+    /** How far ahead of a body by its toes the cell is that it is to step onto: past its own edge, and not past a single block (F-25c6n46). */
+    private static final double TOE_STEP = 0.6;
+
+    private static BlockPos ahead(net.minecraft.entity.Entity body, float yaw, double reach) {
+        double radians = Math.toRadians(yaw);
+        return BlockPos.ofFloored(body.getX() - Math.sin(radians) * reach, body.getY() + 0.2, body.getZ() + Math.cos(radians) * reach);
+    }
+
+    /** Whether it stands on the ground with its middle over lava or a drop too deep, held by the edge of a block beside it (F-25c6n46). */
+    boolean byItsToes(net.minecraft.entity.Entity body) {
+        return body.isOnGround() && core.byItsToes(body.getX(), body.getY(), body.getZ());
+    }
+
+    /** As {@link #safeHeading}, the cell its middle is in passed over even where it has no floor. */
+    boolean safeAhead(net.minecraft.entity.Entity body, float yaw) {
         double radians = Math.toRadians(yaw);
         double sx = -Math.sin(radians), sz = Math.cos(radians);
         BlockPos feet = BlockPos.ofFloored(body.getX(), body.getY() + 0.2, body.getZ());
@@ -288,6 +307,11 @@ final class NativeNavigator {
      * it, over it and under it; null when it would not refuse. Diagnostics only (F-22c64).
      */
     String headingRefusal(net.minecraft.entity.Entity body, float yaw) {
+        if (byItsToes(body)) {
+            BlockPos step = ahead(body, yaw, TOE_STEP);
+            return safeHeading(body, yaw) ? null : step.toShortString() + " (" + TOE_STEP + " ahead, by its toes): " + world.getBlockState(step)
+                    + ", " + world.getBlockState(step.up()) + " over it, " + world.getBlockState(step.down()) + " under it";
+        }
         double radians = Math.toRadians(yaw);
         double sx = -Math.sin(radians), sz = Math.cos(radians);
         BlockPos feet = BlockPos.ofFloored(body.getX(), body.getY() + 0.2, body.getZ());
