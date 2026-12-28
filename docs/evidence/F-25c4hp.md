@@ -83,6 +83,8 @@ Told, no bar: in OTHER SIDE how many go the second way on each side, some 975 ti
 
 **What follows, the lead's word:** the cause of the one red is its own row, F-25c4hq (a frame's block refused for a body in its place is not set aside). With it, OTHER SIDE is counted again from zero, 40, unchanged; the other five cases 20 each. The 39 of 40 above stays.
 
+**Counted again, 28 December, with F-25c4hq in it, at `411bbb0fb`: OTHER SIDE 40 of 40,** median 669.5, the second way in 10 of the 40; the other five cases 20 of 20 each. The fault of the first count didn't come up. [F-25c4hq](F-25c4hq.md) has the table.
+
 ## The mark, the lead's, for its first thirty full games
 
 Frames with 6 or more cast, let go, stood within 8 of again with lava in hand and not taken up: 0 done, 1 read, 2 or more back. Told beside it: ticks from letting go to that player's next lit portal, how often one was taken up, how often the moulds were given free.

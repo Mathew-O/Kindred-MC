@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; from [F-25c4hp](F-25c4hp.md)'s count
 Build: F-25c4hp's head `067a12d54` with this row's change
-Status: in progress (built, tried twenty times a case; its code read and accepted by the lead; not counted)
+Status: in progress (counted, every bar met; the joint gate with F-25c4hk, hp and hs to come)
 
 ## What was wrong
 
@@ -41,6 +41,20 @@ STAGED in `NativeFramePlaceTakenGameTests`: nine of ten cast, the first bottom c
 - **F-25c4hp's OTHER SIDE again from zero, 40 of 40, its case, bar and limit unchanged.** BESIDE, ONCE, FEWER, NO ROOM and FAR ROUND 20 each, 20 of 20.
 - The casting classes and the new ones once before it and twice after.
 - A play lost to the machine is told and played again; any other red misses the bar.
+
+## The count, 28 December, at `411bbb0fb`: every bar met
+
+| Case | With it | Without (`067a12d54`) |
+|---|---|---|
+| STANDING | **40 of 40**, the tenth cast at tick 88 to 91 | red 20 of 20 |
+| BAT | **40 of 40**, at 230 to 271, three tries | red 20 of 20 |
+| FOR GOOD (guard) | **40 of 40**, ten tries | |
+| **OTHER SIDE of F-25c4hp, again from zero** | **40 of 40**, median 669.5 (668 in its first count) | |
+| BESIDE, ONCE, FEWER, NO ROOM, FAR ROUND | **20 of 20** each | |
+
+**The fault this row mends didn't come up in any of the last 140 plays:** no refusal for a body in the place. So OTHER SIDE's 40 of 40 doesn't show this row at work there; STANDING and BAT do.
+
+**The classes:** 179 of 179 once before the counts and twice after. One head for all of it, `411bbb0fb`; no build and no other game beside them, log reading and git only.
 
 ## The mark, the lead's, for its first thirty full games
 
