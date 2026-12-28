@@ -2,7 +2,7 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4hx-own-wall-1228, at the lead's word; from [e40c19's stuck minutes](eval/stuck-by-change/e40c19-rows.md)
-Status: **built, the form and the criteria agreed by the lead; counted, every bar met. Its gate waits for train 91 on main.** Base: main at eeaaa3816 with #1204 (F-25c4hg, the climb by hand) at a590e2783 taken in.
+Status: **built, the form and the criteria agreed by the lead; counted, every bar met; its gate cleared as not reached. In review.** Base: main at eeaaa3816 with #1204 (F-25c4hg, the climb by hand) at a590e2783 taken in.
 
 ## What is seen
 
@@ -75,6 +75,14 @@ Of fb2035418, on GitHub runners: runs [52260215597](https://github.com/Mathew-O/
 
 - In the first two the player was not hit once, on either side: 18.5 health to the end. The guard's lowest is 12.4 with the change, 14.5 on main (40 plays against 20).
 - **Classes, seventeen, 194 cases, ×3: 582 of 582.** The list is by a search of main's shard logs (run 52253210032, two of its shards red by faults filed elsewhere) for a wait behind its wall, its wall opened, or F-25c6r1's step; `NativeWayInGameTests` and `NativePortalWalkInGameTests` were added for F-25c6k52. Times: 637 seconds, the middle of three each, against 614 in main's own run on other runners. No case is over 5 seconds slower.
+
+## The gate, 2026-12-28
+
+One paired gate for this and F-25c6k52, [52268055773](https://github.com/Mathew-O/Kindred-MC/actions/runs/52268055773), of a1c0615ea against main a7ef2cc3d (train 91 in, #1204 with it; own Java lines unchanged by that merge, one more play of each case green on it).
+
+- **Cleared as not reached.** Neither rule's line, nor a wall dug "by hand", is in any log of the change's side: three whole runs, and the twelve scenes played alone. Neither rule does anything without its line. So the gate says nothing about whether they help or harm.
+- Its own figures: 113.0 failing scenes a run against 113.7, p 0.584; no kind of death and no scene over a limit.
+- It sent one scene for a read, factions-e40a16seeds-b7b4bec-101-kindred-87219, 8 of 10 red alone against 4 (p 0.085; it stops at 0.01). None of this change's lines is in its plays either.
 
 ## Mark, first ten full games
 
