@@ -38,6 +38,55 @@ class WalkBackHoldTest {
         assertTrue(hold.holds(at(1, 0), 10, 30));
     }
 
+    /** {@code times} legs of a way back followed to its end, from {@code from}, {@code left} from its end. */
+    private static WalkBackHold legs(int times, Cell from, int left) {
+        var own = new WalkBackHold(true);
+        for (int i = 0; i < times; i++) {
+            own.given(from, left, 10L * i);
+            own.ended(true);
+            assertFalse(own.holds(at(from.x() + 9, from.y() - 1), left - 3, 10L * i + 5), "nearer its end after leg " + i);
+        }
+        return own;
+    }
+
+    /** F-25c6k48: held as it is asked for the fifth time from about one place, not before; as many legs that ended no higher and no nearer do the same. */
+    @Test
+    void aWayBackFollowedToItsEndIsHeldAtTheFifthAsking() {
+        assertFalse(legs(WalkBackHold.ASKED - 1, at(0, 0), 5).holds(at(1, 0), 5, 100));
+        assertTrue(legs(WalkBackHold.ASKED, at(0, 0), 5).holds(at(1, 0), 5, 100));
+        assertFalse(legs(WalkBackHold.ASKED, at(0, 0), 5).holds(at(1, 1), 5, 100), "higher");
+        assertFalse(legs(WalkBackHold.ASKED, at(0, 0), 5).holds(at(1, 0), 4, 100), "nearer");
+        var own = new WalkBackHold(true);
+        for (int i = 0; i < WalkBackHold.ASKED; i++) {
+            assertFalse(own.holds(at(5 * i, 0), 5, 10L * i), "in vain " + i);
+            own.given(at(5 * i, 0), 5, 10L * i);
+            own.ended(true);
+        }
+        assertTrue(own.holds(at(20, 0), 5, 100));
+    }
+
+    /** F-25c6k48: a way that winds down comes by where its legs began, lower and further on. */
+    @Test
+    void aWindingWayFollowedToItsEndIsNotHeld() {
+        var own = new WalkBackHold(true);
+        for (int leg = 0; leg < 8; leg++) {
+            assertFalse(own.holds(at(leg % 2, -14 * leg), 120 - 14 * leg, 60L * leg), "leg " + leg);
+            own.given(at(leg % 2, -14 * leg), 120 - 14 * leg, 60L * leg);
+            own.ended(true);
+        }
+    }
+
+    /** F-25c6k48: three up, a way back that ends lower than that is still held; one that ends higher is not. And neither for ever. */
+    @Test
+    void threeUpOnlyAWayThatEndsHigherIsLetGo() {
+        for (boolean higher : new boolean[] {true, false}) {
+            var own = legs(WalkBackHold.ASKED, at(0, 0), 5);
+            assertTrue(own.holds(at(0, 0), 5, 50, higher));
+            assertEquals(!higher, own.holds(at(1, 3), 8, 400, higher), "higher " + higher);
+            assertFalse(own.holds(at(1, 3), 8, 400 + WalkBackHold.TIME, higher));
+        }
+    }
+
     /** Thirty level before it rises: every leg ends level, further back, and none is held. */
     @Test
     void aLongLevelWayIsWalkedToItsEnd() {
