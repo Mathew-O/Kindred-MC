@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): #1234's red piglin test (NativePiglinGoldFirstGameTests) x20 on its head (a4688add2) and x20 on its base (a7ef2cc3d). Never merged.
+# Throwaway (FACTIONS A): #1234's red low-roof test (NativeLowRoofGameTests) x20 on its head (a4688add2) and x20 on its base (a7ef2cc3d). Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: piglin-change-1, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-change-2, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-change-3, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-change-4, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-base-1, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-base-2, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-base-3, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
-          - {name: piglin-base-4, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: lowroof-change-1, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-change-2, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-change-3, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-change-4, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-base-1, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-base-2, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-base-3, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativeLowRoofGameTests, runs: 5}
+          - {name: lowroof-base-4, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativeLowRoofGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
