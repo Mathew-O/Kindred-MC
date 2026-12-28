@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; from [e40c18's slow work](eval/slow-work/e40c18.md)
 Build: F-25c4hp's head `067a12d54` with F-25c4hq's and this row's change
-Status: in progress (built, tried twenty times a case; its code with the lead; not counted)
+Status: in progress (built, tried twenty times a case; its code read by the lead, the one change asked for in; not counted)
 
 ## What was wrong
 
@@ -13,7 +13,7 @@ For its next bucket the cast opens the rock over the lava beside the place it fi
 
 ## What it does now
 
-The rock over a source is opened only where something it holds harvests it, as its tunnel asks already. Asked at both places that open it: the pocket followed from where it last filled (`followPocket`), and the source beside it that the fill was refused for (`besideItsLava`). Else the next cell over that lava is opened; with none, the cast looks for lava as when it knows of none. One line a block: "F-25c4hs: ... leaves the obsidian over the lava at ...".
+The rock over a source is opened where something it holds harvests it, or where it is no harder than what a player digs by hand (`HAND_HARDNESS`, 3.5): the lead's change to the first build, which asked for a harvest alone. So stone and plain ore are opened as on main and obsidian is not. Asked at both places that open it: the pocket followed from where it last filled (`followPocket`), and the source beside it that the fill was refused for (`besideItsLava`). Else the next cell over that lava is opened; with none, the cast looks for lava as when it knows of none. One line a block: "F-25c4hs: ... leaves the obsidian over the lava at ...".
 
 ## Tried, twenty plays a case, not counted
 
@@ -24,12 +24,17 @@ STAGED in `NativeLavaUnderObsidianGameTests`: seven of ten cast, an open source 
 | OBSIDIAN: the nearer under obsidian, the farther under stone; two more cast | 20 of 20, at tick 252 to 328 | red 20 of 20: it digs at the obsidian |
 | STONE (guard): both under stone | 20 of 20, at 245 to 307 | 5 of 5, at 278 to 288 |
 | BOTH (guard): both under obsidian; the open lava cast, neither dug at | 20 of 20 | red 3 of 3 |
+| GOLD ORE (guard, new with the lead's change): both under gold ore, which a stone pickaxe doesn't harvest; two more cast | 20 of 20, at 539 to 597 | 20 of 20, at 561 to 640 |
+
+The first three were played on the first build, `6bc87a8ac`; with the change each twice more, all as meant.
+
+**The lead asked for NO PICKAXE, both under stone and none in the bag. It can't be played:** without a pickaxe the plan always goes for one first (`PortalRunPlanner`, `pickaxeTier() <= 0`), so the cast is never reached. Four plays on each side went for wood, none to the lava. GOLD ORE stands in its place: it is the block for which the change makes the difference. The first build would have left it.
 
 **Two rounds before these don't count for anything:** in 7 plays of 60 each the player didn't come to its lava in time, for it had to find it first. Echo knew its pocket. The scene had to tell it so, and what a goal is told before its first step it forgets. In none of those 120 was obsidian dug at.
 
 ## The count, its rules set before its first play
 
-OBSIDIAN, STONE and BOTH 40 plays each, 40 of 40. Without it OBSIDIAN 20, at least 14 red. The classes with F-25c4hq's.
+OBSIDIAN, STONE, BOTH and GOLD ORE 40 plays each, 40 of 40. Without it OBSIDIAN 20, at least 14 red, and GOLD ORE 20, at least 18 as meant. The classes with F-25c4hq's.
 
 ## The mark, the lead's, for its first ten full games
 

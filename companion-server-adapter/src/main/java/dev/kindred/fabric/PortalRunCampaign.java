@@ -13099,15 +13099,16 @@ final class PortalRunCampaign {
     private final Set<Long> hardOverLavaSaid = new java.util.HashSet<>();
 
     /**
-     * Whether something it holds harvests the block over a source it would open, as its tunnel asks ({@code Digger.Body.opensOverLava}). A break that wants
-     * nothing collected goes ahead without: 303 Echo in e40c18, stone pickaxes only, dug at obsidian its own water had made with its bare hand, 5,000 ticks a
+     * Whether it opens the block over a source: something it holds harvests it, or it is no harder than what it digs by hand, plain rock with no pickaxe
+     * left. A break that wants nothing collected goes ahead whatever the block: 303 Echo in e40c18, stone pickaxes only, dug at obsidian its own water had made with its bare hand, 5,000 ticks a
      * block, 21 minutes for none. Another cell over that lava is opened then, or other lava looked for (F-25c4hs).
      */
     private boolean opensWithItsTools(NativePlayerBody body, BlockPos cell) {
-        if (harvestable(body, cell)) return true;
+        var world = body.entity().getServerWorld();
+        if (harvestable(body, cell) || world.getBlockState(cell).getHardness(world, cell) <= HAND_HARDNESS) return true;
         if (hardOverLavaSaid.add(cell.asLong())) {
-            KindredMod.LOGGER.info("F-25c4hs: {} leaves the {} over the lava at {}: nothing it holds harvests it", body.entity().getName().getString(),
-                    Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cell).getBlock()).getPath(), cell.down().toShortString());
+            KindredMod.LOGGER.info("F-25c4hs: {} leaves the {} over the lava at {}: nothing it holds harvests it, too hard for the hand", body.entity().getName().getString(),
+                    Registries.BLOCK.getId(world.getBlockState(cell).getBlock()).getPath(), cell.down().toShortString());
         }
         return false;
     }

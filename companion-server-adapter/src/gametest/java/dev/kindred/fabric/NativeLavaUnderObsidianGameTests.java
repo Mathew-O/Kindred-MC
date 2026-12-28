@@ -23,11 +23,12 @@ import java.util.List;
  * Technical: F-25c4hs. STAGED after 303 Echo's cast in e40c18 (tick 203,000 on): an open hall of stone, a frame with seven of its ten cast, a source of lava open in
  * the floor, known to it as Echo knew its pocket, and two more beside it, a rock on each, on the nearer one obsidian; stone pickaxes only. OBSIDIAN passes as nine are cast within {@value #SOON} ticks, that is as
  * lava came from under the stone too. STONE, a guard: both under stone, the same. BOTH, a guard: both under obsidian: neither is dug at, to {@value #SOON} ticks.
+ * GOLD_ORE, a guard: both under gold ore, which a stone pickaxe opens and does not harvest: opened all the same, nine cast.
  */
 public final class NativeLavaUnderObsidianGameTests implements FabricGameTest {
     static final int SOON = 1200;
 
-    private enum Case { OBSIDIAN, STONE, BOTH }
+    private enum Case { OBSIDIAN, STONE, BOTH, GOLD_ORE }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "lavaObsidian", tickLimit = SOON + 600)
     public void theLavaUnderObsidianIsPassedOverForThatUnderStone(TestContext context) { staged(context, "LavaObsidian", Case.OBSIDIAN, SOON); }
@@ -37,6 +38,9 @@ public final class NativeLavaUnderObsidianGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "lavaBoth", tickLimit = SOON + 600)
     public void obsidianOverBothIsNotDugByHand(TestContext context) { staged(context, "LavaBoth", Case.BOTH, SOON); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "lavaGoldOre", tickLimit = SOON + 600)
+    public void oreItsPickaxeCantHarvestIsOpenedAsBefore(TestContext context) { staged(context, "LavaGoldOre", Case.GOLD_ORE, SOON); }
 
     private static final int BEFORE = 7;
     private static final int[][] CORNERS = {{0, 0}, {3, 0}, {0, 4}, {3, 4}}, RING = {{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {2, 4}, {1, 4}};
@@ -77,7 +81,8 @@ public final class NativeLavaUnderObsidianGameTests implements FabricGameTest {
                     for (int x : new int[]{-11, 11}) for (int z : new int[]{-11, 11}) world.setBlockState(o.add(x, 0, z), Blocks.GLOWSTONE.getDefaultState());
                     for (BlockPos p : List.of(open, near, far)) world.setBlockState(p, Blocks.LAVA.getDefaultState());
                     for (BlockPos p : List.of(near, far)) world.setBlockState(p.up(), Blocks.STONE.getDefaultState());
-                    if (kind != Case.STONE) world.setBlockState(near.up(), Blocks.OBSIDIAN.getDefaultState());
+                    if (kind == Case.OBSIDIAN || kind == Case.BOTH) world.setBlockState(near.up(), Blocks.OBSIDIAN.getDefaultState());
+                    if (kind == Case.GOLD_ORE) for (BlockPos p : List.of(near, far)) world.setBlockState(p.up(), Blocks.GOLD_ORE.getDefaultState());
                     if (kind == Case.BOTH) world.setBlockState(far.up(), Blocks.OBSIDIAN.getDefaultState());
                     var player = f.player();
                     player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, -53, 20); // Facing the lava.

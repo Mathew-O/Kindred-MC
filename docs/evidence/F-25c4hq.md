@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; from [F-25c4hp](F-25c4hp.md)'s count
 Build: F-25c4hp's head `067a12d54` with this row's change
-Status: in progress (built, tried twenty times a case; its code with the lead; not counted)
+Status: in progress (built, tried twenty times a case; its code read and accepted by the lead; not counted)
 
 ## What was wrong
 

@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED, at the lead's word; from [e40c18's slow work](eval/slow-work/e40c18.md)
 Build: read only, forty full games: e40c16 (both arms), e40c17, e40c18
-Status: open (read; the outline with the lead; no code)
+Status: resting (read; the lead's mark; no code)
 
 **No one reason is half of them. The largest is that no walk leads there from where the player stands: two trips in five of the minutes. What they share is that a later trip stops where an earlier one did.**
 
@@ -55,3 +55,7 @@ The last spares four fifths of what the first does and gives up a third as many 
 Cases, bars to be agreed: a kept moment of the circle, if one stands within a trip of it; staged, an ore seen across a ravine with no way over, a second ore farther off that can be got: the second in hand. Guards: an ore a zombie kept it from twice; an ore reached on the second trip by another way.
 
 **Not looked for yet:** what a player does in place of the walk, and whether a dig toward the ore, 40 blocks and more, would be worth it. "Dig down toward iron" already follows many of the refusals.
+
+## Rests, the lead's word
+
+The narrower rule is the better one, but it is 1.7 minutes a game, and in e40c18 only 9 of its minutes are stuck ones. **Back** when ten full games have 15 stuck minutes or more of it, or when nothing larger is left; then built as outlined, iron only.
