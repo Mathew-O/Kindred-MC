@@ -84,4 +84,4 @@ Paired gate 52170101782 on `f7903890a` against main `2ba6daad4`, six runs a side
 
 **The row's line came in none of its branch runs,** so no furnace was held for gold there. The measure asked for (holds that ended without gold in the furnace within 400 ticks) has nothing to count. The ten full games are the first to show it: **read there, each hold's end and where the furnace was.** More than 1 in 10 without its gold: to the lead.
 
-Main `ab824b7d4` (train 87) is merged in; the clash was the tracker's alone, and the change's own lines are as they were counted.
+Main `ab824b7d4` (train 87) is merged in; the clash was the tracker's alone, and the change's own lines are as they were counted. The cases weren't played again on that merge here; #1185's CI plays them. A pass of the gate says no broad harm, not that the change helps.
