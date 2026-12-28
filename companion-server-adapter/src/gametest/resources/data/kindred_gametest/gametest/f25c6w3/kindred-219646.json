@@ -1,0 +1,2092 @@
+{
+  "kind": "death",
+  "player": "Kindred",
+  "tick": 219646,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -36,
+    37,
+    -46
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.45283320603389,
+    8.753199980521202,
+    16.394636400917996
+  ],
+  "yaw": 161.79707,
+  "pitch": 12.625818,
+  "health": 14.960011,
+  "food": 3,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:oak_log",
+        "count": 4
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:diamond_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1427
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:leather",
+        "count": 4
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:moss_carpet",
+        "count": 6
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 67
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:obsidian",
+        "count": 6
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 53
+        }
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 17
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 36
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:jungle_log",
+        "count": 9
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:oak_boat",
+        "count": 1
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 2
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:bamboo",
+        "count": 64
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:diamond",
+        "count": 9
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:raw_gold",
+        "count": 3
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:redstone",
+        "count": 4
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:big_dripleaf",
+        "count": 2
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 2
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 7
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:rail",
+        "count": 5
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:bow",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 174
+        }
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:gold_ingot",
+        "count": 1
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:moss_block",
+        "count": 13
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:azalea",
+        "count": 2
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:oak_fence",
+        "count": 3
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:jungle_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 9
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 100
+        }
+      }
+    }
+  ],
+  "selected": 5,
+  "timeOfDay": 3646,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: fight back - Fight magma_cube (tried elsewhere 1 time)",
+  "task": "Fight magma_cube",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "Kindred was slain by Magma Cube",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          28,
+          6,
+          29
+        ],
+        "left": 2240
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          28,
+          6,
+          29
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [
+      {
+        "at": [
+          27,
+          12,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          11,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          11,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          12,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          12,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          11,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          10,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          9,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          9,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          10,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          10,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          9,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          8,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          7,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          7,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          8,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          8,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          7,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          6,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          5,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          5,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          6,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          6,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          5,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          4,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          3,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          3,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          4,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          4,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          3,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          2,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          1,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          1,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          2,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          2,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          1,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          0,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          0,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          27,
+          0,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          12,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          11,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          11,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          12,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          12,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          11,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          10,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          9,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          9,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          10,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          10,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          9,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          8,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          7,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          7,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          8,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          8,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          7,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          6,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          5,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          5,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          6,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          6,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          5,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          4,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          3,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          3,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          4,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          4,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          3,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          2,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          1,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          1,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          2,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          2,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          1,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          0,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          0,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          28,
+          0,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          12,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          11,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          11,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          12,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          12,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          11,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          10,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          9,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          9,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          10,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          10,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          9,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          8,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          7,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          7,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          8,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          8,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          7,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          6,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          5,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          5,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          6,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          6,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          5,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          4,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          3,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          3,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          4,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          4,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          3,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          2,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          1,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          1,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          2,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          2,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          1,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          0,
+          30
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          0,
+          29
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      },
+      {
+        "at": [
+          29,
+          0,
+          28
+        ],
+        "left": 2240,
+        "from": [
+          18,
+          5,
+          21
+        ]
+      }
+    ],
+    "wall": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "pillared": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LAVA": [
+        [
+          12,
+          8,
+          8
+        ],
+        [
+          12,
+          8,
+          9
+        ],
+        [
+          12,
+          8,
+          10
+        ],
+        [
+          12,
+          8,
+          11
+        ],
+        [
+          12,
+          8,
+          12
+        ],
+        [
+          12,
+          7,
+          0
+        ],
+        [
+          12,
+          7,
+          1
+        ],
+        [
+          13,
+          8,
+          9
+        ],
+        [
+          13,
+          8,
+          10
+        ],
+        [
+          13,
+          8,
+          11
+        ],
+        [
+          13,
+          8,
+          12
+        ],
+        [
+          13,
+          8,
+          13
+        ],
+        [
+          13,
+          7,
+          0
+        ],
+        [
+          13,
+          7,
+          1
+        ],
+        [
+          13,
+          7,
+          2
+        ],
+        [
+          14,
+          8,
+          10
+        ],
+        [
+          14,
+          8,
+          11
+        ],
+        [
+          14,
+          8,
+          12
+        ],
+        [
+          14,
+          8,
+          13
+        ],
+        [
+          14,
+          8,
+          14
+        ],
+        [
+          9,
+          8,
+          9
+        ],
+        [
+          10,
+          8,
+          8
+        ],
+        [
+          10,
+          8,
+          9
+        ],
+        [
+          10,
+          8,
+          10
+        ],
+        [
+          11,
+          8,
+          7
+        ],
+        [
+          11,
+          8,
+          8
+        ],
+        [
+          11,
+          8,
+          9
+        ],
+        [
+          11,
+          8,
+          10
+        ],
+        [
+          11,
+          8,
+          11
+        ],
+        [
+          11,
+          7,
+          0
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          28,
+          6,
+          29
+        ]
+      ]
+    },
+    "strandedAt": [
+      18,
+      5,
+      21
+    ],
+    "strandedWalks": 1,
+    "strandedAgo": 160,
+    "exploreHeading": "south",
+    "exploreStalls": 0,
+    "exploreFailures": 43,
+    "stuckSpells": 1,
+    "legLatchedTicks": 0,
+    "stuckLevel": 1,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        44,
+        -53,
+        30
+      ],
+      "netherPortal": [
+        27,
+        7,
+        45
+      ]
+    },
+    "leftOut": 5911
+  },
+  "log": [
+    "[16:46:53] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb out to look for animals: step up]",
+    "[16:46:53] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 38, -25, 57]",
+    "[16:46:54] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 37, -26, 57]",
+    "[16:46:54] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 37, -25, 57]",
+    "[16:46:54] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb out to look for animals: step up]",
+    "[16:46:55] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 37, -24, 57]",
+    "[16:46:55] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 37, -25, 58]",
+    "[16:46:55] [Server thread/INFO]: Kindred native_break COMPLETED [Climb out to look for animals: clear 37, -24, 58]",
+    "[16:46:59] [Server thread/INFO]: Kindred native_goto COMPLETED [Walk to the portal]",
+    "[16:46:59] [Server thread/INFO]: Kindred native_discard COMPLETED [Drop surplus cobbled deepslate]",
+    "[16:47:12] [Server thread/INFO]: Kindred native_goto COMPLETED [Walk into the portal]",
+    "[16:47:13] [Server thread/INFO]: Kindred native_wait COMPLETED [Wait in the portal]",
+    "[16:47:14] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+    "[16:47:14] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+    "[16:47:14] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through north for a fortress: advance]",
+    "[16:47:16] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress]",
+    "[16:47:17] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+    "[16:47:17] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -8, 43, -17 [Walk to nether gold ore at -8, 43, -17]",
+    "[16:47:18] [Server thread/INFO]: Kindred native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way north for a fortress]",
+    "[16:47:20] [Server thread/INFO]: Kindred native_fight CANCELLED: The player died [Fight magma_cube]"
+  ]
+}
