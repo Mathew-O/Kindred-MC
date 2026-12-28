@@ -26,6 +26,19 @@ public final class StoodGround {
         stood.put(key(Math.floorDiv(x, SQUARE), Math.floorDiv(z, SQUARE)), tick);
     }
 
+    /** How far to each side of a way that could not be walked, and how far along it, its ground counts as stood on. */
+    static final int BAND = 24, BEHIND = 56;
+
+    /**
+     * A walk from {@code x, z} along {@code dx, dz} to new ground could not be walked: that ground, and what lies behind and beside it, counts as stood on. With the walk's own end alone
+     * counted, a few steps to the side the ground behind the same wall was new again, and it went back to the wall time after time.
+     */
+    public void barred(int x, int z, int dx, int dz, long tick) {
+        for (int along = SQUARE; along <= BEHIND; along += SQUARE) for (int across = -BAND; across <= BAND; across += SQUARE) {
+            stood(x + dx * along - dz * across, z + dz * along + dx * across, tick);
+        }
+    }
+
     /** Whether it has stood nowhere near {@code x, z} for {@value #KEPT} ticks: by the squares' middles. */
     public boolean isNew(int x, int z, long tick) {
         int reach = NEAR / SQUARE + 1, sx = Math.floorDiv(x, SQUARE), sz = Math.floorDiv(z, SQUARE);

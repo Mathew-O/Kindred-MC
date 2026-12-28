@@ -1659,6 +1659,10 @@ final class PortalRunCampaign {
         } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied && !mineLetGo(task, pos, why)) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
+            // New ground a walk could not get to counts as stood on: first again else, it went back to a wall across its way time after time (F-25c4hv).
+            if (exploreHeading != null && task.label().equals("Explore " + exploreHeading.asString() + " for animals")) {
+                stoodGround.barred(lastFeet.getX(), lastFeet.getZ(), exploreHeading.getOffsetX(), exploreHeading.getOffsetZ(), tick);
+            }
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
