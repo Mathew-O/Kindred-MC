@@ -9,7 +9,7 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 
 /**
- * TRIAL ONLY (F-25c6p25, never merged): e40c21 505's treed stays, each kept moment played 7,200 ticks, on main and on main
+ * TRIAL ONLY (F-25c6p25, never merged): the treed stays of e40c21 505 Sol (73,000 and 106,660) and e40c16 B 505 Sol (274,940), each kept moment played 7,200 ticks, on main and on main
  * with the change. Passes alive at the end with the hoglin dead, gone, or 8 or more across from the pillar it stood on;
  * fails with a death at once, or with the hoglin still by the pillar at the end. A kept moment does not carry a mob's
  * target: where the hoglin is not after the player as it is let go, its attack target is set to the player and said so.
@@ -67,13 +67,13 @@ public final class NativeLeftBeTrialGameTests implements FabricGameTest {
         play(context, "e21-505-sol-73000");
     }
 
-    @GameTest(templateName = "kindred_gametest:f25c6p25/e21-505-sol-135500", batchId = "leftBeTrialSol135500", tickLimit = TICKS + 900)
-    public void playSol135500(TestContext context) {
-        play(context, "e21-505-sol-135500");
+    @GameTest(templateName = "kindred_gametest:f25c6p25/e21-505-sol-106660", batchId = "leftBeTrialSol106660", tickLimit = TICKS + 900)
+    public void playSol106660(TestContext context) {
+        play(context, "e21-505-sol-106660");
     }
 
-    @GameTest(templateName = "kindred_gametest:f25c6p25/e21-505-kindred-109500", batchId = "leftBeTrialKindred109500", tickLimit = TICKS + 900)
-    public void playKindred109500(TestContext context) {
-        play(context, "e21-505-kindred-109500");
+    @GameTest(templateName = "kindred_gametest:f25c6p25/e16b-505-sol-274940", batchId = "leftBeTrialE16bSol274940", tickLimit = TICKS + 900)
+    public void playE16bSol274940(TestContext context) {
+        play(context, "e16b-505-sol-274940");
     }
 }
