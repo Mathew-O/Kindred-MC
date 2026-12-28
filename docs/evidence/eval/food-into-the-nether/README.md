@@ -175,3 +175,31 @@ RUNNER 2's figures, by `after.py 20` (#1226): in the 19 holds it could follow th
 
 - Goal lines stop while nothing changes, so where a player stood is known at its steps only.
 - Which of the nine had a way up at all.
+
+---
+
+# The five without a climb, read (28 December, the lead's order)
+
+**One saw night by day, one was taken off a way up it knew, three stopped in the middle of a climb that had gone well.** Each one's last 2,600 ticks: [five.py](five.py). Ticks below are before the hold's end.
+
+| Player, hold's end | What it was given in its last 1,800 ticks of daylight | What stopped the climb |
+|---|---|---|
+| **505 Kindred** 176,401 | nothing: one wait from the first tick to the last | **A thunderstorm.** The plan asks `world.isNight()`, which the game answers with yes in a thunderstorm by day; by "night" it doesn't look for food. The hold goes by the clock and counts daylight. It was morning, the hours 2,700 to 4,500. All 89 lines of its food floor say "night". Two moments of Echo's: thunder at tick 172,880, none at 180,280 |
+| **404 Sol** 266,363 | the watchdog's move, "make a way elsewhere", and by hand out from under water | **It was on its own way back to daylight,** 164 steps, none broken, at -1,865, when the watchdog's move began: such a way goes along as well as up. The hold asked for that way again and again to -558; the move had the turn |
+| **31102026 Kindred** 170,249 | waits from -1,809 | after five steps up in 190 ticks, at 56, -40, 376: the last step done, then no step ever again |
+| **606 Echo** 108,173 | waits from -1,782 | after a block of its head room was cleared at 197, 44, -3 |
+| **8675309 Sol** 98,622 | waits from -1,773 | step up and back the way it came by turns, then nothing, at 1, -42, 84 |
+
+**For the last three the rule that refused is not known.** The dig gives no step and says nothing; the hold's own rests are ruled out, for they last 1,200 ticks and this went on for 1,780. No moment is kept that has any of the three places in it.
+
+**Are they REFACTOR's (F-25c4ib)?**
+- Water beside the dig: 606 Echo dug "out from under the water" 100 ticks before. For the other two no line names water, lava or gravel.
+- No pickaxe: none of the five.
+- So the three go to that row as "a climb with no step and no reason said". 505 Kindred's and 404 Sol's are other faults.
+
+**The kept moments:** none for 202 Sol 73,641 nor 505 Kindred 179,323. Within holds of the nine there are 404 Sol's at 256,080, 260,760 and 264,500 and 8675309 Sol's at 94,940. 264,500 is 14 ticks before the move that took 404 Sol off its way.
+
+**What that leaves of the outline.** "Nothing gained" stays the end of a hold whose way up is shut. What was open and not taken: 505 Kindred's storm and 404 Sol's own way back. In the four with the two clocks each climbed some 600 ticks without height; whether a way was open to them is not read.
+
+- **A storm by day:** the hold's clock and the plan's night should be one answer. Either the storm isn't counted as light, which is one line, or the player climbs in it.
+- **How often:** once in these nine. Not counted over the fifty games.
