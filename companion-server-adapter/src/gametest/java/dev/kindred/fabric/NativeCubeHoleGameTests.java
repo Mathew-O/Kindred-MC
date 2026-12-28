@@ -32,7 +32,8 @@ import java.util.UUID;
  * the player in it from the start; EASY, put back after; armour 6, 20 health, food 18, 303 Echo's bag with one sword; one
  * whole big cube 6 off, on another side each play, set on the player every 20 ticks until the first blow of either.
  * Nothing is held for the player but its start: what it does is its own fight, as on main. It has left the hole once its
- * feet are at the floor's height or over it and beyond the hole's own cell, or on the ground there.
+ * feet are at the floor's height or over it and beyond the hole's own cell, or on the ground there. Each blow is told with
+ * how high the player's own feet were over the hole's floor: one it jumped up into is told apart from one that reached it.
  */
 public final class NativeCubeHoleGameTests implements FabricGameTest {
     static final int TICKS = 3600;
@@ -80,9 +81,10 @@ public final class NativeCubeHoleGameTests implements FabricGameTest {
             start[0] = world.getTime();
             BLOWS.put(body.getUuid(), (source, taken) -> {
                 blow[0] |= source.getAttacker() instanceof MagmaCubeEntity;
-                KindredMod.LOGGER.info("CUBEBLOW {} play {} at {}: {} by {}{}, {} left, {}", label, n, world.getTime() - start[0], String.format(Locale.ROOT, "%.1f", taken), source.getName(),
+                KindredMod.LOGGER.info("CUBEBLOW {} play {} at {}: {} by {}{}, {} left, {}, {} above its floor, {}", label, n, world.getTime() - start[0], String.format(Locale.ROOT, "%.1f", taken), source.getName(),
                         source.getAttacker() instanceof MagmaCubeEntity by ? " size " + by.getSize() + String.format(Locale.ROOT, ", its feet %.2f over the player's", by.getY() - body.getY()) : "",
-                        String.format(Locale.ROOT, "%.1f", body.getHealth()), where(body, hole[0]));
+                        String.format(Locale.ROOT, "%.1f", body.getHealth()), where(body, hole[0]),
+                        String.format(Locale.ROOT, "%.2f", body.getY() - hole[0].y), body.isOnGround() ? "on its feet" : "in the air");
             });
             cube[0] = EntityType.MAGMA_CUBE.create(world);
             cube[0].setSize(4, true);
