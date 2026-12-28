@@ -26,12 +26,14 @@ Status: read, no code
 
 **n42 none, n44 none, n45 perhaps two. Ten are left over for the row:** seven by a hit beside a drop or lava, three by the player's own step. The walks were tried on ground built from the seeds, as for [F-25c6n45](../../F-25c6n45.md).
 
+**Health at the blow, the seven hit:** 20.0 (303 Kindred), 18.1 (8675309 Echo), 17.7 (505 Echo, all of it on the shield), about 12.5 (707 Kindred), 8.2 (505 Sol), 4.9 (101 Echo), 1.5 (707 Sol). **Two of the seven at 5 or less,** so it isn't mostly that a fight went on when it should have been over.
+
 The three with no foe: 303 Sol 127017 missed its jump over a deep gap (F-25c6n12's line at the jump), 606 Kindred 174874 went over the edge about a gold nugget it had mined, 8675309 Echo 118688 let lava in by its own dig.
 
 **The three own steps:**
 
 - **20261030 Echo: one for F-25c6n40's mark** (0 or 1 done in its first ten games; that was 0). In the look the hop slid along the wall and came down on the slope behind it. In the game its side stayed against the wall, it was steered no further once in the air, and it came down past the slope's end.
-- **303 Echo** stood with its toes on the block behind it, its middle over the open cell, and walked on. In e40c18 303 Sol 89446 went off in the same way.
+- **303 Echo** stood with its toes on the block behind it, its middle over the open cell, and walked on. In e40c18 303 Sol 89446 went off in the same way; read further on [F-25c6n46's page](../../F-25c6n46.md).
 - **20261030 Kindred** left its tunnel at a ledge and went over within ten ticks.
 
 ## 101 Sol, from tick 208,067
