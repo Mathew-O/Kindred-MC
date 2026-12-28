@@ -60,7 +60,7 @@ FACTIONS A found no row for its three. There is one, **F-25c4ea1** (the crossing
 
 ## Seen beside it: perches
 
-Seven of the 86 died on, or within 170 ticks of leaving, a perch where they waited out a hoglin: 202 Sol, 202 Kindred, 202 Echo, 20261030 Echo, 707 Kindred 221628 and 8675309 Echo 60604 in e40c20, 505 Echo 135334 in e40c19 ([perch.py](nether-beginnings/perch.py)). Each is in its own group above, so this isn't a beginning. But piglins had to do with six of the seven: the hoglin can't reach the perch and the piglins' arrows and swords can. F-25c6p9 and p14 are the rows for the wait. For p14: 202 Sol stood armed 1,800 ticks with the hoglin told "in strike reach", and struck 0 times.
+Seven of the 86 died on, or within 170 ticks of leaving, a perch where they waited out a hoglin: 202 Sol, 202 Kindred, 202 Echo, 20261030 Echo, 707 Kindred 221628 and 8675309 Echo 60604 in e40c20, 505 Echo 135334 in e40c19 ([perch.py](nether-beginnings/perch.py)). Each is in its own group above, so this isn't a beginning. But piglins had to do with six of the seven: the hoglin can't reach the perch and the piglins' arrows and swords can. F-25c6p9 and p14 are the rows for the wait. For p14: 202 Sol stood armed 1,800 ticks with the hoglin told "in strike reach", and struck 0 times. **That hoglin was a baby** (the lead's find; kept moment `Sol-182240`: Age -19302): too low for the arm from two blocks up. The perches are FACTIONS A's now.
 
 ## Hit beside a drop: chosen, or met there?
 
