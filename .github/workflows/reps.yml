@@ -13,7 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k48-m6b, ref: 1045215d99676ca36df13a281fe095b3b3812b68, runs: 3, kind: X6}
+          - {name: k24e-a, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
+          - {name: k24e-b, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
+          - {name: k24e-wo, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
+          - {name: k24e-near-a, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: NE}
+          - {name: k24e-near-b, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: NE}
+          - {name: k24e-way, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 3, kind: WC}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,14 +73,20 @@ jobs:
           if [ "${{ matrix.kind }}" = "X4" ]; then CLS="NativeBedLeftGameTests NativeCastOwnSiteGameTests NativeCobwebHeadRoomGameTests NativeDiedOnTheWayGameTests NativeFactionPlayGameTests NativeFeetInGravelGameTests NativeHerdPairGameTests NativeHurtPearlGameTests NativeLedgeStepGameTests NativeNetherCoverageGameTests NativeOpenFallGameTests NativePortalCampaignGameTests NativeRelocateUpGameTests NativeRodsHomeGameTests NativeStrandedHighGameTests NativeToolsFirstGameTests NativeUnderLakeKeptGameTests NativeWallInWaterGameTests NativeWaterHillGameTests ReplayGameTests"; fi
           if [ "${{ matrix.kind }}" = "X5" ]; then CLS="NativeBedWetRoomGameTests NativeCastWalkBackGameTests NativeCompoundGameTests NativeDigBudgetGameTests NativeFactionSurfaceGameTests NativeFishSightGameTests NativeHoglinHoldGameTests NativeKeptClimbGameTests NativeLessonsGameTests NativeNetherHomeGameTests NativeOverworldGoldGameTests NativePortalNightfallGameTests NativeRescueRoundsGameTests NativeRoundTheWaterGameTests NativeStrandedReturnGameTests NativeTreeSightGameTests NativeUnreachedFoeGameTests NativeWatchGameTests NativeWaterOverGameTests NativeHandClimbSaidGameTests"; fi
           if [ "${{ matrix.kind }}" = "X6" ]; then CLS="NativeBlazeWithdrawGameTests NativeCastWaterLostGameTests NativeCoverClimbGameTests NativeEndGameTests NativeFactionWaterRefusalGameTests NativeFortressBelowGameTests NativeHotFloorGameTests NativeLifeLookGameTests NativeNightClimbGameTests NativePickaxeFirstGameTests NativePortalWallGameTests NativeReserveClimbGameTests NativeSeabedWaterGameTests NativeStrongholdTravelGameTests NativeTripDownGameTests NativeVoiceGameTests NativeWaterAtHandGameTests NativeWayDownGuardGameTests"; fi
+          if [ "${{ matrix.kind }}" = "FL" ]; then CLS=NativeFlintOnWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "NE" ]; then CLS=NativeWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "WC" ]; then CLS="NativeFootOfTheDigGameTests NativeHomeStepGameTests NativeMovesOnAgainGameTests NativeNetherLavaExploreGameTests NativeNetherWayHomeGameTests NativePortalDoorstepGameTests NativePortalWalkInGameTests NativeSealedPortalGameTests NativeWalkOrClimbGameTests NativeWayInGameTests"; fi
+          if [ "${{ matrix.name }}" = "k24e-wo" ]; then sed -i 's/Predicate<ItemEntity> left = drop -> .*;$/Predicate<ItemEntity> left = drop -> false;/' companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java | cut -f2)" = 1; git diff | grep '^[+-] '; fi
+          KFILE=NativeRoundTheWaterGameTests
           KEEP=""
           if [ "${{ matrix.kind }}" = "C3" ]; then KEEP="anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked"; fi
           if [ "${{ matrix.kind }}" = "C1" ]; then KEEP="whereNoDigCanBeginOverAnOpenCaveItBeginsFurtherOff anOpenCaveOverItsPortalIsDugDownPastFromFurtherOff"; fi
           if [ "${{ matrix.kind }}" = "C2" ]; then KEEP="overAnOpenCaveWithAWayDownItWalksAndNothingIsMarked"; fi
           if [ "${{ matrix.name }}" = "c24-wo" ]; then sed -i '/^        caveLater(player, portal, below);$/d' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java | cut -f2)" = 1; fi
           if [ "${{ matrix.name }}" = "c24-zero" ]; then sed -i 's/LATER = 4_800;/LATER = 100;/' companion-core/src/main/java/dev/kindred/core/route/CaveNote.java; test "$(git diff --numstat companion-core/src/main/java/dev/kindred/core/route/CaveNote.java | cut -f2)" = 1; fi
+          if [ "${{ matrix.kind }}" = "NE" ]; then KEEP=fromTheNearSideItStillGetsIn; KFILE=NativeWayInGameTests; fi
           if [ -n "$KEEP" ]; then
-          python3 - companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeRoundTheWaterGameTests.java $KEEP <<'PY'
+          python3 - companion-server-adapter/src/gametest/java/dev/kindred/fabric/$KFILE.java $KEEP <<'PY'
           import sys
           p=sys.argv[1]; L=open(p).read().split('\n'); k=sys.argv[2:]
           assert all(any('void '+x+'(' in l for l in L) for x in k)
@@ -103,7 +114,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'F-25c6k48:\|OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'F-25c6k24e:\|FLINTWAY \|F-25c6k48:\|OWNTURN \|(F-25c6k24c)\|OWNPORTAL \|HANDTURN \|COVERLINE\|LASTPLACE .* 5000 ticks\|LASTPLACE Circled\|(F-25c6k25)\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
             if [ "${{ matrix.kind }}" = "PC" ]; then
               S=companion-server-adapter/src/corpus; cp joint/scenes/*.json $S/resources/data/kindred_corpus/gametest/corpus/; cp joint/scenes/*.gz $S/structures/
