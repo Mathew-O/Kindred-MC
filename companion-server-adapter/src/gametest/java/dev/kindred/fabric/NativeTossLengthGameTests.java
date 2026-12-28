@@ -39,7 +39,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <ul>
  * <li>Hogtoss, kept: a hoglin, the lava half a block behind the player, as in {@code NativeEdgeFightGameTests}; floor to 12 from
  * the lava. {@value #HOG_BLOWS} of the hoglin's blows. Between two fights no single blow of the player's own (F-25c6n39).</li>
- * <li>Zedtoss, kept: a zombie, the lava 2.5 behind the player, the same floor. {@value #ZED_BLOWS} of the zombie's blows.</li>
+ * <li>Zedtoss, kept: a zombie, the lava 2.5 behind the player, the same floor. {@value #ZED_BLOWS} of the zombie's blows. A zombie {@value #SUNK} ticks on end in the lava is put back
+ * where it began (F-22c264): healed every tick it lived in there, knocked back from the rim each time, and struck no blow for thousands of ticks; a real one is dead by then.</li>
  * <li>Hogcost, nothing healed, no fire resistance: a hoglin, lava 5 behind the player and 5 before it, so nowhere is better.</li>
  * <li>Hogopen, the same with no lava: floor 14 to every side.</li>
  * </ul>
@@ -55,7 +56,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Reported for all: the blows taken and landed, the ticks, and where the player stood when it was struck and came down.
  */
 public final class NativeTossLengthGameTests implements FabricGameTest {
-    static final int HOG_BLOWS = 40, ZED_BLOWS = 20;
+    static final int HOG_BLOWS = 40, ZED_BLOWS = 20, SUNK = 40;
     private static final int MID = 30, LIMIT = 12_000, COST_LIMIT = 1_200;
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "tossHoglin", tickLimit = LIMIT + 500)
@@ -96,7 +97,8 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.NORMAL, true);
         MobEntity[] mob = {null};
-        int[] tick = {0}, taken = {0}, landed = {0}, asked = {0}, hurtBefore = {0, 0};
+        Vec3d[] began = {null};
+        int[] tick = {0}, taken = {0}, landed = {0}, asked = {0}, hurtBefore = {0, 0}, sunk = {0}, back = {0};
         double[] nearest = {99}, furthest = {0}, from = {0, 0, 0};
         boolean[] standing = {true}, struckStanding = {true};
         boolean[] burned = {false}, died = {false}, killed = {false}, flying = {false};
@@ -146,6 +148,7 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                     if (mob[0] instanceof HoglinEntity h) h.setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     else mob[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // So the day does not burn it.
                     mob[0].setPersistent();
+                    began[0] = mob[0].getPos();
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                     // Hogtoss alone (F-25c6n39): no single blow of its own between two fights. One after another, they kept the fight from being asked for again,
                     // and the step away from lava, which is what is tried here, is the fight's.
@@ -178,6 +181,16 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                         }
                     }
                     standing[0] = player.isOnGround();
+                    sunk[0] = mob[0].isInLava() ? sunk[0] + 1 : 0;
+                    if (name.equals("Zedtoss") && sunk[0] >= SUNK && mob[0].isAlive()) {
+                        KindredMod.LOGGER.info(String.format(Locale.ROOT, "F-22c264: the zombie %d ticks in the lava, put back where it began, %.1f from the player (tick %d, %d blows taken)",
+                                sunk[0], player.getPos().distanceTo(began[0]), tick[0], taken[0]));
+                        mob[0].refreshPositionAndAngles(began[0].x, began[0].y, began[0].z, mob[0].getYaw(), mob[0].getPitch());
+                        mob[0].setVelocity(Vec3d.ZERO);
+                        mob[0].extinguish();
+                        sunk[0] = 0;
+                        back[0]++;
+                    }
                     var hit = mob[0].getRecentDamageSource();
                     if (mob[0].hurtTime > hurtBefore[1] && hit != null && hit.getAttacker() == player) landed[0]++;
                     hurtBefore[0] = player.hurtTime;
@@ -199,8 +212,8 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                     boolean over = burned[0] || died[0] || killed[0] || (kept ? taken[0] >= wanted && !flying[0] : tick[0] >= COST_LIMIT) || tick[0] >= LIMIT;
                     context.assertTrue(over, "The fight goes on: " + tick[0]);
                     if (verdict[0] != null) return;
-                    String report = String.format(Locale.ROOT, "in lava %s, died %s, %s killed %s; %d ticks, %d blows taken, %d landed, health %.1f; came down nearest %.2f from the lava, carried furthest %.2f; %d lines of E-07e4's%s",
-                            burned[0], died[0], hog ? "hoglin" : "zombie", killed[0], tick[0], taken[0], landed[0], player.getHealth(), nearest[0], furthest[0], said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
+                    String report = String.format(Locale.ROOT, "in lava %s, died %s, %s killed %s; %d ticks, %d blows taken, %d landed, health %.1f; came down nearest %.2f from the lava, carried furthest %.2f; %d times put back; %d lines of E-07e4's%s",
+                            burned[0], died[0], hog ? "hoglin" : "zombie", killed[0], tick[0], taken[0], landed[0], player.getHealth(), nearest[0], furthest[0], back[0], said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
                     KindredMod.LOGGER.info("Toss length ({}): {}", name, report);
                     String failure = burned[0] ? "Into the lava" : died[0] ? "Died" : kept && taken[0] < wanted ? "Too few blows" : !kept && !lava && !killed[0] ? "The hoglin not killed"
                             : !lava && said.stream().anyMatch(line -> line.contains("stepped")) ? "It stepped away from no lava" : "";
