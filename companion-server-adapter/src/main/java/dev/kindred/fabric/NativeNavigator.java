@@ -99,6 +99,12 @@ final class NativeNavigator {
         this.core = new Navigator(terrain, maxDrop);
     }
 
+    /** Routes that keep two blocks off an open drop where that is little longer (F-25c6n45). */
+    NativeNavigator pricingDrops() {
+        core.pricingDrops();
+        return this;
+    }
+
     /** The core navigator this one hands its searches to, over this world. */
     Navigator core() { return core; }
 
@@ -170,7 +176,7 @@ final class NativeNavigator {
     /** Whether a cell with water over it is no way to take: a route its head stays out of the water on (F-25c4eo). */
     private boolean headOut;
     /** Where it starts from under water: straight up from there it may go. */
-    private int upX, upZ;
+    private int upX, upY, upZ;
 
     /**
      * The same navigator, its routes never under water but for the way straight up from {@code from}: for a body whose breath does
@@ -179,6 +185,7 @@ final class NativeNavigator {
     NativeNavigator headOut(BlockPos from) {
         headOut = true;
         upX = from.getX();
+        upY = from.getY();
         upZ = from.getZ();
         return this;
     }
@@ -442,7 +449,7 @@ final class NativeNavigator {
         @Override
         public boolean harms(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
-            return hazard(state(pos)) || headOut && (x != upX || z != upZ) && fluid(x, y, z) == Fluid.WATER && fluid(x, y + 1, z) == Fluid.WATER;
+            return hazard(state(pos)) || headOut && (x != upX || z != upZ || y < upY) && fluid(x, y, z) == Fluid.WATER && fluid(x, y + 1, z) == Fluid.WATER;
         }
 
         @Override
