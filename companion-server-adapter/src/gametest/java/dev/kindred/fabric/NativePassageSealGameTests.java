@@ -74,6 +74,7 @@ public final class NativePassageSealGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(at.x, at.y, at.z, -90, 0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     var player = f.player();
                     var inventory = player.getInventory();
