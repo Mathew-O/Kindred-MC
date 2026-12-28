@@ -7559,6 +7559,16 @@ final class PortalRunCampaign {
         return new PickaxeNeed(stone, sticks, planks, logs, table, full);
     }
 
+    /** The tables it could work at as it stands, by their places, and {@link dev.kindred.core.survival.PickaxeWait#IN_PACK} for one it carries (F-25c6n31). */
+    java.util.Set<Long> tablesAtHand(NativePlayerBody body) {
+        var at = new java.util.HashSet<Long>();
+        // One of its own that it knows first: the look round it may be cut short by the tick's budget for such.
+        nearestWorkstation(body.entity(), Blocks.CRAFTING_TABLE, 6).filter(table -> eyeDistance(body.entity(), table) <= 4.5)
+                .or(() -> body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5)).ifPresent(table -> at.add(table.asLong()));
+        if (body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) at.add(dev.kindred.core.survival.PickaxeWait.IN_PACK);
+        return at;
+    }
+
     /** With a stone pickaxe's makings held and no craft of it to give: room for it in a full pack, else to its own table within {@code within} (F-25c6n31). */
     Optional<Task> towardPickaxe(NativePlayerBody body, int within) {
         var player = body.entity();

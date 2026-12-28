@@ -10,6 +10,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
@@ -34,13 +35,16 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     /** Its level at the portal's foot: one below the portal's lowest cell. */
     private static final int FOOT = -DEPTH - 1;
 
-    private enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING, CUT_BELOW;
+    enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING, CUT_BELOW, TABLED, WALLED, HALFWAY;
 
         /** On its way out from its portal, and not yet out. */
         boolean out() { return this == CLIMBING || this == CUT_BELOW; }
 
         /** It has no pickaxe. */
-        boolean bare() { return this == KNOWN || this == DIED || out(); }
+        boolean bare() { return this == KNOWN || this == DIED || out() || tables(); }
+
+        /** It has a pickaxe's makings, and tables of its own (F-25c6n31). */
+        boolean tables() { return this == TABLED || this == WALLED || this == HALFWAY; }
     }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayKnown", tickLimit = KNOWN_WATCH + 500)
@@ -69,6 +73,23 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayCutBelow", tickLimit = DUG_WATCH + 500)
     public void onItsWayOutACutBelowItIsTriedOnce(TestContext context) { run(context, "Stairhole", Case.CUT_BELOW); }
 
+    /** The height of the table it can't get to, on a post of its own; and how far into the rock the walled one is. */
+    static final int POST = 8, WALLED_OFF = 3;
+
+    /** STAGED ({@link NativeTableByPortalGameTests}): two tables of its own, set down by it as far as it knows; the second in the wall behind the portal, in the rock beside its stairs' foot, or in the wall of its stairs half-way down. */
+    private static void tables(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, Case kind) {
+        BlockPos post = o.add(6, POST, 8), low = kind == Case.TABLED ? o.add(-1, FOOT, 0) : kind == Case.WALLED ? o.add(3, FOOT, -WALLED_OFF)
+                : o.add(TOP + RUN / 2, -RUN - RUN / 2, 4);
+        for (int y = 0; y < POST; y++) context.getWorld().setBlockState(post.withY(o.getY() + y), Blocks.STONE_BRICK_WALL.getDefaultState());
+        var campaign = f.runtime.campaignForTest(f.id);
+        campaign.knowledge().in("minecraft:overworld");
+        for (BlockPos table : List.of(post, low)) {
+            context.getWorld().setBlockState(table, Blocks.CRAFTING_TABLE.getDefaultState());
+            campaign.placedWorkstation(table);
+            campaign.knowledge().remember(WorldKnowledge.Kind.CRAFTING_TABLE, table);
+        }
+    }
+
     /** Where it stands in its stairs on its way out, and where they are filled below it: so many steps from the top. */
     private static final int STANDS = 6, FILLED = 10;
     /** The same with its stairs cut behind it: deeper, so that it is under ground for the whole watch, and asked for a way after every few levels. */
@@ -90,6 +111,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
             for (int z = 1; z <= 2; z++) way.add(new BlockPos(foot, FOOT, z));
             for (int x = foot - 1; x >= 1; x--) way.add(new BlockPos(x, FOOT, 2)); // The last beside the frame's south foot.
         } else for (int x = foot - 1; x >= (kind == Case.SHUT ? 5 : 2); x--) way.add(new BlockPos(x, FOOT, 0));
+        if (kind.tables()) way.add(new BlockPos(1, FOOT + 1, 0)); // As 303 Kindred's, kept as it stood in its portal: the last walk of it ends in there.
         return way;
     }
 
@@ -126,6 +148,11 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) for (int x = 2; x <= 3; x++) world.setBlockState(o.add(x, FOOT + up, x == 2 ? 1 : 2), Blocks.COBBLESTONE.getDefaultState());
     }
 
+    private static boolean pickaxe(ServerPlayerEntity player) {
+        for (int slot = 0; slot < player.getInventory().size(); slot++) if (player.getInventory().getStack(slot).isIn(ItemTags.PICKAXES)) return true;
+        return false;
+    }
+
     private static int obsidian(TestContext context, BlockPos o) {
         int whole = 0;
         for (int z = 0; z <= 3; z++) for (int up = 0; up <= 4; up++) if (context.getWorld().getBlockState(frame(o).south(z).up(up)).isOf(Blocks.OBSIDIAN)) whole++;
@@ -146,6 +173,14 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         boolean none = kind.bare();
         for (int slot : new int[] {1, 2}) player.getInventory().setStack(slot, none ? ItemStack.EMPTY : new ItemStack(Items.IRON_PICKAXE));
         player.getInventory().offHand.set(0, new ItemStack(Items.SHIELD));
+        if (kind.tables()) {
+            for (int slot = 0; slot < 36; slot++) {
+                var stack = player.getInventory().getStack(slot);
+                if (stack.isIn(ItemTags.PICKAXES) || stack.isIn(ItemTags.STONE_TOOL_MATERIALS) || stack.isIn(ItemTags.LOGS) || stack.isIn(ItemTags.PLANKS) || stack.isOf(Items.CRAFTING_TABLE) || stack.isOf(Items.STICK)) player.getInventory().setStack(slot, ItemStack.EMPTY);
+            }
+            player.getInventory().setStack(1, new ItemStack(Items.STICK, 10));
+            player.getInventory().setStack(2, new ItemStack(Items.COBBLESTONE, 64));
+        }
         player.getInventory().armor.set(2, new ItemStack(Items.IRON_CHESTPLATE));
         player.setHealth(20);
         player.getHungerManager().setFoodLevel(20);
@@ -171,15 +206,18 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         }
     }
 
-    private static void run(TestContext context, String name, Case kind) {
+    static void run(TestContext context, String name, Case kind) {
         int watch = kind.bare() && kind != Case.CUT_BELOW ? KNOWN_WATCH : DUG_WATCH;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 400);
         BlockPos o = context.getAbsolutePos(new BlockPos(43, 6, 60)).up(100).toImmutable(), start = o.add(0, 0, 4);
         var way = stairs(kind).stream().map(cell -> o.add(cell).toImmutable()).toList();
         ServerPlayerEntity[] dead = {null};
         int[] ticks = {0}, atFoot = {0}, dug = {0};
+        boolean[] shut = {false};
+        int[] inPortal = {0};
         String[] verdict = {null}, last = {""};
         StringBuilder seen = new StringBuilder();
+        List<String> pickaxe = kind.tables() ? NativeBlazeHurtGameTests.watch(context, name, "F-25c6n31") : List.of();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -198,7 +236,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.player().isOnGround(), "Set in place");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
-                    if (kind != Case.NEVER && !kind.out()) f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.getLast(), way);
+                    if (kind != Case.NEVER && !kind.out()) f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.getLast(), kind.tables() ? way.subList(3, way.size()) : way); // From three steps down: its last walk of fourteen steps then ends in the portal.
                 })
                 // At the foot of its stairs for a few passes of its plan, before it could be through.
                 .createAndAdd(() -> context.assertTrue(kind == Case.NEVER || ++atFoot[0] > 12, "By its portal"))
@@ -222,6 +260,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     if (kind == Case.DIED && player.getInventory().isEmpty()) kit(player, start, kind);
                     context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY() - (kind.out() ? stands(kind) : 0), "At the top");
                     bound(f.runtime, f.id, player);
+                    if (kind.tables()) tables(context, f, o, kind);
                     dug[0] = open(context, o);
                 })
                 .createAndAdd(() -> {
@@ -229,6 +268,12 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     var player = f.player();
                     int t = ticks[0]++;
                     boolean through = player != null && player.getServerWorld().getRegistryKey() == World.NETHER;
+                    // STAGED: shut behind it once it is well down. With the open land in reach no plain walk of its finds a way into a portal, and 303 Kindred's last one did.
+                    if (kind.tables() && !shut[0] && !through && player != null && player.getBlockY() < o.getY() - 2 * RUN) {
+                        shut[0] = true;
+                        for (int i = 0; i < 6; i++) for (int up = 0; up <= 2; up++) context.getWorld().setBlockState(way.get(i).up(up), Blocks.STONE.getDefaultState());
+                    }
+                    if (kind.tables() && !through && player != null && player.getBlockStateAtPos().isOf(Blocks.NETHER_PORTAL) && !pickaxe(player)) inPortal[0]++;
                     int whole = obsidian(context, o), taken = told(f.runtime, f.id, "knownWaysTakenForTest"), dropped = told(f.runtime, f.id, "knownWaysDroppedForTest");
                     if (whole < 14) verdict[0] = "A block of the portal's frame broken";
                     else if (player == null || !player.isAlive()) verdict[0] = through ? "" : "Died";
@@ -237,6 +282,14 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     else if (t >= watch) verdict[0] = kind != Case.CUT_BELOW ? "Not through" : taken == NO_MEMORY || taken == 1 && dropped == 1 ? "" : "The cut way not tried and dropped";
                     if (kind == Case.CUT_BELOW && through) verdict[0] = "NOT TESTED: through, past its cut stairs";
                     if ((kind == Case.NEVER || kind == Case.SHUT) && taken > 0) verdict[0] = "A way taken it has none of";
+                    if (kind.tables() && through && verdict[0].isEmpty()) {
+                        long gaveUp = pickaxe.stream().filter(l -> l.contains("without a pickaxe")).count();
+                        boolean held = pickaxe(player);
+                        if (gaveUp == 0) verdict[0] = "STAGING: its pickaxe not given up at the top";
+                        else if (kind != Case.WALLED && !held) verdict[0] = "Through without a pickaxe, past its table";
+                        else if (kind == Case.WALLED && gaveUp > 2) verdict[0] = "Given up " + gaveUp + " times";
+                        if (verdict[0].isEmpty()) KindredMod.LOGGER.info("Table-by-portal fixture ({}, {}): given up {} time(s), a pickaxe held: {}, {} ticks in its portal with none", name, kind, gaveUp, held, inPortal[0]);
+                    }
                     if (!through && player != null) {
                         String progress = f.runtime.panelBots(Actor.console()).stream().filter(b -> b.id().equals(f.id)).findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
                         String step = progress.replaceAll("-?\\d+, ?-?\\d+, ?-?\\d+", "@");
@@ -244,8 +297,8 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                         last[0] = step;
                     }
                     context.assertTrue(verdict[0] != null, "On its way, " + t + ";" + seen);
-                    KindredMod.LOGGER.info("Known way ({}, {}): {} after {} ticks, ways taken {}, dropped {}, {} cells opened, frame {} of 14;{}", name, kind,
-                            verdict[0].isEmpty() ? "PASS" : verdict[0], t, taken, dropped, open(context, o) - dug[0], whole, seen);
+                    KindredMod.LOGGER.info("Known way ({}, {}): {} after {} ticks, ways taken {}, dropped {}, {} cells opened, frame {} of 14;{}{}", name, kind,
+                            verdict[0].isEmpty() ? "PASS" : verdict[0], t, taken, dropped, open(context, o) - dug[0], whole, kind.tables() ? " in its portal with none for " + inPortal[0] + " ticks;" + " " + String.join("; ", pickaxe.stream().filter(l -> l.startsWith("F-25c6n31")).toList()) + ";" : "", seen);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
