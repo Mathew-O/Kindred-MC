@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hz-dig-back-clock-1228), at the lead's word; from [F-22c266](F-22c266.md)
 Build: main `a7ef2cc3d` (train 91) with this branch's change
-Status: **counted, every bar met;** the short gate and CI to come
+Status: **counted, every bar met; the short gate passed;** CI to come
 
 **A player that sat out the night in its pocket under its half-cast frame gave the frame up at dawn or before, though its way back up was open all the time. And one creeper near by at bedtime cost it its bed for the whole night.**
 
@@ -78,6 +78,21 @@ A play lost to the machine is told and played again; any other red misses the ba
 - **In HOLE neither rule had to act.** Its creeper came within 16 blocks in 28 of the 40. So this HOLE shows that nothing is broken, not that the mend helps it. In one play the player let go of a frame it had begun, with no obsidian in it, "no way dug down to it", and cast on elsewhere.
 - **The wait between two tries stands above the check for being hurt or attacked,** and is left so: the fight outranks it already. With a goal `holeUp` and `defend` are asked before the bed (`PortalRunCampaign`), and without one the bed isn't asked while a fight is on (`PlayerRuntime`, `!fighting`).
 - Light reading of other logs ran beside it, no build and no game.
+
+## The short gate, 28 December: passed (run 52286589839, `d95c2659b`, the counted code, against main `a7ef2cc3d`)
+
+109.0 failing scenes a run against main's 112.7, p = 0.803; no death kind and no scene over its line. A pass says "no broad harm" and nothing more.
+
+**Neither rule was seen to act in it:** none of their log lines in the three full runs.
+
+**The two scenes it asks to be read,** ten plays alone a side:
+
+| Scene | Failed, branch / main | p | What it is |
+|---|---|---|---|
+| `diag-factions303-079bdc2-303-echo-36120` | 7 / 3 | 0.089 | Stuck, no death. In the failed play read: out of the water, waiting for daylight, after logs |
+| `e40a20-79a9aad-8675309-kindred-101520` | 5 / 1 | 0.070 | Stuck, no death. In the failed play read: mining for lava for its frame |
+
+In all forty plays, failed or not, on either side: no line of the two rules, no dig back up or along to a frame, none said to have gained nothing, no bed and no sleep. The code of both rules begins at one of those, so the change isn't in these failures' course. That is read from the console, which has the steps given, not every ask.
 
 ## The marks, the lead's, for the first ten full games
 
