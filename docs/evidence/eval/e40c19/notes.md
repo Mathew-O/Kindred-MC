@@ -33,7 +33,7 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 
 - The bucket was emptied and the action never saw where the water went. Why is not in the lines I read.
 - It isn't on [F-22c233's list](../../F-22c233.md) of ways to be lost for good, which has a clutch over powder snow only. No kept moment stands near it.
-- F-22c233 and F-22c235 ask for none lost in twenty games. Neither rule covers a clutch; whether it counts against them is the lead's to say.
+- F-22c233 and F-22c235 ask for none lost in twenty games. **By the lead it counts against both,** as the bucket shows the state. The mend is F-22c265; both count twenty games anew from the build that has it.
 
 ## The marks
 
@@ -66,21 +66,21 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 | **F-25c4ea2**, raw meals of its kind | **75** (164 in e40c17, 191 in e40c18) | 40 or fewer done, over 100 back |
 | crossings raw with all it takes | **2,** 303 Echo twice within 350 ticks, one piece of beef each | 1 or fewer done, 4 or more back |
 | **F-25c4eo6** | **2** stays over ten minutes under water: 606 Kindred 24.6 min, no pickaxe; 8675309 Echo 11.7 | one done, 3 or more back |
-| **F-25c6i33** | **1** blaze fight broken off with the blaze in reach and the swing full: 47 ticks, 3 blows landed before | one: read |
+| **F-25c6i33** | **2** blaze fights broken off with the blaze in reach and the swing full, 303 Kindred 233596 and 233932: 91 and 65 ticks, 88 and 65 of them with the shield up for its shots | 2 or more: **it comes back.** Counted anew on the next ten games without the shield's ticks (the lead) |
 | **F-25c6p19** | no pack held full for over 1,200 ticks (the longest 590). Drops listed under 10 health within 100 ticks of a fight: five spells, none certain | none |
 
 - **F-25c4ea2, to tell:** 46 cookings begun, one let go; no death within 1,200 ticks of one; 2.3 minutes a game standing by it. Food minutes 128.5 a game (133.2). 12 of 49 went in with 24 points or more (20 of 127). No death in lava after a whole day's hold.
-- **F-25c6p19:** in 202 Sol's the player had eaten in between, in 505 Sol's it stood at 12.9; 404 Echo's and 606 Kindred's lie within a few ticks of the hundred, which the console's clock doesn't settle. Whether a pickup was refused for want of room can't be told from the lines.
+- **F-25c6p19:** met for the pack, by the lead. In 202 Sol's the player had eaten in between, in 505 Sol's it stood at 12.9; 404 Echo's and 606 Kindred's lie within a few ticks of the hundred, which the console's clock doesn't settle. Whether a pickup was refused for want of room can't be told from the lines.
 - **F-25c6k24c:** its line never came. **F-25c6k40:** once. **F-22c235:** took its water back once. **F-25c6i27:** no blaze held a player on its way; 404 Sol was stopped 98 times on its way home at 9.5 health, by a piglin and a skeleton.
 
 ### Over more games
 
 | Row | So far | |
 | --- | --- | --- |
-| **F-25c6n31**, anew | **1 crossing without a pickaxe while the pack held what it takes,** 606 Kindred 177467: "the makings in its pack: a table it knows is out of its reach", then "no room for the result". In all 2 of 49; the other, 404 Sol, lacked a table | none done, one: it is built further. The lead reads whether this one is it |
+| **F-25c6n31**, anew | **1 crossing without a pickaxe while the pack held what it takes,** 606 Kindred 177467: "the makings in its pack: a table it knows is out of its reach", then "no room for the result". In all 2 of 49; the other, 404 Sol, lacked a table | one: **it is built further** (the lead). For 1,201 ticks "dig toward elsewhere" ran by hand, and neither the drop nor the craft was taken |
 | **F-25c6n32**, counted anew with F-25c6n40 in | **11 of 25** Nether deaths in lava with a foe, in the first ten games | over ten in twenty: **it comes back.** Four of the 11 began with a ghast's fireball, one with a hop |
 | **F-25c4ea1**, first ten of twenty | hungry 8 of 19 died, 42%; fed 16 of 29, 55% | not back |
-| **F-22c233**, twenty games | none lost to a state its rule knows; one lost, above | the lead's |
+| **F-22c233**, twenty games | one lost, above | missed; counted anew |
 | **F-25c6i27**, twenty games | none | met |
 | **Fight first against two** | 15 of 47 against 14 of 66, p 0.14 | not reached; the count is at its end |
 
@@ -113,17 +113,19 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 
 ## Told
 
-- **A blaze rod came home,** 404 Sol's, picked up about tick 100,500 and in the Overworld by 107,684. e40c17's three did not. Sol had 4 health, nothing to eat and no pickaxe: it climbed by hand from Y -47 to the top and died there at 217,772 in a fall, on 1.5 health. Its second trip, with a rod again, ended at 256,929.
-- **Blaze rods:** 4 picked up (1 in e40c18), from 75 blaze fights (25); 17 recorded fights killed theirs. F-25c6i33's line came 178 times.
+- **Three blaze rods came home,** the first in these batches: "F-25c6i8: ... home with its rods" comes for 202 Kindred, 303 Echo and 404 Sol, six times in all, and never in e40c16 to e40c18. None was used: Echo lost its rod in the lava at 194,859, on the way in again; Sol, home on 4 health with nothing to eat, died in a fall at 217,772, picked its own rod up again and died in the Nether with it at 256,929; Kindred died in the Nether at 275,652.
+- **Blaze fights:** 75 (25), three rods from them, the fourth pickup Sol's own drop; 17 recorded fights killed theirs. F-25c6i33's line came 178 times.
 - **Blaze fights with no blow:** 19, two deaths after. **Frames given up:** 21, for reach, sight or no way back.
 - F-25c4fp 6.6 minutes a game with no step (6.1), 26.9 of them 606's. F-25c4gz 3.9 (3.7). F-25c4he 29 of 41, 71%. F-25c4ft 2 of 187. F-25c4bi2 none. F-25c6k41 14 spells. F-25c4eo5 15 dives (10), by the count of its page. F-25c4eo7 116.6 player minutes by the lines, 15.5 of them on the stuck clock.
 - F-25c4ea2's points that would have fitted: some 100 to 120 (380 to 420).
 - **F-25c4gt:** 61 later lives, 28 with both pieces, 15 crossed; the clock ran out in 20.
 - F-25c4hm1: 88 lines.
 
+**Corrected 2026-12-28** (the lead and MODES): this page first said one rod came home, and one fight for F-25c6i33. My reach counted only a blaze more than 2.8 off by the feet, as before that row; its rule is in this build, so all of it counts.
+
 ## What I would do next
 
 1. **The clutch.** A player lost for good costs more than any other fault here, and it can come in any game with a water bucket.
-2. **"To dry ground" that lies further than its breath** should be let be after a few tries: 63 minutes in one game, 36 in another.
+2. **"To dry ground" that lies further than its breath** (F-25c4eo7, back by the lead's word) should be let be after a few tries: 63 minutes in one game, 36 in another.
 3. **F-25c4ea5,** some 78 minutes, waits for the owner.
 4. **606 Sol's wall:** shut in from a mob, for good. To be read why it never came out.
