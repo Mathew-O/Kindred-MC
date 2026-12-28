@@ -164,7 +164,11 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                             for (int i = 0; i < count; i++) place(mobs.get(i), origin[0], i, f);
                             if (name.equals("Backsealer")) { // Three back, and they three nearer: as far off as before.
                                 player.refreshPositionAndAngles(origin[0].getX() - 3.5, origin[0].getY(), origin[0].getZ() + 0.5, -90, 0);
-                                for (var mob : mobs) mob.refreshPositionAndAngles(mob.getX() - 3, mob.getY(), mob.getZ(), 90, 0);
+                                for (var mob : mobs) {
+                                    mob.refreshPositionAndAngles(mob.getX() - 3, mob.getY(), mob.getZ(), 90, 0);
+                                    // The rock over the opening hides it from them there: angry, a piglin stays after one it doesn't see.
+                                    if (mob instanceof PiglinEntity piglin) piglin.getBrain().remember(MemoryModuleType.ANGRY_AT, player.getUuid(), 600);
+                                }
                             }
                         }
                         if (iron[0] < 0 && player.getInventory().count(Items.RAW_IRON) + player.getInventory().count(Items.IRON_INGOT) > 0) iron[0] = ticks[0];
