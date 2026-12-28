@@ -38,13 +38,13 @@ public final class NativeDugAwayGameTests implements FabricGameTest {
     enum Scene { HIGHER, OVERHEAD, LEVEL }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dugAwayHigher", tickLimit = WITHIN + 1_500)
-    public void fromMobsHigherUpItLeavesWhatItDugOpen(TestContext context) { run(context, "Digger", Scene.HIGHER); }
+    public void fromMobsHigherUpItLeavesWhatItDugOpen(TestContext context) { run(context, "Awaydig", Scene.HIGHER); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dugAwayOverhead", tickLimit = WITHIN + 1_500)
-    public void theCellOverItsHeadUnderThemIsShut(TestContext context) { run(context, "Roofed", Scene.OVERHEAD); }
+    public void theCellOverItsHeadUnderThemIsShut(TestContext context) { run(context, "Overopen", Scene.OVERHEAD); }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dugAwayLevel", tickLimit = WITHIN + 1_500)
-    public void fromMobsOnItsLevelTheirSideIsShut(TestContext context) { run(context, "Leveller", Scene.LEVEL); }
+    public void fromMobsOnItsLevelTheirSideIsShut(TestContext context) { run(context, "Samelevel", Scene.LEVEL); }
 
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WITHIN + 1_200);

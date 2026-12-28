@@ -19616,7 +19616,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> digAwayFrom(NativePlayerBody body, net.minecraft.entity.LivingEntity danger) {
         BlockPos feet = body.entity().getBlockPos();
-        double dx = feet.getX() - danger.getX(), dz = feet.getZ() - danger.getZ();
+        double dx = feet.getX() + 0.5 - danger.getX(), dz = feet.getZ() + 0.5 - danger.getZ(); // From the middle of its cell, as faces() asks (F-25c4ic).
         var ways = new java.util.ArrayList<>(Direction.Type.HORIZONTAL.stream().toList());
         ways.sort(java.util.Comparator.comparingDouble(way -> -(way.getOffsetX() * dx + way.getOffsetZ() * dz)));
         for (Direction way : ways) {

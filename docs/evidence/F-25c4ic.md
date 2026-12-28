@@ -7,13 +7,15 @@ Status: F-25c4ic built, its cases to be read by the lead and counted. F-25c4id r
 
 ## What was seen
 
-e40c20's 404 Sol stood 34 minutes behind its own blocks at 65, 50, -55, at 6 health with nothing to eat, two pickaxes in its bag, mobs outside it didn't see. After 1,200 ticks behind its wall a player with a pickaxe is to dig away from them. It dug six cells and filled each again at once, and died there. **In the ten games nine of 27 cells dug so were filled again, all nine at head height.**
+e40c20's 404 Sol stood 34 minutes behind its own blocks at 65, 50, -55, at 6 health with nothing to eat, two pickaxes in its bag, mobs outside it didn't see. After 1,200 ticks behind its wall a player with a pickaxe is to dig away from them. It dug six cells and filled each again at once, and died there. **In the ten games nine of 24 cells dug so were filled again, all nine at head height.**
 
 **Why:** in `PortalRunCampaign.holeUp` the way out is found by the level alone (`digAwayFrom`), but which open cells are "toward the mob", and so to be shut, was asked with the height in it. With the mob higher up, the cell at the player's head counts as toward it on every side but the one right away from it.
 
 ## F-25c4ic: the rule
 
 `faces`: an open cell beside the player is toward the mob by the level alone, as `digAwayFrom` has it. **The one over its head by the height, as before,** or it would stay open under a mob higher up (the lead's point). Only while it digs away; before that every opening is shut, as before.
+
+**`digAwayFrom` measures from the middle of the player's cell too.** It measured from the cell's corner: with a mob in the same row, up to half a block off the middle, the one could dig as away what the other calls toward it, the same slip sideways (the lead's reading). One line, no case.
 
 Its line, once a cell, and only where the old test would have filled it: "F-25c4ic: X leaves … open, dug away from the zombie N higher up, N off on the level".
 
@@ -29,8 +31,12 @@ STAGED, `NativeDugAwayGameTests`: a dead end two long in solid stone, two zombie
 
 - **Main** red on HIGHER, by a cell filled again, in 14 of 20 or more. LEVEL green on main. OVERHEAD is red on main too, by the same fault as HIGHER; told, not a bar.
 - **The change** 40 of 40 on all three.
+- **Half of the forty on a server older than 12,000 ticks,** by `f25c4hv/NativeAgedServerGameTests.java`, as the wait behind the wall is a memory.
+- **A play red only by a cell filled again, its player away in time,** stops the count and goes to the lead.
 - **OVERHEAD red in 7 of 10 or more** with the cell over its head asked by the level alone too.
 - The related classes once a side with times, then one short gate.
+
+**The mark, the lead's, the first ten full games with it:** cells dug away and filled again from the same spot: none is done, any is read. By [refilled.py](f25c4ic/refilled.py).
 
 Uncounted, one play a side as it stands: main fills two cells in HIGHER and is never away; with the change 8 away after 1,605 ticks; the level alone leaves the cell over its head open. An earlier form of the case counted what the player shuts behind itself as filled again.
 
