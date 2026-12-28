@@ -138,7 +138,7 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 | Case | What is laid | Passes | Bar |
 |---|---|---|---|
 | **NECK** | a strip 13 wide and 50 long, water on three sides, its south end open to a meadow, a cow there 74 from the start; home 150 behind the start, 185 from the neck; the strip stood on already | the cow struck within 1,200 ticks | main red in 14 of 20 or more; 40 of 40 |
-| **NEW** | a field 109 across, stood on already but for its west, a cow there 54 off; its look on its way south | the cow struck within 800 ticks | the same |
+| **NEW** | a field 109 across, stood on already but for its west, a cow there 54 off; its look on its way south | the cow struck within 500 ticks (800 at first; in a first uncounted play without the change it came to the cow round the edge of the field at 647) | the same |
 | ISLAND, a guard | an island 61 across, all of it stood on, water round it | 1,200 ticks alive and never in the water | 40 of 40; main 18 of 20 |
 | SEEN, a guard | NEW, and a cow in sight 14 off on the old side | that cow struck within 400 ticks | 40 of 40; main 18 of 20 |
 | LOGS, a guard | NECK, the player well and fed with nothing in its bag | 1,200 ticks no farther than 195 from home, and a look for logs given | 40 of 40; main 18 of 20 |
