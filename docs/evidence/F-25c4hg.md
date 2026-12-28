@@ -236,4 +236,17 @@ More than 1 climb in 6 dead within 1,200 ticks comes to the lead. Each death wit
 | The same on main | 10 plays, told |
 | The class's other cases, and every class that says "by hand" or "own way back" | once; a red goes to the lead before the push |
 
+**Counted (`7535a7d24`), every bar met:**
+
+| | SHUT | The way filled in |
+|---|---|---|
+| This change and the mend | **40 of 40** | in all 40, after 1,470 to 1,474 ticks, 455 blocks |
+| Main with the mend | **10 of 10** | in none |
+| This change and the mend, the giving-up taken out | **red 10 of 10** | in none |
+| Main, the giving-up taken out | red 10 of 10 | in none |
+
+- With the giving-up taken out it is red because the player never digs: it asks for its way until some tick 85 and stands there. That it is asked for again later is not what those plays show.
+- The class's nine other cases: all green in all 70 plays.
+- Before the mend, on the merged head: SHUT red in 8 of 10. The 32 other classes that say "by hand" or "own way back" and had been left out, played once with the eleven and this change's own: 271 of 271 tests.
+
 **Merged with main `3ffc8587d`:** its own lines are as counted. A step of this climb counts as a pillar of its own for F-25c6p9 too, which takes a block from under a player only with a hoglin after it close below, as it does with main's `pillarOut`; read in the code, not played.
