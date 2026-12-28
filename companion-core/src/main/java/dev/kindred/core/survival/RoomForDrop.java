@@ -1,5 +1,6 @@
 package dev.kindred.core.survival;
 
+import dev.kindred.core.VanillaIds;
 import dev.kindred.core.guide.Worth;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,7 +28,7 @@ public final class RoomForDrop {
     }
 
     /** What the goal ends on and can't be made: worth a slot even where nothing names it as wanted yet. */
-    private static final Set<String> FOR_THE_END = Set.of("minecraft:blaze_rod", "minecraft:ender_pearl", "minecraft:ender_eye");
+    private static final Set<String> FOR_THE_END = VanillaIds.END_RUN.ids();
 
     /** Netherrack kept when the bag is full, as of cobblestone: a bridge and a wall take blocks. */
     public static final int NETHERRACK_KEPT = 64;
