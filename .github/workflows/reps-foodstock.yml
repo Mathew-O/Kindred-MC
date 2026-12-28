@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i34's count and classes. Never merged.
+# Throwaway (MODES): F-25c6i34's second count. Never merged.
 name: MODES F-25c6i34 count
 on:
   push:
-    branches: [claude/movement-1228-passed-count]
+    branches: [claude/movement-1228-passed-count2]
 permissions:
   contents: read
 jobs:
@@ -13,16 +13,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: p1, n: 20, classes: "NativeFightPassedOverGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: branch, part: p2, n: 20, classes: "NativeFightPassedOverGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: main, part: p1, n: 20, classes: "NativeFightPassedOverGameTests", sha: bb38f89d42f7786ca5a05f5974c9676245a6cf79}
-          - {side: branch, part: s1, n: 20, classes: "NativeFightPassedOverSceneGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: branch, part: s2, n: 20, classes: "NativeFightPassedOverSceneGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: main, part: s1, n: 20, classes: "NativeFightPassedOverSceneGameTests", sha: bb38f89d42f7786ca5a05f5974c9676245a6cf79}
-          - {side: branch, part: k1, n: 2, classes: "NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeFortressLeashGameTests NativeLastPlaceGameTests NativeStairLandingGameTests NativeDigBudgetGameTests NativeRoundTheWaterGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests NativeRodsHomeGameTests NativeNetherWayHomeGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: branch, part: k2, n: 2, classes: "NativeHurtPearlGameTests NativeSealedPortalGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeLavaSeaHeadingGameTests NativeNightPortalGameTests NativeDeepWalkGameTests NativeEndermanFightGameTests NativeBlazeGoesOnGameTests NativeHealedHuntGameTests NativeStaleRetryGameTests NativePortalCampaignGameTests NativeUnreachedFoeGameTests ReplayGameTests", sha: 174e210b996d198b9637bcf10c67c473a272235a}
-          - {side: main, part: k1, n: 2, classes: "NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeFortressLeashGameTests NativeLastPlaceGameTests NativeStairLandingGameTests NativeDigBudgetGameTests NativeRoundTheWaterGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests NativeRodsHomeGameTests NativeNetherWayHomeGameTests", sha: bb38f89d42f7786ca5a05f5974c9676245a6cf79}
-          - {side: main, part: k2, n: 2, classes: "NativeHurtPearlGameTests NativeSealedPortalGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeLavaSeaHeadingGameTests NativeNightPortalGameTests NativeDeepWalkGameTests NativeEndermanFightGameTests NativeBlazeGoesOnGameTests NativeHealedHuntGameTests NativeStaleRetryGameTests NativePortalCampaignGameTests NativeUnreachedFoeGameTests ReplayGameTests", sha: bb38f89d42f7786ca5a05f5974c9676245a6cf79}
+          - {side: branch, part: p1, n: 20, classes: "NativeFightPassedOverGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: p2, n: 20, classes: "NativeFightPassedOverGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: s1, n: 20, classes: "NativeFightPassedOverSceneGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: s2, n: 20, classes: "NativeFightPassedOverSceneGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: k1, n: 2, classes: "NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeFortressLeashGameTests NativeLastPlaceGameTests NativeStairLandingGameTests NativeDigBudgetGameTests NativeRoundTheWaterGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests NativeRodsHomeGameTests NativeNetherWayHomeGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: k2, n: 2, classes: "NativeHurtPearlGameTests NativeSealedPortalGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeLavaSeaHeadingGameTests NativeNightPortalGameTests NativeDeepWalkGameTests NativeEndermanFightGameTests NativeBlazeGoesOnGameTests NativeHealedHuntGameTests NativeStaleRetryGameTests NativePortalCampaignGameTests NativeUnreachedFoeGameTests ReplayGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: d1, n: 10, classes: "NativeFightForDropGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: d2, n: 10, classes: "NativeFightForDropGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: d3, n: 10, classes: "NativeFightForDropGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
+          - {side: branch, part: d4, n: 10, classes: "NativeFightForDropGameTests", sha: 33f65e43075bd4e932acf516056070c0a53fe615}
     steps:
       - uses: actions/checkout@v4
         with:
