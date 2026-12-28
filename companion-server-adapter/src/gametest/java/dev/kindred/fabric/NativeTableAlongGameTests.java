@@ -27,7 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * from its table. Killed and respawned at the table, with its pack: an iron sword, two stone pickaxes, a shield, a
  * furnace, eight coal, twelve cooked beef and 56 cobblestone, so the kit wants only its chestplate. The pack is given as it
  * wakes and what it began before that (woken with nothing: a weapon first, its logs far off) is cut short
- * ({@code interruptForFixtures}), so that its next decision is made with the pack, beside its table. Read from its waking: the
+ * ({@code interruptForFixtures}, waited for till there is a step to cut: F-22c275), so that its next decision is made with the pack, beside its table. Read from its waking: the
  * first step toward iron, whether its table is carried then, and every later step whose goal is logs ("Climb toward the
  * surface for logs", "Gather logs", "Walk to logs"). The criteria are in F-25c4gz's evidence, committed before any counted run.
  * <ul>
@@ -184,14 +184,15 @@ public final class NativeTableAlongGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var fresh = f.player();
                     context.assertTrue(fresh != null && fresh != dead[0] && fresh.isAlive() && fresh.isOnGround(), "Respawned");
+                    // What it began before its pack was given (woken with nothing: a weapon first, its logs far off) is cut short, so
+                    // that its next decision is made with the pack, where it woke beside its table. Cut first, and its pack only once it is:
+                    // a step asked for but not begun yet isn't cut, and then it walked off from its table with the pack (F-22c275).
+                    context.assertTrue(f.runtime.interruptForFixtures(f.id, "STAGED: its pack given after its waking"), "What it began as it woke cut short");
                     pack(fresh);
                     fresh.setHealth(20);
                     fresh.getHungerManager().setFoodLevel(20);
                     fresh.getHungerManager().setSaturationLevel(5);
                     know(f, context, o, scene);
-                    // What it began before its pack was given (woken with nothing: a weapon first, its logs far off) is cut short, so
-                    // that its next decision is made with the pack, where it woke beside its table.
-                    f.runtime.interruptForFixtures(f.id, "STAGED: its pack given after its waking");
                     n[0] = 0;
                 })
                 .createAndAdd(() -> {
