@@ -100,6 +100,15 @@ public final class NativeDryStartGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(sea || f.runtime.nativeGoto(f.source, f.id, origin[0].add(POOL + 1, 0, 0), 0.4) == 1, "Its walk to the shoreline"))
                 .createAndAdd(() -> context.assertTrue(sea || f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 1, 0, 0))
                         && f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE"), "At the shoreline by its own walk"))
+                .createAndAdd(() -> {
+                    if (!sea) return;
+                    // STAGED: it came ashore by the spit's tip, kept as a plan of its own there would keep it (F-22c227). A cell is kept only as it plans, and
+                    // on its way out it is off the tip in four or five ticks, now and then between two plans.
+                    BlockPos tip = origin[0].add(POOL + 1, 0, 0);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    campaign.wayInForTest(f.player().getBlockPos(), java.util.List.of(tip));
+                    campaign.waterItWasIn().note(context.getWorld().getRegistryKey(), NativeNavigator.cell(tip), false, true);
+                })
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);

@@ -91,6 +91,28 @@ public final class WayBack {
         return null;
     }
 
+    /** The deepest a step down of a way may be for a walk down it (F-25c6k50). */
+    public static final int STEP_DOWN = 3;
+
+    /**
+     * The first fall along {@code way} too deep to walk down: where the cell it fell from is, with the next it stood on ground in more than {@link #STEP_DOWN} lower, and more than a step for each
+     * block across; -1 with none. Into water, or down a ladder, is none.
+     */
+    public static int tooDeep(List<Cell> way, Map<Cell, Footing> footing) {
+        int last = -1;
+        for (int i = 0; i < way.size(); i++) {
+            Footing here = footing.get(way.get(i));
+            if (here == null) continue;
+            if (last >= 0 && here == Footing.GROUND) {
+                Cell from = way.get(last), to = way.get(i);
+                int down = from.y() - to.y();
+                if (down > STEP_DOWN && down > Math.abs(to.x() - from.x()) + Math.abs(to.z() - from.z())) return last;
+            }
+            last = i;
+        }
+        return -1;
+    }
+
     private static void relax(Seen at, Cell to, Set<Join> shut, Map<Cell, Integer> cost, Map<Cell, Cell> before, PriorityQueue<Seen> next) {
         if (shut.contains(new Join(at.cell(), to)) || shut.contains(new Join(to, at.cell()))) return;
         int along = at.cost() + length(at.cell(), to);

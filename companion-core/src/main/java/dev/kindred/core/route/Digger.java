@@ -68,6 +68,8 @@ public final class Digger {
          * enough of them for a bridge, a wall and its next pickaxe. None by default.
          */
         default int handPillarSlot() { return -1; }
+        /** No pillar at {@code feet} in a climb by hand, for {@code over}, the block it would have to dig next and may not: for its line. */
+        default void handPillarHeld(Cell feet, Cell over, String label) { }
 
         /** A walk to within {@code range} of {@code to}; {@code partial}, as far as the way goes. */
         T go(Cell to, double range, boolean partial, String label);
@@ -98,6 +100,10 @@ public final class Digger {
         default void event(String line) {}
         /** A diagnostic line for the console only, never the strategist's events; nothing by default (F-22c130). */
         default void diagnostic(String line) {}
+        /** Whether a climb with no step to give is to say why, by {@link #diagnostic} (F-25c4ib); not by default. */
+        default boolean saysWhyNoClimb() { return false; }
+        /** What it has to dig with, for that line. */
+        default String climbsWith() { return ""; }
     }
 
     /** Branch mining: legs this long, side steps this wide (two solid blocks between legs, each wall seen). */
@@ -653,19 +659,27 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (liquidNear(world, landing) || body.blocked(landing)) { refused = true; no = liquidNear(world, landing) ? "liquid by the landing" : "landing set aside"; }
             }
+            Cell besideLava = null; // An open cell of this step with lava beside it: told, no rule reads it (F-25c6n43).
             for (Cell cell : clear) {
                 if (!allowed.test(cell)) { refused = true; if (no == null) no = "cell not allowed"; }
                 if (refused) break;
-                if (passable(world, cell)) continue;
+                if (passable(world, cell)) {
+                    if (besideLava == null && lavaBeside(world, cell)) besideLava = cell;
+                    continue;
+                }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     refused = true;
                     no = (body.blocked(cell) ? "set aside " : liquidNear(world, cell) ? "liquid by " : "island edge ") + at(cell);
                     break;
                 }
-                if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                if (body.breakableNow(cell)) {
+                    tellOpenByLava(body, besideLava);
+                    return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                }
                 // A night shelter is dug by hand when there is no pickaxe: slow in rock, but better than waiting in the
                 // open (live run 59 died four times at night on the surface just after respawning with nothing).
                 if ((label.startsWith("Dig in for the night") || digDownByHand) && body.handClearable(cell)) {
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 }
                 refused = true;
@@ -679,6 +693,7 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (!passable(world, landing.down()) && !liquidNear(world, landing) && !body.blocked(landing)) {
                     steppedDown = true;
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.go(landing, 0.4, false, label + ": step down"));
                 }
                 no = "landing unsafe";
@@ -688,6 +703,20 @@ public final class Digger {
         }
         lastEmpty = why.toString();
         return Optional.empty();
+    }
+
+    private static boolean lavaBeside(DigTerrain world, Cell cell) {
+        for (Side side : Side.values()) if (fluid(world, cell.offset(side)) == Terrain.Fluid.LAVA) return true;
+        return false;
+    }
+
+    /** The open cells by lava its stairs down went past, each said once (F-25c6n43). */
+    private final Set<Long> openByLavaSaid = new HashSet<>();
+
+    /** Log only (F-25c6n43): a stair looks for lava beside each block it digs, and not beside a cell that is open already. In forty full games no lava came in by one. */
+    private <T> void tellOpenByLava(Body<T> body, Cell cell) {
+        if (cell != null && openByLavaSaid.size() < DROP_REFUSED_LINES && openByLavaSaid.add(cell.asLong()))
+            body.diagnostic("F-25c6n43 stair down past an open cell with lava beside it at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
     }
 
     /**
@@ -949,6 +978,44 @@ public final class Digger {
      * block ahead, and step up onto it. The way out when the job needs the surface.
      */
     public <T> Optional<T> climb(Body<T> body, String label) {
+        // Why it gives no step (F-25c4ib), written down as each rule refuses, and only where it wasn't said lately.
+        climbNo = body.saysWhyNoClimb() && !noClimbSaid(body.feet(), body.now()) ? new StringBuilder() : null;
+        Optional<T> step = climbStep(body, label);
+        if (step.isEmpty() && climbNo != null) sayNoClimb(body, label);
+        climbNo = null;
+        return step;
+    }
+
+    /** What refused each way up of the climb being planned, in the order asked; null while nobody is to be told (F-25c4ib). Log only: nothing reads it. */
+    private StringBuilder climbNo;
+    /** The places where a climb's want of a step was said, and when (F-25c4ib). */
+    private final java.util.Map<Cell, Long> noClimbSaid = new java.util.HashMap<>();
+    /** How long before it is said again at the same place. */
+    public static final int NO_CLIMB_AGAIN = 1200;
+
+    private boolean noClimbSaid(Cell feet, long now) {
+        Long at = noClimbSaid.get(feet);
+        return at != null && now - at < NO_CLIMB_AGAIN;
+    }
+
+    private void no(String why) { if (climbNo != null) climbNo.append(why).append("; "); }
+
+    private void no(String why, Cell cell) { if (climbNo != null) climbNo.append(why).append(' ').append(at(cell)).append("; "); }
+
+    /** Which of the three a cell of the climb is refused by, in the order they are asked; null for none (F-25c4ib). */
+    private static <T> String shut(Body<T> body, DigTerrain world, Cell cell) {
+        return body.blocked(cell) ? "set aside" : liquidNear(world, cell) ? "liquid by" : body.islandEdge(cell) ? "the island's edge" : null;
+    }
+
+    private <T> void sayNoClimb(Body<T> body, String label) {
+        Cell feet = body.feet();
+        long now = body.now();
+        noClimbSaid.values().removeIf(at -> now - at >= NO_CLIMB_AGAIN);
+        noClimbSaid.put(feet, now);
+        body.diagnostic("climb: no step from " + at(feet) + " [" + label + "], " + body.climbsWith() + ": " + climbNo.toString().strip() + " (F-25c4ib)");
+    }
+
+    private <T> Optional<T> climbStep(Body<T> body, String label) {
         var world = body.world();
         Cell feet = body.feet();
         long now = body.now();
@@ -979,7 +1046,11 @@ public final class Digger {
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
             // Nor a portal's foot, a step up from the ground before it: that is into the portal, not up (F-25c6k22).
-            boolean refused = passable(world, step) || body.refused(landing) || body.portal(landing);
+            boolean open = passable(world, step);
+            String none = open ? "nothing to climb onto at" : body.refused(landing) ? "its landing refused before," : body.portal(landing) ? "a portal at" : null;
+            boolean refused = none != null;
+            if (climbNo != null) climbNo.append(heading).append(' ');
+            if (refused) no(none, open ? step : landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -994,10 +1065,15 @@ public final class Digger {
                     if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + INTO_THE_WATER));
                     if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand" + INTO_THE_WATER));
                 }
-                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
+                String shut = shut(body, world, cell);
+                if (shut != null) {
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
-                    waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
-                    waterBeside |= waterBesideColumn(world, cell);
+                    boolean over = fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
+                    boolean beside = waterBesideColumn(world, cell);
+                    waterOver |= over;
+                    waterBeside |= beside;
+                    // Told from what was looked at anyway, no look of its own (F-25c4ib).
+                    no("liquid by".equals(shut) && (over || beside) ? "water by" : shut, cell);
                     headRoomRefused |= cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell);
                     if (!cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell)) besideWater.add(heading);
                     refused = true;
@@ -1006,6 +1082,7 @@ public final class Digger {
                 // Not the block over its head with sand or gravel resting on it: dug out, that falls onto the player, one
                 // block after another as each is dug out of its head room (Kindred suffocated twice so in B7's second pairs).
                 if (cell.equals(feet.up(2)) && falls(world, cell.up())) {
+                    no("sand or gravel on", cell);
                     waterOver |= fluid(world, cell.up(2)) == Terrain.Fluid.WATER;
                     headRoomRefused = true;
                     refused = true;
@@ -1018,6 +1095,7 @@ public final class Digger {
                 if (body.snareClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 headRoomHard |= cell.equals(feet.up(2));
                 refused = true;
+                no("can't be broken from here, by tool or hand,", cell);
             }
             // The block over its head once up there, sand or gravel resting on it, dug from here first: what rests on it
             // falls into the step's empty cells, not onto the player, and is dug in turn; and no step is taken while any
@@ -1035,6 +1113,7 @@ public final class Digger {
                     waterOver |= fluid(world, columnTop(world, over)) == Terrain.Fluid.WATER;
                     waterBeside |= waterBesideColumn(world, over);
                     refused = true;
+                    no("sand or gravel over its landing, on a block it may not dig,", over);
                 } else if (settling(over, now)) {
                     return Optional.of(body.settle(label + ": let what falls settle"));
                 }
@@ -1056,11 +1135,13 @@ public final class Digger {
         // and the way back (F-25c4ah).
         if (waterOver && !swimming) {
             Optional<T> under = alongUnderTheWater(body, feet, label, now);
+            if (under == null || under.isEmpty()) no(under == null ? "no way along under the water" : "the water too wide to go along under");
             if (under != null) return under;
         }
         if (headRoomRefused && !swimming) {
             Optional<T> aside = fromBeside(body, feet, label, now, false);
             if (aside.isPresent()) return aside;
+            no("no pocket beside it");
         }
         // Under a block it may not dig at all, the same step aside, into a pocket whose own head room it may dig (F-25c4dp).
         // In E-40 iteration 29 (main `9a0921b5`), batch 2's 707 Kindred, its pickaxe gone, climbed by hand from y -23 to
@@ -1077,6 +1158,7 @@ public final class Digger {
                 }
                 return aside;
             }
+            no("no pocket beside it");
         }
         // Under a hole up through the ceiling, nothing beside it to climb onto: up into the hole on blocks of its own, as a
         // player gets back up the way it fell or dug down (F-25c4be).
@@ -1089,6 +1171,7 @@ public final class Digger {
         if (!besideWater.isEmpty() && !swimming && body.onGround()) {
             Optional<T> pillar = pillarBesideTheWater(body, feet, besideWater, label, now);
             if (pillar.isPresent()) return pillar;
+            no("no pillar beside the water");
         }
         // At the lake's edge (F-25c4gp): a cell refused for the water beside the gravel on it, dry on top, wasn't taken for under the water. In
         // main-t76 202 Kindred, its pickaxe gone, dug by hand to such a cell and stood there to the end of the run. After what it could do there
@@ -1097,8 +1180,10 @@ public final class Digger {
             Optional<T> under = alongUnderTheWater(body, feet, label, now);
             if (under != null) {
                 if (under.isPresent()) sayEdge(body, feet, now);
+                else no("the water too wide to go along under");
                 return under;
             }
+            no("no way along under the lake's edge");
         }
         // In the open middle of a room, nothing beside it to climb onto: over to its nearest wall first, to dig the stair
         // up from there, as a player boxed into a chamber does (the stranded fixture's chamber, three square). Swimming,
@@ -1145,16 +1230,23 @@ public final class Digger {
             }
         }
         // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
+        if (toWall == null) no(setAside != null ? "the walk to its wall refused before" : "no wall within four to go to");
         if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
         // Not over to the wall of the cell it has just stepped aside out of, whose head room it may not dig: there it
         // steps aside again, and back, for good (F-25c4cq).
         Cell wall = feet.add(toWall.dx * (nearest - 1), 0, toWall.dz * (nearest - 1));
-        if (wall.equals(asideFrom) && feet.equals(asideTo) && now - asideTick < 1200) return Optional.empty();
+        if (wall.equals(asideFrom) && feet.equals(asideTo) && now - asideTick < 1200) {
+            no("just stepped aside from the wall at", wall);
+            return Optional.empty();
+        }
         // Nor over to the wall of the cell it has just gone out from under the water from: there the water over it sends it
         // out from under the water again, to here, and back, for good. On 606 in E-40's iteration 18 (`e40a18`) Kindred went
         // "out from under the water" to 196, 56, -126 and "to the wall" back to 195 some thirty times each a stuck spell,
         // through 12 of them (F-35g).
-        if (wall.equals(underWaterAt) && now - underWaterTick < 1200) return Optional.empty();
+        if (wall.equals(underWaterAt) && now - underWaterTick < 1200) {
+            no("just out from under the water by the wall at", wall);
+            return Optional.empty();
+        }
         // Nor straight back to the cell its last walk to a wall came from, standing where that walk took it, with no step up
         // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
         // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
@@ -1165,6 +1257,7 @@ public final class Digger {
                 body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
                         + wall.y() + ", " + wall.z() + " refused, " + (deadWall(wall, now) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
             }
+            no("no way up found before by the wall at", wall);
             return Optional.empty();
         }
         heading = toWall;
@@ -1254,7 +1347,10 @@ public final class Digger {
         var world = body.world();
         if (holeOver(world, feet)) {
             int slot = body.wayBlockSlot();
-            if (slot < 0) return Optional.empty();
+            if (slot < 0) {
+                no("no block for a pillar up the hole over it");
+                return Optional.empty();
+            }
             if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
             return Optional.of(body.pillar(feet, slot, label + ": pillar up into the hole over it"));
         }
@@ -1264,6 +1360,7 @@ public final class Digger {
                 return Optional.of(body.go(next, 0.4, false, label + ": under the hole beside it"));
             }
         }
+        no("no hole over it");
         return Optional.empty();
     }
 
@@ -1290,7 +1387,10 @@ public final class Digger {
                 }
                 if (!clear) continue;
                 int slot = body.wayBlockSlot();
-                if (slot < 0) return Optional.empty();
+                if (slot < 0) {
+                    no("no block for a pillar");
+                    return Optional.empty();
+                }
                 if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
                 // Refused twice here within a minute: not from here again for now, not asked for again at once. In a
                 // fixture of 303's ledge one cell by a wall refused 151 jumps in a row.
@@ -1310,15 +1410,24 @@ public final class Digger {
      * In a climb by hand, a block of its own under its feet once the block over its head is dug, in place of the two more a stair would have
      * it dig (F-25c4hg). 404 Sol dug 240 blocks by hand for 74 up, 442 in its bag: the pillar out of a hole asks for no side open, and
      * on its own stair the stair behind it is one. The block over its head stays the climb's own to dig or refuse. Not where a step up is to
-     * be had with nothing dug by hand, nor in a cave, where the cell over its head is open to a side; nor refused twice here within a minute.
+     * be had with nothing dug by hand, nor in a cave, where the cell over its head is open to a side; nor refused twice here within a minute; nor
+     * under a block it could not dig once up there.
      */
     private <T> Optional<T> handPillar(Body<T> body, Navigator walk, Cell feet, String label, long now) {
         var world = body.world();
         int slot = body.handPillarSlot();
         Cell head = feet.up(2);
-        if (slot < 0 || !body.onGround() || !passable(world, head) || !walk.passable(head) || liquidNear(world, head)
-                || !walledIn(world, head) || fluid(world, feet) != Terrain.Fluid.NONE || fallingOver(world, feet, 6, 0)) return Optional.empty();
-        if (pillarMissesUntil.getOrDefault(feet.asLong(), Long.MIN_VALUE) >= now && pillarMisses.getOrDefault(feet.asLong(), 0) >= 2) return Optional.empty();
+        // Asked one by one, in the order they stand, for the word of the one that refuses (F-25c4ib).
+        String none = slot < 0 ? "a pickaxe held or no block to spare" : !body.onGround() ? "off the ground"
+                : !passable(world, head) || !walk.passable(head) ? "its head room shut" : liquidNear(world, head) ? "liquid by its head room"
+                : !walledIn(world, head) ? "its head room open to a side" : fluid(world, feet) != Terrain.Fluid.NONE ? "in a liquid"
+                : fallingOver(world, feet, 6, 0) ? "something falling over it"
+                : pillarMissesUntil.getOrDefault(feet.asLong(), Long.MIN_VALUE) >= now && pillarMisses.getOrDefault(feet.asLong(), 0) >= 2 ? "refused twice here"
+                : null;
+        if (none != null) {
+            no("no pillar by hand, " + none);
+            return Optional.empty();
+        }
         boolean byHand = false;
         for (Side side : Side.HORIZONTAL) {
             Cell step = feet.offset(side), landing = step.up();
@@ -1336,7 +1445,18 @@ public final class Digger {
             if (!hand) return Optional.empty();
             byHand = true;
         }
-        if (!byHand) return Optional.empty();
+        if (!byHand) {
+            no("no pillar by hand, no side to dig by hand");
+            return Optional.empty();
+        }
+        // The block over its head once up there is one it must be able to dig. Not looked at, 8675309 Kindred put netherrack under itself below a block
+        // with water beside it: that it may not dig, no side was left, and its way out from one lower was shut under its feet for 165 minutes.
+        Cell next = feet.up(3);
+        if (!passable(world, next) && (falls(world, next.up()) || body.islandEdge(next) || !headRoomDiggable(body, feet.up()))) {
+            body.handPillarHeld(feet, next, label);
+            no("no block under itself, the one over it can't be dug");
+            return Optional.empty();
+        }
         if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
         return Optional.of(body.pillar(feet, slot, label + HAND_PILLAR));
     }

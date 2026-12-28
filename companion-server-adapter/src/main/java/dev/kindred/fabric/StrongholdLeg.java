@@ -1260,8 +1260,33 @@ final class StrongholdLeg {
         if (way != null) keptWay.ended(way, completed);
     }
 
+    /** The ways it knows down to its portals (F-25c6k50). */
+    private KnownWayDown knownWay;
+
+    KnownWayDown knownWay() {
+        if (knownWay == null) knownWay = new KnownWayDown(campaign);
+        return knownWay;
+    }
+
+    /** For fixtures only: how often it took a way it knew, and found one cut. */
+    int knownWaysTakenForTest() { return knownWay().taken(); }
+    int knownWaysDroppedForTest() { return knownWay().dropped(); }
+
+    /** Each pass of the campaign's plan (F-25c6k50). */
+    void notesItsWay(ServerPlayerEntity player) {
+        if (overworld(player)) knownWay().note(player, overworldPortal != null ? overworldPortal : campaign.litPortal(player).orElse(null), campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
+    /** Where its dig down to {@code portal} would begin: down a way it knows instead (F-25c6k50). */
+    private Optional<PortalRunCampaign.Task> byItsOwnWay(NativePlayerBody body, BlockPos portal, int below) {
+        var player = body.entity();
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || waitsForDanger(portal)) return Optional.empty();
+        return knownWay().offered(body, portal, campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
+        knownWay().leaves();
         ownLook.reset(); // A new life has a look of its own (F-25c4ea3).
         // And a hold of its own (F-25c4ea1): given up in the life before, it went through at food 6 and an empty bag without being held (20261030 Sol, 245018).
         if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
@@ -2475,6 +2500,9 @@ final class StrongholdLeg {
 
     /** Whether the walk in found its way when last looked for, from where, into which portal, and when (F-25c6k45). */
     private boolean walksIn;
+    /** The walk to a stand by its portal let go as no way leads there, and the portal its line was last said for (F-25c6k52). */
+    private PortalRunCampaign.Task standLetGo;
+    private BlockPos standLetGoFor;
     private BlockPos walksInFrom, walksInto, walksInTold;
     private long walksInAt = Long.MIN_VALUE / 2;
 
@@ -3303,6 +3331,11 @@ final class StrongholdLeg {
                 descentRefused(player, portal, feet, why, far);
             }
         }
+        // On a way it knows, to its end (F-25c6k50).
+        if (overworld(player)) {
+            Optional<PortalRunCampaign.Task> own = knownWay().next(body, portal);
+            if (own.isPresent()) return own;
+        }
         // Digging down to it in the Nether: step on step, near or far (F-25c6n24).
         if (netherDown != null) {
             Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
@@ -3368,6 +3401,8 @@ final class StrongholdLeg {
                         refusedWalkIn = false;
                         dugToPortalWalkFrom = -1;
                         campaign.takeUpAgain(walkIn);
+                        if (standLetGo != null) campaign.takeUpAgain(standLetGo); // The way made may lead to its stand now (F-25c6k52).
+                        standLetGo = null;
                     }
                     Optional<PortalRunCampaign.Task> down = beginNetherDown(body, portal, feet, below, across);
                     if (down.isPresent()) return down;
@@ -3409,6 +3444,15 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             // Not where the walk in finds its way as things stand, by a side with nothing over it (F-25c6k45).
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
+            // Nor to a stand no way leads to (F-25c6k52): refused, it is let go, and the walk in asked, whose refusal has the way in made. e40c19's
+            // 606 Sol, six from its portal with rock between, was sent to such a stand for 17 minutes, a climb each time that walk was set aside.
+            if (stepUp.isPresent() && campaign.setAside(stepUp.get())) {
+                if (!portal.equals(standLetGoFor)) KindredMod.LOGGER.info("F-25c6k52: {} lets its stand by the portal at {} go, no way to it from {}, {} off",
+                        player.getName().getString(), portal.toShortString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                standLetGoFor = portal.toImmutable();
+                standLetGo = stepUp.get();
+                stepUp = Optional.empty();
+            }
             if (stepUp.isPresent() && walksIn(player, portal, feet, walkIn)) return Optional.of(walkIn);
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
@@ -3436,6 +3480,8 @@ final class StrongholdLeg {
         caveLater(player, portal, below);
         // Its dig down broke into water: from well clear of it instead (F-25c6k24).
         if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
             if (far.isPresent()) return far;
         }
@@ -3468,6 +3514,10 @@ final class StrongholdLeg {
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
         // Afloat over it, far above and inside the dig's own ring: no walk or made way goes down through the water's floor, so it goes back
         // to dry ground to dig from at once, not when the walk has ended (F-35c2). Kept to its walk it swam on to the portal's column, and out again.
+        if (digsFromDry(player, portal, feet, below, across)) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (digsFromDry(player, portal, feet, below, across) && chooseDryStart(player, portal, feet)) {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
@@ -3544,6 +3594,10 @@ final class StrongholdLeg {
                 return on;
             }
         }
+        if (wayFutile) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && (!descentGivenUp || lastPlace(portal, player, feet)) && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
@@ -3600,6 +3654,9 @@ final class StrongholdLeg {
     /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
     private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
+        // A way it knows needs no portal under it (F-25c6k50): 31102026 Echo, 17 across, climbed on by hand.
+        Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+        if (own.isPresent()) return own;
         if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
         // With no farther start left, here too, once a place (F-25c6k25): kept from it for the marks, it climbed on to the top.
         boolean last = lastPlace(portal, player, feet);
@@ -4029,6 +4086,14 @@ final class StrongholdLeg {
         return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0 && !PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR);
     }
 
+    /** Whether {@code step}, the plan's, is one toward that pickaxe, and not a moment waited for one: a move elsewhere ends for it (F-25c6n31). */
+    boolean pickaxeGoesFirst(PortalRunCampaign.Task step) {
+        return pickaxeWait.on() && step != null && step.equals(pickaxeStep) && !"native_wait".equals(step.skill());
+    }
+
+    /** Whether a dig or walk of a move elsewhere under way is stopped for it: there is such a step now. */
+    boolean pickaxeBeforeMove(ServerPlayerEntity player) { return pickaxeGoesFirst(pickaxeStep) && pickaxeBeforePortal(player); }
+
     /** The step toward that pickaxe last given out: any other task begun is not its time (F-25c6n31). */
     private PortalRunCampaign.Task pickaxeStep;
 
@@ -4065,7 +4130,9 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> step = Optional.empty();
         String lacks = "";
         if (need.makes()) {
-            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN));
+            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN))
+                    // Its table refused where it stood, its own body in the way: a few blocks on, not a wait for its time to run out.
+                    .or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
             lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
         } else if (need.stone() >= 3 && day) {
             if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
@@ -5310,6 +5377,7 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
                         alongTo.toShortString(), tick - alongSince);
                 visited.add(cell(alongTo));
+                if (alongPicked != null) visited.add(cell(alongPicked));
                 // Refused from beside or under it: up onto it first, and no other brick walked to till then. To that same brick:
                 // it saw room over it as it picked it, and from under the fortress it sees room over none.
                 if (noWalk && upSince < 0 && !onFortress(player)) {
@@ -5346,8 +5414,9 @@ final class StrongholdLeg {
                     b -> alongCost(b, feet),
                     b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && keep.test(b)
                             && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused, null).ifPresent(b -> {
-                                alongTo = b.toImmutable();
-                                deckKnown(b);
+                                alongPicked = b.toImmutable();
+                                alongTo = offTheSide(player, alongPicked);
+                                deckKnown(alongTo);
                                 alongSince = tick;
                                 alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
                                 KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
@@ -5465,6 +5534,34 @@ final class StrongholdLeg {
                 knowledge.remember(WorldKnowledge.Kind.NETHER_BRICK, at);
             }
         }
+    }
+
+    /** The brick {@link #alongTo} was picked for, before a row further from the side was taken (F-25c6n45). */
+    private BlockPos alongPicked;
+
+    /**
+     * F-25c6n45: {@code picked}, or a brick near it that is not at the side of the deck ({@link dev.kindred.core.route.InnerBrick}). Of 105 bricks picked beside an open side in twenty
+     * games 95 lay in the outermost row, over the lava sea. Another brick is asked all the pick asks: the pick's {@code keep} leaves out those it doesn't see open over, and that is
+     * looked at here itself. A side counts as open only as seen: a sight line to where a floor's top would be there meets none.
+     */
+    private BlockPos offTheSide(ServerPlayerEntity player, BlockPos picked) {
+        var world = player.getServerWorld();
+        var knowledge = campaign.knowledge();
+        var navigator = new NativeNavigator(world);
+        var eye = player.getEyePos();
+        BlockPos inner = NativeNavigator.pos(dev.kindred.core.route.InnerBrick.inward(NativeNavigator.cell(picked), at -> {
+            BlockPos b = NativeNavigator.pos(at);
+            return knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && !visited.contains(cell(b))
+                    && !campaign.blocked(b) && !campaign.unreachable(b) && navigator.standable(b.up()) && looksOver(player, b.up()) && metToward(player, b.up()) == null;
+        }, at -> {
+            BlockPos side = NativeNavigator.pos(at);
+            if (!world.isChunkLoaded(side) || !navigator.core().openDrop(at.up())) return false;
+            var top = new net.minecraft.util.math.Vec3d(side.getX() + 0.5, side.getY() + 0.99, side.getZ() + 0.5);
+            return looksOver(player, side.up()) && world.raycast(new net.minecraft.world.RaycastContext(eye, top, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        }));
+        if (!inner.equals(picked)) KindredMod.LOGGER.info("F-25c6n45: {} takes the brick at {}, not {} at the deck's side", player.getName().getString(), inner.toShortString(), picked.toShortString());
+        return inner.toImmutable();
     }
 
     /** The walk to {@link #alongTo}; set aside by the campaign once it has failed, and the brick then given up (F-25c6n8). */
