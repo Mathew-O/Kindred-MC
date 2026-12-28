@@ -7121,7 +7121,7 @@ final class PortalRunCampaign {
     }
 
     /** A hostile it sees within 16 blocks, after it or not. */
-    static boolean seesHostile(ServerPlayerEntity player) {
+    private static boolean seesHostile(ServerPlayerEntity player) {
         return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
                 mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
     }

@@ -975,7 +975,7 @@ final class StrongholdLeg {
     void ownChests(List<RodsChest.Own> chests) { rodsChest.told(chests); }
 
     /** Whether the chest at {@code pos} is for its rods (F-25c6i10). */
-    boolean rodsChestAt(BlockPos pos) { return rodsChest.forRods(pos, overworldPortal); }
+    boolean rodsChestAt(BlockPos pos) { return rodsChest.forRods(pos); }
 
     /** Going home with its rods (F-25c6i8), until it is through or has none. */
     private boolean rodsHome;
@@ -1032,7 +1032,7 @@ final class StrongholdLeg {
     Optional<PortalRunCampaign.Task> next(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         observe(player);
-        if (!overworld(player)) rodsChest.away(); // F-25c6i10.
+        if (!overworld(player)) rodsChest.through(player); // F-25c6i10.
         var s = snapshot(player, p);
         lastSnapshot = s;
         noteFightGains(s);

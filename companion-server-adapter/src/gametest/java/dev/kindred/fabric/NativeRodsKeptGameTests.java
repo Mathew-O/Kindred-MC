@@ -38,6 +38,7 @@ import net.minecraft.world.World;
  * and goes in again.</li>
  * <li>NO_WOOD: one rod, no wood anywhere: through within {@link RodsKept#WAIT} ticks, its rod in its bag.</li>
  * <li>ZOMBIE: as KEPT with a zombie by the portal: no chest while it lives and is in sight.</li>
+ * <li>PIGLIN: as KEPT with a zombified piglin standing by the portal, after nobody: its rod in its chest.</li>
  * <li>NARROW: as KEPT at the foot of a stair one wide in stone: through, and every cell of the stair still free.</li>
  * <li>WOOD: no rod; short of wood for its spare pickaxe, a trunk of seven logs by it: with a chest in its bag as it goes through.</li>
  * </ul>
@@ -49,7 +50,7 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
     /** Planks for a table, a chest and the sticks it makes before it has seen its portal. */
     static final int PLANKS = 16;
 
-    enum Case { KEPT, TOGETHER, RESTART, GONE, WALLED, NO_WOOD, ZOMBIE, NARROW, WOOD }
+    enum Case { KEPT, TOGETHER, RESTART, GONE, WALLED, NO_WOOD, ZOMBIE, PIGLIN, NARROW, WOOD }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsKept", tickLimit = 8500)
     public void aRodBroughtHomeIsStillThereWhenItDiesOnItsNextTrip(TestContext context) { run(context, Case.KEPT); }
@@ -72,6 +73,9 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsZombie", tickLimit = 8500)
     public void withAZombieInSightItSetsNoChest(TestContext context) { run(context, Case.ZOMBIE); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsPiglin", tickLimit = 8500)
+    public void aZombifiedPiglinThatLeavesItAloneDoesNotKeepItFromIt(TestContext context) { run(context, Case.PIGLIN); }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rodsNarrow", tickLimit = 8500)
     public void atTheFootOfANarrowStairItsChestLeavesTheWayFree(TestContext context) { run(context, Case.NARROW); }
 
@@ -85,7 +89,7 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
         List<String> lines = listen(context);
         long[] set = {-1};
         String[] verdict = {null}, told = {""};
-        ZombieEntity[] zombie = {null};
+        net.minecraft.entity.mob.MobEntity[] zombie = {null};
         boolean again = which == Case.TOGETHER || which == Case.RESTART || which == Case.GONE || which == Case.WALLED;
         var runner = context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -104,6 +108,16 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
                         bag.setStack(2, ItemStack.EMPTY);
                         for (int y = 2; y <= 8; y++) context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(6, y, 6)), Blocks.OAK_LOG.getDefaultState());
                     }
+                    if (which == Case.PIGLIN) {
+                        // STAGED: it stands where it is.
+                        BlockPos by = context.getAbsolutePos(new BlockPos(6, 2, 5));
+                        var mob = new net.minecraft.entity.mob.ZombifiedPiglinEntity(EntityType.ZOMBIFIED_PIGLIN, context.getWorld());
+                        mob.refreshPositionAndAngles(by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 90, 0);
+                        mob.setAiDisabled(true);
+                        mob.setPersistent();
+                        context.getWorld().spawnEntity(mob);
+                        zombie[0] = mob;
+                    }
                     if (which == Case.ZOMBIE) {
                         BlockPos by = context.getAbsolutePos(new BlockPos(7, 2, 5));
                         var mob = new ZombieEntity(EntityType.ZOMBIE, context.getWorld());
@@ -121,7 +135,7 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
                     long t = context.getTick() - set[0];
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
-                    if (zombie[0] != null && zombie[0].isAlive() && !chests(context).isEmpty()) told[0] = "A chest while the zombie lived, " + t + " ticks in";
+                    if (which == Case.ZOMBIE && zombie[0].isAlive() && !chests(context).isEmpty()) told[0] = "A chest while the zombie lived, " + t + " ticks in";
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     if (!through && t < THROUGH_BY && player.isAlive()) throw new net.minecraft.test.GameTestException("Not through yet, " + t + ": " + progress(f));
                     if (verdict[0] == null) verdict[0] = !player.isAlive() ? "Died at home" : !through ? "Not through in " + t + " ticks: " + progress(f) : first(context, f, which, t, told[0]);
@@ -204,7 +218,7 @@ public final class NativeRodsKeptGameTests implements FabricGameTest {
             case WOOD -> f.player().getInventory().count(Items.CHEST) > 0 ? "" : "No chest along" + at;
             // On main a rod goes through in its bag: its death is what the case is about, so not judged here.
             case KEPT, TOGETHER, RESTART, GONE, WALLED -> "";
-            case ZOMBIE -> kept == 1 ? "" : "Its rod not put away" + at;
+            case ZOMBIE, PIGLIN -> kept == 1 ? "" : "Its rod not put away" + at;
             case NARROW -> {
                 if (kept != 1) yield "Its rod not put away" + at;
                 for (BlockPos cell : STAIR) for (int up = 0; up < 3; up++) {

@@ -6,6 +6,8 @@ import dev.kindred.core.survival.StrongholdRunSnapshot;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FallingBlock;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.Angerable;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
@@ -54,6 +56,9 @@ final class RodsChest {
     private String who = "";
     private BlockPos spot, stand, taskFor, walkedTo;
     private PortalRunCampaign.Task given, placing;
+    /** The chests it set down for its rods since it started; and the mob for which it has not begun, by its kind. */
+    private final Set<BlockPos> setDown = new HashSet<>();
+    private String heldFor;
     private boolean fetching;
     /** The logs held at its last look, when and where the last one was taken, how many of this stop's are over and above, and whether it takes such now. */
     private int logs = -1, over;
@@ -66,9 +71,9 @@ final class RodsChest {
     /** Its own chests as its player knows them, told before each plan. */
     void told(List<Own> chests) { own = List.copyOf(chests); }
 
-    /** Whether the chest at {@code pos} is for its rods: it holds some, or stands by its portal. No everyday things go in it. */
-    boolean forRods(BlockPos pos, BlockPos portal) {
-        return portal != null && portal.isWithinDistance(pos, BY) || own.stream().anyMatch(chest -> chest.pos().equals(pos) && KEPT.stream().anyMatch(item -> count(chest, item) > 0));
+    /** Whether the chest at {@code pos} is for its rods: it holds some, or was set down for them. No everyday things go in it. */
+    boolean forRods(BlockPos pos) {
+        return setDown.contains(pos) || own.stream().anyMatch(chest -> chest.pos().equals(pos) && KEPT.stream().anyMatch(item -> count(chest, item) > 0));
     }
 
     private static String id(Item item) { return Registries.ITEM.getId(item).toString(); }
@@ -102,9 +107,17 @@ final class RodsChest {
                 .min(java.util.Comparator.comparingDouble(chest -> chest.pos().getSquaredDistance(portal)));
     }
 
+    /** Over there: the next stay at home has its own clock. Gone through with its rods for a mob in sight, it says so. */
+    void through(ServerPlayerEntity player) {
+        if (heldFor != null && carries(player)) KindredMod.LOGGER.info("F-25c6i10: {} went through with {} rod(s) in its bag: a {} in sight by its portal (tick {})", player.getName().getString(),
+                player.getInventory().count(Items.BLAZE_ROD), heldFor, campaign.lastTick());
+        away();
+    }
+
     /** Over there, or dead: the next stay at home has its own clock, and what was begun is over. */
     void away() {
         kept.away();
+        heldFor = null;
         spot = stand = null;
         placing = null;
         fetching = false;
@@ -129,7 +142,10 @@ final class RodsChest {
         if (!fetching && (across > NEAR || Math.abs(feet.getY() - portal.getY()) > LEVELS)) return Optional.empty();
         if (player.isTouchingWater() || player.isClimbing()) return Optional.empty();
         // Not begun with a mob in sight; begun, a fight takes the turn as it does from any step, and the clock runs on.
-        if (kept.spent(campaign.lastTick()) == 0 && PortalRunCampaign.seesHostile(player)) return Optional.empty();
+        if (kept.spent(campaign.lastTick()) == 0) {
+            heldFor = mobInSight(player).map(mob -> net.minecraft.entity.EntityType.getId(mob.getType()).getPath()).orElse(null);
+            if (heldFor != null) return Optional.empty();
+        }
         if (!kept.open(campaign.lastTick())) {
             without(player, "its time for it is up");
             return Optional.empty();
@@ -150,6 +166,13 @@ final class RodsChest {
         }
         fetching = false;
         return setDown(body, player, world, portal, feet);
+    }
+
+    /** The nearest hostile mob it sees; an enderman or a zombified piglin only once it is after it: left alone, they leave it alone. */
+    private static Optional<HostileEntity> mobInSight(ServerPlayerEntity player) {
+        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)
+                        && !(mob instanceof Angerable calm && mob.getTarget() != player && !player.getUuid().equals(calm.getAngryAt()))).stream()
+                .min(java.util.Comparator.comparingDouble(mob -> mob.squaredDistanceTo(player)));
     }
 
     private static int count(ServerPlayerEntity player, boolean planks) {
@@ -205,7 +228,10 @@ final class RodsChest {
     /** A task of its plan ended: whether it got to its chest and into it. */
     void taskEnded(PortalRunCampaign.Task task, boolean completed) {
         if (task == null) return;
-        if (task.equals(placing)) placing = null;
+        if (task.equals(placing)) {
+            placing = null;
+            if (completed && spot != null) setDown.add(spot);
+        }
         if (!task.equals(given) || taskFor == null) return;
         given = null;
         if (completed) {
@@ -282,6 +308,11 @@ final class RodsChest {
         for (BlockPos near : BlockPos.iterate(at.add(-1, -1, -1), at.add(1, 1, 1))) if (world.getBlockState(near).isOf(Blocks.NETHER_PORTAL)) return false;
         boolean lid = world.getBlockState(at.up()).isSolidBlock(world, at.up());
         if (lid && (!PortalRunCampaign.diggable(world, at.up()) || PortalRunCampaign.liquidNear(world, at.up()) || !PortalRunCampaign.mayWork(player, at.up()))) return false;
+        // A niche opens nothing: beside and behind the cell over the chest, which stays open, all is solid.
+        if (!PortalRunCampaign.passable(world, at)) for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos by = at.up().offset(side);
+            if (!by.equals(from.up()) && !world.getBlockState(by).isSolidBlock(world, by)) return false;
+        }
         if (!PortalRunCampaign.passable(world, at)) return PortalRunCampaign.diggable(world, at) && !PortalRunCampaign.liquidNear(world, at);
         if (!world.getBlockState(at).isReplaceable() || at.equals(player.getBlockPos()) || walked.contains(at) || at.getSquaredDistance(portal) < from.getSquaredDistance(portal)) return false;
         if (!world.getEntitiesByClass(LivingEntity.class, new Box(at).contract(0.01), mob -> mob.isAlive() && mob != player).isEmpty()) return false;
@@ -320,7 +351,7 @@ final class RodsChest {
             logFrom = player.getBlockPos().toImmutable();
         }
         logs = held;
-        if (!wanted || now - logAt > STOP_TICKS || over >= RodsKept.LOGS || logFrom == null || campaign.nightNow(player) || PortalRunCampaign.seesHostile(player)) return Optional.empty();
+        if (!wanted || now - logAt > STOP_TICKS || over >= RodsKept.LOGS || logFrom == null || campaign.nightNow(player) || mobInSight(player).isPresent()) return Optional.empty();
         var more = campaign.logFor(body, policy, logFrom, STOP).filter(task -> !campaign.setAside(task) && task.skill().equals("native_break"));
         if (more.isPresent() && !taking) KindredMod.LOGGER.info("F-25c6i10: {} at {} takes up to {} logs more for its rods' chest ({} held, tick {})",
                 player.getName().getString(), player.getBlockPos().toShortString(), RodsKept.LOGS, held, now);
