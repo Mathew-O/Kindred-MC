@@ -1484,6 +1484,9 @@ final class PortalRunCampaign {
             }
         }
         if (task != null && !completed && task.label().startsWith(LEAD_LABEL)) leadFailedUntil = tick + 1200;
+        // Its own pillar's blocks (F-25c6p9): each step sets one where its feet were as it planned the step.
+        if (task != null && completed && "native_pillar".equals(task.skill()) && position(task.args()) != null) pillaredAt(position(task.args()));
+        if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) pillared.remove(position(task.args()).asLong());
         // A pillar beside the water refused where it stood (F-25c4bf).
         if (task != null && !completed && "native_pillar".equals(task.skill()) && task.label().endsWith(": pillar up beside the water")
                 && position(task.args()) != null) {
@@ -14464,6 +14467,9 @@ final class PortalRunCampaign {
                 treedSince = lastTick;
                 treedWaits = treedStrikes = 0;
                 treedEyeSaid = false;
+                treedNoBlowSaid = false;
+                stepDownSaid = Long.MIN_VALUE; // A new spell tells its steps down anew, over the same cells too.
+                stepDownRefused = null;
                 treedNextNote = lastTick + TREED_GIVE_UP;
                 KindredMod.LOGGER.info("{} treed spell at {} in {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
                         player.getServerWorld().getRegistryKey().getValue().getPath(), treedSeen(player, hoglin, targeted));
@@ -14478,14 +14484,32 @@ final class PortalRunCampaign {
             // back. The one time a hoglin is fought by choice, and with no risk. In reach as a player's arm reaches, from
             // the eyes to its box, and in sight (F-25c6p14): main-t76's 202 Echo waited 45 minutes above one 3.2 off
             // feet to feet, about 2.86 from its eyes, never struck, when the feet had to be within 3.0.
-            if (lastTick - treedSince >= TREED_TICKS && armed(player) && player.canInteractWithEntity(hoglin, 0) && player.canSee(hoglin)) {
+            // Three or more above one close below and after it: down its own pillar a block at a time to two above, then
+            // struck (F-25c6p9). In e40c16 and e40c17, 20 of 40 give-ups were a player 3.0 above a hoglin 1.2 to 2.3 across,
+            // armed, one block too high for the arm.
+            if (lastTick - treedSince >= TREED_TICKS && targeted) {
+                Optional<Task> down = stepDownToStrike(player, hoglin);
+                if (down.isPresent()) return down;
+            }
+            // With what hits hardest in its hotbar (F-25c6p9): a sword or an axe, else any tool, else the hand. e40c16 B's
+            // 505 Sol gave up 11 spells 2.0 above a hoglin 1.2 to 1.6 across, three stone pickaxes in its hotbar, "armed no".
+            if (lastTick - treedSince >= TREED_TICKS && player.canInteractWithEntity(hoglin, 0) && player.canSee(hoglin)) {
                 if (!treedEyeSaid && player.squaredDistanceTo(hoglin) > 3.0 * 3.0) {
                     treedEyeSaid = true;
                     KindredMod.LOGGER.info("{} F-25c6p14: strikes the hoglin from above at the arm's reach ({} feet to feet)",
                             player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)));
                 }
                 treedStrikes++;
-                return Optional.of(strike(player, hoglin, OUT_OF_REACH + ": strike it from above"));
+                return Optional.of(strikeFromAbove(player, hoglin, OUT_OF_REACH + ": strike it from above"));
+            }
+            // Within 2.5 across and 2.0 above and still no blow: which held it back, told once a spell (F-25c6p9, log only;
+            // e40c17's 202 Sol gave up two spells 2.0 above one 2.0 across, armed).
+            if (lastTick - treedSince >= TREED_TICKS && !treedNoBlowSaid && across(player, hoglin) <= STEP_DOWN_ACROSS
+                    && player.getY() - hoglin.getY() < HOGLIN_REACH_ABOVE + 0.5) {
+                treedNoBlowSaid = true;
+                KindredMod.LOGGER.info("{} F-25c6p9: no blow from above at {}: the arm's reach {}, in sight {}; {} above, {} across",
+                        player.getName().getString(), player.getBlockPos().toShortString(), player.canInteractWithEntity(hoglin, 0), player.canSee(hoglin),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getY() - hoglin.getY()), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
             }
             // Up TREED_GIVE_UP with one after it that keeps its distance, out of strike reach: it goes on with its work, as
             // it does once none is after it, and leaves that one be as long again unless it closes in (HOGLIN_CLOSE), when
@@ -16136,6 +16160,18 @@ final class PortalRunCampaign {
     private long heldAfterTreedSaid = Long.MIN_VALUE;
     /** When the player got up out of a hoglin's reach, or -1. */
     private long treedSince = -1;
+    /**
+     * Its own pillar's blocks: each cell where a pillar step of its own set one (F-25c6p9), at most {@link #PILLARED_CAP},
+     * the oldest let go first. A treed player takes no other block from under its feet.
+     */
+    private final java.util.LinkedHashSet<Long> pillared = new java.util.LinkedHashSet<>();
+    static final int PILLARED_CAP = 64;
+    /** F-25c6p9: three or more above a hoglin within this across and after it, it comes down its own pillar to strike. */
+    static final double STEP_DOWN_ACROSS = 2.5;
+    /** F-25c6p9: never under this health. */
+    static final float STEP_DOWN_HEALTH = 14;
+    /** Whether this spell's "no blow from above" has been told (F-25c6p9, log only). */
+    private boolean treedNoBlowSaid;
     /** Whether this spell's strike at the arm's reach, where the feet were not within 3.0, has been told (F-25c6p14). */
     private boolean treedEyeSaid;
     /** The treed spell's decisions to wait and to strike from above (a decision, not a two-second wait: it is decided again often), its next "still on" note, and its last hoglin as seen (F-25c6f, log only). */
@@ -16472,6 +16508,150 @@ final class PortalRunCampaign {
     /** Already out of {@code hoglin}'s reach: its feet far enough below the player's. */
     static boolean outOfReach(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
         return player.getY() - hoglin.getY() >= HOGLIN_REACH_ABOVE - 0.01;
+    }
+
+    /** How far across, on the level, the player stands from {@code mob}. */
+    private static double across(ServerPlayerEntity player, net.minecraft.entity.Entity mob) {
+        return Math.hypot(mob.getX() - player.getX(), mob.getZ() - player.getZ());
+    }
+
+    /**
+     * A blow from above (F-25c6p9): with what hits hardest in its hotbar, a sword or an axe as any fight would choose, else
+     * the tool that hits hardest that it can spare ({@link TreedClub}), else the hand. At this one place only: {@link #armed}
+     * and {@link Weapons#hardestInHotbar} stay as they are everywhere else.
+     */
+    static Task strikeFromAbove(ServerPlayerEntity player, net.minecraft.entity.LivingEntity target, String label) {
+        if (armed(player)) return strike(player, target, label);
+        var args = new LinkedHashMap<String, String>();
+        args.put("target", target.getUuid().toString());
+        // Its last tool of a kind worn low is no club (F-25c6p9): a blow costs a tool two uses.
+        var inventory = player.getInventory();
+        var tools = new java.util.ArrayList<TreedClub.Tool>();
+        for (int s = 0; s < 9; s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isEmpty() || !stack.isDamageable()) continue;
+            boolean another = false;
+            for (int o = 0; o < 36 && !another; o++) another = o != s && inventory.getStack(o).isOf(stack.getItem());
+            tools.add(new TreedClub.Tool(s, Weapons.mainHandDamage(stack), stack.getMaxDamage() - stack.getDamage(), another));
+        }
+        int slot = TreedClub.choose(tools);
+        if (slot < 0) {
+            // The hand: a slot that holds nothing that wears, so the spared tool is not struck with after all.
+            boolean[] empty = new boolean[9], wears = new boolean[9];
+            for (int s = 0; s < 9; s++) {
+                empty[s] = inventory.getStack(s).isEmpty();
+                wears[s] = inventory.getStack(s).isDamageable();
+            }
+            slot = TreedClub.hand(empty, wears);
+            if (slot < 0) return new Task("native_wait", Map.of("seconds", "2"), OUT_OF_REACH + ": wait it out");
+        }
+        args.put("slot", String.valueOf(slot));
+        return new Task("native_attack", Map.copyOf(args), label);
+    }
+
+    /** F-25c6p9: the block its own pillar step set at {@code cell}, kept; the oldest let go past {@link #PILLARED_CAP}. */
+    private void pillaredAt(BlockPos cell) {
+        pillared.remove(cell.asLong());
+        pillared.add(cell.asLong());
+        while (pillared.size() > PILLARED_CAP) pillared.remove(pillared.iterator().next());
+    }
+
+    /**
+     * Three or more above {@code hoglin}, which is after it and within {@link #STEP_DOWN_ACROSS} across: the block under its
+     * feet taken, if it is its own pillar's, so it stands a block lower, until two above the hoglin, where it is struck from
+     * (F-25c6p9). Never under {@link #STEP_DOWN_HEALTH} health, with a second hoglin or another mob in sight, or where ground
+     * within 2 of its pillar would let the hoglin stand less than 2.0 below it once lower.
+     */
+    private Optional<Task> stepDownToStrike(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
+        double above = player.getY() - hoglin.getY();
+        if (above < HOGLIN_REACH_ABOVE + 1 - 0.01 || !player.isOnGround() || across(player, hoglin) > STEP_DOWN_ACROSS) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        BlockPos under = feet.down();
+        String refused = !pillared.contains(under.asLong()) ? "not its own block" : world.getBlockState(under).isAir() ? "nothing under it"
+                : player.getHealth() < STEP_DOWN_HEALTH ? "under " + (int) STEP_DOWN_HEALTH + " health"
+                : !Threats.in(world, player.getBoundingBox().expand(16, 8, 16), mob -> mob != hoglin && mob.isAlive() && player.canSee(mob)
+                        && (mob instanceof net.minecraft.entity.mob.Monster || Threats.tosses(mob))).isEmpty() ? "another mob in sight"
+                : !standsFor(world, hoglinStands(hoglin)) ? "can't tell where the hoglin stands"
+                : groundBeside(world, under, feet.getY() - 1, hoglinStands(hoglin)) ? "ground beside its pillar the hoglin could come onto" : null;
+        if (refused != null) {
+            if (!refused.equals(stepDownRefused)) {
+                stepDownRefused = refused;
+                KindredMod.LOGGER.info("{} F-25c6p9: stays {} above the hoglin at {}: {}", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", above), feet.toShortString(), refused);
+            }
+            return Optional.empty();
+        }
+        stepDownRefused = null;
+        // Told once a block: the decision asks again while its break goes on.
+        if (stepDownSaid != under.asLong()) {
+            stepDownSaid = under.asLong();
+            KindredMod.LOGGER.info("{} F-25c6p9: takes its own block from under it at {}, {} above the hoglin, {} across", player.getName().getString(),
+                    under.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", above), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
+        }
+        return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true")), OUT_OF_REACH + ": down a block of its own"));
+    }
+
+    /** The last reason a step down its pillar was refused, told once until it changes (F-25c6p9, log only). */
+    private String stepDownRefused;
+    /** The last block a step down was told for (F-25c6p9, log only). */
+    private long stepDownSaid = Long.MIN_VALUE;
+
+    /**
+     * A cell a hoglin can stand in (F-25c6p9): a solid top under it and room for it, two cells, as its 1.4 needs. The hoglin's
+     * own is read where it stands ({@link #hoglinStands}).
+     */
+    private static boolean standsFor(ServerWorld world, BlockPos cell) {
+        return world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)
+                && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
+                && world.getBlockState(cell.up()).getCollisionShape(world, cell.up()).isEmpty();
+    }
+
+    /**
+     * The cell a hoglin stands in (F-25c6p9): over the block that holds it up (vanilla's supporting block), so on soul sand
+     * the cell over the sand, and on a block's edge over that block though its middle is over air (in a first count, five of
+     * six misses were a hoglin on an edge, its middle's cell read as nothing to stand on); in the air, as {@link SupportLevel#standsIn}.
+     */
+    private static BlockPos hoglinStands(net.minecraft.entity.mob.MobEntity hoglin) {
+        return hoglin.isOnGround() && hoglin.supportingBlockPos.isPresent() ? hoglin.supportingBlockPos.get().up() : SupportLevel.standsIn(hoglin);
+    }
+
+    /** How far across from its pillar the ground a hoglin could come up onto is looked for (F-25c6p9). */
+    static final int STEP_DOWN_GROUND = 2;
+    /** And how far round the pillar the hoglin's way to it is followed. */
+    private static final int STEP_DOWN_WAYS = 4;
+
+    /**
+     * Ground within {@link #STEP_DOWN_GROUND} across of the pillar at {@code column} that the hoglin standing at
+     * {@code hoglinFeet} could come to and stand on less than 2.0 below feet at {@code feetY}: a cell at {@code feetY - 1}
+     * or higher, with a solid top under it and room for a hoglin, reached from the hoglin's own cell a step at a time (up at
+     * most one, down at most three, within {@link #STEP_DOWN_WAYS} of the pillar). A ledge it cannot climb to is no ground
+     * for it: in HIGH's scene a nether wart cap 2 off stands level with the cell the player would step down to, out of the
+     * hoglin's way.
+     */
+    private static boolean groundBeside(ServerWorld world, BlockPos column, int feetY, BlockPos hoglinFeet) {
+        java.util.function.Predicate<BlockPos> stand = cell -> standsFor(world, cell);
+        var seen = new java.util.HashSet<Long>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        queue.add(hoglinFeet);
+        seen.add(hoglinFeet.asLong());
+        while (!queue.isEmpty() && seen.size() < 2000) {
+            BlockPos at = queue.poll();
+            int dx0 = at.getX() - column.getX(), dz0 = at.getZ() - column.getZ();
+            if ((dx0 != 0 || dz0 != 0) && Math.max(Math.abs(dx0), Math.abs(dz0)) <= STEP_DOWN_GROUND && at.getY() >= feetY - 1) return true;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                int x = at.getX() + dx, z = at.getZ() + dz;
+                if (Math.max(Math.abs(x - column.getX()), Math.abs(z - column.getZ())) > STEP_DOWN_WAYS || x == column.getX() && z == column.getZ()) continue;
+                for (int y = at.getY() + 1; y >= at.getY() - 3; y--) {
+                    BlockPos next = new BlockPos(x, y, z);
+                    if (!stand.test(next)) continue;
+                    if (seen.add(next.asLong())) queue.add(next);
+                    break;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -20579,6 +20759,7 @@ final class PortalRunCampaign {
         memory.add("treesGivenUp", columns(treesGivenUp, origin, width, height, left));
         memory.add("dug", cells(digger.dugCells(), false, origin, width, height, left));
         memory.add("tunnelled", cells(digger.tunnelledCells(), false, origin, width, height, left));
+        memory.add("pillared", cells(pillared, false, origin, width, height, left));
         memory.add("visitedCaves", cells(visitedCaves, true, origin, width, height, left));
         var tasks = new com.google.gson.JsonArray();
         for (var entry : setAside.entrySet()) {
@@ -20701,7 +20882,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "wall", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite", "pillared");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -20761,6 +20942,7 @@ final class PortalRunCampaign {
         cellsOf.accept("treesGivenUp", pos -> treesGivenUp.add(BlockPos.asLong(pos.getX() >> 2, 0, pos.getZ() >> 2)));
         cellsOf.accept("dug", pos -> digger.dug(cell(pos)));
         cellsOf.accept("tunnelled", pos -> digger.tunnelled(cell(pos)));
+        cellsOf.accept("pillared", this::pillaredAt);
         cellsOf.accept("visitedCaves", pos -> visitedCaves.add(BlockPos.asLong(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)));
         each.accept("setAside", one -> {
             var args = new LinkedHashMap<String, String>();
