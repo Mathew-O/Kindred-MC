@@ -1,0 +1,48 @@
+name: Reps
+on:
+  push:
+    branches: ['claude/f22c266-group4-*']
+permissions:
+  contents: read
+jobs:
+  gametests:
+    runs-on: ubuntu-latest
+    # This is the job's wall-clock limit, not a game-side timeout: a shard takes about a sixth of the suite (about 33
+    # minutes of tests), so a hung shard fails in an hour rather than two.
+    timeout-minutes: 60
+    strategy:
+      # Every shard runs to its end, so one failure never hides another shard's results.
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+      max-parallel: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Narrow this checkout's GameTest list to shard 4 of 6
+        run: python3 tools/support-batch-01/support.py shard 4 6 build/ci-shard/classes.json
+      - name: Run native GameTests
+        run: |
+          set -o pipefail
+          bash ./gradlew --no-daemon :companion-server-adapter:runGametest 2>&1 | tee build/ci-shard-gametest.log
+      - name: Keep this shard's results and its fixtures' outside-the-plot and other-dimension lines
+        if: always()
+        run: |
+          mkdir -p build/ci-shard
+          cp companion-server-adapter/build/gametest-results.xml build/ci-shard/ || true
+          grep -a -E 'Running test batch|Replay |MOULDMEND|undecided|native_sleep|gives up the frame|F-25c4hz|F-25c4eh|died at|required tests' build/ci-shard-gametest.log > build/ci-shard/hole.txt || true
+          grep -a -E 'Fixture ground (outside its plot|in [a-z0-9_.-]+:[a-z0-9_/.-]+):' build/ci-shard-gametest.log > build/ci-shard/outside-plot.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: group4-rep-${{ matrix.rep }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-shard/
+          if-no-files-found: warn
+          retention-days: 3
