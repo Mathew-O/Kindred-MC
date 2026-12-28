@@ -316,6 +316,79 @@ final class FixtureGround {
         return clear;
     }
 
+    /** A test's own plot as the server placed it: its lowest layer, which some structures lay, and the fluid that stood round it (F-22c204). */
+    private record Plot(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max, BlockState[] floor, Shell shell) { }
+
+    private static final Map<net.minecraft.test.GameTestState, Plot> PLOTS = Collections.synchronizedMap(new IdentityHashMap<>());
+
+    /** {@code test}'s structure laid by the server, before its first step. Told each tick; only the first counts. */
+    static void plotPlaced(net.minecraft.test.GameTestState test) {
+        if (PLOTS.containsKey(test)) return;
+        Box box;
+        try {
+            box = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        var world = test.getWorld();
+        var min = new BlockPos((int) box.minX, (int) box.minY, (int) box.minZ);
+        var max = new BlockPos((int) box.maxX - 1, (int) box.maxY - 1, (int) box.maxZ - 1);
+        var floor = new BlockState[(max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1)];
+        int i = 0;
+        var at = new BlockPos.Mutable();
+        for (int x = min.getX(); x <= max.getX(); x++) for (int z = min.getZ(); z <= max.getZ(); z++) floor[i++] = world.getBlockState(at.set(x, min.getY(), z));
+        var round = shell(world, min, max, SHELL);
+        // The structure's own fluid has run out below it by now: that didn't stand there before it (F-22c240).
+        if (java.util.Arrays.stream(floor).anyMatch(state -> !state.getFluidState().isEmpty())) round.fluid().clear();
+        PLOTS.put(test, new Plot(world, min, max, floor, round));
+    }
+
+    /**
+     * As a test ends that keeps no ground of its own (F-22c204): all it left in its plot made air, its lowest layer as the server laid it, and the fluid that
+     * ran out of the plot cleared, without updates to neighbours. The test server never clears a plot once its test is done, so what one left standing
+     * stood beside a later one: the gap jump's trees had the cast fixture's player climb after logs (#1015). A test that keeps its ground
+     * ({@code keeps}) puts it back itself.
+     */
+    static void plotEnded(net.minecraft.test.GameTestState test, boolean keeps) {
+        var plot = PLOTS.remove(test);
+        if (plot == null || keeps) return;
+        var world = plot.world();
+        BlockPos min = plot.min(), max = plot.max();
+        int taken = 0, laid = 0, i = 0;
+        var kinds = new java.util.TreeMap<String, Integer>();
+        var at = new BlockPos.Mutable();
+        var air = net.minecraft.block.Blocks.AIR.getDefaultState();
+        for (int x = min.getX(); x <= max.getX(); x++) for (int z = min.getZ(); z <= max.getZ(); z++) {
+            var chunk = world.getChunk(x >> 4, z >> 4);
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                var section = chunk.getSection(world.getSectionIndex(y));
+                boolean floor = y == min.getY(); // The lowest layer: air, but where its structure lays one.
+                if (!floor && section.isEmpty()) {
+                    y |= 15;
+                    continue;
+                }
+                var is = section.getBlockState(x & 15, y & 15, z & 15);
+                var was = floor ? plot.floor()[i++] : air;
+                if (!was.getFluidState().isEmpty()) was = air; // A structure's own water runs on once the test is gone (F-22c240).
+                if (is == was || !floor && is.isAir()) continue;
+                at.set(x, y, z);
+                world.removeBlockEntity(at); // First, or what a chest holds is scattered as it goes.
+                world.setBlockState(at, was, Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
+                if (floor) laid++;
+                else {
+                    taken++;
+                    kinds.merge(net.minecraft.registry.Registries.BLOCK.getId(is.getBlock()).getPath(), 1, Integer::sum);
+                }
+            }
+        }
+        clearSpilled(null, test, java.util.List.of(), new Kept(world, min, max, null, plot.shell()), FixtureBounds.othersPlots(test), FixtureBounds.othersKept(test));
+        if (taken + laid > 0) {
+            KindredMod.LOGGER.info("Fixture plot cleared (F-22c204): {}: {} block(s) over its lowest layer, {} in it; {}", test.getTemplatePath(), taken, laid,
+                    kinds.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(6).map(e -> e.getKey() + " " + e.getValue())
+                            .collect(java.util.stream.Collectors.joining(", ")));
+        }
+    }
+
     private static void loaded(net.minecraft.server.world.ServerWorld world, BlockPos min, BlockPos max) {
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) world.getChunk(cx, cz);
     }
@@ -415,6 +488,14 @@ final class FixtureGround {
     private static boolean within(java.util.List<Box> plots, double x, double y, double z) {
         for (var plot : plots) if (plot.contains(x, y, z)) return true;
         return false;
+    }
+
+    /** {@code context}'s test failed now, with {@code why}: an assertion in a timed step is only tried again, tick after tick, to the test's limit (F-22c238). */
+    static void failNow(TestContext context, String why) {
+        var failure = new net.minecraft.test.GameTestException(why);
+        var test = stateOf(context);
+        if (test != null) test.fail(failure);
+        throw failure;
     }
 
     private static net.minecraft.test.GameTestState stateOf(TestContext context) {

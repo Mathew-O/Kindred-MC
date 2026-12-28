@@ -2935,6 +2935,7 @@ final class StrongholdLeg {
                         String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), PortalRunCampaign.crossingKit(player));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
+            if (overworld(player)) caveNote.forget(); // There by whatever way (F-25c6k24c).
             farAcross = null; // Across (F-25c6k24).
             netherDown = null;
             netherDownFor = null;
@@ -3223,6 +3224,7 @@ final class StrongholdLeg {
             farAgain = farTop != null && portal.equals(farPortal);
             farDue |= farAgain;
         }
+        caveLater(player, portal, below);
         // Its dig down broke into water: from well clear of it instead (F-25c6k24).
         if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
@@ -3372,7 +3374,7 @@ final class StrongholdLeg {
         if (made.isEmpty() && portal.equals(farAcross) && player.isTouchingWater()) {
             farAcross = null;
             backUpFirst(farTop);
-            waterMet(player, portal, feet, true);
+            waterMet(player, portal, feet, true, false);
         }
         return made;
     }
@@ -4414,12 +4416,16 @@ final class StrongholdLeg {
                 && campaign.waterMarks().lastPlace(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet), lastTried);
     }
 
-    /** A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24): marked, and the next start due, unless they are all spent. */
-    private void waterMet(ServerPlayerEntity player, BlockPos portal, BlockPos feet, boolean far) {
+    /**
+     * A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24), or stands over an open {@code cave} there (F-25c6k24c): marked, and the
+     * next start due, unless they are all spent.
+     */
+    private void waterMet(ServerPlayerEntity player, BlockPos portal, BlockPos feet, boolean far, boolean cave) {
         var marks = campaign.waterMarks();
         String who = player.getName().getString();
         if (marks.note(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet))) {
-            KindredMod.LOGGER.info("{} water met by its dig down to the portal: marked at {}, {} marks (F-25c6k24)", who, feet.toShortString(), marks.size());
+            if (cave) KindredMod.LOGGER.info("{} an open cave under its dig down to the portal: marked at {}, {} marks (F-25c6k24c)", who, feet.toShortString(), marks.size());
+            else KindredMod.LOGGER.info("{} water met by its dig down to the portal: marked at {}, {} marks (F-25c6k24)", who, feet.toShortString(), marks.size());
         }
         farStartsFor(portal);
         if (far) farFailed++;
@@ -4616,14 +4622,20 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
-    /** As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is farther off (F-25c6k24). */
+    /**
+     * As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is
+     * farther off (F-25c6k24).
+     * Over an open cave, a drop on all four sides, that is noted for the giving-up; marked at once only where a farther start for one ended so
+     * (F-25c6k24c).
+     */
     private void descentRefused(ServerPlayerEntity player, BlockPos portal, BlockPos feet, String why, boolean far) {
         // Only here is a place tried in vain, by where its dig began (F-25c6k25; the lead's review): not for a danger that lapses, a night, an errand, or want
         // of a pickaxe.
         if (lastFrom != null && pickaxeUses(player) > 0) lastTried.add(NativeNavigator.cell(lastFrom));
         lastFrom = null;
-        if (overworld(player) && dev.kindred.core.route.WaterMarks.forWater(why)) {
-            waterMet(player, portal, feet, far);
+        boolean overACave = overworld(player) && dev.kindred.core.route.WaterMarks.overACave(why), cave = overACave && far && portal.equals(caveStartsFor);
+        if (overworld(player) && (cave || dev.kindred.core.route.WaterMarks.forWater(why))) {
+            waterMet(player, portal, feet, far, cave);
             return;
         }
         if (far) {
@@ -4631,7 +4643,40 @@ final class StrongholdLeg {
             farDue = farFailed < dev.kindred.core.route.WaterMarks.STARTS;
             if (farDue) return;
         }
+        refusedOver = overACave ? NativeNavigator.cell(feet) : null;
         descentRefused(player, portal);
+        refusedOver = null;
+    }
+
+    /** Where its dig was given up over an open cave, and since when; kept past every reset of the leg (F-25c6k24c). */
+    private final dev.kindred.core.route.CaveNote caveNote = new dev.kindred.core.route.CaveNote();
+    /** The place of the refusal now judged, if it was for an open cave; and the portal whose farther starts are for one. */
+    private dev.kindred.core.route.Cell refusedOver;
+    private BlockPos caveStartsFor;
+
+    /**
+     * In plain terms: a player that gave up its dig down to its portal over an open cave, and is still not there a good while later, goes back and
+     * digs from farther off, as it does for water.
+     *
+     * Technical: F-25c6k24c. {@value dev.kindred.core.route.CaveNote#LATER} ticks after the giving-up, all else having had its turn: the place is
+     * marked, the giving-up taken back and the next farther start due, three in all. e40c16's 505 Kindred gave its dig up seven times on a ledge 24
+     * over its portal and was not through an hour later; of the seven players in thirty games that met four drops, four got through without this.
+     */
+    private void caveLater(ServerPlayerEntity player, BlockPos portal, int below) {
+        if (!overworld(player)) return;
+        long now = campaign.lastTick();
+        var at = caveNote.due(portal, now);
+        if (at.isEmpty() || !descentGivenUp || descentPortal != null || dryStart != null || below < PORTAL_FAR_BELOW) return;
+        farStartsFor(portal);
+        if (farFailed >= dev.kindred.core.route.WaterMarks.STARTS) return;
+        KindredMod.LOGGER.info("{} not at its portal at {} {} ticks after its dig down to it was given up over an open cave: marked at {}, a farther start due (F-25c6k24c)",
+                player.getName().getString(), portal.toShortString(), caveNote.ago(now), NativeNavigator.pos(at.get()).toShortString());
+        campaign.waterMarks().note(player.getServerWorld().getRegistryKey(), at.get());
+        caveNote.forget();
+        caveStartsFor = portal;
+        descentGivenUp = false;
+        descentRefusals = 0;
+        farDue = true;
     }
 
     /** A dig down to {@code portal} refused (F-25c6k): after {@link #MAX_DESCENT_REFUSALS} it is given up for that portal. */
@@ -4645,6 +4690,7 @@ final class StrongholdLeg {
             descentGivenUp = true;
             KindredMod.LOGGER.info("{} dig down to the portal: given up for the portal at {} after {} refusals (F-25c6k)",
                     player.getName().getString(), portal.toShortString(), descentRefusals);
+            if (refusedOver != null) caveNote.gaveUp(portal, refusedOver, campaign.lastTick());
         }
     }
 
