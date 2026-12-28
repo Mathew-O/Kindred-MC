@@ -1,5 +1,7 @@
 package dev.kindred.fabric;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.kindred.core.Actor;
@@ -13,6 +15,7 @@ import net.minecraft.structure.StructurePlacementData;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.GameTestException;
 import net.minecraft.test.TestContext;
+import net.minecraft.util.BlockRotation;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -38,6 +41,58 @@ public final class NativeBankStepGameTests implements FabricGameTest {
     /** How far over the scene's lowest layer the recording's begins, and its height. */
     private static final int UNDER = 16, TALL = 17;
     private static final BlockPos LIP = new BlockPos(16, 24, 16);
+    private static final int SIDE = 33;
+    /** For a count, which of the twenty starts, and how many quarter turns the ground is given; the first and none as it stands. */
+    private static final int START = number("KINDRED_TEST_BANK_START"), TURNS = number("KINDRED_TEST_BANK_TURNS");
+    /** What a body left to a current comes to, blocks a tick; the moments kept no speed. */
+    private static final double PUSH = 0.07;
+
+    private static int number(String name) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? 0 : Integer.parseInt(value.trim());
+    }
+
+    /**
+     * How far the start is moved: away from the stone it is pressed to, across the current; along the current; and the speed it comes with, along it.
+     * Sixteen by twentieths of a block, every second one with the push, and the four corners once more the other way about.
+     */
+    static double[] start(int i) {
+        int[] corner = {0, 3, 12, 15};
+        int at = i < 16 ? i : corner[i - 16];
+        boolean push = (at / 4 + at % 4) % 2 == 1 ^ i >= 16;
+        return new double[] {-0.05 * (at / 4), 0.05 * (at % 4), push ? PUSH : 0};
+    }
+
+    /** A place in the scene after a quarter turn, its corner kept: for the middle of a cell and for a cell. */
+    private static Vec3d turned(Vec3d at, int turns) {
+        for (int k = 0; k < turns; k++) at = new Vec3d(SIDE - at.z, at.y, at.x);
+        return at;
+    }
+
+    private static BlockPos turned(BlockPos at, int turns) {
+        for (int k = 0; k < turns; k++) at = new BlockPos(SIDE - 1 - at.getZ(), at.getY(), at.getX());
+        return at;
+    }
+
+    /** What it remembers turned with the ground: every three numbers in it are a place. */
+    private static JsonElement turned(JsonElement memory, int turns) {
+        if (turns == 0) return memory;
+        if (memory.isJsonObject()) {
+            var out = new JsonObject();
+            for (var entry : memory.getAsJsonObject().entrySet()) out.add(entry.getKey(), turned(entry.getValue(), turns));
+            return out;
+        }
+        if (!memory.isJsonArray()) return memory;
+        var from = memory.getAsJsonArray();
+        var out = new JsonArray();
+        if (from.size() == 3 && from.get(0).isJsonPrimitive() && from.get(0).getAsJsonPrimitive().isNumber()) {
+            BlockPos at = turned(new BlockPos(from.get(0).getAsInt(), from.get(1).getAsInt(), from.get(2).getAsInt()), turns);
+            out.add(at.getX());
+            out.add(at.getY());
+            out.add(at.getZ());
+        } else for (var each : from) out.add(turned(each, turns));
+        return out;
+    }
 
     @GameTest(templateName = "kindred_gametest:" + ECHO, skyAccess = true, batchId = "bankStepEcho", tickLimit = 2400)
     public void atTheLipOfAFallUnderARoofItGetsOut(TestContext context) {
@@ -74,8 +129,13 @@ public final class NativeBankStepGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, false, OUT_BY + 600, ReplayGameTests.edits(state));
         BlockPos box = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable(), recorded = box.up(UNDER);
         var at = state.getAsJsonArray("at");
-        Vec3d kept = Vec3d.of(recorded).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
-        Vec3d from = lip == Lip.IN_THE_MIDDLE || lip == Lip.STILL ? Vec3d.ofBottomCenter(box.add(LIP).north()).add(0, 0.2, 0) : kept;
+        // Only the two moments are moved and turned; the other cases stand as they are.
+        int turns = lip == Lip.AS_KEPT ? TURNS : 0;
+        double[] moved = start(lip == Lip.AS_KEPT ? START : 0);
+        Vec3d kept = new Vec3d(at.get(0).getAsDouble() + moved[0], at.get(1).getAsDouble() + UNDER, at.get(2).getAsDouble() + moved[1]);
+        Vec3d from = Vec3d.of(box).add(turned(lip == Lip.IN_THE_MIDDLE || lip == Lip.STILL ? Vec3d.ofBottomCenter(LIP.north()).add(0, 0.2, 0) : kept, turns));
+        Vec3d push = new Vec3d(0, 0, moved[2]).rotateY((float) (-Math.PI / 2 * turns));
+        BlockPos lipAt = box.add(turned(LIP, turns)), north = box.add(turned(LIP.north(), turns));
         int[] n = {0, 0, 0};
         StringBuilder seen = new StringBuilder();
         String[] last = {""};
@@ -89,7 +149,9 @@ public final class NativeBankStepGameTests implements FabricGameTest {
                     var ground = world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", scene)).orElseThrow();
                     var size = ground.getSize();
                     for (BlockPos p : BlockPos.iterate(box, box.add(8, 6, 8))) world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
-                    ground.place(world, box, box, new StructurePlacementData(), world.getRandom(), Block.NOTIFY_LISTENERS);
+                    // A turned ground is laid from the corner that comes to lie where its own did.
+                    BlockPos corner = box.add(turns == 1 || turns == 2 ? SIDE - 1 : 0, 0, turns == 2 || turns == 3 ? SIDE - 1 : 0);
+                    ground.place(world, corner, corner, new StructurePlacementData().setRotation(BlockRotation.values()[turns]), world.getRandom(), Block.NOTIFY_LISTENERS);
                     ReplayGameTests.groundUnder(world, box, size.getX(), size.getZ(), scene);
                     if (lip == Lip.NO_ROOF) for (BlockPos p : BlockPos.iterate(box.add(LIP).add(-3, 2, -3), box.add(LIP).add(3, 12, 1))) world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
                     if (lip == Lip.STILL) for (int x = -6; x <= 0; x++) world.setBlockState(box.add(LIP).add(x, 0, 0), Blocks.GLASS.getDefaultState(), Block.NOTIFY_LISTENERS);
@@ -105,7 +167,7 @@ public final class NativeBankStepGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    player.refreshPositionAndAngles(from.x, from.y, from.z, state.get("yaw").getAsFloat(), state.get("pitch").getAsFloat());
+                    player.refreshPositionAndAngles(from.x, from.y, from.z, state.get("yaw").getAsFloat() + 90 * turns, state.get("pitch").getAsFloat());
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
                     context.assertTrue(context.getTick() - n[2] >= 60, "Its light and its water settling");
@@ -113,12 +175,14 @@ public final class NativeBankStepGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     // The three things that hold it, as recorded: the water it is in running, the roof over it, and the column beside it still and open.
-                    int here = world.getFluidState(box.add(LIP)).getLevel(), north = world.getFluidState(box.add(LIP).north()).getLevel();
-                    context.assertTrue((lip == Lip.STILL ? here == 0 : here > 0 && here < 8) && north == 8 && world.getBlockState(box.add(LIP).up(2)).isAir() == (lip == Lip.NO_ROOF) && world.getBlockState(box.add(LIP).north().up(2)).isAir(),
-                            "Its lip as recorded: " + here + ", " + north);
+                    int here = world.getFluidState(lipAt).getLevel(), beside = world.getFluidState(north).getLevel();
+                    context.assertTrue((lip == Lip.STILL ? here == 0 : here > 0 && here < 8) && beside == 8 && world.getBlockState(lipAt.up(2)).isAir() == (lip == Lip.NO_ROOF) && world.getBlockState(north.up(2)).isAir(),
+                            "Its lip as recorded: " + here + ", " + beside);
+                    context.assertTrue(world.isSpaceEmpty(f.player(), f.player().getBoundingBox().contract(0.001)), "A start the ground holds");
                     ReplayGameTests.restore(f.player(), state);
                     if (f.runtime.startGoal(f.source, f.id, SurvivalGoal.valueOf(state.get("goal").getAsString())) != 1) throw new GameTestException("Goal not accepted");
-                    f.runtime.campaignForTest(f.id).restoreMemory(state.getAsJsonObject("memory"), recorded, 33, TALL, world.getServer().getTicks(), state.get("dimension").getAsString());
+                    f.runtime.campaignForTest(f.id).restoreMemory(turned(state.get("memory"), turns).getAsJsonObject(), recorded, 33, TALL, world.getServer().getTicks(), state.get("dimension").getAsString());
+                    f.player().setVelocity(push);
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(state.get("timeOfDay").getAsLong());
@@ -131,13 +195,13 @@ public final class NativeBankStepGameTests implements FabricGameTest {
                     last[0] = step;
                     n[1] = player.isOnGround() && !player.isTouchingWater() && player.getBlockY() >= box.getY() + LIP.getY() + 1 ? n[1] + 1 : 0;
                     if (n[1] < STANDS && t >= OUT_BY) {
-                        KindredMod.LOGGER.info("BANKSTEP missed: {} after {} ticks: {}", name, t, seen);
+                        KindredMod.LOGGER.info("BANKSTEP missed: {} (start " + START + ", turns " + turns + ") after {} ticks: {}", name, t, seen);
                         FixtureGround.failNow(context, "Not out after " + t + " ticks: " + seen);
                     }
                     context.assertTrue(n[1] >= STANDS, "Getting out");
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("BANKSTEP met: {} out after {} ticks: {}", name, n[0], seen);
+                    KindredMod.LOGGER.info("BANKSTEP met: {} (start " + START + ", turns " + turns + ") out after {} ticks: {}", name, n[0], seen);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
