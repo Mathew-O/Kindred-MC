@@ -2,7 +2,7 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4ib-last-resort-1228, at the lead's word
-Status: **read, with an outline for the lead. No code, nothing played.**
+Status: **read; the form agreed by the lead with three acts; played as throwaway code; the table is with the lead. No case, no code on this branch.**
 
 Read over the sixty full games since e40c16: e40c16 and its second arm, e40c17, 18, 19, 20.
 
@@ -104,17 +104,68 @@ Not placed: 7 and 18, 64.8 minutes; no ground kept.
 - **Act 5 under the sea** may open into water. Then it closes that cell and turns once. By the kept ground 1 has four blocks of dry digging before it, and I don't know what lies beyond the kept box.
 - **It hides causes.** The line has the place, the step refused most and the act that worked, and the clock's ten minutes stay counted as stuck. No figure falls by a label.
 
-## What I'd do, and what I ask
+## The lead's word, 2026-12-28
 
-1. **Act 4 with the clock and the one turn first:** 547 of 1,132 minutes, on machinery that is counted.
-2. Then 1, 2 and 3, small. Then 5, the least sure.
-3. **Before any case is written, throwaway plays on the kept moments:** the 16 of the twenty that have one, five plays each, with the act and without. An act that frees fewer than half of those it is meant for is dropped.
-4. 2 and 4 have mends of their own on the way. They stay in the plays, to see whether the net holds without them.
+Three acts, in this order: its own blocks out again, through the water with full breath, a dry level tunnel. 404 Echo's step is F-25c4ia's; "to the farthest cell" is left out. The one turn ends once it is more than 8 blocks off for 600 ticks, as an act fails, or for a mob, breath, lava or fire. The stuck clock runs on. **Mark, first ten full games with it, by `scan.py`, lost players left out:** minutes past the ten-minute point, a game: 5 or fewer done, 12 or more back. Two deaths within 1,200 ticks of an act: to the lead. Told: how often it began, which act freed, minutes until then. Why a climb gives no step is to be CI SPEED's log line, part 1 of this row (`F-25c4ib-line.md`, on its branch).
 
-**Asked of the lead:** the form, the ten minutes, the word for the throwaway plays, and the mark.
+**The clock starts at 12,000 ticks.** The rule was fixed before the count: at 7,200 if two thirds of the places that reach that reach 12,000 too. 35 of 56 do, 62%; by stay 34 of 68. (35 here and 27 above: here a place's short stays are added up too.)
+
+## The throwaway plays, 2026-12-28
+
+Run [52291696188](https://github.com/Mathew-O/Kindred-MC/actions/runs/52291696188), code on the count branch at 4d8558b06, on #1227's head. Sixteen kept moments, five plays each, 7,200 ticks. **STAGED:** the clock over as it starts; the kept ground carried on fourteen blocks further each way, water up to the sea's top; noon held; two blocks marked as its own (8675309 Kindred's pillar, 606 Echo's wall). With nobody there the water stood for 3,600 ticks in all fourteen Overworld moments.
+
+**Out:** more than 8 blocks off and still so for the last 1,800 ticks, those with no step taken off, alive.
+
+| Moment | Without | The lead's order | Dry tunnel first in a dry room | Ticks till off: without, the lead's order |
+|---|---|---|---|---|
+| 31102026 Sol, c20 | 0 | 0 | 0 | |
+| **8675309 Kindred, c20** | 0 | 1, **one drowned** | 1, **two drowned** | –, 5,175 |
+| 404 Echo, c20 (F-25c4ia's) | 0 | 0 | 0 | |
+| **8675309 Kindred, c16b** | 0 (off, but too late) | **5** | **5** | 5,188, 153 |
+| **202 Kindred, c16b, Nether** | 0, one dead in lava | **4** | 1 | –, 4,529 |
+| 505 Echo, c16 | 5 | 5 | 5 | 1,046, 227 |
+| 8675309 Echo, c19 | 5 | 4 | 5 | 3,203, 1,037 |
+| 20261030 Echo, c19 | 4 | 5 | 5 | 444, 300 |
+| 303 Kindred, c16 | 4, one drowned | 5 | 5 | 4,786, 266 |
+| 404 Sol, c20 | 3, one dead | 3, two dead | 2, three dead | 1,820, 275 |
+| 101 Sol, c16b | 5 | 5 | 5 | 162, 93 |
+| 606 Echo, c17 | 5 | 5 | 4, one dead | 1,362, 1,375 |
+| 606 Kindred, c20 | 3 | 5 | 5 | 3,823, 1,787 |
+| 505 Sol, c17 (F-25c4ef's hoglin) | 2, one dead | 2 | 3 | |
+| 101 Sol, c16 | 5 | 5 | 5 | 909, 82 |
+| 303 Kindred, c16b | 5 | 5 | 5 | 1,631, 73 |
+| **Of 80** | **46** | **59** | **56** | |
+| Dead | 4 | 3 | 6 | |
+
+The ticks are the middle one of the plays that got off and lived.
+
+**What it says:**
+
+- **Main walks out of eleven of the sixteen moments by itself, in two plays of five or more.** In the game the same players stood there for 15 to 150 minutes. Either main has mended it since (seven of the eleven are from before e40c19), or what held them isn't in the kept moment. So these plays can show that the net is faster, not that it saves the minutes on this page.
+- **Where main stays in, five moments:** the net frees two for certain (8675309 Kindred of c16b, 202 Kindred), one in one play of five, two never.
+- **It drowns 8675309 Kindred of e40c20:** 3 of its 10 plays with a net, none of 5 without. 2.5 health, a hole one block wide: whatever it opens floods the hole to over its head, and every block by hand takes 750 ticks under water. It closes each opening at once, with 275 of 300 breath left or more, and still is caught under water later on.
+- 404 Sol is killed by the mobs round it on every side of the trial, by a creeper with the net.
+
+**The acts, by the lead's rule (half of the moments an act is meant for):**
+
+| Act | Meant for | Freed them | |
+|---|---|---|---|
+| Its own blocks | 404 Sol, 606 Echo | none of the two by it; Kindred's pillar taken out led nowhere | **dropped** |
+| Through the water | seven: both 8675309 Kindreds, 505 and 8675309 Echo, 303 Kindred, both 101 Sols | six of seven; in five of the six main gets out too, 1.7 to 18 times later | **holds** |
+| Dry tunnel | 31102026 Sol, 202 Kindred; the other three it was meant for were off before its turn | one of two | **holds, by one moment** |
+
+- The one place "its own blocks" freed, 303 Kindred of c16b, it freed without digging: a walk and a pillar to where the search led. That is act 3 of my outline, five of five, in 73 ticks for main's 1,631.
+- 31102026 Sol stands in running water in a tower of its own blocks in the open sea. Every wall has the sea behind it, and its breath doesn't last to the top or through the bed. No form freed it.
+
+**Prototype faults on the way, before these plays:** steps counted as failed while still under way; the search made anew at every ask, slow enough for claims to lapse; a dig carried on after the water had come in, which drowned Kindred; the turn given back with the hole still wet, where main opened the roof again and it drowned.
+
+## What I'd do now
+
+1. **Build:** the clock, the one turn, and first a walk or a pillar without digging, then the water, then the dry tunnel. "Its own blocks" goes.
+2. **The water only from a room that can take it:** at least three cells of floor open to each other, so that what comes in runs off. From less, no opening beside or under water at all. That leaves 8675309 Kindred to F-25c4hg's veto, and it is a guard of its own in the count: 40 plays, nobody drowned.
+3. **Before the cases,** one more look: why the four players of e40c19 and e40c20 that get out here (8675309 and 20261030 Echo, 404 Sol, 606 Kindred) stood so long in the game. If main has since mended it, the mark will show it without this row.
 
 ## Limits
-
 - The kept ground is 33 by 17 by 33 blocks. What is past it isn't known, and the offline search reads all of it, hidden rock too. It shows that a way was there, not that a player would find it.
 - Where a stay has no kept moment, what refuses is from the console only.
 - "Out" in the table is where the game got them out by itself, by whatever step.
