@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c4ia: the change (83d68f7ab) x40, and its guards x40. Never merged.
+# Throwaway (FACTIONS A): F-25c4ia: every class that touches the retreat, once with times, on the change (83d68f7ab). Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,22 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: chg-1, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-2, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-3, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-4, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-5, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-6, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-7, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: chg-8, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeCarpetRetreatGameTests, runs: 5}
-          - {name: guard-1, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-2, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-3, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-4, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-5, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-6, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-7, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
-          - {name: guard-8, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHazardEdgeGameTests NativeSupportHazardGameTests NativeRetreatHeadwayGameTests NativeSurvivalGameTests, runs: 5}
+          - {name: cls-a, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativePortalCampaignGameTests, runs: 1}
+          - {name: cls-b, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: CompanionGameTests NativeBackOffFlipGameTests NativeBridgeGameTests NativeRescueGameTests NativeSurvivalGameTests NativeDefensivePrerequisitesGameTests NativeCombatGameTests, runs: 1}
+          - {name: cls-c, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHotFloorGameTests NativeStairOverLavaGameTests NativeLavaProbeGameTests NativeNetherLavaExploreGameTests NativeGazeGameTests NativeAttentionGameTests NativeUnreachedFoeGameTests NativeMovementGameTests, runs: 1}
+          - {name: cls-d, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeAlightGoesOnGameTests NativeBubbleColumnGameTests NativeCarpetRetreatGameTests NativeFireColumnGameTests NativeFireEdgeGameTests NativeHazardEdgeGameTests NativeHazardSpellLogGameTests NativeHeldToFightGameTests NativeKnockbackLavaGameTests NativeMagmaCornerGameTests NativePortalLavaGameTests NativeRefusedWallGameTests NativeRetreatHeadwayGameTests NativeSoulStandGameTests NativeTacticalRefreshGameTests NativeToldLavaGameTests, runs: 1}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +37,7 @@ jobs:
           mkdir -p out
           for i in $(seq 1 ${{ matrix.runs }}); do
             rm -f companion-server-adapter/build/gametest-results.xml
-            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            t0=$(date +%s); bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true; echo "${{ matrix.name }} run $i took $(( $(date +%s) - t0 )) s" | tee -a out/summary.txt
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
           import os, sys, xml.etree.ElementTree as ET
