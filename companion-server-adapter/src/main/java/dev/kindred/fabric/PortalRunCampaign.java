@@ -1250,6 +1250,7 @@ final class PortalRunCampaign {
             if ("native_place".equals(task.skill())) ledgeUse.put();
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
+        if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
@@ -1374,6 +1375,10 @@ final class PortalRunCampaign {
             lavaNoWalk = position(task.args()).toImmutable();
         }
         if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().equals("Cast: fill a bucket with lava")) lavaNoWalk = null;
+        if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().startsWith(CAST_WATER_BACK)) {
+            KindredMod.LOGGER.info("F-22c235: {} took back the water its cast left at {}", forgetsAs == null ? "-" : forgetsAs, castWater == null ? "-" : castWater.toShortString());
+            castWater = null;
+        }
         // Where its bucket was filled: the lava flowing in there comes from the pocket round it, followed from there (F-25c4cz).
         if (task != null && completed && "native_bucket".equals(task.skill()) && task.label().equals("Cast: fill a bucket with lava")
                 && position(task.args()) != null) {
@@ -2116,6 +2121,7 @@ final class PortalRunCampaign {
         lastGiven = given.orElse(null);
         lowSaid(body.entity(), tick);
         handClimbSaid(body.entity(), tick);
+        treeLeftSaid(body, tick);
         return given;
     }
 
@@ -2211,6 +2217,76 @@ final class PortalRunCampaign {
                 + (makings.isEmpty() ? "" : ", makings: " + makings) + ", now: " + progress;
         handClimbsSaid++;
         KindredMod.LOGGER.info("F-25c4hg: {} (tick {})", handClimbLine, tick);
+    }
+
+    /** When it turns from a tree it has come to and cut nothing of (F-25c4hm1); log only, read by no rule. */
+    private final dev.kindred.core.route.TreeLeft treeLeft = new dev.kindred.core.route.TreeLeft();
+    /** For fixtures: how many trees left uncut it has told of, and the last such line. */
+    private int treesLeftSaid;
+    private String treeLeftLine = "";
+
+    int treesLeftSaidForTest() { return treesLeftSaid; }
+
+    String treeLeftLineForTest() { return treeLeftLine; }
+
+    /**
+     * Log only (F-25c4hm1): after wood it turns from a tree it stands at, or from one its walk ended short of, with none of it cut. Once a tree: which of the
+     * gather's rules keeps out each of the three nearest logs ({@link #keptOut}), how high the lowest hangs, what is under it, the blocks it could set, and what
+     * it does next. In the thirty games of F-25c4hm 165 of 422 such leavings had no reason in the log. Its known logs are looked through at such a turn only.
+     */
+    private void treeLeftSaid(NativePlayerBody body, long tick) {
+        String label = lastGiven == null ? null : lastGiven.label();
+        boolean turns = treeLeft.turns(label, tick);
+        Cell aim = treeLeft.aim(), walked = treeLeft.walkedTo(tick);
+        treeLeft.given(label);
+        if (!turns) return;
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        Cell at = cell(feet);
+        var logs = new java.util.ArrayList<BlockPos>();
+        for (BlockPos log : knowledge.all(WorldKnowledge.Kind.LOG)) if (dev.kindred.core.route.TreeLeft.at(at, cell(log))) logs.add(log);
+        String walk = "";
+        if (logs.isEmpty()) {
+            // Not at a tree: the one it walked to, if that walk has just ended or the tree was given up on the way.
+            boolean givenUp = aim != null && treesGivenUp.contains(BlockPos.asLong(aim.x() >> 2, 0, aim.z() >> 2));
+            if (walked == null && !givenUp) return;
+            int off = dev.kindred.core.route.TreeLeft.across(at, aim);
+            if (off > dev.kindred.core.route.TreeLeft.SHORT) return;
+            logs.add(pos(aim));
+            walk = walked != null ? ", its walk ended " + off + " off" : ", given up " + off + " off";
+        }
+        for (BlockPos log : logs) if (dev.kindred.core.route.TreeLeft.goesTo(label, cell(log)) || treeLeft.cutThere(cell(log), tick)) return;
+        BlockPos lowest = java.util.Collections.min(logs, java.util.Comparator.comparingInt(BlockPos::getY));
+        logs.sort(java.util.Comparator.comparingDouble(p -> p.getSquaredDistance(feet)));
+        var why = new java.util.ArrayList<String>();
+        for (BlockPos log : logs.subList(0, Math.min(3, logs.size()))) {
+            var kept = keptOut(body, log, LOGS_WITHIN, p -> null);
+            boolean held = logHold.held(log.getX(), log.getZ()), usable = "usable".equals(kept.rule()) && !held;
+            // Its gather goes for another log first, and may take this one yet: not left.
+            if (usable && logWalk(label)) return;
+            why.add(log.toShortString() + " " + (held && "usable".equals(kept.rule()) ? "held until it is up" : kept.text())
+                    + (treesGivenUp.contains(BlockPos.asLong(log.getX() >> 2, 0, log.getZ() >> 2)) ? ", tree given up" : ""));
+        }
+        if (!treeLeft.tell(cell(lowest), tick)) return;
+        treeLeftLine = player.getName().getString() + " at " + feet.toShortString() + " leaves a tree uncut" + walk + ": " + logs.size() + " log(s) known there, the lowest "
+                + (lowest.getY() - feet.getY()) + " over its feet, " + underLog(player.getServerWorld(), lowest) + "; nearest: " + String.join("; ", why)
+                + "; blocks in its bag " + wayBlocks(player) + "; next: " + label + "; now: " + progress;
+        treesLeftSaid++;
+        KindredMod.LOGGER.info("F-25c4hm1: {} (tick {})", treeLeftLine, tick);
+    }
+
+    /** What is under a log: more of its trunk, or how many open cells and leaves down to what. */
+    private static String underLog(ServerWorld world, BlockPos log) {
+        if (!world.isChunkLoaded(log)) return "not loaded";
+        int open = 0, leaves = 0;
+        for (BlockPos p = log.down(); open + leaves <= 16; p = p.down()) {
+            BlockState state = world.getBlockState(p);
+            if (state.isIn(BlockTags.LEAVES)) leaves++;
+            else if (state.getCollisionShape(world, p).isEmpty() && state.getFluidState().isEmpty()) open++;
+            else return open + leaves == 0 ? (state.isIn(BlockTags.LOGS) ? "a log under it" : "on " + Registries.BLOCK.getId(state.getBlock()).getPath())
+                    : "no trunk under it: " + open + " open, " + leaves + " leaves, then " + Registries.BLOCK.getId(state.getBlock()).getPath();
+        }
+        return "no trunk under it for 16 blocks";
     }
 
     private void lowEnded(dev.kindred.core.survival.LowSpell.Told told, String health, int food, long tick) {
@@ -12124,10 +12200,20 @@ final class PortalRunCampaign {
         return water -> below && world.isSkyVisible(water.up());
     }
 
+    /** The cell its last cast pours its water into: what it poured itself it need not have looked at since to know of (F-22c235). Null once taken back. */
+    private BlockPos castWater;
+    private static final String CAST_WATER_BACK = "Take back its cast's water at ";
+
     private Optional<Task> fillWater(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // A cast stopped before its water was back: that water stands before it, and is taken first. Not yet seen by its own sweep, it was
+        // none it knew of, and the player dug its way up out of its frame's room for some.
+        if (castWater != null && eyeDistance(player, castWater) <= 4.0 && !blocked(castWater) && mayWork(player, castWater)
+                && world.getFluidState(castWater).isIn(FluidTags.WATER) && world.getFluidState(castWater).isStill()) {
+            return Optional.of(new Task("native_bucket", coords(castWater, Map.of("mode", "fill")), CAST_WATER_BACK + castWater.toShortString()));
+        }
         var later = waterLeftForDaylight(player);
         // Water in reach is filled from where it stands, whatever became of a walk to it: a walk refused before its tunnel's
         // floor was dug had set a cave's pool aside, and its tunnel went on past the pool beside it (F-35o).
@@ -13488,7 +13574,10 @@ final class PortalRunCampaign {
                 Optional<Task> up = stepCloser(body, site, at[0], cell, FLOOR_STEP);
                 return up.isPresent() ? up : backUp(body, site);
             }
-            return within(body, site, at[0], cell, () -> Optional.of(new Task("native_cast", coords(cell, Map.of()), "Cast obsidian at " + cell.toShortString())));
+            return within(body, site, at[0], cell, () -> {
+                castWater = cell.up().toImmutable();
+                return Optional.of(new Task("native_cast", coords(cell, Map.of()), "Cast obsidian at " + cell.toShortString()));
+            });
         }
         return Optional.empty();
     }
@@ -17809,6 +17898,20 @@ final class PortalRunCampaign {
     /** Until when a fight, or a retreat (backing off, cover, holing up), just chosen is held. */
     private long fightHeldUntil = -1, retreatHeldUntil = -1;
     private static final int FIGHT_HOLD = 60, RETREAT_HOLD = 100;
+
+    /** Under this no surplus is dropped till it is quiet (F-25c6p19). */
+    private static final float DROP_HURT = 10;
+
+    /** How long after a fight, a flight or a mob's hit it is quiet again (F-25c4gc). */
+    private static final int QUIET = 100;
+
+    /**
+     * No fight, flight or hit by a mob in the last {@value #QUIET} ticks (F-25c4gc). The game forgets who hit a player 100 ticks after the hit, or as that one
+     * dies. By the attacker and not by its health: with its food at nothing hunger hurts it every 80 ticks, and it would never be quiet.
+     */
+    private boolean quiet(ServerPlayerEntity player) {
+        return player.getAttacker() == null && lastTick >= fightHeldUntil - FIGHT_HOLD + QUIET && lastTick >= retreatHeldUntil - RETREAT_HOLD + QUIET;
+    }
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 
@@ -18569,11 +18672,26 @@ final class PortalRunCampaign {
      */
     private boolean distracted(ServerPlayerEntity player, String what) {
         MobEntity mob = Threats.closeBy(player, DISTRACTION_CLEAR);
-        if (mob == null) return false;
+        if (mob == null) return "drop".equals(what) && hurtAndNotQuiet(player);
         if (lastTick - distractionSaidAt >= 20) {
             distractionSaidAt = lastTick;
             KindredMod.LOGGER.info("F-25c6y: {} {} held: {} {} off", player.getName().getString(), what,
                     Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+        return true;
+    }
+
+    /**
+     * Under {@value #DROP_HURT} health, and a fight, a flight or a mob's hit in the last {@value #QUIET} ticks (F-25c6p19): no surplus is dropped, though
+     * no hostile it sees is close. A skeleton shoots from farther off, and one round a corner is not seen. In thirty games nine died within 200
+     * ticks of such a drop with nothing after it but back-offs and fights. A veto alone: what else it would do goes on. Said as F-25c6y's.
+     */
+    private boolean hurtAndNotQuiet(ServerPlayerEntity player) {
+        if (player.getHealth() >= DROP_HURT || quiet(player)) return false;
+        if (lastTick - distractionSaidAt >= 20) {
+            distractionSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6p19: {} drop held: {} health, {} (tick {})", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    player.getAttacker() != null ? "hit by " + Registries.ENTITY_TYPE.getId(player.getAttacker().getType()).getPath() + " a moment ago" : "just out of a fight or a flight", lastTick);
         }
         return true;
     }

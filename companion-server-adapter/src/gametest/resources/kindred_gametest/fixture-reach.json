@@ -137,6 +137,10 @@
    20,
    26
   ],
+  "nativeblazeseekseengametests.aplayerthatdiesthereendsthewatchandisnotlookedfromafar": [
+   32,
+   32
+  ],
   "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": [
    32,
    32
@@ -1022,6 +1026,12 @@
    3,
    2
   ],
+  "nativecastknowngametests.aframescaststoppedbetweenitspoursistakenupagain": [
+   8,
+   3,
+   4,
+   2
+  ],
   "nativecastwaterlostgametests.acastwhosewaterislostundergravelcountsandtheframegoeson": [
    8,
    3,
@@ -1225,6 +1235,18 @@
    21,
    21,
    20
+  ],
+  "nativetreeleftgametests.atacrownwhosetrunkisgoneitsaysoncewhichrulekeepsitfromthelogs": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativetreeleftgametests.atreecutasusualhasnoline": [
+   6,
+   0,
+   7,
+   0
   ],
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": [
    20,
@@ -3065,6 +3087,7 @@
   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazeseekseengametests.aplayerthatdiesthereendsthewatchandisnotlookedfromafar": "Nether hall round its plot's image, as the class's first case's; at least 32 each way (F-22c151c): the crossing comes out where the portal lands",
   "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
@@ -3260,6 +3283,7 @@
   "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk",
   "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit",
   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes",
+  "nativeblazeseekseengametests.aplayerthatdiesthereendsthewatchandisnotlookedfromafar",
   "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson",
   "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress",
   "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome",
