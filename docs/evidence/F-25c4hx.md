@@ -2,11 +2,11 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4hx-own-wall-1228, at the lead's word; from [e40c19's stuck minutes](eval/stuck-by-change/e40c19-rows.md)
-Status: **built and tried; not counted. The diff is with the lead.**
+Status: **built, the form and the criteria agreed by the lead; the count is running.** Base: main at eeaaa3816 with #1204 (F-25c4hg, the climb by hand) at a590e2783 taken in.
 
 ## What is seen
 
-A player without a pickaxe shuts itself in from more mobs than it can fight, and stays: e40c19's 606 Sol for its last 67,000 ticks, 606 Echo in e40c18 for 12 minutes, 404 Sol in e40c19 for 5. 51.0 minutes in e40c19, 18.8 in e40c18.
+A player without a pickaxe shuts itself in from more mobs than it can fight, and stays: e40c19's 606 Sol for its last 67,000 ticks, 606 Echo in e40c18 for 10 minutes, 404 Sol in e40c19 for 5. 54.6 stuck minutes in e40c19, 10.5 in e40c18 (the mark's measure, below).
 
 - **They hold it by their target alone.** `outmatchedBy` counts mobs within 12 that are after it, seen or not.
 - **Nothing ends it without a tool.** After 1,200 ticks it would dig away from them, with a pickaxe. After 2,400 it is let go for one look, and begins again.
@@ -20,6 +20,8 @@ A player without a pickaxe shuts itself in from more mobs than it can fight, and
 4. **One of them seen, or a hit: held as before,** and the 1,200 begin again. With a pickaxe nothing changes.
 
 Where they are is taken from where it last saw one of them; not lately, from the first block it put up. Its line, once a place: "F-25c4hx: X shut in N ticks behind its own wall at …, waits no longer".
+
+5. **Once none of them is after it any more, its wall is opened as ever,** to their side too. The lead found this gap in the first form: there the far side stayed the only one, tried once, for as long as the player was within 16 blocks.
 
 ## Three ways out, tried on the same ground
 
@@ -45,12 +47,15 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 | `withACrowdAfterItAndNoPickaxeItGetsAway` | alive and 16 from the nearest within 9,000 ticks of shutting itself in | 40 of 40 | red in at least 14 of 20 |
 | `withABlockOfItsWallOverItsHeadItGetsAwayToo`, 606 Sol's own shape | the same | 40 of 40 | red in at least 14 of 20 |
 | `withNothingOutsideItOpensItsWallByHand`: F-25c4ft's first case, its wall cobblestone, no pickaxe nor anything to make one of, its early moves spent | out by its own wall within 1,800 ticks | 40 of 40 | red in at least 14 of 20 |
+| `onceTheyAreGoneItOpensItsWallTowardThem`: the same, STAGED as after a crowd that stood on the side both its walls that open lie on, and is gone | out by its own wall within 1,800 ticks | 40 of 40 | without point 5: red in at least 7 of 10 |
 | `withOneOfThemInSightItsPlanWaits`: once it waits no longer the far wall is broken open, a fourth zombie down that way | no step of its plan begun with one in sight; alive 1,000 ticks on | 40 of 40 | told |
-| With a pickaxe: `NativeFightsFromDigGameTests`, `onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft` among its cases | as they are | 40 of 40 each | – |
+| With a pickaxe: `NativeFightsFromDigGameTests`, `onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft` among its cases | as they are | with the classes, ×3: there the rule is not asked | – |
 
 "Nothing outside" is judged by its own line, "Own shelter out … ok" or "… wrong": a red there is reported as `RejectedExecutionException`, thrown as the case stops its player after judging it, and only a "wrong" counts as a red. Deaths are told for every case, both sides. Then the classes that wall in, fight or climb by hand ×3, with times; one short gate for this and F-25c6k52.
 
 **Trials of the built form, not counted:** crowd 5,103 and 5,107, main away in 0 of 2; block overhead 3,639 and 3,663, main 0 of 2; nothing outside 623 both times, main 0 of 2; the guard 0 steps in 2, one in sight for 134 and 139 ticks, main the same in 2 (139 and 118). Nobody died on either side.
+
+**On the base above, two more plays each, not counted:** crowd 5,100 and 5,101; block overhead 3,636 and 3,639; nothing outside 621 to 623; the crowd gone 621 and 622, without point 5 not out in 1,800, 2 of 2; the guard 0 steps in 2. Main there, one play: not away, not away, not out. Nobody died.
 
 **First forms, dropped before any count:** a pickaxe case of this class's own (the player fought the zombies instead of shutting itself in on both sides; the older class has the case); "nothing outside" with its early moves left, where main got out by one.
 
@@ -58,4 +63,16 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 
 ## Mark, first ten full games
 
-Minutes shut in behind its own wall without a pickaxe, by [the e40c19 script](eval/stuck-by-change/e40c19-rows/causes.py)'s cause: 51.0 in e40c19, 18.8 in e40c18. 5 or fewer: done. 20 or more: back. Two deaths within 1,200 ticks of its line: to the lead. Told beside it: minutes behind a wall or a seal with a mob outside (22.3).
+**The measure,** [`shut_in_minutes.py`](../../tools/eval/shut_in_minutes.py), the lead's rule, by place and not by the step's name: stuck minutes, all four columns, of a player with no pickaxe within 16 blocks of a wall it was shut in by, until it is 16 off, has a pickaxe or is dead.
+
+| Ten games | By hand, as first told | By place |
+|---|---|---|
+| e40c17 | – | 12.5 (606 Echo 11.8) |
+| e40c18 | 18.8 | **10.5** (606 Echo) |
+| e40c19 | 51.0 | **54.6** (606 Sol 43.3, 404 Sol 4.8, 8675309 Sol 3.4, 707 Kindred 3.0) |
+
+- **e40c18's 18.8 was too much:** three stays of 606 Echo behind a wall, 3.0, 3.6 and 12.2 minutes. In the first two it had a pickaxe. In the third its pickaxe broke on the last block of its dig away from a zombie, at tick 248,338, and the 10.5 are from there.
+- A pickaxe that breaks has no line of its own in the console. It is taken as gone from the last block dug with it on, where the next thing said is a dig "by hand".
+- **The bounds are the lead's to set on these figures.** As first set on the old ones: 5 or fewer done, 20 or more back.
+
+Two deaths within 1,200 ticks of its line: to the lead. Told beside it: minutes behind a wall or a seal with a mob outside (22.3 in e40c19).

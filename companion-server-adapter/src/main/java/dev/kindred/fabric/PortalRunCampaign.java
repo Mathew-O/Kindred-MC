@@ -18978,8 +18978,8 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        // Leaving with them still about, those it doesn't see don't keep its wall shut (F-25c4hx).
-        boolean leaving = awayFrom != null && pickaxeless(player) && shutInWait.leaving(cell(feet));
+        // Leaving with them still about, those it doesn't see don't keep its wall shut (F-25c4hx). Once they are gone it opens it as ever, to their side too.
+        boolean leaving = awayFrom != null && pickaxeless(player) && shutInWait.leaving(cell(feet)) && outmatchedBy(player) != null;
         boolean hostile = !Threats.in(world, player.getBoundingBox().expand(16, 8, 16),
                 mob -> mob.isAlive() && (!leaving && mob.squaredDistanceTo(player) <= 8 * 8 || mob.canSee(player)), player, "own wall").isEmpty();
         var left = ownShelter.next(at -> passable(world, pos(at)));
@@ -19413,6 +19413,12 @@ final class PortalRunCampaign {
         shutInWait.seen();
         leftBy = null;
         return true;
+    }
+
+    /** As after a crowd on that side it has waited long enough for: its wait here over (fixtures only). */
+    void waitedForTest(BlockPos feet, Vec3d them) {
+        for (long tick = 0; !shutInWait.over(tick, cell(feet), true); tick += 20) { }
+        awayFrom = them;
     }
 
     /** Where what is after it was last seen; not seen lately, by the first block it put up against it, for it begins on that side; with none, as it is. */

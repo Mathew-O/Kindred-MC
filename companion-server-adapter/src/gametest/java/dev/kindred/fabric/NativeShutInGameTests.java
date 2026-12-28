@@ -52,7 +52,16 @@ public final class NativeShutInGameTests implements FabricGameTest {
      * one of, its early moves elsewhere (F-25c4fp) spent, as e40c19's 404 Sol had them, and its wall of cobblestone, which a bare hand digs but doesn't harvest.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "shutInAlone", tickLimit = NativeOwnShelterGameTests.WITHIN + 600)
-    public void withNothingOutsideItOpensItsWallByHand(TestContext context) {
+    public void withNothingOutsideItOpensItsWallByHand(TestContext context) { alone(context, false); }
+
+    /**
+     * The same after a crowd it has waited long enough for, gone again: the side they were on is no longer shut to it. STAGED: that wait over as it starts, and
+     * they are taken to have been north-west, where both its walls that open lie: on the far side it has none.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "shutInGone", tickLimit = NativeOwnShelterGameTests.WITHIN + 600)
+    public void onceTheyAreGoneItOpensItsWallTowardThem(TestContext context) { alone(context, true); }
+
+    private static void alone(TestContext context, boolean gone) {
         NativeNoStepGameTests.play(context, "kindred-8675309", new BlockPos(44, 21, 3), "shelter-out", NativeOwnShelterGameTests.WITHIN, replay -> {
             var wall = new JsonArray();
             for (var aside : replay.getAsJsonObject("memory").getAsJsonArray("blocked")) wall.add(aside.getAsJsonObject().get("at"));
@@ -65,6 +74,7 @@ public final class NativeShutInGameTests implements FabricGameTest {
             }
             replay.add("inventory", kept);
         }, (world, feet, campaign) -> {
+            if (gone) campaign.waitedForTest(feet, Vec3d.ofCenter(feet.add(-28, 0, -28)));
             // STAGED: its early moves spent, as 404 Sol's were, each refused from behind its wall.
             context.runAtEveryTick(() -> {
                 var early = campaign.noStepForTest();
