@@ -230,6 +230,28 @@ final class NativeGoToSkill implements SkillBody {
         return true;
     }
 
+    /** A walk out of the water that is refused where it begins if it is to air it turned back from (F-25c4eo7). */
+    NativeGoToSkill shutsTheOpening() {
+        shuts = true;
+        return this;
+    }
+
+    private boolean shuts, begun;
+    /** How long its head is out before that, in ticks. */
+    private static final int HEAD_OUT = 20;
+
+    /** The first cell of its way where its head is under; null where there is none. */
+    private BlockPos goesUnderAt() {
+        for (int k = index; k < path.size(); k++) if (headUnder(path.get(k))) return path.get(k);
+        return null;
+    }
+
+    /** The first air on its way past {@code into}; its way's last cell where there is none, as {@link #nextAir}. */
+    private BlockPos airPast(BlockPos into) {
+        for (int k = path.indexOf(into); k < path.size(); k++) if (!headUnder(path.get(k))) return path.get(k);
+        return path.getLast();
+    }
+
     NativeGoToSkill entering() {
         enter = true;
         return this;
@@ -425,6 +447,17 @@ final class NativeGoToSkill implements SkillBody {
             if (!plan()) {
                 body.stopInputs();
                 return Step.blocked("No walkable route toward " + target.toShortString(), true);
+            }
+        }
+        // To air it turned back from, its head out and its breath whole: refused where it begins, for the opening it swam out by to be shut (F-25c4eo7).
+        if (shuts && !begun) {
+            begun = true;
+            BlockPos into = goesUnderAt();
+            if (into != null && WaterOpening.beside(feet, into) && !player.isSubmergedInWater() && body.swumUnder() == 0 && body.headOutFor() >= HEAD_OUT
+                    && player.getAir() >= WHOLE_BREATH && body.tooLongUnder(airPast(into))) {
+                body.stopInputs();
+                body.refusedInto(into);
+                return Step.blocked(WaterOpening.REFUSED, true);
             }
         }
         // A way it turned back from, its air in sight after all, from this side or another: free again (F-25c4eo).

@@ -224,6 +224,7 @@ final class NativePlayerSkills {
             if (Boolean.parseBoolean(arguments.getOrDefault("enter", "false"))) go.entering();
             if (Boolean.parseBoolean(arguments.getOrDefault("off_hot_floor", "false"))) go.offHotFloor();
             if (Boolean.parseBoolean(arguments.getOrDefault("for_air", "false"))) go.forAir();
+            if (Boolean.parseBoolean(arguments.getOrDefault(WaterOpening.ARGUMENT, "false"))) go.shutsTheOpening();
             SkillBody walk = arguments.containsKey("centre_within") ? go.centredWithin(Double.parseDouble(arguments.get("centre_within")))
                     : Boolean.parseBoolean(arguments.getOrDefault("centre", "false")) ? go.centred() : go;
             // A far walk ridden on its own horse (M-01a), the walk itself kept for the last blocks and any fall-back.
