@@ -74,6 +74,8 @@ public final class NativePassageSealGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(at.x, at.y, at.z, -90, 0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                // The seal is only for the dark, and the tunnel counts as lit until its light is worked out (F-25c4dc2).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     var player = f.player();
