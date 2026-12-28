@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; parts C and D of [F-25c4hk](F-25c4hk.md)'s outline
 Build: on F-25c4hk's head, with F-25c4gb and F-25c4du2 in it; main `2ba6daad4`
-Status: open (built, read and accepted by the lead at `831a06d0c`; the count to come)
+Status: open (built, read and accepted by the lead at `831a06d0c`; counted, **one bar missed**: OTHER SIDE 39 of 40; with the lead)
 
 Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their players near them again with lava in hand, 3 blocks or more from where they had let go, within 37 to 738 ticks. 160,509 ticks went by to those players' next lit portals. Echo of 404 stood one block from nine obsidian and worked on another frame.
 
@@ -63,6 +63,25 @@ After it: OTHER SIDE 12 of 12, NO ROOM 2 of 2, BESIDE, ONCE, FEWER and FAR ROUND
 40 plays each of BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM and FAR ROUND, 40 of 40 each. The other side is F-25c4hk's head `6c4d03182`: BESIDE 20 plays, at least 14 red; OTHER SIDE and FAR ROUND 20 each, for their ticks. **OTHER SIDE's median more than 100 ticks over the other side's: to the lead before anything else.** FAR ROUND no more than 200 later, by the medians. A play lost to the machine is told and played again; any other red misses the bar. The classes twice after it.
 
 Told, no bar: in OTHER SIDE how many go the second way on each side, some 975 ticks; and in how many plays of each case the line "takes up again … by the site at" comes.
+
+## The count, 27 December, at `6ea887c61`: one bar missed
+
+| Case | With it | F-25c4hk's head `6c4d03182` |
+|---|---|---|
+| BESIDE | **40 of 40**, the tenth cast at tick 37 to 40 | red 20 of 20 |
+| **OTHER SIDE** (guard) | **39 of 40: missed.** Median 668 | 19 of 20. Median 668 |
+| ONCE, FEWER, NO ROOM (guards) | **40 of 40** each | |
+| FAR ROUND (guard) | **40 of 40**, median 153 | 20 of 20, median 152 |
+
+**The one play that failed stood still from tick 160 on,** 3 of ten cast in the frame it had taken. It set a corner of that frame while standing in the corner's place: "no effect or was obstructed (in the way: its own body)". The cell was set aside for that, no stand could do anything for it, and the player waited with four buckets of lava in hand. **The same happened in one of the other side's 20 plays,** so this row doesn't bring it. Nothing was changed or played again after it.
+
+**The lead's limit is kept:** OTHER SIDE's median is the same on both sides.
+
+**Told, no bar:** the second way, some 975 ticks, in 10 of 39 with it and 2 of 19 without. The line "takes up again … by the site at" stands in all 40 plays of OTHER SIDE and in none of the other cases.
+
+**The classes twice after it,** 28 December: 172 of 172 both times, 538 and 525 seconds; light log reading and git went on beside them.
+
+**What follows, the lead's word:** the cause of the one red is its own row, F-25c4hq (a frame's block refused for a body in its place is not set aside). With it, OTHER SIDE is counted again from zero, 40, unchanged; the other five cases 20 each. The 39 of 40 above stays.
 
 ## The mark, the lead's, for its first thirty full games
 
