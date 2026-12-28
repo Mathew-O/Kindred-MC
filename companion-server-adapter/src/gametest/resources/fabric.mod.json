@@ -568,7 +568,8 @@
       "dev.kindred.fabric.NativeReplayGroundGameTests",
       "dev.kindred.fabric.NativeWaterAtHandGameTests",
       "dev.kindred.fabric.NativeGravelBySightGameTests",
-      "dev.kindred.fabric.NativeStoneBySightGameTests"
+      "dev.kindred.fabric.NativeStoneBySightGameTests",
+      "dev.kindred.fabric.NativeDugAwayGameTests"
     ]
   },
   "depends": {
