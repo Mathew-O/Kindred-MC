@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.kindred.core.guide.Worth;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class RoomForDropTest {
@@ -41,6 +42,29 @@ class RoomForDropTest {
         assertTrue(RoomForDrop.needed("minecraft:bone", true, Worth.Keep.LEAVE));
         assertTrue(RoomForDrop.needed("minecraft:iron_sword", false, Worth.judge(new Worth.Stack("minecraft:iron_sword", 1), nothing).keep()));
         assertTrue(RoomForDrop.needed("minecraft:bread", false, Worth.judge(new Worth.Stack("minecraft:bread", 2), new Worth.Holding(Map.of(), Map.of(), Map.of(Worth.FOOD, 40))).keep()));
+    }
+
+    @Test void aThrowRefusedAgainAndAgainHasAnEnd() {
+        var offers = new RoomForDrop.Offers();
+        UUID rod = UUID.randomUUID(), other = UUID.randomUUID();
+        for (int t = 1000; t < 1200; t++) assertTrue(offers.offer(rod, t), "tick " + t);
+        for (int t = 1200; t < 2400; t++) assertFalse(offers.offer(rod, t), "tick " + t);
+        assertTrue(offers.offer(other, 1500), "Another drop is not held for it");
+        for (int t = 2400; t < 2600; t++) assertTrue(offers.offer(rod, t), "asked for again, tick " + t);
+        assertFalse(offers.offer(rod, 2600));
+    }
+
+    @Test void aThrowDoneOrABreakCountsFromTheStart() {
+        var offers = new RoomForDrop.Offers();
+        UUID rod = UUID.randomUUID();
+        for (int t = 0; t < 199; t++) assertTrue(offers.offer(rod, t));
+        offers.done(rod);
+        for (int t = 199; t < 399; t++) assertTrue(offers.offer(rod, t), "after a throw, tick " + t);
+        assertFalse(offers.offer(rod, 399));
+        UUID far = UUID.randomUUID();
+        assertTrue(offers.offer(far, 0));
+        for (int t = 300; t < 500; t++) assertTrue(offers.offer(far, t), "after a fight, tick " + t);
+        assertFalse(offers.offer(far, 500));
     }
 
     @Test void ofNetherrackAStackIsKept() {

@@ -6733,6 +6733,7 @@ final class PortalRunCampaign {
         if (!task.equals(roomDrop)) return;
         if (completed) droppedSurplus.put(roomDropItem, new long[] {lastTick, roomDropRecord[1], roomDropRecord[2], 1});
         if (completed && roomDropFood != null) {
+            roomOffers.done(roomDropFood);
             if (roomsForFood.size() >= 256) roomsForFood.clear();
             int thrown = roomsForFood.merge(roomDropFood, 1, Integer::sum);
             KindredMod.LOGGER.info(roomDropLine, roomDropBy, Registries.ITEM.getId(roomDropItem).getPath(), thrown, task.label());
@@ -20076,7 +20077,7 @@ final class PortalRunCampaign {
             }
             if (step == RoomForDrop.Step.MAKE_ROOM) {
                 Optional<Task> room = wholeStackFor(player, drop, "F-25c6i35a: {} threw {} for a drop it had no slot for, {} time(s) for it: {}");
-                if (room.isPresent()) return room;
+                if (room.isPresent() && roomOffers.offer(drop.getUuid(), lastTick)) return room;
             }
             kept.add(drop.getUuid());
             noRoomSaid(player, drop, step);
@@ -20139,8 +20140,10 @@ final class PortalRunCampaign {
         return Optional.of(go(at, 0.6, false, label));
     }
 
-    /** Each drop it had no room for, by its id, and what was said of it last: said once each (F-25c6i35a). */
-    private final Map<java.util.UUID, RoomForDrop.Step> noRoomTold = new HashMap<>();
+    /** Each drop it had no room for, by its id, and what was said of it: each thing once (F-25c6i35a). */
+    private final Map<java.util.UUID, Set<RoomForDrop.Step>> noRoomTold = new HashMap<>();
+    /** The throws offered for each drop and not yet done: a refused one has an end (F-25c6i35a). Food's have none, as before. */
+    private final RoomForDrop.Offers roomOffers = new RoomForDrop.Offers();
 
     /** Whether a stack may be thrown now: no mob after it or close by, and not hurt just out of a fight; as a surplus drop has it. */
     private boolean quietToThrow(ServerPlayerEntity player) {
@@ -20155,13 +20158,13 @@ final class PortalRunCampaign {
 
     private void noRoomSaid(ServerPlayerEntity player, ItemEntity drop, RoomForDrop.Step step) {
         if (noRoomTold.size() >= 256) noRoomTold.clear();
-        if (noRoomTold.put(drop.getUuid(), step) == step) return;
+        if (!noRoomTold.computeIfAbsent(drop.getUuid(), id -> java.util.EnumSet.noneOf(RoomForDrop.Step.class)).add(step)) return;
         KindredMod.LOGGER.info("F-25c6i35a: {} {} {} {} at {}, no slot free: {} (tick {})", player.getName().getString(), step == RoomForDrop.Step.PASS_BY ? "passes by" : "leaves",
                 drop.getStack().getCount(), Registries.ITEM.getId(drop.getStack().getItem()).getPath(), drop.getBlockPos().toShortString(),
                 switch (step) {
                     case PASS_BY -> "nothing it needs";
                     case LATER -> "a mob about, so nothing thrown now; asked for again after";
-                    default -> "nothing it may throw for it";
+                    default -> "nothing it may throw for it, or its throw refused for " + RoomForDrop.Offers.FOR + " ticks";
                 }, lastTick);
     }
 

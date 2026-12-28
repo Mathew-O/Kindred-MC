@@ -210,7 +210,7 @@ public final class NativeRoomForDropGameTests implements FabricGameTest {
                     // The last one dug may lie there yet, and a throw is a step of its own.
                     context.assertTrue(!alive || dug[0] >= 0 && t >= dug[0] + 20 && (room || t > dug[0] + 200) || t > 2400, "Dug " + breaks + " in " + t);
                     int rack = alive ? player.getInventory().count(Items.NETHERRACK) : 0, stone = alive ? player.getInventory().count(Items.COBBLESTONE) : 0;
-                    String told = t + " ticks; dug " + breaks + "; a slot free " + room + "; netherrack " + rack + ", cobblestone " + stone + "; thrown " + count(lines, "native_discard COMPLETED");
+                    String told = t + " ticks; the " + DIGS + "th block at " + dug[0] + "; dug " + breaks + "; a slot free " + room + "; netherrack " + rack + ", cobblestone " + stone + "; thrown " + count(lines, "native_discard COMPLETED");
                     String end = !alive ? "Dead" : dug[0] < 0 ? "STAGING: it dug too little" : !room ? "No slot free" : rack < 64 ? "Too little netherrack kept" : lines.stream().anyMatch(l -> l.contains("native_discard COMPLETED") && l.contains("cobblestone")) || stone < 32 ? "Its cobblestone thrown" : "";
                     KindredMod.LOGGER.info("Room-for-drop fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, told);
                     verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told + "; " + String.join("; ", lines.stream().limit(16).toList()));
