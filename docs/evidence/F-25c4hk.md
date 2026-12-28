@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
 Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
-Status: open (played; the lead's bar met by two of three moments; its outline agreed: A and B built, their code read and accepted by the lead at `beca6bd95`, counted, every bar met, the gate to come; C and D are F-25c4hp)
+Status: in review. Counted, every bar met; the joint gate first stopped by part B, passed with its condition
 
 **A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
 
@@ -224,3 +224,10 @@ In the trial before it, twenty plays each: WET and OVERHEAD 20 of 20; WET withou
 **The classes** once after it: 180 of 180, 546 seconds. The adapter's unit tests: 358, none failed. No build and no other game ran beside the count; log reading and git did.
 
 **The mark, added by the lead:** how often B acts at all in the first ten full games. Never is "not seen", not "done".
+
+## The joint gate anew, 28 December: passed
+
+Run [52237144445](https://github.com/Mathew-O/Kindred-MC/actions/runs/52237144445), `ca6dc07fe` against `7891e7777`, three runs a side: **111.7 scenes failing a run against 112.7, p = 0.612.** Nothing over a threshold.
+
+- **The two scenes named beforehand:** 77460 and 81060 0 of 3 failed on both sides. In all twelve plays the first cast is begun and the spell ends at tick 2,555 to 2,590.
+- **None of the four rows printed a line in any of the runs.** So the gate says there is no broad harm, and nothing at all of what the four rows do: their counts do. The two scenes that B reached into with nothing cast are the only place where it had acted often, and it no longer does.

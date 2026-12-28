@@ -84,6 +84,15 @@ Six more were still in at the end of the game.
 - **So it is two games of thirty, and mostly one.** It is 8 of the 73 deaths, all the same.
 - **Filed as F-25c6i30, not built.** The lead's condition is a second game with three or more deaths within 16 blocks and 200 ticks of one way out. 8675309's two don't meet it, so e40c18 decides.
 
+### e40c18 (2026-12-28): not met, and the deaths have a row of their own
+
+Ten games, run 52176815722: 58 trips, 27 deaths, read by the same `exits.py`.
+
+- **606 again, by the same way out,** 15, 67, -17. The first trip came home. The five after it died within 16 blocks of it, 2.3, 2.0, 3.2, 0.2 and 0.4 minutes after coming out.
+- **By the lead's condition it is not met:** none of the five came within 200 ticks. It is also the same place as in e40c16, not a second one.
+- **What kills there is F-25c6n40, by NETHER LAVA's read:** in a fight, a player that touched a wall hopped, and drifted into the lava. They count 12 such deaths in all their games, 11 of them at one portal between lava. It is not the burning of F-25c6i28.
+- **So F-25c6i30 stays unbuilt.** If players still die at this way out with F-25c6n40 in, it is taken up again.
+
 ## What this can't tell
 
 - Places are the feet the log gives with each new goal, a hurt or a death. Against 129 recordings made there they are 0.8 blocks off in the middle case and 4 at most. Recordings are made at such moments too, so between them it may be worse.

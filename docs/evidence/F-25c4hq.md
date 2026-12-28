@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; from [F-25c4hp](F-25c4hp.md)'s count
 Build: F-25c4hp's head `067a12d54` with this row's change
-Status: in progress (counted, every bar met; the joint gate with F-25c4hk, hp and hs to come)
+Status: in review. Counted, every bar met; the joint gate with F-25c4hk, hp, hq and hs passed ([F-25c4hk](F-25c4hk.md), at its end)
 
 ## What was wrong
 

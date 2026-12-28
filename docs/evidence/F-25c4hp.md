@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4hp-frame-again-1227), at the lead's word; parts C and D of [F-25c4hk](F-25c4hk.md)'s outline
 Build: on F-25c4hk's head, with F-25c4gb and F-25c4du2 in it; main `2ba6daad4`
-Status: open (built, read and accepted by the lead at `831a06d0c`; counted, **one bar missed**: OTHER SIDE 39 of 40; with the lead)
+Status: in review. Counted, every bar met; the joint gate with F-25c4hk, hp, hq and hs passed ([F-25c4hk](F-25c4hk.md), at its end)
 
 Three frames of thirty games were let go with 7, 9 and 8 of ten cast, their players near them again with lava in hand, 3 blocks or more from where they had let go, within 37 to 738 ticks. 160,509 ticks went by to those players' next lit portals. Echo of 404 stood one block from nine obsidian and worked on another frame.
 

@@ -67,6 +67,10 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     FixtureGround.keep(context, o.add(-8, -8, -10), o.add(8, 8, 10));
                     build(context.getWorld(), o, scene);
+                })
+                // Before it is set in the water: waiting in it, it sank half a block, its head under (F-22c236).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, o))
+                .createAndAdd(() -> {
                     var player = f.player();
                     player.getInventory().clear();
                     // BARE has no pickaxe either: with one it mines itself a stone to put down.

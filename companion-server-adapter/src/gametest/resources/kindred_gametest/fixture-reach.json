@@ -709,6 +709,22 @@
    380,
    40
   ],
+  "nativefighthopgametests.initsportalbetweenlavaitneverhopsofftheframeintoit": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.onitspillarbyawallitneverhopsovertheside": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.runningfromacreeperitstillhopsupastep": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.besideawallwithnolavaithopsasbefore": [
+   32,
+   32
+  ],
   "nativelavafootinggametests.onaledgeoverlavaacubeneverthrowsitoff": [
    24,
    24
@@ -728,10 +744,40 @@
   "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
    32,
    32
+  ],
+  "nativeownportalgametests.fromanoldersaveaportalseenlitthenoutisforgotten": [
+   24,
+   24
+  ],
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": [
+   24,
+   24
+  ],
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": [
+   24,
+   24
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
  "reach": {
+  "nativeundertheseagametests.attwohealthitswimsuptoo": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "nativeundertheseagametests.underthelakesbeditopensitsroofandswimsup": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "nativeundertheseagametests.withrockoveritsroofitopensasidewall": [
+   4,
+   4,
+   4,
+   4
+  ],
   "nativeaggressiongametests.alesserhitisnolethalaggression": [
    10,
    33,
@@ -1164,6 +1210,102 @@
    21,
    20
   ],
+  "nativelowroofelsegametests.anendermannearlydeadiskilledanditlives": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.onsoulsanditkillstheendermanfromunderalowroof": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.withaskeletonshootingatititdoesasitdid": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.withtoofewblocksforawholeroofitdoesasitdid": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.hurtunderitsroofbysomethingelseitleavesitthere": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.afightitwinsisnotcutshort": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofroomgametests.inacaveroomitkillstheendermanfromunderalowroof": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.withazombifiedpiglininreachitdoesasitdid": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.toohurttohuntitgetsapearlsendermanfromunderaroof": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.onetooneartobelookedintheeyeisstruckforitspearl": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofalonggametests.underalongerroofitgoesalongtowhereitreachestheenderman": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofalonggametests.itneverstepstoacelllesscovered": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofgametests.losingatfiveitkillstheendermanfromunderalowroof": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofgametests.losingatnineitkillstheendermanfromunderalowroof": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofgametests.fromthirteenitkillstheendermanandlives": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofgametests.withtheendermaninitsheadscellitroofsthatcellagain": [
+   20,
+   21,
+   21,
+   20
+  ],
   "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": [
    17,
    18,
@@ -1247,6 +1389,12 @@
    0,
    7,
    0
+  ],
+  "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": [
+   1,
+   2,
+   3,
+   1
   ],
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": [
    20,
@@ -3053,6 +3201,144 @@
    5,
    5,
    4
+  ],
+  "nativeownportalgametests.alitportalsframeisnotbroken": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalbrokenasitcomesisforgotten": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalgoneoutwithitsframewholeislitagain": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalopenonbothsidesiswalkedintoasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.bytheopensideofitsportalitwalksin": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.obsidianbeforealitportalisminedasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.onethathasbeenthroughmakesanotherportal": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativetreedstrikegametests.onthegroundwithahoglinafterititgoesupoutofitsreachasbefore": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.threeabovewithgroundbesideitspillaronehigherittakesnoblock": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.treedaboveahoglinwithonlypickaxesitstrikesitdeadwithoneandcomesdown": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativetreedstrikegametests.treedthreeaboveahoglinittakesitsownblockdownastepstrikesitdeadandcomesdown": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativetreedstrikegametests.twoabovewithasworditstrikeswiththeswordasbefore": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreedstrikefreegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativefightsfromdiggametests.withaskeletoncomingitsayswhyitdoesnotletitcome": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativecookfirstgametests.hurtwithrawbeefandafurnaceitcooksbeforeiteats": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.toohungrytoruniteatsonerawandcookstheothers": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.withazombieinsightitsetsnofurnacedown": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.withnothingtoburniteatsitraw": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.thewooditsplankeepsisnofuelforitsmeal": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.azombiecomesasitcooksandithasitsfurnaceandmeatafter": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativecookfirstgametests.nightfallsasitcooksandittakesitsfurnaceandmeatalong": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": [
+   0,
+   0,
+   0,
+   7
   ]
  },
  "reasons": {
@@ -3106,6 +3392,22 @@
   "nativehealedhuntgametests.atthirteenunfeditleavestheendermanandgoesonwithitswork": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.ahuntunderwayisnotcutasitshealthfallsundersixteen": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.withasecondendermanatsixteenithealsbeforethenext": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.anendermannearlydeadiskilledanditlives": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onsoulsanditkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.withaskeletonshootingatititdoesasitdid": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.withtoofewblocksforawholeroofitdoesasitdid": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.hurtunderitsroofbysomethingelseitleavesitthere": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.afightitwinsisnotcutshort": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofroomgametests.inacaveroomitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.withazombifiedpiglininreachitdoesasitdid": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.toohurttohuntitgetsapearlsendermanfromunderaroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onetooneartobelookedintheeyeisstruckforitspearl": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofalonggametests.underalongerroofitgoesalongtowhereitreachestheenderman": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofalonggametests.itneverstepstoacelllesscovered": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofgametests.losingatfiveitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofgametests.losingatnineitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofgametests.fromthirteenitkillstheendermanandlives": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofgametests.withtheendermaninitsheadscellitroofsthatcellagain": "F-25c6i17e: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativefightsfromdiggametests.withfourmoreroundthecornersitstaysbyitstunnelandlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.aloneskeletondoesitnoharm": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.alonezombiethatcannotcomeupdoesnotkeepitfromitsiron": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
@@ -3117,6 +3419,7 @@
   "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": "Its box five out from the player each way, and one cell longer to the north for the skeleton's ledge, moved out of a blow's reach (F-25c6i33)",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativewalksbackgametests.oreinviewfromnostandisletbeaftertwowalks": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
   "nativeendermanfightgametests.anendermanseenbeyondthefightsreachisclosedonthenfought": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
@@ -3275,7 +3578,19 @@
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
-  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeownportalgametests.fromanoldersaveaportalseenlitthenoutisforgotten": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativetreedstrikegametests.onthegroundwithahoglinafterititgoesupoutofitsreachasbefore": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.threeabovewithgroundbesideitspillaronehigherittakesnoblock": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.treedaboveahoglinwithonlypickaxesitstrikesitdeadwithoneandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
+  "nativetreedstrikegametests.treedthreeaboveahoglinittakesitsownblockdownastepstrikesitdeadandcomesdown": "F-25c6p9 commit 2 part 1: the kept Nether moment of e40c16 B 505 Sol, its replay's ground",
+  "nativetreedstrikegametests.twoabovewithasworditstrikeswiththeswordasbefore": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativetreedstrikefreegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
+  "nativefightsfromdiggametests.withaskeletoncomingitsayswhyitdoesnotletitcome": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge"
  },
  "runs": 12,
  "unanchored": [

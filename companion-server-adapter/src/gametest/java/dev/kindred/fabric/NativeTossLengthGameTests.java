@@ -38,7 +38,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * the player has fire resistance (which nothing in the fight reads), so that one run has many blows.
  * <ul>
  * <li>Hogtoss, kept: a hoglin, the lava half a block behind the player, as in {@code NativeEdgeFightGameTests}; floor to 12 from
- * the lava. {@value #HOG_BLOWS} of the hoglin's blows.</li>
+ * the lava. {@value #HOG_BLOWS} of the hoglin's blows. Between two fights no single blow of the player's own (F-25c6n39).</li>
  * <li>Zedtoss, kept: a zombie, the lava 2.5 behind the player, the same floor. {@value #ZED_BLOWS} of the zombie's blows.</li>
  * <li>Hogcost, nothing healed, no fire resistance: a hoglin, lava 5 behind the player and 5 before it, so nowhere is better.</li>
  * <li>Hogopen, the same with no lava: floor 14 to every side.</li>
@@ -147,6 +147,9 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                     else mob[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // So the day does not burn it.
                     mob[0].setPersistent();
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    // Hogtoss alone (F-25c6n39): no single blow of its own between two fights. One after another, they kept the fight from being asked for again,
+                    // and the step away from lava, which is what is tried here, is the fight's.
+                    if (name.equals("Hogtoss")) f.runtime.refusedForTest = (skill, arguments) -> "native_attack".equals(skill);
                     context.assertTrue(f.runtime.nativeFight(f.source, f.id, mob[0].getUuid(), 0) == 1, "Fight requested");
                 })
                 .createAndAdd(() -> {

@@ -294,6 +294,9 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     player.setSpawnPoint(world.getRegistryKey(), o.south(), 0, true, false);
                     world.setTimeOfDay(1_000);
                     put(player, o.east(2));
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     playing(context, f);
                 })
                 .createAndAdd(() -> {
