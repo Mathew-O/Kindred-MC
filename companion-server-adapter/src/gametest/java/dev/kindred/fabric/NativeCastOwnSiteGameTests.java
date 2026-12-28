@@ -43,7 +43,8 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
      * Technical: F-25c4du1, from 606's second batch in iteration 31 (Kindred, "No walkable route" to its stand, its frame dropped
      * by `taskFinished` with 8 of 10 cast, the next site one row back, given up for its own obsidian 21 seconds later). STAGED:
      * a block of stone; the frame along east, facing north, its four corners cobblestone and eight of its ten obsidian cast, its
-     * two top cells open; over the first top cell deepslate gold ore, which its stone pickaxe does not harvest; the row in front
+     * two top cells open; over the first top cell deepslate diamond ore, which its stone pickaxe does not harvest and which it leaves standing (gold ore
+     * till F-25c4du2, which has it break that one, its drop lost, so that no frame is given up for it); the row in front
      * open five high, the row behind stone, so the stand is rock; the frame taken as the player's own, its obsidian STAGED as its
      * own cast; the cast route's kit with a stone pickaxe only; daylight held; the player in the front row, the ore in its reach.
      * Fails at once if the frame is let go without being given up (its key not in the given-up sites), or if any site it holds
@@ -118,7 +119,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
                     for (int[] corner : new int[][]{{0, 0}, {3, 0}, {0, 4}, {3, 4}}) world.setBlockState(site.at(corner[0], corner[1]), Blocks.COBBLESTONE.getDefaultState());
                     for (BlockPos cell : owned) world.setBlockState(cell, Blocks.OBSIDIAN.getDefaultState());
                     // Over the first top cell, an ore its stone pickaxe does not harvest; over the second, the cell open.
-                    world.setBlockState(site.at(1, 5), Blocks.DEEPSLATE_GOLD_ORE.getDefaultState());
+                    world.setBlockState(site.at(1, 5), Blocks.DEEPSLATE_DIAMOND_ORE.getDefaultState());
                     world.setBlockState(site.at(2, 5), Blocks.AIR.getDefaultState());
                     world.setBlockState(site.front(1, 5), Blocks.AIR.getDefaultState());
                     world.setBlockState(site.front(2, 5), Blocks.AIR.getDefaultState());

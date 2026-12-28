@@ -71,7 +71,88 @@ final class WorldKnowledge {
     static final int WATER_COLUMNS = Sight.WATER_COLUMNS;
     private String dimension = "";
 
-    WorldKnowledge() { }
+    /** Log only (F-22c215): how often it goes for a place never in its sight, by looks that lean on nothing of {@link #sight}'s own rule. */
+    private final dev.kindred.core.route.SeenWatch watch = new dev.kindred.core.route.SeenWatch();
+    private java.util.function.BiConsumer<Kind, BlockPos> firstSight;
+    /** Its eyes as it last looked, null before; and whether what is remembered just now is by its own break or place. */
+    private double[] watchedFrom;
+    private boolean ownHand;
+
+    WorldKnowledge() {
+        sight.onFirstSight((kind, cell) -> {
+            watch.noted(kind, cell, looking || ownHand ? watchedFrom : null, ownHand);
+            if (firstSight != null) firstSight.accept(kind(kind), pos(cell));
+        });
+    }
+
+    /** Whether it is looking just now: what is remembered at any other time was told it, or kept from before. */
+    private boolean looking;
+
+    private void looksFrom(ServerPlayerEntity player, Runnable look) {
+        watchedFrom = eye(player);
+        looking = true;
+        try {
+            look.run();
+        } finally {
+            looking = false;
+        }
+    }
+
+    /** A step toward a place, or its break, begun (F-22c215, log only); nothing for any other label, and it changes nothing. */
+    void watchBegun(ServerPlayerEntity player, String label) {
+        var place = WATCHED.matcher(label);
+        if (place.find()) {
+            Kind kind = switch (place.group(1)) { case "gravel" -> Kind.GRAVEL; case "obsidian" -> Kind.OBSIDIAN; case "stone" -> Kind.STONE; default -> Kind.LOG; };
+            watch.begun(sight(kind), new Cell(Integer.parseInt(place.group(2)), Integer.parseInt(place.group(3)), Integer.parseInt(place.group(4))), eye(player),
+                    (eye, of, at) -> inPlainSight(player.getServerWorld(), player, new Vec3d(eye[0], eye[1], eye[2]), of, pos(at)));
+        } else if (label.startsWith("Walk to the trees ")) {
+            var told = TOLD.matcher(label);
+            if (told.find()) watch.told(new Cell(Integer.parseInt(told.group(1)), Integer.parseInt(told.group(2)), Integer.parseInt(told.group(3))));
+        }
+    }
+
+    /** The watch's sums as {@code goal} becomes what it is about, or empty (F-22c215). */
+    Optional<String> watchSums(String goal) { return watch.sums(goal); }
+
+    private static final java.util.regex.Pattern WATCHED = java.util.regex.Pattern.compile(
+            "^(?:Walk to|Mine|Clear the way to|Walk under the|Walk to the foot of the trunk under the) (gravel|obsidian|stone|logs) at (-?\\d+), (-?\\d+), (-?\\d+)"),
+            TOLD = java.util.regex.Pattern.compile(" found at (-?\\d+), (-?\\d+), (-?\\d+)");
+
+    /** Whether a straight line from {@code eye} meets an open face of the block, at one of nine points, or for a log its tree. The watch's own look. */
+    private static boolean inPlainSight(ServerWorld world, ServerPlayerEntity player, Vec3d eye, Sight.Kind kind, BlockPos at) {
+        if (!Sight.loadedAlong(new WorldSight(world, player), eye.x, eye.z, at.getX() + 0.5, at.getZ() + 0.5)) return false;
+        for (var side : net.minecraft.util.math.Direction.values()) {
+            Vec3d out = Vec3d.of(side.getVector()), middle = Vec3d.ofCenter(at).add(out.multiply(0.49));
+            if (eye.subtract(Vec3d.ofCenter(at)).dotProduct(out) <= 0.5 || world.getBlockState(at.offset(side)).isOpaqueFullCube(world, at.offset(side))) continue;
+            for (double u : new double[] {0, -0.4, 0.4}) for (double v : new double[] {0, -0.4, 0.4}) {
+                BlockHitResult hit = lineTo(world, player, eye, middle.add(switch (side.getAxis()) { case X -> new Vec3d(0, u, v); case Y -> new Vec3d(u, 0, v); case Z -> new Vec3d(u, v, 0); }));
+                if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(at)) return true;
+            }
+        }
+        if (kind != Sight.Kind.LOG) return false;
+        // Its tree: the line to the log meets a log or leaves close by it, or one to its crown does, the top over the log or over a column within two of it.
+        if (treeMet(world, player, eye, at)) return true;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (!world.isChunkLoaded(at.add(dx, 0, dz))) continue;
+            BlockPos top = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, at.add(dx, 0, dz)).down();
+            if (top.getY() >= at.getY() && top.getY() - at.getY() <= 32 && treePart(world, top) && treeMet(world, player, eye, top)) return true;
+        }
+        return false;
+    }
+
+    private static boolean treeMet(ServerWorld world, ServerPlayerEntity player, Vec3d eye, BlockPos of) {
+        BlockHitResult hit = lineTo(world, player, eye, Vec3d.ofCenter(of));
+        return hit.getType() == HitResult.Type.MISS || treePart(world, hit.getBlockPos()) && hit.getBlockPos().getManhattanDistance(of) <= 4;
+    }
+
+    private static boolean treePart(ServerWorld world, BlockPos at) {
+        var state = world.getBlockState(at);
+        return state.isIn(BlockTags.LOGS) || state.isIn(BlockTags.LEAVES);
+    }
+
+    private static BlockHitResult lineTo(ServerWorld world, ServerPlayerEntity player, Vec3d eye, Vec3d to) {
+        return world.raycast(new RaycastContext(eye, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+    }
 
     private static Sight.Kind sight(Kind kind) { return kind == null ? null : SIGHT_KINDS[kind.ordinal()]; }
 
@@ -132,8 +213,9 @@ final class WorldKnowledge {
         if (!dim.equals(dimension)) {
             dimension = dim;
             sight.reset();
+            watch.forgetPlaces();
         }
-        sight.scan(new WorldSight(world, player), eye(player), cell(player.getBlockPos()));
+        looksFrom(player, () -> sight.scan(new WorldSight(world, player), eye(player), cell(player.getBlockPos())));
     }
 
     /**
@@ -142,7 +224,7 @@ final class WorldKnowledge {
      * remembered now, wherever the sweep has got to. Bounded: a small box, and one sight line a block of the kind.
      */
     void look(ServerPlayerEntity player, BlockPos center, int radius, int height, Kind kind) {
-        sight.look(new WorldSight(player.getServerWorld(), player), eye(player), cell(center), radius, height, sight(kind));
+        looksFrom(player, () -> sight.look(new WorldSight(player.getServerWorld(), player), eye(player), cell(center), radius, height, sight(kind)));
     }
 
     /**
@@ -152,8 +234,14 @@ final class WorldKnowledge {
      * third column, and one sight line a top for the eight nearest.
      */
     Optional<BlockPos> treeInView(ServerPlayerEntity player, int radius, Predicate<BlockPos> usable) {
-        return sight.treeInView(new WorldSight(player.getServerWorld(), player), eye(player), cell(player.getBlockPos()), radius,
-                c -> usable.test(pos(c))).map(WorldKnowledge::pos);
+        watchedFrom = eye(player);
+        looking = true;
+        try {
+            return sight.treeInView(new WorldSight(player.getServerWorld(), player), eye(player), cell(player.getBlockPos()), radius,
+                    c -> usable.test(pos(c))).map(WorldKnowledge::pos);
+        } finally {
+            looking = false;
+        }
     }
 
     /** Where a player stands to chop {@code log}, the core's rule (F-35f): see {@link Sight#trunkFoot}. */
@@ -171,7 +259,7 @@ final class WorldKnowledge {
 
     /** Told of each block of a kind remembered for the first time (F-30's atlas), on the server thread; none by default. */
     void onFirstSight(java.util.function.BiConsumer<Kind, BlockPos> listener) {
-        sight.onFirstSight((kind, cell) -> listener.accept(kind(kind), pos(cell)));
+        firstSight = listener;
     }
 
     /** Told of each memory forgotten, and why (F-22c135j1); none by default. */
@@ -189,7 +277,14 @@ final class WorldKnowledge {
     }
 
     /** The player's own break or place at {@code pos} (F-22c135j1): what it remembered there, now changed, forgotten. */
-    void edited(ServerWorld world, BlockPos pos) { sight.edited(new WorldSight(world, null), cell(pos)); }
+    void edited(ServerWorld world, BlockPos pos) {
+        ownHand = true;
+        try {
+            sight.edited(new WorldSight(world, null), cell(pos));
+        } finally {
+            ownHand = false;
+        }
+    }
 
     void remember(Kind kind, BlockPos pos) { sight.remember(sight(kind), cell(pos)); }
 
@@ -209,6 +304,7 @@ final class WorldKnowledge {
         if (dimension.isEmpty()) dimension = world;
         if (!world.equals(dimension)) return;
         sight.recall(sight(kind), cell(pos));
+        watch.noted(sight(kind), cell(pos), null, false);
     }
 
     void forget(BlockPos pos) { sight.forget(cell(pos)); }

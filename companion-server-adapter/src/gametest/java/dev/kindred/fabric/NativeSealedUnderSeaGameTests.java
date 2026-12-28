@@ -110,6 +110,7 @@ public final class NativeSealedUnderSeaGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "In its shaft: at "
                         + f.player().getBlockPos().subtract(o).toShortString()))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
+                .createAndAdd(() -> f.runtime.campaignForTest(f.id).seaTopForTest(o.getY() + SURFACE)) // The sea's level is known to a player (F-25c4eo6).
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(10925);
                     var player = f.player();

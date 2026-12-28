@@ -139,8 +139,11 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
-                    var world = context.getWorld();
                     lay(context, o, ground);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, o))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
                     // The skeleton's pen: fences it can't cross, open over it.
                     BlockPos pen = o.add(-9, -9, 0);
                     for (Direction side : Direction.Type.HORIZONTAL) world.setBlockState(pen.offset(side), Blocks.COBBLESTONE_WALL.getDefaultState());
