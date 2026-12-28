@@ -208,7 +208,17 @@ Every refused walk to BARRED's wall, 103 in the count, ended by "No walkable rou
 
 ## CI's red on NEW, and train 89 (28 December)
 
-**`gametests (4)` on `8ddee0817`: NEW, no cow struck in 500 ticks.** The staging's fault, not the rule's. The old ground was marked by the campaign's own last tick, which is none before its first plan. On a server just started that is some hundred ticks ago; on CI's, at tick 333,000, it was more than 12,000 ago, and all ground was new. The marks now carry the server's tick. **The count stands:** in it each server played these six cases alone, and none was near tick 12,000 when its ground was marked. The same red came here on the merge below, with 16 other classes before it, at tick 81,000.
+**`gametests (4)` on `8ddee0817`: NEW, no cow struck in 500 ticks.** The staging's fault, not the rule's. The old ground was marked by the campaign's own last tick, which is none before its first plan. On a server just started that is some hundred ticks ago; on CI's, at tick 333,000, it was more than 12,000 ago, and all ground was new. The marks now carry the server's tick. In the count above each server played these six cases alone, and none was near tick 12,000 when its ground was marked, so there the marks held. The same red came here on the merge below, with 16 other classes before it, at tick 81,000.
 
 **Main with train 89** (`3ffc8587d`) merged in: one conflict, two lines side by side, both kept; own lines unchanged file by file.
 
+**BARRED and ISLAND tested nothing on CI's old server.** Both passed there with no ground kept as stood on. A pass of theirs on a server past tick 12,000 before the mend says nothing.
+
+**The rule itself is not touched, a restart included.** In a game `plan()` marks the ground each pass with the server's own tick (`PlayerRuntime` hands it `server.getTicks()`), and asks for new ground with that same tick. The memory is not saved, and the server's ticks begin at 0 again: after a restart nothing is kept, all ground is new, and the ways go as before this rule. Ground stood on before a restart may so be looked at once more.
+
+### The recount, and what it must show (written before it)
+
+`f25c4hv/oldserver.sh` plays the six cases once a server, on a young one or on an old one: a waiting case, not in the build, lets that server pass tick 12,500 first. The scenes, their limits and the rule are as they were.
+1. **The cause:** NEW as it was before the mend (`724c9f516`), on an old server: red in at least 7 of 10.
+2. **With the rule and the mend:** each case 40 of 40, from zero, 20 on an old server and 20 on a young one. It stops at the first red.
+3. **Without the rule** (main `3ffc8587d` with these same cases), on an old server: NEW red in at least 14 of 20.
