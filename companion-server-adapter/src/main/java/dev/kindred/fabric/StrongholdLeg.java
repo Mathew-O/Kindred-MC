@@ -4075,7 +4075,7 @@ final class StrongholdLeg {
 
     /** Whether {@code task} takes it on to its portal or into it: a walk, a way it makes, the wait inside (F-25c6n31). */
     static boolean towardPortal(PortalRunCampaign.Task task) {
-        return PortalRunCampaign.throughPortal(task) || TO_PORTAL.equals(task.label()) || task.label().startsWith(WAY_TO_PORTAL) || task.label().startsWith("Make a way into the portal");
+        return PortalRunCampaign.throughPortal(task) || TO_PORTAL.equals(task.label()) || task.label().startsWith(KnownWayDown.STEP) || task.label().startsWith(WAY_TO_PORTAL) || task.label().startsWith("Make a way into the portal");
     }
     /** Where it began to look for its wood, null while it has not. */
     private BlockPos pickaxeWoodFrom;
@@ -4108,7 +4108,8 @@ final class StrongholdLeg {
      * blocks; short of wood, by day and with the stone in its pack, a log of a tree it knows or sees within {@value #PICKAXE_TREE_WITHIN}. Asked
      * before the portal's own walk and dig down, so before it has left the trees, and in the portal too: 11 of e40c16's 95 crossings were
      * made without one, 4 with all it takes in the pack, one carried in by its walk 41 ticks after it had begun to make it; 7 of the 11 died over there
-     * without. It ends by {@link dev.kindred.core.survival.PickaxeWait}. With a mob after it nothing is made, and nothing is held.
+     * without. It ends by {@link dev.kindred.core.survival.PickaxeWait}, and given up it begins again as a table comes to hand: e40c21's 303 Kindred gave up with its table
+     * out of reach, and 14,000 ticks later went through past another of its own. With a mob after it nothing is made, and nothing is held.
      */
     private Optional<PortalRunCampaign.Task> pickaxeBeforeThePortal(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos feet) {
         var player = body.entity();
@@ -4134,16 +4135,18 @@ final class StrongholdLeg {
                     // Its table refused where it stood, its own body in the way: a few blocks on, not a wait for its time to run out.
                     .or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
             lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
-        } else if (need.stone() >= 3 && day) {
+        } else if (need.stone() >= 3 && day && !pickaxeWait.again()) { // Begun again, it is for a table at hand, not for a walk.
             if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
             step = campaign.logFor(body, policy, pickaxeWoodFrom, PICKAXE_TREE_WITHIN);
             lacks = "wood";
         }
         long now = campaign.lastTick();
-        var verdict = pickaxeWait.pass(now, step.isPresent(), need.worth());
+        // Made where it stands, not walked to: the tables it could make it at.
+        boolean here = need.makes() && step.isPresent() && !"native_goto".equals(step.get().skill());
+        var verdict = pickaxeWait.pass(now, step.isPresent(), need.worth(), here ? campaign.tablesAtHand(body) : java.util.Set.of());
         switch (verdict) {
-            case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
-                    player.getName().getString(), lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
+            case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal{}: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
+                    player.getName().getString(), pickaxeWait.again() ? " after all, a table come to hand" : "", lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
             case OVER -> {
                 KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
                         step.isPresent() ? "nothing gained" : "nothing in reach", pickaxeWait.spent(), need.stone(), need.sticks(), need.planks(), need.logs(), feet.toShortString(), now);
