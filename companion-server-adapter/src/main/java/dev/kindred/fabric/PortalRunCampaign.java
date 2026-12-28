@@ -11610,6 +11610,14 @@ final class PortalRunCampaign {
         @Override public void diagnostic(String line) {
             KindredMod.LOGGER.info("{} digs (diagnostic): {}", player.getName().getString(), line);
         }
+        // F-25c4ib: a climb with no step to give says which rule refused each way, once a place.
+        @Override public boolean saysWhyNoClimb() { return true; }
+        @Override public String climbsWith() {
+            var inventory = player.getInventory();
+            int pickaxes = 0;
+            for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) pickaxes++;
+            return pickaxes == 0 ? "no pickaxe" : pickaxes + " pickaxe(s)";
+        }
         @Override public boolean onGround() { return player.isOnGround(); }
         @Override public boolean swimming() { return PlayerRuntime.inDeepWater(player); }
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
