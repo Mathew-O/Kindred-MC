@@ -86,7 +86,7 @@ All three have nothing to eat and a bar under 18, so waiting heals nothing. By d
 
 **Put right on 2026-12-28:** this page first gave 606 Echo's 4.1 minutes to F-25c4hx. That rule isn't asked there: under 10 health, with nothing to eat and by day, `holeUp` returns before it. The table by game has the 4.1 back in 606.
 
-**Played since:** the three kept moments, five plays an arm, on [F-25c4ic](../../F-25c4ic.md)'s page. The slip's mend had nothing to do there, and the wider rule freed nobody more. The slip is mended by itself; the wider rule rests.
+**Played since:** the three kept moments, five plays an arm, on F-25c4ic's page, `docs/evidence/F-25c4ic.md`, which comes with that row's own pull request. The slip's mend had nothing to do there, and the wider rule freed nobody more. The slip is mended by itself; the wider rule rests.
 
 ## The others with a row, a line each
 
