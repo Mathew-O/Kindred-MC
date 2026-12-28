@@ -30,7 +30,7 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
     static final int GUARD = 3700;
     /** F-25c6p26's limit, set from three plays with the change. */
     static final int NO_PICK = 7200;
-    static final String SOL = "e21-505-sol-106660", KINDRED = "e21-505-kindred-109500";
+    static final String SOL = "e16b-505-sol-274940", KINDRED = "e21-505-kindred-109500";
 
     private static JsonObject kept(String name) {
         String path = "data/kindred_gametest/gametest/f25c6p25/" + name + ".json";
