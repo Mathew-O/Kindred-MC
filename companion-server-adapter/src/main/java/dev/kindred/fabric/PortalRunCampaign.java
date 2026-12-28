@@ -1195,6 +1195,7 @@ final class PortalRunCampaign {
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);
+        seenFaces.look(player.getServer().getTicks(), at -> standsIn(player.getServerWorld(), new BlockPos(at.x(), at.y(), at.z()))); // F-22c242, log only.
     }
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
@@ -1202,6 +1203,7 @@ final class PortalRunCampaign {
         if (toGlimpsed(task)) glimpsedFrom = player.getBlockPos().getManhattanDistance(glimpsed);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         if (task != null) knowledge.watchBegun(player, task.label()); // Log only (F-22c215).
+        seenFaceBegun(task, player);
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
         walkedDown.setOut(task != null && "native_goto".equals(task.skill()) && !task.label().endsWith(OWN_WAY_BACK) ? cell(player.getBlockPos()) : null);
@@ -1252,6 +1254,9 @@ final class PortalRunCampaign {
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
         if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
+        if (task != null && "native_place".equals(task.skill()) && position(task.args()) != null && atlasWorld != null) {
+            seenFaces.ended(cell(position(task.args())), completed, standsIn(atlasWorld, position(task.args())).orElse(true), atlasWorld.getServer().getTicks()); // F-22c242, log only.
+        }
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && completed && ("native_break".equals(task.skill()) || "native_mine".equals(task.skill()))) { // Log only (F-25c6k35).
             dugAt = tick;
@@ -2440,6 +2445,9 @@ final class PortalRunCampaign {
     private final Map<Long, Integer> wetDips = new HashMap<>();
     /** The obsidian's site a walk was last said to have ended in its own water at: once a site (F-22c180). */
     private BlockPos ownWaterSaid;
+    /** The obsidian's site a walk to a drop its own water had carried off was last said to have ended in that water at: once a site (F-22c256). */
+    private BlockPos carriedSaid;
+    private final dev.kindred.core.route.PouredWater pouredWater = new dev.kindred.core.route.PouredWater();
     /** Walks on into the caves that ended in deep water near {@code caveDipAt}, and the caves near {@code cavesHeldAt} left alone until {@code cavesHeldUntil} (F-25c4cf). */
     private BlockPos caveDipAt, cavesHeldAt;
     private int caveDips;
@@ -2492,11 +2500,31 @@ final class PortalRunCampaign {
             ownWaterSaid = obsidianSite.lava();
             return;
         }
+        // A drop that water carried off, to a cell of its own by now dry, perhaps: the walk to it goes through the same water. Counted, the third set
+        // the drop's cell aside, and its tenth obsidian was left in plain sight once the water was back (F-22c256, #1187's CI).
+        if (obsidianSite != null && walk.label().startsWith("Pick up ") && dev.kindred.core.route.PouredWater.carriedTo(cell(obsidianSite.water()), cell(at)) && inPouredWater(world, lastFeet)
+                && pouredWater.leavesOut(cell(obsidianSite.water()), cell(at))) {
+            if (!obsidianSite.lava().equals(carriedSaid)) KindredMod.LOGGER.info("F-22c256: {} walks to a drop its own water carried to {}, and ends in that water at {}: not counted [{}]",
+                    forgetsAs == null ? "It" : forgetsAs, at.toShortString(), lastFeet.toShortString(), walk.label());
+            carriedSaid = obsidianSite.lava();
+            return;
+        }
         if (wetDips.size() > 256) wetDips.clear();
         if (wetDips.merge(at.asLong(), 1, Integer::sum) < 3) return;
         wetDips.remove(at.asLong());
         avoid(at, true, tick);
         event("its walks toward " + at.toShortString() + " end in deep water; set aside for now");
+    }
+
+    /** Whether the water by {@code feet} is what it poured at its obsidian's site, and it has not taken it back (F-22c256). */
+    private boolean inPouredWater(net.minecraft.world.World world, BlockPos feet) {
+        if (!world.getFluidState(obsidianSite.water()).isIn(FluidTags.WATER)) return false;
+        var water = new java.util.ArrayList<dev.kindred.core.route.PouredWater.Wet>();
+        for (BlockPos at : BlockPos.iterate(feet.add(-1, 0, -1), feet.add(1, 1, 1))) {
+            var fluid = world.getFluidState(at);
+            if (fluid.isIn(FluidTags.WATER)) water.add(new dev.kindred.core.route.PouredWater.Wet(cell(at), fluid.isStill()));
+        }
+        return dev.kindred.core.route.PouredWater.standsIn(cell(obsidianSite.water()), water);
     }
 
     private Optional<Task> nextTask(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
@@ -14316,7 +14344,10 @@ final class PortalRunCampaign {
     }
 
     /** Whether a point of {@code support}'s face toward {@code side} is in its sight and within a player's reach (F-25c4gb). */
-    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side) {
+    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side) { return faceInSight(player, support, side, null); }
+
+    /** As above, or a plant in {@code through}, the cell before the face, met first: a click on it puts the block in its cell (F-22c242). */
+    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side, BlockPos through) {
         Vec3d eye = player.getEyePos(), middle = Vec3d.ofCenter(support).add(side.getOffsetX() * 0.49, side.getOffsetY() * 0.49, side.getOffsetZ() * 0.49);
         for (double u : new double[]{0, -0.4, 0.4}) for (double v : new double[]{0, -0.4, 0.4}) {
             Vec3d point = middle.add(switch (side.getAxis()) {
@@ -14328,6 +14359,8 @@ final class PortalRunCampaign {
             var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, point, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
             if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(support) && hit.getSide() == side) return true;
+            if (through != null && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(through)
+                    && player.getServerWorld().getBlockState(through).isReplaceable()) return true;
         }
         return false;
     }
@@ -17769,7 +17802,7 @@ final class PortalRunCampaign {
 
     /**
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
-     * that is not the player's own space.
+     * that is not the player's own space: the first of them in its sight, and with none in sight the first (F-22c242).
      */
     Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
@@ -17786,6 +17819,7 @@ final class PortalRunCampaign {
         // hostile mob is attacking; fight back first" 25 to 35 times a run in the corpus's kindred-21883, never reached its
         // hotbar, and it fought on outmatched until a zombie killed it (E-71e).
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, label + ": ready a block"));
+        var faces = new java.util.ArrayList<Direction>();
         for (Direction side : Direction.values()) {
             BlockPos support = cell.offset(side.getOpposite());
             if (support.equals(feet) || support.equals(feet.up())) continue;
@@ -17793,9 +17827,37 @@ final class PortalRunCampaign {
             // Reach is to the face clicked, as for a player: the top of the block below can be in reach when the cell's centre is not.
             Vec3d face = Vec3d.ofCenter(support).add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
             if (player.getEyePos().distanceTo(face) > 4.5) continue;
-            return Optional.of(new Task("native_place", coords(cell, Map.of("side", side.asString(), "slot", String.valueOf(slot))), label));
+            faces.add(side);
         }
-        return Optional.empty();
+        var choice = dev.kindred.core.route.SeenFaces.choose(faces, side -> faceInSight(player, cell.offset(side.getOpposite()), side, cell));
+        choice.ifPresent(taken -> seenFaces.offered(cell(cell), taken));
+        return choice.map(taken -> new Task("native_place", coords(cell, Map.of("side", taken.face().asString(), "slot", String.valueOf(slot))), label));
+    }
+
+    /** The blocks it set against another face than the first, which it couldn't see, and what became of them (F-22c242). */
+    private final dev.kindred.core.route.SeenFaces<Direction> seenFaces = new dev.kindred.core.route.SeenFaces<>();
+
+    /** Their sums as {@code goal} becomes what it is about, or empty (F-22c242, log only). */
+    Optional<String> seenFaceSums(String goal) { return seenFaces.sums(goal); }
+
+    /** A block of its own begun, or one of its own opened again (F-22c242, log only). */
+    private void seenFaceBegun(Task task, ServerPlayerEntity player) {
+        BlockPos at = task == null ? null : position(task.args());
+        if (at == null) return;
+        if ("native_break".equals(task.skill())) seenFaces.opened(cell(at));
+        Direction side = "native_place".equals(task.skill()) ? Direction.byName(task.args().getOrDefault("side", "")) : null;
+        if (side == null) return;
+        seenFaces.begun(cell(at), side, task.label().replaceAll("-?\\d+", "#")).ifPresent(taken -> KindredMod.LOGGER.info("F-22c242: {} sets its block at {} against the {} in its sight, not the {} it can't see: {}",
+                player.getName().getString(), at.toShortString(), face(player.getServerWorld(), at, taken.face()), face(player.getServerWorld(), at, taken.before()), task.label()));
+    }
+
+    private static String face(ServerWorld world, BlockPos cell, Direction side) {
+        return side.asString() + " face of the " + Registries.BLOCK.getId(world.getBlockState(cell.offset(side.getOpposite())).getBlock()).getPath().replace('_', ' ');
+    }
+
+    /** Whether a block stands in {@code cell}; empty where the ground isn't loaded (F-22c242, log only). */
+    private static Optional<Boolean> standsIn(ServerWorld world, BlockPos cell) {
+        return world.isChunkLoaded(cell) ? Optional.of(!world.getBlockState(cell).isReplaceable()) : Optional.empty();
     }
 
     /**
@@ -20398,6 +20460,7 @@ final class PortalRunCampaign {
     }
 
     void taskInterrupted(Task task) {
+        seenFaces.brokenOff();
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         stronghold.taskCutShort();
         if (task != null && task.equals(homeStep)) homeStep = null;
