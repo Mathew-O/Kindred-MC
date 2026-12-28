@@ -119,3 +119,134 @@ Each guard on main 18 of 20 or more, else it is a bar for the change only.
 **Proposed mark, first ten full games, on `stuck_by_change.py`'s clock, by the rules above:** minutes a pillar would have spared where the bag is known: 80.2 now. **20 or fewer: done. 50 or more: back.** Beside it: deaths within 1,200 ticks of a climb by hand, 7 of 65 now; more than 1 in 6 comes to the lead.
 
 **Not in it:** the climbs taken out for their walks back (F-25c6k33, F-25c6k48) hold another 137.5 minutes where the bag is known. This rule would reach their digging too, but not the walks.
+
+## The build (2026-12-28), on train 87's head `7936dcb38`
+
+`Digger.climb` asks `handPillar` first; it only ever puts the block under the feet. The block over the head stays the climb's own to dig or refuse, in the same order as before, so a refused one is not asked for again by the pillar.
+
+**It pillars only when all of this holds:**
+- No pickaxe held, on its feet, not in water, and no liquid beside the cell over its head.
+- The cell over its head is dug, and rock on all four sides of it: a shaft, not a cave.
+- Every step up to be had from there would need digging by hand. One that needs none, or that a tool or a fist breaks at once, is taken as before.
+- No mob after it within 16 blocks (the lead's third point). Then its stair as ever.
+- More than eight blocks in the bag. Refused twice from one cell: not from there for 1,200 ticks.
+
+**The blocks it uses** are `SEALING`, what it makes its ways and walls with already: dirt, coarse dirt, stone, cobblestone, cobbled deepslate, andesite, diorite, granite, tuff, netherrack. Never wood, ore or obsidian, nor what the task at hand keeps (`spendNever`). It keeps eight of them, and the last three stones a tool can be made of.
+
+**In its own shaft `pillarOut` no longer acts,** or it would have spent the eight: boxed in there, the older rule took over from the second block on.
+
+**A mob from above, asked by the lead.** Played once, not counted: a cave three high opens over the shaft with one mob in it; no weapon, no armour, 20 health.
+
+| Killed | Main | Pillar, no stop for a mob | Pillar, with the stop |
+|---|---|---|---|
+| Zombie, after it from the start | 3 of 7 | 3 of 3 | 4 of 7 |
+| Zombie, not after it yet | 3 of 4 | - | 0 of 4 |
+| Spider or skeleton, after it from the start | 0 of 6 | 1 of 6 | 0 of 11 |
+| Spider or skeleton, not after it yet | 0 of 2 | - | 0 of 8 |
+
+- **No worse than main by these few plays, and no proof of better.** An unarmed player loses that fight on the stair as well.
+- My first three zombie plays on main had no death, and I took the pillar for much the worse. Four more a side showed otherwise.
+
+**Does its own way back lead down a pillar?** By the code, no: both walks back go to daylight or higher ground, never down. A later errand below digs anew, where a stair could have been walked.
+
+## Together with F-25c4ea5, at nightfall (played, not counted)
+
+Both branches merged in a throwaway tree; they merge without a conflict.
+
+- **The cases above by night, no sky known:** it waits below for daylight, no pillar, on main and with both. So the pillar brings nobody up into the night by the climb for logs.
+- **Held at its portal for food, 30 below the sky it knows, no pickaxe, 101 blocks, its old way filled (STAGED from F-25c4ea5's DEEP):** 4 of 4. Up on its own blocks from the third block, 9 under the sky after some 4,440 ticks, shut in on every side four ticks later, there until day, then out. The shaft is its shelter.
+- With its old way only filled and still known it opens that way by hand first (F-25c6k16) and stood 10 under after 9,000 ticks, in one play. That is slower than its own blocks; the order of the two is as it was.
+
+## Criteria for the count (written before it)
+
+`NativeHandPillarGameTests`, STAGED: solid rock up to open sky, a pocket three long and two high, eight up.
+
+| Case | Role | Met when | Main | With it |
+|---|---|---|---|---|
+| STONE | bar | on top alive within 2,400 ticks | red in at least 14 of 20 | 40 of 40 |
+| DEEPSLATE | told | ticks to the top | told | told |
+| GRAVEL, WATER | guards | on top alive within 7,000 | 18 of 20 or more each | 40 of 40 each |
+| NO_BLOCKS, PICKAXE | guards | on top within 7,000, no pillar by hand | 18 of 20 or more each | 40 of 40 each |
+| CAVE | guard | out into the cave, no pillar by hand in it | 18 of 20 or more | 40 of 40 |
+| FEW, eleven blocks | bar for the change only | on top within 7,000, never fewer than eight left once it pillars | told | 40 of 40 |
+
+**Played, not counted.** STONE after 1,042 to 1,194 ticks; main not on top at 2,400. DEEPSLATE 1,941 and 2,243, main 5,895. FEW spent three and kept eight. In the form that is counted: the class 8 of 8, eleven climb classes once 36 of 36. **Changed before any count:** the stop for a mob, "a shaft, not a cave", and the CAVE case, which had called a shaft in the rock beside the cave open.
+
+Told beside the count: 404 Sol's ground from the seed, STAGED, ten plays a side.
+
+## The count (2026-12-28), code `192cd4353` against train 87's head
+
+| Case | Main, of 20 | With it, of 40 | Asked | Ticks to the top, median (least to most) |
+|---|---|---|---|---|
+| STONE | **0** | **40** | main red in 14 or more; 40 | with it 1,193 (1,191 to 1,194); main not on top at 2,400 |
+| DEEPSLATE, told | 20 | 40 | - | with it 2,244 (2,239 to 2,245); main 5,896 (5,891 to 5,898) |
+| GRAVEL, WATER, NO_BLOCKS, PICKAXE, CAVE | 20 each | 40 each | 18 or more; 40 | - |
+| FEW | 20, told | 40 | 40 | - |
+
+**Every bar is met.** STAGED, all of it: fixtures, no earned game.
+
+**Climb classes,** eleven, three times a side: 36 of 36 each time on both. All cases together took 407, 409 and 399 s with it, 416, 421 and 406 s on main. The largest gap against it is within main's own spread:
+`NativeStrandedHigh`'s ledge took 7.7, 7.7 and 4.1 s, on main 4.0, 8.0 and 4.1.
+
+## 404 Sol's ground, from the seed (told, not counted)
+
+STAGED: a server of its own on seed 404, Sol set down where e40c18's Sol began its climb (-157, -20, -230) in a pocket three long and two high. 324 cobblestone, 118 dirt, 13 sticks, 3 planks, 8 bread; no pickaxe, armour or weapon; morning, mobs as the game has them.
+In the game it was night and Sol knew its way in; here it is a new player that knows no sky. Its 118 other blocks were not on record, so dirt stands for them. Ten plays a side, 6,000 ticks each.
+
+| | Blocks risen in 6,000 ticks | Deaths |
+|---|---|---|
+| Main | 6 in nine plays, 18 in one | 0 |
+| With it | **19 in all ten** | 0 |
+
+- **The one main play with 18:** a skeleton shot at it, and it shut its pocket on every side. Boxed in, main's own `pillarOut` acts, and it rose by that. It is the same way up, had by chance.
+- **One ground, not ten.** The nine and the ten are alike to the block, so this says how it goes there and no more.
+- 15 to 18 was reckoned before it. Main's 6 is short of the game's own pace there, some 9.
+
+**Seen beside it, on both sides:** the new Sol at once walks for logs at -124, -34, -218, with 42 solid cells on the straight line from its eyes. A log is remembered once it touches air within the sweep, seen or not. That is F-22c215's step 2 (stone and logs), open; nothing here changes it.
+
+## The gate
+
+Paired gate [52210351286](https://github.com/Mathew-O/Kindred-MC/actions/runs/52210351286) on `c1cf4f32f` (docs only since): **passes.** 109.0 failing scenes a run against main's 109.7 (p 0.58); no kind of death and none of the 14 scenes played alone over a limit.
+
+- **The change's own line came in ten scenes,** 7 to 10 a run. All ten passed in each of three runs on both sides; none of them is among the 14.
+- So it shows no broad harm. That it helps is the count's to say, and the ten games'.
+
+## Still open: ten full games
+
+By the mark proposed above, on `stuck_by_change.py`'s clock: minutes a pillar would have spared where the bag is known, 80.2 now. **20 or fewer: done. 50 or more: back.**
+More than 1 climb in 6 dead within 1,200 ticks comes to the lead. Each death within 1,200 ticks of a pillar line with a mob over the shaft is named one by one.
+
+## A standing case that leaned on main being slow (2026-12-28)
+
+**`NativeWayBackGameTests`' SHUT ("its way shut for good, it gives it up for the climb") passed on main because main never gets out in its 1,800 ticks.** Watched for 9,000 ticks main is red in 3 of 3, and in the same way.
+
+- Its own way back is shut by bedrock; it must be given up within 600 ticks and not asked for again. By hand on a stair main is 3 of the 9 blocks up when the case ends.
+- With this change it is on top some 1,300 ticks in. It looks for logs, comes into the same old way from its open end, and is led back out of it. The case takes that for the shut way asked for again.
+- Red with the change in 2 of 3 here, and in #1204's CI (run 52228679422). It was not among the eleven classes above: they were chosen too narrowly.
+
+**The mend, of the scene of SHUT alone:** once the player stands under open sky, and four blocks or more from all of it, its old way from the bedrock's far side up to daylight is filled with stone, once, with a line. Up to that tick the play is block for block as before. What is asked, the 600 and the 1,800 stay.
+
+**Criteria, written before any play of it:**
+
+| | Asked |
+|---|---|
+| This change and the mend | 40 of 40, from zero |
+| Main with the mend | 10 of 10, the way filled in in none |
+| This change and the mend, the giving-up of F-25c6k16 taken out | red in at least 7 of 10 |
+| The same on main | 10 plays, told |
+| The class's other cases, and every class that says "by hand" or "own way back" | once; a red goes to the lead before the push |
+
+**Counted (`7535a7d24`), every bar met:**
+
+| | SHUT | The way filled in |
+|---|---|---|
+| This change and the mend | **40 of 40** | in all 40, after 1,470 to 1,474 ticks, 455 blocks |
+| Main with the mend | **10 of 10** | in none |
+| This change and the mend, the giving-up taken out | **red 10 of 10** | in none |
+| Main, the giving-up taken out | red 10 of 10 | in none |
+
+- With the giving-up taken out it is red because the player never digs: it asks for its way until some tick 85 and stands there. That it is asked for again later is not what those plays show.
+- The class's nine other cases: all green in all 70 plays.
+- Before the mend, on the merged head: SHUT red in 8 of 10. The 32 other classes that say "by hand" or "own way back" and had been left out, played once with the eleven and this change's own: 271 of 271 tests.
+
+**Merged with main `3ffc8587d`:** its own lines are as counted. A step of this climb counts as a pillar of its own for F-25c6p9 too, which takes a block from under a player only with a hoglin after it close below, as it does with main's `pillarOut`; read in the code, not played.
