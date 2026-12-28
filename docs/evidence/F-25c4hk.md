@@ -202,3 +202,13 @@ Read with [read.py](F-25c4hk-scripts/read.py) and [where.py](F-25c4hk-scripts/wh
 **The guard, WET** (`NativeFrameKeptGameTests`): 77460's kept moment, nothing given back, under open sky as in the gate. Passes once a cast is begun within 3,600 ticks.
 
 **The to and fro at a fill it can't reach, counted in full games: never.** In e40c17's and e40c18's twenty games no player went to fill in water standing in its frame at all. In e40c16's twenty it came twice, one player, each filled at once and nobody sent out of the water for it ([fill.py](F-25c4hk-scripts/fill.py)). So no row: 20 player-minutes were asked. It is not F-25c4eo7's to and fro, which is on a walk through water.
+
+### The count, its rules set before its first play
+
+- **WET 40 plays, at least 38 as meant.** On the gated head `f6f851b8b`, without the condition, 20 plays, at least 14 red; the trial's ten are the first half of them.
+- **OVERHEAD 40 of 40.** F-25c4hp's BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM and FAR ROUND 40 of 40 each, as its code stands on this row's in the same functions. F-25c4hq's and F-25c4hs's counts stand: none of their lines change.
+- The casting classes with F-25c4gb's, du2's, hk's, hp's, hq's and hs's once, with times.
+- A play lost to the machine is told and played again; any other red misses the bar.
+- **Then the joint gate anew with all four, against `7891e7777`.** 77460 and 81060 are named beforehand, at p 0.05 each.
+
+**The mark, added by the lead:** how often B acts at all in the first ten full games. Never is "not seen", not "done".
