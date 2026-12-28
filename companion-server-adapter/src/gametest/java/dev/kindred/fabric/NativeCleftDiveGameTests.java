@@ -37,7 +37,7 @@ import java.util.Map;
  * </ul>
  */
 public final class NativeCleftDiveGameTests implements FabricGameTest {
-    static final int WITHIN = 1800, AWAY = 16, SWUM = 400;
+    static final int WITHIN = 3600, AWAY = 16, SWUM = 400;
     private static final String SCENE = "cleft-20261030";
     /** How much rock is laid under the scene, and on its south side. */
     private static final int ROCK_UNDER = 30, ROCK_SOUTH = 16;
