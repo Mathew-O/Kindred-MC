@@ -1,9 +1,9 @@
 # F-25c4hv: hungry on top and no food found
 
 Date: 2026-12-28
-Agent / branch: Claude (COMMS), claude/f25c4hv-hungry-on-top-1228, at the lead's word; from the causes nobody has in e40c18's rows (#1177)
+Agent / branch: Claude (COMMS), the read claude/f25c4hv-hungry-on-top-1228, the build claude/f25c4hv-new-ground-1228 on train 88, at the lead's word; from the causes nobody has in e40c18's rows (#1177)
 Read: e40c18's fourteen windows, and all looks for animals and all fishings of e40c17 and e40c18, twenty full games. No code, nothing played
-Status: **read. A: the lead's number is in and over its mark, with one change to the outline ("What turned them"). B is not built in that form, by the lead's word; what is left of it is F-25c4hw, which rests**
+Status: **being built, by the lead's word of 28 December: the ring and new ground first (last section). Criteria below, committed before the fixture and the code.** B is not built in that form; what is left of it is F-25c4hw, which rests
 
 ## What decides it
 
@@ -124,3 +124,26 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 - Ticks are reckoned between console lines, to some tens. A fish is told by what was picked up within 60 ticks of the reel.
 - "Struck an animal" is the hunt's own blow, not a meal.
 - Whether new ground would have fed Echo: 179 blocks lay between it and the nearest beast a teammate took.
+
+## What is built, and its criteria (28 December, before the fixture and the code)
+
+**The lead's word,** in place of outline A above:
+1. **The ring.** The errand's look for animals, hurt and out of food, reckons its reach from where the look began, 160 round (`LookRing`), as the food floor's does. Nothing else that uses `explore` changes, neither logs nor water.
+2. **New ground first, for animals only.** Of the ways open to it, one whose ground ahead it has not stood on for 12,000 ticks goes first. While the way it is on still leads to new ground, it keeps to it. With none new: as before.
+3. **Dropped:** going on for 128 blocks over old ground. `explore` keeps its heading already.
+4. **A line once a look:** which way, and whether the ring or the new ground decided it.
+
+**Cases,** STAGED (`NativeNewGroundLookGameTests`), at 6 health and food 10 with a stone sword, by day. Judged by what the player gets, the cow struck, and not by the way it went.
+
+| Case | What is laid | Passes | Bar |
+|---|---|---|---|
+| **NECK** | a strip 13 wide and 50 long, water on three sides, its south end open to a meadow, a cow there 74 from the start; home 150 behind the start, 185 from the neck; the strip stood on already | the cow struck within 1,200 ticks | main red in 14 of 20 or more; 40 of 40 |
+| **NEW** | a field 109 across, stood on already but for its west, a cow there 54 off; its look on its way south | the cow struck within 800 ticks | the same |
+| ISLAND, a guard | an island 61 across, all of it stood on, water round it | 1,200 ticks alive and never in the water | 40 of 40; main 18 of 20 |
+| SEEN, a guard | NEW, and a cow in sight 14 off on the old side | that cow struck within 400 ticks | 40 of 40; main 18 of 20 |
+| LOGS, a guard | NECK, the player well and fed with nothing in its bag | 1,200 ticks no farther than 195 from home, and a look for logs given | 40 of 40; main 18 of 20 |
+
+- **Told, no bar: Echo's kept moments.** There are ten between 101,860 and 256,717, none nearer than 153,280. Each is a box 33 by 33: it ends before the neck, so whether Echo gets out can't be judged on it. Not played.
+- The classes in which its lines come, and a gate, as the lead orders them.
+
+**The mark, set before the count, first ten full games:** minutes of looks with no new ground, by `ground.py`: 3.0 a game or fewer, done; 4.5 or more, back (4.6 and 5.5 now; 2.4 of them it can't reach). **Told beside it:** animals struck per minute of looks (12 in 100 now), and by name each death on such a look more than 192 from home; three of these go to the lead.
