@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p25/p26 count, part 1: base red x20 (b727f7592), the change x3 for NOPICK's limit (9f60ca323), e16b's ground x20 told (390b803f1). Never merged.
+# Throwaway (FACTIONS A): F-25c6p25/p26, the change x3 on dc826a4fc (F-25c6p26 asked underfoot) for NOPICK's limit and its landings. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,15 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: lb-base-1, ref: b727f759234a0461a8af651a10cd63c72d2e35ad, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base-2, ref: b727f759234a0461a8af651a10cd63c72d2e35ad, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base-3, ref: b727f759234a0461a8af651a10cd63c72d2e35ad, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base-4, ref: b727f759234a0461a8af651a10cd63c72d2e35ad, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-change3, ref: 9f60ca323b0a218442f3c15ae3777f9995987f7c, cls: NativeLeftBeGameTests, runs: 3}
-          - {name: lb-e16b-1, ref: 390b803f12a1842d16f6787d9b537f0aec0d6571, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-e16b-2, ref: 390b803f12a1842d16f6787d9b537f0aec0d6571, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-e16b-3, ref: 390b803f12a1842d16f6787d9b537f0aec0d6571, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-e16b-4, ref: 390b803f12a1842d16f6787d9b537f0aec0d6571, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change3b, ref: dc826a4fce9d80388dee6efb987e166c83dd1e29, cls: NativeLeftBeGameTests, runs: 3}
     steps:
       - uses: actions/checkout@v4
         with:
