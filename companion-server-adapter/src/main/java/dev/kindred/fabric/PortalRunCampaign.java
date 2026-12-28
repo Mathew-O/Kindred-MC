@@ -2035,6 +2035,9 @@ final class PortalRunCampaign {
         return setAside.getOrDefault(task, Long.MIN_VALUE) > lastTick;
     }
 
+    /** The tick a task's setting aside ends at. */
+    long setAsideUntil(Task task) { return setAside.getOrDefault(task, Long.MIN_VALUE); }
+
     /** A task set aside, to be asked again now: what refused it has been changed (F-25c6j7). */
     void takeUpAgain(Task task) {
         setAside.remove(task);
