@@ -213,7 +213,7 @@ class SupportToolsTest(unittest.TestCase):
         mod = (self.root / support.GAMETEST_MOD).read_text()
         for index in (1, 2, 3):
             self.put(support.GAMETEST_MOD, mod)
-            support.shard(self.root, index, 3, out / str(index) / 'classes.json')
+            self.assertEqual(3, support.shard(self.root, index, 3, out / str(index) / 'classes.json')['untimed_in_all'])
             narrowed = json.loads((self.root / support.GAMETEST_MOD).read_text())
             self.assertEqual(plan[index - 1], narrowed['entrypoints']['fabric-gametest'])
             self.assertEqual(['x'], narrowed['entrypoints']['main'])
@@ -235,6 +235,24 @@ class SupportToolsTest(unittest.TestCase):
         self.assertTrue(any(p.endswith('ran in no shard') for p in problems), problems)
         with self.assertRaises(ValueError):
             support.shard(self.root, 4, 3, out / 'x.json')
+
+    def test_28f_shard_times_take_each_class_from_the_median_of_whole_runs(self):
+        # F-22c69b: three runs, each a folder of its shards' results; a slow machine in one of them moves no class, and a
+        # class only one run has is timed all the same. One report alone still does.
+        names = [f'dev.kindred.fabric.C{i}GameTests' for i in range(3)]
+        self.put(support.GAMETEST_MOD, json.dumps({'entrypoints': {'fabric-gametest': names}}))
+        self.put(support.GAMETEST_TIMES, '{}')
+        case = '<testcase classname="m:e" name="c{}gametests.t{}" time="{}"/>'
+        for run, (first, second) in {'a': (10, 7), 'b': (40, 28), 'c': (12, 6)}.items():
+            self.put(f'{run}/shard-1/gametest-results.xml', '<testsuite>' + case.format(0, 1, first) + case.format(0, 2, 1) + '</testsuite>')
+            self.put(f'{run}/shard-2/gametest-results.xml', '<testsuite>' + case.format(1, 1, second) + (case.format(2, 1, 3) if run == 'c' else '') + '</testsuite>')
+        support.shard_times(self.root, *(self.root / run for run in 'abc'))
+        self.assertEqual({names[0]: 13.0, names[1]: 7.0, names[2]: 3.0}, json.loads((self.root / support.GAMETEST_TIMES).read_text()))
+        support.shard_times(self.root, self.root / 'b/shard-1/gametest-results.xml')
+        self.assertEqual({names[0]: 41.0}, json.loads((self.root / support.GAMETEST_TIMES).read_text()))
+        (self.root / 'empty').mkdir()
+        with self.assertRaises(ValueError):
+            support.shard_times(self.root, self.root / 'empty')
 
     def test_29_manifest_matches_pinned_properties_and_checksum(self):
         self.manifest_fixture(); self.assertEqual([], support.manifest(self.root)['problems'])
