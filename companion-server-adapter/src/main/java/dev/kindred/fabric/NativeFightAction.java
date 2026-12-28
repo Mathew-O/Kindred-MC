@@ -1208,27 +1208,56 @@ final class NativeFightAction extends NativeRecordedAction {
         // turn first, and of two as small, the side it turned to a moment ago: running along a wall, one way, not back
         // and forth.
         float side = Float.isNaN(fleeTurn) || now - fledAt > 20 || fleeTurn == 0 ? 1 : Math.signum(fleeTurn);
+        // Touching a wall it hops, a step or not: only where the hop comes down safe (F-25c6n40). With a step ahead and no hop, another heading first.
+        boolean touches = player.isOnGround() && player.horizontalCollision, kept = false;
         for (boolean wanted : new boolean[]{true, false}) {
             for (float magnitude : new float[]{0, 35, 70, 105, 140}) {
                 for (float turn : magnitude == 0 ? new float[]{0} : new float[]{side * magnitude, -side * magnitude}) {
                     float yaw = away + turn;
                     if (!footing(player, navigator, yaw, RUN_ON) || wanted && !open(player, yaw)) continue;
+                    boolean hop = touches && navigator.core().hopLandsSafe(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), HOP);
+                    if (touches && !hop) {
+                        kept = true;
+                        tellNoHop(player, threat);
+                        if (stepAhead(player, yaw)) continue;
+                    }
                     fleeTurn = turn;
                     fledAt = now;
-                    return body.move(issuedLease, 1.0f, 0, player.isOnGround() && player.horizontalCollision || player.isTouchingWater(), true, yaw);
+                    return body.move(issuedLease, 1.0f, 0, hop || player.isTouchingWater(), true, yaw);
                 }
             }
         }
         // In a lane between lava no way is wide enough for a run: at a walk, then, rather than stand by what it runs from (F-25c6n32).
         for (boolean wanted : new boolean[]{true, false}) for (float turn : WALKED_TURNS) {
             float yaw = away + turn;
-            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw)) continue;
+            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw) || kept && stepAhead(player, yaw)) continue;
             fleeTurn = turn;
             fledAt = now;
             if (!navigator.core().wades(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), RUN_ON)) tellWalkedOff(player, threat, turn);
             return body.move(issuedLease, 1.0f, 0, player.isTouchingWater(), false, yaw);
         }
         return body.move(issuedLease, 0, 0, false, false, away);
+    }
+
+    /** How far a sprinting hop carries on the level (F-25c6n40): of a hundred in the recorded fights, 97 came down within 3.7. */
+    private static final double HOP = 3.7;
+    private boolean noHopSaid;
+
+    /** Its acting line, once a fight (F-25c6n40). */
+    private void tellNoHop(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.Entity threat) {
+        if (noHopSaid) return;
+        noHopSaid = true;
+        KindredMod.LOGGER.info("F-25c6n40: {} touches a wall at {} as it steps back from the {} {} off: no hop, lava or a deep drop where it would come down", player.getName().getString(),
+                player.getBlockPos().toShortString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(threat.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threat)));
+    }
+
+    /** Something at its feet a stride ahead along {@code yaw} that only a hop would take it over, or nothing would (F-25c6n40). */
+    private static boolean stepAhead(net.minecraft.server.network.ServerPlayerEntity player, float yaw) {
+        double radians = Math.toRadians(yaw);
+        var world = player.getServerWorld();
+        BlockPos feet = BlockPos.ofFloored(player.getX() - Math.sin(radians) * 0.8, player.getY() + 0.2, player.getZ() + Math.cos(radians) * 0.8);
+        var shape = world.getBlockState(feet).getCollisionShape(world, feet);
+        return !shape.isEmpty() && feet.getY() + shape.getMax(net.minecraft.util.math.Direction.Axis.Y) > player.getY() + player.getStepHeight();
     }
 
     private long walkedOffToldAt = Long.MIN_VALUE / 2;

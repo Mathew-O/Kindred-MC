@@ -709,6 +709,22 @@
    380,
    40
   ],
+  "nativefighthopgametests.initsportalbetweenlavaitneverhopsofftheframeintoit": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.onitspillarbyawallitneverhopsovertheside": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.runningfromacreeperitstillhopsupastep": [
+   32,
+   32
+  ],
+  "nativefighthopgametests.besideawallwithnolavaithopsasbefore": [
+   32,
+   32
+  ],
   "nativelavafootinggametests.onaledgeoverlavaacubeneverthrowsitoff": [
    24,
    24
