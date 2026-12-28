@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (FACTIONS A), `claude/f25c4ia-carpet-retreat-1228`, at the lead's word; found by the lead in e40c20 (run 52268017819)
 Base: main `a7ef2cc3d`
-Status: in progress. Criteria and fixtures first (`75fa05987`); the code (`83d68f7ab`); counted, every bar met; the classes played once; the gate passed; CI on the PR to come.
+Status: in progress. Criteria and fixtures first (`75fa05987`); the code (`83d68f7ab`); counted, every bar met; the classes played once; the gate passed; merged with train 93 (#1234). Its mark is asked again over the next ten full games (below).
 
 ## What happened
 
@@ -115,3 +115,17 @@ Run 52282290253, `83d68f7ab` against main `a7ef2cc3d`:
 - In f29e Echo 63513 it first stepped the player out of the lava it began in (the retreat completed).
 - Later, at 0.9 health, F-25c6n34 asked "out of it first, a step east" and the step was allowed. It died in it, as it did in the recorded game and on main.
 - So the change also lets the hazard retreat leave lava one deep by a side's step. That is what `retreatRefusal` meant, and no harm shows over the three runs, but it is wider than the carpet. The lead may want it in the PR's first lines, and it is there.
+
+## The mark on e40c21 (run 52330729566, 2026-12-28)
+
+**One hazard spell over 600 ticks.** Script: [e21marks.py](eval/e21marks.py).
+
+**The spell:** 707 Echo at 68, 34, -454, 8,423 ticks, on a magma field.
+- All eight retreat cells read "floor magma_block", the same refusal as on main.
+- A hoglin fight was begun and cut by the hazard 2,784 times ("urgent retreat required"). Beside it, "on magma … crouches, and walks off" came 401 times.
+- It moved one cell, began a new spell, and died on the magma about 200 ticks later (tick 108,350; kept moments Echo-108350 and Echo-108370).
+
+**Read:** a fight begun and cut on magma. That is F-25c6i38's (CENSUS 2), not this rule's; no carpet or soul-sand step is in it.
+
+**So the mark is asked again over the next ten full games,** leaving out spells of that kind until F-25c6i38 is in (the lead, 2026-12-28).
+
