@@ -551,7 +551,8 @@
       "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
       "dev.kindred.fabric.NativeReplayGroundGameTests",
       "dev.kindred.fabric.NativeWaterAtHandGameTests",
-      "dev.kindred.fabric.NativeGravelBySightGameTests"
+      "dev.kindred.fabric.NativeGravelBySightGameTests",
+      "dev.kindred.fabric.NativeStoneBySightGameTests"
     ]
   },
   "depends": {
