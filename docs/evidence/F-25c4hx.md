@@ -50,7 +50,7 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 
 "Nothing outside" is judged by its own line, "Own shelter out … ok" or "… wrong": a red there is reported as `RejectedExecutionException`, thrown as the case stops its player after judging it, and only a "wrong" counts as a red. Deaths are told for every case, both sides. Then the classes that wall in, fight or climb by hand ×3, with times; one short gate for this and F-25c6k52.
 
-**Trials of the built form, not counted:** crowd 5,103 and 5,107, main away in 0 of 2; block overhead 3,639 and 3,663, main 0 of 2; nothing outside 622 to 624, main 0 of 2; the guard 0 steps in 2, one in sight for 134 and 139 ticks, main the same in 2 (139 and 118). Nobody died on either side.
+**Trials of the built form, not counted:** crowd 5,103 and 5,107, main away in 0 of 2; block overhead 3,639 and 3,663, main 0 of 2; nothing outside 623 both times, main 0 of 2; the guard 0 steps in 2, one in sight for 134 and 139 ticks, main the same in 2 (139 and 118). Nobody died on either side.
 
 **First forms, dropped before any count:** a pickaxe case of this class's own (the player fought the zombies instead of shutting itself in on both sides; the older class has the case); "nothing outside" with its early moves left, where main got out by one.
 
