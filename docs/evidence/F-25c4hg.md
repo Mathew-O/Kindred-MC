@@ -300,3 +300,10 @@ One ground: forty plays are forty of one place.
 The veto spoke for three players in them (water, gravel and a lake's bed over the shaft), all green.
 
 No gate, by the lead's word: it only takes pillars away, and then the stair is dug as before this change.
+
+## Seen in e40c21: walled in under the Nether's bedrock (the lead's reading, 2026-12-28)
+
+606 Sol and 101 Kindred climbed by hand in the Nether up to its bedrock roof and stood there, some 320 minutes together. **The veto isn't at fault:** it stopped at the bedrock as it should, 37 and 54 blocks after the climb had stopped making sense.
+
+- Of seven hand climbs in the Nether in twenty games five came out after 10 to 19 blocks.
+- Nothing is changed here for now. F-25c6n25's digging by hand is tried on those moments first. If it doesn't free them, an end for such a climb after some 24 blocks is the next to be asked for.
