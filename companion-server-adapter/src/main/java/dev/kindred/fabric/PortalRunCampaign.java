@@ -1518,7 +1518,9 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) minesLetGo.remove(position(task.args()).asLong());
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
             staleRetry.completed(position(task.args()).asLong());
+            placeTaken.completed(position(task.args()).asLong());
         }
+        if (task != null && task.label().equals(STEP_OFF)) stepOffFor = null; // Done or refused: the block is tried again either way, its tries counted (F-25c4hq).
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
         if (task != null && completed && task.label().startsWith("Cast") && ("native_break".equals(task.skill()) || "native_place".equals(task.skill()))) nothingFrom.clear();
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith(MEND)) mended(task);
@@ -1566,6 +1568,20 @@ final class PortalRunCampaign {
                 && castFailedStands.add(lastFeet.asLong())) {
             castFailedFrom = lastFeet;
             return;
+        }
+        // A block of its frame refused for its own body or another's in the place: off it, or again in a second, ten tries at most, and not set aside. Set
+        // aside at the first, its corner had no stand left and it waited before the frame, four buckets of lava in hand (F-25c4hq).
+        if (portalSite != null && pos != null && "native_place".equals(task.skill()) && task.label().startsWith("Cast: ")) {
+            var taken = placeTaken.refused(siteKey(portalSite), pos.asLong(), why);
+            if (taken != FramePlaceTaken.Verdict.OTHER) {
+                if (taken == FramePlaceTaken.Verdict.STEP_OFF) stepOffFor = pos.toImmutable();
+                else placeTakenUntil = tick + FramePlaceTaken.WAIT;
+                if (placeTaken.say(siteKey(portalSite))) {
+                    KindredMod.LOGGER.info("F-25c4hq: {} [{}] of its frame at {} refused{}; {}", forgetsAs == null ? "It" : forgetsAs, task.label(), portalSite.origin().toShortString(),
+                            why.substring(NativePlaceAction.NO_EFFECT.length()), taken == FramePlaceTaken.Verdict.STEP_OFF ? "steps off and sets it" : "tries it again in a second");
+                }
+                return;
+            }
         }
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
         // again or waited for: its corner was set aside so at the third all the same, the wait given for nothing (F-22c221).
@@ -12878,6 +12894,19 @@ final class PortalRunCampaign {
         return setAside.getOrDefault(task, Long.MIN_VALUE) > tick || pos != null && blocked(pos);
     }
 
+    static final String STEP_OFF = "Cast: step out of its block's place";
+    /** The blocks of its frame refused for a body in their place; the one its own body is in, or null; and till when it waits for another's to go (F-25c4hq). */
+    private final FramePlaceTaken placeTaken = new FramePlaceTaken();
+    private BlockPos stepOffFor;
+    private long placeTakenUntil = Long.MIN_VALUE;
+
+    /** Which of the frame's four columns {@code cell} is nearest to. */
+    private static int acrossOf(PortalSite site, BlockPos cell) {
+        int best = 0;
+        for (int across = 1; across <= 3; across++) if (site.at(across, 0).getSquaredDistance(cell) < site.at(best, 0).getSquaredDistance(cell)) best = across;
+        return best;
+    }
+
     /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
     private long castStillUntil = Long.MIN_VALUE;
     /** A site was just given up for its water: a walk for it still under way ends ({@link #WET_SITE_STOP}). */
@@ -13110,6 +13139,15 @@ final class PortalRunCampaign {
         PortalSite site = portalSite;
         // Drops still falling into its arms, each refusing the frame's block it was about to set: a moment till they are in (F-22c221).
         if (lastTick < castStillUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, things still fall into its arms"));
+        // Its own body in the place of a block it went to set: onto a stand of the frame that has the place in reach, then that block again. Another's: a
+        // moment for it to move (F-25c4hq).
+        if (stepOffFor != null) {
+            BlockPos place = stepOffFor;
+            Optional<Task> off = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(place)) ? stepCloser(body, site, acrossOf(site, place), place, STEP_OFF) : Optional.empty();
+            if (off.isPresent()) return off;
+            stepOffFor = null;
+        }
+        if (lastTick < placeTakenUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, something stands in its block's place"));
         // Clearing the site walks it to the stand, or beside a cell the stand does not show, as each cell needs: a walk
         // back to the stand first, asked for again on every step of a walk elsewhere, undid those (F-25c4aj).
         Optional<Task> clear = clearPortalSite(body, site, "Cast");
