@@ -209,6 +209,7 @@
       "dev.kindred.fabric.NativeLowerStepGameTests",
       "dev.kindred.fabric.NativeCastPoolGameTests",
       "dev.kindred.fabric.NativeCastWalkUpGameTests",
+      "dev.kindred.fabric.NativeOutsideGroundGameTests",
       "dev.kindred.fabric.NativeObsidianPickupGameTests",
       "dev.kindred.fabric.NativeCastTableGameTests",
       "dev.kindred.fabric.NativeStrandedReturnGameTests",
