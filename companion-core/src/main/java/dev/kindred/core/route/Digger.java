@@ -653,19 +653,27 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (liquidNear(world, landing) || body.blocked(landing)) { refused = true; no = liquidNear(world, landing) ? "liquid by the landing" : "landing set aside"; }
             }
+            Cell besideLava = null; // An open cell of this step with lava beside it: told, no rule reads it (F-25c6n43).
             for (Cell cell : clear) {
                 if (!allowed.test(cell)) { refused = true; if (no == null) no = "cell not allowed"; }
                 if (refused) break;
-                if (passable(world, cell)) continue;
+                if (passable(world, cell)) {
+                    if (besideLava == null && lavaBeside(world, cell)) besideLava = cell;
+                    continue;
+                }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     refused = true;
                     no = (body.blocked(cell) ? "set aside " : liquidNear(world, cell) ? "liquid by " : "island edge ") + at(cell);
                     break;
                 }
-                if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                if (body.breakableNow(cell)) {
+                    tellOpenByLava(body, besideLava);
+                    return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                }
                 // A night shelter is dug by hand when there is no pickaxe: slow in rock, but better than waiting in the
                 // open (live run 59 died four times at night on the surface just after respawning with nothing).
                 if ((label.startsWith("Dig in for the night") || digDownByHand) && body.handClearable(cell)) {
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 }
                 refused = true;
@@ -679,6 +687,7 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (!passable(world, landing.down()) && !liquidNear(world, landing) && !body.blocked(landing)) {
                     steppedDown = true;
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.go(landing, 0.4, false, label + ": step down"));
                 }
                 no = "landing unsafe";
@@ -688,6 +697,20 @@ public final class Digger {
         }
         lastEmpty = why.toString();
         return Optional.empty();
+    }
+
+    private static boolean lavaBeside(DigTerrain world, Cell cell) {
+        for (Side side : Side.values()) if (fluid(world, cell.offset(side)) == Terrain.Fluid.LAVA) return true;
+        return false;
+    }
+
+    /** The open cells by lava its stairs down went past, each said once (F-25c6n43). */
+    private final Set<Long> openByLavaSaid = new HashSet<>();
+
+    /** Log only (F-25c6n43): a stair looks for lava beside each block it digs, and not beside a cell that is open already. In forty full games no lava came in by one. */
+    private <T> void tellOpenByLava(Body<T> body, Cell cell) {
+        if (cell != null && openByLavaSaid.size() < DROP_REFUSED_LINES && openByLavaSaid.add(cell.asLong()))
+            body.diagnostic("F-25c6n43 stair down past an open cell with lava beside it at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
     }
 
     /**

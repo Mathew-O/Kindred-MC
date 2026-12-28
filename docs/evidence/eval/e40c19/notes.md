@@ -51,11 +51,11 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 | **F-25c6i28** | **0** spells of ten or more steps called off while alight | 11 in e40c18 | none |
 | **F-25c6n34** | **0** games with two or more fights cut in a lava spell | 1 in e40c18, 4 of 20 before | none |
 | **F-25c6n35** | **0** in lava with the walk in charge and no fight | 4 or fewer a batch | none |
-| **F-25c6n40** | **1** Nether death begun with a hop beside a wall: 303 Echo 194859 | 6 | 0 or 1 |
+| **F-25c6n40** | **0** Nether deaths begun with a hop as it steps back beside a wall | 6 | 0 or 1 |
 | **F-25c6p9**, part 1 | **no** hoglin given up again | 0 in e40c18, 11 in e40c17 | none |
 | **F-25c4gy**, twenty games | **59 of 73** shields, 81% (here 29 of 33) | 51% | 62% or more |
 
-- **F-25c6n40's one:** Echo closed in on a piglin 13 blocks off, on 10.6 health, along a wall at x 11.7; it hopped at the edge and fell from Y 66 into the lava sea. That is the hop of closing in, not of stepping back, which the row left as it was.
+- **A hop of another kind took one:** 303 Echo 194859 was closing in on a piglin 13 blocks off, on 10.6 health, along a wall at x 11.7; it hopped at the edge and fell from Y 66 into the lava sea. That is the hop of closing in, which F-25c6n40 left as it was: F-25c6n44's.
 - **F-25c6n35 and F-25c6n40** are read from the consoles and the fights' recordings. Of the eleven Nether deaths in lava six have no recording left, so a hop there can't be ruled out; the lines name a ghast's fireball in four of those, a wither skeleton in one and a blaze's fireball in one.
 
 ### Between, or not judged
@@ -78,7 +78,7 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 | Row | So far | |
 | --- | --- | --- |
 | **F-25c6n31**, anew | **1 crossing without a pickaxe while the pack held what it takes,** 606 Kindred 177467: "the makings in its pack: a table it knows is out of its reach", then "no room for the result". In all 2 of 49; the other, 404 Sol, lacked a table | one: **it is built further** (the lead). For 1,201 ticks "dig toward elsewhere" ran by hand, and neither the drop nor the craft was taken |
-| **F-25c6n32**, counted anew with F-25c6n40 in | **11 of 25** Nether deaths in lava with a foe, in the first ten games | over ten in twenty: **it comes back.** Four of the 11 began with a ghast's fireball, one with a hop |
+| **F-25c6n32**, counted anew with F-25c6n40 in | **10 of 25** Nether deaths in lava or of its fire with a foe, in the first ten games | over ten in twenty: **one more brings it back.** Four of the 10 began with a ghast's fireball, one with a hop |
 | **F-25c4ea1**, first ten of twenty | hungry 8 of 19 died, 42%; fed 16 of 29, 55% | not back |
 | **F-22c233**, twenty games | one lost, above | missed; counted anew |
 | **F-25c6i27**, twenty games | none | met |
@@ -108,7 +108,7 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 36 in the Overworld, 0.32 a player hour (0.48); 25 in the Nether, 3.0 (some 4.0). 49 trips in: 23 home, 25 dead, one at the game's end. 19 of the 36 were already under 10 health with nothing to eat, the largest group again (27 of 55).
 
 - **Skeletons 15, zombies 12 with a zombie villager,** creepers 2, spiders 3, a witch, a warden, two falls.
-- **In the Nether:** piglins and brutes 6, lava 11 in all, 4 of those begun by a ghast's fireball.
+- **In the Nether:** piglins and brutes 6, lava or its fire 10 in all, 4 of those begun by a ghast's fireball.
 - **101 Kindred 12953** and **303 Kindred 122342 (a warden)** are the only deaths of their kind.
 
 ## Told
@@ -122,6 +122,8 @@ It jumped down from a ledge at 1, -12, 97 ("no way on from here"), the fall "to 
 - F-25c4hm1: 88 lines.
 
 **Corrected 2026-12-28** (the lead and MODES): this page first said one rod came home, and one fight for F-25c6i33. My reach counted only a blaze more than 2.8 off by the feet, as before that row; its rule is in this build, so all of it counts.
+
+**Corrected 2026-12-28, the second time** (the lead, by NETHER LAVA's read): this page first had 11 for F-25c6n32 and 1 for F-25c6n40. My script takes a death with lava touched in its last 300 ticks; 303 Kindred 234921 was out of it again and was slain by a wither skeleton.
 
 ## What I would do next
 
