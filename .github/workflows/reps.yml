@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p24's baby case x40 on #1236's head (5831054a6): 20 alone, 20 after NativeTreedEyeReachGameTests (an older server). Never merged.
+# Throwaway (FACTIONS A): #1234's red piglin test (NativePiglinGoldFirstGameTests) x20 on its head (a4688add2) and x20 on its base (a7ef2cc3d). Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: baby-fresh-1, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-fresh-2, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-fresh-3, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-fresh-4, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-older-1, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-older-2, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-older-3, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-older-4, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
+          - {name: piglin-change-1, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-change-2, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-change-3, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-change-4, ref: a4688add2daccbac20a72e7a8897c31a80fbdebc, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-base-1, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-base-2, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-base-3, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
+          - {name: piglin-base-4, ref: a7ef2cc3db3d83dbc6b7f3001dfa5ae8106d87a3, cls: NativePiglinGoldFirstGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
