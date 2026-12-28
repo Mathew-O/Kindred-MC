@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Agent / branch: Claude (FACTIONS A), at the lead's word; the trial on claude/f25c4gl-wake-kit-trial-1226 (`fa1eb961b`, trial only, never for merge)
-Status: open; the trial playing; no outline until its figures are in
+Status: open, resting (2026-12-27): the kit trial missed both marks, and RUNNER 2's two counts missed theirs
 
 **What it is for:** while game is at hand, a player puts by cooked meat and a spare stone sword and pickaxe in its own chest where it will wake. Waking with nothing after a death, it fetches them first, as a person does. The permission is F-25c6i10a's: only the player's own chest, only what it put in.
 
@@ -32,3 +32,10 @@ So a chest within about 20 blocks of the world's spawn is where every waking lan
 **The mark, set before the games:** over the ten seeds, deaths at most 70% of main-t76's, **or** stuck minutes (the four columns) at most 75% with deaths no higher.
 - **Either:** an outline of the chest to the lead.
 - **Neither:** it rests, and food after a death is not the lever.
+
+## The result: it rests (2026-12-27, the lead's reading)
+
+- **The kit trial missed both marks:** 108 deaths over the ten seeds against main-t76's 76 (the mark was at most 53), so neither the deaths mark nor the stuck-minutes mark (which needs deaths no higher) is met.
+- **RUNNER 2's two counts** missed theirs as well.
+- So food and stone tools after a death are not the lever, and no outline goes to the lead. A waking is no more dangerous than any other stretch: over forty games 34 of 286 wakings (12%) died again within 12,000 ticks, against 10.5% of all such stretches ([the e40c18 Overworld read](eval/e40c18-overworld.md)).
+- **Remaining:** nothing until a new course points here; the row stays open, resting.
