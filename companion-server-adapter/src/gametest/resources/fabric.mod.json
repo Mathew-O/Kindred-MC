@@ -578,7 +578,8 @@
       "dev.kindred.fabric.NativeGravelBySightGameTests",
       "dev.kindred.fabric.NativeStoneBySightGameTests",
       "dev.kindred.fabric.NativeFaceInSightGameTests",
-      "dev.kindred.fabric.NativeCarriedObsidianGameTests"
+      "dev.kindred.fabric.NativeCarriedObsidianGameTests",
+      "dev.kindred.fabric.NativeLeftBeGameTests"
     ]
   },
   "depends": {
