@@ -3640,9 +3640,10 @@ final class StrongholdLeg {
     /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
     private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
-        if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
+        // A way it knows needs no portal under it (F-25c6k50): 31102026 Echo, 17 across, climbed on by hand.
         Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
         if (own.isPresent()) return own;
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
         // With no farther start left, here too, once a place (F-25c6k25): kept from it for the marks, it climbed on to the top.
         boolean last = lastPlace(portal, player, feet);
         if (!last && (descentGivenUp || campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0))) return Optional.empty();

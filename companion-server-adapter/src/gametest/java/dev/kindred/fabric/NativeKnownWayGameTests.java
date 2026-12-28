@@ -34,32 +34,47 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     /** Its level at the portal's foot: one below the portal's lowest cell. */
     private static final int FOOT = -DEPTH - 1;
 
-    private enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING }
+    private enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT, CLIMBING, CUT_BELOW;
+
+        /** On its way out from its portal, and not yet out. */
+        boolean out() { return this == CLIMBING || this == CUT_BELOW; }
+
+        /** It has no pickaxe. */
+        boolean bare() { return this == KNOWN || this == DIED || out(); }
+    }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayKnown", tickLimit = KNOWN_WATCH + 500)
-    public void withNoPickaxeItGoesDownItsOwnStairs(TestContext context) { run(context, "Knower", Case.KNOWN); }
+    public void withNoPickaxeItGoesDownItsOwnStairs(TestContext context) { run(context, "Stairfirst", Case.KNOWN); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayDied", tickLimit = KNOWN_WATCH + 500)
-    public void deadSinceItStillKnowsItsStairs(TestContext context) { run(context, "Returner", Case.DIED); }
+    public void deadSinceItStillKnowsItsStairs(TestContext context) { run(context, "Stairafter", Case.DIED); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayBroken", tickLimit = DUG_WATCH + 500)
-    public void cutSinceItGivesTheStairsUpAndDigs(TestContext context) { run(context, "Cutter", Case.BROKEN); }
+    public void cutSinceItGivesTheStairsUpAndDigs(TestContext context) { run(context, "Staircut", Case.BROKEN); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayNever", tickLimit = DUG_WATCH + 500)
-    public void neverThereBeforeItDigsAsEver(TestContext context) { run(context, "Newcomer", Case.NEVER); }
+    public void neverThereBeforeItDigsAsEver(TestContext context) { run(context, "Stairnew", Case.NEVER); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayFrame", tickLimit = DUG_WATCH + 500)
-    public void aWayEndingAtTheFramesSideBreaksNoneOfIt(TestContext context) { run(context, "Framer", Case.FRAME); }
+    public void aWayEndingAtTheFramesSideBreaksNoneOfIt(TestContext context) { run(context, "Stairframe", Case.FRAME); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayShut", tickLimit = DUG_WATCH + 500)
-    public void aWayWithRockBeforeThePortalIsNoneOfIts(TestContext context) { run(context, "Shutter", Case.SHUT); }
+    public void aWayWithRockBeforeThePortalIsNoneOfIts(TestContext context) { run(context, "Stairshut", Case.SHUT); }
 
     /** As 31102026 Echo stood in e40c16: on its way out from its portal and not yet out, no pickaxe, its own blocks in its stairs behind it. */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayClimbing", tickLimit = KNOWN_WATCH + 500)
-    public void onItsWayOutItTurnsBackThroughItsOwnBlocks(TestContext context) { run(context, "Climber", Case.CLIMBING); }
+    public void onItsWayOutItTurnsBackThroughItsOwnBlocks(TestContext context) { run(context, "Stairout", Case.CLIMBING); }
+
+    /** The same with its stairs cut by a drop of ten behind it: the way out so far is taken once, found cut and dropped, and not found anew a few cells longer. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayCutBelow", tickLimit = DUG_WATCH + 500)
+    public void onItsWayOutACutBelowItIsTriedOnce(TestContext context) { run(context, "Stairhole", Case.CUT_BELOW); }
 
     /** Where it stands in its stairs on its way out, and where they are filled below it: so many steps from the top. */
     private static final int STANDS = 6, FILLED = 10;
+    /** The same with its stairs cut behind it: deeper, so that it is under ground for the whole watch, and asked for a way after every few levels. */
+    private static final int DEEP = 14;
+
+    private static int stands(Case kind) { return kind == Case.CUT_BELOW ? DEEP : STANDS; }
 
     /** The feet cells of its stairs, from the top down: twenty down to the east, away from its portal, twenty back to the west, the rest on, and a tunnel to the portal. */
     private static List<BlockPos> stairs(Case kind) {
@@ -93,6 +108,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         for (BlockPos cell : stairs(kind)) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(cell).up(up), Blocks.AIR.getDefaultState(), quiet);
         if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(2, FOOT + up, 1), Blocks.AIR.getDefaultState(), quiet);
         NativeSealedPortalGameTests.litFrame(world, frame(o));
+        if (kind.out()) since(context, o, kind); // Shut from the first, so that its light is worked out before it stands there.
     }
 
     private static BlockPos frame(BlockPos o) { return o.add(1, FOOT, -2); }
@@ -102,9 +118,11 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         var world = context.getWorld();
         // Three of its second flight's steps gone, and ten below them.
         if (kind == Case.BROKEN) for (int x = 50; x <= 52; x++) for (int z = 2; z <= 4; z++) for (int y = -38; y <= -26; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
-        if (kind == Case.CLIMBING) for (int i = 0; i <= 3; i++) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(stairs(kind).get(i)).up(up), Blocks.STONE.getDefaultState());
-        if (kind == Case.CLIMBING) world.setBlockState(o.add(stairs(kind).get(4)).up(2), Blocks.STONE.getDefaultState());
+        if (kind.out()) for (int i = 0; i <= stands(kind) - 3; i++) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(stairs(kind).get(i)).up(up), Blocks.STONE.getDefaultState());
+        if (kind.out()) world.setBlockState(o.add(stairs(kind).get(stands(kind) - 2)).up(2), Blocks.STONE.getDefaultState());
         if (kind == Case.CLIMBING) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(stairs(kind).get(FILLED)).up(up), Blocks.COBBLESTONE.getDefaultState());
+        // Three steps of its first flight gone, and ten below them.
+        if (kind == Case.CUT_BELOW) for (int x = 57; x <= 59; x++) for (int z = -1; z <= 1; z++) for (int y = -28; y <= -15; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
         if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) for (int x = 2; x <= 3; x++) world.setBlockState(o.add(x, FOOT + up, x == 2 ? 1 : 2), Blocks.COBBLESTONE.getDefaultState());
     }
 
@@ -125,7 +143,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         player.setVelocity(Vec3d.ZERO);
         player.getInventory().clear();
         NativeStrongholdGameTests.stockedForTheNether(player);
-        boolean none = kind == Case.KNOWN || kind == Case.DIED || kind == Case.CLIMBING;
+        boolean none = kind.bare();
         for (int slot : new int[] {1, 2}) player.getInventory().setStack(slot, none ? ItemStack.EMPTY : new ItemStack(Items.IRON_PICKAXE));
         player.getInventory().offHand.set(0, new ItemStack(Items.SHIELD));
         player.getInventory().armor.set(2, new ItemStack(Items.IRON_CHESTPLATE));
@@ -140,19 +158,21 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         wants.end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: gathering for the Nether trip has stalled");
     }
 
-    /** How often it set out on a way it knew, or dropped one; none on a build that keeps no such ways. */
+    private static final int NO_MEMORY = -1;
+
+    /** How often it set out on a way it knew, or dropped one; {@link #NO_MEMORY} on a build that keeps no such ways. */
     private static int told(PlayerRuntime runtime, java.util.UUID id, String what) {
         try {
             return (int) StrongholdLeg.class.getDeclaredMethod(what).invoke(runtime.campaignForTest(id).stronghold());
         } catch (NoSuchMethodException without) {
-            return 0; // The build before F-25c6k50.
+            return NO_MEMORY; // The build before F-25c6k50.
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
     }
 
     private static void run(TestContext context, String name, Case kind) {
-        int watch = kind == Case.KNOWN || kind == Case.DIED || kind == Case.CLIMBING ? KNOWN_WATCH : DUG_WATCH;
+        int watch = kind.bare() && kind != Case.CUT_BELOW ? KNOWN_WATCH : DUG_WATCH;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 400);
         BlockPos o = context.getAbsolutePos(new BlockPos(43, 6, 60)).up(100).toImmutable(), start = o.add(0, 0, 4);
         var way = stairs(kind).stream().map(cell -> o.add(cell).toImmutable()).toList();
@@ -170,37 +190,37 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     BlockPos frame = frame(o);
                     f.runtime.campaignForTest(f.id).portalSiteForTest(new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
                     // With pickaxes down there, in every case: with none it set out up its stairs at once, and that walk, still running at the top, led it down them again.
-                    kit(f.player(), kind == Case.NEVER ? start : way.getLast(), kind == Case.KNOWN || kind == Case.DIED || kind == Case.CLIMBING ? Case.NEVER : kind);
+                    kit(f.player(), kind == Case.NEVER ? start : way.getLast(), kind.bare() ? Case.NEVER : kind);
                     f.player().setSpawnPoint(context.getWorld().getRegistryKey(), start, 0, true, false);
                 })
-                // With the light of the ground just laid not worked out yet, the stairs' foot is under open sky, and its way in is forgotten there.
-                .createAndAdd(() -> FixtureGround.lightSettled(context, o.add(2, FOOT, 0)))
+                // With the light of the ground just laid not worked out yet, the stairs' foot, or its stand in them, is under open sky, and its way in is forgotten there.
+                .createAndAdd(() -> FixtureGround.lightSettled(context, kind.out() ? way.get(stands(kind)) : o.add(2, FOOT, 0)))
                 .createAndAdd(() -> {
                     context.assertTrue(f.player().isOnGround(), "Set in place");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
-                    if (kind != Case.NEVER && kind != Case.CLIMBING) f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.getLast(), way);
+                    if (kind != Case.NEVER && !kind.out()) f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.getLast(), way);
                 })
                 // At the foot of its stairs for a few passes of its plan, before it could be through.
                 .createAndAdd(() -> context.assertTrue(kind == Case.NEVER || ++atFoot[0] > 12, "By its portal"))
                 .createAndAdd(() -> {
                     if (kind == Case.NEVER) return;
                     context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "STAGING: not through yet");
-                    since(context, o, kind);
+                    if (!kind.out()) since(context, o, kind);
                     if (kind == Case.DIED) {
                         dead[0] = f.player();
                         dead[0].getInventory().clear();
                         dead[0].damage(context.getWorld().getDamageSources().genericKill(), 1000);
-                    } else if (kind == Case.CLIMBING) {
+                    } else if (kind.out()) {
                         // What it has walked since: from the portal's foot up to where it stands, and nothing of how it came there.
-                        kit(f.player(), way.get(STANDS), kind);
-                        f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.get(STANDS), way.subList(STANDS, way.size()).reversed());
+                        kit(f.player(), way.get(stands(kind)), kind);
+                        f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.get(stands(kind)), way.subList(stands(kind), way.size()).reversed());
                     } else kit(f.player(), start, kind);
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player != null && player != dead[0] && player.isAlive(), "Respawned as a fresh body");
                     if (kind == Case.DIED && player.getInventory().isEmpty()) kit(player, start, kind);
-                    context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY() - (kind == Case.CLIMBING ? STANDS : 0), "At the top");
+                    context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY() - (kind.out() ? stands(kind) : 0), "At the top");
                     bound(f.runtime, f.id, player);
                     dug[0] = open(context, o);
                 })
@@ -213,7 +233,9 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     if (whole < 14) verdict[0] = "A block of the portal's frame broken";
                     else if (player == null || !player.isAlive()) verdict[0] = through ? "" : "Died";
                     else if (through) verdict[0] = "";
-                    else if (t >= watch) verdict[0] = "Not through";
+                    else if (kind == Case.CUT_BELOW && (taken > 1 || dropped > 1)) verdict[0] = "The cut way taken again";
+                    else if (t >= watch) verdict[0] = kind != Case.CUT_BELOW ? "Not through" : taken == NO_MEMORY || taken == 1 && dropped == 1 ? "" : "The cut way not tried and dropped";
+                    if (kind == Case.CUT_BELOW && through) verdict[0] = "NOT TESTED: through, past its cut stairs";
                     if ((kind == Case.NEVER || kind == Case.SHUT) && taken > 0) verdict[0] = "A way taken it has none of";
                     if (!through && player != null) {
                         String progress = f.runtime.panelBots(Actor.console()).stream().filter(b -> b.id().equals(f.id)).findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");

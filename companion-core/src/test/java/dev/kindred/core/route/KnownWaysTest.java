@@ -99,6 +99,50 @@ class KnownWaysTest {
         assertTrue(ways.nearest(PORTAL, feet, way -> true).isEmpty()); // The other is more than 64 off.
     }
 
+    /** The passes of a player climbing out, its stairs cut behind it: asked at each, a cell higher each time. How often its way out so far was found. */
+    private static int found(WayOut out, long letGoTill, int passes) {
+        var wayIn = new ArrayList<>(stair(20));
+        int found = 0;
+        for (int tick = 0; tick < passes; tick++) {
+            Cell feet = wayIn.getLast().add(1, 1, 0);
+            wayIn.add(feet);
+            if (out.soFar(wayIn, feet, tick).isEmpty()) continue;
+            found++;
+            out.letGo(letGoTill);
+        }
+        return found;
+    }
+
+    @Test
+    void aWayOutFoundCutIsNotFoundAnewACellLonger() {
+        var out = new WayOut();
+        out.begins(PORTAL);
+        assertEquals(1, found(out, WayOut.FOR_GOOD, 500));
+        assertFalse(out.on());
+        out.begins(PORTAL); // By its portal again: a new way out.
+        assertEquals(1, found(out, WayOut.FOR_GOOD, 500));
+    }
+
+    @Test
+    void letGoForADangerItIsFoundAgainAfterIt() {
+        var out = new WayOut();
+        out.begins(PORTAL);
+        assertEquals(1, found(out, 1_200, 1_200));
+        assertTrue(out.on());
+        assertFalse(out.soFar(stair(40), new Cell(-40, 40, 0), 1_200).isEmpty());
+    }
+
+    @Test
+    void theWayOutIsLookedForOncePerEightBlocks() {
+        var out = new WayOut();
+        out.begins(PORTAL);
+        assertEquals(stair(20), out.soFar(stair(20), new Cell(20, 20, 0), 1));
+        assertEquals(List.of(), out.soFar(stair(24), new Cell(24, 24, 0), 2));
+        assertEquals(stair(28), out.soFar(stair(28), new Cell(28, 28, 0), 3));
+        out.ends();
+        assertEquals(List.of(), out.walked(stair(28)));
+    }
+
     @Test
     void theClockCountsCellsLeftAndOnlyWhileItIsAskedFor() {
         var walk = new KnownWayWalk();
