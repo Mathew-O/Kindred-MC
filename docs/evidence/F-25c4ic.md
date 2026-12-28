@@ -40,6 +40,28 @@ STAGED, `NativeDugAwayGameTests`: a dead end two long in solid stone, two zombie
 
 Uncounted, one play a side as it stands: main fills two cells in HIGHER and is never away; with the change 8 away after 1,605 ticks; the level alone leaves the cell over its head open. An earlier form of the case counted what the player shuts behind itself as filled again.
 
+## F-25c4ic: the count
+
+On `d8282648b` against main `a7ef2cc3d`, every bar met. Ticks from its first wait behind the wall to 8 blocks off: the median, and the range.
+
+| Case | Main, 20 | With it, 20 on a young server | With it, 20 past tick 12,500 |
+| --- | --- | --- | --- |
+| HIGHER | **red 20 of 20:** what it dug filled again, never away | 20 of 20, 1,568.5 (1,558–1,613) | 20 of 20, 1,571 (1,560–1,583) |
+| LEVEL, guard | 20 of 20, 1,573.5 (1,561–1,616) | 20 of 20, 1,574 (1,561–1,616) | 20 of 20, 1,573.5 (1,565–1,583) |
+| OVERHEAD, guard | red 20 of 20 by the same fault | 20 of 20, 1,586 (1,575–1,591) | 20 of 20, 1,578.5 (1,570–1,590) |
+
+- **OVERHEAD's own cell** was shut 4 to 21 ticks after it was broken open.
+- **With that cell asked by the level alone too,** OVERHEAD was red 10 of 10: it stood open. HIGHER and LEVEL were green there.
+- Nobody died on any side, and no play was red by a filled cell with the player away in time.
+
+**Related classes:** 56 with 357 cases, those that name a wait behind the wall, a seal or a mob it is no match for, once a side. **357 of 357 with it;** main red on HIGHER and OVERHEAD only. The 354 older cases took 1,937 s with it and 1,878 on main; the largest rise is 16 s, in a fortress search. The rule's line came in none of the older cases.
+
+**The unit tests:** core 1,681 and adapter 365, all green, on `d8282648b`.
+
+## F-25c4ic: the corpus gate
+
+GATE
+
 ## F-25c4id: a wider rule, tried and at rest
 
 Its own cover is kept from every dig for up to 2,400 ticks, and its wall for 6,000, while a hostile is near, seen or not (`holdCover`; the set-aside of "Hole up: seal"). F-25c4id would let a player go on the far side after 1,200 ticks shut in, too hungry to heal, with none seen and no hit.
