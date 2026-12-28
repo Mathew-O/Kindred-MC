@@ -6684,8 +6684,10 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} goal at {} {} {}: {}", entry.data.displayName(), at.getX(), at.getY(), at.getZ(), entry.goalProgress);
             // What it is about, "Iron" or "End: Nether", without the step (F-22c215, log only).
             String[] about = entry.goalProgress.split(" - ", 2)[0].split(": ");
-            entry.campaign.knowledge().watchSums(about[0].equals("End") && about.length > 1 ? about[0] + ": " + about[1] : about[0])
+            String isAbout = about[0].equals("End") && about.length > 1 ? about[0] + ": " + about[1] : about[0];
+            entry.campaign.knowledge().watchSums(isAbout)
                     .ifPresent(sums -> KindredMod.LOGGER.info("F-22c215: {} so far: {} (tick {})", entry.data.displayName(), sums, server.getTicks()));
+            entry.campaign.seenFaceSums(isAbout).ifPresent(sums -> KindredMod.LOGGER.info("F-22c242: {} so far: {} (tick {})", entry.data.displayName(), sums, server.getTicks()));
             if (watch != null) entry.decided(server.getTicks(), "goal at " + at.getX() + " " + at.getY() + " " + at.getZ() + ": " + entry.goalProgress);
         }
         if (tripHeld.isPresent()) return List.of();

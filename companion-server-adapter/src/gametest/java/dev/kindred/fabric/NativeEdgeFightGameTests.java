@@ -39,6 +39,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-5, 0, -3)), context.getAbsolutePos(new BlockPos(9, 5, 9))); // Put back as it ends (F-22c269).
                     for (int x = -5; x <= 9; x++) for (int z = -3; z <= 9; z++) {
                         boolean trench = x >= -3 && x <= -1;
                         world.setBlockState(context.getAbsolutePos(new BlockPos(x, 0, z)), Blocks.STONE.getDefaultState());
@@ -109,6 +110,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-6, 1, -6)), context.getAbsolutePos(new BlockPos(12, 8, 16))); // Put back as it ends (F-22c269).
                     for (int x = -6; x <= 12; x++) for (int z = -6; z <= 16; z++) {
                         world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
                         for (int y = 2; y <= 8; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
@@ -172,6 +174,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-6, 1, -6)), context.getAbsolutePos(new BlockPos(12, 8, 12))); // Put back as it ends (F-22c269).
                     for (int x = -6; x <= 12; x++) for (int z = -6; z <= 12; z++) {
                         world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
                         for (int y = 2; y <= 8; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
