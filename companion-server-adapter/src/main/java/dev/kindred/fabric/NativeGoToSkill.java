@@ -1069,13 +1069,16 @@ final class NativeGoToSkill implements SkillBody {
     /**
      * Held up at a step up out of the water: to the middle of the cell the step begins from first, and up from there (F-25c4eo11). The way was right, one
      * north and up onto the bank, but half in the cell beside, under a roof its head was against, it made straight for the bank, and the current
-     * kept it there: 505 Echo and Kindred in e40c21, 218 minutes in one cell. Once a cell a walk, {@value #STEP_TICKS} ticks; then refused as ever.
+     * kept it there: 505 Echo and Kindred in e40c21, 218 minutes in one cell. At once where its head is against that roof: waited for, it had slid round the
+     * bank's corner and over the fall in 2 of 40 plays. Once a cell a walk, {@value #STEP_TICKS} ticks; then refused as ever.
      */
     private boolean toStepsMiddle(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next, Vec3d pos, boolean inWater, boolean grounded) {
         if (from == null || !inWater || grounded || next.getY() != from.getY() + 1 || Math.abs(next.getX() - from.getX()) + Math.abs(next.getZ() - from.getZ()) != 1) return false;
         double off = flat(pos, from);
         if (!from.equals(stepFrom)) {
-            if (ticksSinceProgress < STEP_HELD || off <= STEP_MIDDLE || stepFromSpent.contains(from)) return false;
+            if (off <= STEP_MIDDLE || stepFromSpent.contains(from)) return false;
+            stepRoofed = underRoofBeside(player, from, next);
+            if (!stepRoofed && ticksSinceProgress < STEP_HELD) return false;
             stepFrom = from;
             stepFromAt = ticks;
             stepFromSpent.add(from);
@@ -1084,11 +1087,26 @@ final class NativeGoToSkill implements SkillBody {
                 || PortalRunCampaign.hostileAfterWithin(player, PortalRunCampaign.AFLOAT_FIGHT)) return false;
         if (!stepFromSaid) {
             stepFromSaid = true;
-            KindredMod.LOGGER.info("F-25c4eo11: {} at {} held up {} off the middle of {}, where its step up out of the water to {} begins: there first (tick {})", player.getName().getString(),
-                    String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", pos.x, pos.y, pos.z), String.format(java.util.Locale.ROOT, "%.2f", off), from.toShortString(), next.toShortString(),
+            KindredMod.LOGGER.info("F-25c4eo11: {} at {} {} {} off the middle of {}, where its step up out of the water to {} begins: there first (tick {})", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", pos.x, pos.y, pos.z), stepRoofed ? "its head against a roof" : "held up", String.format(java.util.Locale.ROOT, "%.2f", off), from.toShortString(), next.toShortString(),
                     player.getServer().getTicks());
         }
         return true;
+    }
+
+    private boolean stepRoofed;
+    /** Its head within this of a block is against it: afloat it bobs. */
+    private static final double HEAD_BY = 0.15;
+
+    /** Whether, lower than its step yet, its head is against a block that isn't over the cell the step begins from: there it could rise to the step's height, here it can't (F-25c4eo11). */
+    private static boolean underRoofBeside(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next) {
+        var world = player.getServerWorld();
+        var body = player.getBoundingBox();
+        // Risen that far, what it brushes with its head keeps it from nothing.
+        if (body.minY >= next.getY() - 0.01) return false;
+        if (world.isSpaceEmpty(player, new net.minecraft.util.math.Box(body.minX, body.maxY - 0.01, body.minZ, body.maxX, body.maxY + HEAD_BY, body.maxZ).contract(0.001, 0, 0.001))) return false;
+        double half = player.getWidth() / 2, x = from.getX() + 0.5, z = from.getZ() + 0.5;
+        return world.isSpaceEmpty(player, new net.minecraft.util.math.Box(x - half, body.minY + 0.01, z - half, x + half, next.getY() + player.getHeight(), z + half));
     }
 
     private boolean steer(BlockPos next, Vec3d pos) {
