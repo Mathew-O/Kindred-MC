@@ -8,6 +8,7 @@ import dev.kindred.core.ClaimRegistry;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.WorkSetup;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.server.world.ServerWorld;
@@ -70,6 +71,9 @@ final class NativePillarAction extends NativeRecordedAction {
     private boolean placed;
     /** Whether its block was ever used, placed or not: until then nothing in its cell can be this step's doing (F-22c228). */
     private boolean used;
+    /** Seen in the tick it was set: its own block in its cell, and exactly one of it gone from the slot (F-22c268). */
+    private boolean seenSet;
+    private boolean turnedSaid;
     private Step result;
     private boolean halted, unknown;
     private CompletableFuture<ActionRecord> flush;
@@ -191,7 +195,9 @@ final class NativePillarAction extends NativeRecordedAction {
                 if (!body.move(current, 0, 0, jumpTicks == 0, false, player.getYaw())) return settle(false, "Movement authority denied");
                 if (player.getY() >= cell.getY() + 1.0 + 1e-3) {
                     used = true;
+                    int had = inSlot();
                     placed = body.placeBlock(current, slot, support, Direction.UP) && world.getBlockState(cell).isOf(blockItem.getBlock());
+                    seenSet = placed && had - inSlot() == 1;
                     if (!placed) return settle(false, "The block could not be placed under the feet");
                 }
             } else if (player.isOnGround() && player.getBlockPos().equals(cell.up())) {
@@ -205,14 +211,14 @@ final class NativePillarAction extends NativeRecordedAction {
             if (admission.phase() == ActionAdmission.Phase.ISSUED) admission.uncertain(result.reason());
             return waiting();
         }
-        if (++jumpTicks > JUMP_TICKS) return settle(placed && world.getBlockState(cell).isOf(blockItem.getBlock()), "The jump did not rise a block");
+        if (++jumpTicks > JUMP_TICKS) return settle(placed && standsIn(world), "The jump did not rise a block");
         return waiting();
     }
 
     private Step settle(boolean done, String reason) {
         body.stopInputs();
         var world = body.entity().getServerWorld();
-        if (done && world.getBlockState(cell).isOf(blockItem.getBlock())) {
+        if (done && standsIn(world)) {
             var after = InventoryEvidence.capture(body);
             if (conserved(after, 1)) {
                 result = Step.completed(Map.of("block", Registries.BLOCK.getId(blockItem.getBlock()).toString(), "pos", cell.toShortString()));
@@ -235,6 +241,34 @@ final class NativePillarAction extends NativeRecordedAction {
             admission.uncertain(result.reason());
         }
         return waiting();
+    }
+
+    private int inSlot() {
+        var stack = body.entity().getInventory().getStack(slot);
+        return stack.isOf(blockItem) ? stack.getCount() : 0;
+    }
+
+    /**
+     * Its own block in its cell, or what that has become by itself since (F-22c268): dirt set beside grass in the light can be
+     * grass before the feet are down on it, some ticks later. e40c20's 303 Kindred (226,409) was held so for the rest of the
+     * run. Only with its block seen in the tick it was set, and one of it gone from the slot in that tick: at the landing the
+     * bag no longer shows it, where a dirt was picked up in the jump. Anything else in the cell is not its block.
+     */
+    private boolean standsIn(ServerWorld world) {
+        var state = world.getBlockState(cell);
+        if (state.isOf(blockItem.getBlock())) return true;
+        if (!seenSet || !becomes(blockItem.getBlock(), state.getBlock())) return false;
+        if (!turnedSaid) {
+            turnedSaid = true;
+            KindredMod.LOGGER.info("F-22c268: {} pillar: its {} at {} has turned to {} by itself since it set it", body.entity().getName().getString(),
+                    Registries.BLOCK.getId(blockItem.getBlock()).getPath(), cell.toShortString(), Registries.BLOCK.getId(state.getBlock()).getPath());
+        }
+        return true;
+    }
+
+    /** Whether a block {@code set} turns to {@code now} by the world's own growth: of what a way is made with, dirt alone does. */
+    static boolean becomes(Block set, Block now) {
+        return set == Blocks.DIRT && (now == Blocks.GRASS_BLOCK || now == Blocks.MYCELIUM);
     }
 
     /**
@@ -339,6 +373,8 @@ final class NativePillarAction extends NativeRecordedAction {
             var after = InventoryEvidence.capture(body);
             Settled settled = before != null && cell != null && blockItem != null
                     ? settleFromEvidence(Before.live(before), after, body.entity().getServerWorld(), cell, blockItem.getBlock()) : Settled.HELD;
+            // Its dirt turned to grass since it was set (F-22c268): its block still, by what was seen as it set it.
+            if (settled == Settled.HELD && seenSet && !unknown && before != null && conserved(after, 1) && standsIn(body.entity().getServerWorld())) settled = Settled.DONE;
             // Done only for a step that placed its block and never lost track of itself: a step that went unknown says so.
             if (settled == Settled.DONE && placed && !unknown) {
                 // Cut short once its block was down (F-25c6c): what it did is there to be seen, its own block in its cell and

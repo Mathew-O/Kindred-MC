@@ -212,6 +212,7 @@
       "dev.kindred.fabric.NativeCastTableGameTests",
       "dev.kindred.fabric.NativeStrandedReturnGameTests",
       "dev.kindred.fabric.NativeRescueGameTests",
+      "dev.kindred.fabric.NativePillarGrassGameTests",
       "dev.kindred.fabric.NativePillarInterruptGameTests",
       "dev.kindred.fabric.NativeTurnFaultGameTests",
       "dev.kindred.fabric.NativeUnblockGameTests",
