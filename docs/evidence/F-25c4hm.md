@@ -98,6 +98,8 @@ Claude (LOOPS), at the lead's word; no code. e40c18 (b81e971b4, run 52176815722)
 
 **In short: no one rule stands behind half of the minutes on wood that follow a tree left uncut; the largest has 39% and 36%. The two that say "hangs too high" have 66% and 71% together. Their minutes lie in three games of ten, then two, and what a mend could reach is about two of ten games a batch, each time the worlds with few trees. I would build nothing.**
 
+**The lead, 2026-12-28: closed, not met.** The two "hangs too high" rules were named apart before the read and need different steps to mend, so they count as two. It opens again when 15 or more official stuck minutes in ten full games lie on a tree that hangs too high.
+
 Counted: from a line to the player's next log, its death or the game's end, only while its goal is about logs or trees; with several lines each minute goes to the latest.
 
 | The rule its line names | e40c18: lines | min | share | games with 5+ min | e40c19: lines | min | share | games with 5+ min |
