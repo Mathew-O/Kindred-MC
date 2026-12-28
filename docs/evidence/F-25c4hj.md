@@ -92,3 +92,7 @@ By the step's label in all 402 stuck spells of 3 minutes ([slow3.py](eval/slow-w
 - A spell goes to one kind of work by its larger part; many hold two.
 - The minutes count what came after the give-up. How long the frame would have taken without it is not known.
 - Ticks are reckoned between lines that say theirs, to some tens.
+
+## e40c18
+
+The same read on the next ten games, and both together: [e40c18.md](eval/slow-work/e40c18.md).
