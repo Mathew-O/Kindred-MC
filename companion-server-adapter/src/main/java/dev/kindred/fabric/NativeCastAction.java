@@ -37,13 +37,15 @@ import java.util.function.Supplier;
  * own bucket is poured into the target, where vanilla hardens it at once because water touches it, and the
  * water is taken back. The lava never stands uncovered, so it cannot spread. Outcome: obsidian at the target,
  * one lava bucket emptied, the water bucket refilled; or, the water not taken back, its bucket emptied too with the
- * water seen standing where it was poured or under a block that came down into it (F-25c4cx).
+ * water seen standing where it was poured or under a block that came down into it (F-25c4cx); or no obsidian, each
+ * bucket poured seen in the cell it was poured into (F-22c235).
  */
 final class NativeCastAction extends NativeRecordedAction {
     private enum Phase { WATER, LAVA, RECOVER, DONE }
     private static final int SETTLE_TICKS = 6;
     /** Offsets from a centre, centre first: the next block down can hide a face's centre from a low eye. */
     private static final double[] SPREAD = {0, 0.4, -0.4};
+    private static final java.util.Set<Item> BUCKETS = java.util.Set.of(Items.BUCKET, Items.WATER_BUCKET, Items.LAVA_BUCKET);
 
     private final NativePlayerBody body;
     private final Supplier<ActionLease> lease;
@@ -289,11 +291,47 @@ final class NativeCastAction extends NativeRecordedAction {
         var now = body.entity().getInventory();
         int lava = ItemMoves.count(now, Items.LAVA_BUCKET), empty = ItemMoves.count(now, Items.BUCKET), filled = ItemMoves.count(now, Items.WATER_BUCKET);
         if (lava != count(Items.LAVA_BUCKET) - 1 || filled != count(Items.WATER_BUCKET) - 1 || empty != count(Items.BUCKET) + 2) return null;
+        return waterWent(world);
+    }
+
+    /** Where the water poured went, by its own cell: still standing there, or under a block that came down into it. Null where the cell does not show it. */
+    private String waterWent(net.minecraft.server.world.ServerWorld world) {
         var fluid = world.getFluidState(water);
         if (fluid.isIn(FluidTags.WATER)) return fluid.isStill() ? "its water left standing at " + water.toShortString() : null;
         var state = world.getBlockState(water);
         if (state.isAir() || !fluid.isEmpty()) return null;
         return "its water lost under " + net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath() + " at " + water.toShortString();
+    }
+
+    /** Where the lava poured went without hardening to obsidian, by the target's own cell: standing there, or under a block in its place. Null where the cell does not show it. */
+    private String lavaWent(net.minecraft.server.world.ServerWorld world) {
+        var fluid = world.getFluidState(target);
+        if (fluid.isIn(FluidTags.LAVA)) return fluid.isStill() ? "its lava left standing at " + target.toShortString() : null;
+        var state = world.getBlockState(target);
+        if (state.isAir() || !fluid.isEmpty()) return null;
+        return "its lava lost under " + net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath() + " at " + target.toShortString();
+    }
+
+    /**
+     * No obsidian made, and yet nothing in doubt (F-22c235): each bucket that went out empty is one empty bucket more, the cell it was
+     * poured into shows where it went, and nothing else held is gone; anything new was picked up. An empty text where neither was poured, or
+     * both are back. Null for anything else, which stays uncertain. A cast stopped for a mob between its two pours, or one that failed as a
+     * drop came in, was left uncertain, and its player was out of the game for good.
+     */
+    private String knownUncast(net.minecraft.server.world.ServerWorld world) {
+        if (world.getBlockState(target).isOf(Blocks.OBSIDIAN) || !before.onlyGainedBut(body, BUCKETS)) return null;
+        var now = body.entity().getInventory();
+        int lava = count(Items.LAVA_BUCKET) - ItemMoves.count(now, Items.LAVA_BUCKET), poured = count(Items.WATER_BUCKET) - ItemMoves.count(now, Items.WATER_BUCKET);
+        if (lava < 0 || lava > 1 || poured < 0 || poured > 1 || ItemMoves.count(now, Items.BUCKET) != count(Items.BUCKET) + lava + poured) return null;
+        // Lava at the target with its own bucket still full is none of this cast's.
+        if (lava == 0 && world.getFluidState(target).isIn(FluidTags.LAVA)) return null;
+        String waterAt = poured == 1 ? waterWent(world) : "", lavaAt = lava == 1 ? lavaWent(world) : "";
+        if (waterAt == null || lavaAt == null) return null;
+        return waterAt.isEmpty() || lavaAt.isEmpty() ? waterAt + lavaAt : waterAt + ", " + lavaAt;
+    }
+
+    private void said(String what) {
+        KindredMod.LOGGER.info("F-22c235: {} cast at {}: {}; nothing in doubt", body.entity().getName().getString(), target.toShortString(), what);
     }
 
     private int count(Item item) {
@@ -309,7 +347,10 @@ final class NativeCastAction extends NativeRecordedAction {
         var after = InventoryEvidence.capture(body);
         boolean hardened = world.getBlockState(target).isOf(Blocks.OBSIDIAN);
         String waterGone = hardened ? waterNotTakenBack(world) : null;
-        if (cast && hardened && conserved(after)) {
+        String uncast = knownUncast(world);
+        // Stopped in the tick after its water was back, the cast is as whole as one that ran to its end (F-22c235).
+        if (hardened && conserved(after)) {
+            if (!cast) said("stopped with its obsidian made and its water back (" + reason + ")");
             admission.verify(after.description() + "; obsidian at " + target.toShortString(), "Lava hardened in place under poured water");
             result = Step.completed(Map.of("obsidian", target.toShortString()));
         } else if (waterGone != null) {
@@ -324,6 +365,14 @@ final class NativeCastAction extends NativeRecordedAction {
             // Both buckets as they were and no lava out: at most water still draining from the target.
             admission.noEffect(before.description() + "; buckets as before, nothing cast", reason);
             result = Step.blocked(reason + "; nothing was cast", true);
+        } else if (uncast != null && uncast.isEmpty()) {
+            said("nothing cast, its buckets as before, something picked up (" + reason + ")");
+            admission.noEffect(after.description() + "; buckets as before, nothing cast, loose items picked up", reason);
+            result = Step.blocked(reason + "; nothing was cast", true);
+        } else if (uncast != null) {
+            said("no obsidian made, " + uncast + " (" + reason + ")");
+            admission.verify(after.description() + "; no obsidian made; " + uncast, "Cast not finished: " + uncast);
+            result = Step.blocked(reason + "; nothing was cast, " + uncast, true);
         } else {
             unknown = true;
             admission.uncertain(reason + "; buckets or blocks changed without a complete cast");

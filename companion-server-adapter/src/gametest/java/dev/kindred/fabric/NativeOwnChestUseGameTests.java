@@ -36,6 +36,10 @@ import static dev.kindred.fabric.NativeOwnChestGameTests.where;
  * <ul>
  * <li>BUILD_SET: a chest set by a build it was building (a base, a hall, an ordered house) is not marked as one it placed
  * itself; its put-in there refused. A base's chests become its stores by the base rule, once the base is built.</li>
+ * <li>BUILD_LATE (F-22c230): the same build of one chest, its placement's last record held back until the build has
+ * seen its chest standing and been let go (the end order of #1121's CI, job 161142377999, forced): still no mark, its put-in
+ * refused. The order is told ("the build let go first: true") and part of the verdict; a run where the build was not let
+ * go within {@value #HOLD} ticks of the hold is no proof either way and fails as such.</li>
  * <li>LATE_SINGLE: its own chest, someone's 5 bread in it, joined to another half when its take of everything is asked and
  * single again when it opens: it takes its 16 dirt, and the bread stays.</li>
  * <li>THEIRS_BACK: its 16 dirt in its own chest; a person, in its sight, puts 5 bread in; it looks; the person takes the
@@ -57,10 +61,20 @@ public final class NativeOwnChestUseGameTests implements FabricGameTest {
     /** Where the person stands: within reach of the chest, in the player's sight. */
     static final BlockPos BY = new BlockPos(6, 2, 5);
 
-    enum Case { BUILD_SET, LATE_SINGLE, THEIRS_BACK, OURS_TAKEN }
+    enum Case {
+        BUILD_SET, BUILD_LATE, LATE_SINGLE, THEIRS_BACK, OURS_TAKEN;
+
+        boolean build() { return this == BUILD_SET || this == BUILD_LATE; }
+    }
+
+    /** BUILD_LATE: the most ticks its placement's last record is held back, waiting for the build to be let go. */
+    static final int HOLD = 600;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownChestBuildSet", tickLimit = 4000)
     public void aChestSetByABuildItIsBuildingIsNotOneItPlacedItself(TestContext context) { run(context, Case.BUILD_SET); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownChestBuildLate", tickLimit = 4000 + HOLD)
+    public void aBuildsChestIsStillTheBuildsWhenTheBuildIsLetGoBeforeItsPlacementEnds(TestContext context) { run(context, Case.BUILD_LATE); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownChestLateSingle", tickLimit = 3600)
     public void joinedWhenItsTakeIsAskedAndSingleWhenItOpensItTakesOnlyItsOwn(TestContext context) { run(context, Case.LATE_SINGLE); }
@@ -72,7 +86,19 @@ public final class NativeOwnChestUseGameTests implements FabricGameTest {
     public void itsOwnThingsTakenFromItsChestItMissesAsAtAnyStore(TestContext context) { run(context, Case.OURS_TAKEN); }
 
     private static void run(TestContext context, Case kase) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        // BUILD_LATE: the placement's last record (VERIFIED) held back until the build is let go, or HOLD ticks.
+        var release = new java.util.concurrent.CompletableFuture<Void>();
+        boolean[] holding = {false}, letGoFirst = {false};
+        long[] heldAt = {-1};
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> kase != Case.BUILD_LATE ? writer : new dev.kindred.core.ActionAdmission.Writer() {
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> prepare(ActionRecord intent) { return writer.prepare(intent); }
+            @Override public java.util.concurrent.CompletableFuture<ActionRecord> transition(ActionRecord next, long expectedRevision) {
+                var written = writer.transition(next, expectedRevision);
+                if (!"native_place".equals(next.kind()) || next.state() != ActionRecord.State.VERIFIED || release.isDone()) return written;
+                holding[0] = true;
+                return written.thenCombine(release, (record, ignored) -> record);
+            }
+        }, true);
         String name = "Chester";
         long[] at = {-1};
         int[] waited = {0};
@@ -104,7 +130,7 @@ public final class NativeOwnChestUseGameTests implements FabricGameTest {
                     ground(context);
                     kit(f.player(), context.getAbsolutePos(AT));
                     task[0] = f.runtime.nativeTaskForTest(f.id)[0];
-                    if (kase == Case.BUILD_SET) {
+                    if (kase.build()) {
                         // A build of one chest where its own would stand.
                         var blocks = List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
                                 dev.kindred.core.construction.BlockSpec.parse("minecraft:chest[facing=west,type=single,waterlogged=false]")));
@@ -116,12 +142,25 @@ public final class NativeOwnChestUseGameTests implements FabricGameTest {
                     at[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
-                    if (kase == Case.BUILD_SET) context.assertTrue(f.runtime.buildStatus(f.id).isEmpty(), "Built: " + f.runtime.buildStatus(f.id).orElse(""));
+                    if (kase == Case.BUILD_LATE && !release.isDone()) {
+                        // Its placement held: let go once the build is, or after HOLD ticks; the order told.
+                        if (holding[0] && heldAt[0] < 0) heldAt[0] = context.getTick();
+                        boolean buildGone = f.runtime.buildStatus(f.id).isEmpty();
+                        if (holding[0] && (buildGone || context.getTick() - heldAt[0] >= HOLD)) {
+                            letGoFirst[0] = buildGone;
+                            outcome[0] = "the build let go first: " + buildGone + "; ";
+                            KindredMod.LOGGER.info("OwnChestUse BUILD_LATE: its placement held {} ticks; the build let go first: {}",
+                                    context.getTick() - heldAt[0], buildGone);
+                            release.complete(null);
+                        }
+                        context.assertTrue(false, "Its placement held: " + holding[0]);
+                    }
+                    if (kase.build()) context.assertTrue(f.runtime.buildStatus(f.id).isEmpty(), "Built: " + f.runtime.buildStatus(f.id).orElse(""));
                     else idle(context, f, f.id, at[0], task[0]);
                     context.assertTrue(context.getWorld().getBlockState(context.getAbsolutePos(CHEST)).isOf(Blocks.CHEST), "A chest stands there");
-                    if (kase == Case.BUILD_SET) {
+                    if (kase.build()) {
                         var nbt = chest(context).createNbt(context.getWorld().getRegistryManager());
-                        outcome[0] = "built: " + (nbt.contains(ATTACHMENTS) ? "a mark " + nbt.getCompound(ATTACHMENTS).getKeys() : "no mark") + "; ";
+                        outcome[0] += "built: " + (nbt.contains(ATTACHMENTS) ? "a mark " + nbt.getCompound(ATTACHMENTS).getKeys() : "no mark") + "; ";
                     }
                     // Its 16 dirt put in (BUILD_SET: asked, to be refused).
                     task[0] = f.runtime.nativeTaskForTest(f.id)[0];
@@ -224,6 +263,9 @@ public final class NativeOwnChestUseGameTests implements FabricGameTest {
                     boolean pass = switch (kase) {
                         // No mark on a chest the build set, and its put-in there refused.
                         case BUILD_SET -> outcome[0].contains("built: no mark") && count(chest, Items.DIRT) == 0 && count(held, Items.DIRT) == 16;
+                        // The same, with the build let go before its placement ended (F-22c230).
+                        case BUILD_LATE -> letGoFirst[0] && outcome[0].contains("built: no mark") && count(chest, Items.DIRT) == 0
+                                && count(held, Items.DIRT) == 16;
                         // Its own 16 dirt back; the bread stays.
                         case LATE_SINGLE -> outcome[0].contains("put in: chest dirt 16") && outcome[0].contains("single true")
                                 && count(chest, Items.BREAD) == 5 && count(held, Items.BREAD) == 8 && count(held, Items.DIRT) == 16;
