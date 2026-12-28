@@ -1,0 +1,84 @@
+package dev.kindred.fabric;
+import com.google.gson.*;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.entity.EntityType;
+import net.minecraft.nbt.*;
+import net.minecraft.registry.*;
+import net.minecraft.test.*;
+import net.minecraft.util.math.*;
+import net.minecraft.world.World;
+import java.nio.file.*;
+import java.util.*;
+public final class NativeLedgeProbeGameTests implements FabricGameTest {
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 2000)
+    public void probe(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, w -> w, true);
+        boolean[] done = {false};
+        context.createTimedTaskRunner()
+            .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+            .createAndAdd(() -> f.runtime.createNative(f.source, "Prober"))
+            .createAndAdd(() -> f.established(context))
+            .createAndAdd(() -> { if (!done[0]) { done[0] = true; try { go(context, f); } catch (Exception e) { throw new IllegalStateException(e); } } f.runtime.stop(); })
+            .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+            .completeIfSuccessful();
+    }
+    private static void go(TestContext context, NativePaidSkillsGameTests.Fixture f) throws Exception {
+        String S = System.getenv("PROBE");
+        var nether = context.getWorld().getServer().getWorld(World.NETHER);
+        var player = f.player();
+        int k = 0;
+        for (JsonElement el : JsonParser.parseString(Files.readString(Path.of(S, "i33/grounds.json"))).getAsJsonArray()) {
+            JsonObject g = el.getAsJsonObject();
+            var o = g.getAsJsonArray("origin");
+            // The same place in the Nether's own coordinates, shifted far off, whole chunks.
+            int sx = 160000 + 512 * k++, ox = o.get(0).getAsInt(), oy = o.get(1).getAsInt(), oz = o.get(2).getAsInt();
+            NbtCompound nbt = NbtHelper.fromNbtProviderString(Files.readString(Path.of(S, g.get("file").getAsString())));
+            NbtList pal = nbt.getList("palette", 10), blocks = nbt.getList("blocks", 10);
+            var size = g.getAsJsonArray("size");
+            for (int x = -3; x < size.get(0).getAsInt() + 3; x++) for (int z = -3; z < size.get(2).getAsInt() + 3; z++) for (int y = 0; y < size.get(1).getAsInt(); y++)
+                nether.setBlockState(new BlockPos(ox + sx + x, oy + y, oz + z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            for (int i = 0; i < blocks.size(); i++) {
+                NbtCompound b = blocks.getCompound(i);
+                NbtList p = b.getList("pos", 3);
+                BlockState st = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), pal.getCompound(b.getInt("state")));
+                nether.setBlockState(new BlockPos(ox + sx + p.getInt(0), oy + p.getInt(1), oz + p.getInt(2)), st, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            }
+            for (JsonElement le : g.getAsJsonArray("looks")) {
+                JsonArray l = le.getAsJsonArray();
+                double[] v = new double[8];
+                for (int i = 1; i < 8; i++) v[i] = l.get(i).getAsDouble();
+                player.teleport(nether, v[1] + sx, v[2], v[3], -90, 0);
+                var blaze = EntityType.BLAZE.create(nether);
+                blaze.refreshPositionAndAngles(v[4] + sx, v[5], v[6], 0, 0);
+                var out = new StringBuilder();
+                for (int off : new int[]{0, 1024, 1024 + 512, 1024 + 128 + 2048, 1024 + 128 + 2048 + 512, 1024 + 128, 1024 + 128 + 512, 1024 + 1, 1024 + 128 + 2048 + 1, 1024 + 128 + 1, 1023}) {
+                    LedgeWalk.OFF = off;
+                    int[] looked = {0};
+                    var w = LedgeWalk.find(player, blaze, new NativeNavigator(nether).core(), Set.of(), looked);
+                    out.append(' ').append(off).append('=').append(w == null ? "none" : String.valueOf(w.cells.size())).append('/').append(looked[0]);
+                }
+                LedgeWalk.OFF = 3;
+                var way = LedgeWalk.find(player, blaze, new NativeNavigator(nether).core(), Set.of(), new int[1]);
+                if (way != null && !l.get(0).getAsString().startsWith("b") ) for (var c : way.cells) {
+                    var t = new StringBuilder();
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy >= -7; dy--) {
+                        var b = nether.getBlockState(new BlockPos(c.x() + dx, c.y() + dy, c.z() + dz));
+                        if (b.isOf(Blocks.LAVA) || b.isOf(Blocks.FIRE) || b.isOf(Blocks.SOUL_FIRE) || b.isOf(Blocks.MAGMA_BLOCK)) t.append(" ").append(b.getBlock().getTranslationKey().substring(16)).append(dx).append(",").append(dy).append(",").append(dz);
+                    }
+                    LedgeWalk.OFF = 256; boolean adj = LedgeWalk.byLava(player, new NativeNavigator(nether).core(), c, blaze);
+                    LedgeWalk.OFF = 64 + 128; boolean thrown = LedgeWalk.byLava(player, new NativeNavigator(nether).core(), c, blaze);
+                    LedgeWalk.OFF = 64; boolean drop = LedgeWalk.byLava(player, new NativeNavigator(nether).core(), c, blaze);
+                    LedgeWalk.OFF = 0; boolean seen = LedgeWalk.seesFloor(player, c);
+                    KindredMod.LOGGER.info("CELL {} {},{},{} adj {} thrown {} orDrop {} seen {}:{}", g.get("name").getAsString(), c.x() - sx, c.y(), c.z(), adj, thrown, drop, seen, t.length() > 160 ? t.substring(0, 160) + "..." : t);
+                }
+                LedgeWalk.OFF = 0;
+                Cell0: { var here = new dev.kindred.core.route.Cell(player.getBlockX(), (int) Math.floor(player.getY() + 0.2), player.getBlockZ());
+                    LedgeWalk.OFF = 1024; out.append(" HERE drop2.4=").append(LedgeWalk.byLava(player, new NativeNavigator(nether).core(), here, blaze));
+                    LedgeWalk.OFF = 1024 + 128 + 2048; out.append(" drop1.6=").append(LedgeWalk.byLava(player, new NativeNavigator(nether).core(), here, blaze)); LedgeWalk.OFF = 0; }
+                KindredMod.LOGGER.info("PROBE {} {} on ground {} hp {} dist {} canSee {}:{}", g.get("name").getAsString(), l.get(0).getAsString(), nether.getBlockState(BlockPos.ofFloored(v[1] + sx, v[2] - 0.1, v[3])).getBlock(), v[7],
+                        String.format("%.1f", player.distanceTo(blaze)), player.canSee(blaze), out);
+            }
+        }
+    }
+}

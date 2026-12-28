@@ -1,0 +1,119 @@
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/LedgeWalk.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/LedgeWalk.java
+index 405c183ab..5cf565925 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/LedgeWalk.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/LedgeWalk.java
+@@ -21,11 +21,11 @@ import java.util.Set;
+  *
+  * Technical: F-25c6i34. A fight steers straight at its foe, so across a ledge it stepped up and back for its whole time: 25 of 38 recorded blaze fights without a kill. {@link #find}
+  * looks once, outward from the player step by step, for the nearest ground within a blow's reach of the foe. It takes only cells the player sees the floor of from where it stands, or has
+- * stood on in this fight, and none beside lava or fire, or from which a blow or a shot away from the foe could carry it into lava (a deep drop counts as that in the Nether).
++ * stood on in this fight, no step down of more than one block, and none beside lava or fire, or from which a blow or a shot away from the foe could carry it into lava (a deep drop counts as that in the Nether).
+  */
+ final class LedgeWalk {
+     /** The longest way, in steps; and how many cells a look goes through at most. */
+-    static final int STEPS = 24, CELLS = 600;
++    static final int STEPS = 24, CELLS = 4000;
+     /** How near its foe, eyes to body, the ground at the end lets it come: inside a blow's three, with room for a foe that drifts. */
+     static final double BLOW = 2.6;
+ 
+@@ -34,6 +34,7 @@ final class LedgeWalk {
+     /** Where the foe was as it was found. */
+     final Vec3d foe;
+     int next;
++    static int OFF;
+ 
+     private LedgeWalk(List<Cell> cells, Vec3d foe) {
+         this.cells = cells;
+@@ -57,12 +58,12 @@ final class LedgeWalk {
+                 for (Cell cell = at; !cell.equals(from); cell = parent.get(cell)) way.add(0, cell);
+                 return new LedgeWalk(List.copyOf(way), foe.getPos());
+             }
+-            if (steps.get(at) >= STEPS) continue;
++            if ((OFF & 4) == 0 && steps.get(at) >= STEPS) continue;
+             for (var move : navigator.moves(at)) {
+                 Cell to = move.to();
+-                if (parent.containsKey(to) || cutsACorner(navigator, at, to)) continue;
++                if ((OFF & 8) == 0 && to.y() < at.y() - 1 || parent.containsKey(to) || (OFF & 16) == 0 && cutsACorner(navigator, at, to)) continue; // Never down more than it can step back up.
+                 parent.put(to, at); // Asked of once, whatever the answer.
+-                if (!navigator.standable(to) || !navigator.safeToEnter(to) || !stood.contains(to) && !seesFloor(player, to) || byLava(player, navigator, to, foe)) continue;
++                if (!navigator.standable(to) || !navigator.safeToEnter(to) || (OFF & 1) == 0 && !stood.contains(to) && !seesFloor(player, to) || (OFF & 2) == 0 && byLava(player, navigator, to, foe)) continue;
+                 steps.put(to, steps.get(at) + 1);
+                 open.add(to);
+             }
+@@ -73,7 +74,7 @@ final class LedgeWalk {
+     /** Whether a blow from {@code cell} gets to the foe where it is now, with nothing between. */
+     private static boolean strikes(ServerPlayerEntity player, Cell cell, LivingEntity foe) {
+         var eye = new Vec3d(cell.x() + 0.5, cell.y() + player.getStandingEyeHeight(), cell.z() + 0.5);
+-        return foe.getBoundingBox().squaredMagnitude(eye) <= BLOW * BLOW && clear(player, eye, foe.getEyePos());
++        return (OFF & 32) == 0 ? foe.getBoundingBox().squaredMagnitude(eye) <= BLOW * BLOW && clear(player, eye, foe.getEyePos()) : foe.getBoundingBox().squaredMagnitude(eye) <= 9;
+     }
+ 
+     /** Whether a slant between the two passes a cell with no ground: over the corner of an edge. */
+@@ -97,14 +98,19 @@ final class LedgeWalk {
+         return player.isInLava() || !navigator.wades(player.getX(), player.getY(), player.getZ(), Math.toDegrees(Math.atan2(-dx, dz)), player.getWidth(), Math.min(0.6, off));
+     }
+ 
+-    private static boolean byLava(ServerPlayerEntity player, Navigator navigator, Cell cell, LivingEntity foe) {
+-        for (var side : dev.kindred.core.route.Side.HORIZONTAL) if (navigator.hazard(cell.offset(side)) || navigator.hazard(cell.offset(side).down())) return true;
++    static boolean byLava(ServerPlayerEntity player, Navigator navigator, Cell cell, LivingEntity foe) {
++        for (var side : dev.kindred.core.route.Side.HORIZONTAL) for (Cell by : new Cell[]{cell.offset(side), cell.offset(side).down()}) {
++            if ((OFF & 64) == 0 && navigator.hazard(by) && ((OFF & 1024) == 0 || player.getServerWorld().getFluidState(new net.minecraft.util.math.BlockPos(by.x(), by.y(), by.z())).isIn(net.minecraft.registry.tag.FluidTags.LAVA))) return true;
++        }
+         double x = cell.x() + 0.5, z = cell.z() + 0.5;
+         float away = (float) Math.toDegrees(Math.atan2(-(x - foe.getX()), z - foe.getZ()));
+-        return KnockbackGuard.lightIntoLava(navigator, x, cell.y(), z, away, false, player.getServerWorld().getDimension().ultrawarm());
++        if ((OFF & 2048) != 0 && !KnockbackGuard.safe(navigator, x, cell.y(), z, away, false)) return true;
++        return (OFF & 256) == 0 && KnockbackGuard.lightIntoLava(navigator, x, cell.y(), z, away, false, (OFF & 128) == 0);
+     }
+ 
+-    private static boolean seesFloor(ServerPlayerEntity player, Cell cell) { return clear(player, player.getEyePos(), new Vec3d(cell.x() + 0.5, cell.y() + 0.05, cell.z() + 0.5)); }
++    static boolean seesFloor(ServerPlayerEntity player, Cell cell) {
++        if ((OFF & 512) != 0) for (double[] c : new double[][]{{0.1, 0.1}, {0.1, 0.9}, {0.9, 0.1}, {0.9, 0.9}}) if (clear(player, player.getEyePos(), new Vec3d(cell.x() + c[0], cell.y() + 0.05, cell.z() + c[1]))) return true;
++        return clear(player, player.getEyePos(), new Vec3d(cell.x() + 0.5, cell.y() + 0.05, cell.z() + 0.5)); }
+ 
+     private static boolean clear(ServerPlayerEntity player, Vec3d from, Vec3d to) {
+         return player.getServerWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player)).getType() == HitResult.Type.MISS;
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
+index b7886b91f..6df52bfc1 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
+@@ -589,26 +589,33 @@ final class NativeFightAction extends NativeRecordedAction {
+     private double walkNearest;
+     private float walkHealth;
+     /** Its steps refused at an edge since it last looked for a way round, and the walks it has made in this fight. */
+-    private int refusedSteps, walks;
++    private int refusedSteps, walks, looks;
++    /** Where its foe was at the last look that found no way, or null. */
++    private net.minecraft.util.math.Vec3d noWayTo;
+     /** The cells it has stood on in this fight: known ground, seen or not. */
+     private final java.util.Set<dev.kindred.core.route.Cell> stood = new java.util.HashSet<>();
+-    /** How many refused steps before it looks for a way round, how long a walk may take, the most in a fight, and how far its foe may move before the way is no longer to it. */
+-    private static final int REFUSED_BEFORE = 10, WALK_TICKS = 160, WALKS = 2, WALK_STUCK = 30;
+-    private static final double FOE_MOVED = 3;
++    /**
++     * How many refused steps before it looks for a way round, how long a walk may take, the most in a fight, and how many looks; how far its foe may move before the way is
++     * no longer to it, and how far before it looks again after a look that found none. */
++    private static final int REFUSED_BEFORE = 10, WALK_TICKS = 160, WALKS = 2, WALK_STUCK = 30, LOOKS = 5;
++    private static final double FOE_MOVED = 3, LOOK_AGAIN = 2;
+     /** Under this health it does not set out. */
+     private static final float WALK_HEALTH = 10;
+ 
+     /**
+      * Whether it sets out on a way round to its foe (F-25c6i34), its straight step refused at an edge: a blaze in its sight, a way of ground it sees ({@link LedgeWalk}), 10 health or
+-     * more, and no second shooter in sight. Looked for once every {@link #REFUSED_BEFORE} refused steps, {@link #WALKS} walks in a fight at most.
++     * more, and no second shooter in sight. Looked for once every {@link #REFUSED_BEFORE} refused steps, {@link #WALKS} walks and
++     * {@link #LOOKS} looks in a fight at most; and with none found, not again before the blaze has moved {@link #LOOK_AGAIN}.
+      */
+     private boolean looksRound(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, boolean visible) {
+         if (!(target instanceof net.minecraft.entity.mob.BlazeEntity) || dig != null || !player.isOnGround() || !visible || ++refusedSteps < REFUSED_BEFORE) return false;
+         refusedSteps = 0;
+-        if (walks >= WALKS || player.getHealth() < WALK_HEALTH || otherShooter(player, target)) return false;
++        if (walks >= WALKS || looks >= LOOKS || noWayTo != null && target.getPos().distanceTo(noWayTo) < LOOK_AGAIN || player.getHealth() < WALK_HEALTH || otherShooter(player, target)) return false;
++        looks++;
+         long started = System.nanoTime();
+         int[] looked = {0};
+         walk = LedgeWalk.find(player, target, navigator.core(), stood, looked);
++        noWayTo = walk == null ? target.getPos() : null;
+         if (walk == null) return false;
+         walks++;
+         walkFrom = walkNearerAt = player.getServerWorld().getTime();
