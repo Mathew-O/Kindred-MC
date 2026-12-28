@@ -127,3 +127,51 @@ It said of thirty games (main-t72c, t73, t74): "in the Nether the bag makes no d
 - Ticks are reckoned between console lines, to some tens.
 
 Scripts, run in this order: [trips.py](trips.py), [why19.py](why19.py), then [q1.py](q1.py), [q2.py](q2.py), [q3.py](q3.py) and [after.py](after.py). They need `slow2.py` from [slow-work](../slow-work/) and the games' consoles.
+
+---
+
+# Taken up again, 28 December: e40c20, and another outline
+
+e40c20 (run 52268017819, main `a7ef2cc3d`, the first ten games with F-25c4hv in): **20 of 67 crossings went in with nothing to eat, over the mark of 12.** So the outline is taken up again, at every bar. No code, nothing played. **It is not the one above:** half of the held players never get to look at all.
+
+RUNNER 2's figures, by `after.py 20` (#1226): in the 19 holds it could follow the player got 114 blocks from its portal at most in the middle one, held 7,405 ticks. Of the nine that came home five found food, 274 blocks on in the middle.
+
+## What the 20 did in their last hold
+
+| Ended by | Holds | Never on top to look | What it did |
+|---|---|---|---|
+| **1,800 ticks of daylight with nothing gained** | **9** | **9** | at Y -51 to 49 the whole hold |
+| 12,000 ticks of daylight held | 4 | 1 | |
+| its meal eaten, and a look since found no more | 6 | 0 | 176 to 310 blocks out |
+| no step toward food in 600 ticks | 1 | 0 | |
+
+**In the fifty games before it is the same:** of 66 holds ended by "nothing gained" 40 were never on top to look, in 22 games ([top.py](top.py)).
+
+**What those nine did with their last 1,800 ticks of daylight:** 83 % of it a wait with no step, "Look for food before going through" ([stuckhold.py](stuckhold.py) lists each hold).
+
+- **Four ended by the hold's own two clocks, one after the other.** A climb out that gains no height for 600 ticks is let be for 1,200. Nothing is gained in those 1,200 either. 600 and 1,200 are 1,800, and that is "nothing gained in 1,800 ticks": let in. 202 Sol, 20261030 Echo and Sol, and 31102026 Kindred at 123,807: some 600 of climbing, some 1,190 of waiting.
+- **Five had no climb to speak of from the start:** 31102026 Kindred at 170,420, 404 Sol, 505 Kindred, 606 Echo, 8675309 Sol. Why the look for food gives them no step is **not known.** Two say that their climb for a look was given up; for 404 Sol half of the 1,800 is not told.
+- Eight of the nine had a pickaxe as they went in. Six of the nine died in there.
+
+## Outline: not let in hungry before it has been on top to look
+
+1. **"Nothing gained" doesn't end a hold in which the player has not been on top to look yet.** Been there means: a step of looking, hunting or fishing taken under open sky in this hold. From then on the 1,800 ticks count as they do today.
+2. **While its climb out rests it doesn't wait, it tries another way up:** its own way back to daylight (F-25c6k16), else the climb to find another way that a player without a step is given elsewhere. By night it shelters, as now.
+3. **For how long at most: the whole day's light a hold has today, 12,000 ticks.** No new clock and no longer one. An island, or a player that can't get out, goes in then as it does now.
+4. **Left as they are:** a hold after a meal, by the lead's ruling; a look on top that finds nothing; the reach of the look, which F-25c4hv has just changed.
+5. One log line a hold, when it would have been let in before.
+
+**First, before any code:** why those five have no climb. If it is one cause, that may be the whole mend.
+
+## How many of the 20 it would have reached
+
+**Nine.** For seven of them somebody in that game got meat or fish within 320 blocks of that portal in the 24,000 ticks after, for five within 160. In the fifty games 40 holds, food as near for 29 of them.
+
+- **That is the most it can be.** That food was there doesn't say that this player gets up, or finds it.
+- **It doesn't reach the other eleven:** six had eaten and looked, four had their whole day, one had no step. If all nine were kept out, 11 of 67 would be left, just under the mark.
+- **What it could cost:** at most 10,200 ticks of daylight a hold more, 8.5 minutes; for nine holds in ten games 7.6 minutes a game if none of them gets out. Such time below ground with no step is stuck time, and it would show. **So it is played first on two of these players' own grounds,** as the lead has set: one with the two clocks (202 Sol 73,641) and one with no climb (505 Kindred 179,323), if their moments were kept.
+
+**What this can't tell**
+
+- Goal lines stop while nothing changes, so where a player stood is known at its steps only.
+- Which of the nine had a way up at all.
