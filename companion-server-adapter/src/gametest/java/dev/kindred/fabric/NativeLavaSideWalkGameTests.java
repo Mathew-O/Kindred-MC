@@ -33,7 +33,8 @@ import java.util.Set;
  * lava itself the route refuses already.) And the pace guards, a way three wide with two bends and a dry hole one long:
  * Lavalane over lava, Plainlane over a drop of three with none.
  *
- * And Interrupted: Lavafall's walk cut off as a fight cuts one off, once by its take-off, and asked again.
+ * And Interrupted: Lavafall's walk cut off as a fight cuts one off, once by its take-off, and asked again. Its end counts only once the walk asked for again has begun: until it is
+ * admitted the record told is still the one cut off (F-22c272).
  *
  * The lead's two, from reading the code: Standing, at rest 0.2 behind the middle of the block it jumps from, a dry hole one long and
  * a block one wide with lava past it; Lowroof, the same from the middle, with a ceiling three above the floor.
@@ -182,7 +183,8 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         int[] tick = {0}, waiting = {0}, rises = {0}, brushed = {0};
         double[] was = {Double.NaN};
         double[] least = {Double.MAX_VALUE};
-        boolean[] logged = {false}, cut = {!name.equals("Interrupted")};
+        boolean[] logged = {false}, cut = {!name.equals("Interrupted")}, begun = {cut[0]};
+        String[] cutOff = {""};
         // Where it takes off from on 303, a block round its middle: cut off there, still or slowing, once.
         Vec3d takeOff = Vec3d.ofBottomCenter(context.getAbsolutePos(at303(97, 68, -80)));
         Map<String, String> walk = Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()), "z", String.valueOf(to.getZ()), "range", range, "partial", String.valueOf(partial));
@@ -209,10 +211,15 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     if (!cut[0] && player.isOnGround() && player.getPos().distanceTo(takeOff) < 0.4) {
+                        cutOff[0] = f.runtime.nativeTaskForTest(f.id)[0];
                         cut[0] = f.runtime.interruptForFixtures(f.id, "A hostile mob is attacking; fight back first");
                         tick[0] = 0;
                         context.waitAndRun(20, () -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", walk));
                         waiting[0] = 26;
+                    }
+                    if (!begun[0] && cut[0]) {
+                        String record = f.runtime.nativeTaskForTest(f.id)[0];
+                        begun[0] = !record.isEmpty() && !record.equals(cutOff[0]);
                     }
                     if (waiting[0] > 0) waiting[0]--;
                     else if (walked[0] == null) {
@@ -223,7 +230,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                         was[0] = player.getY();
                         if (player.isOnGround() && player.horizontalCollision) brushed[0]++;
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
-                        boolean ended = tick[0] > 5 && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
+                        boolean ended = tick[0] > 5 && begun[0] && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
                         if (trail.length() < 1500) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s ", player.getX() - from.getX(), player.getY() - from.getY(), player.getZ() - from.getZ(), player.isSprinting() ? "s" : ""));
                         var now = new Walked(player.getPos(), least[0], ended, lava, tick[0], rises[0], brushed[0]);
                         if (lava || ended || tick[0] >= WATCH || pass.of(now)) walked[0] = now;
