@@ -3405,6 +3405,54 @@
    0,
    0,
    7
+  ],
+  "nativeroomfordropgametests.withitsbagfullofnetherrackitgetstherod": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withablazeaboutitthrowsnothingandgetstherodafter": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.arodleftforablazeisaskedforagain": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withitsbagfullitgetsitstable": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withaslotfreeitgetstherodandthrowsnothing": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withnothingitmaythrowitgoeson": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.abonewiththebagfullispassedby": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.diggingthroughnetherrackitkeepsastackandaslotfree": [
+   12,
+   13,
+   13,
+   12
   ]
  },
  "reasons": {
@@ -3665,7 +3713,15 @@
   "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
   "nativetreedstrikefreegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
   "nativefightsfromdiggametests.withaskeletoncomingitsayswhyitdoesnotletitcome": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge"
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge",
+  "nativeroomfordropgametests.withitsbagfullofnetherrackitgetstherod": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withablazeaboutitthrowsnothingandgetstherodafter": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.arodleftforablazeisaskedforagain": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withitsbagfullitgetsitstable": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withaslotfreeitgetstherodandthrowsnothing": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withnothingitmaythrowitgoeson": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.abonewiththebagfullispassedby": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.diggingthroughnetherrackitkeepsastackandaslotfree": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop"
  },
  "runs": 12,
  "unanchored": [
