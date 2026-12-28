@@ -22,6 +22,7 @@
       "dev.kindred.fabric.NativePitFootGameTests",
       "dev.kindred.fabric.NativeKeptClimbGameTests",
       "dev.kindred.fabric.NativeKeptWayGameTests",
+      "dev.kindred.fabric.NativeKnownWayGameTests",
       "dev.kindred.fabric.NativeBackOffLevelGameTests",
       "dev.kindred.fabric.NativePlayerBodyGameTests",
       "dev.kindred.fabric.NativePlayerLifecycleGameTests",

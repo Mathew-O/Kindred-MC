@@ -1,0 +1,200 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+
+/**
+ * In plain terms: a player that has been at its portal, deep down, goes back to it by the way it knows and digs no new one.
+ *
+ * Technical: F-25c6k50, STAGED; the read, the criteria and the bars are in {@code docs/evidence/F-25c6k50.md}. A lit portal {@value #DEPTH} down, stairs of
+ * its own to it whose top is {@value #TOP} off. It is stood at the stairs' foot with the way in it took written into its campaign, for a few passes of its plan, and
+ * then set back at the top. On a build without the memory of such ways nothing is kept.
+ */
+public final class NativeKnownWayGameTests implements FabricGameTest {
+    static final int DEPTH = 60, TOP = 42;
+    static final int KNOWN_WATCH = 3_000, DUG_WATCH = 8_000;
+    private static final int WEST = -12, EAST = 48, SIDE = 12, RUN = 20;
+    /** Its level at the portal's foot: one below the portal's lowest cell. */
+    private static final int FOOT = -DEPTH - 1;
+
+    private enum Case { KNOWN, DIED, BROKEN, NEVER, FRAME, SHUT }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayKnown", tickLimit = KNOWN_WATCH + 500)
+    public void withNoPickaxeItGoesDownItsOwnStairs(TestContext context) { run(context, "Knower", Case.KNOWN); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayDied", tickLimit = KNOWN_WATCH + 500)
+    public void deadSinceItStillKnowsItsStairs(TestContext context) { run(context, "Returner", Case.DIED); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayBroken", tickLimit = DUG_WATCH + 500)
+    public void cutSinceItGivesTheStairsUpAndDigs(TestContext context) { run(context, "Cutter", Case.BROKEN); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayNever", tickLimit = DUG_WATCH + 500)
+    public void neverThereBeforeItDigsAsEver(TestContext context) { run(context, "Newcomer", Case.NEVER); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayFrame", tickLimit = DUG_WATCH + 500)
+    public void aWayEndingAtTheFramesSideBreaksNoneOfIt(TestContext context) { run(context, "Framer", Case.FRAME); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayShut", tickLimit = DUG_WATCH + 500)
+    public void aWayWithRockBeforeThePortalIsNoneOfIts(TestContext context) { run(context, "Shutter", Case.SHUT); }
+
+    /** The feet cells of its stairs, from the top down: twenty down to the west, twenty to the east, the rest to the west, and a tunnel to the portal. */
+    private static List<BlockPos> stairs(Case kind) {
+        var way = new ArrayList<BlockPos>();
+        for (int i = 0; i <= RUN; i++) way.add(new BlockPos(TOP - i, -i, 0));
+        for (int z = 1; z <= 3; z++) way.add(new BlockPos(TOP - RUN, -RUN, z));
+        for (int i = 1; i <= RUN; i++) way.add(new BlockPos(TOP - RUN + i, -RUN - i, 3));
+        for (int z = 2; z >= 0; z--) way.add(new BlockPos(TOP, -2 * RUN, z));
+        int last = -FOOT - 2 * RUN;
+        for (int i = 1; i <= last; i++) way.add(new BlockPos(TOP - i, -2 * RUN - i, 0));
+        int foot = TOP - last;
+        if (kind == Case.FRAME) {
+            for (int z = 1; z <= 2; z++) way.add(new BlockPos(foot, FOOT, z));
+            for (int x = foot - 1; x >= 1; x--) way.add(new BlockPos(x, FOOT, 2)); // The last beside the frame's south foot.
+        } else for (int x = foot - 1; x >= (kind == Case.SHUT ? 5 : 2); x--) way.add(new BlockPos(x, FOOT, 0));
+        return way;
+    }
+
+    private static void ground(TestContext context, BlockPos o, Case kind) {
+        var world = context.getWorld();
+        int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
+        FixtureGround.keep(context, o.add(WEST, FOOT - 2, -SIDE), o.add(EAST, 8, SIDE));
+        for (int x = WEST; x <= EAST; x++) for (int z = -SIDE; z <= SIDE; z++) for (int y = FOOT - 2; y <= 8; y++) {
+            world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : y == -1 ? Blocks.GRASS_BLOCK : Blocks.STONE).getDefaultState(), quiet);
+        }
+        for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = FOOT; y <= FOOT + 4; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState(), quiet);
+        for (BlockPos cell : stairs(kind)) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(cell).up(up), Blocks.AIR.getDefaultState(), quiet);
+        if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) world.setBlockState(o.add(2, FOOT + up, 1), Blocks.AIR.getDefaultState(), quiet);
+        NativeSealedPortalGameTests.litFrame(world, frame(o));
+    }
+
+    private static BlockPos frame(BlockPos o) { return o.add(1, FOOT, -2); }
+
+    /** What changes at the stairs while it is away. */
+    private static void since(TestContext context, BlockPos o, Case kind) {
+        var world = context.getWorld();
+        // Three of its second flight's steps gone, and ten below them.
+        if (kind == Case.BROKEN) for (int x = 30; x <= 32; x++) for (int z = 2; z <= 4; z++) for (int y = -38; y <= -26; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+        if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) for (int x = 2; x <= 3; x++) world.setBlockState(o.add(x, FOOT + up, x == 2 ? 1 : 2), Blocks.COBBLESTONE.getDefaultState());
+    }
+
+    private static int obsidian(TestContext context, BlockPos o) {
+        int whole = 0;
+        for (int z = 0; z <= 3; z++) for (int up = 0; up <= 4; up++) if (context.getWorld().getBlockState(frame(o).south(z).up(up)).isOf(Blocks.OBSIDIAN)) whole++;
+        return whole;
+    }
+
+    private static int open(TestContext context, BlockPos o) {
+        int open = 0;
+        for (BlockPos p : BlockPos.iterate(o.add(WEST, FOOT - 2, -SIDE), o.add(EAST, -1, SIDE))) if (context.getWorld().getBlockState(p).isAir()) open++;
+        return open;
+    }
+
+    private static void kit(ServerPlayerEntity player, BlockPos at, Case kind) {
+        player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
+        player.setVelocity(Vec3d.ZERO);
+        player.getInventory().clear();
+        NativeStrongholdGameTests.stockedForTheNether(player);
+        boolean none = kind == Case.KNOWN || kind == Case.DIED;
+        for (int slot : new int[] {1, 2}) player.getInventory().setStack(slot, none ? ItemStack.EMPTY : new ItemStack(Items.IRON_PICKAXE));
+        player.setHealth(20);
+        player.getHungerManager().setFoodLevel(20);
+    }
+
+    /** How often it set out on a way it knew, or dropped one; none on a build that keeps no such ways. */
+    private static int told(PlayerRuntime runtime, java.util.UUID id, String what) {
+        try {
+            return (int) StrongholdLeg.class.getDeclaredMethod(what).invoke(runtime.campaignForTest(id).stronghold());
+        } catch (NoSuchMethodException without) {
+            return 0; // The build before F-25c6k50.
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void run(TestContext context, String name, Case kind) {
+        int watch = kind == Case.KNOWN || kind == Case.DIED ? KNOWN_WATCH : DUG_WATCH;
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 400);
+        BlockPos o = context.getAbsolutePos(new BlockPos(36, 6, 60)).up(100).toImmutable(), start = o.add(0, 0, 4);
+        var way = stairs(kind).stream().map(cell -> o.add(cell).toImmutable()).toList();
+        ServerPlayerEntity[] dead = {null};
+        int[] ticks = {0}, atFoot = {0}, dug = {0};
+        String[] verdict = {null}, last = {""};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    ground(context, o, kind);
+                    BlockPos frame = frame(o);
+                    f.runtime.campaignForTest(f.id).portalSiteForTest(new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+                    kit(f.player(), kind == Case.NEVER ? start : way.getLast(), kind);
+                    f.player().setSpawnPoint(context.getWorld().getRegistryKey(), start, 0, true, false);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.player().isOnGround(), "Set in place");
+                    if (kind != Case.NEVER) f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), way.getLast(), way);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                // At the foot of its stairs for a few passes of its plan, before it could be through.
+                .createAndAdd(() -> context.assertTrue(kind == Case.NEVER || ++atFoot[0] > 12, "By its portal"))
+                .createAndAdd(() -> {
+                    if (kind == Case.NEVER) return;
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "STAGING: not through yet");
+                    since(context, o, kind);
+                    if (kind == Case.DIED) {
+                        dead[0] = f.player();
+                        dead[0].getInventory().clear();
+                        dead[0].damage(context.getWorld().getDamageSources().genericKill(), 1000);
+                    } else kit(f.player(), start, kind);
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.assertTrue(player != null && player != dead[0] && player.isAlive(), "Respawned as a fresh body");
+                    if (kind == Case.DIED && player.getInventory().isEmpty()) kit(player, start, kind);
+                    context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY(), "At the top");
+                    dug[0] = open(context, o);
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    int t = ticks[0]++;
+                    boolean through = player != null && player.getServerWorld().getRegistryKey() == World.NETHER;
+                    int whole = obsidian(context, o), taken = told(f.runtime, f.id, "knownWaysTakenForTest"), dropped = told(f.runtime, f.id, "knownWaysDroppedForTest");
+                    if (whole < 14) verdict[0] = "A block of the portal's frame broken";
+                    else if (player == null || !player.isAlive()) verdict[0] = through ? "" : "Died";
+                    else if (through) verdict[0] = "";
+                    else if (t >= watch) verdict[0] = "Not through";
+                    if ((kind == Case.NEVER || kind == Case.SHUT) && taken > 0) verdict[0] = "A way taken it has none of";
+                    if (!through && player != null) {
+                        String progress = f.runtime.panelBots(Actor.console()).stream().filter(b -> b.id().equals(f.id)).findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
+                        String step = progress.replaceAll("-?\\d+, ?-?\\d+, ?-?\\d+", "@");
+                        if (!step.equals(last[0]) && seen.length() < 1_600) seen.append(' ').append(t).append(" @").append(player.getBlockPos().subtract(o).toShortString().replace(" ", "")).append(' ').append(progress).append(';');
+                        last[0] = step;
+                    }
+                    context.assertTrue(verdict[0] != null, "On its way, " + t + ";" + seen);
+                    KindredMod.LOGGER.info("Known way ({}, {}): {} after {} ticks, ways taken {}, dropped {}, {} cells opened, frame {} of 14;{}", name, kind,
+                            verdict[0].isEmpty() ? "PASS" : verdict[0], t, taken, dropped, open(context, o) - dug[0], whole, seen);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> context.assertTrue(verdict[0].isEmpty(), GameTestMessages.cap(name + ": " + verdict[0] + ";" + seen)))
+                .completeIfSuccessful();
+    }
+}
