@@ -781,6 +781,11 @@ final class NativePlayerBody implements BodyAdapter {
     boolean turning() { return turning; }
 
     /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
+    /** Where a way refused at its start would have gone under water first (F-25c4eo7, trial). */
+    private BlockPos refusedInto;
+    void refusedInto(BlockPos cell) { refusedInto = cell; }
+    BlockPos refusedInto() { return refusedInto; }
+
     boolean tooLongUnder(BlockPos air) {
         forgetFarWay();
         if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;

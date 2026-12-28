@@ -1281,6 +1281,9 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_place".equals(task.skill()) && drainCell != null && task.label().equals(DRAIN_FILL + drainCell.toShortString())) frameWater.filled(drainCell.asLong());
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        // Refused where it began, the air at its end one it turned back from: a move elsewhere, once from there (F-25c4eo7).
+        if (task != null && !completed && WALK_OUT_LABEL.equals(task.label()) && NativeGoToSkill.REFUSED_AT_ITS_START.equals(why)
+                && (waterMoveFrom == null || !waterMoveFrom.isWithinDistance(lastFeet, 16) || waterMoves < 3)) waterMoveDue = true;
         // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
         if (task != null && !completed && WALK_OUT_LABEL.equals(task.label()) && why != null && (why.startsWith("Route to ") || why.startsWith("No walkable route"))
                 && walksOut.refused(cell(lastFeet), tick)) {
@@ -1402,7 +1405,11 @@ final class PortalRunCampaign {
             lavaLegStalls = nearer ? 0 : lavaLegStalls + 1;
             lavaLegFrom = null;
             if (lavaLegStalls >= 2 && castLava != null) {
+                // TRIAL: the pool, every source of it that it knows, not one source at a time (F-25c4eo7).
+                BlockPos pool = castLava;
+                for (BlockPos source : List.copyOf(knowledge.all(WorldKnowledge.Kind.LAVA))) if (source.getSquaredDistance(pool) <= 16 * 16) avoid(source, false, tick);
                 avoid(castLava, false, tick);
+                KindredMod.LOGGER.info("F-25c4eo7: the pool at {} set aside, no leg gets nearer (tick {})", pool.toShortString(), tick);
                 castLava = null;
                 lavaLegStalls = 0;
             }
@@ -2607,6 +2614,13 @@ final class PortalRunCampaign {
             legWaiting = null;
             legRelocate = false;
         }
+        // Its way out of the water one it turned back from: elsewhere from here, in place of the wait (F-25c4eo7).
+        Optional<Task> off = offFromTheWater(body);
+        if (off.isPresent() && !airBefore(body, off.get(), planned)) {
+            progress = stageLabel(stage) + NO_PROGRESS_HERE + off.get().label();
+            lastActive = active;
+            return off;
+        }
         // No step in the plan for ten seconds and nothing it waits for on purpose: the watchdog's move, now (F-25c4fp).
         Optional<Task> onward = noStepMove(body, planned, nightIn, active, tick);
         if (onward.isPresent()) {
@@ -2682,6 +2696,67 @@ final class PortalRunCampaign {
         if (stuckLevel > 0) progress += " (tried elsewhere " + stuckLevel + (stuckLevel == 1 ? " time)" : " times)");
         if (planned.isPresent() && !passive(planned.get())) workGiven = planned.get();
         return planned;
+    }
+
+    /** A move elsewhere due for a way out of the water refused where it began; where the last was begun; and whether it is under way (F-25c4eo7). */
+    private int waterMoves;
+    private boolean waterMoveDue, waterMove;
+    private BlockPos waterMoveFrom;
+
+    private List<BlockPos> shutCells = List.of();
+    private BlockPos shutFrom;
+    private int shutAsked;
+
+    /** The opening it swam out by shut behind it, its head out: once from there (F-25c4eo7, trial). */
+    private Optional<Task> shutOpening(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (waterMoveDue && shutFrom == null && body.refusedInto() != null) {
+            BlockPos into = body.refusedInto();
+            int dx = into.getX() - feet.getX(), dz = into.getZ() - feet.getZ();
+            boolean ready = Math.abs(dx) + Math.abs(dz) == 1 && Math.abs(into.getY() - feet.getY()) <= 1 && SeaWayOut.pickaxe(player) && wayBlocks(player) >= 8 && !player.isSubmergedInWater();
+            KindredMod.LOGGER.info("F-25c4eo7: {} at {} shuts the opening at {}: {}", player.getName().getString(), feet.toShortString(), into.toShortString(), ready);
+            if (ready) {
+                waterMoveDue = false;
+                shutFrom = feet.toImmutable();
+                BlockPos side = feet.add(dx, 0, dz);
+                shutCells = List.of(side.up(), side);
+                shutAsked = 0;
+            }
+        }
+        if (shutCells.isEmpty()) return Optional.empty();
+        if (++shutAsked > 200 || !feet.isWithinDistance(shutFrom, 3)) {
+            KindredMod.LOGGER.info("F-25c4eo7: {} lets the opening be, asked {}", player.getName().getString(), shutAsked);
+            shutCells = List.of();
+            return Optional.empty();
+        }
+        for (BlockPos cell : shutCells) {
+            if (!passable(world, cell)) continue;
+            Optional<Task> place = placeBlock(body, cell, "Get out of the water: shut the opening at " + cell.toShortString());
+            if (place.isPresent()) return place;
+        }
+        if (shutCells.stream().noneMatch(cell -> passable(world, cell))) {
+            KindredMod.LOGGER.info("F-25c4eo7: {} has shut the opening, asked {}", player.getName().getString(), shutAsked);
+            shutCells = List.of();
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Task> offFromTheWater(NativePlayerBody body) {
+        if (waterMove && relocate == null) waterMove = false;
+        if (waterMoveDue && relocate == null) {
+            waterMoveDue = false;
+            waterMoves = waterMoveFrom != null && waterMoveFrom.isWithinDistance(lastFeet, 16) ? waterMoves + 1 : 1;
+            waterMoveFrom = lastFeet.toImmutable();
+            relocateFor(stuckLevel + waterMoves);
+            if (relocate == null) return Optional.empty();
+            relocateEarly = true;
+            waterMove = true;
+            KindredMod.LOGGER.info("F-25c4eo7: {} at {} moves on toward {}, its way out of the water one it turned back from", body.entity().getName().getString(),
+                    lastFeet.toShortString(), relocate.toShortString());
+        }
+        return waterMove ? relocateStep(body) : Optional.empty();
     }
 
     /** Whether it has said that its move elsewhere waits for air (F-25c4et): once till the move has the turn again. */
@@ -4454,6 +4529,11 @@ final class PortalRunCampaign {
         if (sea.isPresent()) {
             progress = stageLabel(stage) + ": " + sea.get().label();
             return sea;
+        }
+        Optional<Task> shut = shutOpening(body);
+        if (shut.isPresent()) {
+            progress = stageLabel(stage) + ": " + shut.get().label();
+            return shut;
         }
         Optional<Task> air = surface(body);
         if (air.isPresent() && surfacing(air.get()) && position(air.get().args()) != null) {

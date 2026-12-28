@@ -427,6 +427,20 @@ final class NativeGoToSkill implements SkillBody {
                 return Step.blocked("No walkable route toward " + target.toShortString(), true);
             }
         }
+        // A way that leads under water to air it turned back from is refused where it begins, whichever way it goes, its head out and its last air
+        // where it is (F-25c4eo7). Asked only for a way down, 8675309 Echo swam 13 blocks up into a flooded cave and back 280 times.
+        if (!begun) {
+            begun = true;
+            BlockPos far = airPastWater();
+            if (body.tooLongTo() != null) KindredMod.LOGGER.info("TRIAL {} begins toward {}: forAir {} far {} submerged {} swum {} ground {} wet {} aside {}", player.getName().getString(), target.toShortString(), forAir, far, player.isSubmergedInWater(), body.swumUnder(), player.isOnGround(), player.isTouchingWater(), body.tooLongTo());
+            if (!forAir && far != null && !player.isSubmergedInWater() && body.swumUnder() == 0 && player.getAir() >= WHOLE_BREATH && body.tooLongUnder(far)) {
+                KindredMod.LOGGER.info("F-25c4eo7: {} at {} doesn't set out under water to {} again, it turned back from there ({})", player.getName().getString(),
+                        player.getBlockPos().toShortString(), far.toShortString(), target.toShortString());
+                body.stopInputs();
+                for (int k = index; k < path.size(); k++) if (headUnder(path.get(k))) { body.refusedInto(path.get(k)); break; }
+                return Step.blocked(REFUSED_AT_ITS_START, true);
+            }
+        }
         // A way it turned back from, its air in sight after all, from this side or another: free again (F-25c4eo).
         BlockPos setAside = body.tooLongTo();
         if (setAside != null && !headUnder(setAside) && PortalRunCampaign.seenOpenFrom(player, setAside.up())) body.seesItsEnd();
@@ -558,7 +572,10 @@ final class NativeGoToSkill implements SkillBody {
             // Asked this time under already and sent on by such a way again, whoever planned it: no second refusal.
             body.noAirKnown();
         }
-        if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
+        boolean endsUnder = goesUnder && !forAir && !player.isSubmergedInWater() && endsUnder();
+        if (!noDive && endsUnder) KindredMod.LOGGER.info("F-25c4eo7: {} at {} doesn't dive on an unfinished way toward {}, it ends under water at {}", player.getName().getString(),
+                feet.toShortString(), target.toShortString(), path.getLast().toShortString());
+        if (!noDive && (endsUnder || player.isTouchingWater() && goesUnder && !breathFor(player))) {
             noDive = true;
             KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
                     feet.toShortString(), target.toShortString());
@@ -876,6 +893,25 @@ final class NativeGoToSkill implements SkillBody {
     }
 
     private boolean rememberSaid;
+
+    /** Whether its way has been looked at where it begins (F-25c4eo7). */
+    private boolean begun;
+    static final String REFUSED_AT_ITS_START = "Route to its goal is under water to air it turned back from";
+
+    /** The first air on its way past water its head is under in; null where the way has none such. */
+    private BlockPos airPastWater() {
+        boolean under = false;
+        for (int k = index; k < path.size(); k++) {
+            if (headUnder(path.get(k))) under = true;
+            else if (under) return path.get(k);
+        }
+        return null;
+    }
+
+    /** An unfinished way with no air on it from here on: its last cell is under water (F-25c4eo7). */
+    private boolean endsUnder() {
+        return !pathComplete && headUnder(nextAir());
+    }
 
     /** Blocks left on its way to {@code cell}, from where it is. */
     private int blocksTo(BlockPos cell) {
