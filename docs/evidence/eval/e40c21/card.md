@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| **Build** | main with trains 92 and 93: the merge of #1250, whose head is `3d752ab8e`. **BUILDLINE** |
+| **Build** | main with trains 92 and 93: the merge of #1250, whose head is `3d752ab8e`. The merge is `d51be9591ba1a3cf8da3bfb4880ace4f072d780a`, on main; its tree is that head's, `61495487543d`, and the head's nine checks were green |
 | In it, new since e40c20 | **Play:** F-25c4hg's veto, F-25c4ia, F-25c4hz, F-25c4eh (its sleep half), F-25c4eo7 (the cleft), F-25c4hx, F-25c6k50, F-25c6k52, F-25c6i35a, F-25c6n31 (a move elsewhere ended for its pickaxe), F-25c6n44 with F-25c6n45, F-22c242 step 1, F-22c265. **Lines only:** F-25c4ib part 1, F-25c6p24 |
 | **Not in it** | F-25c4ib's last resort, F-22c268 (the pillar that lost 303 Kindred), F-25c4ea5, F-25c4ea9, F-25c4hr, F-25c4ic, F-25c6n25 |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
@@ -52,7 +52,8 @@
 | **F-25c6k50** | twenty, the first ten | a known way within 64: from the first dig or the rule's line to being through, median 8,627 before | 4,500 ticks or fewer: done. 7,000 or more, or two stays of ten minutes over a portal it had been at: back. Three deaths within 1,200 ticks of setting out: to the lead |
 | **F-25c6n44 with F-25c6n45,** one mark | twenty, the first ten | 3 in e40c19 | Nether deaths by an open drop while walking along the fortress, in a fight begun where such a walk had put it, or by its own hop as it closes in. None: done. One: read. 2 or more: back |
 | **F-25c6n32** | twenty, anew from this build | 21 in the twenty before | 5 or fewer: done. More than 10: back |
-| **F-22c233, F-22c235** | twenty, anew from this build | one lost in e40c19, one in e40c20 | no player lost to a known state. F-22c265's own page has no mark; it is judged by these |
+| **F-22c233, F-22c235** | twenty, anew from this build | one lost in e40c19, one in e40c20 | no player lost to a known state. none lost: done |
+| **F-22c265** | these ten | | its line "its place not found" twice: to the lead. (The lead's mark, set before the first game; its page has none) |
 | **F-25c6n36** | twenty, the second ten | 1 | none: done. 2 or more: back. **One more does it** |
 | **F-25c4gb** | thirty, the second ten | 0 | players with the pair by turns over 50 times. None: done. One: read. 2 or more: back |
 | **F-25c4hk** | thirty, the second ten | 0; B acted once | frames with 6 or more cast let go for "reach". None: done. One: read. 2 or more: back |

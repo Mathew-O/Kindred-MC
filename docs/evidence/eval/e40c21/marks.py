@@ -5,6 +5,7 @@ From the consoles, ticks by the last line that names one; what is listed is read
 - F-25c6i35a: rods left with no slot free; drop cells set aside after three walks, one or more of them ended in the cell; throws for a drop.
 - F-25c6k52: times sent to one stand by a lit portal ("no head room over it"), and whether the player was through a portal within 3,600 ticks of the last.
 - F-22c242: the last sums each player told, a restart begins them anew.
+- F-22c265: a clutch's water poured, its place not found.
 - Treed spells with a baby hoglin.
 - Deaths within 1,200 ticks of a line of F-25c4hx, F-25c4eo7, F-25c6k50."""
 import collections, re, sys
@@ -42,6 +43,8 @@ def read(path):
             out["F-25c6i35a: rod left"].append((p, t, s.strip()[:120]))
         if re.search(r"F-25c6i35a: \w+ threw", x):
             out["F-25c6i35a: threw for a drop"].append((p, t, s.strip()[:120]))
+        if "F-22c265:" in x and "its place not found" in s:
+            out["F-22c265: its place not found"].append((p, t, s.strip()[:100]))
         m = re.search(r"sets aside the drop's cell at (.*?) after (\d+) pick-up walks", s)
         if m:
             inside = len(re.findall(r"pick-up walk ended, feet [^;]*? in its cell", s))
