@@ -13,12 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: k24e-a, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
-          - {name: k24e-b, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
-          - {name: k24e-wo, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: FL}
-          - {name: k24e-near-a, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: NE}
-          - {name: k24e-near-b, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 20, kind: NE}
-          - {name: k24e-way, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 3, kind: WC}
+          - {name: k24e-east-a, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 14, kind: NO}
+          - {name: k24e-east-b, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 14, kind: NO}
+          - {name: k24e-east-c, ref: c1e5dbe7acc280b2d2919ba9f9a6241434513fe9, runs: 14, kind: NO}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,6 +82,7 @@ jobs:
           if [ "${{ matrix.name }}" = "c24-wo" ]; then sed -i '/^        caveLater(player, portal, below);$/d' companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java; test "$(git diff --numstat companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java | cut -f2)" = 1; fi
           if [ "${{ matrix.name }}" = "c24-zero" ]; then sed -i 's/LATER = 4_800;/LATER = 100;/' companion-core/src/main/java/dev/kindred/core/route/CaveNote.java; test "$(git diff --numstat companion-core/src/main/java/dev/kindred/core/route/CaveNote.java | cut -f2)" = 1; fi
           if [ "${{ matrix.kind }}" = "NE" ]; then KEEP=fromTheNearSideItStillGetsIn; KFILE=NativeWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "NO" ]; then CLS=NativeWayInGameTests; KEEP=fromTheOtherNearStartItStillGetsIn; KFILE=NativeWayInGameTests; fi
           if [ -n "$KEEP" ]; then
           python3 - companion-server-adapter/src/gametest/java/dev/kindred/fabric/$KFILE.java $KEEP <<'PY'
           import sys
