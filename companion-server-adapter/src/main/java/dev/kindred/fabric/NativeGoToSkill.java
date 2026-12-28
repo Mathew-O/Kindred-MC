@@ -341,22 +341,30 @@ final class NativeGoToSkill implements SkillBody {
 
     private long shoreSaidAt = Long.MIN_VALUE / 2;
 
-    private boolean plan() {
+    /** A navigator with everything this walk asks of its way but the price of a drop's side; {@code avoided}, the mobs to keep clear of, or null. */
+    private NativeNavigator planner(java.util.List<NativeNavigator.Danger> avoided) {
         var player = body.entity();
         var navigator = footing(new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors());
         if (fall >= 0) navigator.fallingAtMost(fall);
         // Gaps jumped as a player jumps them (MOVEMENT): one block at a run, two only with food to sprint the run-up.
         if (hold < 0) navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
         if (!refusedJumps.isEmpty()) navigator.refusingJumps(refusedJumps);
-        if (safe) {
-            safety = new NativeNavigator(player.getServerWorld());
-            navigator.endingOnly(safety::safeStand);
-        }
-        if (engage != null) navigator.avoiding(dangers());
+        if (safe) navigator.endingOnly(safety::safeStand);
+        if (avoided != null) navigator.avoiding(avoided);
         if (shun != null) navigator.shunning(shun);
         if (noDive) navigator.headOut(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()));
+        if (enter) navigator.entering(target);
+        return navigator;
+    }
+
+    private boolean plan() {
+        var player = body.entity();
+        if (safe) safety = new NativeNavigator(player.getServerWorld());
+        var avoided = engage == null ? null : dangers();
+        var navigator = planner(avoided);
+        boolean nether = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER;
+        if (nether) navigator.pricingDrops(); // F-25c6n45
         if (enter) {
-            navigator.entering(target);
             enterStands = navigator.portalStands(target);
             long now = System.currentTimeMillis();
             if (!enterSaid && now - enterSaidAt >= 1000) {
@@ -406,6 +414,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         path = found.nodes();
         pathComplete = found.complete();
+        if (nether && pathComplete) sayOffTheDrop(navigator, avoided, start);
         index = path.size() > 1 ? 1 : 0;
         ticksSinceProgress = 0;
         bestDistance = Double.MAX_VALUE;
@@ -415,6 +424,23 @@ final class NativeGoToSkill implements SkillBody {
         shadowBest = Double.MAX_VALUE;
         shadowTicks = 0;
         return true;
+    }
+
+    /** How often at most it asks what its way would have been without the price, and the positions that costs at most (F-25c6n45). */
+    private static final int ASK_EVERY = 600, ASK_NODES = 1500;
+
+    /** Its line, where the price of a drop's side changed the way (F-25c6n45): asked of a second search, once in thirty seconds for a player and only of a way with a drop by it. */
+    private void sayOffTheDrop(NativeNavigator navigator, java.util.List<NativeNavigator.Danger> avoided, BlockPos start) {
+        var player = body.entity();
+        long now = player.getServerWorld().getTime();
+        if (now - body.offDropAskedAt < ASK_EVERY && now >= body.offDropAskedAt || path.stream().noneMatch(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) > 0)) return;
+        body.offDropAskedAt = now;
+        var plain = planner(avoided).find(start, target, this::goalReached, Math.min(maxNodes, ASK_NODES), 96);
+        if (!plain.complete()) return;
+        long before = plain.nodes().stream().filter(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) == 1).count();
+        long with = path.stream().filter(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) == 1).count();
+        if (with < before) KindredMod.LOGGER.info("F-25c6n45: {} walks off the drop's side toward {}: {} of {} steps within a block of it, {} of {} before", player.getName().getString(),
+                target.toShortString(), with, path.size(), before, plain.nodes().size());
     }
 
     /** Moves the walk on by one tick. */

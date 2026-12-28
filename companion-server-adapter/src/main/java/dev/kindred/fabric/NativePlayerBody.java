@@ -359,6 +359,8 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** When it was last said that it keeps to its dig in a fight (F-25c6k35): once a spell, not once a fight. */
     long keptToDigSaidAt = Long.MIN_VALUE / 2;
+    /** When a walk of its own last asked what its way would have been without the price of a drop's side, in world ticks (F-25c6n45). */
+    long offDropAskedAt = Long.MIN_VALUE / 2;
     /** Its age when it last stepped back into its dig before several mobs (F-25c6k35): not again before a blow of its own; and when that was last said. */
     int steppedIntoDigAge = Integer.MIN_VALUE;
     long steppedIntoDigSaidAt = Long.MIN_VALUE / 2;

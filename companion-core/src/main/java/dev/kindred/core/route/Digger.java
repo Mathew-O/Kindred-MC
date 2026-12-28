@@ -63,6 +63,11 @@ public final class Digger {
         boolean dangerBelow(Cell cell);
         /** The slot of a block to make a way with, or -1 for none; nine and over is off the hotbar. */
         int wayBlockSlot();
+        /**
+         * The slot of a block to pillar up on in a climb by hand, or -1 (F-25c4hg): with no pickaxe held, and only while it keeps
+         * enough of them for a bridge, a wall and its next pickaxe. None by default.
+         */
+        default int handPillarSlot() { return -1; }
 
         /** A walk to within {@code range} of {@code to}; {@code partial}, as far as the way goes. */
         T go(Cell to, double range, boolean partial, String label);
@@ -648,19 +653,27 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (liquidNear(world, landing) || body.blocked(landing)) { refused = true; no = liquidNear(world, landing) ? "liquid by the landing" : "landing set aside"; }
             }
+            Cell besideLava = null; // An open cell of this step with lava beside it: told, no rule reads it (F-25c6n43).
             for (Cell cell : clear) {
                 if (!allowed.test(cell)) { refused = true; if (no == null) no = "cell not allowed"; }
                 if (refused) break;
-                if (passable(world, cell)) continue;
+                if (passable(world, cell)) {
+                    if (besideLava == null && lavaBeside(world, cell)) besideLava = cell;
+                    continue;
+                }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     refused = true;
                     no = (body.blocked(cell) ? "set aside " : liquidNear(world, cell) ? "liquid by " : "island edge ") + at(cell);
                     break;
                 }
-                if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                if (body.breakableNow(cell)) {
+                    tellOpenByLava(body, besideLava);
+                    return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
+                }
                 // A night shelter is dug by hand when there is no pickaxe: slow in rock, but better than waiting in the
                 // open (live run 59 died four times at night on the surface just after respawning with nothing).
                 if ((label.startsWith("Dig in for the night") || digDownByHand) && body.handClearable(cell)) {
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 }
                 refused = true;
@@ -674,6 +687,7 @@ public final class Digger {
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
                 if (!passable(world, landing.down()) && !liquidNear(world, landing) && !body.blocked(landing)) {
                     steppedDown = true;
+                    tellOpenByLava(body, besideLava);
                     return Optional.of(body.go(landing, 0.4, false, label + ": step down"));
                 }
                 no = "landing unsafe";
@@ -683,6 +697,20 @@ public final class Digger {
         }
         lastEmpty = why.toString();
         return Optional.empty();
+    }
+
+    private static boolean lavaBeside(DigTerrain world, Cell cell) {
+        for (Side side : Side.values()) if (fluid(world, cell.offset(side)) == Terrain.Fluid.LAVA) return true;
+        return false;
+    }
+
+    /** The open cells by lava its stairs down went past, each said once (F-25c6n43). */
+    private final Set<Long> openByLavaSaid = new HashSet<>();
+
+    /** Log only (F-25c6n43): a stair looks for lava beside each block it digs, and not beside a cell that is open already. In forty full games no lava came in by one. */
+    private <T> void tellOpenByLava(Body<T> body, Cell cell) {
+        if (cell != null && openByLavaSaid.size() < DROP_REFUSED_LINES && openByLavaSaid.add(cell.asLong()))
+            body.diagnostic("F-25c6n43 stair down past an open cell with lava beside it at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
     }
 
     /**
@@ -967,6 +995,8 @@ public final class Digger {
         // cobweb is not. In E-40's iteration 14 (`e40a14-80b7150`) on 8675309 Sol, in a mineshaft's corridor with a cobweb
         // over its head, had every step up refused for "no walkable route", and walked "to the wall" 1,141 times (F-25c4cm).
         var walk = new Navigator(world);
+        Optional<T> onItsBlock = swimming || wantsWaterOver ? Optional.empty() : handPillar(body, walk, feet, label, now);
+        if (onItsBlock.isPresent()) return onItsBlock;
         for (int turn = 0; turn < 4; turn++) {
             Cell step = feet.offset(heading);
             Cell landing = step.up();
@@ -1294,6 +1324,44 @@ public final class Digger {
             }
         }
         return Optional.empty();
+    }
+
+    /** What a pillar of a climb by hand says, after the climb's own label (F-25c4hg). */
+    public static final String HAND_PILLAR = ": pillar up by hand";
+
+    /**
+     * In a climb by hand, a block of its own under its feet once the block over its head is dug, in place of the two more a stair would have
+     * it dig (F-25c4hg). 404 Sol dug 240 blocks by hand for 74 up, 442 in its bag: the pillar out of a hole asks for no side open, and
+     * on its own stair the stair behind it is one. The block over its head stays the climb's own to dig or refuse. Not where a step up is to
+     * be had with nothing dug by hand, nor in a cave, where the cell over its head is open to a side; nor refused twice here within a minute.
+     */
+    private <T> Optional<T> handPillar(Body<T> body, Navigator walk, Cell feet, String label, long now) {
+        var world = body.world();
+        int slot = body.handPillarSlot();
+        Cell head = feet.up(2);
+        if (slot < 0 || !body.onGround() || !passable(world, head) || !walk.passable(head) || liquidNear(world, head)
+                || !walledIn(world, head) || fluid(world, feet) != Terrain.Fluid.NONE || fallingOver(world, feet, 6, 0)) return Optional.empty();
+        if (pillarMissesUntil.getOrDefault(feet.asLong(), Long.MIN_VALUE) >= now && pillarMisses.getOrDefault(feet.asLong(), 0) >= 2) return Optional.empty();
+        boolean byHand = false;
+        for (Side side : Side.HORIZONTAL) {
+            Cell step = feet.offset(side), landing = step.up();
+            if (passable(world, step) || body.refused(landing) || body.portal(landing)) continue;
+            boolean hand = false, shut = false;
+            for (Cell cell : List.of(landing, landing.up())) {
+                if (passable(world, cell) && walk.passable(cell)) continue;
+                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) shut = true;
+                else if (!body.breakableNow(cell)) {
+                    if (body.handClearable(cell)) hand = true;
+                    else shut = true;
+                }
+            }
+            if (shut) continue;
+            if (!hand) return Optional.empty();
+            byHand = true;
+        }
+        if (!byHand) return Optional.empty();
+        if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
+        return Optional.of(body.pillar(feet, slot, label + HAND_PILLAR));
     }
 
     /**
