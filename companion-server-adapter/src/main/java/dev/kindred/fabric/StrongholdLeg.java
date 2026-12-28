@@ -4077,16 +4077,16 @@ final class StrongholdLeg {
                     // Its table refused where it stood, its own body in the way: a few blocks on, not a wait for its time to run out.
                     .or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
             lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
-        } else if (need.stone() >= 3 && day && !pickaxeWait.gaveUp()) {
+        } else if (need.stone() >= 3 && day) {
             if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
             step = campaign.logFor(body, policy, pickaxeWoodFrom, PICKAXE_TREE_WITHIN);
             lacks = "wood";
         }
         long now = campaign.lastTick();
-        var verdict = pickaxeWait.pass(now, step.isPresent(), need.worth(), need.makes());
+        var verdict = pickaxeWait.pass(now, step.isPresent(), need.worth());
         switch (verdict) {
-            case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal{}: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
-                    player.getName().getString(), pickaxeWait.gaveUp() ? " after all, once more" : "", lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
+            case BEGINS -> KindredMod.LOGGER.info("F-25c6n31: {} makes a pickaxe before it goes through its portal: none held, it lacks {}; {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
+                    player.getName().getString(), lacks, need.stone(), need.sticks(), need.planks(), need.logs(), need.table() ? ", a table," : "", feet.toShortString(), step.get().label(), now);
             case OVER -> {
                 KindredMod.LOGGER.info("F-25c6n31: {} goes through its portal without a pickaxe: {} in {} ticks; {} stone, {} sticks, {} planks, {} logs at {} (tick {})", player.getName().getString(),
                         step.isPresent() ? "nothing gained" : "nothing in reach", pickaxeWait.spent(), need.stone(), need.sticks(), need.planks(), need.logs(), feet.toShortString(), now);
