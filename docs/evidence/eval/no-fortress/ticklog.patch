@@ -73,3 +73,59 @@ index 040359cf4..8501df521 100644
                  if (replays != null && tick % 20 == 0) replays.note(entry.data.displayName(), entry.nativeBody.entity(), tick);
                  if (replays != null && tick % 20 == 0) captureSpell(entry);
                  if (atlasOn) keepAtlas(entry, entry.nativeBody.entity(), tick);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index ddfb74a64..8df70d2bb 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -11687,10 +11687,11 @@ final class PortalRunCampaign {
+      * a walk up to the first change it makes, or that change. {@code needEdit} refuses a way that only walks, for a
+      * caller whose walk there has just failed.
+      */
++    static String V4 = ""; // THROWAWAY
+     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
+         standing(body);
+         var player = body.entity();
+-        if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
++        V4 = ""; if (inTheAir(player)) { V4 = "in the air"; return Optional.empty(); } // Mid-jump: plan on landing.
+         var world = player.getServerWorld();
+         BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a).
+         var inventory = player.getInventory();
+@@ -11713,7 +11714,7 @@ final class PortalRunCampaign {
+                     wayCells.clear();
+                     wayCells.addAll(way);
+                 }
+-                return served;
++                V4 = "memo of a hopeless plan"; return served;
+             }
+         }
+         // Nothing it depends on changed since its last plan, and the step that plan gave not over: the same answer, unplanned.
+@@ -11724,7 +11725,7 @@ final class PortalRunCampaign {
+             wayCells.clear();
+             wayCells.addAll(held.way);
+             if (held.edits) lastRouteEdit = held.task.orElse(null); // As planning it again would: its failure sets its cell aside.
+-            return held.task;
++            V4 = "held plan"; return held.task;
+         }
+         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
+         long started = System.nanoTime();
+@@ -11742,7 +11743,7 @@ final class PortalRunCampaign {
+         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
+         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
+                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
+-        var task = routeTask(body, route, needEdit, label);
++        var task = routeTask(body, route, needEdit, label); V4 = "planned: " + (route.steps().isEmpty() ? "no step" : route.firstEdit() < 0 ? "walks only" + (needEdit ? ", an edit wanted" : "") : route.firstEdit() > 0 ? "walks first" : "edit first " + route.steps().getFirst().kind()) + (route.complete() ? ", whole" : ", part");
+         var judged = judgePlan(player, world, feet, target, needEdit, label, inputs, route);
+         if (judged != null) {
+             judged.tasks.put(feet.asLong(), task);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index a40df2148..3d86b0eff 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -5914,6 +5914,7 @@ final class StrongholdLeg {
+         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
+         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
+         // led toward the lava sea (staged End run 7).
++        if (covering) KindredMod.LOGGER.info("V4|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", player.getName().getString(), campaign.lastTick(), turns, heading.asString(), player.isOnGround(), turns == 0 ? PortalRunCampaign.V4 : "not asked", editOnlyPasses, makePasses, campaign.digRefusal(), feet.toShortString()); // THROWAWAY
+         if (turns == 0) tried.add(heading.getOpposite());
+         tried.add(heading);
+         exploreFrom = null;

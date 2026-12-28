@@ -16,7 +16,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word; F-25c6v3, the read asked for 
 | back toward it | 22 |
 | **farther out in the end** | **20** |
 
-- **It turns every 11 blocks in the middle,** after 128 ticks on a heading: 1,904 turns. Of the ways it gave up 2,316 of 2,872 (81%) ended with "no way on", 424 seen out, 132 with no headway.
+- **It turns every 11 blocks in the middle,** after 128 ticks on a heading: 1,904 turns. Of the ways it gave up 2,316 of 2,872 (81%) ended with "no way on", 424 seen out, 132 with no headway. **Corrected the same day:** 1,230 of the 2,316 are shut-in players saying it over again; without them it is 66% ([turns.md](turns.md)).
 - **From turn to turn it gets on straight for 62% of what it covers;** of those stretches put end to end only three tenths are left as ground gained.
 - In trips that searched 2,400 ticks it had covered 247 blocks and got 105 out; at 9,600, 1,087 and 223.
 
