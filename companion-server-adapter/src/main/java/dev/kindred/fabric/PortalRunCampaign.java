@@ -9,6 +9,7 @@ import dev.kindred.core.route.Digger;
 import dev.kindred.core.route.Side;
 import dev.kindred.core.guide.Worth;
 import dev.kindred.core.survival.PlanPreferences;
+import dev.kindred.core.survival.RoomForDrop;
 import dev.kindred.core.survival.FoodStock;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
@@ -4494,7 +4495,9 @@ final class PortalRunCampaign {
         // Not while a mob attacks: the drop is refused until it has fought back, and asked for again and again it kept the
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
         // running while a zombie killed it, and Kindred died so too (F-25c4bk).
-        Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null ? makeRoom(player) : Optional.empty();
+        boolean noneAfterIt = threats(player).isEmpty() && creeperAfter(player) == null;
+        if (!noneAfterIt) mobAboutAt = lastTick;
+        Optional<Task> room = noneAfterIt ? makeRoom(player) : Optional.empty();
         // Nor with a hostile it sees within six, whatever it is after and however hurt (F-25c6y): threats() is empty below six
         // health and wants the mob after it, and on 20261030 in e40c11 Kindred ran twenty drops backing off at 3.2 health
         // beside the magma cube that killed it.
@@ -6653,7 +6656,7 @@ final class PortalRunCampaign {
     /** How many stacks were thrown for each piece of food, and which piece the room drop now out is for (F-25c4bi2). */
     private final Map<java.util.UUID, Integer> roomsForFood = new HashMap<>();
     private java.util.UUID roomDropFood;
-    private String roomDropBy = "";
+    private String roomDropBy = "", roomDropLine = "";
     private long foodLeftSaidAt = Long.MIN_VALUE / 2;
 
     /** Whether some of it goes in: a slot free, or a stack of the same with room, as the game's own pick-up asks. */
@@ -6668,13 +6671,19 @@ final class PortalRunCampaign {
      * Empty where nothing may go, or it has thrown {@value #ROOMS_FOR_FOOD} for this piece, or with a mob about.
      */
     private Optional<Task> roomForFood(ServerPlayerEntity player, ItemEntity food) {
-        if (roomsForFood.getOrDefault(food.getUuid(), 0) >= ROOMS_FOR_FOOD) return Optional.empty();
         if (!threats(player).isEmpty() || creeperAfter(player) != null || distracted(player, "drop")) return Optional.empty();
+        return wholeStackFor(player, food, "F-25c4bi2: {} threw {} for food it had no slot for, {} time(s) for this piece: {}");
+    }
+
+    /** One whole stack thrown for {@code food}, or for another drop that lies there (F-25c6i35a): {@code line} says it once it is done. The caller has asked for mobs. */
+    private Optional<Task> wholeStackFor(ServerPlayerEntity player, ItemEntity food, String line) {
+        if (roomsForFood.getOrDefault(food.getUuid(), 0) >= ROOMS_FOR_FOOD) return Optional.empty();
         String what = Registries.ITEM.getId(food.getStack().getItem()).getPath();
         var room = makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + what.replace('_', ' '), true);
         if (room.isPresent()) {
             roomDropFood = food.getUuid();
             roomDropBy = player.getName().getString();
+            roomDropLine = line;
         }
         return room;
     }
@@ -6706,6 +6715,8 @@ final class PortalRunCampaign {
     private Item roomDropItem;
     private long[] roomDropRecord;
 
+    /** Ticks a full bag's netherrack is offered for and not yet thrown, before it counts as thrown there and the plan goes on (F-25c6i35a). */
+    private static final int OFFERED_FOR = 100;
     /** The plain drop last offered of each item: its mark is made then, and is only an offer's until that drop is done (F-25c4hd). */
     private final Map<Item, Task> plainDrops = new HashMap<>();
     /** When it last said a craft's room throws what was marked as thrown and never was, in its own ticks (F-25c4hd, log only). */
@@ -6724,7 +6735,7 @@ final class PortalRunCampaign {
         if (completed && roomDropFood != null) {
             if (roomsForFood.size() >= 256) roomsForFood.clear();
             int thrown = roomsForFood.merge(roomDropFood, 1, Integer::sum);
-            KindredMod.LOGGER.info("F-25c4bi2: {} threw {} for food it had no slot for, {} time(s) for this piece: {}", roomDropBy, Registries.ITEM.getId(roomDropItem).getPath(), thrown, task.label());
+            KindredMod.LOGGER.info(roomDropLine, roomDropBy, Registries.ITEM.getId(roomDropItem).getPath(), thrown, task.label());
         }
         roomDrop = null;
         roomDropFood = null;
@@ -6735,12 +6746,13 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         BlockPos feet = player.getBlockPos();
         droppedSurplus.values().removeIf(d -> lastTick - d[0] > 1200);
-        int free = 0, stoneTotal = 0, gravelTotal = 0;
+        int free = 0, stoneTotal = 0, gravelTotal = 0, netherrackTotal = 0;
         for (int s = 0; s < 36; s++) {
             ItemStack stack = inventory.getStack(s);
             if (stack.isEmpty()) free++;
             else if (stoneLike(stack)) stoneTotal += stack.getCount();
             else if (stack.isOf(Items.GRAVEL)) gravelTotal += stack.getCount();
+            else if (stack.isOf(Items.NETHERRACK)) netherrackTotal += stack.getCount();
         }
         if (free >= wantFree) return Optional.empty();
         // The biggest surplus stack goes first, so a few drops clear real room.
@@ -6753,7 +6765,9 @@ final class PortalRunCampaign {
                     ? Math.min(stack.getCount(), ItemMoves.count(inventory, Items.ROTTEN_FLESH) - FLESH_KEPT)
                     : JUNK.contains(stack.getItem()) && !wanted.contains(stack.getItem()) ? stack.getCount()
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
-                    : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8) : 0;
+                    : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8)
+                    // Dug by the hundred in the Nether and on no list, it filled the bags that rods lay before (F-25c6i35a).
+                    : stack.isOf(Items.NETHERRACK) && !wanted.contains(Items.NETHERRACK) && (!forWhat.isEmpty() || lastTick - mobAboutAt >= AFTER_A_MOB) ? RoomForDrop.netherrackOver(stack.getCount(), netherrackTotal) : 0;
             boolean over = surplus <= 0 && !forWhat.isEmpty() && ItemMoves.count(inventory, stack.getItem()) - stack.getCount() >= ROOM_STACK_KEEP
                     && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD) && !valuable(stack);
             if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
@@ -6761,6 +6775,8 @@ final class PortalRunCampaign {
             // For a craft's room, only what was thrown (F-25c4hd): offered while a walk ran and never done, three kinds of stone stood as thrown, and at
             // its table with a full pack it had nothing to drop.
             if (dropped != null && dropped[3] == 0 && !forWhat.isEmpty()) dropped = null;
+            // Netherrack for a full bag the same, for a while (F-25c6i35a): offered as each step of a dig ran, it stood as thrown all along the way and none was.
+            if (dropped != null && dropped[3] == 0 && stack.isOf(Items.NETHERRACK) && lastTick - dropped[0] <= OFFERED_FOR) dropped = null;
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
@@ -6768,7 +6784,9 @@ final class PortalRunCampaign {
                 surplus = 0;
                 over = false;
             }
-            if (surplus > bestCount && (!food || surplus == stack.getCount())) { bestCount = surplus; bestSlot = s; }
+            // As many of a part stack and of a whole one: the whole one, which frees its slot (F-25c6i35a).
+            boolean whole = surplus == stack.getCount(), freesMore = whole && surplus == bestCount && surplus > 0 && inventory.getStack(bestSlot).getCount() > bestCount;
+            if ((surplus > bestCount || freesMore) && (!food || whole)) { bestCount = surplus; bestSlot = s; }
             if (over && stack.getCount() > overCount) { overCount = stack.getCount(); overSlot = s; }
         }
         boolean bestOver = bestSlot < 0 && overSlot >= 0;
@@ -6793,6 +6811,7 @@ final class PortalRunCampaign {
         var drop = new Task("native_discard", Map.of("slot", String.valueOf(bestSlot), "count", String.valueOf(bestCount)),
                 "Drop surplus " + Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath().replace('_', ' ') + forWhat);
         if (forWhat.isEmpty()) {
+            if (item == Items.NETHERRACK && before != null && before[3] == 0 && lastTick - before[0] <= OFFERED_FOR) record[0] = before[0]; // Since it was first offered.
             droppedSurplus.put(item, record);
             plainDrops.put(item, drop);
         } else {
@@ -19330,6 +19349,10 @@ final class PortalRunCampaign {
 
     /** Ticks a held drop is kept in mind for: a walk begun meanwhile ends once nothing is close, within this. */
     static final int HELD_PICKUP_TICKS = 400;
+    /** As long as that for one it had no room for with a mob about (F-25c6i35a): a fight or two. */
+    static final int HELD_ROOM_TICKS = 1200;
+    /** The held drop waits for room to be made: not before a stack may be thrown, or each walk would end for it in vain. */
+    private boolean heldForRoom;
 
     /**
      * Whether a hostile it sees within {@link #DISTRACTION_CLEAR} holds {@code what} (a surplus drop, a walk to a drop): said at
@@ -19377,6 +19400,7 @@ final class PortalRunCampaign {
         if (at == null) return;
         heldPickupAt = at;
         heldPickupUntil = lastTick + HELD_PICKUP_TICKS;
+        heldForRoom = false;
     }
 
     private List<MobEntity> threats(ServerPlayerEntity player) {
@@ -19473,7 +19497,7 @@ final class PortalRunCampaign {
         if (heldPickupAt != null && !running.label().startsWith("Pick up ")) {
             var player = body.entity();
             if (lastTick > heldPickupUntil) heldPickupAt = null;
-            else if (Threats.closeBy(player, DISTRACTION_CLEAR) == null) {
+            else if (Threats.closeBy(player, DISTRACTION_CLEAR) == null && (!heldForRoom || quietToThrow(player))) {
                 BlockPos at = heldPickupAt;
                 heldPickupAt = null;
                 if (player.getBlockPos().getSquaredDistance(at) <= 12 * 12) {
@@ -20039,14 +20063,37 @@ final class PortalRunCampaign {
                         // left, under the shore, the obsidian it mined was never seen again and was left behind.
                         && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop) && !underBubbles(player, drop)
                         && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()) && !left.test(drop));
-        if (drops.isEmpty()) {
+        // What doesn't go in is no walk's to fetch (F-25c6i35a): room for it first, or it is left, or passed by.
+        ItemEntity nearest = null;
+        var kept = new java.util.HashSet<java.util.UUID>();
+        for (ItemEntity drop : drops.stream().sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList()) {
+            boolean fits = fitsIn(player, drop.getStack()), needed = !fits && RoomForDrop.needed(Registries.ITEM.getId(drop.getStack().getItem()).toString(), keep(drop.getStack(), saplings),
+                    Valuables.judge(drop.getStack(), holding).keep());
+            var step = RoomForDrop.step(fits, needed, needed && !quietToThrow(player));
+            if (step == RoomForDrop.Step.WALK) {
+                nearest = drop;
+                break;
+            }
+            if (step == RoomForDrop.Step.MAKE_ROOM) {
+                Optional<Task> room = wholeStackFor(player, drop, "F-25c6i35a: {} threw {} for a drop it had no slot for, {} time(s) for it: {}");
+                if (room.isPresent()) return room;
+            }
+            kept.add(drop.getUuid());
+            noRoomSaid(player, drop, step);
+            if (step == RoomForDrop.Step.LATER) {
+                heldPickupAt = drop.getBlockPos();
+                heldPickupUntil = lastTick + HELD_ROOM_TICKS;
+                heldForRoom = true;
+            }
+        }
+        if (nearest == null) {
             // One still in the water, close by: a moment for the water to drain off it rather than walk away from it (a
             // fixture's obsidian was left behind once caving without a shield was allowed). Five seconds at most each,
             // and not while its own poured water is still to be taken back: the site is in use until then (F-25c4cs).
             if (obsidianSite != null && siteInUse(world, obsidianSite)) return Optional.empty();
             if (dropWaits.size() > 256) dropWaits.clear();
             var settling = world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(5, 3, 5),
-                    drop -> keep(drop.getStack(), saplings) && !blocked(drop.getBlockPos()) && !left.test(drop));
+                    drop -> keep(drop.getStack(), saplings) && !kept.contains(drop.getUuid()) && !blocked(drop.getBlockPos()) && !left.test(drop));
             for (ItemEntity drop : settling) {
                 long since = dropWaits.computeIfAbsent(drop.getUuid(), id -> lastTick);
                 if (lastTick - since < 100) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Wait for the drop to settle"));
@@ -20054,7 +20101,6 @@ final class PortalRunCampaign {
             leftBehind(player, near, saplings);
             return Optional.empty();
         }
-        ItemEntity nearest = drops.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
         String label = "Pick up " + Registries.ITEM.getId(nearest.getStack().getItem()).getPath().replace('_', ' ');
         // Sand or gravel coming down on the way to the drop, or into its cell: a moment for it to come to rest first, as
         // the tunnel waits before it steps in (F-25c4bv). The walk to flint from gravel it broke two cells off went
@@ -20091,6 +20137,32 @@ final class PortalRunCampaign {
         Optional<Task> intoIt = intoTheDropsCell(body, nearest, at, label);
         if (intoIt != null) return intoIt;
         return Optional.of(go(at, 0.6, false, label));
+    }
+
+    /** Each drop it had no room for, by its id, and what was said of it last: said once each (F-25c6i35a). */
+    private final Map<java.util.UUID, RoomForDrop.Step> noRoomTold = new HashMap<>();
+
+    /** Whether a stack may be thrown now: no mob after it or close by, and not hurt just out of a fight; as a surplus drop has it. */
+    private boolean quietToThrow(ServerPlayerEntity player) {
+        if (!threats(player).isEmpty() || creeperAfter(player) != null || Threats.closeBy(player, DISTRACTION_CLEAR) != null) mobAboutAt = lastTick;
+        return lastTick - mobAboutAt >= AFTER_A_MOB && !(player.getHealth() < DROP_HURT && !quiet(player));
+    }
+
+    /** When a mob was last after it or close by as a stack might have been thrown (F-25c6i35a). */
+    private long mobAboutAt = Long.MIN_VALUE / 2;
+    /** Ticks after that before netherrack, or a stack for a drop, is thrown: hopping in a fight it loses its foe from sight for a moment, and the plan turned to its bag. */
+    private static final int AFTER_A_MOB = 40;
+
+    private void noRoomSaid(ServerPlayerEntity player, ItemEntity drop, RoomForDrop.Step step) {
+        if (noRoomTold.size() >= 256) noRoomTold.clear();
+        if (noRoomTold.put(drop.getUuid(), step) == step) return;
+        KindredMod.LOGGER.info("F-25c6i35a: {} {} {} {} at {}, no slot free: {} (tick {})", player.getName().getString(), step == RoomForDrop.Step.PASS_BY ? "passes by" : "leaves",
+                drop.getStack().getCount(), Registries.ITEM.getId(drop.getStack().getItem()).getPath(), drop.getBlockPos().toShortString(),
+                switch (step) {
+                    case PASS_BY -> "nothing it needs";
+                    case LATER -> "a mob about, so nothing thrown now; asked for again after";
+                    default -> "nothing it may throw for it";
+                }, lastTick);
     }
 
     /** Since when it has waited for each drop to land, by the drop's id (F-22c219). */
