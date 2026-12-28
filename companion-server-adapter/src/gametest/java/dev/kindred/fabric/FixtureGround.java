@@ -360,7 +360,10 @@ final class FixtureGround {
         int i = 0;
         var at = new BlockPos.Mutable();
         for (int x = min.getX(); x <= max.getX(); x++) for (int z = min.getZ(); z <= max.getZ(); z++) floor[i++] = world.getBlockState(at.set(x, min.getY(), z));
-        PLOTS.put(test, new Plot(world, min, max, floor, shell(world, min, max, SHELL)));
+        var round = shell(world, min, max, SHELL);
+        // The structure's own fluid has run out below it by now: that didn't stand there before it (F-22c240).
+        if (java.util.Arrays.stream(floor).anyMatch(state -> !state.getFluidState().isEmpty())) round.fluid().clear();
+        PLOTS.put(test, new Plot(world, min, max, floor, round));
     }
 
     /**
@@ -389,6 +392,7 @@ final class FixtureGround {
                 }
                 var is = section.getBlockState(x & 15, y & 15, z & 15);
                 var was = floor ? plot.floor()[i++] : air;
+                if (!was.getFluidState().isEmpty()) was = air; // A structure's own water runs on once the test is gone (F-22c240).
                 if (is == was || !floor && is.isAir()) continue;
                 at.set(x, y, z);
                 world.removeBlockEntity(at); // First, or what a chest holds is scattered as it goes.
@@ -507,6 +511,14 @@ final class FixtureGround {
     private static boolean within(java.util.List<Box> plots, double x, double y, double z) {
         for (var plot : plots) if (plot.contains(x, y, z)) return true;
         return false;
+    }
+
+    /** {@code context}'s test failed now, with {@code why}: an assertion in a timed step is only tried again, tick after tick, to the test's limit (F-22c238). */
+    static void failNow(TestContext context, String why) {
+        var failure = new net.minecraft.test.GameTestException(why);
+        var test = stateOf(context);
+        if (test != null) test.fail(failure);
+        throw failure;
     }
 
     private static net.minecraft.test.GameTestState stateOf(TestContext context) {
