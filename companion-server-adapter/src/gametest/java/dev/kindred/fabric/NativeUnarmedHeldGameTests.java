@@ -95,6 +95,10 @@ public final class NativeUnarmedHeldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var campaign = f.runtime.campaignForTest(f.id);
                     context.assertTrue(campaign != null && server.getTicks() - campaign.lastTickForTest() <= 1 && f.player().isOnGround(), "Its campaign's turn, current, on its feet");
+                    // Its first step cut before anything is set, waited for till it has begun: one only asked for isn't cut, and its dig ran on
+                    // under the cover it was judged by, in most of CI's plays (F-22c275).
+                    String going = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    context.assertTrue(f.runtime.interruptForFixtures(f.id, "Staged: the spider and the skeleton come on"), "Its first step cut short");
                     campaign.backOffGainlessForTest();
                     campaign.backOffFailedForTest();
                     // The mobs come only now, with both set: placed before, the goal's first turn backed off from them
@@ -103,8 +107,7 @@ public final class NativeUnarmedHeldGameTests implements FabricGameTest {
                     var player = f.player();
                     spider[0] = held(context, EntityType.SPIDER, player.getPos().add(SPIDER_X, 0, SPIDER_Z), player);
                     skeleton[0] = held(context, EntityType.SKELETON, player.getPos().add(SKELETON_X, 0, SKELETON_Z), player);
-                    before[0] = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    f.runtime.interruptForFixtures(f.id, "Staged: the spider and the skeleton come on");
+                    before[0] = going;
                     held[0] = context.getTick();
                 })
                 .createAndAdd(() -> {

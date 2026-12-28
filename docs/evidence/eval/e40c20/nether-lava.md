@@ -26,7 +26,9 @@ Status: read, no code
 
 **n42 none, n44 none, n45 perhaps two. Ten are left over for the row:** seven by a hit beside a drop or lava, three by the player's own step. The walks were tried on ground built from the seeds, as for [F-25c6n45](../../F-25c6n45.md).
 
-**Health at the blow, the seven hit:** 20.0 (303 Kindred), 18.1 (8675309 Echo), 17.7 (505 Echo, all of it on the shield), about 12.5 (707 Kindred), 8.2 (505 Sol), 4.9 (101 Echo), 1.5 (707 Sol). **Two of the seven at 5 or less,** so it isn't mostly that a fight went on when it should have been over.
+**A thirteenth, found later the same day: 202 Sol 183251.** It has no kept moment, so it was missed, and e40c20 has 36 Nether deaths, not 35. On its perch out of a hoglin's reach, most likely hit by a piglin's arrow at 20 health; it went over into the lava with both on it. n42, n44 and n45 wouldn't have acted.
+
+**Health at the blow, the seven hit:** 20.0 (303 Kindred), 18.1 (8675309 Echo), 17.7 (505 Echo, all of it on the shield), about 12.5 (707 Kindred), 8.2 (505 Sol), 4.9 (101 Echo), 1.5 (707 Sol). 202 Sol, the eighth, 20.0. **Two of the eight at 5 or less,** so it isn't mostly that a fight went on when it should have been over.
 
 The three with no foe: 303 Sol 127017 missed its jump over a deep gap (F-25c6n12's line at the jump), 606 Kindred 174874 went over the edge about a gold nugget it had mined, 8675309 Echo 118688 let lava in by its own dig.
 
