@@ -268,11 +268,18 @@ The lead's last word, 2026-12-28, takes the place of a plan with staged grounds 
 - **The longer look:** with nothing in its bag no clock and no meal eaten ends the hold, for three days' light at most. A look that is spent begins anew at once by day, from where the player stands, on ground within 160 blocks of that, all four ways.
 - What the other two players of each world do meanwhile isn't judged.
 
-**The hold after the restart.** A hold's clocks are in memory only, and a kept world doesn't hold them. So main is expected to hold the player a second time before it lets it through. The first main play is looked at for that. **If it does, both sides are counted from the moment main is let through again:** for a ground, the middle one of its five main plays; food found before that adds nothing.
+**The hold after the restart, seen in the first main play:** a hold's clocks are in memory only, and a kept world doesn't hold them. So main holds the player a second time. And that hold is worth something: with its clocks and its look fresh, Sol found a rabbit 1,100 ticks into it and was never let through again.
 
-**What is reckoned:** the mean ticks from there to the first food over the fifteen plays, the unfed up to their end, and the stuck minutes in 1,000 ticks of them, go into the formula above.
+**How it is counted, settled with the lead after that one play of main's and before any play of the longer look:**
+1. **The price, which the bars are on, counts the longer look from the kept moment,** nights and all. The real game lets the player through there, so all the longer look does from then on is time it adds.
+2. **Beside it, the longer look from the moment main is let through again,** for a ground the middle one of its five main plays; a main play fed before that counts at its food.
+3. **Main's side from its own second letting through,** for the plain difference. **Its deaths are counted per letting through:** a main play fed inside its second hold is left out and told by number, as in the real game that player would have gone in hungry. Under 8 of the 15 left: that is said, and its deaths are told but judge nothing.
 
-**Bars, on the formula:** 2.0 stuck minutes a game or fewer added and 0.3 deaths or more saved: the outline in full. Over 4.0: it rests. Between: to the lead. **4 deaths or more on the look in the fifteen plays: to the lead, whatever the price says.**
+**What is reckoned:** the mean ticks to the first food over the longer look's fifteen plays, the unfed up to their end, and the official stuck minutes in 1,000 ticks of them, nights too, go into the formula above. The plain time is told beside it.
+
+**What leans which way:** after the restart the longer look has forgotten where the player had already looked. So its price comes out rather too high than too low.
+
+**Bars, on the formula:** 2.0 stuck minutes a game or fewer added and 0.3 deaths or more saved: the outline in full. Over 4.0: it rests. To the lead: between the two; 4 deaths or more in the longer look's fifteen plays, whatever the price says; or counts 1 and 2 on two sides of a bar.
 
 **Told beside it:** the plain difference of the two sides in stuck minutes and in deaths, and the look's deaths by hour and cause.
 
