@@ -584,6 +584,36 @@ public final class Navigator {
         return Double.POSITIVE_INFINITY;
     }
 
+    /**
+     * Whether a hop along {@code yawDegrees} from x, y, z, carrying a body {@code width} wide up to {@code reach}, comes down with no lava and no drop deeper than a
+     * safe one under any side of it (F-25c6n40): looked along as {@link #lavaThrown} is, a wall stopping it across and not along, on its own level and on the one a hop gets it up to; from there a drop of three
+     * is one of four, and taken as deep.
+     */
+    public boolean hopLandsSafe(double x, double y, double z, double yawDegrees, double width, double reach) {
+        double half = width / 2 - 0.02, near = width / 2 + HOP_DRIFT; // Pressed to a wall, its side is on the wall's face and not in it.
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+            if (harmUnder(new Cell((int) Math.floor(x + a * near), (int) Math.floor(y + 0.2), (int) Math.floor(z + b * near)))) return false;
+            for (int up = 0; up <= 1; up++) {
+                if (lavaThrown(x + a * half, y + up, z + b * half, yawDegrees, reach, true) < Double.POSITIVE_INFINITY) return false;
+            }
+        }
+        return true;
+    }
+
+    /** How far to its side a body drifts in a hop straight at a wall: 0.1 to 0.3 in the recorded fights (F-25c6n40). */
+    private static final double HOP_DRIFT = 0.3;
+
+    /** Lava in {@code cell} or under it no deeper than a safe drop, or an open drop deeper than that; a wall is no harm. */
+    private boolean harmUnder(Cell cell) {
+        if (lava(cell)) return true;
+        if (!clear(cell)) return false;
+        for (int k = 1; k <= MAX_SAFE_DROP + 1; k++) {
+            if (lava(cell.down(k))) return true;
+            if (!passable(cell.down(k))) return false;
+        }
+        return loaded(cell.down(MAX_SAFE_DROP + 1));
+    }
+
     private boolean thrownInto(double x, int y, double z) {
         Cell cell = new Cell((int) Math.floor(x), y, (int) Math.floor(z));
         return lava(cell) || clear(cell);

@@ -129,9 +129,10 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
      * In plain terms: a skeleton on the same ledge shoots the player. That one is never let be.
      *
      * Technical: F-25c4er's second control: a foe whose arrows land is a fight like any other, however often it runs out.
-     * STAGED as the first case, with a skeleton in a helmet rooted to the ledge and the player's health put back up as it falls
+     * STAGED as the first case, its ledge a cell farther off and the box a cell longer for it, with a skeleton in a helmet rooted to the ledge and the player's health put back up as it falls
      * under 14, in iron armour. Fails if the skeleton is left alone in the {@link #WINDOW} ticks after it first hurts it, or
-     * dies before they are up (nothing shown).
+     * dies before they are up (nothing shown). The ledge was moved for F-25c6i33: where it stood, the skeleton was past the 2.8 by the feet a fight struck within, but in the
+     * player's hop 2.8 from its eyes, and a blow reaches 3; so the player killed it from the bank. From that same place it is 3.8 now.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unreachedSkeleton", tickLimit = 2_400)
     public void aSkeletonAcrossLavaThatHurtsItIsNeverLetBe(TestContext context) {
@@ -150,8 +151,8 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
             }
             if (f.player().isAlive() && f.player().getHealth() < 14) f.player().setHealth(20);
         });
-        staged(context, f, name, p, -4, () -> {
-            foe[0] = onTheLedge(context, EntityType.SKELETON, p[0], -4);
+        staged(context, f, name, p, -5, () -> {
+            foe[0] = onTheLedge(context, EntityType.SKELETON, p[0], -5);
             foe[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
             foe[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
             // It strafes as it shoots, off a one-block ledge into the lava (the first run): rooted to it.
@@ -284,16 +285,17 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
     }
 
     /**
-     * An obsidian box round {@code p}, nine across inside and five high: a pool of lava in its floor from two cells north
+     * An obsidian box round {@code p}, nine across inside, or as far north as the ledge needs, and five high: a pool of lava in its floor from two cells north
      * to the wall, one block standing two high out of it at {@code ledge} (no pool with 0), and work on the south side: logs, coal
      * and iron ore.
      */
     private static void arena(TestContext context, BlockPos p, int ledge) {
         var world = context.getWorld();
-        FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
-        for (BlockPos at : BlockPos.iterate(p.add(-5, -2, -5), p.add(5, 5, 5))) {
+        int north = Math.min(-5, ledge - 1);
+        FixtureGround.keep(context, p.add(-5, -2, north), p.add(5, 5, 5));
+        for (BlockPos at : BlockPos.iterate(p.add(-5, -2, north), p.add(5, 5, 5))) {
             int x = at.getX() - p.getX(), y = at.getY() - p.getY(), z = at.getZ() - p.getZ();
-            boolean shell = Math.abs(x) == 5 || Math.abs(z) == 5 || y == 5 || y == -2;
+            boolean shell = Math.abs(x) == 5 || z == north || z == 5 || y == 5 || y == -2;
             world.setBlockState(at, shell ? Blocks.OBSIDIAN.getDefaultState() : y == -1
                     ? (ledge != 0 && z <= -2 ? Blocks.LAVA : Blocks.STONE).getDefaultState() : Blocks.AIR.getDefaultState(), 2);
         }
