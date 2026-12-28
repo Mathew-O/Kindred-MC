@@ -157,3 +157,40 @@ The 22 casting classes, F-25c4gb's, F-25c4du2's and this one, once: 152 of 152.
 **On its way back,** the lead's question: no BELOW play lasted over 1,623 ticks from its first to the ninth cast, the lava fetched first within it. So under 3,000 in all.
 
 **The classes,** F-25c4gb's and F-25c4du2's own among them: 152 of 152 three times, 454, 438 and 432 s, the first at `778e61d11` before the count, the same code. No build or other game ran beside any of it, only reading, writing and git.
+
+## The joint gate, 28 December: stopped, by part B
+
+Run [52213739983](https://github.com/Mathew-O/Kindred-MC/actions/runs/52213739983), F-25c4hk, hp, hq and hs together (`f6f851b8b`) against F-25c4gb and F-25c4du2 on the same main (`7891e7777`), three runs a side. All scenes together are even: 115.7 failing a run against 117.7, p = 0.691. **Two scenes stop it: `e40a20-79a9aad-20261030-kindred-77460` and `…-81060`, each 10 of 10 failed alone, 0 of 10 on the other side.** One player at one site, 3,600 ticks apart. It is not chance and it is this change.
+
+**Of the four rows only B of this one acts in the whole gate:** "F-25c4hk reach", 28, 28 and 31 lines a run. No line of A, of F-25c4hp, F-25c4hq or F-25c4hs.
+
+### What happens
+
+The frame's site lies under water, nothing cast in it.
+
+- **Without the change** a cell of the room is out of reach from where the player stands. It goes over to it, is sent up out of the water, stands 10.8 blocks from the cell, and gives the site up for reach at about tick 2,500. It takes a site eight blocks higher, dry, and begins its first cast there some 80 ticks later: 20 of 20 plays.
+- **With it** the player clears those cells from where it stands: nine by the longer reach. The room is open by about tick 2,100, but the water in it doesn't drain. To fill it in it must step closer; it is sent out of the water; it steps closer again. That to and fro goes on to the end, some 200 ticks a round. No cast begun in 20 of 20.
+
+So the site is given up on the other side for the wrong reason, and rightly. With B the reason is gone and nothing else ends it: the water's own count (F-22c221) goes up only when a fill goes in.
+
+### The ticks, means of ten plays
+
+| | 77460 with | without | 81060 with | without |
+|---|---|---|---|---|
+| Clearing the room | 1,600 | 1,294 | 1,604 | 1,294 |
+| Out of the water | 694 | 581 | 804 | 594 |
+| Letting it drain, filling it in | 480 | 304 | 494 | 285 |
+| Dropping surplus | 180 | 157 | 180 | 149 |
+| Stepping closer, going over | 180 | 110 | 202 | 116 |
+| Corner, mould, cast | 0 | 13 | 0 | 21 |
+| Read in all | 3,140 | 2,477 | 3,324 | 2,480 |
+| Cells cleared; more than once | 60; 17 | 53; 13 | 60; 17 | 53; 13 |
+| Obsidian standing | **0** | **1, or its pour under way, in 10 of 10** | **0** | **the same** |
+
+Ticks between the log's own tick marks are reckoned from the lines. One cell is cleared up to five times on both sides.
+
+### The third scene
+
+`diag-holepit-079bdc2-8675309-echo-51440`, 5 of 10 against 0, p = 0.016, not over the limit: a branch mine for iron. No frame, no cast, no line of the four rows in any of its twenty plays.
+
+Read with [read.py](F-25c4hk-scripts/read.py) and [where.py](F-25c4hk-scripts/where.py). No mend made; the lead decides.
