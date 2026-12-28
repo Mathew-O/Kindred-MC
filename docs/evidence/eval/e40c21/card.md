@@ -52,7 +52,7 @@
 | **F-25c6k50** | twenty, the first ten | a known way within 64: from the first dig or the rule's line to being through, median 8,627 before | 4,500 ticks or fewer: done. 7,000 or more, or two stays of ten minutes over a portal it had been at: back. Three deaths within 1,200 ticks of setting out: to the lead |
 | **F-25c6n44 with F-25c6n45,** one mark | twenty, the first ten | 3 in e40c19 | Nether deaths by an open drop while walking along the fortress, in a fight begun where such a walk had put it, or by its own hop as it closes in. None: done. One: read. 2 or more: back |
 | **F-25c6n32** | twenty, anew from this build | 21 in the twenty before | 5 or fewer: done. More than 10: back |
-| **F-22c233, F-22c235** | twenty, anew from this build | one lost in e40c19, one in e40c20 | no player lost to a known state. none lost: done |
+| **F-22c233, F-22c235** | twenty, anew from this build | one lost in e40c19, one in e40c20 | no player lost to a known state: done |
 | **F-22c265** | these ten | | its line "its place not found" twice: to the lead. (The lead's mark, set before the first game; its page has none) |
 | **F-25c6n36** | twenty, the second ten | 1 | none: done. 2 or more: back. **One more does it** |
 | **F-25c4gb** | thirty, the second ten | 0 | players with the pair by turns over 50 times. None: done. One: read. 2 or more: back |
