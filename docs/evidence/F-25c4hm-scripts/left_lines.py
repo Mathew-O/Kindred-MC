@@ -37,7 +37,7 @@ def read(folder):
                     rs=[re.sub('^'+XYZ+' ','',x).replace(', tree given up','') for x in re.search(r'nearest: (.*?); blocks in its bag',l)[1].split('; ')]
                     ks=[kind(r) for r in rs]; c=C.Counter(ks); top=max(c.values())
                     tree=[int(v) for v in re.search(r'nearest: (-?\d+), (-?\d+), (-?\d+)',l).groups()]
-                    lines.append(dict(tree=tree,t=int(re.search(r'\(tick (\d+)\)$',l)[1]),k=next(k for k in ks if c[k]==top),ks=ks,crown='no trunk under it' in l,up=int(re.search(r'the lowest (-?\d+) over',l)[1]),blocks=int(re.search(r'blocks in its bag (\d+)',l)[1]),l=l))
+                    lines.append(dict(tree=tree,known=int(re.search(r'(\d+) log\(s\) known',l)[1]),t=int(re.search(r'\(tick (\d+)\)$',l)[1]),k=next(k for k in ks if c[k]==top),ks=ks,crown='no trunk under it' in l,up=int(re.search(r'the lowest (-?\d+) over',l)[1]),blocks=int(re.search(r'blocks in its bag (\d+)',l)[1]),l=l))
             goals.append((end,'',None))
             def wood(a,b,ask=lambda g_,q:True): return sum(max(0,min(u,b)-max(t,a)) for (t,g_,q),(u,_,_) in zip(goals,goals[1:]) if WOOD.search(g_) and ask(g_,q))/1200
             total=wood(0,end)
@@ -64,14 +64,18 @@ def tell(name,R):
     R2=[x for x in al if x['k'].startswith('out of reach')]; m=sum(x['latest'] for x in R2); by=C.Counter(); bp=C.Counter()
     for x in R2: by[x['seed']]+=x['latest']; bp[x['seed'],x['p']]+=x['latest']
     print(f"both 'out of reach' together: {m:.1f} min, {100*m/tot:.0f}%, games with 5+ {sum(v>=5 for v in by.values())}; crowns (nothing under the lowest) {sum(x['crown'] for x in R2)} of {len(R2)} lines, {sum(x['latest'] for x in R2 if x['crown']):.0f} min; two blocks or more in the bag {sum(x['blocks']>=2 for x in R2)}, {sum(x['latest'] for x in R2 if x['blocks']>=2):.0f} min")
+    # The most a mend for hanging crowns could give: all that follows a crown left, as if its logs had ended the dry spell.
+    cr=[x for x in R2 if x['crown']]; b2=[x for x in cr if x['blocks']>=2]; b3=[x for x in cr if x['known']>=3]; c1=C.Counter()
+    for x in cr: c1[x['seed']]+=x['latest']
+    print(f"  crowns, the most to be had: {sum(x['latest'] for x in cr):.0f} min; with two blocks in the bag {sum(x['latest'] for x in b2):.0f}; with three logs known or more {sum(x['latest'] for x in b3):.0f}; games with 5+: "+', '.join(f'{s} {v:.0f}' for s,v in c1.most_common() if v>=5))
     print('  by player, 3 min or more:',', '.join(f'{s} {p} {v:.0f}' for (s,p),v in bp.most_common() if v>=3))
     a=C.Counter()
     for x in al: a[x['seed']]+=x['latest']
     print('  all rules by game:',', '.join(f'{s} {v:.0f}' for s,v in a.most_common()))
     print('  it ended by:',dict(C.Counter(x['how'] for x in al)))
 if __name__=='__main__':
-    V='-v' in sys.argv; every=[]
+    V='-v' in sys.argv
     for d in [a for a in sys.argv[1:] if a!='-v']:
-        R=read(d); every+=R; tell(d.rstrip('/').split('/')[-1],R)
+        R=read(d); tell(d.rstrip('/').split('/')[-1],R)
         if V:
             for x in sorted((x for *_,ls in R for x in ls),key=lambda x:-x['latest'])[:30]: print(f"{x['latest']:5.1f} day {x['day']:.1f} near {x['near']:.1f} climb {x['climb']:.1f} {x['seed']} {x['p']} {x['t']}-{x['till']:.0f} {x['how']} up {x['up']} bag {x['blocks']} {x['k']} | {x['l'][11:260]}")
