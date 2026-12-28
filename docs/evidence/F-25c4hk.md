@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4du2-ore-over-frame-1227), at the lead's word; from [F-25c4hj](F-25c4hj.md)
 Build: train 84's head `fcb06d92c`, unchanged; throwaway plays, not committed
-Status: open (played; the lead's bar met by two of three moments; its outline with the lead; no code)
+Status: in review. Counted, every bar met; the joint gate first stopped by part B, passed with its condition
 
 **A way back comes for two of the three frames. In one of them it leads to nothing: the player stands at its frame, lava in hand, and walks to and fro.**
 
@@ -99,3 +99,137 @@ Nine are neither F-25c4du2's nor F-25c4gb's, of 8 players; eight of them are rea
 40 of 40 each; main red in at least 14 of 20 where it is a proof.
 
 **A mark for its first thirty full games,** the lead's to set. In these thirty: 11 frames let go with 6 or more cast, 9 without F-25c4du2's and F-25c4gb's.
+
+**The mark, set by the lead:** frames with 6 or more cast let go for "reach" in the first thirty full games: none done, 1 read, 2 or more back. Five in these thirty.
+
+## C and D, their number: F-25c4hp
+
+From letting go to that player's next lit portal, in ticks: frame 1 3,762; frame 5 38,333; frame 7 118,414. **160,509 together, against the lead's 36,000: they are to be built.** Beside them, not deciding: frame 4 no portal in that game, frame 6 3,038, frame 10 37,963.
+
+## A and B as built
+
+- **A, `backToItsStand`,** asked in `clearOrApproach` once the walk to the stand is refused: off every stand of its frame, obsidian of its own in it, the cell out of its reach, within 16 of its stand. A walk to any stand, else `backUp`. From farther it is given up as before: on the frame's own level `backUp`'s dig has no limit (F-25c4hl).
+- **On its way it goes all the way.** The first build gave the frame up four blocks short of its stand, the cell by then in reach and not in sight.
+- **No step for the moment is not "cleared":** `siteHeld` tells `castPortal` and `buildPortal` so, and neither pours nor places.
+- **Its end:** no nearer in 1,000 ticks of asking, and the frame is let go with its reason. A move by legs, a night and a fight aren't counted; the move has an end of its own.
+- **Back on a stand,** the stands tried from far off are forgotten, once a frame.
+- **B, `clearableByReach`,** in both loops of `clearPortalSite` and in `clearOrApproach`; the row's own spots and `refusal` by the same measure, and F-25c4du2's block without a drop too.
+- **Its lines:** "F-25c4hk back" once a frame, "F-25c4hk reach" once a cell, "F-25c4hk lets go".
+
+### The cases as staged (`NativeFrameKeptGameTests`)
+
+| Case | Ground | Passes when | Bar |
+|---|---|---|---|
+| BELOW | 8675309 Sol's kept moment, its old frame given back | a ninth obsidian in it, alive, within 3,000 ticks | 40 of 40; main red in 14 of 20 or more |
+| OVERHEAD | nine cast; the floor of the row in front dug out, so that it stands in the row behind; stone over the last, its middle 4.37 from the eyes | the tenth cast within 1,200 | the same |
+| ABOVE | eight cast; the player in a pocket six over the floor, eight from its stand | a ninth cast, or the frame let go with a reason; no pour off its stands, not on one block for over 1,200 ticks, within 4,000 | 40 of 40; main told |
+| FAR (guard) | BELOW with nothing given back | no going back to that frame in 1,200 ticks | 40 of 40 |
+| NONE (guard) | from three below, nothing cast | given up as before within 1,200, no going back | 40 of 40 |
+
+BESIDE, MOULDS, ONCE and FEWER above are F-25c4hp's.
+
+### Tried, twenty plays a case, not counted
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| BELOW | 20 of 20, the ninth at tick 1,585 to 1,618 | red 20 of 20 |
+| OVERHEAD | 20 of 20, at 27 to 30 | red 20 of 20, given up by tick 7 |
+| ABOVE | 20 of 20, the ninth cast at 429 to 437, never let go | 20 of 20 by the case: let go with its reason at 20 to 26, eight cast in it |
+| FAR | 20 of 20 | not played |
+| NONE | 20 of 20, given up by tick 17 | not played |
+
+The 22 casting classes, F-25c4gb's, F-25c4du2's and this one, once: 152 of 152.
+
+### The count, its rules set before its first play
+
+40 plays a case, 40 of 40 each. On main `2ba6daad4`, the one this branch stands on, BELOW and OVERHEAD 20 plays each, at least 14 red; ABOVE 20, told only. The classes once before it (above) and twice after, F-25c4gb's and F-25c4du2's own among them. A play lost to the machine is told and played again; any other red misses the bar.
+
+### The count, 27 December, at `eebd7cc82`: every bar met
+
+| Case | With it | Main `2ba6daad4` |
+|---|---|---|
+| BELOW | **40 of 40**, the ninth cast at tick 1,585 to 1,623 | red 20 of 20 |
+| OVERHEAD | **40 of 40**, at 28 to 30 | red 20 of 20 |
+| ABOVE | **40 of 40**, the ninth cast at 433 to 438, never let go | told: let go at 21 to 26 with eight in it, 20 of 20 |
+| FAR | **40 of 40** | |
+| NONE | **40 of 40**, given up by tick 17 | |
+
+**On its way back,** the lead's question: no BELOW play lasted over 1,623 ticks from its first to the ninth cast, the lava fetched first within it. So under 3,000 in all.
+
+**The classes,** F-25c4gb's and F-25c4du2's own among them: 152 of 152 three times, 454, 438 and 432 s, the first at `778e61d11` before the count, the same code. No build or other game ran beside any of it, only reading, writing and git.
+
+## The joint gate, 28 December: stopped, by part B
+
+Run [52213739983](https://github.com/Mathew-O/Kindred-MC/actions/runs/52213739983), F-25c4hk, hp, hq and hs together (`f6f851b8b`) against F-25c4gb and F-25c4du2 on the same main (`7891e7777`), three runs a side. All scenes together are even: 115.7 failing a run against 117.7, p = 0.691. **Two scenes stop it: `e40a20-79a9aad-20261030-kindred-77460` and `…-81060`, each 10 of 10 failed alone, 0 of 10 on the other side.** One player at one site, 3,600 ticks apart. It is not chance and it is this change.
+
+**Of the four rows only B of this one acts in the whole gate:** "F-25c4hk reach", 28, 28 and 31 lines a run. No line of A, of F-25c4hp, F-25c4hq or F-25c4hs.
+
+### What happens
+
+The frame's site lies under water, nothing cast in it.
+
+- **Without the change** a cell of the room is out of reach from where the player stands. It goes over to it, is sent up out of the water, stands 10.8 blocks from the cell, and gives the site up for reach at about tick 2,500. It takes a site eight blocks higher, dry, and begins its first cast there some 80 ticks later: 20 of 20 plays.
+- **With it** the player clears those cells from where it stands: nine by the longer reach. The room is open by about tick 2,100, but the water in it doesn't drain. To fill it in it must step closer; it is sent out of the water; it steps closer again. That to and fro goes on to the end, some 200 ticks a round. No cast begun in 20 of 20.
+
+So the site is given up on the other side for the wrong reason, and rightly. With B the reason is gone and nothing else ends it: the water's own count (F-22c221) goes up only when a fill goes in.
+
+### The ticks, means of ten plays
+
+| | 77460 with | without | 81060 with | without |
+|---|---|---|---|---|
+| Clearing the room | 1,600 | 1,294 | 1,604 | 1,294 |
+| Out of the water | 694 | 581 | 804 | 594 |
+| Letting it drain, filling it in | 480 | 304 | 494 | 285 |
+| Dropping surplus | 180 | 157 | 180 | 149 |
+| Stepping closer, going over | 180 | 110 | 202 | 116 |
+| Corner, mould, cast | 0 | 13 | 0 | 21 |
+| Read in all | 3,140 | 2,477 | 3,324 | 2,480 |
+| Cells cleared; more than once | 60; 17 | 53; 13 | 60; 17 | 53; 13 |
+| Obsidian standing | **0** | **1, or its pour under way, in 10 of 10** | **0** | **the same** |
+
+Ticks between the log's own tick marks are reckoned from the lines. One cell is cleared up to five times on both sides.
+
+### The third scene
+
+`diag-holepit-079bdc2-8675309-echo-51440`, 5 of 10 against 0, p = 0.016, not over the limit: a branch mine for iron. No frame, no cast, no line of the four rows in any of its twenty plays.
+
+Read with [read.py](F-25c4hk-scripts/read.py) and [where.py](F-25c4hk-scripts/where.py). No mend made; the lead decides.
+
+## The lead's word, 28 December: B only for a frame with obsidian of its own in it
+
+`ownReach`, in all four places the longer reach sits (the clearing, F-25c4du2's block without a drop, the row's own spots, the refusal's words): `frameObsidian(site) > 0`, the count A asks for. It counts obsidian in the frame's ten cells, cast by the player or not. With none the site is judged by the old 4.3 to a block's middle, as without B.
+
+**The guard, WET** (`NativeFrameKeptGameTests`): 77460's kept moment, nothing given back, under open sky as in the gate. Passes once a cast is begun within 3,600 ticks.
+
+**The to and fro at a fill it can't reach, counted in full games: never.** In e40c17's and e40c18's twenty games no player went to fill in water standing in its frame at all. In e40c16's twenty it came twice, one player, each filled at once and nobody sent out of the water for it ([fill.py](F-25c4hk-scripts/fill.py)). So no row: 20 player-minutes were asked. It is not F-25c4eo7's to and fro, which is on a walk through water.
+
+### The count, its rules set before its first play
+
+- **WET 40 plays, at least 38 as meant.** On the gated head `f6f851b8b`, without the condition, 20 plays, at least 14 red; the trial's ten are the first half of them.
+- **OVERHEAD 40 of 40.** F-25c4hp's BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM and FAR ROUND 40 of 40 each, as its code stands on this row's in the same functions. F-25c4hq's and F-25c4hs's counts stand: none of their lines change.
+- The casting classes with F-25c4gb's, du2's, hk's, hp's, hq's and hs's once, with times.
+- A play lost to the machine is told and played again; any other red misses the bar.
+- **Then the joint gate anew with all four, against `7891e7777`.** 77460 and 81060 are named beforehand, at p 0.05 each.
+
+### The count with the condition, 28 December, at `3c0b54b2d`: every bar met
+
+| Case | With it | Without the condition (`f6f851b8b`) |
+|---|---|---|
+| **WET** (guard) | **40 of 40,** the first cast begun at tick 2,530 to 2,595, median 2,575 | red 20 of 20 |
+| **OVERHEAD** | **40 of 40** | |
+| F-25c4hp's BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM, FAR ROUND | **40 of 40 each** | |
+
+In the trial before it, twenty plays each: WET and OVERHEAD 20 of 20; WET without the condition red in 10 of 10, the first half of the 20 above. OTHER SIDE's median is 669 (668 and 669.5 before). F-25c4hq's fault didn't come up in the 240.
+
+**The classes** once after it: 180 of 180, 546 seconds. The adapter's unit tests: 358, none failed. No build and no other game ran beside the count; log reading and git did.
+
+**The mark, added by the lead:** how often B acts at all in the first ten full games. Never is "not seen", not "done".
+
+## The joint gate anew, 28 December: passed
+
+Run [52237144445](https://github.com/Mathew-O/Kindred-MC/actions/runs/52237144445), `ca6dc07fe` against `7891e7777`, three runs a side: **111.7 scenes failing a run against 112.7, p = 0.612.** Nothing over a threshold.
+
+- **The two scenes named beforehand:** 77460 and 81060 0 of 3 failed on both sides. In all twelve plays the first cast is begun and the spell ends at tick 2,555 to 2,590.
+- **None of the four rows printed a line in any of the runs.** So the gate says there is no broad harm, and nothing at all of what the four rows do: their counts do. The two scenes that B reached into with nothing cast are the only place where it had acted often, and it no longer does.
+
+**On main with train 91 and F-25c4gb in it** (`b6bf28ee1`): the four rows' own lines are as gated but for one, the list of what a kept moment holds, where both sides had added a name. The adapter's unit tests pass and the casting classes are 180 of 180, 550 seconds.
