@@ -164,15 +164,19 @@ public final class NativeByItsToesGameTests implements FabricGameTest {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld() == nether && f.player().isOnGround(), "In the Nether, standing: " + f.player().getPos()))
+                // Its ground ticks before a mob is put on it: laid and entered that very tick it doesn't yet, the mob isn't found for its fight, and the player takes it on by itself meanwhile (F-22c273).
+                .createAndAdd(() -> context.assertTrue(nether.shouldTickEntity(o[0]), "Its ground ticks"))
                 .createAndAdd(() -> {
-                    foe[0] = stage.foe.create(nether);
-                    foe[0].setPersistent();
-                    foe[0].setAiDisabled(true);
-                    foe[0].setNoGravity(true);
-                    foe[0].setInvulnerable(true);
-                    if (foe[0] instanceof net.minecraft.entity.mob.PiglinEntity piglin) piglin.setImmuneToZombification(true);
-                    place(foe[0], o[0], stage.way[0]);
-                    context.assertTrue(nether.spawnEntity(foe[0]), "Set");
+                    if (foe[0] == null) { // Once: the step runs again until the fight is taken up (F-22c273).
+                        foe[0] = stage.foe.create(nether);
+                        foe[0].setPersistent();
+                        foe[0].setAiDisabled(true);
+                        foe[0].setNoGravity(true);
+                        foe[0].setInvulnerable(true);
+                        if (foe[0] instanceof net.minecraft.entity.mob.PiglinEntity piglin) piglin.setImmuneToZombification(true);
+                        place(foe[0], o[0], stage.way[0]);
+                        context.assertTrue(nether.spawnEntity(foe[0]), "Set");
+                    }
                     context.assertTrue(f.runtime.nativeFight(f.source, f.id, foe[0].getUuid(), 0) == 1, "Fight requested");
                 })
                 .createAndAdd(() -> {

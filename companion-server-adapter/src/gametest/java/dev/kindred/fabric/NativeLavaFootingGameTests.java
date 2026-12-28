@@ -155,20 +155,26 @@ public final class NativeLavaFootingGameTests implements FabricGameTest {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld() == nether && f.player().isOnGround(), "In the Nether, standing: " + f.player().getPos()))
+                // Its ground ticks before a mob is put on it: laid and entered that very tick it doesn't yet, the mob isn't found for its fight, and the player takes it on by itself meanwhile (F-22c273).
+                .createAndAdd(() -> context.assertTrue(nether.shouldTickEntity(o[0]), "Its ground ticks"))
                 .createAndAdd(() -> {
-                    cube[0] = EntityType.MAGMA_CUBE.create(nether);
-                    cube[0].setSize(2, true);
-                    cube[0].setPersistent();
-                    home(cube[0], o[0], ledge, frame, gap);
-                    cube[0].setAiDisabled(frame);
-                    cube[0].setNoGravity(frame);
+                    // Once: this step runs again each tick until the fight is taken up, and put down a cube each time (F-22c273).
+                    boolean first = cube[0] == null;
+                    if (first) {
+                        cube[0] = EntityType.MAGMA_CUBE.create(nether);
+                        cube[0].setSize(2, true);
+                        cube[0].setPersistent();
+                        home(cube[0], o[0], ledge, frame, gap);
+                        cube[0].setAiDisabled(frame);
+                        cube[0].setNoGravity(frame);
+                    }
                     if (gap) {
                         BlockPos to = o[0].add(-6, 0, 0);
                         walk[0] = new PortalRunCampaign.Task("native_goto", java.util.Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()), "z", String.valueOf(to.getZ()), "range", "0.5"), "Explore west for a fortress");
                         context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, walk[0].skill(), walk[0].args()) == 1, "Walk requested");
                         return;
                     }
-                    nether.spawnEntity(cube[0]);
+                    if (first) nether.spawnEntity(cube[0]);
                     context.assertTrue(f.runtime.nativeFight(f.source, f.id, cube[0].getUuid(), 0) == 1, "Fight requested");
                 })
                 .createAndAdd(() -> {

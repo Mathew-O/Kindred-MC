@@ -135,6 +135,8 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld() == nether && f.player().isOnGround(), "In the Nether, standing: " + f.player().getPos()))
+                // Its ground ticks before a mob is put on it, or the ask for the fight doesn't find it and the step puts down another (F-22c273).
+                .createAndAdd(() -> context.assertTrue(nether.shouldTickEntity(o[0]), "Its ground ticks"))
                 .createAndAdd(() -> {
                     foe[0] = creeper ? EntityType.CREEPER.create(nether) : pillar ? EntityType.BLAZE.create(nether) : EntityType.ENDERMAN.create(nether);
                     foe[0].setPersistent();
