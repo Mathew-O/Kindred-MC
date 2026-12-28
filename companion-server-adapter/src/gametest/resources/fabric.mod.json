@@ -283,6 +283,8 @@
       "dev.kindred.fabric.NativePickaxeFirstGameTests",
       "dev.kindred.fabric.NativePickaxeBeforePortalGameTests",
       "dev.kindred.fabric.NativeOfferedDropGameTests",
+      "dev.kindred.fabric.NativeCookFirstGameTests",
+      "dev.kindred.fabric.NativeMealBehindWallGameTests",
       "dev.kindred.fabric.NativeTreeLeftGameTests",
       "dev.kindred.fabric.NativeRodFirstGameTests",
       "dev.kindred.fabric.NativeWalkOrClimbGameTests",

@@ -1824,6 +1824,8 @@ final class StrongholdLeg {
 
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */
     private static final int PORTAL_NEAR = 6;
+    /** How near its lit portal it cooks its raw meat before it goes through (F-25c4ea2). */
+    private static final int COOKS_WITHIN = 16;
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
     static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
@@ -3024,6 +3026,12 @@ final class StrongholdLeg {
         // No way through without a pickaxe it could soon have (F-25c6n31): before the portal, the walk to it and the way down.
         Optional<PortalRunCampaign.Task> first = pickaxeBeforeThePortal(body, policy, feet);
         if (first.isPresent()) return first;
+        // Its raw meat cooked by its lit portal before it goes in (F-25c4ea2).
+        if (overworld(player) && overworldPortal != null && feet.getSquaredDistance(overworldPortal) <= COOKS_WITHIN * COOKS_WITHIN
+                && !world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL) && world.getBlockState(overworldPortal).isOf(Blocks.NETHER_PORTAL)) {
+            Optional<PortalRunCampaign.Task> cooks = campaign.cooksBeforeCrossing(body);
+            if (cooks.isPresent()) return cooks;
+        }
         if (world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
             // What it takes across, once an entry (F-25c6j): its food and saturation and the food it holds. In E-40's
             // consoles a crossing's food was never logged; three of seven crossings began at food 6 or less or saturation

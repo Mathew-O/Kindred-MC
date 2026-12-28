@@ -1253,6 +1253,10 @@ final class PortalRunCampaign {
         }
         if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
+        if (task != null && completed && ("native_break".equals(task.skill()) || "native_mine".equals(task.skill()))) { // Log only (F-25c6k35).
+            dugAt = tick;
+            dugFrom = lastFeet;
+        }
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
         if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
@@ -1758,6 +1762,7 @@ final class PortalRunCampaign {
         errandLookout.died(tick);
         lowRoof.clear();
         handClimb.died();
+        if (cookFirst.on()) cookOver(dev.kindred.core.survival.CookFirst.End.DIED, "dead", tick);
         alongTakenThisLife = 0; // Its tables taken along are counted a life (F-25c4gz).
         alongTaking = null;
         lowEnded(lowSpell.died(), "0.0", -1, tick); // Its last tick may not have been asked (F-25c6i17c).
@@ -1812,6 +1817,7 @@ final class PortalRunCampaign {
         triesGivenBack.clear();
         notWalkedBackTo.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
+        dugFrom = null;
         sealedOffFrom.clear();
         sealingOff.clear();
         trail.clear();
@@ -4586,6 +4592,7 @@ final class PortalRunCampaign {
             return fromGhast;
         }
         Optional<Task> defense = defend(body);
+        defense.ifPresent(step -> sayNotFromItsDig(player, step)); // Log only (F-25c6k35).
         if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -4615,6 +4622,14 @@ final class PortalRunCampaign {
         }
         // Its bed taken along before it leaves the pocket it slept in (F-25c6k8): before the climb for food below, which left
         // it standing, and the player's every later death woke it there.
+        // Its meat cooked before it is eaten, once begun (F-25c4ea2): what is after it came first, above.
+        // While it cooks for its crossing, with a mob in sight or a blow just now too: what they call for has had its say above, and the plan's next step is the portal.
+        Optional<Task> cooks = cookFirstStep(body, tick, cookFirst.crossing());
+        if (cooks.isPresent()) {
+            cookFirst.worked(tick);
+            progress = stageLabel(stage) + ": its meat cooked first - " + cooks.get().label();
+            return cooks;
+        }
         Optional<Task> bedAlong = bedBeforeLeaving(body);
         if (bedAlong.isPresent()) {
             progress = stageLabel(stage) + ": " + bedAlong.get().label();
@@ -7059,6 +7074,260 @@ final class PortalRunCampaign {
         int count = Math.min(meat.getCount(), NativePlayerBody.itemsSmelted(fuel));
         if (count <= 0) return Optional.empty();
         return smeltItem(body, meat.getItem(), count, "Cook " + count + " " + Registries.ITEM.getId(meat.getItem()).getPath().replace('_', ' '));
+    }
+
+    // ------------------------------------------------------------------ its meat cooked before it is eaten (F-25c4ea2)
+
+    private final dev.kindred.core.survival.CookFirst cookFirst = new dev.kindred.core.survival.CookFirst();
+    /** Its furnace for this meal, null until it stands; whether the meat has gone in; the raw meat it began with. */
+    private BlockPos cookAt;
+    private boolean cookLoaded;
+    /** When its furnace was last out of its bag and not yet known to stand, or taken up and not yet back in it; and when its fire was last seen. */
+    private long cookBetween, cookLit;
+    /** Till when its fire burns with what has gone in, by its own reckoning; and what one piece of the fuel it last put in burns. */
+    private long cookBurns;
+    private int cookFuelTicks;
+    /** The pieces that have gone in so far. */
+    private int cookIn;
+    private int cookRaw;
+    private String cookWho = "";
+    /** For fixtures: the meals begun, had back cooked, and let go of. */
+    private int cooksBegun, cooksDone, cooksLetGo;
+
+    int[] cooksForTest() { return new int[] {cooksBegun, cooksDone, cooksLetGo}; }
+
+    static boolean rawMeat(ItemStack stack) { return RAW_MEAT.contains(stack.getItem()); }
+
+    private static int rawMeatHeld(ServerPlayerEntity player) {
+        int raw = 0;
+        for (int slot = 0; slot < 36; slot++) if (rawMeat(player.getInventory().getStack(slot))) raw += player.getInventory().getStack(slot).getCount();
+        return raw;
+    }
+
+    /** A hostile it sees within 16 blocks, after it or not. */
+    private static boolean seesHostile(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
+    }
+
+    /**
+     * Asked by the eating as it would eat a piece of raw meat ({@code other}: with better food in its bag): whether that meal waits, its meat cooked first
+     * ({@link dev.kindred.core.survival.CookFirst}). It begins the cooking, which {@link #cookFirstStep} carries out. Only while its plan runs.
+     */
+    boolean mealCooks(NativePlayerBody body, boolean other, long tick) {
+        if (tick - lastTick > 20) return false;
+        var player = body.entity();
+        var world = player.getServerWorld();
+        boolean begun = cookFirst.on(), holds = cookFirst.holds(cookLook(body, other, dev.kindred.core.survival.CookFirst.MOST), tick);
+        if (!begun && cookFirst.on()) cookBegins(player, "it eats", tick);
+        return holds;
+    }
+
+    /**
+     * Its next step is through its lit portal, close by, to the Nether: its raw meat cooked first, once a crossing (part 2). Raw, what it carries is eaten in half
+     * the time, and its plan sends it home for food: 19 of the 48 trips to a fortress in thirty games turned so before they had seen a blaze.
+     */
+    Optional<Task> cooksBeforeCrossing(NativePlayerBody body) {
+        if (rawMeatHeld(body.entity()) == 0) return Optional.empty();
+        if (!cookFirst.crosses(cookLook(body, false, dev.kindred.core.survival.CookFirst.MOST_CROSSING), lastTick)) return Optional.empty();
+        cookBegins(body.entity(), "it goes through its portal", lastTick);
+        return cookFirstStep(body, lastTick, false);
+    }
+
+    private dev.kindred.core.survival.CookFirst.Look cookLook(NativePlayerBody body, boolean other, int most) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        int raw = rawMeatHeld(player);
+        var by = nearestWorkstation(player, Blocks.FURNACE, 16);
+        boolean busy = by.isPresent() && world.getBlockEntity(by.get()) instanceof AbstractFurnaceBlockEntity block && (!block.getStack(0).isEmpty() || !block.getStack(2).isEmpty());
+        return new dev.kindred.core.survival.CookFirst.Look(world.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
+                player.isOnGround() && !player.isTouchingWater(), tooLateToCook(world, Math.min(most, raw)), sheltered(player), seesHostile(player),
+                player.getHungerManager().getFoodLevel(), raw, other, player.getInventory().count(Items.FURNACE) > 0 || by.isPresent(),
+                cookFirst.on() || cookFuel(body), busy, carriesPickaxe(player), shutIn());
+    }
+
+    private void cookBegins(ServerPlayerEntity player, String before, long tick) {
+        cookAt = null;
+        cookLoaded = false;
+        cookIn = 0;
+        cookBurns = Long.MIN_VALUE / 2;
+        cookFuelTicks = 0;
+        cookBetween = Long.MIN_VALUE;
+        cookRaw = rawMeatHeld(player);
+        cookWho = player.getName().getString();
+        cooksBegun++;
+        KindredMod.LOGGER.info("F-25c4ea2: {} at {} cooks {} of its {} raw meat before {}: food {}, {} health, holds {} (tick {})", cookWho,
+                player.getBlockPos().toShortString(), cookFirst.pieces(), cookRaw, before, player.getHungerManager().getFoodLevel(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), foodHeld(player), tick);
+    }
+
+    /** Coal or charcoal, or wood over what the plan keeps: a plank cooks one piece and a half. */
+    private boolean cookFuel(NativePlayerBody body) {
+        var inventory = body.entity().getInventory();
+        if (inventory.count(Items.COAL) + inventory.count(Items.CHARCOAL) > 0) return true;
+        var snapshot = snapshot(body);
+        return snapshot.woodUnits() - PortalRunPlanner.woodKept(snapshot, facts(body.entity())) >= 3;
+    }
+
+    /** Harm it took, told as it lands; what hunger takes is no blow, or a starving player would never cook. */
+    void harmed(net.minecraft.entity.damage.DamageSource source, long tick) {
+        if (!source.isOf(net.minecraft.entity.damage.DamageTypes.STARVE)) cookFirst.blow(tick);
+    }
+
+    /** Walled in from a danger below ground, or in its pit in the open. */
+    private boolean shutIn() { return holedUpSince >= 0 || pitTop != null; }
+
+    /** Since when it is shut in, -1 when it isn't (F-25c4ho). */
+    long shutInSince() { return holedUpSince >= 0 ? holedUpSince : pitTop != null ? pitSince : -1; }
+
+    /** For fixtures: whether it is walled in. */
+    boolean shutInForTest() { return shutIn(); }
+
+    /**
+     * The meal's cooking, once begun: its furnace set down, or its own close by, the meat in, a wait by it, the cooked meat out and the furnace taken along. With
+     * a mob or a blow it gives nothing, so that the plan fights or leaves as ever, and it comes back for both after; {@code pressed}: with those too. Night falling doesn't call it off: a furnace
+     * with something in it is never broken, so it ends its cooking and takes both along first; it isn't begun with too little of the day left.
+     */
+    private Optional<Task> cookFirstStep(NativePlayerBody body, long tick, boolean pressed) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() == net.minecraft.world.World.NETHER) cookFirst.through();
+        if (!cookFirst.on()) return Optional.empty();
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || cookFirst.overdue(tick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "too long", tick);
+        cookFirst.mob(seesHostile(player));
+        if (!pressed && cookFirst.pressed(tick)) return Optional.empty();
+        if (rawMeatHeld(player) < cookRaw) cookFirst.ate();
+        if (cookAt == null) {
+            var by = nearestWorkstation(player, Blocks.FURNACE, 16);
+            if (by.isEmpty()) {
+                if (player.getInventory().count(Items.FURNACE) == 0) return cookWaits(player.getBlockPos(), "Wait for its furnace to stand", tick);
+                return cookStep(placeItem(body, Items.FURNACE, "Place a furnace"), tick);
+            }
+            cookAt = by.get();
+            cookBetween = Long.MIN_VALUE;
+            cookLit = tick;
+        }
+        if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
+            if (player.getInventory().count(Items.FURNACE) > 0) {
+                if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
+                cookAt = null; // Nothing left standing.
+                return cookOver(dev.kindred.core.survival.CookFirst.End.REFUSED, "its meat eaten raw first, its furnace along", tick);
+            }
+            // Taken up, its drop on the way into the bag.
+            Optional<Task> drop = pickUpLoose(body);
+            return drop.isPresent() && !setAside(drop.get()) ? drop : cookWaits(cookAt, "Wait for its furnace to come to it", tick);
+        }
+        ItemStack in = furnace.getStack(0), out = furnace.getStack(2);
+        if (rawMeat(in) && !cookLoaded) {
+            cookLoaded = true;
+            cookIn += in.getCount();
+            if (cookFuelTicks > 0) cookBurns = Math.max(tick, cookBurns) + (long) Math.ceil(in.getCount() * 200.0 / cookFuelTicks) * cookFuelTicks;
+        }
+        // Another kind of meat for its crossing, the last one out: in as well.
+        if (cookLoaded && in.isEmpty() && out.isEmpty() && cookFirst.crossing() && cookIn < cookFirst.pieces() && rawMeatHeld(player) > 0) cookLoaded = false;
+        // Its raw meat eaten before it went in, with a mob near: nothing to load, and its furnace is taken along all the same.
+        if (!cookLoaded && rawMeatHeld(player) > 0) {
+            ItemStack most = ItemStack.EMPTY;
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = player.getInventory().getStack(slot);
+                if (rawMeat(stack) && stack.getCount() > most.getCount()) most = stack;
+            }
+            int count = Math.min(cookFirst.pieces() - cookIn, most.getCount());
+            cookLit = tick;
+            String label = "Cook " + count + " " + Registries.ITEM.getId(most.getItem()).getPath().replace('_', ' ');
+            // Another kind while the fire still burns long enough for it: no more fuel in, or a piece left over would keep the furnace from being taken up.
+            if (cookBurns - tick >= count * 200L + 40 && out.isEmpty()) {
+                return cookStep(atWorkstation(player, cookAt, new Task("native_smelt", coords(cookAt, Map.of("action", "load", "input_slot",
+                        String.valueOf(player.getInventory().getSlotWithStack(most)), "fuel_slot", String.valueOf(NativePlayerBody.NO_FUEL), "count", String.valueOf(count))), label)), tick);
+            }
+            int fuel = cookFuelSlot(player);
+            cookFuelTicks = fuel < 0 ? 0 : NativePlayerBody.approximateFuelBurnTicks(player.getInventory().getStack(fuel).getItem());
+            return cookStep(smeltItem(body, most.getItem(), count, label), tick);
+        }
+        if (!in.isEmpty()) {
+            if (world.getBlockState(cookAt).get(net.minecraft.block.AbstractFurnaceBlock.LIT)) cookLit = tick;
+            int fuel = tick - cookLit > 20 && furnace.getStack(1).isEmpty() ? cookFuelSlot(player) : -1;
+            if (fuel >= 0) {
+                return cookStep(atWorkstation(player, cookAt, new Task("native_smelt", coords(cookAt, Map.of("action", "load", "fuel_slot", String.valueOf(fuel))),
+                        "Add fuel to the furnace")), tick);
+            }
+            if (tick - cookLit > COOK_BETWEEN) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "its fire is out", tick);
+            if (eyeDistance(player, cookAt) > 4.0) return cookStep(Optional.of(go(cookAt, 2.5, false, "Back to its furnace")), tick);
+            return Optional.of(new Task("native_wait", coords(cookAt, Map.of("seconds", "1")), "Wait for its meat to cook"));
+        }
+        if (!out.isEmpty()) {
+            return cookStep(atWorkstation(player, cookAt, new Task("native_smelt", coords(cookAt, Map.of("action", "extract")), "Take the cooked meat")), tick);
+        }
+        // On top of it, after a fight or a climb: off it first, or the furnace is refused it.
+        if (player.getBlockPos().down().equals(cookAt)) return cookStep(offTheFurnace(world, cookAt), tick);
+        return cookStep(atWorkstation(player, cookAt, breakAt(cookAt, "Take its furnace along")), tick);
+    }
+
+    /** A cell beside it to stand in, on its level or the one above. */
+    private static Optional<Task> offTheFurnace(ServerWorld world, BlockPos furnace) {
+        for (BlockPos level : List.of(furnace, furnace.up())) {
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                BlockPos cell = level.offset(side);
+                if (world.getBlockState(cell).isAir() && world.getBlockState(cell.up()).isAir() && world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), Direction.UP)) {
+                    return Optional.of(go(cell, 0.6, false, "Step off its furnace"));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The fuel its furnace is loaded with, as {@link #smeltItem} picks it; -1 for none. */
+    private static int cookFuelSlot(ServerPlayerEntity player) {
+        int best = -1, score = -1;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = player.getInventory().getStack(slot);
+            if (NativePlayerBody.isSafeAutonomousFuel(stack) && NativePlayerBody.fuelPriorityScore(stack) > score) {
+                score = NativePlayerBody.fuelPriorityScore(stack);
+                best = slot;
+            }
+        }
+        return best;
+    }
+
+    /** Ticks its furnace may be neither in its bag nor standing, or its fire out with meat in it. */
+    private static final int COOK_BETWEEN = 100;
+
+    private Optional<Task> cookWaits(BlockPos at, String label, long tick) {
+        if (cookBetween == Long.MIN_VALUE) cookBetween = tick;
+        if (tick - cookBetween > COOK_BETWEEN) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "its furnace is gone", tick);
+        return Optional.of(new Task("native_wait", coords(at, Map.of("seconds", "1")), label));
+    }
+
+    /** By night, or with less of the day left than its meal takes. */
+    private boolean tooLateToCook(ServerWorld world, int raw) {
+        long hour = world.getTimeOfDay() % 24_000, takes = (long) Math.min(dev.kindred.core.survival.CookFirst.MOST, raw) * dev.kindred.core.survival.CookFirst.PIECE + 400;
+        return night(world) || hour < COOK_DUSK && hour + takes >= COOK_DUSK;
+    }
+
+    /** The hour the night's own steps begin at the latest. */
+    private static final long COOK_DUSK = 12_500;
+
+    /** The step as it is, or the meal given up where it cannot be had: raw as before then. */
+    private Optional<Task> cookStep(Optional<Task> step, long tick) {
+        if (step.isPresent() && !setAside(step.get())) return step;
+        return cookOver(cookAt == null || !cookLoaded ? dev.kindred.core.survival.CookFirst.End.REFUSED : dev.kindred.core.survival.CookFirst.End.LET_GO,
+                step.map(Task::label).orElse("no step for it"), tick);
+    }
+
+    private Optional<Task> cookOver(dev.kindred.core.survival.CookFirst.End end, String why, long tick) {
+        boolean done = end == dev.kindred.core.survival.CookFirst.End.COOKED;
+        if (done) cooksDone++;
+        else if (cookAt != null) cooksLetGo++;
+        KindredMod.LOGGER.info("F-25c4ea2: {} {}{}, {} ticks after it began (tick {})", cookWho, switch (end) {
+            case COOKED -> "has its meat cooked and its furnace along";
+            case REFUSED -> "can't cook its meat here";
+            case LET_GO -> "lets go of its cooking" + (cookAt == null ? "" : ", its furnace at " + cookAt.toShortString());
+            case DIED -> "died with its meat cooking";
+        }, why.isEmpty() ? "" : ": " + why, tick - cookFirst.since(), tick);
+        cookFirst.over(end, tick);
+        cookAt = null;
+        cookLoaded = false;
+        return Optional.empty();
     }
 
     /** The food it holds, as the snapshot counts it ({@link #safeFood}), by item: "3 bread, 1 cooked beef", or "none" (F-25c6j). */
@@ -14741,6 +15010,32 @@ final class PortalRunCampaign {
         backsOutSaidAt = lastTick;
     }
 
+    /** Its last block dug, when and from where; and when it last had a step of defence. For the line below alone. */
+    private long dugAt = Long.MIN_VALUE / 2, defendedAt = Long.MIN_VALUE / 2;
+    private BlockPos dugFrom;
+
+    /**
+     * Log only, as a spell of defence begins below ground by its own digging: why it isn't fought from its dig (F-25c6k35). In e40c18 two of the twelve deaths its mark counted
+     * had begun a step from a dig, with something on foot, and no line said why the rule had not acted. No rule reads it.
+     */
+    private void sayNotFromItsDig(ServerPlayerEntity player, Task step) {
+        boolean begins = lastTick - defendedAt > dev.kindred.core.survival.FightsFromDig.WAITS;
+        defendedAt = lastTick;
+        if (!begins || !underground(player) || step.args().containsKey("by") || step.label().startsWith("Hold the passage")) return;
+        BlockPos feet = player.getBlockPos();
+        if (!(lastTick - dugAt <= 600 && dugFrom != null && dugFrom.getSquaredDistance(feet) <= 5 * 5) && (snug == null || snug.getSquaredDistance(feet) > 8 * 8)) return;
+        var after = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12), mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "not from its dig");
+        MobEntity nearest = after.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (nearest == null) return;
+        int back = snug == null ? 0 : stepsBackTo(snug);
+        String why = !letsCome(nearest) ? "it isn't one that is let come" : waitedForInVain(player, nearest) ? "waited for in vain before" : snug == null ? "no narrow place noted"
+                : back > dev.kindred.core.survival.FightsFromDig.BACK ? "its narrow place at " + snug.toShortString() + " is " + Math.round(Math.sqrt(snug.getSquaredDistance(feet))) + " blocks off"
+                        + (back == Integer.MAX_VALUE ? ", not on its last steps" : ", " + back + " steps back") : "another step first";
+        KindredMod.LOGGER.info("F-25c6k35: {} at {} doesn't fight the {} from its dig: {}; {} after it, the nearest {} off, its step \"{}\", health {} (tick {})", player.getName().getString(),
+                feet.toShortString(), Registries.ENTITY_TYPE.getId(nearest.getType()).getPath(), why, after.size(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)),
+                step.label(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+    }
+
     /** A cell written "x,y,z", or null. */
     static BlockPos cellOf(String text) {
         if (text == null) return null;
@@ -18363,7 +18658,7 @@ final class PortalRunCampaign {
                     Optional<Task> on = digAwayFrom(body, danger);
                     if (on.isPresent()) return on;
                 }
-                if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait behind the wall"));
+                if (open.isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_BEHIND_WALL));
             }
             // Where it could shut itself in but for its own body in the opening it came through, back once, and then to the middle of its cell
             // for the block to go in: it went to and fro between that cell and its work (F-25c6k35).
@@ -18426,7 +18721,7 @@ final class PortalRunCampaign {
                     if (place.isPresent()) return place;
                 }
             }
-            return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Hole up: recover behind the wall"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "4"), RECOVERS_BEHIND_WALL));
         }
         return Optional.empty();
     }
@@ -18623,7 +18918,7 @@ final class PortalRunCampaign {
         }
         // Capped two down: it waits there until its hole-up ends, as three down.
         if (depth == PIT_DEPTH - 1 && !passable(world, feet.up(2)) && pitCapped(player, feet.up(2))) {
-            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_IN_PIT));
         }
         if (depth < PIT_DEPTH) {
             BlockPos below = feet.down();
@@ -18646,7 +18941,7 @@ final class PortalRunCampaign {
         // Capped: it waits in its pit until its hole-up ends.
         if (!passable(world, cap)) {
             pitCapped(player, cap);
-            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), WAITS_IN_PIT));
         }
         // Landed, its head clear of the cap's cell: capped while still dropping in, its own body was in the way ("obstructed").
         if (!player.isOnGround() || player.getBoundingBox().maxY > cap.getY()) {
@@ -19512,6 +19807,13 @@ final class PortalRunCampaign {
     /** Goal work that outranks everything else: a creeper's escape, and digging out of a block the head is stuck in. */
     static boolean urgentTask(Task task) {
         return creeperTask(task) || task != null && (task.label().startsWith("Dig out of") || task.label().startsWith("Hole up") || task.label().startsWith("Low roof"));
+    }
+
+    private static final String WAITS_BEHIND_WALL = "Hole up: wait behind the wall", RECOVERS_BEHIND_WALL = "Hole up: recover behind the wall", WAITS_IN_PIT = "Hole up: wait in its pit";
+
+    /** Shut in, with nothing left to do but wait: a meal comes before it (F-25c4ho). Sealing, digging, going back in and capping are none of these. */
+    static boolean shutInWait(Task task) {
+        return task != null && (task.label().equals(WAITS_BEHIND_WALL) || task.label().equals(RECOVERS_BEHIND_WALL) || task.label().equals(WAITS_IN_PIT));
     }
 
     /** Creeper work outranks the runtime's one-block retreat: its own hit and run or sprint away is the better escape. */

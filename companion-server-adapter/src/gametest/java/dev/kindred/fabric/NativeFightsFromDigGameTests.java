@@ -36,6 +36,10 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthBow", tickLimit = 3000)
     public void aLoneSkeletonDoesItNoHarm(TestContext context) { run(context, "Archer", EntityType.SKELETON, 0, 0, 20); }
 
+    /** Archer with a shield, so that it goes to the fight and not behind a wall: as that begins it says, once, why the rule for its dig doesn't act. The log line alone is asked. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthSaid", tickLimit = 3000)
+    public void withASkeletonComingItSaysWhyItDoesNotLetItCome(TestContext context) { run(context, "Sayer", EntityType.SKELETON, 0, 0, 20); }
+
     /** The guard: one zombie at full health is killed as it was. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "digMouthOne", tickLimit = 3000)
     public void aLoneZombieIsKilled(TestContext context) { run(context, "Loner", EntityType.ZOMBIE, 0, 0, 20); }
@@ -226,7 +230,9 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
         int[] joined = {0}, ticks = {-1}, died = {-1}, first = {-1}, noted = {-1}, killed = {0}, waited = {0};
         double[] far = {0};
         float[] lowest = {20};
-        boolean[] told = {false};
+        boolean[] told = {false}, says = {name.equals("Sayer")};
+        List<String> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+        if (says[0]) saidLines(context, name, said);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -269,7 +275,7 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                     inventory.setStack(6, new ItemStack(Items.STICK, 16));
                     inventory.setStack(7, new ItemStack(Items.COAL, 16));
                     inventory.selectedSlot = 0;
-                    if (bow) player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    if (bow || says[0]) player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     player.setHealth(health);
                     player.getHungerManager().setFoodLevel(17);
                     player.getHungerManager().setSaturationLevel(0);
@@ -316,10 +322,27 @@ public final class NativeFightsFromDigGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> {
                     context.assertTrue(noted[0] >= 0, name + ": STAGING: it never noted its tunnel");
+                    if (says[0]) context.assertTrue(!said.isEmpty() && said.getFirst().contains("doesn't fight the skeleton from its dig: it isn't one that is let come; 1 after it"), name + ": its line: " + said);
                     if (iron) context.assertTrue(ironAt[0] > 0, name + ": no iron in " + ticks[0] + " ticks");
                     context.assertTrue(died[0] < 0 && (lower > 0 || kind == EntityType.SKELETON || first[0] > 0), name + ": died at " + died[0] + ", the first killed at " + first[0] + ", " + killed[0] + " of " + mobs.size());
                 })
                 .completeIfSuccessful();
+    }
+
+    /** The lines of this player's that say why it doesn't fight from its dig, as they come. */
+    private static void saidLines(TestContext context, String name, List<String> said) {
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("fromDig" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith("F-25c6k35: " + name + " at ")) said.add(line);
+            }
+        };
+        var logs = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logs.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logs.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logs.updateLoggers(); appender.stop(); });
     }
 
     private static MobEntity spawn(TestContext context, EntityType<? extends MobEntity> kind, BlockPos at, NativePaidSkillsGameTests.Fixture after) {

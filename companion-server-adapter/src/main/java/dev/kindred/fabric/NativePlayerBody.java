@@ -1644,7 +1644,7 @@ final class NativePlayerBody implements BodyAdapter {
         return 30;
     }
 
-    private static int approximateFuelBurnTicks(Item item) {
+    static int approximateFuelBurnTicks(Item item) {
         if (item == Items.COAL || item == Items.CHARCOAL) return 1600;
         if (item == Items.COAL_BLOCK) return 16000;
         if (item == Items.BLAZE_ROD) return 2400;
@@ -1657,6 +1657,9 @@ final class NativePlayerBody implements BodyAdapter {
     static int itemsSmelted(ItemStack fuel) {
         return fuel.getCount() * approximateFuelBurnTicks(fuel.getItem()) / 200;
     }
+
+    /** As the fuel's slot of a load: none goes in, the fire still burning long enough for it by the caller's own reckoning (F-25c4ea2). Only into a lit furnace. */
+    static final int NO_FUEL = -1;
 
     Optional<SmeltPlan> planSmelt(BlockPos targetPos, String action, Integer fuelSlotArg, Integer inputSlotArg, Integer countArg) {
         requireThread();
@@ -1704,8 +1707,10 @@ final class NativePlayerBody implements BodyAdapter {
         int chosenInputSlot = -1;
         int inputToInsert = 0;
 
+        boolean noFuel = loadMode && fuelSlotArg != null && fuelSlotArg == NO_FUEL;
+        if (noFuel && !world.getBlockState(furnacePos).get(net.minecraft.block.AbstractFurnaceBlock.LIT)) return Optional.empty();
         if (loadMode || defaultMode) {
-            int fuelSpace = currentFuel.isEmpty() ? 64 : (currentFuel.getMaxCount() - currentFuel.getCount());
+            int fuelSpace = noFuel ? 0 : currentFuel.isEmpty() ? 64 : (currentFuel.getMaxCount() - currentFuel.getCount());
             if (fuelSpace > 0) {
                 if (fuelSlotArg != null && fuelSlotArg >= 0 && fuelSlotArg < 36) {
                     var stack = player.getInventory().getStack(fuelSlotArg);
@@ -1764,7 +1769,7 @@ final class NativePlayerBody implements BodyAdapter {
 
         // Ore matched to fuel: with too little fuel for the whole stack, load only what the fuel at hand (in the
         // furnace and in the inventory) can smelt, so the rest stays with the player rather than in a cold furnace.
-        if (chosenInputSlot >= 0 && inputToInsert > 0) {
+        if (chosenInputSlot >= 0 && inputToInsert > 0 && !noFuel) {
             int fuelTicks = currentFuel.isEmpty() ? 0 : currentFuel.getCount() * approximateFuelBurnTicks(currentFuel.getItem());
             if (chosenFuelSlot >= 0) {
                 var playerFuel = player.getInventory().getStack(chosenFuelSlot);
