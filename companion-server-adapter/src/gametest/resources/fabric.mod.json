@@ -144,6 +144,7 @@
       "dev.kindred.fabric.NativeCastOwnSiteGameTests",
       "dev.kindred.fabric.NativeFrameAgainGameTests",
       "dev.kindred.fabric.NativeFramePlaceTakenGameTests",
+      "dev.kindred.fabric.NativeLavaUnderObsidianGameTests",
       "dev.kindred.fabric.NativeFrameKeptGameTests",
       "dev.kindred.fabric.NativeOreOverFrameGameTests",
       "dev.kindred.fabric.NativeCastMouldFaceGameTests",

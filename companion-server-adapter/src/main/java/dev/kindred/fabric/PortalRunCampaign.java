@@ -12998,7 +12998,7 @@ final class PortalRunCampaign {
         BlockPos over = castLava.up();
         Optional<Task> next = Optional.empty();
         String how;
-        if (!passable(world, over) && !blocked(over) && onlyLavaBelow(world, over) && eyeDistance(player, over) <= REACH && body.miningEligible(over)) {
+        if (!passable(world, over) && !blocked(over) && onlyLavaBelow(world, over) && eyeDistance(player, over) <= REACH && body.miningEligible(over) && opensWithItsTools(body, over)) {
             next = Optional.of(new Task("native_break", coords(over, Map.of("collect", "false", "over_lava", "true")), OPEN_OVER_LAVA + over.toShortString()));
             how = "the rock over it opened";
         } else {
@@ -13073,6 +13073,7 @@ final class PortalRunCampaign {
                 BlockPos source = hole.offset(side), cell = source.up();
                 var fluid = world.getFluidState(source);
                 if (!fluid.isIn(FluidTags.LAVA) || !fluid.isStill() || passable(world, cell) || blocked(cell) || !onlyLavaBelow(world, cell)) continue;
+                if (!opensWithItsTools(body, cell)) continue;
                 cells.add(new BlockPos[] {cell, hole});
             }
         }
@@ -13093,6 +13094,22 @@ final class PortalRunCampaign {
             cellsAside.put(pair[0].asLong(), lastTick + 1200);
         }
         return Optional.empty();
+    }
+
+    private final Set<Long> hardOverLavaSaid = new java.util.HashSet<>();
+
+    /**
+     * Whether something it holds harvests the block over a source it would open, as its tunnel asks ({@code Digger.Body.opensOverLava}). A break that wants
+     * nothing collected goes ahead without: 303 Echo in e40c18, stone pickaxes only, dug at obsidian its own water had made with its bare hand, 5,000 ticks a
+     * block, 21 minutes for none. Another cell over that lava is opened then, or other lava looked for (F-25c4hs).
+     */
+    private boolean opensWithItsTools(NativePlayerBody body, BlockPos cell) {
+        if (harvestable(body, cell)) return true;
+        if (hardOverLavaSaid.add(cell.asLong())) {
+            KindredMod.LOGGER.info("F-25c4hs: {} leaves the {} over the lava at {}: nothing it holds harvests it", body.entity().getName().getString(),
+                    Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cell).getBlock()).getPath(), cell.down().toShortString());
+        }
+        return false;
     }
 
     /** The lava the cast fills its bucket at: the one chosen, while it is still there, else the nearest it knows of. */
