@@ -20031,12 +20031,14 @@ final class PortalRunCampaign {
         boolean saplings = !groundBelow(player);
         var near = player.getBoundingBox().expand(8, 3, 8);
         var holding = Valuables.holding(player, lootWanted(player));
+        // On its way into its lit portal flint is left lying (F-25c6k24e).
+        Predicate<ItemEntity> left = drop -> drop.getStack().isOf(Items.FLINT) && stronghold.leavesFlint(player, drop.getBlockPos());
         var drops = world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(LOOSE_REACH, 4, LOOSE_REACH),
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
                         // left, under the shore, the obsidian it mined was never seen again and was left behind.
                         && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop) && !underBubbles(player, drop)
-                        && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()));
+                        && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()) && !left.test(drop));
         if (drops.isEmpty()) {
             // One still in the water, close by: a moment for the water to drain off it rather than walk away from it (a
             // fixture's obsidian was left behind once caving without a shield was allowed). Five seconds at most each,
@@ -20044,7 +20046,7 @@ final class PortalRunCampaign {
             if (obsidianSite != null && siteInUse(world, obsidianSite)) return Optional.empty();
             if (dropWaits.size() > 256) dropWaits.clear();
             var settling = world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(5, 3, 5),
-                    drop -> keep(drop.getStack(), saplings) && !blocked(drop.getBlockPos()));
+                    drop -> keep(drop.getStack(), saplings) && !blocked(drop.getBlockPos()) && !left.test(drop));
             for (ItemEntity drop : settling) {
                 long since = dropWaits.computeIfAbsent(drop.getUuid(), id -> lastTick);
                 if (lastTick - since < 100) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Wait for the drop to settle"));
