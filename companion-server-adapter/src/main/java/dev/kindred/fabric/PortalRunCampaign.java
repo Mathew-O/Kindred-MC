@@ -15384,7 +15384,7 @@ final class PortalRunCampaign {
             // struck (F-25c6p9). In e40c16 and e40c17, 20 of 40 give-ups were a player 3.0 above a hoglin 1.2 to 2.3 across,
             // armed, one block too high for the arm.
             if (lastTick - treedSince >= TREED_TICKS && targeted) {
-                Optional<Task> down = stepDownToStrike(player, hoglin);
+                Optional<Task> down = stepDownToStrike(body, hoglin);
                 if (down.isPresent()) return down;
             }
             // With what hits hardest in its hotbar (F-25c6p9): a sword or an axe, else any tool, else the hand. e40c16 B's
@@ -17423,9 +17423,39 @@ final class PortalRunCampaign {
         return n;
     }
 
-    /** A hoglin a treed spell gave up on (F-25c6f), left be for a while unless it has closed in. */
+    /**
+     * A hoglin a treed spell gave up on (F-25c6f), left be for a while unless it has closed in. Closed in is within
+     * {@link #HOGLIN_CLOSE}, unless neither can reach the other (F-25c6p25): one standing under the pillar is 3.2 off feet to
+     * feet, which took it up again the next tick, and e40c21's 505 Sol gave one up 59 times over 91 minutes that way. A player
+     * fit to meet it then ({@link #fitToMeet}) goes on with its work and comes down, where main's own rules meet it. The one
+     * rule: {@link #threats} asks it for a hoglin too.
+     */
     private boolean leftBe(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
-        return ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) >= lastTick && player.squaredDistanceTo(mob) > HOGLIN_CLOSE * HOGLIN_CLOSE;
+        if (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick) return false;
+        if (player.squaredDistanceTo(mob) > HOGLIN_CLOSE * HOGLIN_CLOSE) return true;
+        if (!outOfReach(player, mob) || player.canInteractWithEntity(mob, 0) || !fitToMeet(player, mob)) return false;
+        // Told once a give-up, only where it would have been taken up again before (log only).
+        if (!mob.getUuid().equals(leftBeSaidFor) || !java.util.Objects.equals(leftBeSaidUntil, ignoredFoes.get(mob.getUuid()))) {
+            leftBeSaidFor = mob.getUuid();
+            leftBeSaidUntil = ignoredFoes.get(mob.getUuid());
+            KindredMod.LOGGER.info("{} F-25c6p25: leaves the hoglin {} off be, out of each other's reach ({} below, {} across); health {}, armed; goes on",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getY() - mob.getY()), String.format(java.util.Locale.ROOT, "%.1f", across(player, mob)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        return true;
+    }
+
+    /** F-25c6p25: the hoglin the last such line was told for, and its give-up's end. */
+    private java.util.UUID leftBeSaidFor;
+    private Long leftBeSaidUntil;
+    /** F-25c6p25: the health a player needs to walk down to a hoglin it gave up on, as for a step down to strike. */
+    static final float LEFT_BE_HEALTH = 14;
+
+    /** F-25c6p25: 14 health or more, a sword or an axe in its hotbar, and no second hoglin within 16. */
+    private static boolean fitToMeet(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
+        return player.getHealth() >= LEFT_BE_HEALTH && armed(player)
+                && Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), other -> other != mob && other.isAlive() && Threats.tosses(other)).isEmpty();
     }
 
     /** Already out of {@code hoglin}'s reach: its feet far enough below the player's. */
@@ -17485,7 +17515,8 @@ final class PortalRunCampaign {
      * (F-25c6p9). Never under {@link #STEP_DOWN_HEALTH} health, with a second hoglin or another mob in sight, or where ground
      * within 2 of its pillar would let the hoglin stand less than 2.0 below it once lower.
      */
-    private Optional<Task> stepDownToStrike(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
+    private Optional<Task> stepDownToStrike(NativePlayerBody body, net.minecraft.entity.mob.MobEntity hoglin) {
+        var player = body.entity();
         double above = player.getY() - hoglin.getY();
         if (above < HOGLIN_REACH_ABOVE + 1 - 0.01 || !player.isOnGround() || across(player, hoglin) > STEP_DOWN_ACROSS) return Optional.empty();
         var world = player.getServerWorld();
@@ -17512,6 +17543,9 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} F-25c6p9: takes its own block from under it at {}, {} above the hoglin, {} across", player.getName().getString(),
                     under.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", above), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
         }
+        // With no pickaxe at all, by hand, nothing dropped (F-25c6p26): a break that collects asks for a tool that harvests the
+        // block and was refused, 13,101 times under e40c21's 505 Kindred, for a cobblestone a hand breaks in some 200 ticks.
+        if (handClearable(body, under)) return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true", "collect", "false")), OUT_OF_REACH + ": down a block of its own by hand"));
         return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true")), OUT_OF_REACH + ": down a block of its own"));
     }
 
@@ -20203,7 +20237,10 @@ final class PortalRunCampaign {
                         // Nor a magma cube (F-25c6w1): chased across basalt from 12 and 16 off, the fight broke off and began
                         // again at four, and the cube's blows took what was left (e40c11 101 Sol, 20261030 Sol and Kindred).
                         && !cubeTooFar(player, mob)
-                        && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4)
+                        // A hoglin given up on is the one rule's, leftBe's (F-25c6p25): out of each other's reach it is no threat
+                        // either, for a player fit to meet it, which the 4 * 4 here kept it one under the pillar.
+                        && (Threats.tosses(mob) ? !leftBe(player, mob)
+                                : ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4)
                         && !leftAlone(player, mob), player, "threats");
     }
 
