@@ -64,7 +64,7 @@ The same staging with the bed tried again but its room not kept clear: 0 of 20, 
 
 A play lost to the machine is told and played again; any other red misses the bar.
 
-**Before the count:** the 83 classes once, 409 of 409 (397 in one run of 55 minutes, 12 in another). Group 4 on main, ten of ten green (run 52268060502).
+**Before the count:** the 82 classes once, 409 of 409 (397 in one run of 55 minutes, 12 in another). Group 4 on main, ten of ten green (run 52268060502).
 
 ## The marks, the lead's, for the first ten full games
 
