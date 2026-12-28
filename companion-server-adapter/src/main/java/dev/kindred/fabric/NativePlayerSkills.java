@@ -136,7 +136,7 @@ final class NativePlayerSkills {
             case "native_faction" -> new SkillDescriptor(id, Set.of("kind"), Set.of("target", "amount"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_goto" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("range", "partial", "nodes", "sprint", "drop", "avoid", "engage", "centre",
-                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air"), Set.of("move"), Set.of(),
+                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air", WaterOpening.ARGUMENT), Set.of("move"), Set.of(),
                     Duration.ofSeconds(60), Duration.ofSeconds(10), 0);
             case "native_break" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("collect", "guarded", "underfoot", "over_lava", "carried_bed", "any_tool"), Set.of("break", "pickup"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);

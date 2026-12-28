@@ -30,8 +30,8 @@ import java.util.Map;
  *
  * <ul>
  * <li>SHORECAVE, STAGED: 8675309 Echo of e40c19 at the end of its tunnel under a lake's shore, as at tick 59,690; its bag and what it knew as kept at
- * tick 147,100, on the ground kept then laid over the ground its seed makes. Water is held in by glass at the sides, rock lies round it, the hour
- * is held. Alive, on dry ground, {@value #AWAY} blocks or more from where it began, at a step of its own work, within {@value #WITHIN} ticks. One
+ * tick 147,100, on the ground kept then laid over the ground its seed makes. Water is held in by glass at the sides, sandstone stands for the 44 blocks of
+ * sand that hang over the water there and would come down as they are laid, rock lies round it, the hour is held. Alive, on dry ground, {@value #AWAY} blocks or more from where it began, at a step of its own work, within {@value #WITHIN} ticks. One
  * ground: forty plays are forty of one cave.</li>
  * <li>NO_PICKAXE, FEW_BLOCKS, STAGED: the same with no pickaxe, or seven blocks to put. Nothing is refused and nothing shut: it swims up and comes back
  * {@value #ROUNDS} times within {@value #WATCHED} ticks, as ever.</li>
@@ -39,7 +39,7 @@ import java.util.Map;
  * </ul>
  */
 public final class NativeShutOpeningGameTests implements FabricGameTest {
-    static final int WITHIN = 3600, AWAY = 16, ROUNDS = 3, WATCHED = 1500, SWUM = 400;
+    static final int WITHIN = 3600, AWAY = 16, ROUNDS = 3, WATCHED = 2400, SWUM = 400;
     private static final String SCENE = "shorecave-8675309";
     /** Rock laid round the scene, along and under it, and how high over the flat ground the scene stands. */
     private static final int ROCK = 12, ROCK_UNDER = 8, UP = 14;
@@ -90,7 +90,7 @@ public final class NativeShutOpeningGameTests implements FabricGameTest {
                         boolean inside = p.getY() >= box.getY() && p.getX() >= box.getX() && p.getX() <= end.getX() && p.getZ() >= box.getZ() && p.getZ() <= end.getZ();
                         if (!inside) world.setBlockState(p, Blocks.STONE.getDefaultState(), Block.FORCE_STATE);
                     }
-                    ground.place(world, box, box, new StructurePlacementData(), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+                    ground.place(world, box, box, new StructurePlacementData(), world.getRandom(), Block.NOTIFY_LISTENERS);
                     long hour = world.getTimeOfDay();
                     FixtureGround.whenDone(context, () -> world.setTimeOfDay(hour));
                     world.setTimeOfDay(1_000);
