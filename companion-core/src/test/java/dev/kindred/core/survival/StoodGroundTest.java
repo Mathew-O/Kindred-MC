@@ -45,6 +45,15 @@ class StoodGroundTest {
     }
 
     @Test
+    void onlyAWalkThatFoundNoWaySaysSoOfTheGroundAhead() {
+        for (String why : List.of("No walkable route toward 757667, -46, 3752303", "Route to 58, 15, -22 is blocked", "Route to 58, 15, -22 is blocked ahead")) assertTrue(StoodGround.noWay(why), why);
+        for (String why : List.of("A hostile mob is attacking; fight back first", "No weapon held; one first", "Falling: the fall to be broken with water", "The player died",
+                "Hazard/threat detected: urgent retreat required", "A drop held for a mob close by is clear to take", "Route to 58, 15, -22 is under water, further than its breath",
+                "Its head under and its breath too short for the way: the air it knows first")) assertFalse(StoodGround.noWay(why), why);
+        assertFalse(StoodGround.noWay(null));
+    }
+
+    @Test
     void itKeepsNoMoreThanItNeeds() {
         var g = new StoodGround();
         for (int i = 0; i < 10_000; i++) g.stood(i * 8, 0, i * 10L);

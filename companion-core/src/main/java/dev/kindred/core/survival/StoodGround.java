@@ -39,6 +39,14 @@ public final class StoodGround {
         }
     }
 
+    /**
+     * Whether a walk that ended for {@code why} found no way over the ground, so that {@link #barred} is asked. One cut short, by a mob, a fall, no weapon in hand or
+     * its death, says nothing of the ground ahead (44 of 152 such walks in e40c18).
+     */
+    public static boolean noWay(String why) {
+        return why != null && (why.startsWith("No walkable route") || why.startsWith("Route to ") && why.contains(" is blocked"));
+    }
+
     /** Whether it has stood nowhere near {@code x, z} for {@value #KEPT} ticks: by the squares' middles. */
     public boolean isNew(int x, int z, long tick) {
         int reach = NEAR / SQUARE + 1, sx = Math.floorDiv(x, SQUARE), sz = Math.floorDiv(z, SQUARE);

@@ -131,7 +131,7 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 1. **The ring.** The errand's look for animals, hurt and out of food, reckons its reach from where the look began, 160 round (`LookRing`), as the food floor's does. Nothing else that uses `explore` changes, neither logs nor water.
 2. **New ground first, for animals only.** Of the ways open to it, one whose ground ahead it has not stood on for 12,000 ticks goes first. While the way it is on still leads to new ground, it keeps to it. With none new: as before.
 3. **Dropped:** going on for 128 blocks over old ground. `explore` keeps its heading already.
-4. **New ground a walk could not reach counts as stood on** (the lead's, on reading the code): else the way to it would go first again and again. Counted so is the ground 56 along the refused way and 24 to each side, not the walk's end alone.
+4. **New ground a walk could not reach counts as stood on** (the lead's, on reading the code): else the way to it would go first again and again. Counted so is the ground 56 along the refused way and 24 to each side, not the walk's end alone. Only where the walk itself found no way, "No walkable route" or "Route to … is blocked" (the lead's): cut short by a mob, a fall, no weapon in hand or its death, 44 of the 152 walks that did not complete in e40c18, it says nothing of the ground (`StoodGround.noWay`, by unit test).
 5. **A line once a look:** which way, and whether the ring or the new ground decided it.
 
 **Cases,** STAGED (`NativeNewGroundLookGameTests`), at 6 health and food 10 with a stone sword, by day. Judged by what the player gets, the cow struck, and not by the way it went.
@@ -162,3 +162,5 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 - **The lead's fear was right:** it went back to the wall time after time, 27 to 54 looks where main took 3 to 14.
 - **One line was not enough.** The end alone covers 16 blocks round it; a few steps to the side the ground behind the same wall was new again.
 - The last row is on the staging as it is counted: at first the ground past the field's own edges was new too, so the player went to try those walls as well (250 to 2,020 in seven plays). New ground is behind the one wall alone, as the lead has it.
+- **How the walks to the wall ended:** every refused walk in BARRED's trial plays, 162 in all, by "No walkable route". None was cut short.
+- A count begun on `614b5a182` was stopped before its first round had ended, for the condition above. It counts for nothing.
