@@ -808,6 +808,24 @@
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
  "reach": {
+  "nativeshutingametests.withablockofitswalloveritsheaditgetsawaytoo": [
+   27,
+   28,
+   28,
+   27
+  ],
+  "nativeshutingametests.withacrowdafteritandnopickaxeitgetsaway": [
+   27,
+   28,
+   28,
+   27
+  ],
+  "nativeshutingametests.withoneoftheminsightitsplanwaits": [
+   27,
+   28,
+   28,
+   27
+  ],
   "nativeundertheseagametests.attwohealthitswimsuptoo": [
    4,
    4,
@@ -1209,6 +1227,24 @@
    33,
    23,
    8
+  ],
+  "nativeedgefightgametests.ahoglinaftertheplayerisleftbelownotfought": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativeedgefightgametests.ahoglinalreadyontheplayerisfoughtback": [
+   6,
+   5,
+   6,
+   5
+  ],
+  "nativeedgefightgametests.ahoglinwithlavaattheplayersbackneverthrowsitin": [
+   5,
+   2,
+   3,
+   2
   ],
   "nativeendermanfightgametests.anendermanfoughtindefenceislookedatasanymobis": [
    20,
@@ -3390,6 +3426,9 @@
   ]
  },
  "reasons": {
+  "nativeshutingametests.withablockofitswalloveritsheaditgetsawaytoo": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
+  "nativeshutingametests.withacrowdafteritandnopickaxeitgetsaway": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
+  "nativeshutingametests.withoneoftheminsightitsplanwaits": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
   "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
@@ -3435,6 +3474,9 @@
   "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativecoverstalegametests.badlyhurtbyablazeapickupasitputsupcoveritputsthecoverupagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativeedgefightgametests.ahoglinaftertheplayerisleftbelownotfought": "F-22c269: its stone floor, 19 by 23, laid round the test plot for the hoglin to come over; as its code lays it",
+  "nativeedgefightgametests.ahoglinalreadyontheplayerisfoughtback": "F-22c269: its stone floor, 19 by 19, laid round the test plot for the hoglin to come over; as its code lays it",
+  "nativeedgefightgametests.ahoglinwithlavaattheplayersbackneverthrowsitin": "F-22c269: its stone floor, 15 by 13, laid round the test plot for the hoglin to come over; as its code lays it",
   "nativeendermanfightgametests.anendermanfoughtindefenceislookedatasanymobis": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativeendermanfightgametests.anendermanfoughtisnotlookedintheeyeanddoesnotblinkaway": "F-25c6i11: measured from its own first run, not padded; a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativehealedhuntgametests.atsixteenitbeginsthehuntasbefore": "F-25c6i17: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
