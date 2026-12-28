@@ -43,6 +43,20 @@ class ByItsToesTest {
     }
 
     @Test
+    void inLavaOneDeepItIsNotAndTheShoreTwoStepsWestStaysOpenToIt() {
+        var pool = new RoutePlannerTest.Box();
+        for (int x = -6; x <= 8; x++) for (int z = -6; z <= 8; z++) {
+            pool.set(x, -1, z, RoutePlannerTest.Block.STONE);
+            if (x >= 1) pool.set(x, 0, z, RoutePlannerTest.Block.LAVA);
+            else pool.set(x, 0, z, RoutePlannerTest.Block.STONE);
+        }
+        var navigator = new Navigator(pool);
+        // At x 1.8 the cell 0.6 west is its own, the shore 1.1 west: the check as before allows it.
+        assertFalse(navigator.byItsToes(1.8, 0, 1.5), "in the lava already");
+        assertTrue(navigator.safeToEnter(new Cell(0, 0, 1)), "the shore");
+    }
+
+    @Test
     void onlyOntoItsBlock() {
         var navigator = new Navigator(ledge(-13));
         assertTrue(navigator.offItsToes(3.2, 1.5, new Cell(2, 0, 1)), "back");
