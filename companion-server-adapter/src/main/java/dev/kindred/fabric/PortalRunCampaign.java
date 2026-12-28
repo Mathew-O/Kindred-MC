@@ -17104,11 +17104,12 @@ final class PortalRunCampaign {
     /**
      * The hoglin a treed player is kept up by, as the spell's line gives it (F-25c6f, log only): its kind, how far off
      * (and across, on the level), how far below, whether it is after the player or only near, whether it is in strike
-     * reach (3 blocks), and whether the player is armed.
+     * reach (3 blocks), and whether the player is armed. A baby is said as one (F-25c6p24, log only): it is 0.7 high, out of
+     * the arm's reach from two up, hits for 0.5 and throws nobody; the lines could not tell it from a grown one.
      */
     private String treedSeen(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin, boolean targeted) {
         double dx = hoglin.getX() - player.getX(), dz = hoglin.getZ() - player.getZ();
-        return String.format(java.util.Locale.ROOT, "%s %.1f away (%.1f across), %.1f below, %s, %s; armed %s",
+        return String.format(java.util.Locale.ROOT, "%s%s %.1f away (%.1f across), %.1f below, %s, %s; armed %s", hoglin.isBaby() ? "baby " : "",
                 net.minecraft.registry.Registries.ENTITY_TYPE.getId(hoglin.getType()).getPath(), player.distanceTo(hoglin),
                 Math.sqrt(dx * dx + dz * dz), player.getY() - hoglin.getY(), targeted ? "after it" : "near, not after it",
                 player.squaredDistanceTo(hoglin) <= 3.0 * 3.0 ? "in strike reach" : "out of strike reach", armed(player) ? "yes" : "no");
