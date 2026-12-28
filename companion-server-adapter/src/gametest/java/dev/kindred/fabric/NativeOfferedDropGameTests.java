@@ -89,6 +89,7 @@ public final class NativeOfferedDropGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "In place"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     var campaign = f.runtime.campaignForTest(f.id);

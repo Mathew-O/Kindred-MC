@@ -98,6 +98,7 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
                     f.player().setSpawnPoint(world.getRegistryKey(), o, 0, true, false);
                     world.setTimeOfDay(kind == Case.NIGHT ? 14000 : 1000);
                 })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.player().isOnGround(), "Set in place");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, kind == Case.BELOW ? SurvivalGoal.STRONGHOLD : SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");

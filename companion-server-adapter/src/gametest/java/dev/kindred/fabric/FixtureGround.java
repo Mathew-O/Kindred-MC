@@ -217,6 +217,29 @@ final class FixtureGround {
         KindredMod.LOGGER.info("Fixture ground: no sky from {} {} tick(s) after its roof was laid", pos.toShortString(), context.getTick() - laid);
     }
 
+    /** The light asked after by {@link #lightSettled}, by test, with the tick it was asked in. */
+    private static final java.util.Map<TestContext, Settling> SETTLING = new java.util.WeakHashMap<>();
+
+    private record Settling(java.util.concurrent.CompletableFuture<?> done, long asked) { }
+
+    /**
+     * In plain terms: waits until the light in a room just built is as it will stay, so that a player in it doesn't start out seeing sky.
+     *
+     * <p>Technical: a step of its own between the ground laid and the goal begun (F-22c236). The server works light out on a thread of its own,
+     * a tick or more behind the blocks. Asked of that thread's own queue: done once all light changed before now is worked out, under open sky
+     * as under a roof. Changes no block and no light itself.
+     */
+    static void lightSettled(TestContext context, BlockPos pos) {
+        var settling = SETTLING.computeIfAbsent(context, test -> {
+            var chunk = new net.minecraft.util.math.ChunkPos(pos);
+            return new Settling(context.getWorld().getChunkManager().getLightingProvider().enqueue(chunk.x, chunk.z), context.getTick());
+        });
+        context.assertTrue(settling.done().isDone(), "The light worked out");
+        SETTLING.remove(context);
+        KindredMod.LOGGER.info("Fixture ground: light at {} settled {} tick(s) after its ground was laid, sky seen from the head {}", pos.toShortString(),
+                context.getTick() - settling.asked(), context.getWorld().isSkyVisible(pos.up()));
+    }
+
     /**
      * Every block kept put back, without updates to its neighbours, then everything on the ground but players taken
      * away: animals, mobs, and the items a container put back scattered. What lies in another test's plot is left as

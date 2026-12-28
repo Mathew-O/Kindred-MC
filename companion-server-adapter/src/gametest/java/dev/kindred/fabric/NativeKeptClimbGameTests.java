@@ -126,6 +126,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     f.player().getHungerManager().setFoodLevel(food);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "In the hole: at " + f.player().getBlockPos().subtract(origin[0]).toShortString()))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
