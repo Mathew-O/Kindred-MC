@@ -257,6 +257,7 @@ final class NativeFightAction extends NativeRecordedAction {
             blowSinceStep = true;
         }
         hurtBefore = player.hurtTime;
+        if (player.isOnGround()) stood.add(new dev.kindred.core.route.Cell(player.getBlockX(), (int) Math.floor(player.getY() + 0.2), player.getBlockZ()));
         var navigator = new NativeNavigator(player.getServerWorld());
         CreeperEntity hissing = hissingCreeper(player);
         boolean moved;
@@ -283,10 +284,13 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = body.move(issuedLease, 0, 0, false, false, toward(player, shooter));
             guard(true);
             decision = "the shield up for the blaze's shots";
+            walkNearerAt = player.getServerWorld().getTime(); // Standing behind it on its way round is no being stuck (F-25c6i34).
         } else if (dig != null && stepsIntoItsDig(player)) {
             // Backward, its face to them: a step or two (F-25c6k35).
             moved = body.move(issuedLease, -1, 0, false, false, (float) Math.toDegrees(Math.atan2(-(player.getX() - dig.getX() - 0.5), player.getZ() - dig.getZ() - 0.5)));
             decision = "back into its dig before several";
+        } else if (walk != null && walksOn(player, target, navigator, distance, visible)) {
+            moved = walkRound(player, target, navigator, yaw, visible);
         } else if (atArmsReach(player, target, navigator, yaw, distance, visible)) {
             waited = 0;
             moved = strikeAtArmsReach(player, target, navigator, yaw, distance, ready);
@@ -579,6 +583,87 @@ final class NativeFightAction extends NativeRecordedAction {
         return body.move(issuedLease, 0, strafe, false, false, yaw);
     }
 
+    /** The way round to its foe it is on (F-25c6i34), or null; when it gives it up, and since when it has come no nearer the next cell of it. */
+    private LedgeWalk walk;
+    private long walkFrom, walkUntil, walkNearerAt;
+    private double walkNearest;
+    private float walkHealth;
+    /** Its steps refused at an edge since it last looked for a way round, and the walks it has made in this fight. */
+    private int refusedSteps, walks;
+    /** The cells it has stood on in this fight: known ground, seen or not. */
+    private final java.util.Set<dev.kindred.core.route.Cell> stood = new java.util.HashSet<>();
+    /** How many refused steps before it looks for a way round, how long a walk may take, the most in a fight, and how far its foe may move before the way is no longer to it. */
+    private static final int REFUSED_BEFORE = 10, WALK_TICKS = 160, WALKS = 2, WALK_STUCK = 30;
+    private static final double FOE_MOVED = 3;
+    /** Under this health it does not set out. */
+    private static final float WALK_HEALTH = 10;
+
+    /**
+     * Whether it sets out on a way round to its foe (F-25c6i34), its straight step refused at an edge: a blaze in its sight, a way of ground it sees ({@link LedgeWalk}), 10 health or
+     * more, and no second shooter in sight. Looked for once every {@link #REFUSED_BEFORE} refused steps, {@link #WALKS} walks in a fight at most.
+     */
+    private boolean looksRound(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, boolean visible) {
+        if (!(target instanceof net.minecraft.entity.mob.BlazeEntity) || dig != null || !player.isOnGround() || !visible || ++refusedSteps < REFUSED_BEFORE) return false;
+        refusedSteps = 0;
+        if (walks >= WALKS || player.getHealth() < WALK_HEALTH || otherShooter(player, target)) return false;
+        long started = System.nanoTime();
+        int[] looked = {0};
+        walk = LedgeWalk.find(player, target, navigator.core(), stood, looked);
+        if (walk == null) return false;
+        walks++;
+        walkFrom = walkNearerAt = player.getServerWorld().getTime();
+        walkUntil = walkFrom + WALK_TICKS;
+        walkNearest = Double.MAX_VALUE;
+        walkHealth = player.getHealth();
+        var end = walk.cells.getLast();
+        KindredMod.LOGGER.info("F-25c6i34: {} walks round to the blaze {} off, {} steps to {}, {}, {} ({} health{}; {} cells looked at, {} ms)", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)), walk.cells.size(), end.x(), end.y(), end.z(), String.format(java.util.Locale.ROOT, "%.1f", walkHealth),
+                player.getOffHandStack().isOf(Items.SHIELD) ? ", a shield" : "", looked[0], String.format(java.util.Locale.ROOT, "%.1f", (System.nanoTime() - started) / 1.0E6));
+        return true;
+    }
+
+    /** Whether another that shoots has the player in its sight. */
+    private static boolean otherShooter(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(REACH), mob -> mob != target && mob.isAlive()
+                && (mob instanceof net.minecraft.entity.mob.BlazeEntity || Threats.ranged(mob)) && player.canSee(mob)).isEmpty();
+    }
+
+    /** Whether the walk round goes on this tick; over, it says how it ended. */
+    private boolean walksOn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, double distance, boolean visible) {
+        long now = player.getServerWorld().getTime();
+        while (walk.next < walk.cells.size() && player.isOnGround()) {
+            var to = walk.cells.get(walk.next);
+            double off = Math.hypot(to.x() + 0.5 - player.getX(), to.z() + 0.5 - player.getZ());
+            if (off > 0.35 || Math.abs(player.getY() - to.y()) > 0.6) {
+                if (off < walkNearest - 0.1) {
+                    walkNearest = off;
+                    walkNearerAt = now;
+                }
+                break;
+            }
+            walk.next++;
+            walkNearest = Double.MAX_VALUE;
+        }
+        String over = visible && reaches(player, target) ? "in reach of it" : walk.next >= walk.cells.size() ? "at its end" : now >= walkUntil ? "out of time"
+                : target.getPos().distanceTo(walk.foe) >= FOE_MOVED ? "the blaze gone elsewhere" : now - walkNearerAt > WALK_STUCK ? "no nearer" : null;
+        if (over == null && player.isOnGround() && !walk.safeStep(player, navigator.core())) over = "a step of it not safe";
+        if (over == null) return true;
+        KindredMod.LOGGER.info("F-25c6i34: {} ends its walk round, {}: {} of {} steps in {} ticks, {} off the blaze, health {} to {}", player.getName().getString(), over, walk.next, walk.cells.size(),
+                now - walkFrom, String.format(java.util.Locale.ROOT, "%.1f", distance), String.format(java.util.Locale.ROOT, "%.1f", walkHealth), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        walk = null;
+        return false;
+    }
+
+    /** A tick of that walk, its face to its foe, its shield up as in closing in; a hop where the next cell is higher. */
+    private boolean walkRound(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, float yaw, boolean visible) {
+        guardClosingIn(target, visible);
+        decision = "walk round to it";
+        var to = walk.cells.get(walk.next);
+        double turn = Math.toRadians(yaw) - Math.atan2(-(to.x() + 0.5 - player.getX()), to.z() + 0.5 - player.getZ());
+        boolean hop = player.isOnGround() && to.y() > player.getY() + 0.6;
+        return body.move(issuedLease, (float) Math.cos(turn), (float) Math.sin(turn), hop, false, yaw);
+    }
+
     /** Closing in on {@code target}, behind a shield against a shooter, or back from an edge when the way is unsafe. */
     private boolean closeIn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator,
                             float yaw, double dx, double dz, boolean visible) {
@@ -613,6 +698,10 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = body.move(issuedLease, 1.0f, 0, false, false, round);
             decision = "round the fire";
         } else {
+            if (looksRound(player, target, navigator, visible)) {
+                unsafe = 0;
+                return walkRound(player, target, navigator, yaw, visible);
+            }
             tellBack(player, navigator, target, yaw);
             // Cannot get at it from here (a ledge, lava between): step back from the edge, where a hit or an
             // arrow could knock the player over, until giving up on this fight.
