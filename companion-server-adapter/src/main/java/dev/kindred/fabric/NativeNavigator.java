@@ -99,6 +99,12 @@ final class NativeNavigator {
         this.core = new Navigator(terrain, maxDrop);
     }
 
+    /** Routes that keep two blocks off an open drop where that is little longer (F-25c6n45). */
+    NativeNavigator pricingDrops() {
+        core.pricingDrops();
+        return this;
+    }
+
     /** The core navigator this one hands its searches to, over this world. */
     Navigator core() { return core; }
 

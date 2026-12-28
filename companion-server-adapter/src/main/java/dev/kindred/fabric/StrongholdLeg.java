@@ -5277,6 +5277,7 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
                         alongTo.toShortString(), tick - alongSince);
                 visited.add(cell(alongTo));
+                if (alongPicked != null) visited.add(cell(alongPicked));
                 // Refused from beside or under it: up onto it first, and no other brick walked to till then. To that same brick:
                 // it saw room over it as it picked it, and from under the fortress it sees room over none.
                 if (noWalk && upSince < 0 && !onFortress(player)) {
@@ -5313,8 +5314,9 @@ final class StrongholdLeg {
                     b -> alongCost(b, feet),
                     b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && keep.test(b)
                             && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused, null).ifPresent(b -> {
-                                alongTo = b.toImmutable();
-                                deckKnown(b);
+                                alongPicked = b.toImmutable();
+                                alongTo = offTheSide(player, alongPicked);
+                                deckKnown(alongTo);
                                 alongSince = tick;
                                 alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
                                 KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
@@ -5432,6 +5434,33 @@ final class StrongholdLeg {
                 knowledge.remember(WorldKnowledge.Kind.NETHER_BRICK, at);
             }
         }
+    }
+
+    /** The brick {@link #alongTo} was picked for, before a row further from the side was taken (F-25c6n45). */
+    private BlockPos alongPicked;
+
+    /**
+     * F-25c6n45: {@code picked}, or a brick near it that is not at the side of the deck ({@link dev.kindred.core.route.InnerBrick}). Of 105 bricks picked beside an open side in twenty
+     * games 95 lay in the outermost row, over the lava sea. A side counts as open only as seen: a sight line to where a floor's top would be there meets none.
+     */
+    private BlockPos offTheSide(ServerPlayerEntity player, BlockPos picked) {
+        var world = player.getServerWorld();
+        var knowledge = campaign.knowledge();
+        var navigator = new NativeNavigator(world);
+        var eye = player.getEyePos();
+        BlockPos inner = NativeNavigator.pos(dev.kindred.core.route.InnerBrick.inward(NativeNavigator.cell(picked), at -> {
+            BlockPos b = NativeNavigator.pos(at);
+            return knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && !campaign.blocked(b)
+                    && !campaign.unreachable(b) && navigator.standable(b.up()) && looksOver(player, b.up()) && metToward(player, b.up()) == null;
+        }, at -> {
+            BlockPos side = NativeNavigator.pos(at);
+            if (!world.isChunkLoaded(side) || !navigator.core().openDrop(at.up())) return false;
+            var top = new net.minecraft.util.math.Vec3d(side.getX() + 0.5, side.getY() + 0.99, side.getZ() + 0.5);
+            return looksOver(player, side.up()) && world.raycast(new net.minecraft.world.RaycastContext(eye, top, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        }));
+        if (!inner.equals(picked)) KindredMod.LOGGER.info("F-25c6n45: {} takes the brick at {}, not {} at the deck's side", player.getName().getString(), inner.toShortString(), picked.toShortString());
+        return inner.toImmutable();
     }
 
     /** The walk to {@link #alongTo}; set aside by the campaign once it has failed, and the brick then given up (F-25c6n8). */

@@ -4749,6 +4749,8 @@ final class PortalRunCampaign {
             }
             if (healHere && !digsFirst) {
                 progress = stageLabel(stage) + ": heal before going on";
+                var off = restsOffTheDrop(body);
+                if (off.isPresent()) return off;
                 return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Rest to heal"));
             }
         }
@@ -15267,7 +15269,77 @@ final class PortalRunCampaign {
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
+        var off = restsOffTheDrop(body);
+        if (off.isPresent()) return off;
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
+    }
+
+    /** Its step off a drop's side before it rests (F-25c6n45): where to, since when, and until when it is not asked for again. */
+    private BlockPos restTo;
+    private long restToSince, restAsIsUntil = Long.MIN_VALUE;
+    /** The steps to ground clear of a drop, the ticks it has for them, and those it rests as it is after they came to nothing. */
+    static final int REST_STEPS = 6, REST_WALK = 200, REST_AS_IS = 600;
+    static final String REST_OFF = "Off the drop's side to rest";
+
+    /**
+     * Hurt and about to rest in the Nether beside a drop (F-25c6n45), or on its own bridge over one (F-25c6n37): first to ground with no open drop within two, within {@link #REST_STEPS}
+     * steps; off its bridge to the nearer end, however far, or with a foe on foot there to the other. Not to a cell in the sight of a blaze it knows of while the one it stands on is not, nor
+     * nearer to a foe on foot. With none it rests where it is, as before.
+     */
+    private Optional<Task> restsOffTheDrop(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() != net.minecraft.world.World.NETHER || !player.isOnGround() || lastTick < restAsIsUntil) return Optional.empty();
+        BlockPos feet = SupportLevel.standsIn(player);
+        if (restTo != null && (feet.equals(restTo) || !restTo.isWithinDistance(feet, OwnFootingHits.SET))) restTo = null;
+        if (restTo != null && lastTick - restToSince > REST_WALK) {
+            restTo = null;
+            restAsIsUntil = lastTick + REST_AS_IS;
+            return Optional.empty();
+        }
+        if (restTo != null) return Optional.of(go(restTo, 0.5, false, REST_OFF));
+        var core = new NativeNavigator(world).core();
+        var from = NativeNavigator.cell(feet);
+        int beside = core.dropBeside(from);
+        if (beside == 0) return Optional.empty();
+        var foes = Threats.in(world, player.getBoundingBox().expand(16, 4, 16), mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && player.canSee(mob), player, "by its rest");
+        boolean bridge = body.footing.own(feet.down());
+        BlockPos to = null;
+        if (bridge) {
+            java.util.function.Predicate<dev.kindred.core.route.Cell> ground = at -> !body.footing.own(NativeNavigator.pos(at).down());
+            var end = core.nearestReachableDryStand(from, 600, OwnFootingHits.SET, ground);
+            if (end.isPresent() && foeBy(foes, NativeNavigator.pos(end.get()))) {
+                var near = end.get();
+                end = core.nearestReachableDryStand(from, 600, OwnFootingHits.SET, at -> ground.test(at) && at.squaredDistance(near) > BY_END * BY_END)
+                        .filter(at -> !foeBy(foes, NativeNavigator.pos(at)) && core.lastDryStandWay().stream().noneMatch(step -> step.squaredDistance(near) <= 1));
+            }
+            to = end.map(NativeNavigator::pos).orElse(null);
+        } else {
+            // A blaze it saw this spell and does not see from here: this cell is hidden from it, and the next must be.
+            Vec3d blaze = hurtSpell && hurtBlazeEye != null && hurtBlazeWorld == world.getRegistryKey() && !clearLine(player, player.getEyePos(), hurtBlazeEye) ? hurtBlazeEye : null;
+            var clear = core.nearestReachableDryStand(from, 300, REST_STEPS, at -> {
+                BlockPos cell = NativeNavigator.pos(at);
+                return core.dropBeside(at) == 0 && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up())
+                        && foes.stream().noneMatch(mob -> mob.squaredDistanceTo(Vec3d.ofBottomCenter(cell)) < mob.squaredDistanceTo(player) - 0.01) && (blaze == null || hidden(player, blaze, cell));
+            });
+            if (clear.isPresent() && core.lastDryStandWay().size() <= REST_STEPS + 1) to = NativeNavigator.pos(clear.get());
+        }
+        if (to == null || to.equals(feet)) {
+            restAsIsUntil = lastTick + 40; // Not looked for again each time it asks, a second or two apart.
+            return Optional.empty();
+        }
+        restTo = to.toImmutable();
+        restToSince = lastTick;
+        KindredMod.LOGGER.info("{}: {} goes off {} at {} to rest, to {} ({} health)", bridge ? "F-25c6n37" : "F-25c6n45", player.getName().getString(), bridge ? "its own bridge" : "the drop's side",
+                feet.toShortString(), restTo.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        return Optional.of(go(restTo, 0.5, false, REST_OFF));
+    }
+
+    /** How near a bridge's end a foe on foot is there. */
+    private static final double BY_END = 4;
+
+    private static boolean foeBy(List<? extends MobEntity> foes, BlockPos end) {
+        return foes.stream().anyMatch(mob -> mob.squaredDistanceTo(Vec3d.ofBottomCenter(end)) <= BY_END * BY_END);
     }
 
     /**

@@ -168,6 +168,34 @@ public final class Navigator {
         return this;
     }
 
+    /** What a step within one block of an open drop costs over its own length in the Nether, and one within two (F-25c6n45): no way gets longer than one and a half times by it. */
+    public static final double BY_DROP = 0.5, NEAR_DROP = 0.25;
+    private boolean dropsPriced;
+    /** What each block of the last {@link #moves} costs more for a drop beside where they begin; the search adds it. */
+    private double dropPrice;
+
+    /**
+     * Routes that keep two blocks off an open drop where that is little longer (F-25c6n45). On a fortress's deck, five wide over the lava sea, the way went along the
+     * outermost row, and a blow there was the player's death.
+     */
+    public Navigator pricingDrops() {
+        dropsPriced = true;
+        costs.clear();
+        return this;
+    }
+
+    /** How near a body standing at {@code feet} is to an open drop deeper than a safe one, or to lava as far down: 1 within one block, 2 within two, 0 not within two. A wall between is no harm. */
+    public int dropBeside(Cell feet) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if ((dx != 0 || dz != 0) && harmUnder(feet.add(dx, 0, dz))) return 1;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && clear(feet.add(dx / 2, 0, dz / 2)) && harmUnder(feet.add(dx, 0, dz))) return 2;
+        }
+        return 0;
+    }
+
+    /** Whether {@code cell}, at a stander's feet, is open over a drop deeper than a safe one, or over lava as far down (F-25c6n45). */
+    public boolean openDrop(Cell cell) { return harmUnder(cell); }
+
     /** The same navigator, ending an unfinished route only where {@code where} allows. */
     public Navigator endingOnly(Predicate<Cell> where) {
         endable = where;
@@ -271,6 +299,7 @@ public final class Navigator {
                 if (Math.abs(move.to().x() - start.x()) > maxHorizontalRadius
                         || Math.abs(move.to().z() - start.z()) > maxHorizontalRadius) continue;
                 double g = current.g() + move.cost();
+                if (dropPrice > 0) g += dropPrice * Math.max(Math.abs(move.to().x() - current.pos().x()), Math.abs(move.to().z() - current.pos().z()));
                 if (g < best.getOrDefault(move.to(), Double.MAX_VALUE)) {
                     best.put(move.to(), g);
                     parent.put(move.to(), current.pos());
@@ -373,6 +402,7 @@ public final class Navigator {
     public List<Move> moves(Cell from) {
         var moves = new ArrayList<Move>(12);
         boolean inWater = swimmable(from);
+        double price = 0; // For the steps off this cell, by what is beside it (F-25c6n45): what the look for steps finds anyway, and one look more on each open side.
         int stands = 0; // Which of its four sides are stands, by x + 1 or z + 4 (F-25c6n27): the straight steps come first and have asked.
         for (int[] d : HORIZONTAL) {
             boolean diagonal = d[0] != 0 && d[1] != 0;
@@ -387,6 +417,10 @@ public final class Navigator {
             double base = diagonal ? 1.414 : 1.0;
             boolean clear = clear(flat), stand = clear && standable(flat);
             if (stand && !diagonal) stands |= 1 << (d[0] != 0 ? d[0] + 1 : d[1] + 4);
+            if (dropsPriced && price < BY_DROP && clear) {
+                if (!stand && harmUnder(flat)) price = BY_DROP;
+                else if (stand && !diagonal && price == 0 && open(flat.x() + d[0], flat.y() - 1, flat.z() + d[1]) && harmUnder(flat.add(d[0], 0, d[1]))) price = NEAR_DROP;
+            }
             if (stand || clear && swimmable(flat)) {
                 // A side that is a stand has no floor that burns, and needs no second look: every search asks this of every slant.
                 boolean pastFire = diagonal && !overHotFloor && ((stands & 1 << d[0] + 1) == 0 && burningFloor(from.add(d[0], 0, 0))
@@ -440,6 +474,7 @@ public final class Navigator {
             Cell down = from.down();
             if (loaded(down) && swimmable(down) && clear(down)) moves.add(new Move(down, 6.0));
         }
+        dropPrice = price;
         return moves;
     }
 
@@ -687,6 +722,12 @@ public final class Navigator {
     /** Feet and head positions are both free of collision and hazards. */
     public boolean clear(Cell feet) {
         return passable(feet) && passable(feet.up());
+    }
+
+    /** {@link #passable} of a cell most likely asked before, without a cell made for it: every step of a search asks. */
+    private boolean open(int x, int y, int z) {
+        double known = passables.get(Cell.asLong(x, y, z), 0);
+        return known == 0 ? passable(new Cell(x, y, z)) : known == 1;
     }
 
     /** No collision box (or only a thin one like a carpet) and nothing that hurts or traps. */

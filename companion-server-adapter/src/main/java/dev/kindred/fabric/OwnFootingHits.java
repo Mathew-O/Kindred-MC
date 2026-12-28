@@ -24,6 +24,36 @@ final class OwnFootingHits {
     private long hitAt = -1;
     private double hitX, hitY, hitZ;
 
+    /** Whether {@code at} is one of the last blocks it set (F-25c6n37's rest). */
+    boolean own(BlockPos at) { return set.contains(at); }
+
+    /** How near its own block it is told of a ghast, how far it looks for one, how often, and the ticks without a line to it that make it gone. */
+    static final int GHAST_BY = 3, GHAST_LOOK = 64, GHAST_EVERY = 5, GHAST_GONE = 100;
+    private long ghastSince = -1, ghastSeen;
+
+    /** Log only (F-25c6n37): a ghast comes in sight of a player on or by a block of its own over a drop, and when it has been out of its sight for {@link #GHAST_GONE} ticks. */
+    private void ghast(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        long now = world.getTime();
+        if (now % GHAST_EVERY != 0 || world.getRegistryKey() != net.minecraft.world.World.NETHER) return;
+        if (ghastSince < 0) {
+            BlockPos under = player.getBlockPos().down();
+            if (set.stream().noneMatch(at -> at.isWithinDistance(under, GHAST_BY) && below(player, at) != null)) return;
+        }
+        var seen = world.getEntitiesByClass(net.minecraft.entity.mob.GhastEntity.class, player.getBoundingBox().expand(GHAST_LOOK), mob -> mob.isAlive() && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo));
+        if (seen.isPresent()) {
+            ghastSeen = now;
+            if (ghastSince >= 0) return;
+            ghastSince = now;
+            KindredMod.LOGGER.info("F-25c6n37: {} has a ghast in sight, {} off, on or by its own blocks at {}", player.getName().getString(),
+                    String.format(Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(seen.get()))), player.getBlockPos().toShortString());
+        } else if (ghastSince >= 0 && (now - ghastSeen >= GHAST_GONE || player.isDead())) {
+            KindredMod.LOGGER.info("F-25c6n37: {} has that ghast out of sight, {} ticks after it came", player.getName().getString(), ghastSeen - ghastSince);
+            ghastSince = -1;
+        }
+    }
+
     /** A block of its own put down. */
     void placed(BlockPos at) {
         if (set.size() >= SET) set.removeFirst();
@@ -50,6 +80,7 @@ final class OwnFootingHits {
 
     /** Once a tick: a second after a hit told of, or at its death before that, where it is. */
     void tick(ServerPlayerEntity player) {
+        if (ghastSince >= 0 || !set.isEmpty()) ghast(player);
         if (hitAt < 0) return;
         boolean dead = player.isDead();
         if (!dead && player.getServerWorld().getTime() - hitAt < AFTER) return;

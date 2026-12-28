@@ -332,6 +332,8 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
+        boolean nether = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER;
+        if (nether) navigator.pricingDrops(); // F-25c6n45
         if (noDive) navigator.headOut(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()));
         if (enter) {
             navigator.entering(target);
@@ -384,6 +386,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         path = found.nodes();
         pathComplete = found.complete();
+        if (nether && pathComplete) sayOffTheDrop(navigator, start);
         index = path.size() > 1 ? 1 : 0;
         ticksSinceProgress = 0;
         bestDistance = Double.MAX_VALUE;
@@ -393,6 +396,23 @@ final class NativeGoToSkill implements SkillBody {
         shadowBest = Double.MAX_VALUE;
         shadowTicks = 0;
         return true;
+    }
+
+    /** How often at most it asks what its way would have been without the price, and the positions that costs at most (F-25c6n45). */
+    private static final int ASK_EVERY = 600, ASK_NODES = 1500;
+
+    /** Its line, where the price of a drop's side changed the way (F-25c6n45): asked of a second search, once in thirty seconds for a player and only of a way with a drop by it. */
+    private void sayOffTheDrop(NativeNavigator navigator, BlockPos start) {
+        var player = body.entity();
+        long now = player.getServerWorld().getTime();
+        if (now - body.offDropAskedAt < ASK_EVERY && now >= body.offDropAskedAt || path.stream().noneMatch(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) > 0)) return;
+        body.offDropAskedAt = now;
+        var plain = footing(new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors()).find(start, target, this::goalReached, Math.min(maxNodes, ASK_NODES), 96);
+        if (!plain.complete()) return;
+        long before = plain.nodes().stream().filter(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) == 1).count();
+        long with = path.stream().filter(at -> navigator.core().dropBeside(NativeNavigator.cell(at)) == 1).count();
+        if (with < before) KindredMod.LOGGER.info("F-25c6n45: {} walks off the drop's side toward {}: {} of {} steps within a block of it, {} of {} before", player.getName().getString(),
+                target.toShortString(), with, path.size(), before, plain.nodes().size());
     }
 
     /** Moves the walk on by one tick. */
