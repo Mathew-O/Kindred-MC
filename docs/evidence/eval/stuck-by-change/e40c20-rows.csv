@@ -1,0 +1,117 @@
+seed,player,tick,minutes,column,cause,row
+101,Echo,181000,3.0,official or missed,looks for wood on top,
+101,Echo,184801,1.38,official or missed,"on its way to its portal, or away from a place, slowly",
+101,Echo,194500,3.0,official or missed,looks for wood on top,
+101,Echo,198294,1.38,official or missed,"on its way to its portal, or away from a place, slowly",
+101,Kindred,217720,3.0,official or missed,"held for food at its portal, near the surface or by day",
+101,Kindred,221544,2.19,official or missed,"on its way to its portal, or away from a place, slowly",
+202,Echo,71460,3.0,official or missed,climbs up from deep to look for animals,
+202,Echo,135240,3.0,official or missed,climbs up from deep to look for animals,
+202,Echo,200160,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+202,Echo,271780,3.0,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+202,Echo,275624,1.35,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+202,Kindred,47640,3.0,official or missed,branch mines and ore,
+202,Kindred,159420,3.0,official or missed,round and round for a fortress or its blazes,F-25c6v
+202,Sol,47020,3.0,official or missed,"lava, water or obsidian for its portal",
+202,Sol,159620,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+202,Sol,178480,3.0,official or missed,waits out of a hoglin's reach,
+20261030,Echo,110700,3.0,official or missed,"on its way to its portal, or away from a place, slowly",
+20261030,Echo,114425,1.23,official or missed,"on its way to its portal, or away from a place, slowly",
+20261030,Kindred,148020,3.0,official or missed,climbs up from deep to look for animals,
+20261030,Kindred,266500,3.0,official or missed,"held for food at its portal, near the surface or by day",
+20261030,Sol,171300,3.0,official or missed,climbs up from deep to look for animals,
+20261030,Sol,175540,3.0,official or missed,climbs up from deep to look for animals,
+20261030,Sol,272820,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+303,Echo,27220,3.0,official or missed,branch mines and ore,
+303,Echo,132440,3.0,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+303,Echo,136175,1.13,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+303,Echo,145220,3.0,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+303,Echo,148954,1.13,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+303,Sol,49880,3.0,official or missed,"lava, water or obsidian for its portal",
+303,Sol,194640,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+303,Sol,270100,3.0,official or missed,round and round for a fortress or its blazes,F-25c6v
+303,Sol,273700,3.0,official or missed,round and round for a fortress or its blazes,F-25c6v
+31102026,Kindred,109000,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+31102026,Kindred,113520,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+31102026,Kindred,117480,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+31102026,Kindred,124920,3.0,official or missed,climbs up from deep to look for animals,
+31102026,Kindred,162640,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+31102026,Kindred,222600,3.0,official or missed,looks for wood on top,
+404,Kindred,2120,3.0,official or missed,looks for wood on top,
+404,Kindred,111060,3.0,official or missed,"lava, water or obsidian for its portal",
+404,Kindred,116020,3.0,official or missed,"lava, water or obsidian for its portal",
+404,Kindred,170400,3.0,official or missed,climbs up from deep to look for animals,
+404,Kindred,254120,3.0,official or missed,"on its way to its portal, or away from a place, slowly",
+404,Sol,20900,3.0,official or missed,waits for the team's portal,
+404,Sol,39300,3.0,official or missed,waits for the team's portal,
+404,Sol,182021,29.3,clock not running,"behind its own blocks, badly hurt, held by mobs it does not see",
+404,Sol,219360,3.0,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+404,Sol,223098,1.7,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+404,Sol,252320,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+404,Sol,257000,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+404,Sol,260740,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Kindred,38220,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Kindred,85780,3.0,official or missed,round and round for a fortress or its blazes,F-25c6v
+505,Kindred,236080,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Kindred,256880,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Kindred,261340,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Kindred,274200,3.0,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+505,Sol,38740,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+505,Sol,160212,15.1,clock not running,two steps of its own that undo each other on the spot,F-25c4hr
+606,Echo,25620,3.0,official or missed,branch mines and ore,
+606,Echo,40540,3.0,official or missed,branch mines and ore,
+606,Echo,197560,3.0,official or missed,"held for food at its portal, near the surface or by day",
+606,Echo,203060,3.0,official or missed,"held for food at its portal, near the surface or by day",
+606,Echo,214900,3.0,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,218676,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,222256,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,225835,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,229414,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,232994,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,236574,1.35,official or missed,"to and fro over its own lit portal, a way of its own near",F-25c6k50
+606,Echo,269220,3.0,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+606,Echo,273017,1.07,official or missed,"behind its own blocks, badly hurt, held by mobs it does not see",
+606,Kindred,110620,3.0,official or missed,"held for food at its portal, near the surface or by day",
+606,Kindred,115320,3.0,official or missed,"held for food at its portal, near the surface or by day",
+606,Kindred,129991,14.9,clock not running,up for air and down again on its way under water,F-25c4eo7
+606,Kindred,141700,3.0,official or missed,up for air and down again on its way under water,F-25c4eo7
+606,Kindred,156680,3.0,official or missed,up for air and down again on its way under water,F-25c4eo7
+606,Kindred,235697,6.1,clock not running,two steps of its own that undo each other on the spot,F-25c4hr
+707,Echo,108500,3.0,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+707,Echo,112240,0.51,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+707,Echo,115851,0.51,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+707,Echo,119462,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,123073,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,126684,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,130295,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,133906,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,137517,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,141128,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,144739,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,148350,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,151961,0.51,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,253820,3.0,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+707,Echo,257699,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,261487,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,265274,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,265800,3.0,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,269062,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,272850,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,276637,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,280425,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Echo,284212,0.54,official or missed,"badly hurt, nothing to eat, no pickaxe: looks for food",
+707,Kindred,80520,3.0,official or missed,round and round for a fortress or its blazes,F-25c6v
+707,Kindred,251020,3.0,official or missed,two steps of its own that undo each other on the spot,F-25c4hr
+707,Kindred,254980,3.0,official or missed,two steps of its own that undo each other on the spot,F-25c4hr
+707,Sol,22820,3.0,official or missed,branch mines and ore,
+707,Sol,228140,3.0,official or missed,"held for food at its portal, near the surface or by day",
+8675309,Echo,53060,3.0,official or missed,waits out of a hoglin's reach,
+8675309,Sol,58340,3.0,official or missed,branch mines and ore,
+8675309,Sol,91180,3.0,official or missed,"held for food at its portal, by night, deep",F-25c4ea5
+8675309,Sol,131080,3.0,official or missed,"in the Nether, no way back to its portal",
+8675309,Sol,134886,1.62,official or missed,"in the Nether, no way back to its portal",
+8675309,Sol,138748,1.62,official or missed,"in the Nether, no way back to its portal",
+8675309,Sol,255781,4.0,clock not running,"rests hurt behind its wall by night, too hungry to heal",F-25c6k49
+8675309,Sol,276342,5.1,clock not running,"rests hurt behind its wall by night, too hungry to heal",F-25c6k49
+8675309,Sol,283380,3.0,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp
+8675309,Sol,287244,0.32,official or missed,"no step in its plan: lava or a drop beside it, or night",F-25c4fp

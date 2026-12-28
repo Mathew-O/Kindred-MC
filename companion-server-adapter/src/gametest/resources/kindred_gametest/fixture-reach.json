@@ -25,7 +25,9 @@
   "nativenethergametests.assignednetherwartpatchyieldsrecordednativedrops",
   "nativestrongholdtravelgametests.withnothingitcandoonthewaytotheenditstillendsinonestuckspell",
   "nativetacticalrefreshgametests.afteratransittheobservationisthenethersandalitcreeperleftbehindisnotinit",
-  "nativetacticalrefreshgametests.inthenetheramongpiglinstheobservationisrenewedwithoutfailing"
+  "nativetacticalrefreshgametests.inthenetheramongpiglinstheobservationisrenewedwithoutfailing",
+  "nativecarpetretreatgametests.onacarpetsedgeoverlavaitstepstothefreesideunhurt",
+  "nativecarpetretreatgametests.asidetoohightostepontoispassedforthenextfreeone"
  ],
  "elsewhere_enforced": true,
  "nether": {
@@ -761,6 +763,26 @@
    380,
    40
   ],
+  "nativebyitstoesgametests.comingdownbyitstoesitstepsbackontotheparapet": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.besideawallitdoesnotslideofftheparapet": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onitsownstairitdoesnotwalkoffafteritsfoe": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onasingleblockitgivesthefightup": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onopengrounditgoesforitsfoe": [
+   48,
+   48
+  ],
   "nativeoffthedropgametests.itwalksdownthemiddleofafortresssdeck": [
    48,
    48
@@ -1374,6 +1396,18 @@
    21,
    20
   ],
+  "nativelowroofelsegametests.onethatstepsnearasitislookedatisstruck": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.onethatstepsoffagainislookedatagain": [
+   20,
+   21,
+   21,
+   20
+  ],
   "nativelowroofalonggametests.underalongerroofitgoesalongtowhereitreachestheenderman": [
    20,
    21,
@@ -1453,28 +1487,28 @@
    0
   ],
   "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.hurtitsealsthemoffagain": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.twopiglinsaresealedoffagain": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": [
-   20,
-   21,
-   21,
-   20
+   29,
+   28,
+   27,
+   28
   ],
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": [
    20,
@@ -3443,6 +3477,60 @@
    0,
    0,
    7
+  ],
+  "nativeroomfordropgametests.withitsbagfullofnetherrackitgetstherod": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withablazeaboutitthrowsnothingandgetstherodafter": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.arodleftforablazeisaskedforagain": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withitsbagfullitgetsitstable": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withaslotfreeitgetstherodandthrowsnothing": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.withnothingitmaythrowitgoeson": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.abonewiththebagfullispassedby": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativeroomfordropgametests.diggingthroughnetherrackitkeepsastackandaslotfree": [
+   12,
+   13,
+   13,
+   12
+  ],
+  "nativetreedspellloggametests.treedaboveababyhoglinitslinesaysababy": [
+   6,
+   5,
+   6,
+   9
   ]
  },
  "reasons": {
@@ -3515,6 +3603,8 @@
   "nativelowroofelsegametests.withazombifiedpiglininreachitdoesasitdid": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofelsegametests.toohurttohuntitgetsapearlsendermanfromunderaroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofelsegametests.onetooneartobelookedintheeyeisstruckforitspearl": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onethatstepsnearasitislookedatisstruck": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onethatstepsoffagainislookedatagain": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofalonggametests.underalongerroofitgoesalongtowhereitreachestheenderman": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofalonggametests.itneverstepstoacelllesscovered": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofgametests.losingatfiveitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
@@ -3527,10 +3617,10 @@
   "nativefightsfromdiggametests.withaskeletonbehindthezombieitlives": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.nordoesonethatnoblowgetsdownto": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
   "nativefightsfromdiggametests.alonezombieiskilled": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
-  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
+  "nativesealsoncegametests.thesametwozombiesaresealedoffoncethenfought": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.hurtitsealsthemoffagain": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.twopiglinsaresealedoffagain": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
+  "nativesealsoncegametests.beforethreeitdoesnotstaybehinditsseals": "F-25c6k40: a closed box 20 each way round a place 105 above the floor, 6 and 8 into the chunk it stands in (F-22c267): its dead end and the hall it broke into",
   "nativefightsfromdiggametests.withmobsbehindtherockbesideititdoesnotgotoandfro": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its dead end and the hall it broke into",
   "nativeunreachedfoegametests.askeletonacrosslavathathurtsitisneverletbe": "Its box five out from the player each way, and one cell longer to the north for the skeleton's ledge, moved out of a blow's reach (F-25c6i33)",
   "nativewalksbackgametests.calledawayfromitsoreitwalksbackandgetsit": "F-25c6k42: a closed box 20 each way round where it stands, 105 above the floor: its cave",
@@ -3713,7 +3803,15 @@
   "nativetreedstrikegametests.twoabovewithnothingbutblocksandfoodwhatitdoesistold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
   "nativetreedstrikefreegametests.twoabovewithaswordandthehoglinfreewhetheritishurtonitspillaristold": "F-25c6p9 commit 2 part 1: flat stone round its pillar, as NativeTreedEyeReachGameTests",
   "nativefightsfromdiggametests.withaskeletoncomingitsayswhyitdoesnotletitcome": "F-25c6k35: a closed box 20 each way round where it stands, 105 above the floor: its tunnel and the cave room it opens on",
-  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge"
+  "nativehungrycrossinggametests.withazombieinsightthatcannotcomeitcooksandgoesthroughwithallofit": "F-25c4ea2: a zombie in a ring of fence in front of its portal, past the plot's south edge",
+  "nativeroomfordropgametests.withitsbagfullofnetherrackitgetstherod": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withablazeaboutitthrowsnothingandgetstherodafter": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.arodleftforablazeisaskedforagain": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withitsbagfullitgetsitstable": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withaslotfreeitgetstherodandthrowsnothing": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.withnothingitmaythrowitgoeson": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.abonewiththebagfullispassedby": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop",
+  "nativeroomfordropgametests.diggingthroughnetherrackitkeepsastackandaslotfree": "F-25c6i35a: a closed box 12 each way round where it stands, 105 above the floor: its room and the drop"
  },
  "runs": 12,
  "unanchored": [

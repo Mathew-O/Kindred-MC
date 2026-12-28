@@ -136,7 +136,7 @@ final class NativePlayerSkills {
             case "native_faction" -> new SkillDescriptor(id, Set.of("kind"), Set.of("target", "amount"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_goto" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("range", "partial", "nodes", "sprint", "drop", "avoid", "engage", "centre",
-                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air"), Set.of("move"), Set.of(),
+                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air", WaterOpening.ARGUMENT), Set.of("move"), Set.of(),
                     Duration.ofSeconds(60), Duration.ofSeconds(10), 0);
             case "native_break" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("collect", "guarded", "underfoot", "over_lava", "carried_bed", "any_tool"), Set.of("break", "pickup"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);
@@ -224,6 +224,7 @@ final class NativePlayerSkills {
             if (Boolean.parseBoolean(arguments.getOrDefault("enter", "false"))) go.entering();
             if (Boolean.parseBoolean(arguments.getOrDefault("off_hot_floor", "false"))) go.offHotFloor();
             if (Boolean.parseBoolean(arguments.getOrDefault("for_air", "false"))) go.forAir();
+            if (Boolean.parseBoolean(arguments.getOrDefault(WaterOpening.ARGUMENT, "false"))) go.shutsTheOpening();
             SkillBody walk = arguments.containsKey("centre_within") ? go.centredWithin(Double.parseDouble(arguments.get("centre_within")))
                     : Boolean.parseBoolean(arguments.getOrDefault("centre", "false")) ? go.centred() : go;
             // A far walk ridden on its own horse (M-01a), the walk itself kept for the last blocks and any fall-back.
@@ -883,13 +884,42 @@ final class NativePlayerSkills {
             // straight block on from where it stands, off the middle of its own cell, can overlap the wall beside that cell,
             // and the retreat was refused each time it was asked for (F-25c4am: in the live pair on c432fba Echo, at a lava
             // pool's edge, its block over the lava, was held there twenty-seven minutes, its goal's work stopped as a hazard).
-            BlockPos to = body.entity().getBlockPos().add((int) heading.x * blocks, 0, (int) heading.z * blocks);
-            goal = new Vec3d(to.getX() + 0.5, start.y, to.getZ() + 0.5);
-            if (!safeGoal()) throw new IllegalArgumentException("Retreat needs a clear, supported, loaded non-hazardous goal");
+            BlockPos from = body.entity().getBlockPos();
+            cell = from.add((int) heading.x * blocks, 0, (int) heading.z * blocks);
+            // The goal's height is its cell's own floor (F-25c4ia): it moves only the level band and the line.
+            goal = new Vec3d(cell.getX() + 0.5, PlayerRuntime.retreatFloor(body.entity(), cell), cell.getZ() + 0.5);
+            // One test for the cell, the one that chose it (F-25c4ia): e40c20's 404 Echo, on the carpet of the cell beside its own
+            // over lava, was refused its free side every tick for 102 minutes, the old test reading the ground at its own height
+            // less 0.05, on a carpet that side's own air. A corner's way past is asked once, here, from the feet it began at.
+            int corner = PlayerRuntime.cornerIndex(direction);
+            String refused = corner >= 0 && blocks == 1 ? PlayerRuntime.cornerRefusal(body.entity(), from, corner) : PlayerRuntime.retreatRefusal(body.entity(), cell);
+            if (refused != null) throw new IllegalArgumentException("Retreat needs a clear, supported, loaded non-hazardous goal");
+            if (!oldSafeGoal()) {
+                var player = body.entity();
+                KindredMod.LOGGER.info("{} F-25c4ia: retreat {} allowed on its floor at {} ({}), the old test read {} at {}; a step of {} {}",
+                        player.getName().getString(), direction, cell.toShortString(), blockName(player.getServerWorld().getBlockState(cell.down())),
+                        blockName(player.getServerWorld().getBlockState(BlockPos.ofFloored(goal.x, start.y - 0.05, goal.z))),
+                        BlockPos.ofFloored(goal.x, start.y - 0.05, goal.z).toShortString(),
+                        String.format(java.util.Locale.ROOT, "%.2f", Math.abs(goal.y - start.y)), goal.y > start.y ? "up" : "down");
+            }
         }
 
+        /** Its goal's cell (F-25c4ia). */
+        final BlockPos cell;
+
+        /** The tick's test (F-25c4ia): the goal cell alone, by the test that chose it. */
         boolean safeGoal() {
+            return PlayerRuntime.retreatRefusal(body.entity(), cell) == null;
+        }
+
+        private static String blockName(net.minecraft.block.BlockState state) {
+            return net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath();
+        }
+
+        /** The test before F-25c4ia, kept only to say where it would have refused: the ground at the start's height less 0.05. */
+        boolean oldSafeGoal() {
             var player = body.entity();
+            Vec3d goal = new Vec3d(this.goal.x, start.y, this.goal.z);
             var world = player.getServerWorld();
             BlockPos goalFeet = BlockPos.ofFloored(goal.x, goal.y, goal.z);
             BlockPos goalGround = BlockPos.ofFloored(goal.x, goal.y - 0.05, goal.z);

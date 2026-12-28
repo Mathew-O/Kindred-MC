@@ -3844,6 +3844,10 @@ final class PlayerRuntime {
                 && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
             // Soul sand at the bottom of a pool: the lava stands on it (F-25c6n36).
             if (world.getFluidState(targetFeet.up()).isIn(FluidTags.LAVA)) return "lava over " + blockName(partial);
+            // The retreat never jumps (F-25c4ia): a top more than 0.6 over its feet is pushed against, not stepped onto, and
+            // offered again for good; the next free side is taken instead.
+            double up = targetFeet.getY() + partialTop - player.getY();
+            if (up > RETREAT_STEP_UP) return String.format(java.util.Locale.ROOT, "a step of %.1f up onto %s", up, blockName(partial));
             var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
             return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
         }
@@ -3858,6 +3862,25 @@ final class PlayerRuntime {
         var box = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).subtract(player.getPos()));
         if (!world.isSpaceEmpty(player, box)) return "no room (" + blockName(targetFeetState) + ", " + blockName(world.getBlockState(targetFeet.up())) + " above)";
         return null;
+    }
+
+    /** The most a retreat's cell's floor may stand over the body's feet: it never jumps (F-25c4ia). */
+    static final double RETREAT_STEP_UP = 0.6;
+
+    /**
+     * The floor a retreat stands on in {@code targetFeet} (F-25c4ia): a partial block's top there (soul sand, a bottom
+     * slab), as {@link #retreatRefusal} stands it on, else the cell's bottom, whatever low thing lies in it.
+     */
+    static double retreatFloor(ServerPlayerEntity player, BlockPos targetFeet) {
+        var world = player.getServerWorld();
+        double top = world.getBlockState(targetFeet).getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        return targetFeet.getY() + (SupportLevel.partialStand(top) ? top : 0);
+    }
+
+    /** The corner's index in {@link #CORNERS} for a retreat's direction, or -1 for a side (F-25c4ia). */
+    static int cornerIndex(String direction) {
+        for (int c = 0; c < CORNERS.length; c++) if (CORNERS[c].equals(direction)) return c;
+        return -1;
     }
 
     /** The four corners' cells, in the order the hazard retreat tries them after the four sides (F-25c6d). */
