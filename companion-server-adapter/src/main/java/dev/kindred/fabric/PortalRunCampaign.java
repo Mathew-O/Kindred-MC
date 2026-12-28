@@ -14307,12 +14307,32 @@ final class PortalRunCampaign {
     static final String FLOOR_STEP = "Cast: step up to the frame's floor";
     /** Its own staircase back up to the frame's stand, when no walk leads there from under the floor (F-25c4dm1). */
     static final String DIG_BACK = "Cast: dig back up to the frame";
-    /** A dig back that has gained it no height in this long is a failed one; the second gives the site up (F-25c4dm1). */
-    private static final long DIG_BACK_TICKS = 600;
     private BlockPos digBackSite;
-    private int digBackFailures, digBackBestY;
-    private long digBackSince, digBackEmptyAt;
+    private int digBackBestY;
+    /** A dig back that gains it no height for so long is a failed one; the second gives the site up (F-25c4dm1, F-25c4hz). */
+    private final dev.kindred.core.survival.DigBackClock digBackClock = new dev.kindred.core.survival.DigBackClock();
     private boolean digBackBegun;
+    /** The last step its dig back, or along, offered (F-25c4hz). */
+    private Task digBackOffered;
+
+    /**
+     * Whether what it was last given kept it from its dig (F-25c4hz): a wait, a sleep or its bed, a fight or a flight, or its night's shelter. By the kind of step
+     * and by its fight, its flight and its shelter as they stand, not by a label. The dig's own step, a wait for what it dug loose among them, is none.
+     */
+    private boolean heldOffItsDig(ServerPlayerEntity player) {
+        if (lastGiven == null || lastGiven.equals(digBackOffered)) return false;
+        return HOLDS_OFF_DIG.contains(lastGiven.skill()) || lastTick < fightHeldUntil || lastTick < retreatHeldUntil
+                || night(player.getServerWorld()) && nightShelterAt != null && inNightShelter(player);
+    }
+
+    private static final Set<String> HOLDS_OFF_DIG = Set.of("native_wait", "native_sleep", "native_bed", "native_fight");
+
+    /** A failure of its dig that the clock counted before F-25c4hz, and that is none: said once a site. */
+    private void digSparedSaid(ServerPlayerEntity player, PortalSite site) {
+        if (digBackClock.spared()) KindredMod.LOGGER.info("F-25c4hz: {} at {} keeps its frame at {}: {} ticks with nothing gained, but kept from its dig or not at it (given {}), {} failure(s) so far",
+                player.getName().getString(), player.getBlockPos().toShortString(), site.origin().toShortString(), dev.kindred.core.survival.DigBackClock.LIMIT,
+                lastGiven == null ? "nothing" : lastGiven.label(), digBackClock.failures());
+    }
 
     /**
      * Under the frame's floor with no stand it can walk to: its own staircase back up toward the stand, the core's
@@ -14328,10 +14348,8 @@ final class PortalRunCampaign {
         int y = player.getBlockY();
         if (!site.origin().equals(digBackSite)) {
             digBackSite = site.origin();
-            digBackFailures = 0;
             digBackBestY = y;
-            digBackSince = lastTick;
-            digBackEmptyAt = Long.MIN_VALUE / 2;
+            digBackClock.begin(lastTick);
             digBackBegun = false;
             digAlong = false;
             digAlongSaid = null;
@@ -14354,22 +14372,20 @@ final class PortalRunCampaign {
         if (y >= site.origin().getY()) return alongTheFloor(body, site);
         if (y > digBackBestY) {
             digBackBestY = y;
-            digBackSince = lastTick;
-        } else if (lastTick - digBackSince > DIG_BACK_TICKS) {
-            digBackFailures++;
-            digBackSince = lastTick;
-            event("its dig back up to the frame at " + site.origin().toShortString() + " gained nothing in " + DIG_BACK_TICKS + " ticks");
+            digBackClock.gained(lastTick);
+        } else if (digBackClock.asked(lastTick, heldOffItsDig(player), site.origin().getY() - y)) {
+            event("its dig back up to the frame at " + site.origin().toShortString() + " gained nothing in " + dev.kindred.core.survival.DigBackClock.LIMIT + " ticks");
         }
-        Optional<Task> dig = digBackFailures < 2 ? digger.toward(new Dig(body, frameCells(site)), cell(site.stand().down()), DIG_BACK) : Optional.empty();
+        digSparedSaid(player, site);
+        Optional<Task> dig = digBackClock.open() ? digger.toward(new Dig(body, frameCells(site)), cell(site.stand().down()), DIG_BACK) : Optional.empty();
         if (dig.isPresent()) {
             digBackBegun = true;
+            digBackOffered = dig.get();
             return dig;
         }
         // No cell to dig from here: a failure, counted once a while, so that a tick or two of a step not yet settled does
         // not give the site up.
-        if (digBackFailures < 2 && lastTick - digBackEmptyAt <= DIG_BACK_TICKS) return Optional.empty();
-        digBackEmptyAt = lastTick;
-        if (++digBackFailures < 2) return Optional.empty();
+        if (!digBackClock.empty(lastTick)) return Optional.empty();
         KindredMod.LOGGER.info("{} gives up the frame site at {}: no way back up to it from {}", player.getName().getString(),
                 site.origin().toShortString(), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way back up to it");
@@ -14392,7 +14408,7 @@ final class PortalRunCampaign {
      * failures that give the site up (F-25c4bx2). In E-40 iteration 30, batch 1's 505 Kindred, its lava refilled and its dig
      * back up done, stood at the floor's level three to six blocks from its stands through rock: "Cast: step closer" was
      * refused to all five, nothing dug along, and the goal climbed away ("no way on from here - Climb to find another way").
-     * Its progress is the distance across to its stand; two spells of {@link #DIG_BACK_TICKS} that get no nearer, or two
+     * Its progress is the distance across to its stand; two spells of {@link dev.kindred.core.survival.DigBackClock#LIMIT} that get no nearer, or two
      * with no cell to dig, give the site up. Beside its stand, the stands are its to walk to again.
      */
     /** How far above the frame's floor, and across from its stand, its dig down to the stand begins (F-25c4bx3). */
@@ -14436,17 +14452,16 @@ final class PortalRunCampaign {
         if (!digAlong) {
             digAlong = true;
             digAlongBest = across;
-            digBackSince = lastTick;
+            digBackClock.gained(lastTick);
         }
         if (across < digAlongBest) {
             digAlongBest = across;
-            digBackSince = lastTick;
-        } else if (lastTick - digBackSince > DIG_BACK_TICKS) {
-            digBackFailures++;
-            digBackSince = lastTick;
-            event("its dig along to the frame at " + site.origin().toShortString() + " got no nearer in " + DIG_BACK_TICKS + " ticks");
+            digBackClock.gained(lastTick);
+        } else if (digBackClock.asked(lastTick, heldOffItsDig(player), 0)) {
+            event("its dig along to the frame at " + site.origin().toShortString() + " got no nearer in " + dev.kindred.core.survival.DigBackClock.LIMIT + " ticks");
         }
-        Optional<Task> dig = digBackFailures < 2 ? digger.toward(new Dig(body, frameCells(site)), cell(stand.down()), DIG_ALONG) : Optional.empty();
+        digSparedSaid(player, site);
+        Optional<Task> dig = digBackClock.open() ? digger.toward(new Dig(body, frameCells(site)), cell(stand.down()), DIG_ALONG) : Optional.empty();
         if (dig.isPresent()) {
             // Said once a site, where the dig along begins.
             if (digAlongSaid == null) {
@@ -14459,11 +14474,10 @@ final class PortalRunCampaign {
                             player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
                 }
             }
+            digBackOffered = dig.get();
             return dig;
         }
-        if (digBackFailures < 2 && lastTick - digBackEmptyAt <= DIG_BACK_TICKS) return Optional.empty();
-        digBackEmptyAt = lastTick;
-        if (++digBackFailures < 2) return Optional.empty();
+        if (!digBackClock.empty(lastTick)) return Optional.empty();
         KindredMod.LOGGER.info("{} gives up the frame site at {}: no way along to it from {}", player.getName().getString(),
                 site.origin().toShortString(), feet.toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way along to it");
