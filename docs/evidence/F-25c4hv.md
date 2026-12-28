@@ -131,7 +131,7 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 1. **The ring.** The errand's look for animals, hurt and out of food, reckons its reach from where the look began, 160 round (`LookRing`), as the food floor's does. Nothing else that uses `explore` changes, neither logs nor water.
 2. **New ground first, for animals only.** Of the ways open to it, one whose ground ahead it has not stood on for 12,000 ticks goes first. While the way it is on still leads to new ground, it keeps to it. With none new: as before.
 3. **Dropped:** going on for 128 blocks over old ground. `explore` keeps its heading already.
-4. **New ground a walk could not reach counts as stood on** (the lead's, on reading the code): else the way to it would go first again and again.
+4. **New ground a walk could not reach counts as stood on** (the lead's, on reading the code): else the way to it would go first again and again. Counted so is the ground 56 along the refused way and 24 to each side, not the walk's end alone.
 5. **A line once a look:** which way, and whether the ring or the new ground decided it.
 
 **Cases,** STAGED (`NativeNewGroundLookGameTests`), at 6 health and food 10 with a stone sword, by day. Judged by what the player gets, the cow struck, and not by the way it went.
@@ -143,9 +143,22 @@ By the table: 53 of the 101 minutes had new ground to go to and a look that turn
 | ISLAND, a guard | an island 61 across, all of it stood on, water round it | 1,200 ticks alive and never in the water | 40 of 40; main 18 of 20 |
 | SEEN, a guard | NEW, and a cow in sight 14 off on the old side | that cow struck within 400 ticks | 40 of 40; main 18 of 20 |
 | LOGS, a guard | NECK, the player well and fed with nothing in its bag | 1,200 ticks no farther than 195 from home, and a look for logs given | 40 of 40; main 18 of 20 |
-| BARRED, a guard (the lead's, added before the count) | NEW's field, a wall of bedrock four high right across it; new ground only behind the wall, its look on its way there; a cow on old ground out of its sight, that main finds by its turning | that cow struck within a limit fixed from main's own plays before the count | main 20 of 20; 40 of 40 |
+| BARRED, a guard (the lead's, added before the count) | NEW's field, a wall of bedrock four high right across it; new ground only behind the wall, its look on its way there; a cow on old ground out of its sight, that main finds by its turning | that cow struck within 2,000 ticks: main's slowest of eleven uncounted plays took 1,341 | main 20 of 20; 40 of 40 |
 
 - **Told, no bar: Echo's kept moments.** There are ten between 101,860 and 256,717, none nearer than 153,280. Each is a box 33 by 33: it ends before the neck, so whether Echo gets out can't be judged on it. Not played.
 - The classes in which its lines come, and a gate, as the lead orders them.
 
 **The mark, set before the count, first ten full games:** minutes of looks with no new ground, by `ground.py`: 3.0 a game or fewer, done; 4.5 or more, back (4.6 and 5.5 now; 2.4 of them it can't reach). **Told beside it:** animals struck per minute of looks (12 in 100 now), and by name each death on such a look more than 192 from home; three of these go to the lead.
+
+### Trials before the count: what BARRED showed
+
+| | Plays | The cow struck at |
+|---|---|---|
+| Main's way | 11 | 250 to 1,341, the middle one 683 |
+| New ground first, nothing done about a refused walk | 4 | 1,074 to 2,256 |
+| The refused walk's end counted as stood on, one line | 7 | 251 to 2,629, one not in 3,000 |
+| **The ground behind it counted, 56 along and 24 to each side** | 8 | **253 to 1,243** |
+
+- **The lead's fear was right:** it went back to the wall time after time, 27 to 54 looks where main took 3 to 14.
+- **One line was not enough.** The end alone covers 16 blocks round it; a few steps to the side the ground behind the same wall was new again.
+- The last row is on the staging as it is counted: at first the ground past the field's own edges was new too, so the player went to try those walls as well (250 to 2,020 in seven plays). New ground is behind the one wall alone, as the lead has it.

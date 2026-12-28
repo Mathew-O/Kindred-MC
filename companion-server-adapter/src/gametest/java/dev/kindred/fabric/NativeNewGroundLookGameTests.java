@@ -20,7 +20,7 @@ import net.minecraft.util.math.Direction;
  * its look goes are written into its campaign. On a build without the memory of ground stood on, that part of the staging does nothing.
  */
 public final class NativeNewGroundLookGameTests implements FabricGameTest {
-    static final int NECK_WATCH = 1200, NEW_WATCH = 500, SEEN_WATCH = 400, BARRED_WATCH = 3_000, REACH = 192;
+    static final int NECK_WATCH = 1200, NEW_WATCH = 500, SEEN_WATCH = 400, BARRED_WATCH = 2_000, REACH = 192;
     private static final int LOW = 6, HIGH = 114, MID = 60, START = 34, COW = 108, BEHIND = 150, WALL = 46;
 
     private enum Case { NECK, NEW, ISLAND, SEEN, LOGS, BARRED }
@@ -107,6 +107,8 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
                     if (kind == Case.NEW || kind == Case.SEEN) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.SOUTH);
                     if (kind == Case.BARRED) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.NORTH);
                     for (int x = LOW; x <= HIGH; x += 4) for (int z = LOW; z <= HIGH; z += 4) if (stood(kind, x, z)) remember(campaign, o.add(x, 0, z));
+                    // Past its field's own edges too: behind the wall alone is there new ground.
+                    if (kind == Case.BARRED) for (int x = LOW - 48; x <= HIGH + 48; x += 4) for (int z = WALL + 6; z <= HIGH + 48; z += 4) remember(campaign, o.add(x, 0, z));
                     began[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
