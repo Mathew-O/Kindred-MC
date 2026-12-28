@@ -1,8 +1,9 @@
 """For the empty trips at a bar of 13 or less: how far from the portal the player got in its last hold, and after coming home its first food picked up, when and how far off, or its death."""
-import math, statistics as S
+import math, sys, statistics as S
+BAR=int(sys.argv[1]) if len(sys.argv)>1 else 13 # 20: every bar
 from trips import *
 FOOD=re.compile(r'picked up (\d+) minecraft:(cooked_)?(beef|porkchop|mutton|chicken|rabbit|cod|salmon|bread|apple|golden_apple|carrot|potato|baked_potato|melon_slice|sweet_berries|beetroot|tropical_fish)$')
-A=[q for q in pickle.load(open('why.pkl','rb')) if q['pts']==0 and q['food']<=13]; far=[]; held=[]; out=[]
+A=[q for q in pickle.load(open('why.pkl','rb')) if q['pts']==0 and q['food']<=BAR]; far=[]; held=[]; out=[]
 for q in A:
   L,r=lines(q['b'],q['s']); p=q['p']; P=[(t,int(m[1]),int(m[3])) for t,x in L for m in [re.match(p+r' goal at (-?\d+) (-?\d+) (-?\d+): ',x)] if m]
   if q['hold']:
