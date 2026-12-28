@@ -47,7 +47,7 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 | `withACrowdAfterItAndNoPickaxeItGetsAway` | alive and 16 from the nearest within 9,000 ticks of shutting itself in | 40 of 40 | red in at least 14 of 20 |
 | `withABlockOfItsWallOverItsHeadItGetsAwayToo`, 606 Sol's own shape | the same | 40 of 40 | red in at least 14 of 20 |
 | `withNothingOutsideItOpensItsWallByHand`: F-25c4ft's first case, its wall cobblestone, no pickaxe nor anything to make one of, its early moves spent | out by its own wall within 1,800 ticks | 40 of 40 | red in at least 14 of 20 |
-| `onceTheyAreGoneItOpensItsWallTowardThem`: the same, STAGED as after a crowd that stood on the side both its walls that open lie on, and is gone | out by its own wall within 1,800 ticks | 40 of 40 | without point 5: red in at least 7 of 10 |
+| `onceTheyAreGoneItOpensItsWallTowardThem`: the same, STAGED as after a crowd that stood on the side both its walls that open lie on, and is gone. That wait is set as over by a hook for fixtures, not lived through | out by its own wall within 1,800 ticks | 40 of 40 | without point 5: red in at least 7 of 10 |
 | `withOneOfThemInSightItsPlanWaits`: once it waits no longer the far wall is broken open, a fourth zombie down that way | no step of its plan begun with one in sight; alive 1,000 ticks on | 40 of 40 | told |
 | With a pickaxe: `NativeFightsFromDigGameTests`, `onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft` among its cases | as they are | with the classes, ×3: there the rule is not asked | – |
 
@@ -73,6 +73,6 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 
 - **e40c18's 18.8 was too much:** three stays of 606 Echo behind a wall, 3.0, 3.6 and 12.2 minutes. In the first two it had a pickaxe. In the third its pickaxe broke on the last block of its dig away from a zombie, at tick 248,338, and the 10.5 are from there.
 - A pickaxe that breaks has no line of its own in the console. It is taken as gone from the last block dug with it on, where the next thing said is a dig "by hand".
-- **The bounds are the lead's to set on these figures.** As first set on the old ones: 5 or fewer done, 20 or more back.
+- **The bounds, set by the lead on these figures: 4 minutes or fewer done, 10 or more back,** between them read. The first ones, 5 and 20, stood on the 18.8 that was wrong.
 
-Two deaths within 1,200 ticks of its line: to the lead. Told beside it: minutes behind a wall or a seal with a mob outside (22.3 in e40c19).
+Two deaths within 1,200 ticks of its line: to the lead. Told beside it: how often its line came, and the minutes after it; minutes behind a wall or a seal with a mob outside (22.3 in e40c19).
