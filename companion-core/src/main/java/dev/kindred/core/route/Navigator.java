@@ -688,6 +688,21 @@ public final class Navigator {
         return loaded(cell) && terrain.fluid(cell.x(), cell.y(), cell.z()) == Terrain.Fluid.LAVA;
     }
 
+    /**
+     * Whether a body on the ground at x, y, z stands by its toes only (F-25c6n46): the cell its middle is in has no floor, but lava or a drop deeper than a safe one. A body is wider than
+     * a point and stands so up to 0.3 past a block's edge. Water to fall in, a floor within a safe drop and a floor that burns are none of it. Nor is
+     * lava it is in already: on the floor of a shallow pool it is to walk out by whatever way it finds.
+     */
+    public boolean byItsToes(double x, double y, double z) {
+        Cell feet = new Cell((int) Math.floor(x), (int) Math.floor(y + 0.2), (int) Math.floor(z));
+        return !lava(feet) && harmUnder(feet) && !standable(feet) && !safeToEnter(feet);
+    }
+
+    /** Whether {@code ahead} is where a body that stands {@link #byItsToes by its toes} at x, z may step: another cell than the one its middle is in, with a floor to stand on (F-25c6n46). */
+    public boolean offItsToes(double x, double z, Cell ahead) {
+        return (ahead.x() != (int) Math.floor(x) || ahead.z() != (int) Math.floor(z)) && standable(ahead);
+    }
+
     public boolean safeToEnter(Cell ahead) {
         if (hazard(ahead) || hazard(ahead.down())) return false;
         if (standable(ahead) || swimmable(ahead)) return true;
