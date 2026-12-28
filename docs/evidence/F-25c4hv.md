@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (COMMS), claude/f25c4hv-hungry-on-top-1228, at the lead's word; from the causes nobody has in e40c18's rows (#1177)
 Read: e40c18's fourteen windows, and all looks for animals and all fishings of e40c17 and e40c18, twenty full games. No code, nothing played
-Status: **read. Two causes, each over the lead's mark; an outline for each, with the lead**
+Status: **read. A: the lead's number is in and over its mark, with one change to the outline ("What turned them"). B is not built in that form, by the lead's word; what is left of it is F-25c4hw, which rests**
 
 ## What decides it
 
@@ -64,11 +64,35 @@ It is a habit in both, not two players.
 - **32 of the 37 stuck minutes** with such looks are on old ground.
 - **The table shows no cause and effect by itself:** a player that can get away also finds new ground. 707 Sol and 8675309 Kindred of e40c17 turned on one spot a hundred times and more, unable to leave it.
 
+## What turned them: the 101 minutes on old ground (the lead's question)
+
+The ground was made from each of the nine seeds by a plain server of the pinned game, 416 blocks round the origin, and read offline, for diagnosis only ([gen.sh](f25c4hv/gen.sh), [terrain.py](f25c4hv/terrain.py), [why.py](f25c4hv/why.py)). New ground: dry, more than 32 blocks from every line the player had walked in 12,000 ticks, 64 columns of it at least, by a way of at most 128 steps over the surface, one up, three down, no water.
+
+| | Minutes | In stuck windows | Players | What turned its looks, times |
+|---|---|---|---|---|
+| **New ground to be walked to, 1,000 columns or more of it inside the reach from home** | 46 | 3 | 19, 707 Echo of e40c17 the most with 9 | else 94, a walk refused 34, reach 13, water 10 |
+| **New ground to be walked to, but nearly all past the reach** | 26 | 11 | 3: 20261030 Echo 20, 8675309 Echo 5, 707 Echo 1 | water 76, **reach 30**, else 3 |
+| Below ground, in a hole or a cave | 16 | 12 | 6 | else 241, water 105, a walk refused 23, reach 5 |
+| Shut in by cliffs and water | 13 | 6 | 6 | else 18, a walk refused 11, water 6, reach 2 |
+
+**1. In 72 of 101 minutes there was dry new ground within 128 blocks by a way it could walk: the mark for A is met.** Water shut it in for 13 at the most, so crossing water is not the cure.
+
+**2. But for 20261030 Echo it is the reach from home, not the ground.** Its strip is no island. East, north and north-west is water; **in the south it joins dry land,** 34 blocks wide and more from Z 184 on, to the west and the south. Its home is at 5, 7, and a look may not lead more than 192 from there (`EXPLORE_RADIUS`): from Z 170 on, 28 further south is past it. So it turned at the neck, each time.
+- As outlined at first, A keeps to that reach and does nothing for these 26 minutes.
+- **The look of the food floor has this right already** (F-25c4ej, slice E): its reach is 160 round where the look began. The errand's look, hurt and out of food, still goes by home.
+
+**3. In 19 of the 46 minutes nothing turned:** one way on, not yet at new ground, or a climb and its way back by turns. There A changes nothing.
+
+**4. "Else"** is a place set aside after a walk to it was refused, or a top it doesn't see. The console doesn't say which. 27 minutes, mostly on heights: 20261030 Sol at Y 118 to 122, 8675309 Sol at 114.
+
+**What this can't tell:** the ground is as the seed makes it, without what players dug or built. A tree's trunk counts as a wall. Water by the seed is not always water the player had seen.
+
 ## Outline A, for the animals: a look goes to new ground
 
 - **Which way:** of the four, one whose ground ahead it has not stood in for 12,000 ticks goes first. As a branch mine lays its legs already (F-25c4dq).
 - **None new:** it doesn't turn at 28 blocks but goes on over the old ground along the way it began, until it is on new ground, 128 blocks at most. Then as above.
-- **As before:** open water, a refused way, the reach round its home, an animal in sight, night, and what it knows of herds and water, all come first.
+- **The reach** of a look on the errand, hurt and out of food, is 160 round where the look began, as the food floor's look has it, and no longer 192 round home (changed after the lead's question).
+- **As before:** open water, a refused way, an animal in sight, night, and what it knows of herds and water, all come first.
 - **Case:** 20261030 Echo's moment nearest 149,520, if kept, else STAGED: a strip of old ground 70 long, new ground past its end. On new ground within 2,400 ticks: main in none or few of 10, the change 40 of 40. **Guards:** an island with no new ground, no walk into the water; a cow in sight on old ground is hunted.
 - **Mark, first ten full games with it:** looks with no new ground at most 2 minutes a game, done; 4 or more, back (4.6 and 5.5 now). Beside it, told: animals struck per minute of looks, 12 in 100 now.
 - **To be watched:** deaths on the errand. Farther off it meets more mobs. By F-25c4ey the chance of dying does not climb with time or distance.
@@ -80,9 +104,15 @@ It is a habit in both, not two players.
 - **What it would have done here, reckoned:** five of the seven spells of e40c18 not begun, 15 minutes, and both of e40c17's. Not 202 Echo's second at 46,900 (its fish came at 3,162 of 3,600) nor 75,240.
 - **It makes the official figure smaller by counting, not by playing.** What the player gets is that it isn't walked off its water. So its mark is not in stuck minutes: **walked off water where it landed a fish in the 2,400 ticks before: 8 of 9 spells now, none or one in ten games with it.** And the card says how many minutes the count took out.
 
-## Which first
+**By the lead's word (28 December) not built:** it would take 15 minutes out of the figure with the player doing nothing differently, and what counts as stuck is the owner's.
 
-**A.** It is five minutes a game, most of them not in the official figure, and a player that starves for a third of its game. B is small and sure, but changes a measure all cards are read by, so that is the lead's to weigh.
+## F-25c4hw: walked off its water while it catches
+
+The lead's form: where it landed a fish in the last 2,400 ticks and is still short of food, the move isn't begun; the spell is counted as now. **What the walk-off costs, first** ([walkoff.py](f25c4hv/walkoff.py)), ticks from the move until it fished again or ate, the nine spells in order: 732, 809, 113, 2,013, 368, 497, 2,314, 183, 569. **The median is 569, and nobody died in it.** The mark was over 2,400, or a death. **It rests.**
+
+## What A would do, as it is now
+
+By the table: 53 of the 101 minutes had new ground to go to and a look that turned, 27 inside the reach and 26 past it. The other 48 had none, or nothing turned them.
 
 ## Against F-25c4ha and #1168
 
