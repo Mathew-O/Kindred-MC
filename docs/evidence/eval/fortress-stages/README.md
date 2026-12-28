@@ -1,5 +1,7 @@
 # 48 trips came to a fortress and three took a rod: what stops the others?
 
+**Read again on e40c18, e40c19 and e40c20, with the way home of the rod: [again.md](again.md) (F-25c6i37).**
+
 Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i31. A read, no code, nothing played. The 48 of [nether-company](../nether-company/README.md)'s 127 trips that came to a fortress: e40c16's two arms and e40c17 (runs 52068583141, 52070287297, 52113845892), 14 of the thirty games. Every trip with its facts: [trips.csv](trips.csv).
 
 - **Food stops them, mostly before they have seen a blaze.** 33 of the 48 were told by their own plan to go home for food, and all 14 that came home came home for it. 19 of the 33, in 10 games, had seen no blaze yet.

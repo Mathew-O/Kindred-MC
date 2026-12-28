@@ -32,8 +32,21 @@ public final class NativeTreedSpellLogGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedSpellLog", tickLimit = 1600)
     public void treedAboveAHoglinItLogsWhereTheHoglinIsOnceASpellAndHowLongItLasted(TestContext context) {
+        run(context, false);
+    }
+
+    /**
+     * As above with a baby hoglin (F-25c6p24, log only): the spell's line says "baby hoglin", so a batch's lines tell the
+     * baby from the grown one. In e40c20 202 Sol waited 1,800 ticks over a baby, out of the arm's reach from two up.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "treedSpellLogBaby", tickLimit = 1600)
+    public void treedAboveABabyHoglinItsLineSaysABaby(TestContext context) {
+        run(context, true);
+    }
+
+    private static void run(TestContext context, boolean baby) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        String name = "Treed";
+        String name = baby ? "TreedBaby" : "Treed";
         List<String> started = new CopyOnWriteArrayList<>();
         List<String> over = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("treedSpellLog", null, null, true, Property.EMPTY_ARRAY) {
@@ -78,6 +91,7 @@ public final class NativeTreedSpellLogGameTests implements FabricGameTest {
                     hoglin[0].refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
+                    if (baby) hoglin[0].setBaby(true);
                     world.spawnEntity(hoglin[0]);
                     hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
@@ -85,7 +99,7 @@ public final class NativeTreedSpellLogGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(!started.isEmpty(), "A treed spell logged"))
                 .createAndAdd(() -> {
                     String line = started.getFirst();
-                    context.assertTrue(line.matches(name + " treed spell at -?\\d+, -?\\d+, -?\\d+ in overworld: hoglin \\d+\\.\\d away \\(\\d+\\.\\d across\\), "
+                    context.assertTrue(line.matches(name + " treed spell at -?\\d+, -?\\d+, -?\\d+ in overworld: " + (baby ? "baby " : "") + "hoglin \\d+\\.\\d away \\(\\d+\\.\\d across\\), "
                             + "-?\\d+\\.\\d below, (after it|near, not after it), (in|out of) strike reach; armed (yes|no)"), "The line's shape: " + line);
                     context.assertTrue(line.contains("armed yes"), "Its sword counted: " + line);
                     // Kept up a while: one line for the spell, however many waits.
@@ -99,7 +113,7 @@ public final class NativeTreedSpellLogGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(!over.isEmpty(), "The spell's end logged"))
                 .createAndAdd(() -> {
                     String line = over.getFirst();
-                    context.assertTrue(line.matches(name + " treed spell over at -?\\d+, -?\\d+, -?\\d+ after \\d+ ticks, \\d+ wait decision\\(s\\), \\d+ strike\\(s\\); last: hoglin .*"),
+                    context.assertTrue(line.matches(name + " treed spell over at -?\\d+, -?\\d+, -?\\d+ after \\d+ ticks, \\d+ wait decision\\(s\\), \\d+ strike\\(s\\); last: " + (baby ? "baby " : "") + "hoglin .*"),
                             "The end's shape: " + line);
                     int ticks = Integer.parseInt(line.replaceAll(".* after (\\d+) ticks.*", "$1"));
                     int waits = Integer.parseInt(line.replaceAll(".* (\\d+) wait decision\\(s\\).*", "$1"));

@@ -1041,5 +1041,8 @@ public final class VanillaIds {
     /** Whether these planks are ones builds never used. */
     public static boolean unbuiltWood(String planks) { return UNBUILT_PLANKS.ids().contains(planks); }
 
+    /** #kindred:end_run: what the way to the End ends on and can't be made from what is dug or grown (F-25c6i35a). */
+    public static final Group END_RUN = group("#kindred:end_run", false, "minecraft:blaze_rod", "minecraft:ender_pearl", "minecraft:ender_eye");
+
     private VanillaIds() { }
 }

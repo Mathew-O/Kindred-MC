@@ -36,13 +36,18 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
     static final int HOT_WATCH = 600;
 
     /** What a test stages: the fixture, the Nether, the player's feet cell, its hazard spell lines, and the runner to add to. */
-    private record Stage(NativePaidSkillsGameTests.Fixture f, ServerWorld nether, BlockPos feet, List<String> lines, TimedTaskRunner runner) { }
+    record Stage(NativePaidSkillsGameTests.Fixture f, ServerWorld nether, BlockPos feet, List<String> lines, TimedTaskRunner runner) { }
 
     /**
      * A closed netherrack room in the Nether round its feet cell; {@code ground} lays the cells about the feet; the
      * player set at the feet cell plus ({@code ox}, {@code oz}), and a goal begun.
      */
-    private static Stage stage(TestContext context, String name, BiConsumer<ServerWorld, BlockPos> ground, double ox, double oz) {
+    static Stage stage(TestContext context, String name, BiConsumer<ServerWorld, BlockPos> ground, double ox, double oz) {
+        return stage(context, name, ground, ox, 0, oz);
+    }
+
+    /** As above, the player set {@code oy} over the feet cell's bottom: on a carpet in a cell beside it (F-25c4ia). */
+    static Stage stage(TestContext context, String name, BiConsumer<ServerWorld, BlockPos> ground, double ox, double oy, double oz) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1300);
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hazardEdge-" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -77,7 +82,7 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
                     var body = f.runtime.nativeBody(f.id).orElseThrow();
                     body.setPortalTravelAuthorized(true);
                     nether.getChunkManager().addTicket(net.minecraft.server.world.ChunkTicketType.PORTAL, new net.minecraft.util.math.ChunkPos(feet), 3, feet);
-                    context.assertTrue(body.entity().teleport(nether, feet.getX() + ox, feet.getY(), feet.getZ() + oz, java.util.Set.of(), 0, 0),
+                    context.assertTrue(body.entity().teleport(nether, feet.getX() + ox, feet.getY() + oy, feet.getZ() + oz, java.util.Set.of(), 0, 0),
                             "STAGED into the Nether");
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld() == nether && f.player().isOnGround(), "Standing in the Nether"))
@@ -105,7 +110,7 @@ public final class NativeHazardEdgeGameTests implements FabricGameTest {
         };
     }
 
-    private static void finish(TestContext context, Stage s) {
+    static void finish(TestContext context, Stage s) {
         s.runner()
                 .createAndAdd(() -> s.f().runtime.stop())
                 .createAndAdd(() -> context.assertTrue(s.f().runtime.shutdownComplete(), "Stopped"))
