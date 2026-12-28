@@ -1021,10 +1021,11 @@ public final class Digger {
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
             // Nor a portal's foot, a step up from the ground before it: that is into the portal, not up (F-25c6k22).
-            String none = passable(world, step) ? "nothing to climb onto at" : body.refused(landing) ? "its landing refused before," : body.portal(landing) ? "a portal at" : null;
+            boolean open = passable(world, step);
+            String none = open ? "nothing to climb onto at" : body.refused(landing) ? "its landing refused before," : body.portal(landing) ? "a portal at" : null;
             boolean refused = none != null;
             if (climbNo != null) climbNo.append(heading).append(' ');
-            if (refused) no(none, landing);
+            if (refused) no(none, open ? step : landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -1390,10 +1391,17 @@ public final class Digger {
         var world = body.world();
         int slot = body.handPillarSlot();
         Cell head = feet.up(2);
-        if (slot < 0) no("no pillar by hand, a pickaxe held or no block to spare");
-        if (slot < 0 || !body.onGround() || !passable(world, head) || !walk.passable(head) || liquidNear(world, head)
-                || !walledIn(world, head) || fluid(world, feet) != Terrain.Fluid.NONE || fallingOver(world, feet, 6, 0)) return Optional.empty();
-        if (pillarMissesUntil.getOrDefault(feet.asLong(), Long.MIN_VALUE) >= now && pillarMisses.getOrDefault(feet.asLong(), 0) >= 2) return Optional.empty();
+        // Asked one by one, in the order they stand, for the word of the one that refuses (F-25c4ib).
+        String none = slot < 0 ? "a pickaxe held or no block to spare" : !body.onGround() ? "off the ground"
+                : !passable(world, head) || !walk.passable(head) ? "its head room shut" : liquidNear(world, head) ? "liquid by its head room"
+                : !walledIn(world, head) ? "its head room open to a side" : fluid(world, feet) != Terrain.Fluid.NONE ? "in a liquid"
+                : fallingOver(world, feet, 6, 0) ? "something falling over it"
+                : pillarMissesUntil.getOrDefault(feet.asLong(), Long.MIN_VALUE) >= now && pillarMisses.getOrDefault(feet.asLong(), 0) >= 2 ? "refused twice here"
+                : null;
+        if (none != null) {
+            no("no pillar by hand, " + none);
+            return Optional.empty();
+        }
         boolean byHand = false;
         for (Side side : Side.HORIZONTAL) {
             Cell step = feet.offset(side), landing = step.up();
@@ -1411,7 +1419,10 @@ public final class Digger {
             if (!hand) return Optional.empty();
             byHand = true;
         }
-        if (!byHand) return Optional.empty();
+        if (!byHand) {
+            no("no pillar by hand, no side to dig by hand");
+            return Optional.empty();
+        }
         if (slot >= 9) return Optional.of(body.swap(slot, "Ready a block"));
         return Optional.of(body.pillar(feet, slot, label + HAND_PILLAR));
     }

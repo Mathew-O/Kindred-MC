@@ -85,7 +85,10 @@ class DiggerTest {
         @Override public boolean refused(Cell cell) { return aside.getOrDefault(cell.asLong(), 0L) > now(); }
         @Override public void setAside(Cell cell, long until) { aside.merge(cell.asLong(), until, Math::max); }
         @Override public boolean breakableNow(Cell cell) { return pickaxe && reach(cell) && !world.empty(cell.x(), cell.y(), cell.z()); }
-        @Override public boolean handClearable(Cell cell) { return false; }
+        boolean hands;
+        int handSlot = -1;
+        @Override public boolean handClearable(Cell cell) { return hands && reach(cell) && !world.empty(cell.x(), cell.y(), cell.z()); }
+        @Override public int handPillarSlot() { return handSlot; }
         @Override public boolean snareClearable(Cell cell) { return false; }
         @Override public boolean opensOverLava(Cell cell) { return breakableNow(cell); }
         @Override public boolean harvestable(Cell cell) { return pickaxe; }
@@ -813,6 +816,17 @@ class DiggerTest {
         assertEquals(Optional.empty(), new Digger().climb(landing, "Up"));
         assertTrue(landing.said.getFirst().contains("NORTH its landing refused before, 0, 1, -1; "), landing.said.getFirst());
         assertTrue(landing.said.getFirst().contains("1 pickaxe(s)"), landing.said.getFirst());
+        // An open side is named by the cell that is empty, not by the one over it.
+        var open = new Asks(pocket().set(0, 0, -1, Block.AIR), new Cell(0, 0, 0));
+        open.pickaxe = false;
+        new Digger().climb(open, "Up");
+        assertTrue(open.said.getFirst().contains("NORTH nothing to climb onto at 0, 0, -1; "), open.said.getFirst());
+        // The pillar by hand with a block to spare, the block over its head still there.
+        var hand = new Asks(pocket(), new Cell(0, 0, 0));
+        hand.pickaxe = false;
+        hand.handSlot = 0;
+        new Digger().climb(hand, "Up");
+        assertTrue(hand.said.getFirst().contains("no pillar by hand, its head room shut; "), hand.said.getFirst());
     }
 
     @Test
@@ -843,13 +857,18 @@ class DiggerTest {
         var random = new java.util.Random(25);
         var kinds = new Block[]{Block.STONE, Block.STONE, Block.STONE, Block.AIR, Block.WATER, Block.LAVA, Block.GRAVEL};
         int none = 0;
+        var words = new java.util.TreeSet<String>();
         for (int i = 0; i < 4000; i++) {
             var scene = pocket();
             for (int n = random.nextInt(40); n > 0; n--) scene.set(random.nextInt(7) - 3, random.nextInt(6) - 1, random.nextInt(7) - 3, kinds[random.nextInt(kinds.length)]);
-            scene.set(0, 0, 0, Block.AIR).set(0, 1, 0, Block.AIR);
+            scene.set(0, 0, 0, random.nextInt(10) == 0 ? Block.WATER : Block.AIR).set(0, 1, 0, Block.AIR);
+            if (random.nextBoolean()) scene.set(0, 2, 0, Block.AIR); // The block over its head dug already.
             var told = new Asks(scene, new Cell(0, 0, 0));
             var untold = new Body(scene, new Cell(0, 0, 0));
             told.pickaxe = untold.pickaxe = random.nextInt(4) == 0;
+            // By hand, with a block to spare or none: the pillar's own questions (F-25c4hg).
+            told.hands = untold.hands = random.nextInt(3) == 0;
+            told.handSlot = untold.handSlot = random.nextInt(4) - 1;
             for (int n = random.nextInt(4); n > 0; n--) {
                 var cell = new Cell(random.nextInt(3) - 1, 1 + random.nextInt(2), random.nextInt(3) - 1);
                 told.setAside(cell, 5000);
@@ -861,13 +880,20 @@ class DiggerTest {
             Digger.Body<String> b = noted(Digger.Body.class, untold, askedUntold);
             var one = new Digger();
             var other = new Digger();
+            if (random.nextInt(8) == 0) for (int miss = 0; miss < 2; miss++) {
+                one.pillarMissed(new Cell(0, 0, 0), 100);
+                other.pillarMissed(new Cell(0, 0, 0), 100);
+            }
             for (int again = 0; again < 3; again++) {
                 var step = one.climb(a, "Up");
                 assertEquals(other.climb(b, "Up"), step);
                 if (step.isEmpty()) none++;
             }
+            for (String line : told.said) for (String why : line.split("; ")) if (why.contains("no pillar by hand, ")) words.add(why.substring(why.indexOf("no pillar by hand, ") + 19));
             assertEquals(askedUntold, askedTold);
         }
         assertTrue(none > 1000, "climbs with no step among them: " + none);
+        assertEquals(java.util.Set.of("a pickaxe held or no block to spare", "off the ground", "its head room shut", "liquid by its head room",
+                "its head room open to a side", "in a liquid", "refused twice here", "no side to dig by hand"), words, "The words met");
     }
 }
