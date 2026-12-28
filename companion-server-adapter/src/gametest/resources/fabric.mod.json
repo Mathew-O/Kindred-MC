@@ -16,6 +16,7 @@
       "dev.kindred.fabric.NativeServerStateGameTests",
       "dev.kindred.fabric.NativePlotClearedGameTests",
       "dev.kindred.fabric.NativeTaggedWoodGameTests",
+      "dev.kindred.fabric.NativeNewGroundLookGameTests",
       "dev.kindred.fabric.NativeNoStepGameTests",
       "dev.kindred.fabric.NativeOwnShelterGameTests",
       "dev.kindred.fabric.NativeRefusedWallGameTests",
