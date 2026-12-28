@@ -49,7 +49,8 @@ STRONGHOLD's sum on e40c18 with every row in hand working wholly: 2 games under 
 | **F-25c4eo9** | a player drowned within two blocks of air it knew | | none: done. Any: to the lead |
 | **F-25c6k48** | stuck stays with 20 turns or more of its own way back, by `turns.py` | **6 stays, 18.0 minutes, 3 games** | 0 or 1: done. 2: read. 3 or more: back. Beside it: how often it acted, and in how many of those the player was three up within 600 ticks |
 | **F-25c4ea5** | minutes a held player stands by night, begun that night more than 8 below the sky it knows | 53.1 in e40c17, **149.9 in e40c18** | 28 or fewer: done. 44 or more: back. 3 or more deaths on such climbs: to the lead. Meals a hold: no fewer. Near-surface minutes beside it (26.0) |
-| **F-22c215**, step 2 | walks to stone or logs never seen | | 0: done. Any: back. First iron pickaxe at the median by 25 min; over 27: back. **These walks have no line in e40c18's build.** CENSUS 2 has the order for one, for step 1 and 2 alike; without it in this build both are not judged |
+| **F-22c215**, steps 1 and 2 | walks to gravel, obsidian, stone or logs never in sight, by its own line: [never_seen.py](never_seen.py) | not judged in e40c18, no line | 0: done. Any: back; each find is read by hand first, as a wall or block set after the player saw the place makes one too. "Not judged" is told beside it: more than a few and the line is at fault. **The line comes with step 2's PR;** without it in this build neither is judged |
+| **F-22c215**, step 2 | the first iron pickaxe, median | 23.0 in e40c18 | by 25 minutes: done. Later than 27: back |
 | **F-25c6k35**, with its new line only | deaths that began by its dig with something on foot first | 3 of the 12 in e40c18 (LOOPS) | 2 or fewer: done. 3 with one same reason: an outline |
 
 ## A mark set anew after e40c18
