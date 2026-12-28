@@ -1,0 +1,220 @@
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/CrossingHold.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/CrossingHold.java
+index d5bef3424..fae65def8 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/CrossingHold.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/CrossingHold.java
+@@ -90,7 +90,7 @@ final class CrossingHold {
+     void looked() { looked = ate; }
+ 
+     /** Fed by what it ate in this hold, and no more to be got by looking: a look since found nothing, or its bar has burnt down. Not at {@link StrongholdLeg#HUNGRY_CROSSING} or less. */
+-    boolean fedEnough(int food) { return since >= 0 && ate && food > StrongholdLeg.HUNGRY_CROSSING && (looked || food <= BURNT_TO); }
++    boolean fedEnough(int food) { return !Stage9.WIDE && since >= 0 && ate && food > StrongholdLeg.HUNGRY_CROSSING && (looked || food <= BURNT_TO); }
+ 
+     /** The light there has been from the clock's start to {@code clock}. */
+     static long lightTo(long clock) {
+@@ -129,8 +129,8 @@ final class CrossingHold {
+             topY = y;
+             climbing = 0;
+         }
+-        if (lit >= light) return light + " ticks of daylight held";
+-        if (litSinceGain >= nothing) return "nothing gained in " + nothing + " ticks of daylight";
++        if (lit >= (Stage9.WIDE ? Stage9.LIGHT : light)) return (Stage9.WIDE ? Stage9.LIGHT : light) + " ticks of daylight held";
++        if (!Stage9.WIDE && litSinceGain >= nothing) return "nothing gained in " + nothing + " ticks of daylight";
+         if (step == Step.WORK && now >= restUntil) restUntil = now + rest;
+         if (step == Step.CLIMB && climbing >= idle) {
+             climbing = 0;
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/EvalBootstrap.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/EvalBootstrap.java
+index 0bb9bb1cf..93eac76c1 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/EvalBootstrap.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/EvalBootstrap.java
+@@ -145,6 +145,7 @@ final class EvalBootstrap implements RunObserver {
+                         .filter(s -> s.phase() == StoredNativePlayer.Phase.ESTABLISHED && s.connected()).toList();
+                 boolean all = scenario.everyone().stream().allMatch(n -> here.stream().anyMatch(s -> s.name().equalsIgnoreCase(n)));
+                 if (!all && lastTick - phaseAt < ESTABLISH_WAIT) return;
++                if (Stage9.on()) note = "F-25c4ea9's play, not a ladder game";
+                 if (!all) note = "not every starter came into the world: " + here.stream().map(PlayerRuntime.NativeStatus::name).toList();
+                 if (scenario.mode() == EvalScenario.Mode.FACTIONS) {
+                     // A faction world the starters joined (M-06i), as an operator sets one up: the mode, then the spawn hub
+@@ -216,7 +217,7 @@ final class EvalBootstrap implements RunObserver {
+                 }
+                 if (run % ATTENTION_REPORT == 0 || run >= scenario.ticks()) attention(runtime, run);
+                 if (run == Math.min(CAPS_READ_AT, scenario.ticks() / 2)) readCaps(server, runtime);
+-                if (run >= scenario.ticks()) {
++                if (run >= scenario.ticks() || Stage9.over(server, run)) {
+                     if (scenario.mode() == EvalScenario.Mode.FACTIONS) audit(server, runtime);
+                     else end(server, true);
+                 }
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/OwnLook.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/OwnLook.java
+index 679dcc647..d32b36b8c 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/OwnLook.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/OwnLook.java
+@@ -17,6 +17,9 @@ final class OwnLook {
+ 
+     /** Over for this hold: the hold's look has it. */
+     boolean over() { return over; }
++    private long overAt;
++    /** THROWAWAY: over for a while only. */
++    void again(long now) { if (over && now - overAt >= 1200) { over = false; begun = 0; } }
+ 
+     boolean on() { return since >= 0; }
+ 
+@@ -38,12 +41,13 @@ final class OwnLook {
+         if (noneSince < 0) noneSince = now;
+         if (now - noneSince < NONE) return true;
+         over = true;
++        overAt = now;
+         return false;
+     }
+ 
+     /** It has ended: given up, spent or not to be had now. */
+     void ends() {
+-        if (begun >= TIMES) over = true;
++        if (begun >= TIMES && !Stage9.WIDE) over = true;
+         since = noneSince = -1;
+     }
+ 
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index ddfb74a64..0a2deadaf 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -9282,7 +9282,7 @@ final class PortalRunCampaign {
+         }
+         boolean iron = s.pickaxeTier() >= 3;
+         if (s.edibleFood() > floorHeld && floorHeld >= 0
+-                || floorSpent && (lastTick - floorSpentAt >= FoodStock.LOOK_EVERY || iron && !floorSpentIron)) floorLookAfresh();
++                || floorSpent && (lastTick - floorSpentAt >= (Stage9.WIDE ? 200 : FoodStock.LOOK_EVERY) || iron && !floorSpentIron)) floorLookAfresh();
+         floorHeld = s.edibleFood();
+         if (foodStock.climbOver()) KindredMod.LOGGER.info("{} food floor: up at {} for its look (F-25c4ej)", player.getName().getString(), player.getBlockPos().toShortString());
+         who = player.getName().getString();
+@@ -9313,7 +9313,7 @@ final class PortalRunCampaign {
+      */
+     private Optional<Task> floorLook(ServerPlayerEntity player, PortalRunSnapshot s, String before, boolean iron) {
+         BlockPos feet = player.getBlockPos();
+-        if (!foodStock.mayLook(lastTick, iron)) return floorLookSpent(player, s, before, iron, "its time up");
++        if (!(Stage9.WIDE || foodStock.mayLook(lastTick, iron))) return floorLookSpent(player, s, before, iron, "its time up");
+         if (floorLook != null) {
+             boolean there = feet.getSquaredDistance(floorLook) <= 4 * 4;
+             if (!there && !blocked(floorLook) && !unreachable(floorLook)) {
+@@ -9323,7 +9323,7 @@ final class PortalRunCampaign {
+             floorLook = null;
+             if (!there || out(feet) >= FoodStock.LOOK_REACH) floorHeadingOver(player, feet);
+         }
+-        while (floorLookHeadings < FoodStock.LOOK_HEADINGS) {
++        while (floorLookHeadings < (Stage9.WIDE ? 4 : FoodStock.LOOK_HEADINGS)) {
+             if (floorLookWay == null) {
+                 if (floorLooks.spent(lastTick)) {
+                     KindredMod.LOGGER.info("{} food floor: every way it looked led to a fight; no look, on with {} on {} of {} (F-25c6k10)",
+@@ -9370,9 +9370,9 @@ final class PortalRunCampaign {
+         boolean iron = s.pickaxeTier() >= 3;
+         if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
+                 || endGoal() && stronghold.active(player) && stronghold.holdsCrossing(s.edibleFood(), player.getHungerManager().getFoodLevel()) && !ownLookFirst(player, s)
+-                || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
++                || floorSpent && lastTick - floorSpentAt < (Stage9.WIDE ? 200 : FoodStock.LOOK_EVERY) && !(iron && !floorSpentIron)) return Optional.empty();
+         // A spent look is forgotten for a new one only once there is time for it, by the look's clock and by the day.
+-        if (!foodStock.mayLook(lastTick, iron) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
++        if (!(Stage9.WIDE || foodStock.mayLook(lastTick, iron)) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
+         if ((floorSpent || !foodStock.climbing()) && !dayToClimb(player)) {
+             climbTooLate = true;
+             return Optional.empty();
+@@ -9404,11 +9404,11 @@ final class PortalRunCampaign {
+      * itself once it gives nothing ({@link StrongholdLeg#ownLookOver}).
+      */
+     boolean ownLookFirst(ServerPlayerEntity player, PortalRunSnapshot s) {
+-        if (stronghold.ownLookOver() || player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING || s.edibleFood() > 0
++        if (stronghold.ownLookOver() || !Stage9.WIDE && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING || s.edibleFood() > 0
+                 || player.getHealth() < FLOOR_HEALTH || !player.getServerWorld().getDimension().hasSkyLight() || night(player.getServerWorld())
+                 || obsidianSite != null || generator != null || generatorPlan != null) return false;
+-        boolean iron = s.pickaxeTier() >= 3, afresh = floorSpent && (lastTick - floorSpentAt >= FoodStock.LOOK_EVERY || iron && !floorSpentIron);
+-        if (floorSpent && !afresh || !foodStock.mayLook(lastTick, iron)) return false;
++        boolean iron = s.pickaxeTier() >= 3, afresh = floorSpent && (lastTick - floorSpentAt >= (Stage9.WIDE ? 200 : FoodStock.LOOK_EVERY) || iron && !floorSpentIron);
++        if (floorSpent && !afresh || !(Stage9.WIDE || foodStock.mayLook(lastTick, iron))) return false;
+         return !underground(player) && !inPit(player) || (afresh || foodStock.mayClimb(lastTick)) && (!afresh && foodStock.climbing() || dayToClimb(player));
+     }
+ 
+@@ -9442,6 +9442,7 @@ final class PortalRunCampaign {
+     }
+ 
+     private Optional<Task> floorLookSpent(ServerPlayerEntity player, PortalRunSnapshot s, String before, boolean iron, String why) {
++        if (Stage9.WIDE) lookRing.forget();
+         KindredMod.LOGGER.info("{} food floor: its one look for animals ended at {}, {}; on with {} on {} of {} (F-25c4ea)",
+                 player.getName().getString(), player.getBlockPos().toShortString(), why, before, s.edibleFood(), PortalRunPlanner.FOOD_FLOOR);
+         floorSpend(iron);
+@@ -10334,6 +10335,16 @@ final class PortalRunCampaign {
+ 
+     /** As {@link #explore(ServerPlayerEntity, String)}, never one of the ways {@code not} (F-25c6k10). */
+     private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not) {
++        if (Stage9.WIDE && what.equals("animals")) {
++            BlockPos feet = player.getBlockPos();
++            for (int again = 0; again < 2; again++) {
++                lookRing.looks(feet.getX(), feet.getZ(), lastTick);
++                Optional<Task> leg = explore(player, what, not, new BlockPos(lookRing.x(), feet.getY(), lookRing.z()), dev.kindred.core.survival.LookRing.REACH);
++                if (leg.isPresent()) return leg;
++                lookRing.forget();
++            }
++            return Optional.empty();
++        }
+         return explore(player, what, not, exploreAnchor(player, player.getBlockPos()), EXPLORE_RADIUS);
+     }
+ 
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/Stage9.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/Stage9.java
+new file mode 100644
+index 000000000..27f638549
+--- /dev/null
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/Stage9.java
+@@ -0,0 +1,44 @@
++package dev.kindred.fabric;
++
++import net.minecraft.component.DataComponentTypes;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.registry.Registries;
++import net.minecraft.server.MinecraftServer;
++
++/** THROWAWAY, F-25c4ea9's play, never for the build. STAGE9_WHO names the player whose first food or death ends the run; STAGE9_WIDE=1 is the longer look. Neither set, this is main. */
++final class Stage9 {
++    static final boolean WIDE = "1".equals(System.getenv("STAGE9_WIDE"));
++    private static final String WHO = System.getenv("STAGE9_WHO");
++    /** The most light a hold has with the longer look: three days'. */
++    static final long LIGHT = 36_000;
++    private static boolean told, ended;
++
++    static boolean on() { return WHO != null && !WHO.isBlank(); }
++
++    /** Whether the play is over, said once: food in the bag of the player it is about, or that player dead. */
++    static boolean over(MinecraftServer server, long run) {
++        if (ended || !on()) return ended;
++        for (var player : server.getPlayerManager().getPlayerList()) {
++            if (!player.getName().getString().equalsIgnoreCase(WHO)) continue;
++            String food = null;
++            for (int i = 0; i < player.getInventory().size(); i++) {
++                ItemStack stack = player.getInventory().getStack(i);
++                if (stack.get(DataComponentTypes.FOOD) != null && !stack.isOf(Items.ROTTEN_FLESH) && !stack.isOf(Items.SPIDER_EYE)) food = Registries.ITEM.getId(stack.getItem()).getPath();
++            }
++            String now = player.getBlockPos().toShortString() + " in " + player.getServerWorld().getRegistryKey().getValue().getPath() + ", food " + player.getHungerManager().getFoodLevel()
++                    + ", health " + player.getHealth() + ", time of day " + server.getOverworld().getTimeOfDay() % 24_000;
++            if (!told) {
++                told = true;
++                KindredMod.LOGGER.info("STAGE9: {} plays on at {}, {} side", WHO, now, WIDE ? "the longer look's" : "main's");
++            }
++            if (food != null || !player.isAlive()) {
++                ended = true;
++                KindredMod.LOGGER.info("STAGE9: OVER at {}: {} at {}", run, food != null ? "food " + food : "died", now);
++            }
++        }
++        return ended;
++    }
++
++    private Stage9() {}
++}
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index a40df2148..cc137f941 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -1628,7 +1628,7 @@ final class StrongholdLeg {
+     private BlockPos ownLookFrom = BlockPos.ORIGIN;
+     private double ownLookFar;
+ 
+-    boolean ownLookOver() { return ownLook.over(); }
++    boolean ownLookOver() { if (Stage9.WIDE) ownLook.again(campaign.lastTick()); return ownLook.over(); }
+ 
+     /**
+      * The floor's own look for animals has the player at a crossing held for food (F-25c4ea3), alone, before the hold's: {@code task} is its step. The hold's clock runs

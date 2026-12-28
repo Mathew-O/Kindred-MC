@@ -99,3 +99,5 @@ One paired gate for this and F-25c6k52, [52268055773](https://github.com/Mathew-
 - **The bounds, set by the lead on these figures: 4 minutes or fewer done, 10 or more back,** between them read. The first ones, 5 and 20, stood on the 18.8 that was wrong.
 
 Two deaths within 1,200 ticks of its line: to the lead. Told beside it: how often its line came, and the minutes after it; minutes behind a wall or a seal with a mob outside (22.3 in e40c19).
+
+**e40c21, the first ten games with it:** 0.0 minutes, six stays. By the letter done. Its line never came: not met with in e40c21, so not shown to be its doing.

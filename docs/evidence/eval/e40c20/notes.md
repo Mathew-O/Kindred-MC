@@ -26,9 +26,9 @@ Read by Claude (RUNNER 2) by the [card](card.md), whose marks stood before the f
 
 | Player | Minutes | From tick | Where | What holds it |
 | --- | --- | --- | --- | --- |
-| **31102026 Sol** | 170 | 16,700, to the end | 276, 19, 310 | under the sea, in a closed room of its own blocks, three by three, the floor under flowing water. "Up for air", "to the wall", "waiting", by turns: 16,900 times each. Never near iron again |
+| **31102026 Sol** | 170 | 16,700, to the end | 276, 19, 310 | under the sea, in a closed room of its own blocks, three by three, the floor under flowing water. "Up for air", "to the wall", "waiting", by turns: 16,900 times each. Never near iron again. It had just mined the coal at 276, 20, 309, and the sea came in there (the lead) |
 | **8675309 Kindred** | 165 | 100,740, to the end | -61, 13, 204 | F-25c4hg, below |
-| **404 Echo** | 102 | 47,583, to the end | 100, -54, -92 | it stands with its middle over lava, held by the edge of a moss block. "Up out of the lava's reach for the frame: step up" and "try elsewhere" are given again and again and it doesn't move. A lava pool it had gone to for its frame |
+| **404 Echo** | 102 | 47,583, to the end | 100, -54, -92 | it stands with its middle over lava, held by the edge of a moss block. "Up out of the lava's reach for the frame: step up" and "try elsewhere" are given again and again and it doesn't move. A lava pool it had gone to for its frame. **The cause, by the lead:** it stands at a moss carpet's height, -53.94; the way out of the hazard is asked for each tick and refused each tick, as it looks for ground at its own height less 0.05 and finds air. The hazard spell never ends, so nothing else goes on |
 | **505 Echo** | 89 | 60,000 to 138,000 | -2, -54, -87 | eight blocks from a lit portal it knew, 57 minutes within 16 of it: "Climb up to the portal: step up", "Climb to find another way", "Make a way to the portal", each undoing the one before |
 | **101 Sol** | 81 | 216,600, to the end | -56, 55, 65, in the Nether | its portal 102 off, no route: "Look round for a way back to the portal" and "waiting" by turns |
 | **303 Kindred** | 59 | 226,409, to the end | -158, 76, -41 | lost for good, below |
@@ -42,7 +42,7 @@ Read by Claude (RUNNER 2) by the [card](card.md), whose marks stood before the f
 No pickaxe, 2.5 health, nothing to eat. At tick 100,740 the rule's line: "climbs by hand on its own blocks from -61, 12, 204". One block set under it, and in the same moment "waiting for a feasible step". It never did anything else for 187,000 ticks, 156 minutes.
 
 - **From the kept moment at 104,380:** it stands on its own netherrack in a hole one wide and two high. Its way in is under that block now. The cell over its head has water beside it, so no dig up is given; the walls are diorite.
-- Before the pillar it had come up from Y 7 to 12 by hand and by its own way. Whether it would have got on by the stair is not known.
+- Before the pillar it had come up from Y 7 to 12 by hand and by its own way. By the blocks of the kept moment a stair west, from one lower, was free of water: -62, 13 and 14, 204, diorite to be dug by hand. Not played.
 - **The other 87 such lines did what they are for:** all but one were three up or away within 4,500 ticks, most far sooner (the one is at the game's end, 707 Echo). **No player died within 1,200 ticks of one.** Digging by hand fell from 70 minutes a game to 34.
 
 ### A player lost for good: 303 Kindred, tick 226,409
@@ -130,6 +130,12 @@ No player made powder of one.
 - Held for food at the portal: 216.1 minutes, 24 of 164 stuck windows. By night 98.7 begun deep and 81.9 near the surface (83.8, 59.1).
 - F-25c4fp 26.4 minutes a game with no step, median 8.2 (6.6, 3.2): 172 of the 264 are 8675309's. F-25c4gz 1.9. F-25c4he 33 of 44. F-25c4ft 3 of 145. F-25c6k41 14 spells. F-25c4eo5 19 dives.
 - F-25c4gt: 70 later lives, 34 with both pieces, 23 crossed.
+
+## Who takes what (the lead, 28 December)
+
+- **F-25c4hg stays, with a veto** (STRONGHOLD): no pillar where the next cell over its head is one the climb may not dig. The next batch waits for it.
+- **F-25c4ia** (FACTIONS A): 404 Echo's hazard spell without an end. **F-25c4ib** (REFACTOR): a last resort for a player that hasn't moved, a read first. **F-22c268** (MODES): the pillar's settle.
+- 31102026 Sol to STRONGHOLD, 101 Sol to NETHER LAVA, 505 Echo to COMMS. **F-25c4ho** is open again by its number and is read after larger ones.
 
 ## What I would do next
 

@@ -1,21 +1,101 @@
-# The Nether deaths of e40c18, e40c19 and e40c20, by how each began (a read, 2026-12-28)
+# The Nether deaths of e40c18 to e40c21, by how each began (a read, 2026-12-28)
 
-Claude (FACTIONS A), at the lead's word: e40c18 and e40c19. Claude (NETHER LAVA), at the lead's word: e40c20, and the thirty games together. No code.
+Claude (FACTIONS A), at the lead's word: e40c18 and e40c19. Claude (NETHER LAVA), at the lead's word: e40c20 and e40c21, and the forty games together. No code.
 
-## Thirty games, one table
+## Forty games, one table
 
-86 deaths, each in one group only, by what put the player over or killed it. e40c18's and e40c19's 50 are FACTIONS A's judgement below, taken over; e40c20's 36 are mine ([beginnings.csv](nether-beginnings/beginnings.csv)).
+115 deaths, each in one group only, by what put the player over or killed it. e40c18's and e40c19's 50 are FACTIONS A's judgement below, taken over; e40c20's 36 and e40c21's 29 are mine ([beginnings.csv](nether-beginnings/beginnings.csv)). e40c21 is run 52330729566, on d51be9591: F-25c6n42, n44 and n45 are in it, F-25c6n46 isn't.
 
-| Began | e40c18 | e40c19 | e40c20 | Thirty | Row that reaches it |
-| --- | --- | --- | --- | --- | --- |
-| **Piglins** (with their brutes and hoglins), not over an edge | 9 | 8 | 5 | **22** | F-25c6p8, p10 on main; p11, p23 wait for the owner |
-| **Off an open edge over lava, or by its side** | 2 | 7 | 11 | **20** | F-25c6n32, n45, n46; F-25c6n12 for 303 Sol 127017's missed jump |
-| **The fortress's own mobs,** not over an edge | 4 | 3 | 6 | **13** | F-25c6i18 for a blaze across an edge (rests); **wither skeletons, 7 of the 13: none** |
-| **Hurt and unfed on the way home for food** | 0 | 3 | 7 | **10** | F-25c4ea1, see below |
-| **Its own bridge, pillar or perch shot off** | 2 | 4 | 3 | **9** | F-25c6n37 (rests) |
-| **A hop off a wall in a fight** | 6 | 0 | 1 | **7** | F-25c6n40 |
-| **A ghast, not on footing of its own** | 2 | 0 | 1 | **3** | none |
-| **Other mobs away from the fortress** (zombified piglins 1, magma cubes 1) | 0 | 0 | 2 | **2** | none |
+| Began | e40c18 | e40c19 | e40c20 | e40c21 | Forty | Row that reaches it |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Piglins** (with their brutes and hoglins), not over an edge | 9 | 8 | 5 | 6 | **28** | F-25c6p8, p10 on main; p11, p23 wait for the owner |
+| **Off an open edge over lava, or by its side** | 2 | 7 | 11 | 4 | **24** | F-25c6n32, n45, n46; F-25c6n12 for 303 Sol 127017's missed jump |
+| **The fortress's own mobs,** not over an edge | 4 | 3 | 6 | 5 | **18** | F-25c6i18 for a blaze across an edge (rests); wither skeletons, 11 of the 18: read, rests ([low roof](#wither-skeletons-7-no-row)) |
+| **Hurt and unfed on the way home for food** | 0 | 3 | 7 | 4 | **14** | F-25c4ea1, see below |
+| **Its own bridge, pillar or perch shot off** | 2 | 4 | 3 | 4 | **13** | F-25c6n37 (rests) |
+| **A hop off a wall in a fight** | 6 | 0 | 1 | 0 | **7** | F-25c6n40 |
+| **Other mobs away from the fortress** (magma cubes 6, zombified piglins 1) | 0 | 0 | 2 | 5 | **7** | F-25c6w for the cubes (open since 22 December, unclaimed) |
+| **A ghast, not on footing of its own** | 2 | 0 | 1 | 0 | **3** | none |
+| **Held on magma** | 0 | 0 | 0 | 1 | **1** | F-25c6n15, in it and it didn't help |
+
+## e40c21's 29
+
+| Player, tick | Group | What happened |
+| --- | --- | --- |
+| 202 Sol 100712 | piglins | two hoglins, no piglin; went down to fight at 13.9, 7.7 and 1.4 health |
+| 202 Sol 211592 | piglins | a piglin struck it on its perch from a hoglin, 1,525 ticks up there |
+| 303 Echo 188503 | piglins | hoglins, up and down between pillar and fight |
+| 505 Echo 201458 | piglins | a hoglin, then two piglins; caught as it rested behind its cover |
+| 707 Sol 131680 | piglins | two hoglins and a piglin |
+| 707 Kindred 251646 | piglins | begun at 6.1 health; caught after 150 ticks of backing off |
+| 202 Kindred 117150 | open edge | **its own jump off the end of its stair,** the step's block not set, 28 above the lava; called off for a hoglin in the air |
+| 202 Sol 265787 | open edge | a hoglin's toss, six blocks out, while its foe was a piglin 10 off |
+| 20261030 Sol 120882 | open edge | **walked over it twice, closing in on a cube it didn't see;** below |
+| 8675309 Echo 145917 | open edge | **walked off, withdrawing from a blaze at the fortress** at 4.7 health; its health was rising, so no blow |
+| 101 Echo 279906 | fortress | a wither skeleton; broke off at 2.2, got away, and the withering killed it |
+| 303 Sol 178180 | fortress | four wither skeletons; broke off at 3.6, got away, and the withering killed it |
+| 606 Kindred 118201 | fortress | an enderman took 6.9, a wither skeleton the rest |
+| 606 Kindred 225644 | fortress | a wither skeleton 8.6, then a blaze's fire |
+| 31102026 Sol 73727 | fortress | five blazes; most of it from standing in fire |
+| 20261030 Echo 221233 | unfed | to the portal at 7.9 health with nothing to eat; a magma cube |
+| 31102026 Kindred 119574 | unfed | the same, a blaze |
+| 8675309 Echo 226309 | unfed | the same, stood 420 ticks between "walk on" and "waiting for a step", then a fire |
+| 8675309 Sol 233439 | unfed | the same, low for 5,859 ticks, at the end without a step to take; a ghast, on a block of its own |
+| 101 Echo 157668 | own footing | a ghast, on its bridge |
+| 20261030 Kindred 86171 | own footing | a ghast, on its bridge |
+| 505 Kindred 156973 | own footing | a ghast, on its bridge |
+| 707 Sol 229828 | own footing | a ghast, thrown up and off; the fall |
+| 20261030 Kindred 221089 | other mobs | **a magma cube,** the fight dropped and taken up again for 370 ticks, a ghast's shot in it; nothing to eat |
+| 303 Echo 122280 | other mobs | **a magma cube;** broke off at 5.6 and again at 2.7, caught after 370 ticks |
+| 404 Echo 92262 | other mobs | **a magma cube,** split into four |
+| 404 Kindred 219646 | other mobs | **a magma cube,** split; food 3 |
+| 404 Sol 48098 | other mobs | **a magma cube** 12.8, a skeleton the rest |
+| 707 Echo 108350 | magma | below |
+
+**What gives the most in e40c21:** piglins and hoglins, 6 of 29, then the fortress's mobs and magma cubes away from it, 5 each. **By the mob, magma cubes are first:** they also killed 20261030 Echo in the unfed group, led 20261030 Sol into the lava and were on 20261030 Kindred 86171 as it landed, so they had a part in 8 of the 29. In the thirty games before they were a group of one.
+
+**What share has a row that isn't on main:**
+
+| | Deaths of the 29 |
+| --- | --- |
+| A rule built and counted, not yet landed: F-25c6n46, for 20261030 Sol | 1 |
+| Rows that wait for the owner's yes: F-25c6p11 and p23, where a piglin was there | at most 5 |
+| A row open or resting with nothing built for it: F-25c6n37 (4), F-25c6w (5), wither skeletons (4) | 13 |
+| Its row's rule is on main and didn't stop it: F-25c4ea1 (4), F-25c6n15 (1), F-25c6n32 (202 Sol 265787), F-25c6n45 (8675309 Echo) | 7 |
+| No row: 202 Sol 100712 (hoglins alone), 202 Kindred (its own stair), 31102026 Sol (blazes) | 3 |
+
+So landing what is finished reaches 1 of the 29. **13 of the 29 have a row and no rule.**
+
+**F-25c6n47's kind** (a break that picks up its drops carries the player over an edge): **none in e40c21,** so it isn't opened.
+
+### 20261030 Sol 120882, for F-25c6n36's mark
+
+It was in lava one deep twice, some 45 ticks apart, at the same edge.
+
+- **The first time** it stepped in at 8.3 health. The ground beside it was one up, which a player can climb, so no block was needed and F-25c6n36 had nothing to set. The way out was named five ticks after the hazard and brought it out alive, at 1.6 health: 6.7 by the lava, 2.0 by the cube.
+- **The second time** it had 0.6 health and three ticks. Nothing was left to win.
+
+**It is the way in that killed it, not the way out.** Both times it walked in by itself, closing in on a magma cube it didn't see. The last record before each step has it on the ground with its middle over the open cell, held by its toes (-39.18 and -39.11, the edge at -39.0). That is F-25c6n46's place, and n46's check is asked in that same step of the fight. It isn't in this build, and I haven't played this moment with it.
+
+It also took up the fight at 1.6 health, burning, with nothing to eat and that cube 4 off.
+
+### 707 Echo 108350: seven minutes on magma
+
+It stood on magma at 68, 33, -454 for **8,423 ticks,** from 12.9 health, with two or three hoglins by it. In that time 2,786 tasks were called off for the hazard, nearly all of them its fight, begun again each time.
+
+- **Crouched, it lost nothing.** F-25c6n15's crouch held, and it told its walk off to 70, 33, -454, two cells away, all that time. The fight was taken up instead of that walk every time, and called off for the magma two ticks later.
+- **Then it hopped one cell aside,** also magma, with a free cell to the east. F-25c6n15 crouches only where none of the eight is free. So it stood up, the same fight went on being begun and called off, and the floor took 12.1 health in 170 ticks.
+
+**Once in forty games.** The next longest such spell of the forty is 326 ticks. Why the fight wins over the walk isn't traced yet.
+
+### The other marks e40c21 touches
+
+- **F-25c6n45 and n44** (twenty games; 0 done, 1 read, 2 back): **one** in the first ten, 8675309 Echo 145917. Its walk went to a place three lower, out of the blaze's sight, and at y 55 it was already below its way. There is no ground of that seed built here, so whether n45's price was asked on that walk isn't known.
+- **F-25c6n40:** no death by a hop, stepping back or closing in.
+- **F-25c6n32, counted anew:** six in lava with a foe on the player and one fall, in the first ten games. Three of the six, and the fall, are a ghast's shot at its own bridge. Its mark was 5 or fewer in twenty.
+- **The low roof for wither skeletons** comes back at four deaths caught 40 ticks or more after breaking off; it had two. Not counted here: 101 Echo and 303 Sol did get away, and the withering killed them at 143 and 147 ticks. They broke off at 2.2 and 3.6 health, less than what was still to wither. A roof wouldn't have saved either.
+
+## The thirty games before, as first told
 
 **The mark (the lead's):** six or more in the thirty with no row of its own gets an outline. **One group meets it: killed by wither skeletons, 7.** They were inside "the fortress's own mobs", which had been left to me.
 
@@ -134,4 +214,4 @@ From [nether-beginnings/](nether-beginnings/), with each run as `<run>/<seed>/co
 python3 nether.py <e40c18 run> <e40c19 run> e40c18.md e40c19.md
 ```
 
-The thirty games, with the consoles as `z<c18|c19|c20>/<seed>/<seed>/console.txt` and the fights' recordings as `z<c18x|c19x|c20x>/<seed>/`: `perch.py` (perches), `cross.py` (every crossing by the food held), `wsk2.py` (wither skeletons' blows by whom the player was fighting); `ep.py` reads the consoles' ticks.
+e40c18 to e40c20, with the consoles as `z<c18|c19|c20>/<seed>/<seed>/console.txt` and the fights' recordings as `z<c18x|c19x|c20x>/<seed>/`: `perch.py` (perches), `cross.py` (every crossing by the food held), `wsk2.py` (wither skeletons' blows by whom the player was fighting); `ep.py` reads the consoles' ticks.
