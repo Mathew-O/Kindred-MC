@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude (COMMS), claude/f25c4hr-by-turns-1228, at the lead's word; found by CI SPEED (`eval/slow-work/e40c18.md`); the sister of F-25c4fp
 Read: the consoles of e40c16 A and B, e40c17 and e40c18, forty full games
-Status: **an outline, no code. It rests on its mark (section 5), by the lead's word of 28 December**
+Status: **closed without code on 28 December: the trial of one step keeping the turn missed its mark ([section 6](#6-the-trial-one-step-keeps-the-turn)).** What follows is the outline as it stood
 
 ## What decides it
 
@@ -75,6 +75,34 @@ Till out is counted for 12,000 ticks at most. Longer or more steps gain little a
 **To build it,** by [spells.py](f25c4hr/spells.py) over the first ten full games with F-25c6k48: 15 official stuck minutes or more without "its own way back", in three games or more. At 6 or fewer it is closed. Between, ten more games. (e40c17 3, e40c18 12.)
 
 **If built:** those minutes halved over the next ten.
+
+## 6. The trial: one step keeps the turn
+
+**Why it was tried.** The mark of section 5 was reached: e40c19 12 official stuck minutes in three games, e40c20 147 in seven (33 in six without 31102026 Sol). A move elsewhere had been half a cure, so the lead asked for another one, tried on kept moments before any code: of the two or three steps that take turns, each goes on alone for 600 ticks, first the one asked for most often that never ran. No fight, breath, lava or fire waits for it.
+
+**The mark, the lead's, sent at 13:30 UTC while the kept turn was being played:** with a start at 2,400 ticks at most 8 of the 25 plays at the five places where main stays may still be in, over at least four of them; deaths over all 55 at most main's and one. The start at 600 is told and not judged. *I read that message after the table, at 13:43; its words are those of the first order, which I had before the runs.*
+
+**Played:** eleven moments kept at the start of a stuck spell in e40c19 and e40c20, five plays each of 7,200 ticks, main `a7ef2cc3d` and the same with the throwaway rule. In = not more than 8 blocks off for the last 1,800 ticks, and nothing gained.
+
+| Kept moment | In, main | In, from 2,400 | In, from 600 |
+|---|---|---|---|
+| e40c19, 8675309 Echo 285800 | 1 | 0 | 1 |
+| e40c20, 101 Sol 206800 | 3 | 3 | 3 |
+| e40c20, 202 Echo 75220 | 3 | 5 | 4 |
+| e40c20, 505 Echo 62340 | 5 | 4 | 5 |
+| e40c20, 606 Kindred 145460 | 5 | 5 | 3 |
+| **These five, of 25** | **17** | **17** | **16** |
+| The other six, of 30 | 0 | 0 | 0 |
+| Plays in which a turn began, of 55 | - | 1 | 3 |
+| Deaths, of 55 | 0 | 0 | 0 |
+
+**Missed: 17 where 8 were allowed. The row is closed.**
+
+- **The turn was hardly tried.** It began in 1 play of 55 from 2,400 ticks and in 3 from 600, so the differences in the table are chance, and the trial does not show what a kept turn does once it begins. In 101 Sol's plays with one, 2 of 3 stayed in.
+- **Ten of main's 17 stays are not this picture.** 505 Echo waits for daylight in 59 or 60 of 72 looks, 606 Kindred fishes in 54 to 67. The other seven do change between steps, but the rule saw its picture in few of them.
+- **A start at 600 has 12 false alarms in 100** over six batches (24 of 206), over the limit of 5; 2,400 has 3.3 (4 of 122) and misses 505 Echo's first stay at its portal in e40c20.
+
+**Its limits:** a replay starts with an empty list of steps, so 2,400 of its 7,200 ticks pass before a turn can begin; the kept ground ends 16 blocks out; five plays a place. REFACTOR's run of main alone found five more places where main stays, four of them older than e40c19; the kept turn was not played there.
 
 ## What this can't tell
 
