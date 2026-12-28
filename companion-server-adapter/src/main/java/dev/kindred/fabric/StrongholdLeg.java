@@ -1075,6 +1075,9 @@ final class StrongholdLeg {
         }
         stage = StrongholdRunPlanner.stage(s, provisions);
         onwardStage();
+        if (s.carriesRod() && s.chestWood() > 0 && (stage == StrongholdRunPlanner.Stage.PREPARE || stage == StrongholdRunPlanner.Stage.NETHER)) {
+            rodsChest.waitsFor(player, StrongholdRunPlanner.chestWaitsFor(s, provisions)); // F-25c6i10.
+        }
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
@@ -1182,10 +1185,10 @@ final class StrongholdLeg {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
             if (task.isEmpty()) refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): no task");
-            // Its stop for logs over, a few more from the same trees for its rods' chest (F-25c6i10): before a craft, an errand or its portal only.
+            // Its stop for logs over, a few more from the same trees for its rods' chest (F-25c6i10): before a craft, an errand or its portal only, and never while its kit after a death is still to be made.
             if (task.isPresent() && WOOD_BEFORE.contains(step.action())) {
-                Optional<PortalRunCampaign.Task> more = rodsChest.moreLogs(body, policy, s.logs(), overworld(player) && !s.hurt() && s.chestWood() > 0
-                        && s.planks() + 4 * s.logs() < RodsKept.WITH_TABLE + (s.shields() == 0 ? PortalRunPlanner.SHIELD_PLANKS : 0));
+                Optional<PortalRunCampaign.Task> more = rodsChest.moreLogs(body, policy, s.logs(), overworld(player) && !s.hurt() && s.chestWood() > 0 && provisions.kit().isEmpty()
+                        && s.planks() + 4 * s.logs() < RodsKept.WITH_TABLE + RodsKept.FOR_TOOLS + (s.shields() == 0 ? PortalRunPlanner.SHIELD_PLANKS : 0));
                 if (more.isPresent()) task = more;
             }
             if (task.isPresent()) {

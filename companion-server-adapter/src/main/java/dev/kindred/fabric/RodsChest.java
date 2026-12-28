@@ -59,6 +59,7 @@ final class RodsChest {
     /** The chests it set down for its rods since it started; and the mob for which it has not begun, by its kind. */
     private final Set<BlockPos> setDown = new HashSet<>();
     private String heldFor;
+    private boolean waitSaid;
     private boolean fetching;
     /** The logs held at its last look, when and where the last one was taken, how many of this stop's are over and above, and whether it takes such now. */
     private int logs = -1, over;
@@ -114,9 +115,18 @@ final class RodsChest {
         away();
     }
 
+    /** With rods in its bag and no chest made: what for, said once a stay. */
+    void waitsFor(ServerPlayerEntity player, String what) {
+        if (waitSaid || what.isEmpty() || placing != null) return; // Set down, it is not made any more, and not yet known.
+        waitSaid = true;
+        KindredMod.LOGGER.info("F-25c6i10: {} at {} has {} rod(s) in its bag and no chest made: {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                player.getInventory().count(Items.BLAZE_ROD), what, campaign.lastTick());
+    }
+
     /** Over there, or dead: the next stay at home has its own clock, and what was begun is over. */
     void away() {
         kept.away();
+        waitSaid = false;
         heldFor = null;
         spot = stand = null;
         placing = null;

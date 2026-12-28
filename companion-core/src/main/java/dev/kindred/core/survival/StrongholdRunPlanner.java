@@ -320,16 +320,28 @@ public final class StrongholdRunPlanner {
     public static final String RODS_CHEST = "A chest for its rods";
 
     /**
-     * A chest carried along for the rods it brings home (F-25c6i10), from wood it holds over what the trip's own tools and shield
-     * still take: never a walk for wood, and nothing waits for it. Before the errands and the boat, which take the same planks.
+     * A chest carried along for the rods it brings home (F-25c6i10), from wood it holds once its own tools are done: two pickaxes, a
+     * weapon and its kit after a death, each made or given up. These are {@link #gate}'s own terms, so no player is let through its
+     * portal while one of them still holds the chest back. Never a walk for wood, and nothing waits for it. Before the errands and
+     * the boat, which take the same planks.
      */
     private static void chest(StrongholdRunSnapshot s, Provisions provisions, Stage stage, List<Step> steps) {
         if (s.chestWood() <= 0) return;
-        int first = (s.shields() == 0 && provisions.kit().contains("shield") ? PortalRunPlanner.SHIELD_PLANKS : 0)
-                + (s.pickaxes() < 2 && s.sticks() < 2 && !provisions.spareGivenUp() ? 2 : 0);
-        if (s.planks() + 4 * s.logs() < s.chestWood() + first) return;
+        if (!chestWaitsFor(s, provisions).isEmpty()) return;
         if (s.planks() < s.chestWood()) steps.add(Step.craft("planks", 1, stage, RODS_CHEST));
         else steps.add(Step.craft("chest", 1, stage, RODS_CHEST));
+    }
+
+    /** What a chest for its rods still waits for, in the words of its line (F-25c6i10): its tools first, then its wood; empty when it can be made. */
+    public static String chestWaitsFor(StrongholdRunSnapshot s, Provisions provisions) {
+        Gate gate = gate(s, provisions);
+        var first = new ArrayList<String>();
+        if (!gate.spare()) first.add(s.pickaxes() == 0 ? "a pickaxe" : "a second pickaxe");
+        if (!gate.sword()) first.add("a weapon");
+        for (String item : gate.kit()) first.add(item.replace('_', ' '));
+        if (!first.isEmpty()) return "first " + String.join(", ", first);
+        int held = s.planks() + 4 * s.logs();
+        return held < s.chestWood() ? "wood, " + held + " planks' worth of " + s.chestWood() : "";
     }
 
     /** The way home from the Nether for food, by its why. */

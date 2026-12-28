@@ -66,6 +66,34 @@ class RodsKeptTest {
         assertEquals("", made.apply(at(home, 0, 0, 0, 7, 0, none, RodsKept.CHEST_PLANKS)));
         assertEquals("", made.apply(at(home, 0, 0, 0, 8, 0, none, RodsKept.WITH_TABLE)));
         assertEquals("", made.apply(at(home, 0, 0, 0, 64, 0, none, 0)), "none wanted");
+        var bare = new StrongholdRunSnapshot(home, true, 12, 20, 2, 0, 0, 0, 1, 64, 0, 0, 0, 0, 0, false, false, false, false, 0, false, false, false, false, 0, 1,
+                0, 4, false, 64, 0, 2, 60, false, true, 0, none, RodsKept.WITH_TABLE);
+        assertEquals("", made.apply(bare), "its pickaxes first");
+    }
+
+    /** Every way its tools, weapon and kit can stand, each made, given up or neither: let through its portal with the wood, the chest is made first. */
+    @Test void noPlayerIsLetThroughWithTheChestStillWaiting() {
+        var home = StrongholdRunSnapshot.Dimension.OVERWORLD;
+        int through = 0;
+        for (int picks = 0; picks <= 2; picks++) for (int weapon = 0; weapon <= 2; weapon += 2) for (int given = 0; given < 4; given++) for (int kit = 0; kit < 4; kit++) {
+            var wanted = new java.util.ArrayList<String>();
+            if ((kit & 1) != 0) wanted.add("shield");
+            if ((kit & 2) != 0) wanted.add("iron_chestplate");
+            var provisions = new StrongholdRunPlanner.Provisions(java.util.List.of(), java.util.Map.of(), java.util.Set.of(), java.util.Map.of(),
+                    (given & 1) != 0, wanted, (given & 2) != 0);
+            var s = new StrongholdRunSnapshot(home, true, 12, 20, weapon, picks, picks, 0, kit & 1, 64, 0, 1, 0, 0, 0, false, false, false, false, 0, false, false, false, false, 0, 1,
+                    12, 0, false, 64, 0, weapon, 60, false, true, 0, StrongholdRunSnapshot.Kept.NONE, RodsKept.WITH_TABLE);
+            var plan = StrongholdRunPlanner.plan(s, provisions);
+            var made = plan.stream().filter(step -> step.why().equals(StrongholdRunPlanner.RODS_CHEST)).findFirst();
+            boolean waits = !StrongholdRunPlanner.chestWaitsFor(s, provisions).isEmpty();
+            assertEquals(waits, made.isEmpty());
+            if (StrongholdRunPlanner.stage(s, provisions) != StrongholdRunPlanner.Stage.NETHER) continue;
+            through++;
+            assertFalse(waits, "let through, the chest waits: " + StrongholdRunPlanner.chestWaitsFor(s, provisions));
+            var last = plan.stream().filter(step -> step.action() == StrongholdRunPlanner.Action.ENTER_PORTAL).findFirst().orElseThrow();
+            assertTrue(plan.indexOf(made.orElseThrow()) < plan.indexOf(last));
+        }
+        assertTrue(through > 0);
     }
 
     /** Clockwise from the north: "x" can be walked. */

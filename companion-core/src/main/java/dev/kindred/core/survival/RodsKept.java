@@ -23,6 +23,9 @@ public final class RodsKept {
     /** Logs taken over and above at a stop for wood: with a table, a chest's worth. */
     public static final int LOGS = 3;
 
+    /** The planks' worth its tools and errands still take before the chest is made: sticks, a table, a pickaxe's handle. */
+    public static final int FOR_TOOLS = 12;
+
     private static final long NONE = Long.MIN_VALUE;
 
     private long since = NONE;
