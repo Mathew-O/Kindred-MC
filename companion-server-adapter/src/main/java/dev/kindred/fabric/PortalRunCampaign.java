@@ -14606,12 +14606,32 @@ final class PortalRunCampaign {
     static final String FLOOR_STEP = "Cast: step up to the frame's floor";
     /** Its own staircase back up to the frame's stand, when no walk leads there from under the floor (F-25c4dm1). */
     static final String DIG_BACK = "Cast: dig back up to the frame";
-    /** A dig back that has gained it no height in this long is a failed one; the second gives the site up (F-25c4dm1). */
-    private static final long DIG_BACK_TICKS = 600;
     private BlockPos digBackSite;
-    private int digBackFailures, digBackBestY;
-    private long digBackSince, digBackEmptyAt;
+    private int digBackBestY;
+    /** A dig back that gains it no height for so long is a failed one; the second gives the site up (F-25c4dm1, F-25c4hz). */
+    private final dev.kindred.core.survival.DigBackClock digBackClock = new dev.kindred.core.survival.DigBackClock();
     private boolean digBackBegun;
+    /** The last step its dig back, or along, offered (F-25c4hz). */
+    private Task digBackOffered;
+
+    /**
+     * Whether what it was last given kept it from its dig (F-25c4hz): a wait, a sleep or its bed, a fight or a flight, or its night's shelter. By the kind of step
+     * and by its fight, its flight and its shelter as they stand, not by a label. The dig's own step, a wait for what it dug loose among them, is none.
+     */
+    private boolean heldOffItsDig(ServerPlayerEntity player) {
+        if (lastGiven == null || lastGiven.equals(digBackOffered)) return false;
+        return HOLDS_OFF_DIG.contains(lastGiven.skill()) || lastTick < fightHeldUntil || lastTick < retreatHeldUntil
+                || night(player.getServerWorld()) && nightShelterAt != null && inNightShelter(player);
+    }
+
+    private static final Set<String> HOLDS_OFF_DIG = Set.of("native_wait", "native_sleep", "native_bed", "native_fight");
+
+    /** A failure of its dig that the clock counted before F-25c4hz, and that is none: said once a site. */
+    private void digSparedSaid(ServerPlayerEntity player, PortalSite site) {
+        if (digBackClock.spared()) KindredMod.LOGGER.info("F-25c4hz: {} at {} keeps its frame at {}: {} ticks with nothing gained, but kept from its dig or not at it (given {}), {} failure(s) so far",
+                player.getName().getString(), player.getBlockPos().toShortString(), site.origin().toShortString(), dev.kindred.core.survival.DigBackClock.LIMIT,
+                lastGiven == null ? "nothing" : lastGiven.label(), digBackClock.failures());
+    }
 
     /**
      * Under the frame's floor with no stand it can walk to: its own staircase back up toward the stand, the core's
@@ -14627,10 +14647,8 @@ final class PortalRunCampaign {
         int y = player.getBlockY();
         if (!site.origin().equals(digBackSite)) {
             digBackSite = site.origin();
-            digBackFailures = 0;
             digBackBestY = y;
-            digBackSince = lastTick;
-            digBackEmptyAt = Long.MIN_VALUE / 2;
+            digBackClock.begin(lastTick);
             digBackBegun = false;
             digAlong = false;
             digAlongSaid = null;
@@ -14653,22 +14671,20 @@ final class PortalRunCampaign {
         if (y >= site.origin().getY()) return alongTheFloor(body, site);
         if (y > digBackBestY) {
             digBackBestY = y;
-            digBackSince = lastTick;
-        } else if (lastTick - digBackSince > DIG_BACK_TICKS) {
-            digBackFailures++;
-            digBackSince = lastTick;
-            event("its dig back up to the frame at " + site.origin().toShortString() + " gained nothing in " + DIG_BACK_TICKS + " ticks");
+            digBackClock.gained(lastTick);
+        } else if (digBackClock.asked(lastTick, heldOffItsDig(player), site.origin().getY() - y)) {
+            event("its dig back up to the frame at " + site.origin().toShortString() + " gained nothing in " + dev.kindred.core.survival.DigBackClock.LIMIT + " ticks");
         }
-        Optional<Task> dig = digBackFailures < 2 ? digger.toward(new Dig(body, frameCells(site)), cell(site.stand().down()), DIG_BACK) : Optional.empty();
+        digSparedSaid(player, site);
+        Optional<Task> dig = digBackClock.open() ? digger.toward(new Dig(body, frameCells(site)), cell(site.stand().down()), DIG_BACK) : Optional.empty();
         if (dig.isPresent()) {
             digBackBegun = true;
+            digBackOffered = dig.get();
             return dig;
         }
         // No cell to dig from here: a failure, counted once a while, so that a tick or two of a step not yet settled does
         // not give the site up.
-        if (digBackFailures < 2 && lastTick - digBackEmptyAt <= DIG_BACK_TICKS) return Optional.empty();
-        digBackEmptyAt = lastTick;
-        if (++digBackFailures < 2) return Optional.empty();
+        if (!digBackClock.empty(lastTick)) return Optional.empty();
         KindredMod.LOGGER.info("{} gives up the frame site at {}: no way back up to it from {}", player.getName().getString(),
                 site.origin().toShortString(), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way back up to it");
@@ -14692,7 +14708,7 @@ final class PortalRunCampaign {
      * failures that give the site up (F-25c4bx2). In E-40 iteration 30, batch 1's 505 Kindred, its lava refilled and its dig
      * back up done, stood at the floor's level three to six blocks from its stands through rock: "Cast: step closer" was
      * refused to all five, nothing dug along, and the goal climbed away ("no way on from here - Climb to find another way").
-     * Its progress is the distance across to its stand; two spells of {@link #DIG_BACK_TICKS} that get no nearer, or two
+     * Its progress is the distance across to its stand; two spells of {@link dev.kindred.core.survival.DigBackClock#LIMIT} that get no nearer, or two
      * with no cell to dig, give the site up. Beside its stand, the stands are its to walk to again.
      */
     /** How far above the frame's floor, and across from its stand, its dig down to the stand begins (F-25c4bx3). */
@@ -14736,17 +14752,16 @@ final class PortalRunCampaign {
         if (!digAlong) {
             digAlong = true;
             digAlongBest = across;
-            digBackSince = lastTick;
+            digBackClock.gained(lastTick);
         }
         if (across < digAlongBest) {
             digAlongBest = across;
-            digBackSince = lastTick;
-        } else if (lastTick - digBackSince > DIG_BACK_TICKS) {
-            digBackFailures++;
-            digBackSince = lastTick;
-            event("its dig along to the frame at " + site.origin().toShortString() + " got no nearer in " + DIG_BACK_TICKS + " ticks");
+            digBackClock.gained(lastTick);
+        } else if (digBackClock.asked(lastTick, heldOffItsDig(player), 0)) {
+            event("its dig along to the frame at " + site.origin().toShortString() + " got no nearer in " + dev.kindred.core.survival.DigBackClock.LIMIT + " ticks");
         }
-        Optional<Task> dig = digBackFailures < 2 ? digger.toward(new Dig(body, frameCells(site)), cell(stand.down()), DIG_ALONG) : Optional.empty();
+        digSparedSaid(player, site);
+        Optional<Task> dig = digBackClock.open() ? digger.toward(new Dig(body, frameCells(site)), cell(stand.down()), DIG_ALONG) : Optional.empty();
         if (dig.isPresent()) {
             // Said once a site, where the dig along begins.
             if (digAlongSaid == null) {
@@ -14759,11 +14774,10 @@ final class PortalRunCampaign {
                             player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
                 }
             }
+            digBackOffered = dig.get();
             return dig;
         }
-        if (digBackFailures < 2 && lastTick - digBackEmptyAt <= DIG_BACK_TICKS) return Optional.empty();
-        digBackEmptyAt = lastTick;
-        if (++digBackFailures < 2) return Optional.empty();
+        if (!digBackClock.empty(lastTick)) return Optional.empty();
         KindredMod.LOGGER.info("{} gives up the frame site at {}: no way along to it from {}", player.getName().getString(),
                 site.origin().toShortString(), feet.toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way along to it");
@@ -18004,12 +18018,19 @@ final class PortalRunCampaign {
     private BlockPos bedGoingAt;
     /** The times it has lain down tonight in the bed it carries and not fallen asleep (a mob about, say). */
     private int bedTries;
+    /** When a bed it was not let lie down in is tried again, how often it was offered its bed tonight, and whether that was said (F-25c4eh). */
+    private long bedLieAgainAt = -1;
+    private int bedLieOffers;
+    private boolean bedLieSaid;
+    /** Who was last offered its bed, asked as that step ends whether it lies in it (F-25c4eh). */
+    private ServerPlayerEntity bedLier;
     /** The two cells, beside its pocket, its bed goes in tonight: chosen before the pocket is sealed, so left open. */
     private List<BlockPos> bedRoomFor;
     private Direction bedRoomWay;
     /** The sides of its pocket that are no room for its bed tonight (F-25c4gw). */
     private final dev.kindred.core.survival.BedSides bedSides = new dev.kindred.core.survival.BedSides();
     static final String BED_ROOM_LABEL = "Room for its bed";
+    static final String BED_LIE_LABEL = "Sleep in the bed it carries";
     /**
      * The bed it set down and was standing at its last death, the death's place and cause, and until when it may still be
      * woken there: on waking within reach of it, it takes the bed up (F-25c4di1).
@@ -18085,6 +18106,12 @@ final class PortalRunCampaign {
     StaleRetry.Verdict bedTaskEnded(Task task, boolean completed, String why) {
         if (task == null) return StaleRetry.Verdict.OTHER;
         if (WAKE_BED_LABEL.equals(task.label())) wakeBedAt = null;
+        // A try is one in which it lies in its bed (F-25c4eh): the step ends completed too where only the place to wake was set.
+        if (BED_LIE_LABEL.equals(task.label()) && bedLier != null) {
+            if (bedLier.isSleeping()) bedTries++;
+            else bedLieAgainAt = lastTick + BED_LIE_AGAIN;
+            bedLier = null;
+        }
         if (OPEN_BED_WAY_LABEL.equals(task.label())) {
             if (completed) bedOpenings++;
             // The doorway's other block is pending until its own break has ended, so that no take-up is offered through a
@@ -18126,6 +18153,11 @@ final class PortalRunCampaign {
     private String lastNightWork;
     /** Lying down in the bed it carries more often than this in a night, it gives the night up to its other work. */
     private static final int BED_TRIES = 4;
+    /**
+     * Not let lie down, a mob about as a rule, it tries its bed again after this long, for as long as it is night (F-25c4eh). Every ask counted as a try, and a
+     * creeper that walked by cost it the night within seconds.
+     */
+    static final int BED_LIE_AGAIN = 200;
 
     /** The runtime's say on its nights (E-70a): spent in bed, and whether its home bed is in reach tonight. */
     void nights(boolean inBed, boolean homeInReach) {
@@ -18230,6 +18262,9 @@ final class PortalRunCampaign {
         // Morning: its bed back up, unless it was left far behind.
         if (!sleepable) {
             bedTries = 0;
+            bedLieAgainAt = -1;
+            bedLieOffers = 0;
+            bedLieSaid = false;
             bedDownRefusals = 0;
             bedDownAgainAt = -1;
             bedClearTries = 0;
@@ -18278,8 +18313,18 @@ final class PortalRunCampaign {
         if (player.isSleeping()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Asleep in the bed it carries"));
         if (carriedBedAt != null) {
             if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(carriedBedAt)) <= 3.0 * 3.0) {
-                bedTries++;
-                return Optional.of(new Task("native_sleep", coords(carriedBedAt, Map.of()), "Sleep in the bed it carries"));
+                // Refused a moment ago (F-25c4eh): it waits in its shut pocket. The night's own seal set a block over the bed, and in a bed with ground over
+                // either half the game lets nobody lie; so its pocket is kept shut from here, the bed's room left open.
+                if (lastTick < bedLieAgainAt) {
+                    return seal(body, bedCells(world, carriedBedAt)).or(() -> Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Wait for daylight")));
+                }
+                if (++bedLieOffers > BED_TRIES && !bedLieSaid) {
+                    bedLieSaid = true;
+                    KindredMod.LOGGER.info("F-25c4eh: {} at {} tries its bed again at {}, lain down in it {} time(s) tonight (tick {})", player.getName().getString(),
+                            player.getBlockPos().toShortString(), carriedBedAt.toShortString(), bedTries, lastTick);
+                }
+                bedLier = player;
+                return Optional.of(new Task("native_sleep", coords(carriedBedAt, Map.of()), BED_LIE_LABEL));
             }
             // Not while hurt or in a fight: the pocket's way to its bed is a step or two, but never ahead of fighting back.
             if (player.hurtTime > 0 || player.getAttacker() != null) return Optional.empty();
@@ -18402,6 +18447,12 @@ final class PortalRunCampaign {
         bedGoingAt = foot;
         return Optional.of(new Task("native_bed", Map.of("x", String.valueOf(foot.getX()), "y", String.valueOf(foot.getY() - 1),
                 "z", String.valueOf(foot.getZ()), "slot", String.valueOf(slot), "facing", bedRoomWay.asString()), BED_DOWN_LABEL));
+    }
+
+    /** The two cells of the bed whose head is at {@code head}, and those over them. */
+    private static Set<BlockPos> bedCells(ServerWorld world, BlockPos head) {
+        BlockPos foot = head.offset(world.getBlockState(head).get(net.minecraft.block.BedBlock.FACING).getOpposite());
+        return Set.of(head, head.up(), foot, foot.up());
     }
 
     /** To the middle of the cell its feet are in. */
