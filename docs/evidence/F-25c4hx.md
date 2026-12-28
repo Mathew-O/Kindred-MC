@@ -2,7 +2,7 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4hx-own-wall-1228, at the lead's word; from [e40c19's stuck minutes](eval/stuck-by-change/e40c19-rows.md)
-Status: **built, the form and the criteria agreed by the lead; the count is running.** Base: main at eeaaa3816 with #1204 (F-25c4hg, the climb by hand) at a590e2783 taken in.
+Status: **built, the form and the criteria agreed by the lead; counted, every bar met. Its gate waits for train 91 on main.** Base: main at eeaaa3816 with #1204 (F-25c4hg, the climb by hand) at a590e2783 taken in.
 
 ## What is seen
 
@@ -60,6 +60,21 @@ Ten plays each of two, three zombies outside, no pickaxe, easy, alive and 16 fro
 **First forms, dropped before any count:** a pickaxe case of this class's own (the player fought the zombies instead of shutting itself in on both sides; the older class has the case); "nothing outside" with its early moves left, where main got out by one.
 
 **What the stage can't show:** that the zombies' target holds through the wall as long in the game. There it did, by the console.
+
+## The count, 2026-12-28
+
+Of fb2035418, on GitHub runners: runs [52260215597](https://github.com/Mathew-O/Kindred-MC/actions/runs/52260215597) and [52260382718](https://github.com/Mathew-O/Kindred-MC/actions/runs/52260382718). Main is eeaaa3816 with #1204, the same tests.
+
+| | With the change | Ticks | Main | Deaths, both sides |
+|---|---|---|---|---|
+| A crowd outside | **40 of 40** away | 5,080 to 5,118 | red 20 of 20 | 0 of 40, 0 of 20 |
+| The same, a block of its wall over its head | **40 of 40** | 3,638 to 3,682 | red 20 of 20 | 0, 0 |
+| Nothing outside | **40 of 40** out | 621 to 627, with the next | red 20 of 20, all by the "wrong" line at 1,800 | 0, 0 |
+| The crowd gone again | **40 of 40** out | | without point 5: red 10 of 10, the same line | 0, 0 |
+| One in sight, its plan waits | **40 of 40**, no step in any | in sight 38 to 152 ticks | 20 of 20, no step (118 to 173) | 0, 0 |
+
+- In the first two the player was not hit once, on either side: 18.5 health to the end. The guard's lowest is 12.4 with the change, 14.5 on main (40 plays against 20).
+- **Classes, seventeen, 194 cases, ×3: 582 of 582.** The list is by a search of main's shard logs (run 52253210032, two of its shards red by faults filed elsewhere) for a wait behind its wall, its wall opened, or F-25c6r1's step; `NativeWayInGameTests` and `NativePortalWalkInGameTests` were added for F-25c6k52. Times: 637 seconds, the middle of three each, against 614 in main's own run on other runners. No case is over 5 seconds slower.
 
 ## Mark, first ten full games
 
