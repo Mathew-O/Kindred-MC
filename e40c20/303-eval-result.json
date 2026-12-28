@@ -1,0 +1,74 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 303,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 16.418,
+  "items": {"windows": 14409, "gained": 18184, "paid": 18184, "lapsed": 1063, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 76.8, "snapshotMicrosMax": 13695.5, "tagMicrosMean": 81.2, "tagMicrosMax": 3164.2, "bySource": {"container.take:furnace": 137, "pickup:class_1308.method_6099": 4, "pickup:class_1428.method_6007": 1, "pickup:class_1540.method_5773": 1, "pickup:class_1560.method_6099": 1, "pickup:class_2248.method_36993": 13604, "pickup:class_3222.method_7329": 4081, "pickup:class_52.method_331": 299, "screen:class_1707": 14, "screen:class_1714": 200, "screen:class_1723": 820, "use:item": 85}, "dropsByOrigin": {"class_1308.method_6099": 5, "class_1428.method_6007": 118, "class_1540.method_5773": 1, "class_1560.method_6099": 1, "class_2248.method_36993": 13619, "class_3222.method_7329": 525, "class_52.method_331": 407}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.52, "tickMsWorst": 2637.94, "tickMsWorstAt": 119233, "ticksOver50ms": 2164, "ticksOver200ms": 17, "heapMbMax": 1295, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 6320, "stone_tools": 12720, "iron_ingot": 16780, "iron_pickaxe": 37340, "nether_entered": 119240},
+      "deaths": [
+        {"tick": 129385, "cause": "Kindred tried to swim in lava to escape Blaze", "x": 3, "y": 25, "z": -116, "light": 15, "timeOfDay": 5542, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 186435, "cause": "Kindred was shot by Skeleton", "x": 47, "y": 71, "z": -140, "light": 3, "timeOfDay": 9202, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: Rest behind cover from blaze (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Rest behind cover from blaze"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 170420, "x": -69, "y": 59, "z": -111, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 17842,
+      "chunkMinutes": 54476.5,
+      "bridgeBlocks": 81,
+      "bridgeSeconds": 61.3
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1600, "stone_tools": 2400, "iron_ingot": 9580, "iron_pickaxe": 40520, "obsidian": 78153, "portal_lit": 84181, "nether_entered": 121800},
+      "deaths": [
+        {"tick": 126855, "cause": "Sol tried to swim in lava", "x": 70, "y": 28, "z": -158, "light": 15, "timeOfDay": 3012, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 141268, "cause": "Sol was blown up by Creeper", "x": -132, "y": 76, "z": 136, "light": 14, "timeOfDay": 777, "dimension": "minecraft:overworld", "hunger": 12, "underSky": false, "stage": "End: Prepare: fight back - Fight creeper", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 203483, "cause": "Sol was slain by Zombie", "x": -73, "y": 0, "z": -43, "light": 0, "timeOfDay": 2250, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Nether: fight back - Fight zombie (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 215008, "cause": "Sol was slain by Slime", "x": -128, "y": 6, "z": -42, "light": 0, "timeOfDay": 13775, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Prepare: fight back - Fight slime", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 280400, "cause": "Sol tried to swim in lava to escape Piglin", "x": 9, "y": 31, "z": -129, "light": 15, "timeOfDay": 2603, "dimension": "minecraft:the_nether", "hunger": 15, "underSky": false, "stage": "End: Blaze rods: waiting for a feasible step (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 53480, "x": -114, "y": 58, "z": -96, "attempt": 1}, {"tick": 198240, "x": -117, "y": 12, "z": -33, "attempt": 1}, {"tick": 273700, "x": 16, "y": 67, "z": -98, "attempt": 1}, {"tick": 277300, "x": 14, "y": 69, "z": -98, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 25991,
+      "chunkMinutes": 69335.9,
+      "bridgeBlocks": 247,
+      "bridgeSeconds": 168.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 3840, "stone_tools": 4880, "iron_ingot": 17440, "iron_pickaxe": 70260, "obsidian": 110178, "portal_lit": 111598, "nether_entered": 157120},
+      "deaths": [
+        {"tick": 160697, "cause": "Echo tried to swim in lava", "x": -13, "y": 22, "z": -130, "light": 15, "timeOfDay": 7464, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: heal before going on (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Rest to heal"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 30820, "x": -8, "y": 18, "z": 43, "attempt": 1}, {"tick": 136040, "x": 73, "y": 50, "z": -18, "attempt": 1}, {"tick": 148820, "x": 61, "y": 23, "z": -19, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 2712,
+      "chunkLoads": 14536,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 12,
+      "bridgeSeconds": 6.4
+    }
+  }
+}

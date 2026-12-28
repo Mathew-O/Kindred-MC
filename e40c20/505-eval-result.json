@@ -1,0 +1,72 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 505,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 13.838,
+  "items": {"windows": 14409, "gained": 15401, "paid": 15401, "lapsed": 908, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 71.5, "snapshotMicrosMax": 11700.9, "tagMicrosMean": 73.7, "tagMicrosMax": 8616.4, "bySource": {"container.take:furnace": 149, "pickup:class_1308.method_6099": 3, "pickup:class_1428.method_6007": 7, "pickup:class_1560.method_6099": 1, "pickup:class_2248.method_36993": 11749, "pickup:class_3222.method_7329": 2923, "pickup:class_52.method_331": 314, "screen:class_1707": 14, "screen:class_1714": 248, "screen:class_1723": 816, "use:item": 85}, "dropsByOrigin": {"class_1308.method_6099": 3, "class_1428.method_6007": 417, "class_1437.method_18056": 5, "class_1560.method_6099": 3, "class_2248.method_36993": 11970, "class_3222.method_7329": 381, "class_4215.method_43392": 3, "class_52.method_331": 356, "class_9069.method_5958": 89}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.69, "tickMsWorst": 1304.25, "tickMsWorstAt": 36415, "ticksOver50ms": 2410, "ticksOver200ms": 18, "heapMbMax": 1180, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1060, "stone_tools": 2840, "iron_ingot": 6340, "iron_pickaxe": 21640, "obsidian": 34939, "portal_lit": 36414, "nether_entered": 60780},
+      "deaths": [
+        {"tick": 110725, "cause": "Kindred was slain by Zombified Piglin", "x": -427, "y": 33, "z": -39, "light": 12, "timeOfDay": 2117, "dimension": "minecraft:the_nether", "hunger": 16, "underSky": false, "stage": "End: Fortress: fight back - Fight zombified_piglin (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 185180, "cause": "Kindred was shot by Skeleton", "x": 185, "y": 52, "z": -69, "light": 0, "timeOfDay": 13457, "dimension": "minecraft:the_nether", "hunger": 18, "underSky": false, "stage": "End: Fortress: fight back - Back off from skeleton", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 41820, "x": 44, "y": -41, "z": 50, "attempt": 1}, {"tick": 89380, "x": -474, "y": 40, "z": -185, "attempt": 1}, {"tick": 239680, "x": -77, "y": 33, "z": 85, "attempt": 1}, {"tick": 260480, "x": 44, "y": 11, "z": 69, "attempt": 1}, {"tick": 264940, "x": 42, "y": 10, "z": 42, "attempt": 2}, {"tick": 277800, "x": 68, "y": 44, "z": 26, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 1,
+      "chunkLoads": 21976,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 272,
+      "bridgeSeconds": 207.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1220, "stone_tools": 3280, "iron_ingot": 8280, "iron_pickaxe": 29500, "nether_entered": 59840},
+      "deaths": [
+        {"tick": 79565, "cause": "Sol was slain by Piglin Brute", "x": -190, "y": 37, "z": 247, "light": 9, "timeOfDay": 7727, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Fortress: fight back - Fight piglin_brute (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 135109, "cause": "Sol was slain by Magma Cube", "x": -120, "y": 60, "z": -223, "light": 0, "timeOfDay": 179, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: fight back - Back off from blaze", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 205262, "cause": "Sol tried to swim in lava to escape Zombified Piglin", "x": -3, "y": 30, "z": -148, "light": 15, "timeOfDay": 9539, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Blaze rods: fight back - Fight zombified_piglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 42340, "x": 38, "y": -31, "z": 43, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 20402,
+      "chunkMinutes": 69345.6,
+      "bridgeBlocks": 473,
+      "bridgeSeconds": 333.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 760, "stone_tools": 2840, "iron_ingot": 19900, "iron_pickaxe": 21940, "obsidian": 41735, "portal_lit": 44877, "nether_entered": 151900},
+      "deaths": [
+        {"tick": 256867, "cause": "Echo was doomed to fall by Skeleton", "x": -229, "y": 39, "z": -262, "light": 5, "timeOfDay": 13144, "dimension": "minecraft:the_nether", "hunger": 18, "underSky": false, "stage": "End: Blaze rods: Look for blazes about the fortress - Walk to the fortress (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 62180, "x": -2, "y": -54, "z": -86, "attempt": 1}, {"tick": 71660, "x": -2, "y": -55, "z": -87, "attempt": 2}, {"tick": 172720, "x": -9, "y": -14, "z": -89, "attempt": 1}, {"tick": 180120, "x": -2, "y": -54, "z": -86, "attempt": 2}, {"tick": 246000, "x": -133, "y": 40, "z": -21, "attempt": 1}, {"tick": 279300, "x": -21, "y": 33, "z": -65, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 82561,
+      "chunkLoads": 20820,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 12,
+      "bridgeSeconds": 7.9
+    }
+  }
+}
