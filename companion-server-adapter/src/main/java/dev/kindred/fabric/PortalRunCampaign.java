@@ -17445,9 +17445,10 @@ final class PortalRunCampaign {
      * rule: {@link #threats} asks it for a hoglin too.
      */
     private boolean leftBe(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
-        if (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick) return false;
-        if (player.squaredDistanceTo(mob) > HOGLIN_CLOSE * HOGLIN_CLOSE) return true;
-        if (!outOfReach(player, mob) || player.canInteractWithEntity(mob, 0) || !fitToMeet(player, mob)) return false;
+        boolean givenUp = ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) >= lastTick;
+        double far = player.squaredDistanceTo(mob);
+        if (!LeftBe.leftBe(givenUp, far, outOfReach(player, mob), player.canInteractWithEntity(mob, 0), () -> fitToMeet(player, mob))) return false;
+        if (far > HOGLIN_CLOSE * HOGLIN_CLOSE) return true;
         // Told once a give-up, only where it would have been taken up again before (log only).
         if (!mob.getUuid().equals(leftBeSaidFor) || !java.util.Objects.equals(leftBeSaidUntil, ignoredFoes.get(mob.getUuid()))) {
             leftBeSaidFor = mob.getUuid();
@@ -17468,9 +17469,10 @@ final class PortalRunCampaign {
 
     /** F-25c6p25: 14 health or more, a sword or an axe in its hotbar, and no second hoglin within 16. */
     private static boolean fitToMeet(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
-        return player.getHealth() >= LEFT_BE_HEALTH && armed(player)
-                && Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), other -> other != mob && other.isAlive() && Threats.tosses(other)).isEmpty();
+        return LeftBe.fitToMeet(player.getHealth(), armed(player),
+                Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), other -> other != mob && other.isAlive() && Threats.tosses(other)).size());
     }
+
 
     /** Already out of {@code hoglin}'s reach: its feet far enough below the player's. */
     static boolean outOfReach(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
