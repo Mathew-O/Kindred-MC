@@ -13761,6 +13761,8 @@ final class PlayerRuntime {
         int cartPickWalks;
         /** Walks to the broken cart's item blocked, by the item and not by the cell it lies in or in a row (F-22c157). */
         int cartItemBlocked;
+        /** Walks onto the cart's item itself, once near it (F-22c237). */
+        int cartItemOnto;
         /**
          * Given up, the held boat or the cart it could not walk to, let be where it is (F-22c103), and said as the bring ends.
          * One out of reach ended the whole take-back, and the hall's door was left out.
@@ -15036,7 +15038,7 @@ final class PlayerRuntime {
                     // Its own count of walks to the cart's item (F-22c98b): counted on the door's tries, a few walks here left
                     // DOOR_BACK past its three before it tried once, and the hall's door was left out.
                     if (!lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                     b.phase = Bring.Phase.TIDY;
                     return bringCandidates(entry, body);
                 }
@@ -15065,7 +15067,7 @@ final class PlayerRuntime {
                     var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, player.getBoundingBox().expand(8),
                             item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
                     if (cart == null && !lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                 }
                 // Its rails taken up again, nearest first: all of them, when it gave up; else those the cell does not keep.
                 BlockPos nearest = null;
@@ -16317,6 +16319,23 @@ final class PlayerRuntime {
     private static NativeTaskCandidate goNear(dev.kindred.core.TaskPreferences.Candidate task, BlockPos at) {
         return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
                 "z", String.valueOf(at.getZ()), "range", "2.5", "partial", "true"));
+    }
+
+    /**
+     * In plain terms: an AI player taking its cart back walks right up to where it lies, not just near it.
+     *
+     * <p>Technical (F-22c237): an item is picked up from a block away at most, and {@link #goNear}'s walk is done at 2.5. With the cart's item
+     * between the two, each of the forty walks was done where it began, and the cart was left. Near first, then onto its cell, and once a walk
+     * there was blocked to within 1.2 of it, as what it took up is fetched; two blocked and it is let be (F-22c157).
+     */
+    private static NativeTaskCandidate ontoCartItem(Entry entry, Bring b, ServerPlayerEntity player, net.minecraft.entity.ItemEntity item) {
+        var at = item.getBlockPos();
+        var task = bringTask(entry, "pick up cart");
+        if (player.squaredDistanceTo(item) > 3.5 * 3.5) return goNear(task, at);
+        if (b.cartItemOnto++ == 0) KindredMod.LOGGER.info("{} bringing: onto its cart's item at {}, {} off (F-22c237)", entry.data.displayName(), at.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(item)));
+        return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
+                "z", String.valueOf(at.getZ()), "range", b.cartItemBlocked > 0 ? "1.2" : "0.5", "partial", "true"));
     }
 
     private static int slotOf(ServerPlayerEntity player, Item item) {
