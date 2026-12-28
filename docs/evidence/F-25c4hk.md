@@ -211,4 +211,16 @@ Read with [read.py](F-25c4hk-scripts/read.py) and [where.py](F-25c4hk-scripts/wh
 - A play lost to the machine is told and played again; any other red misses the bar.
 - **Then the joint gate anew with all four, against `7891e7777`.** 77460 and 81060 are named beforehand, at p 0.05 each.
 
+### The count with the condition, 28 December, at `3c0b54b2d`: every bar met
+
+| Case | With it | Without the condition (`f6f851b8b`) |
+|---|---|---|
+| **WET** (guard) | **40 of 40,** the first cast begun at tick 2,530 to 2,595, median 2,575 | red 20 of 20 |
+| **OVERHEAD** | **40 of 40** | |
+| F-25c4hp's BESIDE, OTHER SIDE, ONCE, FEWER, NO ROOM, FAR ROUND | **40 of 40 each** | |
+
+In the trial before it, twenty plays each: WET and OVERHEAD 20 of 20; WET without the condition red in 10 of 10, the first half of the 20 above. OTHER SIDE's median is 669 (668 and 669.5 before). F-25c4hq's fault didn't come up in the 240.
+
+**The classes** once after it: 180 of 180, 546 seconds. The adapter's unit tests: 358, none failed. No build and no other game ran beside the count; log reading and git did.
+
 **The mark, added by the lead:** how often B acts at all in the first ten full games. Never is "not seen", not "done".
