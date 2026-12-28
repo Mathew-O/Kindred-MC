@@ -225,14 +225,14 @@ Past the ten minutes, by cause: no pickaxe in the Nether 296, the water hole 161
 | Health, food | 20, 20 as it shut itself in | 6, 16, no armour |
 | The rule would have acted | at about tick 198,900, 74 minutes before the end | at about 184,950, 32 minutes before the end |
 
-By the letter that is some 106 minutes, over the mark. **But both are F-25c4ic's fault, and that is mended in F-25c4ic's own change:** they did begin to dig away, and shut each cell again at once.
+**By the letter the mark is met:** some 106 minutes. **It rests all the same, the lead's word:** the mark asked whether a rule would have ended the stays, and the read found what made them. Both players did begin to dig away, and shut each cell again at once. That is F-25c4ic's fault, mended by its own change.
 
 - 101 Sol dug 26 cells away from a zombie, all at head height, and filled all 26 again. 404 Sol: six of six.
 - In the thirty games 64 cells were dug so and 36 filled again; 28 of the 29 in e40c21.
 - `d51be9591`, which e40c21 played, doesn't have F-25c4ic.
 - 404 Sol's ground was played with a rule much like this one (F-25c4id): it freed nobody more.
 
-**So:** it rests until ten games with F-25c4ic are in. If a player with a pickaxe then still stands ten minutes or more behind its own wall, the question is open again. By [slip.py](F-25c4ib-scripts/slip.py) and [with_pickaxe.py](F-25c4ib-scripts/with_pickaxe.py).
+**It opens again** with a stay of ten minutes or more behind its own wall with a pickaxe, in the first ten full games that have F-25c4ic, e40c22 on. By [slip.py](F-25c4ib-scripts/slip.py) and [with_pickaxe.py](F-25c4ib-scripts/with_pickaxe.py).
 
 **Not known:** that a player let out so lives. F-25c4ic's cases have two zombies; 101 Sol had four after it.
 
