@@ -101,6 +101,49 @@ Claude (FACTIONS A), at the lead's word. No code. Beside NETHER LAVA's Nether by
 
 **So:** the kit's iron is the long step after a death, and it is walked unarmoured, below ground, with a stone sword. A cheaper shield first changes nothing here: they had no iron for it. **The first question is met; the second isn't.**
 
+### The third cut: the same 26.9 hours, by how the player goes for its iron (2026-12-28)
+
+The goal steps are sorted into four ways by [split.py](overworld-beginnings/split.py):
+- **Own dig:** Dig down toward iron, Branch mine for iron, Tunnel past liquid toward iron, Clear the way to iron ore.
+- **Open cave:** Explore the cave toward iron, Walk to iron ore, Back to where it saw iron ore, below Y 50 by the goal line's Y.
+- **On top or on the way down:** those three at Y 50 or above, and the steps for logs (Climb toward the surface for logs, Cut through for logs, Walk to logs).
+- **The rest:** the furnace, a table, coal and stone.
+
+Two rules for the counts:
+- "Mine iron ore at" keeps the way that brought the player there.
+- **Raw iron** is one for each ore broken in it (stone pickaxe or better). The "picked up" lines mostly come under "Wait for the drop to land", outside the kit's steps, so they undercount.
+
+| Way | Hours | Deaths | An hour | Raw iron | An hour |
+| --- | --- | --- | --- | --- | --- |
+| own dig | 10.0 | 3 | 0.30 | 205 | 20.4 |
+| open cave | 2.2 | 2 | 0.92 | 119 | 54.8 |
+| on top or on the way down | 9.7 | 8 | 0.82 | 34 | 3.5 |
+| the rest | 5.0 | 2 | 0.40 | 3 | 0.6 |
+| open cave, its three steps at any Y (`--any-y`) | 4.1 | 7 | 1.71 | 149 | 36.4 |
+| on top, then (logs only) | 7.8 | 3 | 0.39 | 4 | 0.5 |
+
+The goal line's Y is the player's when the step began. A walk to ore seen below, begun at Y 50 or above, counts as on top even as it goes down into a cave. That is why the table gives the any-Y reading too.
+
+**The 15, with the way each was in when its first foe came** (its last kit step before the trouble). The cell count is from its kept box at the **death spot**, not at the first meeting ([open15.py](overworld-beginnings/open15.py)): air of the 7×5×7 cells around it, and the longest open straight line out.
+- **Own dig, 3:**
+  - e40c20 202 Kindred, zombies at light 0, Y 19: shut in (37 air, line 3). It was met in its own tunnel.
+  - e40c19 202 Sol (zombie, light 2, Y 31) and e40c19 707 Sol died in the open (150 and 217 air): out of their dig by then.
+- **Open cave, 2:** e40c19 202 Sol (skeleton, light 0, Y 27) and e40c20 606 Sol, in the open.
+- **On top or on the way down, 8:**
+  - 5 were walking to ore they had seen below: e40c18 202 Echo, e40c18 8675309 Echo, e40c19 707 Echo, e40c20 202 Sol, e40c20 303 Sol. Their first foes were a zombie at Y 45, a spider at Y 39 and a zombie at Y 13, all at light 0 or 1.
+  - 3 were going up or across for logs.
+  - All but one died in open ground (one has no kept moment).
+- **The rest, 2:** e40c18 20261030 Kindred was shut in (mining stone); e40c18 505 Kindred was digging to a cave.
+
+**THE MARK: not met.**
+- **The open cave holds 2 of the 15** (7 at any Y), against 8 needed.
+- **Deaths an hour:** the cave's rate is 3.1 times the own dig's (5.7 at any Y). That part is met, but on 2 deaths.
+- **Iron an hour:** the own dig brings 0.37 of the cave's iron an hour (0.56 at any Y), against 0.6 needed.
+
+So no outline. **The kit-iron group rests with its table.**
+- **What would bring it back:** over the next ten full games, a later life with no armour at its kit's steps dies 0.56 times an hour or more, with 8 deaths or more.
+- **A kit put by while the player is well off** (F-25c4gl, counted twice) is not taken up again.
+
 ### A smaller one: "a weapon first" after a death
 
 **6 deaths in 5 games** (climbing toward the surface for logs 4, at the surface 2), every one in a later life with no weapon:
@@ -120,4 +163,6 @@ python3 begin.py <e40c18 run> <e40c19 run> <e40c20 run> e40c18.csv e40c19.csv e4
 python3 groups.py
 python3 hours.py <e40c18 run> <e40c19 run> <e40c20 run>
 python3 kit20.py
+python3 split.py <e40c18 run> <e40c19 run> <e40c20 run> [--any-y]
+python3 open15.py
 ```
