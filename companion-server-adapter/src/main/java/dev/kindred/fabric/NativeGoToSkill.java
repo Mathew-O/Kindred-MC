@@ -214,6 +214,22 @@ final class NativeGoToSkill implements SkillBody {
 
     private NativeNavigator footing(NativeNavigator navigator) { return offHotFloor ? navigator.overHotFloor() : navigator; }
 
+    /** Why a walk into a portal that got where it was going did not go in (F-25c6k45). */
+    static final String NO_PORTAL = "No portal there to walk into";
+
+    /**
+     * A walk into a portal, there, and no portal at the place or round the body (F-25c6k45): not done. Counted as done it was given again at
+     * once, 36,735 times to e40c16's 202 Echo, standing where its portal had been.
+     */
+    private boolean noPortalThere(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (!enter) return false;
+        var world = player.getServerWorld();
+        if (!world.isChunkLoaded(target) || world.getBlockState(target).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) return false;
+        if (BlockPos.stream(player.getBoundingBox()).anyMatch(cell -> world.getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL))) return false;
+        KindredMod.LOGGER.info("F-25c6k45: {} walked in at {} and there is no portal: refused, not done", player.getName().getString(), target.toShortString());
+        return true;
+    }
+
     NativeGoToSkill entering() {
         enter = true;
         return this;
@@ -395,6 +411,7 @@ final class NativeGoToSkill implements SkillBody {
             body.stopInputs();
             shutOnArrival(player);
             sayCaught();
+            if (noPortalThere(player)) return Step.blocked(NO_PORTAL, true);
             return Step.completed(Map.of("arrived", feet.toShortString()));
         }
         if (start == null) start = player.getPos();
@@ -446,6 +463,7 @@ final class NativeGoToSkill implements SkillBody {
             if (pathComplete) {
                 shutOnArrival(player);
                 sayCaught();
+                if (noPortalThere(player)) return Step.blocked(NO_PORTAL, true);
                 return Step.completed(Map.of("arrived", feet.toShortString()));
             }
             // The partial route ends here; another plan from this vantage may see farther.

@@ -728,6 +728,18 @@
   "nativelavafootinggametests.betweentwolavasitfightsacubenoworse": [
    32,
    32
+  ],
+  "nativeownportalgametests.fromanoldersaveaportalseenlitthenoutisforgotten": [
+   24,
+   24
+  ],
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": [
+   24,
+   24
+  ],
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": [
+   24,
+   24
   ]
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
@@ -3053,6 +3065,48 @@
    5,
    5,
    4
+  ],
+  "nativeownportalgametests.alitportalsframeisnotbroken": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalbrokenasitcomesisforgotten": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalgoneoutwithitsframewholeislitagain": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.aportalopenonbothsidesiswalkedintoasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.bytheopensideofitsportalitwalksin": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.obsidianbeforealitportalisminedasbefore": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeownportalgametests.onethathasbeenthroughmakesanotherportal": [
+   4,
+   9,
+   5,
+   4
   ]
  },
  "reasons": {
@@ -3275,7 +3329,10 @@
   "nativeloadedlookgametests.farfromwhereitsawtheblazeitloadsnogroundtolookforit": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearitsportalitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
   "nativeloadedlookgametests.nearwhereitsawtheblazeitseesthatitisgone": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
-  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing"
+  "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": "F-25c4eo2: platforms over the Nether's roof and a portal up to 320 west of where the player came out, which slides with the portal's landing",
+  "nativeownportalgametests.fromanoldersaveaportalseenlitthenoutisforgotten": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativeownportalgametests.inthenetherwithitsportaloutitwalksintonothingnomore": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in",
+  "nativeownportalgametests.nowayismadeintoanemptyplaceitguessedat": "F-25c6k45: a hall of bedrock 27 by 27 in the Nether, its portal's frame eight off in it, for the player to look for a way in"
  },
  "runs": 12,
  "unanchored": [
