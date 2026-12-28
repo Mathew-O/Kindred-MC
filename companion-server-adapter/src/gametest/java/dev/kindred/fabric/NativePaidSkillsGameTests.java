@@ -128,6 +128,8 @@ public final class NativePaidSkillsGameTests implements FabricGameTest {
         PlayerRuntime runtime;
         final Path directory;
         final ServerCommandSource source;
+        /** The tick of its test at which the runtime is stopped if the test hasn't by then. */
+        final int stopsAt;
         UUID id, nativeId;
         Fixture(TestContext context) {
             this(context, writer -> writer);
@@ -139,7 +141,8 @@ public final class NativePaidSkillsGameTests implements FabricGameTest {
         private static final int DEFAULT_STOP_AT_TICK = 8000;
 
         Fixture(TestContext context, java.util.function.UnaryOperator<dev.kindred.core.ActionAdmission.Writer> actionWriter, boolean enableEdits) {
-            this(context, actionWriter, enableEdits, DEFAULT_STOP_AT_TICK);
+            // F-22c243: a test that may run longer keeps its player as long: stopped at 8,000 of 12,500, a slow play ended in a player gone.
+            this(context, actionWriter, enableEdits, Math.max(DEFAULT_STOP_AT_TICK, FixtureGround.stateOf(context).getTickLimit()));
         }
         Fixture(TestContext context, java.util.function.UnaryOperator<dev.kindred.core.ActionAdmission.Writer> actionWriter, boolean enableEdits, int stopAtTick) {
             this(context, actionWriter, enableEdits, stopAtTick, "");
@@ -166,8 +169,9 @@ public final class NativePaidSkillsGameTests implements FabricGameTest {
             }
             runtime.start();
             // Never schedule stop below DEFAULT: per-test values near tickLimit used to fire mid-retry and flake the suite.
-            int scheduledStop = Math.max(stopAtTick, DEFAULT_STOP_AT_TICK);
-            context.runAtTick(scheduledStop, () -> runtime.stop());
+            stopsAt = Math.max(stopAtTick, DEFAULT_STOP_AT_TICK);
+            // Not twice: a second stop throws from its closed stores, and a test that had failed since its own stop then said that instead of why.
+            context.runAtTick(stopsAt, () -> { if (runtime.running()) runtime.stop(); });
             stopWhenDone(context);
         }
 

@@ -33,6 +33,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **Thirty games, e40c16's two arms and e40c17:** 81.3 minutes a game; 25.4 and 17 of 30 under the bar if every row in hand works wholly. [Every window by cause, and three proposals](thirty-games.md).
 
+**e40c18:** 57.4 minutes a game; 32.8 and 2 of 10 under the bar if every row in hand works wholly. [By row, and why the nights held for food are three times as many](e40c18-rows.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |

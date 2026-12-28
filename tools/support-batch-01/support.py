@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
+import statistics
 import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
@@ -271,9 +272,11 @@ RUN_APART = {
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
     'dev.kindred.fabric.NativeFishingFamishedGameTests': 'the nearly starved player with water far off (F-25c4ey3): told, no bar to pass',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
+    'dev.kindred.fabric.NativeLowRoofRoomGameTests': 'the cave room under a low roof (F-25c6i17a), 77 of 80 where its bar allows one dead, parked until F-25c6i17h',
     'dev.kindred.fabric.NativeOpenSeaAfloatApartGameTests': 'what a player afloat on an open sea does (F-25c4eo5), to be read and not passed',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',
     'dev.kindred.fabric.NativeCastWaterBackGameTests': 'the corpus\'s 404 frame in the pocket (F-22c221): 42 of 43, its one red the water rule against the cast\'s walk (F-25c4eo8); joins at 40 of 40 once that is mended',
+    'dev.kindred.fabric.NativeTreedStrikeFreeGameTests': 'FREE, a free hoglin under a treed player (F-25c6p9): told, not passed; it dies once in forty by main\'s own F-25c6i5 stop',
     'dev.kindred.fabric.NativeThreeBlazesGameTests': 'three blazes at once (F-25c6i23), counted by deaths, a side against another',
     'dev.kindred.fabric.NativeFightPassedOverSceneGameTests': 'a kept moment of e40c16, 303 Sol before a blaze it cannot get at (F-25c6i34): told, no bar to pass',
     'dev.kindred.fabric.NativeWalkOrClimbApartGameTests': 'two of the four walk-or-climb cases (F-25c4fm), which main passed before F-35c3 too',
@@ -587,8 +590,8 @@ def reach_check(root: Path) -> dict:
 
 # The native suite split across parallel CI jobs (F-22c69): each shard runs a share of the registered GameTest classes,
 # chosen here, and CI's `build` job checks that every class ran in exactly one shard. Each class's seconds come from a
-# main run's gametest-results.xml (GAMETEST_TIMES, refreshed with `support.py shard-times <xml>`); a class not yet timed
-# counts as the median. Longest first, each to the shard with the least time so far: the same list on any machine.
+# few green runs' results (GAMETEST_TIMES, refreshed with `support.py shard-times <run> <run> <run>`, F-22c69b); a class not
+# yet timed counts as the median, and `shard` says how many those are. Longest first, each to the shard with the least time so far: the same list on any machine.
 GAMETEST_TIMES = 'tools/support-batch-01/gametest-times.json'
 
 
@@ -622,6 +625,8 @@ def shard(root: Path, index: int, count: int, output: Path) -> dict:
     and writes the classes it kept to `output` for the aggregate check. Never run it in a checkout you will commit."""
     if not 1 <= index <= count:
         raise ValueError('The shard index must be between 1 and the shard count')
+    listed, path = registered(root), root / GAMETEST_TIMES
+    timed = json.loads(read_bytes(path)) if path.is_file() else {}
     classes = shard_plan(root, count)[index - 1]
     mod = root / GAMETEST_MOD
     data = json.loads(read_bytes(mod))
@@ -629,7 +634,8 @@ def shard(root: Path, index: int, count: int, output: Path) -> dict:
     mod.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({'index': index, 'count': count, 'classes': classes}, indent=2) + '\n', encoding='utf-8')
-    return {'index': index, 'count': count, 'classes': len(classes), 'problems': [] if classes else ['This shard has no classes'],
+    return {'index': index, 'count': count, 'classes': len(classes),
+            'untimed_in_all': sum(name not in timed for name in listed), 'problems': [] if classes else ['This shard has no classes'],
             'scope': 'Narrows the GameTest entrypoints of this checkout to one shard; runs nothing.'}
 
 
@@ -693,14 +699,23 @@ def latest_attempts(downloads: Path, prefix: str, run_id: str, dest: Path, by_sh
             'scope': 'Copies the latest attempt of each artifact; judges nothing (the checks after do).'}
 
 
-def shard_times(root: Path, report: Path) -> dict:
-    """Per-class seconds from one full run's gametest-results.xml, for GAMETEST_TIMES."""
+def shard_times(root: Path, *runs: Path) -> dict:
+    """Per-class seconds for GAMETEST_TIMES from whole runs, each a gametest-results.xml or a folder with its shards'
+    (searched through): a class counts with the median of the runs that have it, so one slow machine moves nothing."""
     by_simple = {simple_name(name): name for name in registered(root)}
-    times = {}
-    for case in ET.fromstring(read_bytes(report)).iter('testcase'):
-        name = by_simple.get(case.get('name', '').split('.', 1)[0])
-        if name:
-            times[name] = round(times.get(name, 0.0) + float(case.get('time', '0')), 1)
+    seen = {}
+    for run in runs:
+        times = {}
+        for report in sorted(run.rglob('gametest-results.xml')) if run.is_dir() else [run]:
+            for case in ET.fromstring(read_bytes(report)).iter('testcase'):
+                name = by_simple.get(case.get('name', '').split('.', 1)[0])
+                if name:
+                    times[name] = times.get(name, 0.0) + float(case.get('time', '0'))
+        if not times:
+            raise ValueError(f'{run} holds no result of a registered GameTest class')
+        for name, seconds in times.items():
+            seen.setdefault(name, []).append(seconds)
+    times = {name: round(statistics.median(each), 1) for name, each in seen.items()}
     (root / GAMETEST_TIMES).write_text(json.dumps(dict(sorted(times.items())), indent=1) + '\n', encoding='utf-8')
     return {'classes': len(times), 'seconds': round(sum(times.values()), 1), 'unmatched': sorted(set(by_simple.values()) - set(times))}
 
@@ -777,7 +792,7 @@ def main(argv=None) -> int:
     p = sub.add_parser('jar'); p.add_argument('file', type=Path)
     p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
     p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
-    p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
+    p = sub.add_parser('shard-times'); p.add_argument('runs', type=Path, nargs='+')
     p = sub.add_parser('reach'); p.add_argument('runs', type=Path, nargs='+'); p.add_argument('--replace', action='store_true')
     p.add_argument('--reason', action='append', metavar='TEST:WHY'); p.add_argument('--raise', dest='raise_', action='append', metavar='TEST:WHY')
     sub.add_parser('reach-check')
@@ -795,7 +810,7 @@ def main(argv=None) -> int:
         elif args.command == 'jar': result = jar(args.file)
         elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
         elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
-        elif args.command == 'shard-times': result = shard_times(root, args.report)
+        elif args.command == 'shard-times': result = shard_times(root, *args.runs)
         elif args.command == 'reach': result = fixture_reach(root, args.runs, replace=args.replace, reasons_for=args.reason, raise_for=args.raise_)
         elif args.command == 'reach-check': result = reach_check(root)
         elif args.command == 'latest-attempts': result = latest_attempts(args.downloads, args.prefix, args.run_id, args.dest, args.by_shard)
