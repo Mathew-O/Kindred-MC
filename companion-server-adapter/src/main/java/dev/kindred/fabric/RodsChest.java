@@ -127,13 +127,15 @@ final class RodsChest {
         BlockPos feet = player.getBlockPos();
         double across = Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ());
         if (!fetching && (across > NEAR || Math.abs(feet.getY() - portal.getY()) > LEVELS)) return Optional.empty();
-        if (!player.isOnGround() || player.isTouchingWater()) return Optional.empty();
+        if (player.isTouchingWater() || player.isClimbing()) return Optional.empty();
         // Not begun with a mob in sight; begun, a fight takes the turn as it does from any step, and the clock runs on.
         if (kept.spent(campaign.lastTick()) == 0 && PortalRunCampaign.seesHostile(player)) return Optional.empty();
         if (!kept.open(campaign.lastTick())) {
             without(player, "its time for it is up");
             return Optional.empty();
         }
+        // In the air for a tick, out of a fight's jump or up its portal's step: a moment, or the walk in is given and takes it through.
+        if (!player.isOnGround()) return Optional.of(PortalRunCampaign.waitFor(PUT));
         var chest = by(portal);
         if (chest.isPresent()) return into(player, chest.get().pos(), PUT, Map.of("items", String.join(",", KEPT.stream()
                 .filter(item -> player.getInventory().count(item) > 0).map(RodsChest::id).toList())));
