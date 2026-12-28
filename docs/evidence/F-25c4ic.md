@@ -57,6 +57,8 @@ On `d8282648b` against main `a7ef2cc3d`, every bar met. Ticks from its first wai
 
 **The unit tests:** core 1,681 and adapter 365, all green, on `d8282648b`.
 
+**With main merged in,** train 92 with F-25c4hx in it, which changes the same step: `NativeDugAwayGameTests`, `NativeShutInGameTests`, `NativeFightsFromDigGameTests`, `NativeOwnShelterGameTests` and `NativeMealBehindWallGameTests` once, all green.
+
 ## F-25c4ic: the corpus gate
 
 **52309313511,** `d8282648b` against main `a7ef2cc3d`: **passes,** nothing over a threshold and nothing to read. Three runs a side, 498 scenes: 101.7 failing a run with it, 115.7 on main. Of the seven scenes played alone none is over its threshold.
