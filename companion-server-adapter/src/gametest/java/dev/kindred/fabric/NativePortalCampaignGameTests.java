@@ -1907,6 +1907,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(7, new ItemStack(Items.STONE_PICKAXE));
                     inventory.setStack(6, new ItemStack(Items.CRAFTING_TABLE));
                     f.player().setHealth(6);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     var advice = dev.kindred.core.survival.StrategyAdvice.validated("SURFACE_AND_RECOVER", java.util.List.of(),
                             "", "Hurt twice below already", java.util.List.of()).orElseThrow();
@@ -2393,6 +2396,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(0, new ItemStack(Items.BREAD, 5));
                     inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 24));
                     inventory.setStack(2, new ItemStack(Items.STICK, 8));
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -3185,6 +3191,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     world.setTimeOfDay(14000);
                     start[0] = p.getY();
                     origin[0] = p.toImmutable();
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -3280,6 +3289,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     zombie[0].setTarget(f.player());
                 })
                 .createAndAdd(() -> context.assertTrue(zombie[0] != null, "A zombie"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
                 .createAndAdd(() -> context.assertFalse(zombie[0].isAlive(), "The zombie killed"))
                 // The fight's record settles off the game thread, and only then is a player stopped whose record is uncertain.
@@ -3938,6 +3948,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
                     inventory.setStack(1, new ItemStack(Items.BREAD, 8));
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> context.assertFalse(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().isEmpty(), "Planned"))
@@ -4512,6 +4525,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.COBBLESTONE, 16));
                     inventory.setStack(1, new ItemStack(Items.BREAD, 8));
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -4579,6 +4595,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(4);
                     player.getHungerManager().setSaturationLevel(0);
                     context.runAtEveryTick(() -> { if (zombie[0] != null && zombie[0].isAlive()) zombie[0].setTarget(f.player()); });
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -4643,6 +4662,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(10);
                     player.getHungerManager().setSaturationLevel(0);
                     context.runAtEveryTick(() -> { if (zombie[0] != null && zombie[0].isAlive()) zombie[0].setTarget(f.player()); });
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> context.assertTrue(!zombie[0].isAlive(), "The zombie still stands, at health " + zombie[0].getHealth() + ": "
@@ -4710,6 +4732,9 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                                     + String.format("%.1f", f.player().distanceTo(zombie[0])) + " away";
                         }
                     });
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {

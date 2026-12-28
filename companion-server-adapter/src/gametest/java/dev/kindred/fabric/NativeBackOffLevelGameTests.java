@@ -110,6 +110,9 @@ public final class NativeBackOffLevelGameTests implements FabricGameTest {
                     zombie[0] = zombie(context, p[0].add(stand), player);
                     // With its whole blow it beats bare fists at 12 health on main too, every time: a weak one, so the fight can be won.
                     zombie[0].getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(1);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     at[0] = context.getTick();
                 })
@@ -180,6 +183,9 @@ public final class NativeBackOffLevelGameTests implements FabricGameTest {
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     zombie[0] = zombie(context, p[0].add(at), player);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {

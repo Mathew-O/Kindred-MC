@@ -60,7 +60,10 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
     static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200, GROUND = 64, BY = 13, THERE = 780;
     private static final int MID = 60;
 
-    enum Kind { WATER, NO_STRING, BARRED, DROWNED, PASSERBY, HALFHURT, FAMISHED }
+    enum Kind { WATER, NO_STRING, BARRED, DROWNED, PASSERBY, HALFHURT, FAMISHED, NO_TABLE, TREE, ROD, TABLE, NIGHT;
+        /** F-25c4ey4's, {@link NativeRodFirstGameTests}: three ponds, and no wood in the bag. */
+        boolean rodFirst() { return ordinal() >= NO_TABLE.ordinal(); }
+    }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandAngler", tickLimit = LONG + 900)
     public void hurtAndHungryWithTheMakingsOfARodItFishesAtWaterItHasSeen(TestContext context) { run(context, "Angler", Kind.WATER); }
@@ -81,10 +84,10 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
     public void atElevenHealthItFishesAtWaterItHasSeen(TestContext context) { run(context, "Halfhurt", Kind.HALFHURT); }
 
     static void run(TestContext context, String name, Kind kind) {
-        int watch = kind == Kind.WATER || kind == Kind.FAMISHED ? LONG : SHORT;
+        int watch = kind == Kind.WATER || kind == Kind.FAMISHED || kind == Kind.TREE ? LONG : SHORT;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 800);
         List<String> lines = new CopyOnWriteArrayList<>();
-        int[] ticks = {0}, set = {0}, again = {0}, left = {-1}, firstLook = {-1}, look = {-1}, cast = {-1}, food = {0};
+        int[] ticks = {0}, set = {0}, again = {0}, left = {-1}, firstLook = {-1}, look = {-1}, cast = {-1}, food = {0}, none = {0};
         boolean[] dead = {false};
         BlockPos[] at = new BlockPos[2]; // The far corner, the pond.
         StringBuilder trail = new StringBuilder(), foods = new StringBuilder();
@@ -92,9 +95,10 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
         var appender = new AbstractAppender("fishingErrand" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (!line.startsWith(name) || !line.contains("(F-25c4ey3)")) return;
+                if (!(line.startsWith(name) && line.contains("(F-25c4ey3)") || line.startsWith("F-25c4ey4: " + name))) return;
                 if (line.contains("sets out for water")) { set[0]++; if (left[0] >= 0) again[0]++; }
                 if (line.contains("leaves the water") && left[0] < 0) left[0] = ticks[0];
+                if (line.contains("no water to fish there")) none[0]++;
                 if (lines.size() < 12) lines.add("@" + ticks[0] + " " + line);
             }
         };
@@ -115,6 +119,8 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     at[0] = o.add(-24, 0, -24);
                     at[1] = kind == Kind.FAMISHED ? o.add(18, 0, 18) : o.add(4, 0, 4);
                     pond(world, at[1]);
+                    if (kind.rodFirst()) for (BlockPos more : List.of(at[1].add(0, 0, -20), at[1].add(-20, 0, 0))) pond(world, more);
+                    if (kind == Kind.TREE) for (int up = 0; up < 5; up++) world.setBlockState(at[0].add(0, up, 20), Blocks.OAK_LOG.getDefaultState());
                     // STAGED: beside the pond, food enough.
                     NativeFoodStockGameTests.set(f.player(), at[1].add(-6, 0, 0));
                     f.player().getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
@@ -135,10 +141,13 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     bag.setStack(0, new ItemStack(Items.STONE_SWORD));
                     if (kind != Kind.NO_STRING) bag.setStack(1, new ItemStack(Items.STRING, 2));
                     bag.setStack(2, new ItemStack(Items.STICK, 3));
-                    bag.setStack(3, new ItemStack(Items.OAK_PLANKS, 4));
+                    if (!kind.rodFirst()) bag.setStack(3, new ItemStack(Items.OAK_PLANKS, 4));
+                    if (kind == Kind.TABLE) bag.setStack(3, new ItemStack(Items.CRAFTING_TABLE));
+                    if (kind == Kind.ROD) bag.setStack(3, new ItemStack(Items.FISHING_ROD));
                     player.getHungerManager().setFoodLevel(kind == Kind.FAMISHED ? 0 : 10);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setHealth(kind == Kind.FAMISHED ? 5 : kind == Kind.HALFHURT ? 11 : 6);
+                    if (kind == Kind.NIGHT) context.getWorld().setTimeOfDay(14_000);
                     if (kind == Kind.BARRED) barred(context.getWorld(), at[1]);
                     if (kind == Kind.DROWNED) {
                         var drowned = EntityType.DROWNED.create(context.getWorld());
@@ -168,7 +177,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal again");
                 })
                 .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(1000);
+                    context.getWorld().setTimeOfDay(kind == Kind.NIGHT ? 14_000 : 1000);
                     ticks[0]++;
                     var player = f.player();
                     dead[0] = player == null || !player.isAlive();
@@ -187,10 +196,10 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                         last[0] = progress;
                         if (trail.length() < 700) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
-                    context.assertTrue(dead[0] || ticks[0] >= watch || kind == Kind.WATER && food[0] >= FED, "Watching: " + ticks[0]);
+                    context.assertTrue(dead[0] || ticks[0] >= watch || (kind == Kind.WATER || kind == Kind.TREE) && food[0] >= FED, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
-                    told[0] = (dead[0] ? "died" : "alive") + " at " + ticks[0] + ", food " + food[0] + "; set out " + set[0] + " times, " + again[0] + " after leaving it at "
+                    told[0] = (dead[0] ? "died" : "alive") + " at " + ticks[0] + ", food " + food[0] + "; set out " + set[0] + " times, no water there " + none[0] + " times, " + again[0] + " after leaving it at "
                             + left[0] + "; first cast at " + cast[0] + "; its first look at " + firstLook[0] + ", the first after leaving at " + look[0]
                             + "; food/health" + foods + "; lines " + lines + "; steps" + trail;
                     KindredMod.LOGGER.info("Fishing errand fixture {}: {}", name, GameTestMessages.cap(told[0]));
@@ -201,7 +210,10 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     String t = GameTestMessages.cap(told[0]);
                     context.assertTrue(!dead[0], "Alive: " + t);
                     switch (kind) {
-                        case WATER -> context.assertTrue(food[0] >= FED, "Fed: " + t);
+                        case NO_TABLE -> context.assertTrue(none[0] == 0 && set[0] == 0 && firstLook[0] >= 0 && firstLook[0] <= FIRST, "No walk to water for a rod it can't make, a look instead: " + t);
+                        case NIGHT -> context.assertTrue(none[0] == 0 && set[0] == 0, "No walk to water by night: " + t);
+                        case ROD, TABLE -> context.assertTrue(none[0] == 0 && cast[0] >= 0 && cast[0] <= THERE, "Its line out: " + t);
+                        case WATER, TREE -> context.assertTrue(food[0] >= FED, "Fed: " + t);
                         case NO_STRING -> context.assertTrue(firstLook[0] >= 0 && firstLook[0] <= FIRST && set[0] == 0, "A look as before: " + t);
                         case BARRED -> {
                             context.assertTrue(set[0] == 0 || left[0] >= 0, "The water left: " + t);

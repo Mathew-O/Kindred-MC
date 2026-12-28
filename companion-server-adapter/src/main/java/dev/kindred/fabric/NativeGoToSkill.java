@@ -214,6 +214,22 @@ final class NativeGoToSkill implements SkillBody {
 
     private NativeNavigator footing(NativeNavigator navigator) { return offHotFloor ? navigator.overHotFloor() : navigator; }
 
+    /** Why a walk into a portal that got where it was going did not go in (F-25c6k45). */
+    static final String NO_PORTAL = "No portal there to walk into";
+
+    /**
+     * A walk into a portal, there, and no portal at the place or round the body (F-25c6k45): not done. Counted as done it was given again at
+     * once, 36,735 times to e40c16's 202 Echo, standing where its portal had been.
+     */
+    private boolean noPortalThere(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (!enter) return false;
+        var world = player.getServerWorld();
+        if (!world.isChunkLoaded(target) || world.getBlockState(target).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) return false;
+        if (BlockPos.stream(player.getBoundingBox()).anyMatch(cell -> world.getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL))) return false;
+        KindredMod.LOGGER.info("F-25c6k45: {} walked in at {} and there is no portal: refused, not done", player.getName().getString(), target.toShortString());
+        return true;
+    }
+
     NativeGoToSkill entering() {
         enter = true;
         return this;
@@ -395,6 +411,7 @@ final class NativeGoToSkill implements SkillBody {
             body.stopInputs();
             shutOnArrival(player);
             sayCaught();
+            if (noPortalThere(player)) return Step.blocked(NO_PORTAL, true);
             return Step.completed(Map.of("arrived", feet.toShortString()));
         }
         if (start == null) start = player.getPos();
@@ -446,6 +463,7 @@ final class NativeGoToSkill implements SkillBody {
             if (pathComplete) {
                 shutOnArrival(player);
                 sayCaught();
+                if (noPortalThere(player)) return Step.blocked(NO_PORTAL, true);
                 return Step.completed(Map.of("arrived", feet.toShortString()));
             }
             // The partial route ends here; another plan from this vantage may see farther.
@@ -1062,8 +1080,14 @@ final class NativeGoToSkill implements SkillBody {
         if (sprintJump) leapt = true;
         // Touching a wall at its side is no reason to jump beside lava, on the level (F-25c6n9) or on the way down (F-25c6n11): the
         // hop took it off the edge.
-        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next, null);
+        boolean flat = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)), brushes = flat && harmBy(next, next, null);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
+        // Nor with the lava two past its next step (F-25c6n35): the look above is one block round it, and a hop carries nearly two. 202 Kindred brushed a corner on its way home, hopped, and came down in a
+        // lavafall's foot in 12 of 20 plays. Held up there a while, it hops as ever.
+        if (flat && !brushes && grounded && ticksSinceProgress < HELD_UP && harmBy(hopsFrom(player, from, next), next, null)) {
+            brushes = true;
+            sayFarHop(player, next);
+        }
         // The way goes down through the water under it: down it swims, its breath enough for it (F-25c4eo). Swum up whenever
         // its head went under, a body at the top of a fall was lifted back each time it began to sink: on e40c13's 606 Sol
         // floated there for 228 minutes, sent to walk to dry ground at the fall's foot and refused 1,173 times.
@@ -1117,6 +1141,27 @@ final class NativeGoToSkill implements SkillBody {
     /** Said once a walk (F-25c4fn). */
     private boolean keptSaid;
     private boolean shortSaid;
+
+    /**
+     * Where a hop to {@code next} would be from, for the way it carries (F-25c6n35): the cell it is in; in that waypoint's own already, the step before; with neither, back along its own motion.
+     */
+    private static BlockPos hopsFrom(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next) {
+        BlockPos feet = BlockPos.ofFloored(player.getX(), next.getY(), player.getZ());
+        if (feet.getX() != next.getX() || feet.getZ() != next.getZ()) return feet;
+        if (from != null && (from.getX() != next.getX() || from.getZ() != next.getZ())) return from;
+        var v = player.getVelocity();
+        return next.add(Math.abs(v.x) < 0.02 ? 0 : v.x > 0 ? -1 : 1, 0, Math.abs(v.z) < 0.02 ? 0 : v.z > 0 ? -1 : 1);
+    }
+
+    private long farHopSaidAt = Long.MIN_VALUE / 2;
+
+    /** Said where the longer look alone kept it from a hop, at most once a second (F-25c6n35). */
+    private void sayFarHop(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
+        long now = player.getServerWorld().getTime();
+        if (now - farHopSaidAt < 20) return;
+        farHopSaidAt = now;
+        KindredMod.LOGGER.info("F-25c6n35: {} brushes a wall at {} on its way to {}: no hop, lava or fire within two blocks past it", player.getName().getString(), player.getBlockPos().toShortString(), next.toShortString());
+    }
 
     /** Whether its route jumps a gap from waypoint {@code i} to the next, as {@link #steer} jumps it: on one level, straight, two or three on, no stand between. */
     private boolean jumpsFrom(int i) {

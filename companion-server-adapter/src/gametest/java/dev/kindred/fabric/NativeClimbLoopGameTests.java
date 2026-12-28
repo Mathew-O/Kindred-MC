@@ -88,6 +88,9 @@ public final class NativeClimbLoopGameTests implements FabricGameTest {
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(6);
                     player.getHungerManager().setSaturationLevel(0f);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
