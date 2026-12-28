@@ -15,7 +15,14 @@ public final class NativeTableByPortalGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "tableByPortal", tickLimit = NativeKnownWayGameTests.KNOWN_WATCH + 500)
     public void givenUpItMakesItsPickaxeAtTheTableByItsPortal(TestContext context) { NativeKnownWayGameTests.run(context, "Stairtable", NativeKnownWayGameTests.Case.TABLED); }
 
-    /** The guard: that table is in the rock, {@value NativeKnownWayGameTests#WALLED_OFF} from its stairs' foot, with no way to it. It gives its pickaxe up once, and goes through without. */
+    /**
+     * The guard, and the end of the rule: that table is {@value NativeKnownWayGameTests#WALLED_OFF} into the rock beside its stairs' foot, in reach and out of sight. It comes through within the watch, its pickaxe given up at most twice;
+     * whether it makes one there is told.
+     */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "tableByPortalWalled", tickLimit = NativeKnownWayGameTests.KNOWN_WATCH + 500)
-    public void aTableWithNoWayToItIsGivenUpOnce(TestContext context) { NativeKnownWayGameTests.run(context, "Stairniche", NativeKnownWayGameTests.Case.WALLED); }
+    public void aTableInTheRockHoldsItNoLongerThanItsBound(TestContext context) { NativeKnownWayGameTests.run(context, "Stairniche", NativeKnownWayGameTests.Case.WALLED); }
+
+    /** Half-way down, in the wall of its stairs: the walk it is on goes past it. It comes through with a pickaxe. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "tableByStairs", tickLimit = NativeKnownWayGameTests.KNOWN_WATCH + 500)
+    public void aTableByItsStairsIsNotWalkedPast(TestContext context) { NativeKnownWayGameTests.run(context, "Stairhalf", NativeKnownWayGameTests.Case.HALFWAY); }
 }

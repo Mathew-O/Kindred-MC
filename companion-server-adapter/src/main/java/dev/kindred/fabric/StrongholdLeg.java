@@ -4075,7 +4075,7 @@ final class StrongholdLeg {
 
     /** Whether {@code task} takes it on to its portal or into it: a walk, a way it makes, the wait inside (F-25c6n31). */
     static boolean towardPortal(PortalRunCampaign.Task task) {
-        return PortalRunCampaign.throughPortal(task) || TO_PORTAL.equals(task.label()) || task.label().startsWith(KnownWayDown.STEP) || task.label().startsWith(WAY_TO_PORTAL) || task.label().startsWith("Make a way into the portal");
+        return PortalRunCampaign.throughPortal(task) || TO_PORTAL.equals(task.label()) || task.label().startsWith(WAY_TO_PORTAL) || task.label().startsWith("Make a way into the portal");
     }
     /** Where it began to look for its wood, null while it has not. */
     private BlockPos pickaxeWoodFrom;
