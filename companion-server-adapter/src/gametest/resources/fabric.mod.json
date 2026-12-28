@@ -449,6 +449,7 @@
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeSealsOnceGameTests",
       "dev.kindred.fabric.NativeFightsFromDigGameTests",
+      "dev.kindred.fabric.NativeShutInGameTests",
       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
       "dev.kindred.fabric.NativeLowFoeGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",

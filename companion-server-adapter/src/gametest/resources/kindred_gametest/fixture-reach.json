@@ -760,6 +760,24 @@
  },
  "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it. unanchored (F-22c151b): halls standing where their player or portal came out, not round the image; past their span noted, not refused, refused only where they meet a running test's ground.",
  "reach": {
+  "nativeshutingametests.withablockofitswalloveritsheaditgetsawaytoo": [
+   27,
+   28,
+   28,
+   27
+  ],
+  "nativeshutingametests.withacrowdafteritandnopickaxeitgetsaway": [
+   27,
+   28,
+   28,
+   27
+  ],
+  "nativeshutingametests.withoneoftheminsightitsplanwaits": [
+   27,
+   28,
+   28,
+   27
+  ],
   "nativeundertheseagametests.attwohealthitswimsuptoo": [
    4,
    4,
@@ -3342,6 +3360,9 @@
   ]
  },
  "reasons": {
+  "nativeshutingametests.withablockofitswalloveritsheaditgetsawaytoo": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
+  "nativeshutingametests.withacrowdafteritandnopickaxeitgetsaway": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
+  "nativeshutingametests.withoneoftheminsightitsplanwaits": "F-25c4hx: a stone block 61 wide a hundred up round the test plot, for a player to dig 16 away from the mobs in it",
   "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativealightgoesongametests.alightwithlavabesideitswayitkeepsoutofit": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing; north and south 32, for the other portals the staged crossing keeps (F-22c151c)",
   "nativeblazegoesongametests.healedtosixinitshurtspellitwalksonoutoftheblazessight": "The Nether hall of NativeBlazeWithdrawGameTests round its plot's image, 36 across and up to 8 more as it slides with the portal's landing (40 seen); north and south 32, for the other portals the staged crossing keeps (F-22c151c)",

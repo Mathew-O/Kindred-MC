@@ -18652,6 +18652,13 @@ final class PortalRunCampaign {
                         && (player.squaredDistanceTo(mob) < 2.5 * 2.5 || mob.getUuid().equals(foe) && lastTick <= foeUntil), player, "hole up");
         boolean pressed = player.hurtTime > 0 || !inReach.isEmpty();
         net.minecraft.entity.LivingEntity danger = outmatchedBy(player);
+        // With no pickaxe it can't dig away from them, and began to wait anew every two minutes. Long enough here and not one of them seen, they
+        // hold it no longer: its plan goes on, by hand, and what of its wall is not toward them is in its way no more (F-25c4hx).
+        boolean toolless = pickaxeless(player), met = toolless && meets(player);
+        if (danger != null && toolless && shutInLong(player, feet, danger, open.isEmpty() && !met)) {
+            holedUpSince = -1;
+            return openOwnWall(body, snapshot); // Only where its plan has nothing.
+        }
         if (danger != null && pressed && !(danger instanceof CreeperEntity)) {
             sayPressedThroughRock(player, inReach);
             return Optional.empty();
@@ -18777,14 +18784,16 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Leaving with them still about, those it doesn't see don't keep its wall shut (F-25c4hx).
+        boolean leaving = awayFrom != null && pickaxeless(player) && shutInWait.leaving(cell(feet));
         boolean hostile = !Threats.in(world, player.getBoundingBox().expand(16, 8, 16),
-                mob -> mob.isAlive() && (mob.squaredDistanceTo(player) <= 8 * 8 || mob.canSee(player)), player, "own wall").isEmpty();
+                mob -> mob.isAlive() && (!leaving && mob.squaredDistanceTo(player) <= 8 * 8 || mob.canSee(player)), player, "own wall").isEmpty();
         var left = ownShelter.next(at -> passable(world, pos(at)));
         if (left.isPresent()) {
             BlockPos cell = pos(left.get());
             // A dig of it that failed gave the opening up as it ended (taskFinished).
             if (!hostile && eyeDistance(player, cell) <= REACH && (breakableNow(body, cell) || handClearable(body, cell))) {
-                return Optional.of(breakAt(cell, OPEN_WALL + cell.toShortString()));
+                return Optional.of(openWallAt(body, cell));
             }
             ownShelter.giveUp();
         }
@@ -18806,23 +18815,27 @@ final class PortalRunCampaign {
         }
         var seen = new dev.kindred.core.survival.OwnShelter.Seen(player.getHealth(), player.getHungerManager().getFoodLevel(), snapshot.edibleFood() > 0,
                 hostile, world.isNight() && underOpenSky(world, feet) || night(world) && inNightShelter(player));
-        if (!ownShelter.ready(lastTick, seen)) return Optional.empty();
-        BlockPos toward = wallRefusedToward != null ? wallRefusedToward : home != null ? home : feet.offset(digDirection(), 16);
+        if (leaving ? hostile || !progress.contains(WAITING_FOR_A_STEP) || leftBy != null && shutInWait.samePlace(cell(leftBy)) : !ownShelter.ready(lastTick, seen)) return Optional.empty();
+        BlockPos toward = leaving ? BlockPos.ofFloored(2 * feet.getX() + 0.5 - awayFrom.x, feet.getY(), 2 * feet.getZ() + 0.5 - awayFrom.z) : wallRefusedToward != null ? wallRefusedToward : home != null ? home : feet.offset(digDirection(), 16);
         var way = dev.kindred.core.survival.OwnShelter.wayOut(cell(feet), cell(toward), at -> passable(world, pos(at)), at -> {
             BlockPos cell = pos(at);
             var wall = ownWall.get(cell.asLong());
             return wall != null && !liquidNear(world, cell) && cellsAside.blockedUntil().getOrDefault(cell.asLong(), Long.MIN_VALUE) <= wall.until()
                     && (breakableNow(body, cell) || handClearable(body, cell));
         });
+        if (leaving) leftBy = feet.toImmutable(); // Once a place, whether there is a wall on that side or not.
         if (way.dig().isEmpty()) return Optional.empty();
+        if (leaving && way.out() != null && towardThem(feet, pos(way.out()))) return Optional.empty(); // That side stays shut.
         var dig = way.dig();
         long since = ownWall.values().stream().mapToLong(Wall::since).max().orElse(lastTick);
         for (var wall : ownWall.entrySet()) {
+            if (leaving && dig.stream().noneMatch(cell -> cell.asLong() == wall.getKey())) continue; // What stands toward them stays set aside.
             if (cellsAside.blockedUntil().getOrDefault(wall.getKey(), Long.MIN_VALUE) == wall.getValue().until()) {
                 cellsAside.reopen(wall.getKey(), cellsAside.failures().getOrDefault(wall.getKey(), 0));
             }
         }
-        ownWall.clear();
+        if (leaving) dig.forEach(cell -> ownWall.remove(cell.asLong()));
+        else ownWall.clear();
         holedUpSince = -1;
         long again = ownShelter.open(lastTick, cell(feet), way);
         BlockPos first = pos(dig.getFirst());
@@ -18831,7 +18844,12 @@ final class PortalRunCampaign {
                 String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
         if (again >= 0) KindredMod.LOGGER.info("F-25c4ft: {} opens a wall of its own again, {} ticks after the last, within {} blocks of it, at {}",
                 player.getName().getString(), again, dev.kindred.core.survival.OwnShelter.AGAIN_NEAR, feet.toShortString());
-        return Optional.of(breakAt(first, OPEN_WALL + first.toShortString()));
+        return Optional.of(openWallAt(body, first));
+    }
+
+    /** A block of its own wall dug out, by hand where nothing it holds harvests it: asked with its drop, that break was refused and the wall stood (F-25c4hx). */
+    private Task openWallAt(NativePlayerBody body, BlockPos cell) {
+        return breakableNow(body, cell) ? breakAt(cell, OPEN_WALL + cell.toShortString()) : clearAt(cell, OPEN_WALL + cell.toShortString() + " by hand");
     }
 
     /** Its walls opened again soon and near, and its night's shelter where it stands (fixtures only). */
@@ -19145,6 +19163,70 @@ final class PortalRunCampaign {
             if (along.isPresent()) return along;
         }
         return Optional.empty();
+    }
+
+    /** How long it has waited behind its own wall for what it doesn't see, with nothing to dig with (F-25c4hx). */
+    private final dev.kindred.core.survival.ShutIn shutInWait = new dev.kindred.core.survival.ShutIn();
+    /** Where one of them was last seen, and when; and, once it leaves, where they are taken to be, settled once for the place. */
+    private Vec3d dangerSeen, awayFrom;
+    private long dangerSeenAt = Long.MIN_VALUE / 2;
+    /** Where it last left, or tried to, by its own wall on the far side. */
+    private BlockPos leftBy;
+
+    private static boolean pickaxeless(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return false;
+        return true;
+    }
+
+    /**
+     * In plain terms: shut in for a minute behind its own wall with nothing to dig with, and seeing nothing of the mobs after it, a player
+     * doesn't go on waiting for them to go.
+     *
+     * Technical: F-25c4hx. What is after it held it there by its target alone, seen or not: e40c19's 606 Sol for its last 67,000 ticks.
+     */
+    private boolean shutInLong(ServerPlayerEntity player, BlockPos feet, net.minecraft.entity.LivingEntity danger, boolean waiting) {
+        boolean over = shutInWait.over(lastTick, cell(feet), waiting);
+        if (!over) awayFrom = null;
+        else if (awayFrom == null) {
+            awayFrom = dangerLastSeen(danger);
+            KindredMod.LOGGER.info("F-25c4hx: {} shut in {} ticks behind its own wall at {}, no pickaxe, sees nothing of what is after it: waits no longer, health {} (tick {})",
+                    player.getName().getString(), shutInWait.waited(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+            // Set aside as its wall, no climb went through the block over its head: 606 Sol had one there.
+            for (var wall : ownWall.entrySet()) {
+                if (!towardThem(feet, BlockPos.fromLong(wall.getKey())) && cellsAside.blockedUntil().getOrDefault(wall.getKey(), Long.MIN_VALUE) == wall.getValue().until()) {
+                    cellsAside.reopen(wall.getKey(), cellsAside.failures().getOrDefault(wall.getKey(), 0));
+                }
+            }
+        }
+        return over;
+    }
+
+    /** Whether {@code cell} lies from {@code feet} on the side what is after it is taken to be on; what is right over or under the player does not. */
+    private boolean towardThem(BlockPos feet, BlockPos cell) {
+        return (cell.getX() - feet.getX()) * (awayFrom.x - feet.getX() - 0.5) + (cell.getZ() - feet.getZ()) * (awayFrom.z - feet.getZ() - 0.5) > 0;
+    }
+
+    /** One of those after it seen, and where, or a hit: it is held as before, and its minute begins again (F-25c4hx). */
+    private boolean meets(ServerPlayerEntity player) {
+        var seen = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo));
+        if (seen.isPresent()) {
+            dangerSeen = seen.get().getPos();
+            dangerSeenAt = lastTick;
+        }
+        if (seen.isEmpty() && player.hurtTime == 0) return false;
+        shutInWait.seen();
+        leftBy = null;
+        return true;
+    }
+
+    /** Where what is after it was last seen; not seen lately, by the first block it put up against it, for it begins on that side; with none, as it is. */
+    private Vec3d dangerLastSeen(net.minecraft.entity.LivingEntity danger) {
+        long lately = lastTick - 2 * dev.kindred.core.survival.ShutIn.LIMIT;
+        if (dangerSeen != null && dangerSeenAt >= lately) return dangerSeen;
+        return ownWall.entrySet().stream().filter(wall -> wall.getValue().since() >= lately).min(java.util.Comparator.comparingLong(wall -> wall.getValue().since()))
+                .map(wall -> Vec3d.ofCenter(BlockPos.fromLong(wall.getKey()))).orElse(danger.getPos());
     }
 
     /** The mob the player is no match for down here with what it has, or null. */
