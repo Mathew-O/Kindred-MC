@@ -54,3 +54,22 @@ F-25c4ea2's SHUT_IN keeps its 400 ticks; when it eats its raw beef there is told
 A meal chosen while shut in was eaten 125 times in all plays, and refused or cut in none. F-25c4ea2's cases and the crossing class, a missed bar among them, are on [its page](F-25c4ea2.md).
 
 **Played before, uncounted:** both cases met in two plays of two, RECOVER after 36 ticks and OPEN_SIDE after 47; SHUT_IN's first raw beef after 35 and 36. **The round of 27 classes: 221 of 221.** In it players of four older cases ate in their waits: Shotat twice (at 5.0 and 16.3 health), Tunnelled, Hunttwoa twice.
+
+## Read on e40c20: no fault, it rests
+
+Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c20 (run 52268017819) has **four** waits of 200 ticks or more with 2 or more points in the bag and no bite, by `holes.py`; four bring the row back. The lead asked of each: would the player have eaten in the open? Two or more in which it would, and it is a fault.
+
+| Wait | Ticks | In the bag | Bar over the wait | Health | Eaten in the open? |
+| --- | --- | --- | --- | --- | --- |
+| 20261030 Kindred, 80,901 | 840 | 18 points | 20 at 80,559 and 20 at 83,701, no bite between | 20 | no |
+| the same, 82,002 | 939 | 18 | the same | 20 | no |
+| the same, 82,942 | 399 | 18 | the same | 20 | no |
+| 303 Sol, 159,106 | 649 | 6 | last bite at 158,846, then 20 at 160,044 with none between | 17 at 158,576, 20 at 160,044 | no |
+
+- **A bar only falls without a bite,** so in all four it stood at 20 the whole time. At 20 a player can't eat: `SurvivalPolicy.worthEating` says no to every meal there, walled in or not.
+- **They are two waits, not four.** Kindred's three are one stay of 2,440 ticks in one place, broken by its dig away from the zombie.
+- **The rule acted where there was something to eat for:** in the batch's other three such waits, seven in all, the player ate.
+
+**0 of 4: by the lead's mark it rests.**
+
+**What the mark should have asked,** put beside it and not in its place: waits of 200 ticks or more with 2 or more points in the bag, no bite, **and a bar at which `worthEating` would have said yes to something in the bag:** under 20 and hurt, or so low that the meal fits. By that e40c20 has none.

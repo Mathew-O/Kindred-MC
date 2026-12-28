@@ -491,6 +491,7 @@ public final class ReplayGameTests implements FabricGameTest {
         // run, and the player's first choice (fight this one, back off from that one) differed with them.
         var held = new java.util.concurrent.CopyOnWriteArrayList<net.minecraft.entity.mob.MobEntity>();
         HELD.put(runtime, held);
+        var mobsSaid = new java.util.HashSet<UUID>();
         // A name of its own for each replay and run: with one name for every replay of a player, the next batch's clashed
         // with a player a failed run had left in the world.
         String name = replayName(scene, state.get("player").getAsString(), state.get("tick").getAsLong(), run);
@@ -618,6 +619,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
                     // A fixture's own case already decided keeps its own words when its step is tried again (F-25c6p14).
                     if (own != null && ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
+                    if (body != null) sayMobsNear(body, held, mobsSaid, boxOrigin, name, context.getTick() - began[0]);
                     if (died[0] || body == null) {
                         if (!stopped[0]) {
                             stopped[0] = true;
@@ -780,6 +782,21 @@ public final class ReplayGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * Each hostile mob that comes within 16 blocks of a replay's player, said once (F-22c266, log only): its kind, its place in the kept box, and whether it is the
+     * kept moment's own, one of {@code own}, those there as the moment was laid. One that isn't came from elsewhere: another scene's, or spawned.
+     */
+    private static void sayMobsNear(ServerPlayerEntity body, java.util.List<net.minecraft.entity.mob.MobEntity> own, java.util.Set<UUID> said, BlockPos box, String name, long tick) {
+        if (tick % 10 != 0) return;
+        for (var mob : body.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, body.getBoundingBox().expand(16),
+                m -> m instanceof net.minecraft.entity.mob.Monster && m.isAlive() && m.distanceTo(body) <= 16)) {
+            if (!said.add(mob.getUuid())) continue;
+            BlockPos at = mob.getBlockPos().subtract(box);
+            KindredMod.LOGGER.info("Replay mob (F-22c266): a {} {} within 16 of {} at tick {}, at {} of its box, {} off", net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath(),
+                    own.contains(mob) ? "of the kept moment" : "NOT of the kept moment", name, tick, at.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", mob.distanceTo(body)));
+        }
     }
 
     /**

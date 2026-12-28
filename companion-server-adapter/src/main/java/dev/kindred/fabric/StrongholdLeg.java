@@ -1260,8 +1260,33 @@ final class StrongholdLeg {
         if (way != null) keptWay.ended(way, completed);
     }
 
+    /** The ways it knows down to its portals (F-25c6k50). */
+    private KnownWayDown knownWay;
+
+    KnownWayDown knownWay() {
+        if (knownWay == null) knownWay = new KnownWayDown(campaign);
+        return knownWay;
+    }
+
+    /** For fixtures only: how often it took a way it knew, and found one cut. */
+    int knownWaysTakenForTest() { return knownWay().taken(); }
+    int knownWaysDroppedForTest() { return knownWay().dropped(); }
+
+    /** Each pass of the campaign's plan (F-25c6k50). */
+    void notesItsWay(ServerPlayerEntity player) {
+        if (overworld(player)) knownWay().note(player, overworldPortal != null ? overworldPortal : campaign.litPortal(player).orElse(null), campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
+    /** Where its dig down to {@code portal} would begin: down a way it knows instead (F-25c6k50). */
+    private Optional<PortalRunCampaign.Task> byItsOwnWay(NativePlayerBody body, BlockPos portal, int below) {
+        var player = body.entity();
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || waitsForDanger(portal)) return Optional.empty();
+        return knownWay().offered(body, portal, campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
+        knownWay().leaves();
         ownLook.reset(); // A new life has a look of its own (F-25c4ea3).
         // And a hold of its own (F-25c4ea1): given up in the life before, it went through at food 6 and an empty bag without being held (20261030 Sol, 245018).
         if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
@@ -3306,6 +3331,11 @@ final class StrongholdLeg {
                 descentRefused(player, portal, feet, why, far);
             }
         }
+        // On a way it knows, to its end (F-25c6k50).
+        if (overworld(player)) {
+            Optional<PortalRunCampaign.Task> own = knownWay().next(body, portal);
+            if (own.isPresent()) return own;
+        }
         // Digging down to it in the Nether: step on step, near or far (F-25c6n24).
         if (netherDown != null) {
             Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
@@ -3450,6 +3480,8 @@ final class StrongholdLeg {
         caveLater(player, portal, below);
         // Its dig down broke into water: from well clear of it instead (F-25c6k24).
         if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
             if (far.isPresent()) return far;
         }
@@ -3482,6 +3514,10 @@ final class StrongholdLeg {
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
         // Afloat over it, far above and inside the dig's own ring: no walk or made way goes down through the water's floor, so it goes back
         // to dry ground to dig from at once, not when the walk has ended (F-35c2). Kept to its walk it swam on to the portal's column, and out again.
+        if (digsFromDry(player, portal, feet, below, across)) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (digsFromDry(player, portal, feet, below, across) && chooseDryStart(player, portal, feet)) {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
@@ -3558,6 +3594,10 @@ final class StrongholdLeg {
                 return on;
             }
         }
+        if (wayFutile) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && (!descentGivenUp || lastPlace(portal, player, feet)) && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
@@ -3614,6 +3654,9 @@ final class StrongholdLeg {
     /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
     private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
+        // A way it knows needs no portal under it (F-25c6k50): 31102026 Echo, 17 across, climbed on by hand.
+        Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+        if (own.isPresent()) return own;
         if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
         // With no farther start left, here too, once a place (F-25c6k25): kept from it for the marks, it climbed on to the top.
         boolean last = lastPlace(portal, player, feet);
