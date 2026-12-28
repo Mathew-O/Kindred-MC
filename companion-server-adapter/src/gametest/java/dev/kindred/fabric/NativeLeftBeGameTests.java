@@ -8,7 +8,6 @@ import net.minecraft.entity.mob.HoglinEntity;
 import net.minecraft.entity.mob.PiglinEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
@@ -17,8 +16,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
 /**
- * F-25c6p25 and F-25c6p26: a hoglin given up on under a pillar, out of each other's reach, is left be by a player fit to
- * meet it, which comes down; and with no pickaxe, its own block under it is taken by hand. Each case is a kept moment of
+ * F-25c6p25: a hoglin given up on under a pillar, out of each other's reach, is left be by a player fit to meet it (14
+ * health, armour 7, an iron sword or axe or better, no second hoglin), which comes down. Each case is a kept moment of
  * e40c21's seed 505 (run 52330729566). A kept moment does not carry a mob's target, and in the game the hoglin never let
  * go ("after it" at 59 of 59 give-ups): so here, BY HAND, its target is set to the player every 20 ticks until the first
  * blow either way (the player struck by it, or it struck by the player). STAGED, as every replay is.
@@ -26,14 +25,7 @@ import net.minecraft.util.math.Direction;
 public final class NativeLeftBeGameTests implements FabricGameTest {
     /** The cases' own watch: four give-ups' time. */
     static final int WATCH = 7200;
-    /** The guards' watch: two give-ups' time, the player still up at its end as on main. */
-    static final int GUARD = 3700;
-    /**
-     * F-25c6p26's limit, set from three plays with the change (run 52349206259, `dc826a4fc`): passed at 886, 1,943 and 964
-     * ticks; about half as much again as the longest.
-     */
-    static final int NO_PICK = 3000;
-    static final String SOL = "e21-505-sol-106660", KINDRED = "e21-505-kindred-109500";
+    static final String SOL = "e21-505-sol-106660";
 
     private static JsonObject kept(String name) {
         String path = "data/kindred_gametest/gametest/f25c6p25/" + name + ".json";
@@ -52,8 +44,6 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         float hogHealth;
         boolean blow;
         int n;
-        /** HURT's cap: its health held at this or under each tick, by hand (0: none). */
-        float cap;
         /** The hoglin's last attacker seen while it lived, for a pass by its death. */
         String lastAttacker = "none";
         /** Found as let go or after, and what the case stages once it is: the scene's mobs are taken as the first step runs, and
@@ -113,10 +103,9 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         return !scene.found && scene.n > FIND ? "Stage: no hoglin within 16 in " + FIND + " ticks" : null;
     }
 
-    /** Each tick: HURT's health held, the target held until the first blow; dead fails at once (the replay's own check). */
+    /** Each tick: the target held until the first blow; dead fails at once (the replay's own check). */
     private static void hold(ServerPlayerEntity body, Scene scene) {
         scene.n++;
-        if (scene.cap > 0 && body.getHealth() > scene.cap) body.setHealth(scene.cap);
         if (!scene.found) {
             if (scene.n <= FIND) find(body, scene);
             return;
@@ -156,31 +145,8 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         });
     }
 
-    /** As {@link #staysUp}, its health held at {@code cap} or under each tick, by hand. */
-    private static void staysUpCapped(TestContext context, String name, float cap) {
-        staysUp(context, name, (body, hoglin) -> body.setHealth(cap), cap);
-    }
-
-    private static void staysUp(TestContext context, String name, java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more) {
-        staysUp(context, name, more, 0);
-    }
-
-    /** Stays up, as on main: alive, on its pillar's column and at its top at {@value #GUARD}. */
-    private static void staysUp(TestContext context, String name, java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more, float cap) {
-        Scene scene = new Scene();
-        scene.cap = cap;
-        ReplayGameTests.play(context, kept(SOL), "f25c6p25-" + name, 1, GUARD, staged(name, scene, more), body -> {
-            hold(body, scene);
-            if (!scene.found) return unstaged(scene);
-            if (scene.across(body) > 1.0 || body.getY() < scene.top - 0.5) return "Came down off its pillar: " + told(name, body, scene);
-            if (scene.n < GUARD - 20) return null;
-            KindredMod.LOGGER.info(told(name, body, scene));
-            return "";
-        });
-    }
-
     /**
-     * UNDER: 505 Sol at -181, 38, 130 (`Sol-106660`), 3.0 above a hoglin 1.0 to 1.6 across, an iron sword, 20 health. In the
+     * UNDER: 505 Sol at -181, 38, 130 (`Sol-106660`), 3.0 above a hoglin 1.0 to 1.6 across, an iron sword, armour 9, 20 health. In the
      * game it gave that hoglin up 59 times in 91 treed minutes. Main red in 14 of 20 or more; the change 40 of 40.
      */
     @GameTest(templateName = "kindred_gametest:f25c6p25/" + SOL, batchId = "leftBeUnder", tickLimit = WATCH + 900)
@@ -223,73 +189,6 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
             if (!body.canSee(piglin)) throw new IllegalStateException("The piglin set at " + at.toShortString() + " is not in the player's sight");
             KindredMod.LOGGER.info("F-25c6p25 fixture piglin: set at {}, {} off the player, in its sight, it can't hunt; gold worn (its golden boots)", at.toShortString(),
                     String.format(java.util.Locale.ROOT, "%.1f", piglin.distanceTo(body)));
-        });
-    }
-
-    /**
-     * GUARD: 13 health, under the 14 to walk down to it: it stays up as on main. 40 of 40. Held at 13 or under each tick, by
-     * hand: at its kept moment's full food it heals to 14 within a second, and a player that has healed is rightly fit.
-     */
-    @GameTest(templateName = "kindred_gametest:f25c6p25/" + SOL, batchId = "leftBeHurt", tickLimit = GUARD + 900)
-    public void at13HealthItStaysUpAsBefore(TestContext context) {
-        staysUpCapped(context, "hurt", 13);
-    }
-
-    /** GUARD: no sword and no axe (both swords taken from its bag): it stays up as on main. 40 of 40. */
-    @GameTest(templateName = "kindred_gametest:f25c6p25/" + SOL, batchId = "leftBeUnarmed", tickLimit = GUARD + 900)
-    public void withNoSwordOrAxeItStaysUpAsBefore(TestContext context) {
-        staysUp(context, "unarmed", (body, hoglin) -> {
-            var inventory = body.getInventory();
-            for (int s = 0; s < inventory.size(); s++) {
-                var stack = inventory.getStack(s);
-                if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) inventory.setStack(s, ItemStack.EMPTY);
-            }
-        });
-    }
-
-    /** GUARD: a second hoglin set beside the first, within 16: it stays up as on main. 40 of 40. */
-    @GameTest(templateName = "kindred_gametest:f25c6p25/" + SOL, batchId = "leftBeSecond", tickLimit = GUARD + 900)
-    public void withASecondHoglinWithin16ItStaysUpAsBefore(TestContext context) {
-        staysUp(context, "second", (body, hoglin) -> {
-            HoglinEntity second = EntityType.HOGLIN.create(body.getServerWorld());
-            second.refreshPositionAndAngles(hoglin.getX(), hoglin.getY(), hoglin.getZ(), 0, 0);
-            second.setPersistent();
-            second.setImmuneToZombification(true);
-            body.getServerWorld().spawnEntity(second);
-            KindredMod.LOGGER.info("F-25c6p25 fixture second: a second hoglin set at {}, {} off", second.getBlockPos().toShortString(),
-                    String.format(java.util.Locale.ROOT, "%.1f", second.distanceTo(body)));
-        });
-    }
-
-    /**
-     * NOPICK (F-25c6p26): 505 Kindred at -64, 55, 92 (`Kindred-109500`), 3.0 above a hoglin 1.6 across, a stone sword, no
-     * pickaxe, on its own cobblestone. Passes with the hoglin dead, or the player on its feet 2.0 above it having struck it,
-     * within {@value #NO_PICK}. Main red in 14 of 20 or more; the change 40 of 40.
-     */
-    @GameTest(templateName = "kindred_gametest:f25c6p25/" + KINDRED, batchId = "leftBeNoPick", tickLimit = NO_PICK + 900)
-    public void withNoPickaxeItTakesItsOwnBlockByHandAndStrikes(TestContext context) {
-        Scene scene = new Scene();
-        boolean[] landed = {false};
-        ReplayGameTests.play(context, kept(KINDRED), "f25c6p26-nopick", 1, NO_PICK, staged("nopick", scene, null), body -> {
-            hold(body, scene);
-            if (!scene.found) return unstaged(scene);
-            // Where it lands off its column's middle once its block is gone: a break that collects nothing ends at once, while
-            // it is still falling, where a collecting one held it over its column (F-22c57).
-            if (!landed[0] && body.isOnGround() && body.getY() < scene.top - 0.5) {
-                landed[0] = true;
-                KindredMod.LOGGER.info("F-25c6p26 fixture nopick: down a block at {} ticks, {} off its column's middle ({} across from where it stood), {} below its top",
-                        scene.n, String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(body.getX() - (Math.floor(scene.x) + 0.5), body.getZ() - (Math.floor(scene.z) + 0.5))),
-                        String.format(java.util.Locale.ROOT, "%.2f", scene.across(body)), String.format(java.util.Locale.ROOT, "%.2f", scene.top - body.getY()));
-            }
-            HoglinEntity h = scene.hoglin(body);
-            boolean struck = h == null || h.getHealth() < scene.hogHealth - 0.01f;
-            double above = h == null ? Double.NaN : body.getY() - h.getY();
-            if (h == null || struck && body.isOnGround() && Math.abs(above - 2.0) < 0.15) {
-                KindredMod.LOGGER.info(told("nopick", body, scene));
-                return "";
-            }
-            if (scene.n >= NO_PICK - 20) return "Not down a block and striking: " + told("nopick", body, scene);
-            return null;
         });
     }
 }

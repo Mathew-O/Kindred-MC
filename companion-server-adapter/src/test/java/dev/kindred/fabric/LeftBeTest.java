@@ -43,10 +43,11 @@ class LeftBeTest {
     }
 
     @Test
-    void fitIs14HealthArmedAndNoSecondHoglin() {
-        assertTrue(LeftBe.fitToMeet(14f, true, 0));
-        assertFalse(LeftBe.fitToMeet(13.9f, true, 0));
-        assertFalse(LeftBe.fitToMeet(20f, false, 0));
-        assertFalse(LeftBe.fitToMeet(20f, true, 1));
+    void fitIs14HealthArmour7IronAndNoSecondHoglin() {
+        assertTrue(LeftBe.fitToMeet(14f, 7, true, 0));
+        assertFalse(LeftBe.fitToMeet(13.9f, 9, true, 0));
+        assertFalse(LeftBe.fitToMeet(20f, 6, true, 0));
+        assertFalse(LeftBe.fitToMeet(20f, 9, false, 0));
+        assertFalse(LeftBe.fitToMeet(20f, 9, true, 1));
     }
 }

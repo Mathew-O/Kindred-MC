@@ -15,8 +15,16 @@ final class LeftBe {
         return outOfItsReach && !inArmsReach && fit.getAsBoolean();
     }
 
-    /** Fit to meet it: {@link PortalRunCampaign#LEFT_BE_HEALTH} health or more, a sword or an axe in its hotbar, no other hoglin (or zoglin) within 16. */
-    static boolean fitToMeet(float health, boolean armed, int otherHoglins) {
-        return health >= PortalRunCampaign.LEFT_BE_HEALTH && armed && otherHoglins == 0;
+    /** The armour a player needs to walk down to it. */
+    static final int ARMOUR = 7;
+
+    /**
+     * Fit to meet it: {@link PortalRunCampaign#LEFT_BE_HEALTH} health or more, armour {@value #ARMOUR} or more, an iron sword
+     * or axe or better in its hotbar, no other hoglin (or zoglin) within 16. Drawn from e40c18 to e40c21: of the fights with
+     * one hoglin alone begun at 14 health or more, 17 with iron or better and armour 7 or more, none dead and none under 6;
+     * 8 with iron and armour 5 or 6, one dead; 18 with stone, two dead.
+     */
+    static boolean fitToMeet(float health, int armour, boolean ironArmed, int otherHoglins) {
+        return health >= PortalRunCampaign.LEFT_BE_HEALTH && armour >= ARMOUR && ironArmed && otherHoglins == 0;
     }
 }

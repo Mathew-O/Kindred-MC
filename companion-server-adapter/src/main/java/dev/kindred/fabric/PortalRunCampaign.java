@@ -8569,20 +8569,6 @@ final class PortalRunCampaign {
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 
-    /**
-     * As {@link #handClearable}, for the block under its own feet (F-25c6p26): the break asked as it will be made, underfoot,
-     * so the landing under it is what decides, not the standing on it that {@code handClearable}'s break refuses.
-     */
-    private boolean underfootByHand(NativePlayerBody body, BlockPos pos) {
-        var player = body.entity();
-        var world = player.getServerWorld();
-        var inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return false;
-        float hardness = world.getBlockState(pos).getHardness(world, pos);
-        if (hardness < 0 || hardness > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
-        return RoamingEdits.breakDenial(player, pos, policy, false, true) == null;
-    }
-
     boolean handClearable(NativePlayerBody body, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -15398,7 +15384,7 @@ final class PortalRunCampaign {
             // struck (F-25c6p9). In e40c16 and e40c17, 20 of 40 give-ups were a player 3.0 above a hoglin 1.2 to 2.3 across,
             // armed, one block too high for the arm.
             if (lastTick - treedSince >= TREED_TICKS && targeted) {
-                Optional<Task> down = stepDownToStrike(body, hoglin);
+                Optional<Task> down = stepDownToStrike(player, hoglin);
                 if (down.isPresent()) return down;
             }
             // With what hits hardest in its hotbar (F-25c6p9): a sword or an axe, else any tool, else the hand. e40c16 B's
@@ -17453,10 +17439,10 @@ final class PortalRunCampaign {
         if (!mob.getUuid().equals(leftBeSaidFor) || !java.util.Objects.equals(leftBeSaidUntil, ignoredFoes.get(mob.getUuid()))) {
             leftBeSaidFor = mob.getUuid();
             leftBeSaidUntil = ignoredFoes.get(mob.getUuid());
-            KindredMod.LOGGER.info("{} F-25c6p25: leaves the hoglin {} off be, out of each other's reach ({} below, {} across); health {}, armed; goes on",
+            KindredMod.LOGGER.info("{} F-25c6p25: leaves the hoglin {} off be, out of each other's reach ({} below, {} across); health {}, iron and armour {}; goes on",
                     player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
                     String.format(java.util.Locale.ROOT, "%.1f", player.getY() - mob.getY()), String.format(java.util.Locale.ROOT, "%.1f", across(player, mob)),
-                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getArmor());
         }
         return true;
     }
@@ -17464,12 +17450,22 @@ final class PortalRunCampaign {
     /** F-25c6p25: the hoglin the last such line was told for, and its give-up's end. */
     private java.util.UUID leftBeSaidFor;
     private Long leftBeSaidUntil;
+    /** F-25c6p25: an iron sword or axe, or better, in its hotbar. */
+    private static boolean ironArmed(ServerPlayerEntity player) {
+        for (int s = 0; s < 9; s++) {
+            var item = player.getInventory().getStack(s).getItem();
+            if (item == Items.IRON_SWORD || item == Items.IRON_AXE || item == Items.DIAMOND_SWORD || item == Items.DIAMOND_AXE
+                    || item == Items.NETHERITE_SWORD || item == Items.NETHERITE_AXE) return true;
+        }
+        return false;
+    }
+
     /** F-25c6p25: the health a player needs to walk down to a hoglin it gave up on, as for a step down to strike. */
     static final float LEFT_BE_HEALTH = 14;
 
-    /** F-25c6p25: 14 health or more, a sword or an axe in its hotbar, and no second hoglin within 16. */
+    /** F-25c6p25: 14 health or more, armour 7 or more, an iron sword or axe or better in its hotbar, and no second hoglin within 16. */
     private static boolean fitToMeet(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
-        return LeftBe.fitToMeet(player.getHealth(), armed(player),
+        return LeftBe.fitToMeet(player.getHealth(), player.getArmor(), ironArmed(player),
                 Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), other -> other != mob && other.isAlive() && Threats.tosses(other)).size());
     }
 
@@ -17531,8 +17527,7 @@ final class PortalRunCampaign {
      * (F-25c6p9). Never under {@link #STEP_DOWN_HEALTH} health, with a second hoglin or another mob in sight, or where ground
      * within 2 of its pillar would let the hoglin stand less than 2.0 below it once lower.
      */
-    private Optional<Task> stepDownToStrike(NativePlayerBody body, net.minecraft.entity.mob.MobEntity hoglin) {
-        var player = body.entity();
+    private Optional<Task> stepDownToStrike(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin) {
         double above = player.getY() - hoglin.getY();
         if (above < HOGLIN_REACH_ABOVE + 1 - 0.01 || !player.isOnGround() || across(player, hoglin) > STEP_DOWN_ACROSS) return Optional.empty();
         var world = player.getServerWorld();
@@ -17559,9 +17554,6 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} F-25c6p9: takes its own block from under it at {}, {} above the hoglin, {} across", player.getName().getString(),
                     under.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", above), String.format(java.util.Locale.ROOT, "%.1f", across(player, hoglin)));
         }
-        // With no pickaxe at all, by hand, nothing dropped (F-25c6p26): a break that collects asks for a tool that harvests the
-        // block and was refused, 13,101 times under e40c21's 505 Kindred, for a cobblestone a hand breaks in some 200 ticks.
-        if (underfootByHand(body, under)) return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true", "collect", "false")), OUT_OF_REACH + ": down a block of its own by hand"));
         return Optional.of(new Task("native_break", coords(under, Map.of("underfoot", "true")), OUT_OF_REACH + ": down a block of its own"));
     }
 
