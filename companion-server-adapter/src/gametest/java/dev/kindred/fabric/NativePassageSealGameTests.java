@@ -27,6 +27,10 @@ import net.minecraft.util.math.Vec3d;
  * begun; zombies set on it from five and six blocks off along the tunnel, within six of where its seal goes. With two,
  * once the seal has held for half a minute they are removed, as though they gave up. The seal must not open while a
  * zombie is within six blocks of it, the reach of the spec's hold.
+ *
+ * <p>With two the tunnel ends right behind them, x 1 to 7, so that they stay within six (F-22c254): behind a seal a zombie forgets the player in
+ * three seconds and strolls. In the longer tunnel now and then both were farther off for ten seconds, the seal was let go by its rule, and one
+ * came back.
  */
 public final class NativePassageSealGameTests implements FabricGameTest {
 
@@ -52,6 +56,7 @@ public final class NativePassageSealGameTests implements FabricGameTest {
         String[] failed = {null};
         float[] lowest = {20};
         BlockPos foot = new BlockPos(2, 2, 1), head = new BlockPos(2, 3, 1);
+        int end = count == 2 ? 7 : 11;
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, count == 2 ? "Sealer" : "Fighter"))
@@ -62,7 +67,7 @@ public final class NativePassageSealGameTests implements FabricGameTest {
                     // Its tunnel, partly outside the plot: put back as the test ends (F-22c75b).
                     FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, 1, 0)), context.getAbsolutePos(new BlockPos(12, 5, 2)));
                     for (int x = 0; x <= 12; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 5; y++) {
-                        boolean open = z == 1 && x >= 1 && x <= 11 && (y == 2 || y == 3);
+                        boolean open = z == 1 && x >= 1 && x <= end && (y == 2 || y == 3);
                         context.setBlockState(x, y, z, open ? Blocks.AIR : Blocks.STONE);
                     }
                     var at = context.getAbsolute(new Vec3d(1.5, 2, 1.5));
@@ -116,6 +121,10 @@ public final class NativePassageSealGameTests implements FabricGameTest {
                     for (ZombieEntity zombie : zombies) near |= zombie.isAlive() && zombie.squaredDistanceTo(Vec3d.ofCenter(context.getAbsolutePos(foot))) <= 6 * 6;
                     if (sealedAt[0] >= 0 && !sealed && near) {
                         failed[0] = "Its seal opened with the zombies about: " + progress;
+                        context.assertTrue(false, failed[0]);
+                    }
+                    if (sealedAt[0] >= 0 && sealed && !near) {
+                        failed[0] = "STAGING: both zombies more than six from the seal";
                         context.assertTrue(false, failed[0]);
                     }
                     // Held for half a minute: the zombies removed, as though they gave up (staged).
