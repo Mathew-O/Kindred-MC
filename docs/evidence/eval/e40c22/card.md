@@ -30,7 +30,7 @@
 
 | Row | The count | Before | Mark |
 | --- | --- | --- | --- |
-| **F-25c4ic** | cells dug away from a mob and filled again from the same spot, by `f25c4ic/refilled.py` | 28 of 29 such cells in e40c21 (CENSUS 2) | none: done. Any: read |
+| **F-25c4ic** | cells dug away from a mob and filled again from the same spot, by `f25c4ic/refilled.py` | 27 of 35 cells in e40c21 by this script, 26 of them at head height; CENSUS 2 gives 28 of 29, counted otherwise | none: done. Any: read |
 | **F-25c4eo7**, the first shape | stuck minutes "in the water and out again" at a place where it turned back from the same air three times or more; the first ten games in which its line comes | 66.2 in e40c19, none in e40c18 | 10 or fewer: done. 30 or more: back. Drowned within 1,200 ticks of the line, or still within 8 of it after 3,600: to the lead. By name, who digs its own two blocks out and goes round as before |
 | **F-25c4hx** | stuck minutes of a player with no pickaxe within 16 of a wall it was shut in by, by `tools/eval/shut_in_minutes.py` | 0.0 in e40c21, its line not once, so not shown | 4 or fewer with its line come: done. 10 or more: back |
 | **F-25c6k52** | times a player is sent to one stand by a lit portal | none in e40c21, its line not once, so not shown | 20 or more by nobody, with its line come: done. By any: back |
