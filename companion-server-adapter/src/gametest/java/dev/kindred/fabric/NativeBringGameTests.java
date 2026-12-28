@@ -538,6 +538,18 @@ public final class NativeBringGameTests implements FabricGameTest {
         return null;
     }
 
+    /** Room on the ground two blocks from {@code hal} and more than two from every rail, so that it isn't walked over as the rails come up, or null (F-22c237). */
+    private static BlockPos twoOffBesideTheLine(net.minecraft.server.world.ServerWorld world, net.minecraft.server.network.ServerPlayerEntity hal) {
+        for (BlockPos at : BlockPos.iterate(hal.getBlockPos().add(-2, 0, -2), hal.getBlockPos().add(2, 0, 2))) {
+            double off = Math.sqrt(hal.squaredDistanceTo(net.minecraft.util.math.Vec3d.ofBottomCenter(at)));
+            if (off < 1.8 || off > 2.4 || !world.getBlockState(at).isAir() || !world.getBlockState(at.down()).isSolidBlock(world, at.down())) continue;
+            boolean rail = false;
+            for (BlockPos by : BlockPos.iterate(at.add(-2, -1, -2), at.add(2, 1, 2))) rail |= world.getBlockState(by).isIn(net.minecraft.registry.tag.BlockTags.RAILS);
+            if (!rail) return at.toImmutable();
+        }
+        return null;
+    }
+
     /** F-22c220: how long its boat may take to be back in its bag, in ticks. */
     private static final long BOAT_BACK = 1200;
 
@@ -565,6 +577,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 26 on the lake: the librarian first by the field's west end; the boat that takes it up broken, once, its item on the water two blocks from
      * the field's fence and four from either bank (F-22c179). 27 the same with a drowned, its AI off, in the water three blocks from the item.
      * 31 as 26, the item two blocks out from the south bank, its dry stand in place and the item out of reach from it (F-22c220).
+     * 34 as 13, the item of the cart it breaks out on the line set down two blocks from it, off the line, once (F-22c237).
      * 33 as 8, the held boat set so that the first push stops short of it; and Hal, for each push after that, set at rest 0.8 behind the cart's
      * middle, within the half block it takes for its stand (F-22c223).
      * 32 on the lake: the librarian first by the field's west end; the boat rowed across come to rest against the bank straight before the
@@ -602,6 +615,8 @@ public final class NativeBringGameTests implements FabricGameTest {
         boolean[] offLineSet = {false};
         double[] pitFloor = {Double.NaN};
         boolean[] cartItemInPit = {false}; // F-22c157, 29.
+        // F-22c237: the cart's item set down two blocks from Hal.
+        boolean[] cartItemSet = {false};
         int[] offLineSets = {0};
         // F-22c98b: the hall's doorway and what was said the tick the given-up bring said its end; how much had been said
         // as the staging first set the boat off the line.
@@ -836,12 +851,12 @@ public final class NativeBringGameTests implements FabricGameTest {
                     // F-22c156, STAGED once the cart is down by it, before any push: 13, the librarian on the bed's head of a free cell not
                     // its own (its own is the one whose floor has a rail on it); 14, one block west of the column before the
                     // door, then 100 ticks on back where it first stood; 23 (F-22c172), beyond the water south of the line, then back.
-                    if ((onBed == 13 || onBed == 14 || onBed == 23) && wanderedTo[0] == null && librarian[0].getVehicle() == null
+                    if ((onBed == 13 || onBed == 34 || onBed == 14 || onBed == 23) && wanderedTo[0] == null && librarian[0].getVehicle() == null
                             && !context.getWorld().getEntitiesByClass(net.minecraft.entity.vehicle.MinecartEntity.class,
                             librarian[0].getBoundingBox().expand(3), c -> c.isAlive() && !c.hasPassengers()).isEmpty()) {
                         var world = context.getWorld();
                         double x, y, z;
-                        if (onBed == 13) {
+                        if (onBed == 13 || onBed == 34) {
                             int own = -1;
                             for (var c : TradingHall.cells(3)) {
                                 if (world.getBlockState(origin[0].add(c.stand().x(), c.stand().y(), c.stand().z())).isIn(net.minecraft.registry.tag.BlockTags.RAILS)) own = c.index();
@@ -1155,6 +1170,19 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 KindredMod.LOGGER.info("Bring: the librarian's boat set off the line ({}), at {}", offLineSets[0],
                                         boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                             }
+                        }
+                    }
+                    // F-22c237 (STAGED, case 34): the broken cart's item two blocks from Hal, where one breaks and rolls off to; set down once.
+                    if (onBed == 34 && !cartItemSet[0] && f.player() != null && f.player().isOnGround() && String.valueOf(f.runtime.bringNote(f.id)).contains("[TIDY]")) {
+                        var hal = f.player();
+                        var drops = context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, hal.getBoundingBox().expand(8),
+                                d -> d.isAlive() && d.getStack().isOf(Items.MINECART));
+                        BlockPos by = drops.isEmpty() ? null : twoOffBesideTheLine(context.getWorld(), hal);
+                        if (by != null) {
+                            drops.getFirst().refreshPositionAndAngles(by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 0, 0);
+                            drops.getFirst().setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            cartItemSet[0] = true;
+                            KindredMod.LOGGER.info("Bring: STAGED, the cart's item set down {} from Hal ({})", hal.distanceTo(drops.getFirst()), f.runtime.bringNote(f.id));
                         }
                     }
                     // F-22c157 (STAGED, case 29): the broken cart's item set down in the pit's corner beside the boat, where it lay in CI.
@@ -1698,7 +1726,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         var missed = f.runtime.said(f.id).stream().filter(line -> line.contains("rolled past") || line.contains("No line along the bank")).toList();
                         context.assertTrue(missed.isEmpty(), "The boat taken up from where it came to rest: " + missed);
                     }
-                    if (onBed == 13 || onBed == 14 || onBed == 23) {
+                    if (onBed == 13 || onBed == 34 || onBed == 14 || onBed == 23) {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the librarian set off the line once the cart was down");
                         var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No rail line") || line.contains("wandered to, over the water")).toList();
                         context.assertTrue(gaveUp.isEmpty(), "The bring never given up for no line from where it was set (" + wanderedTo[0] + "): " + gaveUp);
@@ -1761,6 +1789,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     BlockPos floorRail = origin[0].add(cell.get().stand().x(), cell.get().stand().y(), cell.get().stand().z());
                     context.assertTrue(world.getBlockState(floorRail).isIn(net.minecraft.registry.tag.BlockTags.RAILS), "The rail on its cell's floor left: "
                             + world.getBlockState(floorRail));
+                    context.assertTrue(onBed != 34 || cartItemSet[0], "STAGING: the cart's item set down two blocks from Hal");
                     context.assertTrue(count(inventory, Items.RAIL) == rails && count(inventory, Items.MINECART) == 1 && count(inventory, Items.LECTERN) == 0
                                     && count(inventory, Items.DIRT) == dirtGiven && (!make || count(inventory, Items.IRON_INGOT) <= 7 && count(inventory, Items.STICK) == 0),
                             "Rails (but the cell floor's), the cart and dirt all taken back, the lectern spent" + (make ? ", 17 iron and 2 sticks made into rails and a cart (what iron is left its own to use)" : "") + ": "

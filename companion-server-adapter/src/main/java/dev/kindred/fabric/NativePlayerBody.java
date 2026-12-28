@@ -261,6 +261,9 @@ final class NativePlayerBody implements BodyAdapter {
     private final java.util.ArrayDeque<BlockPos> ownEdits = new java.util.ArrayDeque<>();
     private static final int OWN_EDITS = 64;
 
+    /** Hits it takes on blocks of its own (log only, F-25c6n37). */
+    final OwnFootingHits footing = new OwnFootingHits();
+
     private void ownEdit(BlockPos position) {
         if (ownEdits.size() >= OWN_EDITS) ownEdits.removeFirst();
         ownEdits.addLast(position.toImmutable());
@@ -927,6 +930,46 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
     static final double EYES_CLEAR = 25;
+
+    /**
+     * The nearest point of an enderman's body the player can strike from under a low roof (F-25c6i17a): within the three blocks
+     * of a client's reach, no higher than its own eyes, and with nothing solid on the line to it. Null with none. Eyes to eyes
+     * there is a roof between them, and every other strike asks for that sight; its legs are in plain view.
+     */
+    static Vec3d seenPart(ServerPlayerEntity player, net.minecraft.entity.mob.EndermanEntity target) {
+        Vec3d eye = player.getEyePos(), best = null;
+        var box = target.getBoundingBox().contract(0.05);
+        double[] xs = {box.minX, (box.minX + box.maxX) / 2, box.maxX}, zs = {box.minZ, (box.minZ + box.maxZ) / 2, box.maxZ};
+        for (double y = box.minY; y <= Math.min(box.maxY, eye.y); y += 0.25) for (double x : xs) for (double z : zs) {
+            Vec3d at = new Vec3d(x, y, z);
+            double off = eye.squaredDistanceTo(at);
+            if (off > 3 * 3 || best != null && off >= eye.squaredDistanceTo(best)) continue;
+            var line = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, at, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (line.getType() == net.minecraft.util.hit.HitResult.Type.MISS) best = at;
+        }
+        return best;
+    }
+
+    /** Strikes {@code target} at the part of it in view, looking there (F-25c6i17a): only from under its low roof, and only an enderman. */
+    boolean strikeSeenPart(ActionLease lease, net.minecraft.entity.mob.EndermanEntity target, int slot) {
+        requireThread();
+        if (!target.isAlive() || target.isRemoved() || !mayStrike(target) || !player.canInteractWithEntity(target, 0)) return false;
+        Vec3d part = seenPart(player, target);
+        if (part == null) return false;
+        return execute(lease, Intent.ATTACK, null, () -> {
+            if (slot >= 0 && slot < 9 && player.getInventory().selectedSlot != slot) {
+                player.clearActiveItem();
+                player.getInventory().selectedSlot = slot;
+            }
+            face(part);
+            float charge = player.getAttackCooldownProgress(0.5f);
+            ItemStack held = player.getMainHandStack().copy();
+            player.attack(target);
+            player.swingHand(Hand.MAIN_HAND);
+            recordHit(target, held, charge, false);
+        });
+    }
 
     /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
     boolean tilt(ActionLease lease, float pitch) {
@@ -1601,7 +1644,7 @@ final class NativePlayerBody implements BodyAdapter {
         return 30;
     }
 
-    private static int approximateFuelBurnTicks(Item item) {
+    static int approximateFuelBurnTicks(Item item) {
         if (item == Items.COAL || item == Items.CHARCOAL) return 1600;
         if (item == Items.COAL_BLOCK) return 16000;
         if (item == Items.BLAZE_ROD) return 2400;
@@ -1614,6 +1657,9 @@ final class NativePlayerBody implements BodyAdapter {
     static int itemsSmelted(ItemStack fuel) {
         return fuel.getCount() * approximateFuelBurnTicks(fuel.getItem()) / 200;
     }
+
+    /** As the fuel's slot of a load: none goes in, the fire still burning long enough for it by the caller's own reckoning (F-25c4ea2). Only into a lit furnace. */
+    static final int NO_FUEL = -1;
 
     Optional<SmeltPlan> planSmelt(BlockPos targetPos, String action, Integer fuelSlotArg, Integer inputSlotArg, Integer countArg) {
         requireThread();
@@ -1661,8 +1707,10 @@ final class NativePlayerBody implements BodyAdapter {
         int chosenInputSlot = -1;
         int inputToInsert = 0;
 
+        boolean noFuel = loadMode && fuelSlotArg != null && fuelSlotArg == NO_FUEL;
+        if (noFuel && !world.getBlockState(furnacePos).get(net.minecraft.block.AbstractFurnaceBlock.LIT)) return Optional.empty();
         if (loadMode || defaultMode) {
-            int fuelSpace = currentFuel.isEmpty() ? 64 : (currentFuel.getMaxCount() - currentFuel.getCount());
+            int fuelSpace = noFuel ? 0 : currentFuel.isEmpty() ? 64 : (currentFuel.getMaxCount() - currentFuel.getCount());
             if (fuelSpace > 0) {
                 if (fuelSlotArg != null && fuelSlotArg >= 0 && fuelSlotArg < 36) {
                     var stack = player.getInventory().getStack(fuelSlotArg);
@@ -1721,7 +1769,7 @@ final class NativePlayerBody implements BodyAdapter {
 
         // Ore matched to fuel: with too little fuel for the whole stack, load only what the fuel at hand (in the
         // furnace and in the inventory) can smelt, so the rest stays with the player rather than in a cold furnace.
-        if (chosenInputSlot >= 0 && inputToInsert > 0) {
+        if (chosenInputSlot >= 0 && inputToInsert > 0 && !noFuel) {
             int fuelTicks = currentFuel.isEmpty() ? 0 : currentFuel.getCount() * approximateFuelBurnTicks(currentFuel.getItem());
             if (chosenFuelSlot >= 0) {
                 var playerFuel = player.getInventory().getStack(chosenFuelSlot);
@@ -1897,6 +1945,7 @@ final class NativePlayerBody implements BodyAdapter {
                 player.setSneaking(sneak);
             }
             ownEdit(placedPos);
+            footing.placed(placedPos);
         });
     }
 
@@ -3442,7 +3491,10 @@ final class NativePlayerBody implements BodyAdapter {
          */
         @Override public boolean damage(net.minecraft.entity.damage.DamageSource source, float amount) {
             float before = getHealth() + getAbsorptionAmount();
+            BlockPos on = isOnGround() ? PlayerRuntime.supportOf(this) : null; // Where it stood, for a log line alone (F-25c6n37).
+            boolean shielded = on != null && blockedByShield(source);
             boolean took = super.damage(source, amount);
+            if (on != null && this == player && (took || shielded)) footing.hit(this, on, source, Math.max(0, before - getHealth() - getAbsorptionAmount()));
             if (took && this == player) harmHook.harmed(source, Math.max(0, before - getHealth() - getAbsorptionAmount()));
             if (took && this == player && !isDead() && source.getAttacker() instanceof ServerPlayerEntity by && by != this) {
                 hitHook.hit(by, Math.max(0, before - getHealth() - getAbsorptionAmount()));

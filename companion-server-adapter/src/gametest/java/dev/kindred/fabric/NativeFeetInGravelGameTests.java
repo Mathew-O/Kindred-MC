@@ -73,6 +73,7 @@ public final class NativeFeetInGravelGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "In place"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     // One block of gravel in its feet's cell, its head clear.
                     var world = context.getWorld();
