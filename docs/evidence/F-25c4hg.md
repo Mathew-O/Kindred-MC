@@ -173,3 +173,17 @@ Both branches merged in a throwaway tree; they merge without a conflict.
 **Played, not counted.** STONE after 1,042 to 1,194 ticks; main not on top at 2,400. DEEPSLATE 1,941 and 2,243, main 5,895. FEW spent three and kept eight. In the form that is counted: the class 8 of 8, eleven climb classes once 36 of 36. **Changed before any count:** the stop for a mob, "a shaft, not a cave", and the CAVE case, which had called a shaft in the rock beside the cave open.
 
 Told beside the count: 404 Sol's ground from the seed, STAGED, ten plays a side.
+
+## The count (2026-12-28), code `192cd4353` against train 87's head
+
+| Case | Main, of 20 | With it, of 40 | Asked | Ticks to the top, median (least to most) |
+|---|---|---|---|---|
+| STONE | **0** | **40** | main red in 14 or more; 40 | with it 1,193 (1,191 to 1,194); main not on top at 2,400 |
+| DEEPSLATE, told | 20 | 40 | - | with it 2,244 (2,239 to 2,245); main 5,896 (5,891 to 5,898) |
+| GRAVEL, WATER, NO_BLOCKS, PICKAXE, CAVE | 20 each | 40 each | 18 or more; 40 | - |
+| FEW | 20, told | 40 | 40 | - |
+
+**Every bar is met.** STAGED, all of it: fixtures, no earned game.
+
+**Climb classes,** eleven, three times a side: 36 of 36 each time on both. All cases together took 407, 409 and 399 s with it, 416, 421 and 406 s on main. The largest gap against it is within main's own spread:
+`NativeStrandedHigh`'s ledge took 7.7, 7.7 and 4.1 s, on main 4.0, 8.0 and 4.1.
