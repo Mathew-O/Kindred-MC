@@ -199,6 +199,39 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
         fall(context, "Leaflost", 0, LEAVES, true);
     }
 
+    /**
+     * In plain terms: a player falling onto ground with grass on it saves itself with its water bucket and plays on, though the water stands on the grass and not on the ground.
+     *
+     * Technical: F-22c265. 20261030 Sol in e40c19 at tick 166,993, over the moss floor of a lush cave, short grass on it (the seed's own ground, made again): "Clutch conservation check
+     * failed; reconcile: water buckets 1 to 0, empty buckets 1 to 2, nothing poured seen", and it was out of the game for good. A bucket's look meets what has an outline and no
+     * collision, as grass, so its water went over that; the clutch looked for it over the block it lands on, and in that block. STAGED: the drop above onto moss with the plant on it.
+     * Passes as the cases above: the clutch VERIFIED, the player not held, its one bucket and all else kept; and unhurt.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchGrass1", tickLimit = 600)
+    public void ontoShortGrassItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Grassed", 0, Blocks.MOSS_BLOCK.getDefaultState(), Blocks.SHORT_GRASS.getDefaultState(), false);
+    }
+
+    /** As above, onto grass two high. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchGrass2", tickLimit = 600)
+    public void ontoTallGrassItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Tallgrassed", 0, Blocks.MOSS_BLOCK.getDefaultState(), Blocks.TALL_GRASS.getDefaultState(), false);
+    }
+
+    /**
+     * As above, onto sponge, which drinks the water as it is poured: nowhere to be found, and the bucket says all the same that it was poured. The fall isn't broken there.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchGrass4", tickLimit = 600)
+    public void ontoSpongeThatDrinksItsWaterItsClutchIsNotHeldForAReconcile(TestContext context) {
+        fall(context, "Sponged", 0, Blocks.SPONGE.getDefaultState(), false);
+    }
+
+    /** The check is not loosened: onto grass, its cobblestone gone from the pack as it falls, the clutch still ends held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "clutchGrass3", tickLimit = 600)
+    public void ontoGrassAStackLostInTheFallStillHoldsTheClutchForAReconcile(TestContext context) {
+        fall(context, "Grasslost", 0, Blocks.MOSS_BLOCK.getDefaultState(), Blocks.SHORT_GRASS.getDefaultState(), true);
+    }
+
     private static final net.minecraft.block.BlockState LEAVES = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
 
     private static void fall(TestContext context, String name, int depth) {
@@ -206,6 +239,10 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
     }
 
     private static void fall(TestContext context, String name, int depth, net.minecraft.block.BlockState bed, boolean lose) {
+        fall(context, name, depth, bed, null, lose);
+    }
+
+    private static void fall(TestContext context, String name, int depth, net.minecraft.block.BlockState bed, net.minecraft.block.BlockState plant, boolean lose) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -215,6 +252,13 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
                 .createAndAdd(() -> {
                     pool(context, depth, bed);
+                    // A plant on every cell of the bed, set without updates; the two-high one with its upper half.
+                    if (plant != null) for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
+                        BlockPos at = context.getAbsolutePos(new BlockPos(x, 2, z));
+                        int quiet = net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE;
+                        context.getWorld().setBlockState(at, plant, quiet);
+                        if (plant.isOf(Blocks.TALL_GRASS)) context.getWorld().setBlockState(at.up(), plant.with(net.minecraft.block.TallPlantBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.UPPER), quiet);
+                    }
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
@@ -253,6 +297,7 @@ public final class NativeClutchPoolGameTests implements FabricGameTest {
                         return;
                     }
                     context.assertTrue(player != null, "Not held for a reconcile, its body gone: " + record + " " + activity + " " + f.runtime.nativeLastResult(f.id));
+                    if (plant != null) context.assertTrue(player.getHealth() >= 20, "The fall broken by its water: " + player.getHealth());
                     var inventory = player.getInventory();
                     context.assertTrue(inventory.count(Items.WATER_BUCKET) + inventory.count(Items.BUCKET) == 1, "Its one bucket kept");
                     context.assertTrue(inventory.count(Items.BREAD) == 4 && inventory.count(Items.COBBLESTONE) == 64, "Nothing else lost");

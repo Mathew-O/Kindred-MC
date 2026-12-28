@@ -275,6 +275,17 @@ class DiggerTest {
         assertEquals(Side.EAST, digger.heading());
     }
 
+    /** F-25c6n43, a log line only: an open cell of the step with lava beside it is said, once, and the step taken as before. */
+    @Test
+    void aStaircaseDownSaysAnOpenCellByLavaAndStepsAsBefore() {
+        var scene = pocket().set(0, 1, -1, Block.AIR).set(0, 0, -1, Block.AIR).set(0, -1, -1, Block.AIR).set(0, 2, -1, Block.LAVA);
+        var said = new java.util.ArrayList<String>();
+        var body = new Body(scene, new Cell(0, 0, 0)) { @Override public void diagnostic(String line) { said.add(line); } };
+        var digger = new Digger();
+        for (int i = 0; i < 2; i++) assertEquals(Optional.of("go 0, -1, -1 Down: step down"), digger.digDown(body, -5, "Down"));
+        assertEquals(java.util.List.of("F-25c6n43 stair down past an open cell with lava beside it at 0, 1, -1 heading NORTH"), said);
+    }
+
     @Test
     void aStaircaseDownStepsOnceItsCellsAreOpen() {
         var scene = pocket().set(0, 1, -1, Block.AIR).set(0, 0, -1, Block.AIR).set(0, -1, -1, Block.AIR);

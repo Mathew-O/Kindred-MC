@@ -30,7 +30,10 @@ public record Cell(int x, int y, int z) {
     public Cell offset(Side side) { return new Cell(x + side.dx, y + side.dy, z + side.dz); }
 
     /** The cell's key: one long for each cell of the world. */
-    public long asLong() {
+    public long asLong() { return asLong(x, y, z); }
+
+    /** The same key, of the cell at x, y, z. */
+    static long asLong(int x, int y, int z) {
         return (x & XZ_MASK) << (XZ_BITS + Y_BITS) | (z & XZ_MASK) << Y_BITS | (y & Y_MASK);
     }
 

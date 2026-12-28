@@ -16,6 +16,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -140,6 +141,7 @@ final class NativeClutchAction extends NativeRecordedAction {
             // The middle of the top face it lands on, a hair inside it, as a player aims straight down at it.
             boolean heldWater = world.getFluidState(ground).isStill() && world.getFluidState(ground).isIn(FluidTags.WATER);
             Vec3d face = new Vec3d(ground.getX() + 0.5, player.getY() - landing.get().getValue() - 0.02, ground.getZ() + 0.5);
+            List<BlockPos> looked = pouredInto(player, face).stream().filter(cell -> !stillWater(world, cell)).toList();
             try {
                 if (!body.useItemToward(lease.get(), slot, face, at)) return settle();
             } catch (RuntimeException failure) {
@@ -156,7 +158,15 @@ final class NativeClutchAction extends NativeRecordedAction {
                 KindredMod.LOGGER.info("{} clutch: its water went into the {} it lands on at {} (F-22c228)", player.getName().getString(),
                         net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(ground).getBlock()), ground.toShortString());
             }
-            else return settle();
+            else {
+                // Something with an outline and no collision stands there, as short grass: the look met that, and the water went over it (F-22c265). One cell of the look's own
+                // with new water in it is where it is; with none or two, what the bucket says is settled below.
+                var over = looked.stream().filter(cell -> stillWater(world, cell)).toList();
+                if (over.size() != 1) return settle();
+                water = over.getFirst();
+                KindredMod.LOGGER.info("F-22c265: {} clutch: its water went to {}, over the {} on the ground it falls to", player.getName().getString(), water.toShortString(),
+                        net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(water.down()).getBlock()).getPath());
+            }
             return waiting();
         }
         // Poured: once down in it, the water is scooped back up.
@@ -202,6 +212,14 @@ final class NativeClutchAction extends NativeRecordedAction {
                 else flush = admission.close();
                 return waiting();
             }
+            // One water bucket less, one empty one more and nothing else gone: it was poured, wherever the water is now, and nothing is in doubt (F-22c265).
+            if (admission.phase() == ActionAdmission.Phase.ISSUED && waterAfter == waterBefore - 1 && emptyAfter == emptyBefore + 1 && conserved(after)) {
+                progress.put("poured", "true");
+                KindredMod.LOGGER.info("F-22c265: {} clutch: its water poured, its place not found, nothing else gone", player.getName().getString());
+                result = Step.completed(Map.copyOf(progress));
+                admission.verify(after.description() + "; " + progress, "Native clutch: poured, its place not found");
+                return waiting();
+            }
         } else if (scooped || takenBeside ? waterAfter == waterBefore && emptyAfter == emptyBefore
                 : waterAfter == waterBefore - 1 && emptyAfter == emptyBefore + (tookLava ? 0 : 1)) {
             // Lava taken: the pour's empty bucket is the one lava bucket more, exactly.
@@ -224,6 +242,18 @@ final class NativeClutchAction extends NativeRecordedAction {
         result = Step.blocked("Clutch conservation check failed; reconcile: " + shortfall(after, waterBefore, waterAfter, emptyBefore, emptyAfter), true);
         admission.uncertain(result.reason());
         return waiting();
+    }
+
+    /** The two cells vanilla can put a bucket's water in for a look at {@code aim} (BucketItem.use): the block the look meets, if water fills it, or the cell before the face it meets. */
+    private static List<BlockPos> pouredInto(net.minecraft.server.network.ServerPlayerEntity player, Vec3d aim) {
+        Vec3d eye = player.getEyePos(), end = eye.add(aim.subtract(eye).normalize().multiply(player.getBlockInteractionRange()));
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK ? List.of() : List.of(hit.getBlockPos(), hit.getBlockPos().offset(hit.getSide()));
+    }
+
+    private static boolean stillWater(net.minecraft.server.world.ServerWorld world, BlockPos cell) {
+        return world.getFluidState(cell).isStill() && world.getFluidState(cell).isIn(FluidTags.WATER);
     }
 
     private static int count(InventoryEvidence evidence, Item item) {
