@@ -4292,6 +4292,9 @@ final class PortalRunCampaign {
             trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
             trailDimension = here;
         }
+        if (body.entity().getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD && !underground(body.entity())) {
+            stoodGround.stood(lastFeet.getX(), lastFeet.getZ(), tick);
+        }
         noteWalkedDown(body.entity());
         noteWayIn(body.entity());
         waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), afloat(body.entity(), lastFeet), body.entity().isOnGround());
@@ -4564,7 +4567,7 @@ final class PortalRunCampaign {
             boolean anywhere = player.getHealth() < HUNGRY_ANYWHERE;
             Optional<Task> food = below ? anywhere || knowsHerd(player) || knowsWater(player) ? wayUp(body, "Climb toward the surface for food") : Optional.empty()
                     // Back to where it saw animals before it looks anywhere (F-25c4ey).
-                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals") : Optional.empty());
+                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals", true) : Optional.empty());
             // Within a few blocks of where it last had the sky, and still below a rim beside it, a look for animals whose
             // walk would take it lower than there is not taken (on top, with no rim, it looks as before): it climbs on, the
             // climb held until it is above there or has no step left; with no step left, it looks as before. Two up in its
@@ -9106,7 +9109,10 @@ final class PortalRunCampaign {
         floorHeld = -1;
     }
 
-    private Optional<Task> explore(NativePlayerBody body, String what) {
+    private Optional<Task> explore(NativePlayerBody body, String what) { return explore(body, what, false); }
+
+    /** As {@link #explore(NativePlayerBody, String)}; on its {@code errand}, hurt and out of food, its reach is round where its looks for animals began, not round home (F-25c4hv). */
+    private Optional<Task> explore(NativePlayerBody body, String what, boolean errand) {
         var player = body.entity();
         // Over the void a cut leads nowhere and spends the island.
         if (exploreStalls >= 2 && exploreHeading != null && groundBelow(player)) {
@@ -9122,7 +9128,10 @@ final class PortalRunCampaign {
                 digger.tunnelFloor(floor);
             }
         }
-        return explore(player, what);
+        if (!errand) return explore(player, what);
+        BlockPos feet = player.getBlockPos();
+        lookRing.looks(feet.getX(), feet.getZ(), lastTick);
+        return explore(player, what, Set.of(), new BlockPos(lookRing.x(), feet.getY(), lookRing.z()), dev.kindred.core.survival.LookRing.REACH);
     }
 
     /**
@@ -9827,13 +9836,19 @@ final class PortalRunCampaign {
             exploreHeading = headings[Math.floorMod(exploreFailures + (int) (player.getUuid().getLeastSignificantBits() & 3), 4)];
         }
         BlockPos feet = player.getBlockPos();
+        // Looking for animals, first where it has not stood lately, the way it is on before the others (F-25c4hv): it went over the strip where it had
+        // eaten the last chicken for some 50,000 ticks (e40c18's 20261030 Echo).
+        boolean animals = what.equals("animals") && not.isEmpty();
+        Direction was = exploreHeading;
+        List<Direction> ways = List.of(was, was.rotateYClockwise(), was.getOpposite(), was.rotateYCounterclockwise());
+        if (animals) ways = dev.kindred.core.survival.StoodGround.order(ways, way -> newGround(feet.offset(way, 28)));
         // The ground ahead as it sees it from where it stands (F-35m): a top out of its sight gives the walk its own height,
         // for the route to find the way, as under the ground; the heightmap of a column it cannot see is never used.
         var looks = WorldKnowledge.looks(player, 8);
-        for (int turn = 0; turn < 4; turn++, exploreHeading = exploreHeading.rotateYClockwise()) {
-            if (not.contains(FoodLook.Way.valueOf(exploreHeading.name()))) continue;
-            BlockPos ahead = player.getBlockPos().offset(exploreHeading, 28);
-            if (!world.isChunkLoaded(ahead)) ahead = player.getBlockPos().offset(exploreHeading, 12);
+        for (Direction way : ways) {
+            if (not.contains(FoodLook.Way.valueOf(way.name()))) continue;
+            BlockPos ahead = feet.offset(way, 28);
+            if (!world.isChunkLoaded(ahead)) ahead = feet.offset(way, 12);
             if (!world.isChunkLoaded(ahead)) continue;
             if (!dev.kindred.core.survival.LookRing.allows(anchor.getX(), anchor.getZ(), reach, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ())) continue;
             boolean inward = Math.hypot(ahead.getX() - anchor.getX(), ahead.getZ() - anchor.getZ()) > reach;
@@ -9845,6 +9860,8 @@ final class PortalRunCampaign {
             if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
             if (blocked(target) || unreachable(target)) continue;
+            exploreHeading = way;
+            if (animals) lookSaid(player, feet, way, was, ahead);
             if (inward && lastTick - inwardToldAt >= 200) {
                 inwardToldAt = lastTick;
                 KindredMod.LOGGER.info("F-25c4ej: {} at {} explores {} for {}, back toward {}, more than {} off", player.getName().getString(), feet.toShortString(),
@@ -9853,6 +9870,30 @@ final class PortalRunCampaign {
             return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
         }
         return Optional.empty();
+    }
+
+    /** The ground it has stood on under the open, for its looks for animals (F-25c4hv). */
+    private final dev.kindred.core.survival.StoodGround stoodGround = new dev.kindred.core.survival.StoodGround();
+    private String lookSaidWhat;
+    private long lookSaidAt = Long.MIN_VALUE / 2;
+
+    private boolean newGround(BlockPos at) { return stoodGround.isNew(at.getX(), at.getZ(), lastTick); }
+
+    /** STAGED: it stood at {@code at} just now (fixtures only). */
+    void stoodOnForTest(BlockPos at) { stoodGround.stood(at.getX(), at.getZ(), lastTick); }
+
+    /** Once a look, as its way or what decided it changes: where it goes, whether for new ground, and whether home's reach would have kept it from there (F-25c4hv). */
+    private void lookSaid(ServerPlayerEntity player, BlockPos feet, Direction way, Direction was, BlockPos ahead) {
+        if (lastTick - lookSaidAt < 40) return;
+        BlockPos from = exploreAnchor(player, feet);
+        boolean past = !dev.kindred.core.survival.LookRing.allows(from.getX(), from.getZ(), EXPLORE_RADIUS, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ());
+        String what = way.asString() + newGround(ahead) + past;
+        if (what.equals(lookSaidWhat) && lastTick - lookSaidAt < 1200) return;
+        lookSaidWhat = what;
+        lookSaidAt = lastTick;
+        KindredMod.LOGGER.info("F-25c4hv: {} at {} looks {} for animals: {}{}{}", player.getName().getString(), feet.toShortString(), way.asString(),
+                newGround(ahead) ? "new ground there" : "no new ground open to it", newGround(ahead) && way != was ? ", turned from " + was.asString() + " for it" : "",
+                past ? ", past " + EXPLORE_RADIUS + " from home and inside the reach of its looks" : "");
     }
 
     private Optional<Task> descendOrTunnel(NativePlayerBody body, int top, int target, String what) {
