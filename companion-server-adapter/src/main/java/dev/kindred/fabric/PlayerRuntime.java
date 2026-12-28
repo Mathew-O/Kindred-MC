@@ -9635,7 +9635,8 @@ final class PlayerRuntime {
         // Nor the walk off a hot floor that has no cell beside it to step to, crouched; nor, with no way off it, whatever it does there (F-25c6n15).
         boolean offHotFloor = (entry.hotFloorNoWay || entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)) && hotFloorHeld(body.entity());
         // Nor the block it sets into the lava to climb out on (F-25c6n36).
-        boolean settingInLava = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId)
+        boolean settingLavaBlock = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId);
+        boolean settingInLava = settingLavaBlock
                 // Nor its walk from that block to the ground beside it.
                 || entry.offLavaBlockTaskId != null && entry.offLavaBlockTaskId.equals(entry.currentTaskId) && "native_goto".equals(entry.skillId) && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
@@ -9682,7 +9683,8 @@ final class PlayerRuntime {
         if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor && !settingInLava
                 || creeperThreat && !handlingCreeper || breakFall)
                 && (!"native_retreat".equals(entry.skillId) || outOfLava != null) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
-                && !escapingWater) {
+                // Out of the lava first, a creeper hissing by it or not (F-25c6n34): cut for one each tick, the block was given and never set, and 505 Echo burned there (F-25c6n36).
+                && !settingLavaBlock && !escapingWater) {
             if (!entry.hazardSpellLogged) {
                 entry.hazardSpellLogged = true;
                 logHazardSpell(entry, body.entity(), creeperThreat && !handlingCreeper, breakFall);
