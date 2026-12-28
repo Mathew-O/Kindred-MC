@@ -1495,8 +1495,11 @@ final class PortalRunCampaign {
         // Its own pillar's blocks (F-25c6p9): each step sets one where its feet were as it planned the step.
         if (task != null && completed && "native_pillar".equals(task.skill()) && position(task.args()) != null) pillaredAt(position(task.args()));
         if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) pillared.remove(position(task.args()).asLong());
-        // A pillar beside the water refused where it stood (F-25c4bf).
-        if (task != null && !completed && "native_pillar".equals(task.skill()) && task.label().endsWith(": pillar up beside the water")
+        if (task != null && completed && "native_pillar".equals(task.skill()) && task.label().endsWith(Digger.HAND_PILLAR)
+                && position(task.args()) != null) handPillared(task, tick);
+        // A pillar beside the water, or in a climb by hand, refused where it stood (F-25c4bf, F-25c4hg).
+        if (task != null && !completed && "native_pillar".equals(task.skill())
+                && (task.label().endsWith(": pillar up beside the water") || task.label().endsWith(Digger.HAND_PILLAR))
                 && position(task.args()) != null) {
             digger.pillarMissed(cell(position(task.args())), tick);
         }
@@ -1582,7 +1585,9 @@ final class PortalRunCampaign {
         if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) minesLetGo.remove(position(task.args()).asLong());
         if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
             staleRetry.completed(position(task.args()).asLong());
+            placeTaken.completed(position(task.args()).asLong());
         }
+        if (task != null && task.label().equals(STEP_OFF)) stepOffFor = null; // Done or refused: the block is tried again either way, its tries counted (F-25c4hq).
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
         if (task != null && completed && task.label().startsWith("Cast") && ("native_break".equals(task.skill()) || "native_place".equals(task.skill()))) nothingFrom.clear();
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith(MEND)) mended(task);
@@ -1630,6 +1635,20 @@ final class PortalRunCampaign {
                 && castFailedStands.add(lastFeet.asLong())) {
             castFailedFrom = lastFeet;
             return;
+        }
+        // A block of its frame refused for its own body or another's in the place: off it, or again in a second, ten tries at most, and not set aside. Set
+        // aside at the first, its corner had no stand left and it waited before the frame, four buckets of lava in hand (F-25c4hq).
+        if (portalSite != null && pos != null && "native_place".equals(task.skill()) && task.label().startsWith("Cast: ")) {
+            var taken = placeTaken.refused(siteKey(portalSite), pos.asLong(), why);
+            if (taken != FramePlaceTaken.Verdict.OTHER) {
+                if (taken == FramePlaceTaken.Verdict.STEP_OFF) stepOffFor = pos.toImmutable();
+                else placeTakenUntil = tick + FramePlaceTaken.WAIT;
+                if (placeTaken.say(siteKey(portalSite))) {
+                    KindredMod.LOGGER.info("F-25c4hq: {} [{}] of its frame at {} refused{}; {}", forgetsAs == null ? "It" : forgetsAs, task.label(), portalSite.origin().toShortString(),
+                            why.substring(NativePlaceAction.NO_EFFECT.length()), taken == FramePlaceTaken.Verdict.STEP_OFF ? "steps off and sets it" : "tries it again in a second");
+                }
+                return;
+            }
         }
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
         // again or waited for: its corner was set aside so at the third all the same, the wait given for nothing (F-22c221).
@@ -1685,6 +1704,11 @@ final class PortalRunCampaign {
         } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied && !mineLetGo(task, pos, why)) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
+            // New ground a walk found no way to counts as stood on: first again else, it went back to a wall across its way time after time (F-25c4hv).
+            // Not where the walk was cut short, by a mob or a fall: that says nothing of the ground.
+            if (dev.kindred.core.survival.StoodGround.noWay(why) && exploreHeading != null && task.label().equals("Explore " + exploreHeading.asString() + " for animals")) {
+                stoodGround.barred(lastFeet.getX(), lastFeet.getZ(), exploreHeading.getOffsetX(), exploreHeading.getOffsetZ(), tick);
+            }
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
@@ -4186,6 +4210,7 @@ final class PortalRunCampaign {
                 ItemMoves.count(inventory, Items.LAVA_BUCKET), ItemMoves.count(inventory, Items.WATER_BUCKET));
         event("gives up the frame site at " + site.origin().toShortString() + ": " + why + "; " + cast + " obsidian left cast there");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, why, null);
         portalSite = null;
         strandedSite = null;
         strandedGivenUp = true;
@@ -4381,6 +4406,9 @@ final class PortalRunCampaign {
             var here = body.entity().getServerWorld().getRegistryKey();
             trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
             trailDimension = here;
+        }
+        if (body.entity().getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD && !underground(body.entity())) {
+            stoodGround.stood(lastFeet.getX(), lastFeet.getZ(), tick);
         }
         seaWay.note(body.entity(), tick);
         noteWalkedDown(body.entity());
@@ -4679,7 +4707,7 @@ final class PortalRunCampaign {
             boolean anywhere = player.getHealth() < HUNGRY_ANYWHERE;
             Optional<Task> food = below ? anywhere || knowsHerd(player) || knowsWater(player) ? wayUp(body, "Climb toward the surface for food") : Optional.empty()
                     // Back to where it saw animals before it looks anywhere (F-25c4ey).
-                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals") : Optional.empty());
+                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals", true) : Optional.empty());
             // Within a few blocks of where it last had the sky, and still below a rim beside it, a look for animals whose
             // walk would take it lower than there is not taken (on top, with no rim, it looks as before): it climbs on, the
             // climb held until it is above there or has no step left; with no step left, it looks as before. Two up in its
@@ -9541,7 +9569,10 @@ final class PortalRunCampaign {
         floorHeld = -1;
     }
 
-    private Optional<Task> explore(NativePlayerBody body, String what) {
+    private Optional<Task> explore(NativePlayerBody body, String what) { return explore(body, what, false); }
+
+    /** As {@link #explore(NativePlayerBody, String)}; on its {@code errand}, hurt and out of food, its reach is round where its looks for animals began, not round home (F-25c4hv). */
+    private Optional<Task> explore(NativePlayerBody body, String what, boolean errand) {
         var player = body.entity();
         // Over the void a cut leads nowhere and spends the island.
         if (exploreStalls >= 2 && exploreHeading != null && groundBelow(player)) {
@@ -9557,7 +9588,10 @@ final class PortalRunCampaign {
                 digger.tunnelFloor(floor);
             }
         }
-        return explore(player, what);
+        if (!errand) return explore(player, what);
+        BlockPos feet = player.getBlockPos();
+        lookRing.looks(feet.getX(), feet.getZ(), lastTick);
+        return explore(player, what, Set.of(), new BlockPos(lookRing.x(), feet.getY(), lookRing.z()), dev.kindred.core.survival.LookRing.REACH);
     }
 
     /**
@@ -10262,13 +10296,19 @@ final class PortalRunCampaign {
             exploreHeading = headings[Math.floorMod(exploreFailures + (int) (player.getUuid().getLeastSignificantBits() & 3), 4)];
         }
         BlockPos feet = player.getBlockPos();
+        // Looking for animals, first where it has not stood lately, the way it is on before the others (F-25c4hv): it went over the strip where it had
+        // eaten the last chicken for some 50,000 ticks (e40c18's 20261030 Echo).
+        boolean animals = what.equals("animals") && not.isEmpty();
+        Direction was = exploreHeading;
+        List<Direction> ways = List.of(was, was.rotateYClockwise(), was.getOpposite(), was.rotateYCounterclockwise());
+        if (animals) ways = dev.kindred.core.survival.StoodGround.order(ways, way -> newGround(feet.offset(way, 28)));
         // The ground ahead as it sees it from where it stands (F-35m): a top out of its sight gives the walk its own height,
         // for the route to find the way, as under the ground; the heightmap of a column it cannot see is never used.
         var looks = WorldKnowledge.looks(player, 8);
-        for (int turn = 0; turn < 4; turn++, exploreHeading = exploreHeading.rotateYClockwise()) {
-            if (not.contains(FoodLook.Way.valueOf(exploreHeading.name()))) continue;
-            BlockPos ahead = player.getBlockPos().offset(exploreHeading, 28);
-            if (!world.isChunkLoaded(ahead)) ahead = player.getBlockPos().offset(exploreHeading, 12);
+        for (Direction way : ways) {
+            if (not.contains(FoodLook.Way.valueOf(way.name()))) continue;
+            BlockPos ahead = feet.offset(way, 28);
+            if (!world.isChunkLoaded(ahead)) ahead = feet.offset(way, 12);
             if (!world.isChunkLoaded(ahead)) continue;
             if (!dev.kindred.core.survival.LookRing.allows(anchor.getX(), anchor.getZ(), reach, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ())) continue;
             boolean inward = Math.hypot(ahead.getX() - anchor.getX(), ahead.getZ() - anchor.getZ()) > reach;
@@ -10280,6 +10320,8 @@ final class PortalRunCampaign {
             if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
             if (blocked(target) || unreachable(target)) continue;
+            exploreHeading = way;
+            if (animals) lookSaid(player, feet, way, was, ahead);
             if (inward && lastTick - inwardToldAt >= 200) {
                 inwardToldAt = lastTick;
                 KindredMod.LOGGER.info("F-25c4ej: {} at {} explores {} for {}, back toward {}, more than {} off", player.getName().getString(), feet.toShortString(),
@@ -10288,6 +10330,30 @@ final class PortalRunCampaign {
             return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
         }
         return Optional.empty();
+    }
+
+    /** The ground it has stood on under the open, for its looks for animals (F-25c4hv). */
+    private final dev.kindred.core.survival.StoodGround stoodGround = new dev.kindred.core.survival.StoodGround();
+    private String lookSaidWhat;
+    private long lookSaidAt = Long.MIN_VALUE / 2;
+
+    private boolean newGround(BlockPos at) { return stoodGround.isNew(at.getX(), at.getZ(), lastTick); }
+
+    /** STAGED: it stood at {@code at} at {@code tick}, the server's (fixtures only): its own last tick is none yet before its first plan. */
+    void stoodOnForTest(BlockPos at, long tick) { stoodGround.stood(at.getX(), at.getZ(), tick); }
+
+    /** Once a look, as its way or what decided it changes: where it goes, whether for new ground, and whether home's reach would have kept it from there (F-25c4hv). */
+    private void lookSaid(ServerPlayerEntity player, BlockPos feet, Direction way, Direction was, BlockPos ahead) {
+        if (lastTick - lookSaidAt < 40) return;
+        BlockPos from = exploreAnchor(player, feet);
+        boolean past = !dev.kindred.core.survival.LookRing.allows(from.getX(), from.getZ(), EXPLORE_RADIUS, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ());
+        String what = way.asString() + newGround(ahead) + past;
+        if (what.equals(lookSaidWhat) && lastTick - lookSaidAt < 1200) return;
+        lookSaidWhat = what;
+        lookSaidAt = lastTick;
+        KindredMod.LOGGER.info("F-25c4hv: {} at {} looks {} for animals: {}{}{}", player.getName().getString(), feet.toShortString(), way.asString(),
+                newGround(ahead) ? "new ground there" : "no new ground open to it", newGround(ahead) && way != was ? ", turned from " + was.asString() + " for it" : "",
+                past ? ", past " + EXPLORE_RADIUS + " from home and inside the reach of its looks" : "");
     }
 
     private Optional<Task> descendOrTunnel(NativePlayerBody body, int top, int target, String what) {
@@ -11298,6 +11364,9 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         if (!player.isOnGround() || !boxedIn(world, feet) || !passable(world, feet.up(2))) return Optional.empty();
         var inventory = player.getInventory();
+        // In the shaft of its own climb by hand the climb decides, which keeps some blocks (F-25c4hg).
+        if (handPillarAt != null && lastTick - handPillarTick <= HAND_PILLAR_GAP && feet.getX() == handPillarAt.getX() && feet.getZ() == handPillarAt.getZ()
+                && feet.getY() > handPillarAt.getY()) return Optional.empty();
         int slot = wayBlockSlot(inventory);
         if (slot < 0) return Optional.empty();
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready a block"));
@@ -11523,6 +11592,7 @@ final class PortalRunCampaign {
         @Override public boolean islandEdge(Cell cell) { return PortalRunCampaign.this.islandEdge(player, pos(cell)); }
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
+        @Override public int handPillarSlot() { return PortalRunCampaign.this.handPillarSlot(player); }
         @Override public boolean portal(Cell cell) {
             var at = player.getServerWorld();
             return at.getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL) || at.getBlockState(pos(cell.up())).isOf(Blocks.NETHER_PORTAL);
@@ -11535,6 +11605,7 @@ final class PortalRunCampaign {
         }
         @Override public Task settle(String label) { return new Task("native_wait", Map.of("seconds", "1"), label); }
         @Override public Task pillar(Cell feet, int slot, String label) {
+            who = player.getName().getString(); // For the line once it has been put there (F-25c4hg).
             return new Task("native_pillar", coords(pos(feet), Map.of("slot", String.valueOf(slot))), label);
         }
         @Override public Task swap(int slot, String label) { return swapToHotbar(body, slot, label); }
@@ -13568,7 +13639,7 @@ final class PortalRunCampaign {
             return Optional.of(go(site.stand(), 0.3, false, "Portal: stand in front of the frame site"));
         }
         Optional<Task> clear = clearPortalSite(body, site, "Portal");
-        if (clear.isPresent() || portalSite == null) return clear;
+        if (clear.isPresent() || portalSite == null || siteHeld) return clear; // Held: not cleared, on its way back to it (F-25c4hk).
         // Place: bottom row and corners on the ground, sides upward, top corners, then the top row against them.
         int[][] order = {{1, 0}, {2, 0}, {0, 0}, {3, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {0, 4}, {3, 4}, {1, 4}, {2, 4}};
         for (int[] cell : order) {
@@ -13596,6 +13667,7 @@ final class PortalRunCampaign {
      * (F-25c4aj).
      */
     private Optional<Task> clearPortalSite(NativePlayerBody body, PortalSite site, String label) {
+        siteHeld = false;
         var world = body.entity().getServerWorld();
         BlockPos stuck = null;
         for (int up = 0; up <= 4; up++) {
@@ -13604,7 +13676,7 @@ final class PortalRunCampaign {
                 if (cell.equals(site.stand()) || cell.equals(site.stand().up())) continue;
                 if (world.getBlockState(cell).isReplaceable() && world.getFluidState(cell).isEmpty()) continue;
                 if (!world.getFluidState(cell).isEmpty()) continue; // Water left from casting drains away by itself.
-                if (breakableNow(body, cell)) {
+                if (breakableNow(body, cell) || clearableByReach(body, site, cell)) {
                     clearTriedFrom.clear();
                     return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
                 }
@@ -13621,7 +13693,7 @@ final class PortalRunCampaign {
                 boolean wanted = frame ? (corner ? !state.isReplaceable() : state.isOf(Blocks.OBSIDIAN)) : state.isAir();
                 if (wanted) continue;
                 if (!state.isReplaceable() && !state.isOf(Blocks.OBSIDIAN)) {
-                    if (breakableNow(body, cell)) {
+                    if (breakableNow(body, cell) || clearableByReach(body, site, cell)) {
                         clearTriedFrom.clear();
                         return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
                     }
@@ -13661,6 +13733,19 @@ final class PortalRunCampaign {
         lastTick = tick;
         BlockPos pos = position(task.args());
         return setAside.getOrDefault(task, Long.MIN_VALUE) > tick || pos != null && blocked(pos);
+    }
+
+    static final String STEP_OFF = "Cast: step out of its block's place";
+    /** The blocks of its frame refused for a body in their place; the one its own body is in, or null; and till when it waits for another's to go (F-25c4hq). */
+    private final FramePlaceTaken placeTaken = new FramePlaceTaken();
+    private BlockPos stepOffFor;
+    private long placeTakenUntil = Long.MIN_VALUE;
+
+    /** Which of the frame's four columns {@code cell} is nearest to. */
+    private static int acrossOf(PortalSite site, BlockPos cell) {
+        int best = 0;
+        for (int across = 1; across <= 3; across++) if (site.at(across, 0).getSquaredDistance(cell) < site.at(best, 0).getSquaredDistance(cell)) best = across;
+        return best;
     }
 
     /** Till when the cast waits for its inventory to be still ({@link StaleRetry.Verdict#WAIT}). */
@@ -13754,7 +13839,7 @@ final class PortalRunCampaign {
         BlockPos over = castLava.up();
         Optional<Task> next = Optional.empty();
         String how;
-        if (!passable(world, over) && !blocked(over) && onlyLavaBelow(world, over) && eyeDistance(player, over) <= REACH && body.miningEligible(over)) {
+        if (!passable(world, over) && !blocked(over) && onlyLavaBelow(world, over) && eyeDistance(player, over) <= REACH && body.miningEligible(over) && opensWithItsTools(body, over)) {
             next = Optional.of(new Task("native_break", coords(over, Map.of("collect", "false", "over_lava", "true")), OPEN_OVER_LAVA + over.toShortString()));
             how = "the rock over it opened";
         } else {
@@ -13829,6 +13914,7 @@ final class PortalRunCampaign {
                 BlockPos source = hole.offset(side), cell = source.up();
                 var fluid = world.getFluidState(source);
                 if (!fluid.isIn(FluidTags.LAVA) || !fluid.isStill() || passable(world, cell) || blocked(cell) || !onlyLavaBelow(world, cell)) continue;
+                if (!opensWithItsTools(body, cell)) continue;
                 cells.add(new BlockPos[] {cell, hole});
             }
         }
@@ -13849,6 +13935,23 @@ final class PortalRunCampaign {
             cellsAside.put(pair[0].asLong(), lastTick + 1200);
         }
         return Optional.empty();
+    }
+
+    private final Set<Long> hardOverLavaSaid = new java.util.HashSet<>();
+
+    /**
+     * Whether it opens the block over a source: something it holds harvests it, or it is no harder than what it digs by hand, plain rock with no pickaxe
+     * left. A break that wants nothing collected goes ahead whatever the block: 303 Echo in e40c18, stone pickaxes only, dug at obsidian its own water had made with its bare hand, 5,000 ticks a
+     * block, 21 minutes for none. Another cell over that lava is opened then, or other lava looked for (F-25c4hs).
+     */
+    private boolean opensWithItsTools(NativePlayerBody body, BlockPos cell) {
+        var world = body.entity().getServerWorld();
+        if (harvestable(body, cell) || world.getBlockState(cell).getHardness(world, cell) <= HAND_HARDNESS) return true;
+        if (hardOverLavaSaid.add(cell.asLong())) {
+            KindredMod.LOGGER.info("F-25c4hs: {} leaves the {} over the lava at {}: nothing it holds harvests it, too hard for the hand", body.entity().getName().getString(),
+                    Registries.BLOCK.getId(world.getBlockState(cell).getBlock()).getPath(), cell.down().toShortString());
+        }
+        return false;
     }
 
     /** The lava the cast fills its bucket at: the one chosen, while it is still there, else the nearest it knows of. */
@@ -13873,6 +13976,7 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         if (ItemMoves.count(inventory, Items.LAVA_BUCKET) == 0) return lavaForCast(body);
         keptOrDropped(player);
+        takeUpAgain(body);
         if (portalSite == null) {
             clearTriedFrom.clear();
             nothingFrom.clear();
@@ -13887,16 +13991,26 @@ final class PortalRunCampaign {
                     Optional<Task> up = climb(body, "Cast: up out of the lava's reach for the frame");
                     if (up.isPresent()) return up;
                 }
-                return tunnel(body, "Cast: look for room for the frame");
+                // Not through a frame it let go and may take up again, nor its moulds, till those are given free: staged, this dig took a mould out (F-25c4hp).
+                return digger.tunnel(new Dig(body, keptFrames.cells(worldName(player))), "Cast: look for room for the frame", false);
             }
         }
         PortalSite site = portalSite;
         // Drops still falling into its arms, each refusing the frame's block it was about to set: a moment till they are in (F-22c221).
         if (lastTick < castStillUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, things still fall into its arms"));
+        // Its own body in the place of a block it went to set: onto a stand of the frame that has the place in reach, then that block again. Another's: a
+        // moment for it to move (F-25c4hq).
+        if (stepOffFor != null) {
+            BlockPos place = stepOffFor;
+            Optional<Task> off = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(place)) ? stepCloser(body, site, acrossOf(site, place), place, STEP_OFF) : Optional.empty();
+            if (off.isPresent()) return off;
+            stepOffFor = null;
+        }
+        if (lastTick < placeTakenUntil) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: a moment, something stands in its block's place"));
         // Clearing the site walks it to the stand, or beside a cell the stand does not show, as each cell needs: a walk
         // back to the stand first, asked for again on every step of a walk elsewhere, undid those (F-25c4aj).
         Optional<Task> clear = clearPortalSite(body, site, "Cast");
-        if (clear.isPresent() || portalSite == null) return clear;
+        if (clear.isPresent() || portalSite == null || siteHeld) return clear; // Held: not cleared, on its way back to it (F-25c4hk).
         int[][] order = {{0, 0}, {3, 0}, {1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {0, 4}, {3, 4}, {1, 4}, {2, 4}};
         for (int[] at : order) {
             BlockPos cell = site.at(at[0], at[1]);
@@ -13934,6 +14048,7 @@ final class PortalRunCampaign {
                         neverDrains.add(key);
                         wetSiteLeft = true;
                         abandonedSites.add(siteKey(site));
+                        remember(player, site, KeptFrames.Cause.FOR_GOOD, "water in it", null);
                         clearTriedFrom.clear();
                         portalSite = null;
                         return Optional.empty();
@@ -13952,6 +14067,7 @@ final class PortalRunCampaign {
                     KindredMod.LOGGER.info("{} gives up the frame site at {}: the water at {} does not drain and no block can be put in it from here",
                             player.getName().getString(), site.origin().toShortString(), open.toShortString());
                     abandonedSites.add(siteKey(site));
+                    remember(player, site, KeptFrames.Cause.FOR_GOOD, "water in it", null);
                     clearTriedFrom.clear();
                     portalSite = null;
                     return Optional.empty();
@@ -14079,6 +14195,86 @@ final class PortalRunCampaign {
                 && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
     }
 
+    /** Said once a cell: cleared by its own reach where its middle is farther than {@value #REACH} (F-25c4hk). */
+    private final Set<Long> frameReachSaid = new java.util.HashSet<>();
+
+    /**
+     * Whether its frame's room is cleared by a player's own reach: only with obsidian of its own in the frame, by the count its way back asks for too. With none cast the
+     * site is judged as ever. In the joint gate a player so cleared a room under water from its stand and then went to and fro at a fill it could not get to, 20 of 20,
+     * where it had given that site up for reach before and begun its first cast in a dry one (F-25c4hk).
+     */
+    private static boolean ownReach(ServerPlayerEntity player, PortalSite site) { return frameObsidian(player.getServerWorld(), site) > 0; }
+
+    /** Whether {@code cell} is out of its reach for clearing {@code site}'s room: by its nearest point with {@link #ownReach}, else by its middle. */
+    private static boolean outOfReach(ServerPlayerEntity player, PortalSite site, BlockPos cell) {
+        return ownReach(player, site) ? !player.canInteractWithBlockAt(cell, 0) : eyeDistance(player, cell) > REACH;
+    }
+
+    /** A cell of its frame's room cleared by a player's own reach, as a mould's place is ({@link #mouldClearable}), and said (F-25c4hk). */
+    private boolean clearableByReach(NativePlayerBody body, PortalSite site, BlockPos cell) {
+        if (!ownReach(body.entity(), site) || !mouldClearable(body, cell)) return false;
+        var player = body.entity();
+        if (eyeDistance(player, cell) > REACH && frameReachSaid.add(cell.asLong())) {
+            KindredMod.LOGGER.info("F-25c4hk reach: {} at {} clears {} at {} for its frame at {}, {} from its eyes to the middle and within its reach", player.getName().getString(),
+                    player.getBlockPos().toShortString(), Registries.BLOCK.getId(player.getServerWorld().getBlockState(cell).getBlock()).getPath(), cell.toShortString(),
+                    site.origin().toShortString(), String.format(java.util.Locale.ROOT, "%.2f", eyeDistance(player, cell)));
+        }
+        return true;
+    }
+
+    /** How far from its stand it goes back for a cell out of its reach; from farther the frame is given up as before (F-25c4hk). */
+    static final int BACK_WITHIN = 16;
+    /** How long it may ask for that and get no nearer before the frame is let go (F-25c4hk). */
+    static final long BACK_TICKS = 1000;
+    /** Its site neither cleared nor given up at the last look: on its way back to a stand with no step of its own just now (F-25c4hk). */
+    private boolean siteHeld;
+    private BlockPos backFor;
+    private double backNearest;
+    private long backSince, backAsked;
+    private final Set<Long> backForgot = new java.util.HashSet<>(), backSaid = new java.util.HashSet<>();
+
+    /**
+     * Back to a stand of its own frame, off all of them with a cell to clear out of its reach: a walk to any stand, else its dig back up or along or its walk back by
+     * legs ({@link #backUp}). With no step for the moment the site is held, not taken for cleared. No nearer in {@value #BACK_TICKS} ticks of asking, the frame is let go.
+     * Its walk to the stand refused counted that stand as tried, and the frame was given up for reach from 8, 10 and 13 off, eight, nine and six of its obsidian in it: A of
+     * e40c16's 8675309 Sol, B's 20261030 Echo, e40c17's 8675309 Kindred (F-25c4hk).
+     */
+    private Optional<Task> backToItsStand(NativePlayerBody body, PortalSite site, BlockPos cell) {
+        var player = body.entity();
+        double off = Math.sqrt(player.getBlockPos().getSquaredDistance(site.stand()));
+        if (!site.origin().equals(backFor)) {
+            backFor = site.origin();
+            backNearest = Double.MAX_VALUE;
+            backSince = backAsked = lastTick;
+        }
+        // Only the time it asks counts: a move by legs under way, a night or a fight has an end of its own.
+        if (lastTick - backAsked > 20) backSince += lastTick - backAsked;
+        backAsked = lastTick;
+        if (off < backNearest - 0.5) {
+            backNearest = off;
+            backSince = lastTick;
+        }
+        int cast = frameObsidian(player.getServerWorld(), site);
+        if (backSaid.add(siteKey(site))) {
+            KindredMod.LOGGER.info("F-25c4hk back: {} at {}, {} off the stand of its frame at {} with {} obsidian cast, goes back to it before it gives it up for the reach of {}",
+                    player.getName().getString(), player.getBlockPos().toShortString(), Math.round(off), site.origin().toShortString(), cast, cell.toShortString());
+        }
+        if (lastTick - backSince > BACK_TICKS) {
+            KindredMod.LOGGER.info("F-25c4hk lets go: {} gives up the frame site at {}: no nearer to its stand than {} in {} ticks, {} out of reach; {} obsidian cast there, from {}",
+                    player.getName().getString(), site.origin().toShortString(), Math.round(backNearest), BACK_TICKS, cell.toShortString(), cast, player.getBlockPos().toShortString());
+            event("gives up the frame site at " + site.origin().toShortString() + ": no way back to its stand");
+            abandonedSites.add(siteKey(site));
+            remember(player, site, KeptFrames.Cause.PLACE, "no way back to its stand", null);
+            clearTriedFrom.clear();
+            backFor = null;
+            portalSite = null;
+            return Optional.empty();
+        }
+        Optional<Task> step = stepCloser(body, site, 1, site.at(1, 1)).or(() -> backUp(body, site));
+        siteHeld = step.isEmpty() && portalSite != null;
+        return step;
+    }
+
     /**
      * What a mould that no stand can set is wanting, a block at a time, from what it carries to spare and from the stand it is on: the
      * floor of a stand in the row in front that the mould could be set from, dug out by its own way back up, say; else a block beside the
@@ -14187,6 +14383,7 @@ final class PortalRunCampaign {
                 player.getName().getString(), site.origin().toShortString(), why, refused, aside, frameObsidian(player.getServerWorld(), site), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": " + why);
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "a mould no stand sets", null);
         clearTriedFrom.clear();
         castFailedStands.clear();
         nothingFrom.clear();
@@ -14221,12 +14418,12 @@ final class PortalRunCampaign {
      * stone pickaxe takes 113 ticks for it in deepslate. By the rules a clearing goes by, liquids beside it too; never a diamond ore, worth more than
      * the site, nor obsidian (F-25c4du1), nor what takes over {@value #DROP_LOST_TICKS} ticks. {@link #handClearable} is only for one with no pickaxe at all.
      */
-    private boolean clearedWithoutDrop(NativePlayerBody body, BlockPos pos) {
+    private boolean clearedWithoutDrop(NativePlayerBody body, PortalSite site, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
         var state = world.getBlockState(pos);
         if (state.isIn(BlockTags.DIAMOND_ORES) || state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.getHardness(world, pos) < 0) return false;
-        if (NativeBreakAction.bestTool(body, state) != -2 || eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        if (NativeBreakAction.bestTool(body, state) != -2 || outOfReach(player, site, pos) || !body.miningEligible(pos)) return false;
         return RoamingEdits.breakDenial(player, pos, policy, false) == null && ticksWithAnything(body, pos) <= DROP_LOST_TICKS;
     }
 
@@ -14245,11 +14442,11 @@ final class PortalRunCampaign {
      */
     private Optional<Task> clearOrApproach(NativePlayerBody body, PortalSite site, BlockPos cell, String label) {
         var player = body.entity();
-        if (clearableNow(body, cell)) {
+        if (clearableNow(body, cell) || clearableByReach(body, site, cell)) {
             clearTriedFrom.clear();
             return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
         }
-        if (clearedWithoutDrop(body, cell)) {
+        if (clearedWithoutDrop(body, site, cell)) {
             clearTriedFrom.clear();
             if (dropLostSaid.add(cell.asLong())) {
                 KindredMod.LOGGER.info("F-25c4du2: {} breaks {} at {} for its frame at {}, the drop lost: nothing it holds harvests it, {} ticks with its fastest; {} obsidian cast there", player.getName().getString(),
@@ -14258,17 +14455,30 @@ final class PortalRunCampaign {
             }
             return Optional.of(new Task("native_break", coords(cell, Map.of("collect", "false", "any_tool", "true")), label + ": clear " + cell.toShortString()));
         }
+        boolean onStand = onOwnStand(player, site);
+        // Back on a stand of its frame: those tried from far off, unstood on, are asked again, once a frame (F-25c4hk).
+        if (onStand && site.origin().equals(backFor)) {
+            backFor = null;
+            if (backForgot.add(siteKey(site))) clearTriedFrom.clear();
+        }
         clearTriedFrom.add(player.getBlockPos().asLong());
         if (!clearTriedFrom.contains(site.stand().asLong())) {
             clearWalk = site.stand();
             return Optional.of(go(site.stand(), 0.3, false, label + ": stand in front of the frame site"));
+        }
+        // Off its stands, its frame with obsidian of its own in it and the cell out of its reach: back to a stand before it is given up for that. Once on its way,
+        // all the way: four blocks short of its stand the cell came in reach, not in sight, and the frame was given up for that (F-25c4hk).
+        if (!onStand && RoamingEdits.breakDenial(player, cell, policy, false) == null && (!player.canInteractWithBlockAt(cell, 0) || site.origin().equals(backFor)) && frameObsidian(player.getServerWorld(), site) > 0
+                && Math.sqrt(player.getBlockPos().getSquaredDistance(site.stand())) <= BACK_WITHIN) {
+            return backToItsStand(body, site, cell);
         }
         var navigator = new NativeNavigator(player.getServerWorld());
         BlockPos spot = null;
         for (int across = 0; across <= 3; across++) {
             BlockPos open = site.front(across, 0);
             if (clearTriedFrom.contains(open.asLong()) || !navigator.standable(open) || blocked(open)) continue;
-            if (Vec3d.ofBottomCenter(open).add(0, 1.62, 0).distanceTo(Vec3d.ofCenter(cell)) > REACH) continue;
+            Vec3d from = Vec3d.ofBottomCenter(open).add(0, 1.62, 0);
+            if (ownReach(player, site) ? new net.minecraft.util.math.Box(cell).squaredMagnitude(from) >= 4.5 * 4.5 : from.distanceTo(Vec3d.ofCenter(cell)) > REACH) continue; // As it reaches from there (F-25c4hk).
             if (spot == null || open.getSquaredDistance(cell) < spot.getSquaredDistance(cell)) spot = open;
         }
         if (spot != null) {
@@ -14276,9 +14486,12 @@ final class PortalRunCampaign {
             return Optional.of(go(spot, 0.3, false, label + ": over to " + cell.toShortString()));
         }
         KindredMod.LOGGER.info("{} gives up the frame site at {}: cannot clear {} ({}); refused: {} from {}", player.getName().getString(),
-                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, cell),
+                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, site, cell),
                 player.getBlockPos().toShortString());
+        String refused = refusal(body, site, cell);
         abandonedSites.add(siteKey(site));
+        remember(player, site, refused.startsWith("tier") ? KeptFrames.Cause.BLOCK : refused.startsWith("rule") ? KeptFrames.Cause.FOR_GOOD : KeptFrames.Cause.PLACE, refused,
+                refused.startsWith("tier") ? player.getServerWorld().getBlockState(cell) : null);
         clearTriedFrom.clear();
         portalSite = null;
         return Optional.empty();
@@ -14386,6 +14599,7 @@ final class PortalRunCampaign {
                 site.origin().toShortString(), player.getBlockPos().toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way back up to it");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "no way back up to it", null);
         clearTriedFrom.clear();
         digBackSite = null;
         portalSite = null;
@@ -14480,6 +14694,7 @@ final class PortalRunCampaign {
                 site.origin().toShortString(), feet.toShortString());
         event("gives up the frame site at " + site.origin().toShortString() + ": no way along to it");
         abandonedSites.add(siteKey(site));
+        remember(player, site, KeptFrames.Cause.PLACE, "no way along to it", null);
         clearTriedFrom.clear();
         digBackSite = null;
         digAlong = false;
@@ -14584,6 +14799,8 @@ final class PortalRunCampaign {
 
     /** Where a site search last found no room, so it is not repeated every tick from the same spot. */
     private BlockPos noSiteFrom;
+    /** Whether its last search for a site found none (F-25c4hp). */
+    private boolean noSiteLast;
 
     /** Nodes a walk to a frame site's stand may search, from within a few blocks of it. */
     private static final int SITE_ROUTE_NODES = 600;
@@ -14596,7 +14813,13 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         BlockPos feet = player.getBlockPos();
+        // None found for a while with frames of its own kept off: their moulds are given free (F-25c4hp).
+        if (noSiteLast && keptFrames.looked(false, worldName(player), lastTick)) {
+            noSiteFrom = null;
+            KindredMod.LOGGER.info("F-25c4hp gives the moulds free: {} at {} has found no room for a frame in {} ticks", player.getName().getString(), feet.toShortString(), KeptFrames.NO_ROOM);
+        }
         if (feet.equals(noSiteFrom)) return Optional.empty();
+        Set<Long> kept = keptFrames.cells(worldName(player));
         // Never a site over its own cast: in front of it, in its opening or over its top. The same frame found again, its own
         // obsidian in its frame's cells and nowhere else, first. In E-40's iteration 31 the five "cannot clear (obsidian)"
         // give-ups were each its own cast, in the front row of a site chosen one row back from the frame it was building; on
@@ -14610,6 +14833,11 @@ final class PortalRunCampaign {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
                     s -> !abandonedSites.contains(siteKey(s)) && !neverDrains(s) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
+                // One it had let go, from its other side or beside it with some of its obsidian: that is its one time, the moulds its own to clear (F-25c4hp).
+                for (var frame : keptFrames.takenBy(again.get(), worldName(player))) {
+                    KindredMod.LOGGER.info("F-25c4hp takes up again: {} at {} its frame at {} by the site at {} facing {}, let go for {}", player.getName().getString(), feet.toShortString(),
+                            frame.site().origin().toShortString(), again.get().origin().toShortString(), again.get().toward(), frame.why());
+                }
                 if (sayNow) {
                     siteMarkerAt = lastTick;
                     KindredMod.LOGGER.info("F-25c4du1-marker: {} takes up its own frame again at {} facing {}", player.getName().getString(),
@@ -14622,7 +14850,7 @@ final class PortalRunCampaign {
         int[] passedOver = {0};
         Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
             if (abandonedSites.contains(siteKey(s)) || neverDrains(s)) return false;
-            if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
+            if (KeptFrames.across(s, kept) || !own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
                 passedOver[0]++;
                 return false;
             }
@@ -14634,7 +14862,9 @@ final class PortalRunCampaign {
                     feet.toShortString(), passedOver[0], site.map(s -> "takes the one at " + s.origin().toShortString() + " facing " + s.toward()).orElse("none taken"));
         }
         site.ifPresent(this::held);
+        keptFrames.looked(site.isPresent(), worldName(player), lastTick);
         if (site.isEmpty()) noSiteFrom = feet;
+        noSiteLast = site.isEmpty();
         return site;
     }
 
@@ -14654,6 +14884,67 @@ final class PortalRunCampaign {
             }
         }
         return Optional.empty();
+    }
+
+    /** The frames it let go with most of their obsidian in them (F-25c4hp). */
+    private final KeptFrames keptFrames = new KeptFrames();
+
+    /** For fixtures: a frame it let go, as if just now from {@code from} for no way to it. */
+    void keptFrameForTest(ServerPlayerEntity player, PortalSite site, BlockPos from) {
+        held(site);
+        abandonedSites.add(siteKey(site));
+        keptFrames.letGo(new KeptFrames.Kept(site, worldName(player), from, KeptFrames.Cause.PLACE, "put in by a fixture", null), 10, k -> frameObsidian(player.getServerWorld(), k.site()));
+    }
+
+    private static String worldName(ServerPlayerEntity player) { return player.getServerWorld().getRegistryKey().getValue().toString(); }
+
+    /** A frame let go: remembered with most of its obsidian in it, and said (F-25c4hp). */
+    private void remember(ServerPlayerEntity player, PortalSite site, KeptFrames.Cause cause, String why, BlockState block) {
+        var world = player.getServerWorld();
+        int cast = frameObsidian(world, site);
+        keptFrames.letGo(new KeptFrames.Kept(site, worldName(player), player.getBlockPos().toImmutable(), cause, why, block), cast, k -> frameObsidian(world, k.site()))
+                .ifPresent(what -> KindredMod.LOGGER.info("F-25c4hp {}: {} let go the frame at {}, {} obsidian in it, from {}: {}; {}", what.startsWith("keeps") ? "keeps" : "forgets",
+                        player.getName().getString(), site.origin().toShortString(), cast, player.getBlockPos().toShortString(), why, what));
+    }
+
+    /**
+     * A frame of its own it let go, taken up again in place of the one it works on or looks for: near it, from another place than it was let go from, a walk to one of its
+     * stands of {@value KeptFrames#STEPS} steps at most, lava and water in hand, nothing after it, and more obsidian in it. Echo of 404 stood a block from its frame with
+     * nine cast and worked on another (F-25c4hp). A told portal comes before any cast, and once one is lit nothing is cast.
+     */
+    private void takeUpAgain(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (!keptFrames.due(lastTick) || player.getHealth() < 6 || !threats(player).isEmpty() || ItemMoves.count(player.getInventory(), Items.WATER_BUCKET) == 0) return;
+        PortalSite now = portalSite;
+        int cast = now == null ? 0 : frameObsidian(world, now);
+        BlockPos feet = player.getBlockPos();
+        var navigator = new NativeNavigator(world);
+        var again = keptFrames.again(worldName(player), feet, cast, k -> frameObsidian(world, k.site()), state -> NativeBreakAction.bestTool(body, state) != -2, k -> {
+            var stands = stands(k.site());
+            if (stands.contains(feet)) return true;
+            var path = navigator.find(feet, k.site().stand(), at -> stands.contains(at) && navigator.standable(at), SITE_ROUTE_NODES, 16);
+            return path.complete() && path.nodes().size() - 1 <= KeptFrames.STEPS;
+        });
+        if (again.isEmpty()) return;
+        var frame = again.get();
+        KindredMod.LOGGER.info("F-25c4hp takes up again: {} at {} its frame at {}, {} obsidian in it, let go from {} for {}; {}", player.getName().getString(), feet.toShortString(),
+                frame.site().origin().toShortString(), frameObsidian(world, frame.site()), frame.from() == null ? "-" : frame.from().toShortString(), frame.why(),
+                now == null ? "it had no other" : "leaves the one at " + now.origin().toShortString() + " with " + cast);
+        event("takes up again its frame at " + frame.site().origin().toShortString());
+        portalSite = frame.site();
+        portalAdopted = false;
+        // The one it leaves is not given up: remembered if most of it is cast.
+        if (now != null) remember(player, now, KeptFrames.Cause.PLACE, "left for another with more cast", null);
+        clearTriedFrom.clear();
+        castFailedStands.clear();
+        nothingFrom.clear();
+        castFailedFrom = null;
+        bareFor = null;
+        standRefused = null;
+        digBackSite = null;
+        backFor = null;
+        digAlong = false;
     }
 
     /** Frames it has held, the last few dozen: the obsidian in their frame's cells is its own cast or placing (F-25c4du1). */
@@ -14746,13 +15037,13 @@ final class PortalRunCampaign {
     }
 
     /** Why a cell is not cleared from where it stands, in a word and its detail: rule, tier, reach or sight (F-25c4du1). */
-    private String refusal(NativePlayerBody body, BlockPos cell) {
+    private String refusal(NativePlayerBody body, PortalSite site, BlockPos cell) {
         var player = body.entity();
         String rule = RoamingEdits.breakDenial(player, cell, policy, false);
         if (rule != null) return "rule (" + rule + ")";
         if (NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(cell)) == -2) return "tier (nothing it holds harvests it)";
         double distance = eyeDistance(player, cell);
-        if (distance > REACH) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
+        if (outOfReach(player, site, cell)) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
         if (!body.miningEligible(cell)) return "sight (no face of it in view)";
         return "none found (it reads as clearable)";
     }
@@ -19418,6 +19709,53 @@ final class PortalRunCampaign {
         return any;
     }
 
+    /** Blocks a climb by hand leaves in its bag: for a bridge or a wall; and stone for its next pickaxe (F-25c4hg). */
+    static final int HAND_PILLAR_KEEPS = 8, HAND_PILLAR_KEEPS_STONE = 3;
+    /** No pillar in a climb by hand with a mob after it this near (F-25c4hg). */
+    private static final int HAND_PILLAR_HUNTED = 16;
+
+    /**
+     * The slot of a block to pillar up on in a climb by hand (F-25c4hg), or -1: with a pickaxe, with a mob after it, or with no more than it keeps. Of the blocks it
+     * makes a way with ({@link #SEALING}: dirt, stone of any kind, netherrack), so never wood, ore or obsidian, nor its last three stones a tool is made of.
+     */
+    private int handPillarSlot(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        // In a shaft one wide there is no backing off: with a mob after it, its stair as ever, which leaves it a way.
+        if (!Threats.in(player.getServerWorld(), player.getBoundingBox().expand(HAND_PILLAR_HUNTED, HAND_PILLAR_HUNTED, HAND_PILLAR_HUNTED),
+                mob -> mob.isAlive() && mob.getTarget() == player, player, "hand pillar").isEmpty()) return -1;
+        int blocks = 0, stone = 0, slot = -1;
+        for (int s = 0; s < inventory.size(); s++) {
+            ItemStack stack = inventory.getStack(s);
+            if (stack.isIn(ItemTags.PICKAXES)) return -1;
+            if (s >= 36 || !SEALING.contains(stack.getItem()) || spendNever.test(stack.getItem())) continue;
+            blocks += stack.getCount();
+            if (stack.isIn(ItemTags.STONE_TOOL_MATERIALS)) stone += stack.getCount();
+        }
+        if (blocks <= HAND_PILLAR_KEEPS) return -1;
+        for (int s = 0; s < 36; s++) {
+            ItemStack stack = inventory.getStack(s);
+            if (!SEALING.contains(stack.getItem()) || spendNever.test(stack.getItem())
+                    || stack.isIn(ItemTags.STONE_TOOL_MATERIALS) && stone <= HAND_PILLAR_KEEPS_STONE) continue;
+            if (slot < 0 || slot >= 9 && s < 9) slot = s;
+        }
+        return slot;
+    }
+
+    /** Where it last pillared up in a climb by hand: that column is no hole to be got out of at any cost of blocks (F-25c4hg). */
+    private BlockPos handPillarAt;
+    /** Ticks without one after which the next is another climb's, for its line. */
+    private static final int HAND_PILLAR_GAP = 1200;
+    private long handPillarTick = Long.MIN_VALUE / 2;
+
+    /** A block of its own put under it in a climb by hand (F-25c4hg): said once a climb; its bag is in the climb's own line. */
+    private void handPillared(Task task, long tick) {
+        if (tick - handPillarTick > HAND_PILLAR_GAP) {
+            KindredMod.LOGGER.info("F-25c4hg: {} climbs by hand on its own blocks from {}: {} (tick {})", who, position(task.args()).toShortString(), task.label(), tick);
+        }
+        handPillarTick = tick;
+        handPillarAt = position(task.args());
+    }
+
     /**
      * As {@link #buildRoute(NativePlayerBody, BlockPos, Predicate, boolean, String)}, spending blocks {@code first}
      * allows before the rest: a build climbing back up to its site keeps its own blocks for itself (E-08g).
@@ -21353,6 +21691,26 @@ final class PortalRunCampaign {
                 memory.add("portalSite", site);
             }
         }
+        // The frames it let go and would take up again (F-25c4hp), those wholly in the box.
+        var frames = new com.google.gson.JsonArray();
+        for (var frame : keptFrames.all()) {
+            int[] first = inBox(frame.site().at(0, 0), origin, width, height), last = inBox(frame.site().at(3, 4), origin, width, height);
+            int[] stand = inBox(frame.site().stand(), origin, width, height);
+            if (first == null || last == null || stand == null) { left[0]++; continue; }
+            var one = new com.google.gson.JsonObject();
+            one.add("origin", array(first));
+            one.addProperty("along", frame.site().along().asString());
+            one.addProperty("toward", frame.site().toward().asString());
+            one.add("stand", array(stand));
+            one.addProperty("world", frame.world());
+            one.addProperty("cause", frame.cause().name());
+            one.addProperty("why", frame.why());
+            int[] from = inBox(frame.from(), origin, width, height);
+            if (from != null) one.add("from", array(from));
+            if (frame.block() != null) one.addProperty("block", Registries.BLOCK.getId(frame.block().getBlock()).toString());
+            frames.add(one);
+        }
+        if (!frames.isEmpty()) memory.add("keptFrames", frames);
         memory.addProperty("leftOut", left[0]);
         return memory;
     }
@@ -21414,7 +21772,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "wall", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite", "pillared");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite", "keptFrames", "pillared");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -21519,6 +21877,19 @@ final class PortalRunCampaign {
                 portalSite = new PortalSite(first, along, toward, stand);
                 portalAdopted = site.has("adopted") && site.get("adopted").getAsBoolean();
             }
+        }
+        if (memory.has("keptFrames")) for (var element : memory.getAsJsonArray("keptFrames")) {
+            var one = element.getAsJsonObject();
+            BlockPos first = at.apply(one.get("origin")), stand = at.apply(one.get("stand"));
+            Direction along = one.has("along") ? Direction.byName(one.get("along").getAsString()) : null;
+            Direction toward = one.has("toward") ? Direction.byName(one.get("toward").getAsString()) : null;
+            if (first == null || stand == null || along == null || toward == null) { dropped.add("keptFrames: " + one); continue; }
+            var site = new PortalSite(first, along, toward, stand);
+            var block = one.has("block") ? Registries.BLOCK.get(net.minecraft.util.Identifier.of(one.get("block").getAsString())).getDefaultState() : null;
+            held(site);
+            abandonedSites.add(siteKey(site));
+            keptFrames.letGo(new KeptFrames.Kept(site, one.get("world").getAsString(), one.has("from") ? at.apply(one.get("from")) : null, KeptFrames.Cause.valueOf(one.get("cause").getAsString()),
+                    one.get("why").getAsString(), block), 10, k -> 10);
         }
         if (memory.has("home")) {
             BlockPos pos = at.apply(memory.get("home"));
