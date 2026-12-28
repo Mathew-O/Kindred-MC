@@ -21,7 +21,7 @@ import java.util.Set;
  *
  * Technical: F-25c6i34. A fight steers straight at its foe, so across a ledge it stepped up and back for its whole time: 25 of 38 recorded blaze fights without a kill. {@link #find}
  * looks once, outward from the player step by step, for the nearest ground within a blow's reach of the foe. It takes only cells the player sees the floor of from where it stands, or has
- * stood on in this fight, and none beside lava or fire, or from which a blow or a shot away from the foe could carry it into lava (a deep drop counts as that in the Nether).
+ * stood on in this fight, no step down of more than one block, and none beside lava or fire, or from which a blow or a shot away from the foe could carry it into lava (a deep drop counts as that in the Nether).
  */
 final class LedgeWalk {
     /** The longest way, in steps; and how many cells a look goes through at most. */
@@ -60,7 +60,7 @@ final class LedgeWalk {
             if (steps.get(at) >= STEPS) continue;
             for (var move : navigator.moves(at)) {
                 Cell to = move.to();
-                if (parent.containsKey(to) || cutsACorner(navigator, at, to)) continue;
+                if (to.y() < at.y() - 1 || parent.containsKey(to) || cutsACorner(navigator, at, to)) continue; // Never down more than it can step back up.
                 parent.put(to, at); // Asked of once, whatever the answer.
                 if (!navigator.standable(to) || !navigator.safeToEnter(to) || !stood.contains(to) && !seesFloor(player, to) || byLava(player, navigator, to, foe)) continue;
                 steps.put(to, steps.get(at) + 1);

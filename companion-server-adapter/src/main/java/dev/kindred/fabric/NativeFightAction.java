@@ -589,26 +589,33 @@ final class NativeFightAction extends NativeRecordedAction {
     private double walkNearest;
     private float walkHealth;
     /** Its steps refused at an edge since it last looked for a way round, and the walks it has made in this fight. */
-    private int refusedSteps, walks;
+    private int refusedSteps, walks, looks;
+    /** Where its foe was at the last look that found no way, or null. */
+    private net.minecraft.util.math.Vec3d noWayTo;
     /** The cells it has stood on in this fight: known ground, seen or not. */
     private final java.util.Set<dev.kindred.core.route.Cell> stood = new java.util.HashSet<>();
-    /** How many refused steps before it looks for a way round, how long a walk may take, the most in a fight, and how far its foe may move before the way is no longer to it. */
-    private static final int REFUSED_BEFORE = 10, WALK_TICKS = 160, WALKS = 2, WALK_STUCK = 30;
-    private static final double FOE_MOVED = 3;
+    /**
+     * How many refused steps before it looks for a way round, how long a walk may take, the most in a fight, and how many looks; how far its foe may move before the way is
+     * no longer to it, and how far before it looks again after a look that found none. */
+    private static final int REFUSED_BEFORE = 10, WALK_TICKS = 160, WALKS = 2, WALK_STUCK = 30, LOOKS = 5;
+    private static final double FOE_MOVED = 3, LOOK_AGAIN = 2;
     /** Under this health it does not set out. */
     private static final float WALK_HEALTH = 10;
 
     /**
      * Whether it sets out on a way round to its foe (F-25c6i34), its straight step refused at an edge: a blaze in its sight, a way of ground it sees ({@link LedgeWalk}), 10 health or
-     * more, and no second shooter in sight. Looked for once every {@link #REFUSED_BEFORE} refused steps, {@link #WALKS} walks in a fight at most.
+     * more, and no second shooter in sight. Looked for once every {@link #REFUSED_BEFORE} refused steps, {@link #WALKS} walks and
+     * {@link #LOOKS} looks in a fight at most; and with none found, not again before the blaze has moved {@link #LOOK_AGAIN}.
      */
     private boolean looksRound(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator, boolean visible) {
         if (!(target instanceof net.minecraft.entity.mob.BlazeEntity) || dig != null || !player.isOnGround() || !visible || ++refusedSteps < REFUSED_BEFORE) return false;
         refusedSteps = 0;
-        if (walks >= WALKS || player.getHealth() < WALK_HEALTH || otherShooter(player, target)) return false;
+        if (walks >= WALKS || looks >= LOOKS || noWayTo != null && target.getPos().distanceTo(noWayTo) < LOOK_AGAIN || player.getHealth() < WALK_HEALTH || otherShooter(player, target)) return false;
+        looks++;
         long started = System.nanoTime();
         int[] looked = {0};
         walk = LedgeWalk.find(player, target, navigator.core(), stood, looked);
+        noWayTo = walk == null ? target.getPos() : null;
         if (walk == null) return false;
         walks++;
         walkFrom = walkNearerAt = player.getServerWorld().getTime();
