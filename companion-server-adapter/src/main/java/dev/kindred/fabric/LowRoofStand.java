@@ -334,13 +334,12 @@ final class LowRoofStand {
 
     /** In want of a pearl, the blow at an enderman, none after it yet, that stands in a cell its roof wants or so near that it can be struck; or none. */
     private Optional<PortalRunCampaign.Task> knock(ServerPlayerEntity player, List<BlockPos> cells, long tick) {
-        if (after(player) != null || player.getHealth() <= 2 * blow(player)) return Optional.empty();
-        var by = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(3), mob -> mob.isAlive() && NativePlayerBody.seenPart(player, mob) != null).stream()
-                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        var by = knockable(player);
         if (by == null) return Optional.empty();
         if (tick - knockSaidAt > NOT_DRAWN) KindredMod.LOGGER.info("F-25c6i17f: {} knocks an enderman not after it, {} off, its eyes {}, {} cell(s) of its roof open: health {}, a blow of its {} (tick {})", player.getName().getString(),
                 one(player.distanceTo(by)), player.canSee(by) ? "in sight" : "hidden", cells.size(), one(player.getHealth()), one(blow(player)), tick);
-        knockSaidAt = tick;
+        knockSaidAt = strikeableAt = tick;
+        drawnFrom = 0; // A look after it has its own hundred ticks.
         var args = new java.util.HashMap<>(PortalRunCampaign.strike(player, by, FIGHT).args());
         args.put("roof", "true");
         args.put("pearl", "true");
@@ -348,6 +347,13 @@ final class LowRoofStand {
         struckHidden = true;
         stands(by, NativePlayerBody.believedHealth(player, by));
         return Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), FIGHT));
+    }
+
+    /** The enderman that {@link #knock} would strike now, or null. */
+    private EndermanEntity knockable(ServerPlayerEntity player) {
+        if (after(player) != null || player.getHealth() <= 2 * blow(player)) return null;
+        return player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(3), mob -> mob.isAlive() && NativePlayerBody.seenPart(player, mob) != null).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
     private long knockSaidAt = Long.MIN_VALUE / 2;
@@ -409,15 +415,43 @@ final class LowRoofStand {
         return cannot(feet, wanted(feet, ground, player.getServerWorld()), ground) == null;
     }
 
-    /** Why the fight, or the wait, under its roof should stop, or null: a gap that can be shut now, or the stand no longer called for. */
-    String stops(ServerPlayerEntity player, EndermanEntity wanted, Ground ground) {
+    static final String NEAR_ENOUGH = "An enderman it looks at to draw it stands near enough to strike; the blow instead", LOOK_AGAIN = "No enderman near enough to strike any more; a look at it again";
+    /** When one was last after it or near enough for {@link #knock}, as a fight under its roof ran. */
+    private long strikeableAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Why {@code running}, the fight or the wait under its roof, should stop, or null: a gap that can be shut now, or the stand no longer called for; and
+     * a look to draw one, begun before one stood so near that the step is a blow at it (F-25c6i17i): the look went on till it was given up, no blow struck.
+     * A blow with none in its reach gives way to a look in turn, but only after {@link #OUT_OF_REACH} ticks of that, so the two never alternate faster.
+     */
+    String stops(ServerPlayerEntity player, EndermanEntity wanted, Ground ground, PortalRunCampaign.Task running) {
         watch(player); // Hurt by something else in this tick, it ends in this tick.
         if (why(player, wanted, ground) == LowRoof.Why.NOT) return "No longer under its low roof for an enderman";
         if (gap(player, ground)) return "A gap in its low roof; shut it first";
+        String turn = turns(player, wanted, running);
+        if (turn != null) return turn;
         var mob = after(player);
         if (mob != null && why != LowRoof.Why.NOT && along(player, mob, wanted(SupportLevel.standsIn(player), ground, player.getServerWorld()), ground).isPresent()) return "Out of reach of the enderman; along under its roof first";
         return null;
     }
+
+    /** Whether a look under way gives way to the blow, or the blow to a look: {@link #NEAR_ENOUGH}, {@link #LOOK_AGAIN} or null (F-25c6i17i). */
+    private String turns(ServerPlayerEntity player, EndermanEntity wanted, PortalRunCampaign.Task running) {
+        if (!running.label().startsWith(FIGHT)) return null;
+        long tick = player.getServerWorld().getServer().getTicks();
+        var near = knockable(player);
+        if (near != null || after(player) != null) strikeableAt = tick;
+        if ("true".equals(running.args().get("draw"))) {
+            if (near == null) return null;
+            if (tick - turnSaidAt >= OUT_OF_REACH) KindredMod.LOGGER.info("F-25c6i17i: {} stops its look at an enderman for a blow at it, {} off, its eyes {}: health {} (tick {})", player.getName().getString(),
+                    one(player.distanceTo(near)), player.canSee(near) ? "in sight" : "hidden", one(player.getHealth()), tick);
+            turnSaidAt = tick;
+            return NEAR_ENOUGH;
+        }
+        return wanted != null && tick - strikeableAt >= OUT_OF_REACH ? LOOK_AGAIN : null;
+    }
+
+    private long turnSaidAt = Long.MIN_VALUE / 2;
 
     /** The stand over, said once: how it ended, the ticks of it, the blows it took under its roof and the blocks it spent. */
     private void ended(String how, long tick) {

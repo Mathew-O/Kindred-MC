@@ -1180,10 +1180,23 @@ final class NativeFightAction extends NativeRecordedAction {
      * In e40c16 two players backing off in 606's portal slid along its frame until a side of them was in the lava, the cell under their middle still their own.
      */
     private boolean footing(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float heading, double way) {
-        if (!navigator.safeHeading(player, heading)) return false;
+        if (!navigator.safeHeading(player, heading)) {
+            if (!toesSaid && navigator.byItsToes(player) && navigator.safeAhead(player, heading)) tellToes(player, heading);
+            return false;
+        }
         if (player.isInLava() || !navigator.core().wades(player.getX(), player.getY(), player.getZ(), heading, player.getWidth(), way)) return true;
         tellFooting(player, null, "no step that way, its side would be in the lava");
         return false;
+    }
+
+    private boolean toesSaid;
+
+    /** Its acting line, once a fight: a heading it would have taken before (F-25c6n46). */
+    private void tellToes(net.minecraft.server.network.ServerPlayerEntity player, float heading) {
+        toesSaid = true;
+        KindredMod.LOGGER.info("F-25c6n46: {} stands by its toes over a drop at {} {} {}: not on along {}, only back onto its block", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.2f", player.getX()), String.format(java.util.Locale.ROOT, "%.2f", player.getY()), String.format(java.util.Locale.ROOT, "%.2f", player.getZ()),
+                Math.round(net.minecraft.util.math.MathHelper.wrapDegrees(heading)));
     }
 
     /** Its acting line, at most once a second (F-25c6n32). */

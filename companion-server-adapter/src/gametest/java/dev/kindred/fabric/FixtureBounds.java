@@ -328,6 +328,7 @@ public final class FixtureBounds {
         LIVE.remove(test);
         placement(test);
         FixtureGround.plotEnded(test, keepsItsPlot(test)); // Before what it kept is forgotten below, after its own listeners.
+        OutsideGround.ended(test);
         var byPlayers = BY_PLAYERS.remove(test);
         if (byPlayers != null) report(test, byPlayers, "its players");
         KEPT.remove(test);
@@ -475,6 +476,7 @@ public final class FixtureBounds {
                 }
             }
         }
+        if (world instanceof net.minecraft.server.world.ServerWorld own) OutsideGround.setting(test, own, pos, state, into == BY_PLAYERS);
         if (boxes != null && !state.getFluidState().isEmpty() && y > plot.minY) fluidOutside(test, pos, state, into == BY_PLAYERS);
         outside.kinds.merge(Registries.BLOCK.getId(state.getBlock()).getPath(), 1, Integer::sum);
         if (!state.isAir() && y > plot.minY) outside.above++;
