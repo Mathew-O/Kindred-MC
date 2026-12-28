@@ -149,6 +149,14 @@ Each guard on main 18 of 20 or more, else it is a bar for the change only.
 
 **Does its own way back lead down a pillar?** By the code, no: both walks back go to daylight or higher ground, never down. A later errand below digs anew, where a stair could have been walked.
 
+## Together with F-25c4ea5, at nightfall (played, not counted)
+
+Both branches merged in a throwaway tree; they merge without a conflict.
+
+- **The cases above by night, no sky known:** it waits below for daylight, no pillar, on main and with both. So the pillar brings nobody up into the night by the climb for logs.
+- **Held at its portal for food, 30 below the sky it knows, no pickaxe, 101 blocks, its old way filled (STAGED from F-25c4ea5's DEEP):** 4 of 4. Up on its own blocks from the third block, 9 under the sky after some 4,440 ticks, shut in on every side four ticks later, there until day, then out. The shaft is its shelter.
+- With its old way only filled and still known it opens that way by hand first (F-25c6k16) and stood 10 under after 9,000 ticks, in one play. That is slower than its own blocks; the order of the two is as it was.
+
 ## Criteria for the count (written before it)
 
 `NativeHandPillarGameTests`, STAGED: solid rock up to open sky, a pocket three long and two high, eight up.
