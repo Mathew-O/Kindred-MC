@@ -5,7 +5,7 @@ Agent / branch: Claude, CI SPEED (claude/e40c19-slow-work-1228), at the lead's w
 Read: fifty whole games, e40c16 A and B, e40c17, e40c18, e40c19; 234 crossings from the Overworld. No code, nothing played.
 
 - **1. Why was the bag empty? Not by a limit of ours. The mark is missed:** in 10 of the 108 at the most, 14 by the loosest count, where 30 were asked. There was no more game in sight.
-- **2. What do they get from it? Next to nothing. The mark is met:** 5 of the 64 brought back anything of use, and none found a fortress it went to again. The mark was 6 or fewer. Outline below.
+- **2. What do they get from it? Next to nothing, but the mark is missed:** 9 of the 64 brought anything back, where 6 or fewer were asked. By what is of use it is 5; that thought came after the read, and a mark isn't redrawn then (the lead). None found a fortress it went to again. **The outline below is not built now.**
 - **More food in the bag does better, against my read of 26 December.** That read had too few trips to show it.
 
 ## The count again
@@ -69,7 +69,7 @@ The 64 that went in with nothing and a bar of 13 or less: 46 home, 15 dead, 2 st
 - Two got back gear they had lost there, by what they picked up: 606 Kindred of e40c16 B a pearl, a bucket and a sword; 20261030 Sol of B iron, a bed and wood.
 - Two ate hoglin meat there: bar 9 to 18, and 13 to 17.
 - One came home with 26 gold nuggets.
-- Not counted: another four with a few nuggets, quartz, raw copper or a magma cream, and blocks. With them it would be 9, and the mark missed. None of the four things is on the way to a rod. A sixth, 505 Sol of B, picked up its gear and was still in at the end.
+- Not counted: another four with a few nuggets, quartz, raw copper or a magma cream, and blocks. **With them it is 9, and by the words of the mark, "brought anything back", that is the count: missed.** None of the four things is on the way to a rod. A sixth, 505 Sol of B, picked up its gear and was still in at the end.
 
 **What it costs:** 174 minutes and 15 deaths in fifty games, 5.2 deaths an hour. That is 3.5 minutes a game. Two of the 174 are the 20 that turned round at once.
 
@@ -95,6 +95,11 @@ So the hold ends before they have been where the food is.
 - **What it could bring:** the 15 deaths and 174 minutes in the Nether fall away. **Not that these players live:** 9 of 46 died at home before they ate. The gain that counts is a second one: a trip with 12 points or more finds a fortress in 40 of 86, an empty one hardly ever.
 - **What it could cost:** stuck minutes, if the look finds no new ground. The clock is not touched, so it would show.
 - **After F-25c4hv, not before.** That rule lets the look go to new ground at all, but its reach of 160 is round where the look began. Ten whole games with it show how many are still let in at 13 or less. If it is fewer than half of today's 1.3 a game, this isn't worth building.
+
+**The lead, 28 December: not built now; F-25c4hv goes first (#1205), and e40c20 has it. The mark, set before its games: crossings with nothing in the bag, at any bar.** Fifty games had 108, 16 to 29 in ten. The 44 at a bar of 14 or more belong in it: 28 of them died.
+- **11 or fewer in ten games:** F-25c4ea9 closes.
+- **12 or more:** this outline is taken up again, at every bar. First is worked out what the longer look costs in stuck minutes, played on two of the held players' own grounds.
+- **Told beside it:** how many held players found food, how far from the portal, and how many died at home before they ate.
 
 **Cases, bars to be agreed:** HUNGRY-FAR, a held player at bar 6, no animal within 110 blocks of the portal and three cows at 170: food in the bag within two days' light; main through the portal hungry. Guards: a bar of 16, let in as today; an island with nothing, let in after three days; food in the bag, the hold over at once.
 
