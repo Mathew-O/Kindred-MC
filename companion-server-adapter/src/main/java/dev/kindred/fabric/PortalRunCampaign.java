@@ -5848,7 +5848,7 @@ final class PortalRunCampaign {
     private int outStandTries;
     private static final int OUT_STAND_TRIES = 4;
     /** How near a mob after it is for the wait afloat to give way to the rest of its plan. */
-    private static final double AFLOAT_FIGHT = 8;
+    static final double AFLOAT_FIGHT = 8;
 
     private static Optional<Task> tread(String seconds, String label) {
         return Optional.of(new Task("native_wait", Map.of("seconds", seconds, "tread", "true"), label));

@@ -1057,6 +1057,40 @@ final class NativeGoToSkill implements SkillBody {
         onLine = false;
     }
 
+    /** The cell a step up out of the water begins from that it swims to the middle of, the tick it began to, and those it has had its time at (F-25c4eo11). */
+    private BlockPos stepFrom;
+    private int stepFromAt;
+    private final java.util.Set<BlockPos> stepFromSpent = new java.util.HashSet<>();
+    private boolean stepFromSaid;
+    /** Held up so long first, then so long at it; and within this of the middle, a body 0.6 wide is all in its column. */
+    private static final int STEP_HELD = 20, STEP_TICKS = 40;
+    private static final double STEP_MIDDLE = 0.2;
+
+    /**
+     * Held up at a step up out of the water: to the middle of the cell the step begins from first, and up from there (F-25c4eo11). The way was right, one
+     * north and up onto the bank, but half in the cell beside, under a roof its head was against, it made straight for the bank, and the current
+     * kept it there: 505 Echo and Kindred in e40c21, 218 minutes in one cell. Once a cell a walk, {@value #STEP_TICKS} ticks; then refused as ever.
+     */
+    private boolean toStepsMiddle(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next, Vec3d pos, boolean inWater, boolean grounded) {
+        if (from == null || !inWater || grounded || next.getY() != from.getY() + 1 || Math.abs(next.getX() - from.getX()) + Math.abs(next.getZ() - from.getZ()) != 1) return false;
+        double off = flat(pos, from);
+        if (!from.equals(stepFrom)) {
+            if (ticksSinceProgress < STEP_HELD || off <= STEP_MIDDLE || stepFromSpent.contains(from)) return false;
+            stepFrom = from;
+            stepFromAt = ticks;
+            stepFromSpent.add(from);
+        }
+        if (ticks - stepFromAt >= STEP_TICKS || off <= STEP_MIDDLE || player.getAir() < player.getMaxAir() / 3
+                || PortalRunCampaign.hostileAfterWithin(player, PortalRunCampaign.AFLOAT_FIGHT)) return false;
+        if (!stepFromSaid) {
+            stepFromSaid = true;
+            KindredMod.LOGGER.info("F-25c4eo11: {} at {} held up {} off the middle of {}, where its step up out of the water to {} begins: there first (tick {})", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", pos.x, pos.y, pos.z), String.format(java.util.Locale.ROOT, "%.2f", off), from.toShortString(), next.toShortString(),
+                    player.getServer().getTicks());
+        }
+        return true;
+    }
+
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
         var navigator = footing(new NativeNavigator(player.getServerWorld()));
@@ -1110,6 +1144,7 @@ final class NativeGoToSkill implements SkillBody {
                 }
             }
         }
+        if (toStepsMiddle(player, from, next, pos, inWater, grounded)) aimAt = centre(from);
         double dx = aimAt.x - pos.x;
         double dz = aimAt.z - pos.z;
         double horizontal = Math.hypot(dx, dz);

@@ -122,6 +122,7 @@
       "dev.kindred.fabric.NativeFallTopGameTests",
       "dev.kindred.fabric.NativePocketBelowGameTests",
       "dev.kindred.fabric.NativeCornerCurrentGameTests",
+      "dev.kindred.fabric.NativeBankStepGameTests",
       "dev.kindred.fabric.NativeCastDropsGameTests",
       "dev.kindred.fabric.NativeOpenFallGameTests",
       "dev.kindred.fabric.NativePoolGameTests",
