@@ -17,7 +17,7 @@ import net.minecraft.util.math.BlockPos;
  * running.
  *
  * Technical: F-22c270. STAGED: two cases, each in a batch of its own, the same: each lays a floor of lapis round its plot, up to nine blocks past it, a
- * chest and a spring on that floor, and digs a hole beside it; it keeps none of it and ends, and asks what the other left. Whichever runs second finds
+ * chest on it, a spring on a floor of its own ten blocks off, and digs a hole; it keeps none of it and ends, and asks what the other left. Whichever runs second finds
  * it. The edge fight's floor lay so in the next test's plot (#1233, F-22c269). The guard: a block that a test lays in the plot of one still running is that
  * one's to clear, and stays till it ends.
  */
@@ -55,11 +55,15 @@ public final class NativeOutsideGroundGameTests implements FabricGameTest {
         var laid = new LinkedHashMap<BlockPos, BlockState[]>();
         for (int x = -6; x <= 16; x++) for (int z = -6; z <= 16; z++) {
             if (x >= -1 && x <= 8 && z >= -1 && z <= 8) continue; // Its own plot and the barriers round it.
-            if (x >= -6 && x <= -2 && z >= -6 && z <= -2) for (int y = 2; y <= 3; y++) lay(context, laid, new BlockPos(x, y, z), null); // Round the spring.
             lay(context, laid, new BlockPos(x, 1, z), Blocks.LAPIS_BLOCK.getDefaultState());
         }
-        lay(context, laid, new BlockPos(3, 0, -3), Blocks.AIR.getDefaultState());
-        lay(context, laid, new BlockPos(-4, 2, -4), Blocks.WATER.getDefaultState());
+        lay(context, laid, new BlockPos(3, -1, -3), Blocks.AIR.getDefaultState());
+        // Past the eight blocks round a plot in which what ran out of it is cleared already (F-22c240).
+        for (int x = -13; x <= -9; x++) for (int z = 1; z <= 5; z++) {
+            lay(context, laid, new BlockPos(x, 1, z), Blocks.LAPIS_BLOCK.getDefaultState());
+            lay(context, laid, new BlockPos(x, 2, z), null);
+        }
+        lay(context, laid, new BlockPos(-11, 2, 3), Blocks.WATER.getDefaultState());
         lay(context, laid, new BlockPos(5, 2, -4), Blocks.CHEST.getDefaultState());
         if (world.getBlockEntity(context.getAbsolutePos(new BlockPos(5, 2, -4))) instanceof ChestBlockEntity chest) chest.setStack(0, new ItemStack(Items.DIAMOND, 3));
         context.waitAndRun(40, () -> {
