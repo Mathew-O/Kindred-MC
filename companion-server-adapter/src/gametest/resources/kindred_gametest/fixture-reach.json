@@ -117,6 +117,18 @@
    60,
    60
   ],
+  "nativefightpassedovergametests.ablazeitcannotgetatispassedoverforitsnextstep": [
+   60,
+   60
+  ],
+  "nativefightpassedovergametests.anendermanitcannotgetatispassedoverforitsnextstep": [
+   60,
+   60
+  ],
+  "nativefightpassedovergametests.withnothingelsetodoitdoesnotturntoandfro": [
+   60,
+   60
+  ],
   "nativeblazereachgametests.ablazeseenbeyondreachisclosedonwhereitcameoutbytheroof": [
    69,
    69
@@ -3404,6 +3416,9 @@
   "nativeflamebetweengametests.aflamebetweenitandazombieisgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflamebetweenlavaandawallisnotgoneround": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
   "nativeflamebetweengametests.aflameatitsfeetisleftandthefightgoeson": "Nether hall round where it comes out, 25 each way and as NetherHall lays it, as F-25c6m5's; the way through slides with its portal",
+  "nativefightpassedovergametests.ablazeitcannotgetatispassedoverforitsnextstep": "The hall of NativeFlameBetweenGameTests, 24 out each way, round where the player comes through (F-25c6i34)",
+  "nativefightpassedovergametests.anendermanitcannotgetatispassedoverforitsnextstep": "The hall of NativeFlameBetweenGameTests, 24 out each way, round where the player comes through (F-25c6i34)",
+  "nativefightpassedovergametests.withnothingelsetodoitdoesnotturntoandfro": "The hall of NativeFlameBetweenGameTests, 24 out each way, round where the player comes through (F-25c6i34)",
   "nativeblazereachgametests.ablazeseenbeyondreachisclosedonwhereitcameoutbytheroof": "the far case's hall, built at Y 64 under a portal staged high (F-22c203), its span the far case's",
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

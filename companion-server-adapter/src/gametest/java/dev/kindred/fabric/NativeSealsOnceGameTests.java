@@ -63,7 +63,7 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
-        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0}, behind = {0};
+        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0}, behind = {0}, left = {0};
         boolean[] shut = {false}, told = {false}, back = {false};
         float[] lowest = {20};
         context.createTimedTaskRunner()
@@ -136,8 +136,12 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                         if (shut[0] && now < blocks[0]) {
                             shut[0] = false;
                             if (opened[0] < 0) opened[0] = ticks[0];
+                            left[0] = now;
                         }
-                        if (!shut[0] && progress.contains("wait behind the seal") && world.getBlockState(origin[0].up()).isOf(Blocks.COBBLESTONE)) { // Its block in, not the last tick's word.
+                        left[0] = Math.min(left[0], now);
+                        // The guards' second seal may stand anywhere in its tunnel (F-22c259): a block more than its opened one left there.
+                        boolean elsewhere = again && opened[0] > 0 && now > left[0];
+                        if (!shut[0] && progress.contains("wait behind the seal") && (elsewhere || world.getBlockState(origin[0].up()).isOf(Blocks.COBBLESTONE))) { // Its block in, not the last tick's word.
                             shut[0] = true;
                             shutAt[0] = ticks[0];
                             seals[0]++;

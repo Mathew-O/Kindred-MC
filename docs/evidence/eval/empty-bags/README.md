@@ -85,7 +85,7 @@ The next ten games, run 52176815722, by the same `hold.py`. What is on its way a
 | rods | 0 | 0 | 0 | 0 |
 
 - **They get no further than before:** 7 of the 29 came to a fortress and none saw a blaze, against 16 and 10 of the 29 with food.
-- **They still die about as often by the hour:** 4.5 against 4.1, p 0.48.
+- **They still die about as often by the hour:** 4.5 against 3.7, p 0.38. The script says 19 deaths with food; two of those were in the Overworld, after a way home it did not see.
 - **They still knew of hardly any food:** in 1 to 3 of the 29 an animal seen within 96 blocks in the last 12,000 ticks.
 - Most of the hold is again spent with no task. That is F-25c4ea4, which rests by its mark.
 

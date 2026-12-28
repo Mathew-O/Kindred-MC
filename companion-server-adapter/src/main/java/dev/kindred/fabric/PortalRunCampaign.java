@@ -1584,6 +1584,7 @@ final class PortalRunCampaign {
         }
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
         if (task != null && completed && task.label().startsWith("Cast") && ("native_break".equals(task.skill()) || "native_place".equals(task.skill()))) nothingFrom.clear();
+        if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith(MEND)) mended(task);
         if (task != null && completed && ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill"))) {
             castFailedFrom = null;
             castFailedStands.clear();
@@ -1620,6 +1621,14 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
                     logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
                     pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
+        }
+        // A pour refused for want of a face, its mould one that no stand sets: said of this stand, not of the pour, till each stand has been tried and the
+        // frame is mended or let go. Set aside at the third, it stood before its frame a minute with stands left to try. Once from any one place: refused
+        // there again, off its stands say, it counts as any other step that fails (F-25c4gb).
+        if ("native_cast".equals(task.skill()) && pos != null && pos.equals(bareFor) && why != null && why.contains(NativeCastAction.NO_FACE)
+                && castFailedStands.add(lastFeet.asLong())) {
+            castFailedFrom = lastFeet;
+            return;
         }
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on. Not for a block of the frame that is tried
         // again or waited for: its corner was set aside so at the third all the same, the wait given for nothing (F-22c221).
@@ -2025,6 +2034,9 @@ final class PortalRunCampaign {
     boolean setAside(Task task) {
         return setAside.getOrDefault(task, Long.MIN_VALUE) > lastTick;
     }
+
+    /** The tick a task's setting aside ends at. */
+    long setAsideUntil(Task task) { return setAside.getOrDefault(task, Long.MIN_VALUE); }
 
     /** A task set aside, to be asked again now: what refused it has been changed (F-25c6j7). */
     void takeUpAgain(Task task) {
@@ -13963,6 +13975,7 @@ final class PortalRunCampaign {
             List<BlockPos> backs = side && at[1] <= 2
                     ? List.of(cell.offset(site.toward()), cell.up().offset(site.toward()), cell.up(2).offset(site.toward()))
                     : List.of(cell.offset(site.toward()), cell.up().offset(site.toward()));
+            BlockPos bare = null; // The mould no stand can set or clear: the pour's own or its water's (F-25c4gb).
             for (int b = 0; b < backs.size(); b++) {
                 BlockPos back = backs.get(b);
                 if (NativeCastAction.pourFace(world, back, b >= 1)) continue;
@@ -13978,11 +13991,12 @@ final class PortalRunCampaign {
                         }
                         return mould;
                     }
+                    if (bare == null && b <= 1) bare = back;
                     continue;
                 }
                 boolean water = b >= 1;
                 Optional<Task> clearMould = within(body, site, at[0], back, () -> {
-                    if (!clearableNow(body, back)) return Optional.empty();
+                    if (!clearableNow(body, back) && !mouldClearable(body, back)) return Optional.empty();
                     if (mouldClearSaid.add(back.asLong())) {
                         KindredMod.LOGGER.info("F-25c4dv-marker: {} clears {} at {} for a mould: no face for the pour's {}", player.getName().getString(),
                                 Registries.BLOCK.getId(world.getBlockState(back).getBlock()).getPath(), back.toShortString(), water ? "water" : "lava");
@@ -13990,8 +14004,17 @@ final class PortalRunCampaign {
                     return Optional.of(clearAt(back, "Cast: clear " + back.toShortString() + " for a mould"));
                 });
                 if (clearMould.isPresent()) return clearMould;
+                if (bare == null && b <= 1) bare = back;
             }
             backOnFloor(body, site);
+            bareFor = bare == null ? null : cell;
+            // The pour refused once with that mould wanting: what is missing for it is mended, and with nothing to mend and every
+            // stand refused the frame is let go with its words (F-25c4gb).
+            if (bare != null && !castFailedStands.isEmpty() && onOwnStand(player, site)) {
+                Optional<Task> mend = mendMould(body, site, at[0], bare);
+                if (mend.isPresent()) return mend;
+                if (castFailedStands.contains(player.getBlockPos().asLong()) && stepCloser(body, site, at[0], cell).isEmpty()) return letGoUnmoulded(player, site, cell, bare);
+            }
             if (castFailedStands.contains(player.getBlockPos().asLong())) {
                 Optional<Task> move = stepCloser(body, site, at[0], cell);
                 if (move.isPresent()) return move;
@@ -14009,6 +14032,158 @@ final class PortalRunCampaign {
                 return Optional.of(new Task("native_cast", coords(cell, Map.of()), "Cast obsidian at " + cell.toShortString()));
             });
         }
+        return Optional.empty();
+    }
+
+    /** The label of a block set so that a mould can be, or so that a stand has its floor (F-25c4gb). */
+    static final String MEND = "Cast: mend ";
+    /** The most blocks it sets so for one mould, and for one frame (F-25c4gb). */
+    static final int MENDS_A_CELL = 4, MENDS_A_FRAME = 8;
+    /** Blocks it keeps for a shelter, over the two an obsidian still wanting takes for corners and moulds: none of these goes into a mend (F-25c4gb). */
+    static final int MEND_KEEPS = 4;
+    private BlockPos mendSite, mendFor, outerStandSaid;
+    /** The cell being poured with a mould wanting that no stand sets, or null (F-25c4gb). */
+    private BlockPos bareFor;
+    private int mendsHere;
+    private final Map<Long, Integer> mends = new HashMap<>();
+
+    /** Whether it stands on its frame's floor in the row in front, or in the row behind that with the way to the front one open (F-25c4gb). */
+    private static boolean onOwnStand(ServerPlayerEntity player, PortalSite site) {
+        BlockPos feet = player.getBlockPos();
+        var world = player.getServerWorld();
+        for (int a = 0; a <= 3; a++) {
+            BlockPos front = site.front(a, 0);
+            if (feet.equals(front)) return true;
+            if (feet.equals(front.offset(site.toward().getOpposite())) && passable(world, front) && passable(world, front.up())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether what stands in a mould's place can be broken from here by a player's own reach, its nearest point within 4.5 of the eyes and in sight, where
+     * {@link #breakableNow} asks for its middle within {@value #REACH}: behind a top cell's water that middle is 4.37 from the nearest stand, and a cobweb there held
+     * 8675309's Sol before its frame for 9,000 ticks on main-t72c (F-25c4gb).
+     */
+    private boolean mouldClearable(NativePlayerBody body, BlockPos pos) {
+        var player = body.entity();
+        return player.canInteractWithBlockAt(pos, 0) && body.miningEligible(pos) && RoamingEdits.breakDenial(player, pos, policy, false) == null
+                && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
+    }
+
+    /**
+     * What a mould that no stand can set is wanting, a block at a time, from what it carries to spare and from the stand it is on: the
+     * floor of a stand in the row in front that the mould could be set from, dug out by its own way back up, say; else a block beside the
+     * mould's place for it to be set against, a hole under it filled. Never a cell of the frame, its opening or the rows in front, never
+     * water or lava. On e40c17's 202 Sol went to and fro 210 times for a hole one deep under its first mould, and 188 times with nine of
+     * ten cast for the floor of its outer stand (F-25c4gb).
+     */
+    private Optional<Task> mendMould(NativePlayerBody body, PortalSite site, int across, BlockPos mould) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (!site.origin().equals(mendSite)) {
+            mendSite = site.origin();
+            mendsHere = 0;
+            mends.clear();
+        }
+        mendFor = mould;
+        if (mendsHere >= MENDS_A_FRAME || mends.getOrDefault(mould.asLong(), 0) >= MENDS_A_CELL
+                || wayBlocks(player) <= MEND_KEEPS + 2 * (10 - frameObsidian(world, site))) return Optional.empty();
+        if (!world.getBlockState(mould).isReplaceable() || !world.getFluidState(mould).isEmpty()) return Optional.empty();
+        for (int a : new int[]{Math.clamp(across, 0, 3), 1, 2, 0, 3}) {
+            BlockPos stand = site.front(a, 0), floor = stand.down();
+            if (!mendable(world, site, floor) || !passable(world, stand) || !passable(world, stand.up())) continue;
+            if (Vec3d.ofBottomCenter(stand).add(0, 1.62, 0).distanceTo(Vec3d.ofCenter(mould)) > CAST_REACH) continue;
+            Optional<Task> set = placeInSight(body, floor, MEND + "the floor before its frame at " + floor.toShortString());
+            if (set.isPresent()) return set;
+        }
+        for (Direction side : List.of(Direction.DOWN, site.toward(), site.along(), site.along().getOpposite(), Direction.UP)) {
+            BlockPos beside = mould.offset(side);
+            if (!mendable(world, site, beside)) continue;
+            Optional<Task> set = placeInSight(body, beside, MEND + "at " + beside.toShortString() + ", for the mould at " + mould.toShortString());
+            if (set.isPresent()) return set;
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * As {@link #placeBlock}, only against a face its eyes see from where it stands: that one asks for reach alone, and set a block against the back
+     * of its own obsidian, which no player in front of the frame could (F-25c4gb).
+     */
+    private Optional<Task> placeInSight(NativePlayerBody body, BlockPos cell, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        for (Direction side : Direction.values()) {
+            BlockPos support = cell.offset(side.getOpposite());
+            if (world.getBlockState(support).getCollisionShape(world, support).isEmpty() || !faceInSight(player, support, side)) continue;
+            Optional<Task> set = placeBlock(body, cell, label);
+            if (set.isEmpty() || !"native_place".equals(set.get().skill())) return set;
+            return Optional.of(new Task("native_place", coords(cell, Map.of("side", side.asString(), "slot", set.get().args().get("slot"))), label));
+        }
+        return Optional.empty();
+    }
+
+    /** Whether a point of {@code support}'s face toward {@code side} is in its sight and within a player's reach (F-25c4gb). */
+    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side) {
+        Vec3d eye = player.getEyePos(), middle = Vec3d.ofCenter(support).add(side.getOffsetX() * 0.49, side.getOffsetY() * 0.49, side.getOffsetZ() * 0.49);
+        for (double u : new double[]{0, -0.4, 0.4}) for (double v : new double[]{0, -0.4, 0.4}) {
+            Vec3d point = middle.add(switch (side.getAxis()) {
+                case X -> new Vec3d(0, v, u);
+                case Y -> new Vec3d(u, 0, v);
+                case Z -> new Vec3d(u, v, 0);
+            });
+            if (eye.distanceTo(point) > 4.5) continue;
+            var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, point, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(support) && hit.getSide() == side) return true;
+        }
+        return false;
+    }
+
+    /** An open cell with no water or lava in it that is none of the frame's, its opening's or the rows' in front of it (F-25c4gb). */
+    private static boolean mendable(ServerWorld world, PortalSite site, BlockPos cell) {
+        if (!world.getBlockState(cell).isReplaceable() || !world.getFluidState(cell).isEmpty()) return false;
+        for (int a = 0; a <= 3; a++) for (int up = 0; up <= 5; up++) {
+            if (cell.equals(site.at(a, up)) || cell.equals(site.front(a, up)) || cell.equals(site.front(a, up).offset(site.toward().getOpposite()))) return false;
+        }
+        return true;
+    }
+
+    /** A mend set: counted, said, and the mould, the stands and the pour asked again (F-25c4gb). */
+    private void mended(Task task) {
+        mendsHere++;
+        if (mendFor == null) return;
+        int here = mends.merge(mendFor.asLong(), 1, Integer::sum);
+        KindredMod.LOGGER.info("F-25c4gb mends: {} set a block, {} [{}]; {} of {} for its mould at {}, {} of {} for its frame at {}", forgetsAs == null ? "It" : forgetsAs,
+                task.label().startsWith(MEND + "the floor") ? "a stand's floor" : "a hold for the mould", task.label(), here, MENDS_A_CELL, mendFor.toShortString(), mendsHere, MENDS_A_FRAME,
+                mendSite == null ? "-" : mendSite.toShortString());
+        castFailedStands.clear();
+        nothingFrom.clear();
+        cellsAside.put(mendFor.asLong(), lastTick);
+    }
+
+    /** Its frame given up because a mould can be set from no stand and nothing it could mend is left (F-25c4gb). */
+    private Optional<Task> letGoUnmoulded(ServerPlayerEntity player, PortalSite site, BlockPos cell, BlockPos mould) {
+        int set = mends.getOrDefault(mould.asLong(), 0);
+        String why = "nothing to pour against for " + cell.toShortString() + ": no stand sets the mould at " + mould.toShortString() + " ("
+                + Registries.BLOCK.getId(player.getServerWorld().getBlockState(mould).getBlock()).getPath() + "), "
+                + (set == 0 ? "nothing it could mend" : "mended with " + set + " and still refused");
+        // How many of its stands refused the pour, and how many it could stand on were only set aside just now, so not asked.
+        var navigator = new NativeNavigator(player.getServerWorld());
+        int refused = 0, aside = 0;
+        for (BlockPos stand : stands(site)) {
+            if (castFailedStands.contains(stand.asLong())) refused++;
+            else if (blocked(stand) && navigator.standable(stand)) aside++;
+        }
+        KindredMod.LOGGER.info("F-25c4gb lets go: {} gives up the frame site at {}: {}; refused from {} stands, {} more only set aside just now; {} obsidian cast there, from {}",
+                player.getName().getString(), site.origin().toShortString(), why, refused, aside, frameObsidian(player.getServerWorld(), site), player.getBlockPos().toShortString());
+        event("gives up the frame site at " + site.origin().toShortString() + ": " + why);
+        abandonedSites.add(siteKey(site));
+        clearTriedFrom.clear();
+        castFailedStands.clear();
+        nothingFrom.clear();
+        castFailedFrom = null;
+        bareFor = null;
+        portalSite = null;
         return Optional.empty();
     }
 
@@ -14242,6 +14417,17 @@ final class PortalRunCampaign {
         // Above the floor (F-25c4bx3) its height over it counts as distance too, and it arrives only at the floor's level.
         int over = Math.max(0, feet.getY() - site.origin().getY());
         int across = flat + over;
+        if (flat > 1 && over == 0 && onOwnStand(player, site)) {
+            // On the outer stand of its own frame: there. Walked back to the middle one, a step closer sent it out again, 781 times in
+            // one game (F-25c4gb).
+            digAlong = false;
+            if (!site.origin().equals(outerStandSaid)) {
+                outerStandSaid = site.origin();
+                KindredMod.LOGGER.info("F-25c4gb stays: {} at {}, on a stand of its frame at {}, is not sent back to the middle one", player.getName().getString(),
+                        feet.toShortString(), site.origin().toShortString());
+            }
+            return Optional.empty();
+        }
         if (flat <= 1 && over == 0) {
             if (digAlong) {
                 digAlong = false;
