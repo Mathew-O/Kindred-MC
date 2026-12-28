@@ -20,10 +20,10 @@ import net.minecraft.util.math.Direction;
  * its look goes are written into its campaign. On a build without the memory of ground stood on, that part of the staging does nothing.
  */
 public final class NativeNewGroundLookGameTests implements FabricGameTest {
-    static final int NECK_WATCH = 1200, NEW_WATCH = 500, SEEN_WATCH = 400, REACH = 192;
-    private static final int LOW = 6, HIGH = 114, MID = 60, START = 34, COW = 108, BEHIND = 150;
+    static final int NECK_WATCH = 1200, NEW_WATCH = 500, SEEN_WATCH = 400, BARRED_WATCH = 3_000, REACH = 192;
+    private static final int LOW = 6, HIGH = 114, MID = 60, START = 34, COW = 108, BEHIND = 150, WALL = 46;
 
-    private enum Case { NECK, NEW, ISLAND, SEEN, LOGS }
+    private enum Case { NECK, NEW, ISLAND, SEEN, LOGS, BARRED }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "newGroundNeck", tickLimit = NECK_WATCH + 600)
     public void pastTheReachFromHomeItGoesOnByTheOnlyWay(TestContext context) { run(context, "Necker", Case.NECK); }
@@ -40,10 +40,13 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "newGroundLogs", tickLimit = NECK_WATCH + 600)
     public void aLookForLogsKeepsToTheReachFromHome(TestContext context) { run(context, "Logger", Case.LOGS); }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "newGroundBarred", tickLimit = BARRED_WATCH + 600)
+    public void newGroundItCannotGetToIsNotTriedOverAndOver(TestContext context) { run(context, "Barred", Case.BARRED); }
+
     /** Whether the case's ground at {@code x, z} of its field is land. */
     private static boolean land(Case kind, int x, int z) {
         return switch (kind) {
-            case NEW, SEEN -> true;
+            case NEW, SEEN, BARRED -> true;
             case ISLAND -> Math.abs(x - MID) <= 30 && Math.abs(z - MID) <= 30;
             case NECK, LOGS -> z >= 30 && z < 80 ? Math.abs(x - MID) <= 6 : z >= 80 && Math.abs(x - MID) <= 30;
         };
@@ -53,12 +56,13 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
         return land(kind, x, z) && switch (kind) {
             case NEW, SEEN -> x >= 56; // Its squares of eight reach four farther: well off the place it looks at to the west, 28 from its start.
             case ISLAND -> true;
+            case BARRED -> z > WALL + 6;
             case NECK, LOGS -> z < 70;
         };
     }
 
     private static void run(TestContext context, String name, Case kind) {
-        int watch = switch (kind) { case NEW -> NEW_WATCH; case SEEN -> SEEN_WATCH; default -> NECK_WATCH; };
+        int watch = switch (kind) { case NEW -> NEW_WATCH; case SEEN -> SEEN_WATCH; case BARRED -> BARRED_WATCH; default -> NECK_WATCH; };
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 500);
         BlockPos o = context.getAbsolutePos(new BlockPos(0, 14, 0));
         boolean strip = kind == Case.NECK || kind == Case.LOGS, look = kind != Case.LOGS;
@@ -81,6 +85,10 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
                     }
                     if (kind == Case.NECK) cow[0] = NativeFoodStockGameTests.cow(context, world, o.add(MID, 0, COW));
                     if (kind == Case.NEW) cow[0] = NativeFoodStockGameTests.cow(context, world, o.add(10, 0, 40));
+                    if (kind == Case.BARRED) {
+                        for (int x = LOW; x <= HIGH; x++) for (int y = -9; y < 4; y++) world.setBlockState(o.add(x, y, WALL), Blocks.BEDROCK.getDefaultState());
+                        cow[0] = NativeFoodStockGameTests.cow(context, world, o.add(MID, 0, COW - 4));
+                    }
                     if (kind == Case.SEEN) cow[0] = NativeFoodStockGameTests.cow(context, world, o.add(MID + 14, 0, MID));
                     var player = f.player();
                     NativeFoodStockGameTests.set(player, start);
@@ -97,6 +105,7 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
                     var campaign = f.runtime.campaignForTest(f.id);
                     campaign.homeForTest(home);
                     if (kind == Case.NEW || kind == Case.SEEN) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.SOUTH);
+                    if (kind == Case.BARRED) NativeLifeLookGameTests.write(campaign, "exploreHeading", Direction.NORTH);
                     for (int x = LOW; x <= HIGH; x += 4) for (int z = LOW; z <= HIGH; z += 4) if (stood(kind, x, z)) remember(campaign, o.add(x, 0, z));
                     began[0] = context.getTick();
                 })
@@ -115,7 +124,7 @@ public final class NativeNewGroundLookGameTests implements FabricGameTest {
                         far[0] = Math.max(far[0], Math.hypot(player.getX() - home.getX(), player.getZ() - home.getZ()));
                         boolean struck = cow[0] != null && (!cow[0].isAlive() || cow[0].getHealth() < cow[0].getMaxHealth());
                         verdict[0] = switch (kind) {
-                            case NECK, NEW, SEEN -> struck ? "" : t >= watch ? "No cow struck" : null;
+                            case NECK, NEW, SEEN, BARRED -> struck ? "" : t >= watch ? "No cow struck" : null;
                             case ISLAND -> player.isTouchingWater() ? "In the water" : t < watch ? null : looks[0] == 0 ? "NOT TESTED: no look" : "";
                             case LOGS -> far[0] > REACH + 3 ? "Past the reach from home" : t < watch ? null : looks[0] == 0 ? "NOT TESTED: no look for logs" : "";
                         };
