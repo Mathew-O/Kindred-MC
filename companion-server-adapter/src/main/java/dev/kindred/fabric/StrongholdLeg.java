@@ -5441,7 +5441,8 @@ final class StrongholdLeg {
 
     /**
      * F-25c6n45: {@code picked}, or a brick near it that is not at the side of the deck ({@link dev.kindred.core.route.InnerBrick}). Of 105 bricks picked beside an open side in twenty
-     * games 95 lay in the outermost row, over the lava sea. A side counts as open only as seen: a sight line to where a floor's top would be there meets none.
+     * games 95 lay in the outermost row, over the lava sea. Another brick is asked all the pick asks: the pick's {@code keep} leaves out those it doesn't see open over, and that is
+     * looked at here itself. A side counts as open only as seen: a sight line to where a floor's top would be there meets none.
      */
     private BlockPos offTheSide(ServerPlayerEntity player, BlockPos picked) {
         var world = player.getServerWorld();
@@ -5450,8 +5451,8 @@ final class StrongholdLeg {
         var eye = player.getEyePos();
         BlockPos inner = NativeNavigator.pos(dev.kindred.core.route.InnerBrick.inward(NativeNavigator.cell(picked), at -> {
             BlockPos b = NativeNavigator.pos(at);
-            return knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && !campaign.blocked(b)
-                    && !campaign.unreachable(b) && navigator.standable(b.up()) && looksOver(player, b.up()) && metToward(player, b.up()) == null;
+            return knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && !visited.contains(cell(b))
+                    && !campaign.blocked(b) && !campaign.unreachable(b) && navigator.standable(b.up()) && looksOver(player, b.up()) && metToward(player, b.up()) == null;
         }, at -> {
             BlockPos side = NativeNavigator.pos(at);
             if (!world.isChunkLoaded(side) || !navigator.core().openDrop(at.up())) return false;

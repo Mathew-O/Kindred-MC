@@ -24,9 +24,6 @@ final class OwnFootingHits {
     private long hitAt = -1;
     private double hitX, hitY, hitZ;
 
-    /** Whether {@code at} is one of the last blocks it set (F-25c6n37's rest). */
-    boolean own(BlockPos at) { return set.contains(at); }
-
     /** How near its own block it is told of a ghast, how far it looks for one, how often, and the ticks without a line to it that make it gone. */
     static final int GHAST_BY = 3, GHAST_LOOK = 64, GHAST_EVERY = 5, GHAST_GONE = 100;
     private long ghastSince = -1, ghastSeen;

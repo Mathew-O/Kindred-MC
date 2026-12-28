@@ -65,7 +65,7 @@ public final class Navigator {
      * times over. A navigator lives for one search or one tick, so nothing here goes stale.
      */
     private int shores;
-    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo();
+    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo(), drops = new CellMemo();
     private final int maxDrop;
     private List<Danger> dangers = List.of();
     /** An extra cost for each block of the route at a place, as its atlas weighs a night's danger there (F-30); none by default. */
@@ -180,7 +180,6 @@ public final class Navigator {
      */
     public Navigator pricingDrops() {
         dropsPriced = true;
-        costs.clear();
         return this;
     }
 
@@ -237,6 +236,7 @@ public final class Navigator {
         passables.clear();
         standables.clear();
         leaves.clear();
+        drops.clear();
     }
 
     /**
@@ -418,8 +418,8 @@ public final class Navigator {
             boolean clear = clear(flat), stand = clear && standable(flat);
             if (stand && !diagonal) stands |= 1 << (d[0] != 0 ? d[0] + 1 : d[1] + 4);
             if (dropsPriced && price < BY_DROP && clear) {
-                if (!stand && harmUnder(flat)) price = BY_DROP;
-                else if (stand && !diagonal && price == 0 && open(flat.x() + d[0], flat.y() - 1, flat.z() + d[1]) && harmUnder(flat.add(d[0], 0, d[1]))) price = NEAR_DROP;
+                if (!stand && droppedOff(flat)) price = BY_DROP;
+                else if (stand && !diagonal && price == 0 && open(flat.x() + d[0], flat.y() - 1, flat.z() + d[1]) && droppedOff(flat.add(d[0], 0, d[1]))) price = NEAR_DROP;
             }
             if (stand || clear && swimmable(flat)) {
                 // A side that is a stand has no floor that burns, and needs no second look: every search asks this of every slant.
@@ -640,6 +640,14 @@ public final class Navigator {
 
     /** How far to its side a body drifts in a hop straight at a wall: 0.1 to 0.3 in the recorded fights (F-25c6n40). */
     private static final double HOP_DRIFT = 0.3;
+
+    /** {@link #harmUnder}, kept for the search: the stands round a drop each ask it of the same cells (F-25c6n45). */
+    private boolean droppedOff(Cell cell) {
+        long key = cell.asLong();
+        double known = drops.get(key, 0);
+        if (known == 0) drops.put(key, known = harmUnder(cell) ? 1 : 2);
+        return known == 1;
+    }
 
     /** Lava in {@code cell} or under it no deeper than a safe drop, or an open drop deeper than that; a wall is no harm. */
     private boolean harmUnder(Cell cell) {
