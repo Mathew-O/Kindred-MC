@@ -56,6 +56,51 @@ Claude (FACTIONS A), at the lead's word. No code. Beside NETHER LAVA's Nether by
 
 **So by the letter this group has a row built. By what the row does, it has none.** It meets the rest of the mark: 15 in 11 games, 14 with 200 ticks or more. **To the lead:** whether F-25c4he counts here. If it does not, it is an outline: a player in a later life, unarmoured, out for iron for its kit, as what it does first or instead.
 
+### The lead's two questions (2026-12-28; F-25c4he doesn't count: it never acted in these lives)
+
+**1. The state, or only the time spent in it?** Overworld hours and deaths an hour, not hungry ([hours.py](overworld-beginnings/hours.py)):
+- **The state:** a step is the player's goal; its life is counted from its deaths.
+- **Armour:** by its last line naming it ("armour N", or "… piece(s) M point(s)"), 0 from each death. Those lines come in fights and crossings, so the armour is known only that often.
+
+| State | Hours | Deaths | An hour |
+| --- | --- | --- | --- |
+| (a) a later life, armour 0, at its kit's steps | 26.9 | 15 | **0.56** |
+| (b) a first life, armour 0, out for iron (the Iron stage's iron steps) | 17.3 | 4 | 0.23 |
+| (c) a later life, its chestplate on (armour 6 or more), anywhere | 47.1 | 6 | **0.13** |
+| (c) the same, at its kit's steps | 0.7 | 0 | |
+
+**The mark** ((a) at least twice (b) or twice (c), with 5 deaths or more in the one held against): **met against (c).**
+- (a) is 4.3 times the rate of a later life with its chestplate on, and (c) has 6 deaths.
+- Against (b) it is 2.4 times, but on only 4 deaths, so that comparison doesn't qualify.
+- **So it is the state, not only the time in it:** an unarmoured later life dies four times as often an hour as one with its chestplate.
+
+**2. What each of the 20 had when its first foe came** ([kit20.py](overworld-beginnings/kit20.py)).
+- **Read from:** the kept moment of each death (its pack 1,200 ticks before), the box's blocks, and its console: the step, the fight line's weapon and light, and its goals in the 200 ticks after.
+- **The order of the kit in the code now:** `StrongholdRunPlanner`, F-25c6k7. After a death the kit is **a shield, then an iron chestplate**, each until made or its clock gives it up.
+  - **F-25c4gy:** the shield's planks before its iron, while a tree is in range: 135 of 143 lives went for that iron with too little wood.
+  - **F-25c4he:** a sword, helmet and boots only from iron beyond the chestplate's eight (nine with a shield wanted).
+  - **F-25c4gg** gave the chestplate the turn by night; it was taken out (closed 2026-12-27).
+  - **F-25c4gt** (open, counted) holds the crossing until both are made.
+  - **F-25c6k11** arms a player with no weapon first.
+  - **The shield comes first because it is cheap:** one iron and six planks, against eight iron.
+- **The lead's guess** (an iron and the wood for a shield, and no shield, 200 ticks or more before the death): **0 of 20. Not met; the order isn't the thing.**
+
+**What the 20 have in common instead:**
+
+| At the step | Deaths | Ingots | Raw iron | A shield carried | Planks' worth (planks + 4 a log) |
+| --- | --- | --- | --- | --- | --- |
+| the shield | 10 (2 hungry) | 0 in all | 1 in one, else 0 | 1 | 0 to 14; 6 or more in 2 |
+| the chestplate | 10 (3 hungry) | 0 in all | 0 to 8 (median 1.5) | 9 | 0 to 7 |
+
+- **Short of the step's iron, every one:** no ingot at all. At the shield step no iron to speak of; at the chestplate step a median of 1.5 raw against eight.
+- **A stone sword in the bag:** 18 of the 19 with a kept moment.
+- **Below ground:** 15 of 19 died under Y 50, and the fight lines' light was 0 to 4.
+- **Night:** 9 of the 20.
+- **A table within 8:** 2.
+- **In the 200 ticks after the first foe:** most often walled in (6) or ran (2). 9 had no goal line in those ticks: the fight held the turn.
+
+**So:** the kit's iron is the long step after a death, and it is walked unarmoured, below ground, with a stone sword. A cheaper shield first changes nothing here: they had no iron for it. **The first question is met; the second isn't.**
+
 ### A smaller one: "a weapon first" after a death
 
 **6 deaths in 5 games** (climbing toward the surface for logs 4, at the surface 2), every one in a later life with no weapon:
@@ -73,4 +118,6 @@ From [overworld-beginnings/](overworld-beginnings/), with each run's consoles as
 ```
 python3 begin.py <e40c18 run> <e40c19 run> <e40c20 run> e40c18.csv e40c19.csv e40c20-deaths.csv
 python3 groups.py
+python3 hours.py <e40c18 run> <e40c19 run> <e40c20 run>
+python3 kit20.py
 ```
