@@ -64,36 +64,7 @@ public final class NativeCastWaterLostGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    var world = context.getWorld();
-                    world.setTimeOfDay(1000);
-                    BlockPos p = f.player().getBlockPos().toImmutable();
-                    FixtureGround.keep(context, p.add(-12, -2, -7), p.add(6, 8, 6));
-                    for (int x = -12; x <= 6; x++) for (int z = -7; z <= 6; z++) {
-                        boolean edge = x >= -6 && (Math.abs(x) == 6 || z == -7 || z == 6);
-                        boolean rock = x >= -6;
-                        world.setBlockState(p.add(x, -2, z), Blocks.STONE.getDefaultState());
-                        world.setBlockState(p.add(x, -1, z), Blocks.STONE.getDefaultState());
-                        for (int y = 0; y <= 8; y++) {
-                            boolean solid = edge && y <= 3 || rock && y >= 4;
-                            world.setBlockState(p.add(x, y, z), solid ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
-                        }
-                    }
-                    for (int[] g : new int[][] {{-5, -6}, {5, -6}, {-5, 5}, {5, 5}}) world.setBlockState(p.add(g[0], 4, g[1]), Blocks.GLOWSTONE.getDefaultState());
-                    for (int x = -3; x <= 3; x++) for (int z = 3; z <= 4; z++) world.setBlockState(p.add(x, -1, z), Blocks.LAVA.getDefaultState());
-                    // A water source set into the floor of the open end, for the buckets to be filled again.
-                    world.setBlockState(p.add(-10, -1, 0), Blocks.WATER.getDefaultState());
-                    f.player().refreshPositionAndAngles(p.getX() - 3.5, p.getY(), p.getZ() + 2.5, 0, 0);
-                    var inventory = f.player().getInventory();
-                    inventory.setStack(0, new ItemStack(Items.IRON_PICKAXE));
-                    inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
-                    inventory.setStack(2, new ItemStack(Items.IRON_CHESTPLATE));
-                    inventory.setStack(3, new ItemStack(Items.BREAD, 8));
-                    inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
-                    inventory.setStack(5, new ItemStack(Items.STICK, 4));
-                    inventory.setStack(6, new ItemStack(Items.FLINT_AND_STEEL));
-                    inventory.setStack(7, new ItemStack(Items.WATER_BUCKET));
-                    inventory.setStack(8, new ItemStack(Items.BUCKET));
-                    feet[0] = p;
+                    feet[0] = room(context, f.player());
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -120,5 +91,39 @@ public final class NativeCastWaterLostGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /** The room, its lava, its water and the player's kit; gives back where the player stood. Shared with {@code NativeCastKnownGameTests}. */
+    static BlockPos room(TestContext context, net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = context.getWorld();
+        world.setTimeOfDay(1000);
+        BlockPos p = player.getBlockPos().toImmutable();
+        FixtureGround.keep(context, p.add(-12, -2, -7), p.add(6, 8, 6));
+        for (int x = -12; x <= 6; x++) for (int z = -7; z <= 6; z++) {
+            boolean edge = x >= -6 && (Math.abs(x) == 6 || z == -7 || z == 6);
+            boolean rock = x >= -6;
+            world.setBlockState(p.add(x, -2, z), Blocks.STONE.getDefaultState());
+            world.setBlockState(p.add(x, -1, z), Blocks.STONE.getDefaultState());
+            for (int y = 0; y <= 8; y++) {
+                boolean solid = edge && y <= 3 || rock && y >= 4;
+                world.setBlockState(p.add(x, y, z), solid ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
+            }
+        }
+        for (int[] g : new int[][] {{-5, -6}, {5, -6}, {-5, 5}, {5, 5}}) world.setBlockState(p.add(g[0], 4, g[1]), Blocks.GLOWSTONE.getDefaultState());
+        for (int x = -3; x <= 3; x++) for (int z = 3; z <= 4; z++) world.setBlockState(p.add(x, -1, z), Blocks.LAVA.getDefaultState());
+        // A water source set into the floor of the open end, for the buckets to be filled again.
+        world.setBlockState(p.add(-10, -1, 0), Blocks.WATER.getDefaultState());
+        player.refreshPositionAndAngles(p.getX() - 3.5, p.getY(), p.getZ() + 2.5, 0, 0);
+        var inventory = player.getInventory();
+        inventory.setStack(0, new ItemStack(Items.IRON_PICKAXE));
+        inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
+        inventory.setStack(2, new ItemStack(Items.IRON_CHESTPLATE));
+        inventory.setStack(3, new ItemStack(Items.BREAD, 8));
+        inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
+        inventory.setStack(5, new ItemStack(Items.STICK, 4));
+        inventory.setStack(6, new ItemStack(Items.FLINT_AND_STEEL));
+        inventory.setStack(7, new ItemStack(Items.WATER_BUCKET));
+        inventory.setStack(8, new ItemStack(Items.BUCKET));
+        return p;
     }
 }

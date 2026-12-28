@@ -3,7 +3,7 @@
 Date: 2026-12-27
 Agent / branch: Claude, CI SPEED (claude/f25c4gb-mould-1227), at the lead's word; the row was REFACTOR's, never begun; from [F-25c4ga](F-25c4ga.md) and F-25c4hk's plays
 Build: main `2ba6daad4` (train 85) with this branch's change; read on main `9b7b01b29`; the plays on train 84's head `fcb06d92c`
-Status: open (built, its code read by the lead at `be9e9354a`, his four changes in; counted, every bar met; the gate to come)
+Status: in review. Counted, every bar met; **stopped by the gate, cleared by the lead because no scene in which it acted failed**
 
 **The to and fro is what is seen. Beneath it lies a block behind the frame that the player wants and can't set, and no word on what to do then.**
 
@@ -91,6 +91,27 @@ FLOOR qualified first: with everything but the floor's mend, 10 of 10 let the fr
 | NOTHING | **40 of 40**, let go at tick 191 to 197 | |
 
 **The 22 casting classes and this one:** 144 of 144 three times, 419, 421 and 420 s; one before the count, two after. No other build or game ran beside any of it.
+
+**Not played:** that a pour refused twice from the same place counts as on main (the first of the lead's four changes) is by the code alone.
+
+## The gate, 28 December: stopped, and cleared by the lead
+
+Run [52172456295](https://github.com/Mathew-O/Kindred-MC/actions/runs/52172456295), `fb2999497` against main `2ba6daad4`, six runs a side, 498 scenes. **Stopped by all scenes together: 118.0 failing a run on the branch, 109.0 on main, p = 0.003** (stops at 0.03). No death kind (all 1.000) and no scene alone (lowest 0.18) stops it.
+
+**What the change could have done there** ([acted.py](F-25c4gb-scripts/acted.py), over the logs and results of all twelve runs). Each way it changes what a player does leaves a trace:
+
+| The change | Its trace | Scenes with it, either side | Failures there, branch and main |
+|---|---|---|---|
+| Not sent back from its outer stand; a frame let go; a mend set | its own line; "Cast: mend" | **none** | |
+| A mould's place cleared at a player's own reach | "for a mould" | 5, on both sides alike | 0 and 0 |
+| A refused pour counted by the stand | "No reachable face to pour against" | 4, on both sides alike | 0 and 0 |
+| **All of it** | | **7 of 498** | **0 and 0** |
+
+Every scene in which a player is at work on its frame at all, 37 of them: **29 failures on the branch, 29 on main.** The excess is 54 failures over the six runs, and all of it is in scenes where no line of the change runs. Why it is so large isn't known; chance alone would give it 3 times in 1,000.
+
+By `docs/validation.md` an alarm is cleared by showing that the scenes where the change acted cannot account for the excess. The lead repeated the reading on separate copies of the twelve runs and cleared it. Not sent again: this gate says next to nothing for or against the change, and what speaks for it is its count.
+
+**Told, and not the reason:** four other gates played this same main build (52170101782, 52169858314, 52173770902, 52184180365). By the lead's count it fails 115.7 a run over their 15 main runs, 107 to 120, against 109.0, 100 to 122, here: this main side was a low one.
 
 ## Another fault, not in it
 

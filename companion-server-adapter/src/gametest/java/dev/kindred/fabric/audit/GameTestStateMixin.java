@@ -29,7 +29,9 @@ abstract class GameTestStateMixin {
     private boolean kindred$placing(Operation<Boolean> original) {
         FixtureBounds.placing(true);
         try {
-            return original.call();
+            boolean done = original.call();
+            if (done) FixtureBounds.laid((GameTestState) (Object) this);
+            return done;
         } finally {
             FixtureBounds.placing(false);
         }

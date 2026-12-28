@@ -260,6 +260,25 @@ public final class FixtureBounds {
         return player == null ? null : player.getGameProfile().getName();
     }
 
+    /**
+     * Whether {@code test} keeps ground that meets its plot, and so puts it back itself. A replay in the Nether tells of its ground there without its
+     * dimension: that lies far off, and its plot, passed over as kept, let its lava run on (F-22c240).
+     */
+    private static boolean keepsItsPlot(GameTestState test) {
+        var boxes = KEPT.get(test);
+        if (boxes == null) return false;
+        Box plot;
+        try {
+            plot = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return true;
+        }
+        synchronized (boxes) { return boxes.stream().anyMatch(plot::intersects); }
+    }
+
+    /** {@code test}'s structure laid and the room over it cleared, before its first step (F-22c204). */
+    public static void laid(GameTestState test) { FixtureGround.plotPlaced(test); }
+
     public static GameTestState placed(GameTestState test) {
         if (test != null) LIVE.add(test);
         return test;
@@ -308,6 +327,7 @@ public final class FixtureBounds {
         if (!test.isCompleted()) return;
         LIVE.remove(test);
         placement(test);
+        FixtureGround.plotEnded(test, keepsItsPlot(test)); // Before what it kept is forgotten below, after its own listeners.
         var byPlayers = BY_PLAYERS.remove(test);
         if (byPlayers != null) report(test, byPlayers, "its players");
         KEPT.remove(test);
