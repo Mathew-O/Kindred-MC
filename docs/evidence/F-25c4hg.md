@@ -308,7 +308,9 @@ No gate, by the lead's word: it only takes pillars away, and then the stair is d
 - Of seven hand climbs in the Nether in twenty games five came out after 10 to 19 blocks.
 - F-25c6n25's digging by hand was tried on those two moments and doesn't free them: inside the bedrock layer a level tunnel meets bedrock after one to three blocks on every side (that page, "A trial at e40c21's ceiling").
 
-## Outline: an end to it in the Nether (2026-12-28, with the lead, no code)
+## A draft of an end to it in the Nether (2026-12-28, no code): now F-25c6n50's
+
+**Not to be built from here.** The lead gave this to CI SPEED as F-25c6n50 while it was being written. It stays for its table of the seven climbs.
 
 **The seven,** e40c20 and e40c21, from the first block under its feet ([script](f25c4hg/nether.py)); all of them the watchdog's "climb away from here":
 
