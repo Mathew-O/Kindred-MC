@@ -2745,6 +2745,7 @@ final class PlayerRuntime {
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
                         .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")))
+                        .underRoof("true".equals(arguments.get("roof")), "true".equals(arguments.get("draw")), "true".equals(arguments.get("push")))
                         .fromItsDig(PortalRunCampaign.cellOf(arguments.get("by")), Integer.parseInt(arguments.getOrDefault("waited", "0")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
@@ -2792,7 +2793,8 @@ final class PlayerRuntime {
                         Boolean.parseBoolean(arguments.getOrDefault("guarded", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("underfoot", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("over_lava", "false")),
-                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")));
+                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")),
+                        Boolean.parseBoolean(arguments.getOrDefault("any_tool", "false")));
             } else if (skill.equals("native_bucket")) {
                 task = new NativeBucketAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims,
                         nativeActionWriter(), this::handBack,
@@ -4907,6 +4909,7 @@ final class PlayerRuntime {
         }
 
         // 1. Hunger and health recovery eating (URGENT)
+        entry.mealTaskId = null;
         float currentHealth = player.getHealth();
         float maxHealth = player.getMaxHealth();
         int foodLevel = player.getHungerManager().getFoodLevel();
@@ -4942,7 +4945,23 @@ final class PlayerRuntime {
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
-        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat) {
+        // Held at its crossing for food, near full and unhurt, it keeps what it caught and goes through with it (F-25c4ea1).
+        boolean kept = canEatVanilla && !outOfBreath && !pressedToEat && entry.campaign != null && holdsEligibleFood(player, canEatVanilla, needsHealth, worth)
+                && entry.campaign.stronghold().keepsMeal(player);
+        boolean eats = (canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat && !kept;
+        // About to eat raw meat with a furnace and fuel at hand and nothing after it: cooked first (F-25c4ea2).
+        if (eats && entry.campaign != null) {
+            boolean raw = false, other = false;
+            for (int slot = 0; slot < 36; slot++) {
+                var stack = player.getInventory().getStack(slot);
+                if (eligible.test(stack)) {
+                    if (PortalRunCampaign.rawMeat(stack)) raw = true;
+                    else other = true;
+                }
+            }
+            if (raw && entry.campaign.mealCooks(body, other, server.getTicks())) eats = false;
+        }
+        if (eats) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
             for (int slot = 0; slot < 9; slot++) {
@@ -5000,6 +5019,7 @@ final class PlayerRuntime {
                         }
                         double need = dev.kindred.core.SurvivalPolicy.eatingNeed(currentHealth, maxHealth, foodLevel);
                         UUID taskId = UUID.nameUUIDFromBytes(("swap_food:" + entry.data.id() + ":" + slot + ":" + targetH).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        entry.mealTaskId = taskId;
                         var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, need,
                                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                         candidates.add(new NativeTaskCandidate(candidate, "native_swap", Map.of(
@@ -5010,6 +5030,7 @@ final class PlayerRuntime {
             } else {
                 double need = dev.kindred.core.SurvivalPolicy.eatingNeed(currentHealth, maxHealth, foodLevel);
                 UUID taskId = UUID.nameUUIDFromBytes(("eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry.mealTaskId = taskId;
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, need,
                                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                 candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(foodSlot))));
@@ -6451,6 +6472,40 @@ final class PlayerRuntime {
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
         return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /**
+     * Shut in and only waiting, with a meal offered: the meal in the wait's place, at its very rank, so that everything else stands to it as it does to the wait
+     * (F-25c4ho). The waits rank with the sealing, over any meal: hurt, with its bar under what heals, a player waited to get well with food in its bag. Not with a
+     * creeper hissing: a wait isn't cut short for that, and a meal is.
+     */
+    private static List<NativeTaskCandidate> mealForItsWait(Entry entry, List<NativeTaskCandidate> offered, boolean creeper) {
+        entry.waitMealOffered = false;
+        if (entry.mealTaskId == null || creeper) return offered;
+        NativeTaskCandidate wait = null, meal = null;
+        for (var one : offered) {
+            if (one.candidate().id().equals(entry.mealTaskId)) meal = one;
+            else if (PortalRunCampaign.shutInWait(entry.campaignTasks.get(one.candidate().id()))) wait = one;
+        }
+        if (wait == null || meal == null) return offered;
+        var first = new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(meal.candidate().id(), wait.candidate().priority(), wait.candidate().needScore(),
+                wait.candidate().affinities(), meal.candidate().eligibility()), meal.skill(), meal.arguments(), meal.source());
+        var kept = new ArrayList<NativeTaskCandidate>(offered);
+        kept.remove(wait);
+        kept.set(kept.indexOf(meal), first);
+        entry.waitMealOffered = true;
+        return kept;
+    }
+
+    /** Its line, once a wait, when it has really eaten there. */
+    private void ateInItsWait(Entry entry, SkillRunner.State state) {
+        if (state != SkillRunner.State.COMPLETED || !entry.waitMeal || !"native_eat".equals(entry.skillId) || entry.campaign == null || entry.nativeBody == null) return;
+        long since = entry.campaign.shutInSince();
+        if (since < 0 || since == entry.waitMealSaid) return;
+        entry.waitMealSaid = since;
+        var player = entry.nativeBody.entity();
+        KindredMod.LOGGER.info("F-25c4ho: {} eats in its wait at {}, {} ticks shut in: {} health, food {} after it", entry.data.displayName(), player.getBlockPos().toShortString(),
+                server.getTicks() - since, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
     }
 
     /**
@@ -9055,6 +9110,7 @@ final class PlayerRuntime {
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
+        if (entry.nativeBody != null && entry.nativeBody.entity() != null) entry.nativeBody.footing.tick(entry.nativeBody.entity()); // Log only (F-25c6n37).
         KindredMod.LOGGER.info("{} died at {}: {} ({})", entry.data.displayName(), deathPos.toShortString(),
                 player.getDamageTracker().getDeathMessage().getString(), circumstances);
         var doing = entry.activeCampaignTask != null ? entry.activeCampaignTask.label() : entry.activeBuildTask != null ? entry.activeBuildTask.label() : "nothing";
@@ -9438,6 +9494,7 @@ final class PlayerRuntime {
                     body.entity().getFireTicks(), String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()),
                     entry.activeCampaignTask == null ? entry.skillId : entry.activeCampaignTask.label());
         }
+        body.footing.tick(body.entity());
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
@@ -9548,6 +9605,8 @@ final class PlayerRuntime {
             taskCandidates.addAll(routineCandidates);
         }
 
+        taskCandidates = mealForItsWait(entry, taskCandidates, creeperThreat);
+
         List<dev.kindred.core.TaskPreferences.Candidate> candidates = taskCandidates.stream().map(NativeTaskCandidate::candidate).toList();
         if (watch != null && !taskCandidates.isEmpty()) entry.weighed = List.copyOf(taskCandidates);
 
@@ -9585,6 +9644,7 @@ final class PlayerRuntime {
             var selection = decision.proposal().orElseThrow();
             var chosen = selection.candidate();
             entry.currentTaskId = chosen.id();
+            entry.waitMeal = entry.waitMealOffered && chosen.id().equals(entry.mealTaskId);
             var match = taskCandidates.stream().filter(tc -> tc.candidate().id().equals(chosen.id())).findFirst();
             if (!chosen.id().equals(entry.netheriteTaskId)) netheriteUnsent(entry, taskCandidates,
                     match.map(other -> "chose " + other.skill() + " " + other.arguments() + " instead").orElse("the choice matched no candidate"));
@@ -10352,6 +10412,7 @@ final class PlayerRuntime {
             return;
         }
         UUID finishedTaskId = entry.currentTaskId;
+        ateInItsWait(entry, state);
         // Its life task's label, read before the life task is let go below.
         String lifeLabel = finishedTaskId != null && finishedTaskId.equals(entry.lifeTaskId) && entry.lifeTask != null ? entry.lifeTask.label() : null;
         if (state == SkillRunner.State.CANCELLED && entry.runner.reason().filter(r -> r.startsWith("authority lost")).isPresent()) {
@@ -13341,6 +13402,7 @@ final class PlayerRuntime {
     private void harmed(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
         if (taken > 0 && running && entry.campaign != null && entry.nativeBody != null && entries.get(entry.data.id()) == entry) {
             entry.campaign.errandLookout().struck(entry.nativeBody.entity(), source, server.getTicks()); // Log only (F-25c4ey1).
+            entry.campaign.harmed(source, server.getTicks()); // No meal is cooked so soon after (F-25c4ea2).
         }
         if (taken > 0 && running && entries.get(entry.data.id()) == entry) hurtFast(entry, source, taken);
         if (entry.cameTo == null || taken <= 0 || !running || entries.get(entry.data.id()) != entry) return;
@@ -13764,6 +13826,8 @@ final class PlayerRuntime {
         int cartPickWalks;
         /** Walks to the broken cart's item blocked, by the item and not by the cell it lies in or in a row (F-22c157). */
         int cartItemBlocked;
+        /** Walks onto the cart's item itself, once near it (F-22c237). */
+        int cartItemOnto;
         /**
          * Given up, the held boat or the cart it could not walk to, let be where it is (F-22c103), and said as the bring ends.
          * One out of reach ended the whole take-back, and the hall's door was left out.
@@ -15039,7 +15103,7 @@ final class PlayerRuntime {
                     // Its own count of walks to the cart's item (F-22c98b): counted on the door's tries, a few walks here left
                     // DOOR_BACK past its three before it tried once, and the hall's door was left out.
                     if (!lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                     b.phase = Bring.Phase.TIDY;
                     return bringCandidates(entry, body);
                 }
@@ -15068,7 +15132,7 @@ final class PlayerRuntime {
                     var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, player.getBoundingBox().expand(8),
                             item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
                     if (cart == null && !lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                 }
                 // Its rails taken up again, nearest first: all of them, when it gave up; else those the cell does not keep.
                 BlockPos nearest = null;
@@ -16320,6 +16384,23 @@ final class PlayerRuntime {
     private static NativeTaskCandidate goNear(dev.kindred.core.TaskPreferences.Candidate task, BlockPos at) {
         return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
                 "z", String.valueOf(at.getZ()), "range", "2.5", "partial", "true"));
+    }
+
+    /**
+     * In plain terms: an AI player taking its cart back walks right up to where it lies, not just near it.
+     *
+     * <p>Technical (F-22c237): an item is picked up from a block away at most, and {@link #goNear}'s walk is done at 2.5. With the cart's item
+     * between the two, each of the forty walks was done where it began, and the cart was left. Near first, then onto its cell, and once a walk
+     * there was blocked to within 1.2 of it, as what it took up is fetched; two blocked and it is let be (F-22c157).
+     */
+    private static NativeTaskCandidate ontoCartItem(Entry entry, Bring b, ServerPlayerEntity player, net.minecraft.entity.ItemEntity item) {
+        var at = item.getBlockPos();
+        var task = bringTask(entry, "pick up cart");
+        if (player.squaredDistanceTo(item) > 3.5 * 3.5) return goNear(task, at);
+        if (b.cartItemOnto++ == 0) KindredMod.LOGGER.info("{} bringing: onto its cart's item at {}, {} off (F-22c237)", entry.data.displayName(), at.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(item)));
+        return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
+                "z", String.valueOf(at.getZ()), "range", b.cartItemBlocked > 0 ? "1.2" : "0.5", "partial", "true"));
     }
 
     private static int slotOf(ServerPlayerEntity player, Item item) {
@@ -22827,6 +22908,10 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
+        /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
+        private UUID mealTaskId;
+        private boolean waitMealOffered, waitMeal;
+        private long waitMealSaid = -1;
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
         /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
         private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;

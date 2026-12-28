@@ -72,6 +72,23 @@ Claude (MODES on MOVEMENT), 2026-12-27, at the lead's word; F-25c6i32. A read, n
 - **And the game's own rule takes most of those away.** At a bar of 18 or 19 a player heals 1 health in 80 ticks, and each costs 6 exhaustion, one and a half of the bar (`HungerManager.update`, 1.21.1). So with no saturation left it heals 1 health from 18, or 2 from 19; then the bar is at 17 and it heals no more. It isn't slower without the meal, it stops. Short of more than that, it would eat the piece some 80 to 160 ticks later.
 - **What it does not show:** that these players would have done better with the piece in the bag.
 
+## e40c18 (2026-12-28): about half again
+
+The next ten games, run 52176815722, by the same `hold.py`. What is on its way against it (F-25c4ea2, F-25c4ho and the mends of F-25c4ea1) was in none of them.
+
+| | e40c16 A | e40c16 B | e40c17 | e40c18 |
+| --- | --- | --- | --- | --- |
+| Went in with nothing to eat | 22 of 49 | 21 of 46 | 16 of 32 | **29 of 58** |
+| Held before that, middle, minutes | 10.7 | 6.7 | 12.0 | 10.3 |
+| of it with no task | 1.5 | 2.0 | 8.2 | 8.3 |
+| Of those trips: died | 12 | 6 | 8 | 8 |
+| rods | 0 | 0 | 0 | 0 |
+
+- **They get no further than before:** 7 of the 29 came to a fortress and none saw a blaze, against 16 and 10 of the 29 with food.
+- **They still die about as often by the hour:** 4.5 against 4.1, p 0.48.
+- **They still knew of hardly any food:** in 1 to 3 of the 29 an animal seen within 96 blocks in the last 12,000 ticks.
+- Most of the hold is again spent with no task. That is F-25c4ea4, which rests by its mark.
+
 ## What this can't tell
 
 - **What it saw and never said.** An animal is known here by the player's own lines: one it walks up to or hunts, one it goes back to, one it lists as it sets out. A herd it saw in passing and didn't name is missed.

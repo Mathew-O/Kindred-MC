@@ -230,6 +230,9 @@ public final class NativePortalShelterGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(in.getX() + 0.5, in.getY(), in.getZ() + 0.5, 0, 0);
                     player.setPortalCooldown(300); // STAGED: as on arrival through it.
                     context.getWorld().setTimeOfDay(13500);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     lines.clear();
                     set[0] = context.getTick();

@@ -22,6 +22,17 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: an AI player has broken its cart out on the line, and the cart lies two steps off. It walks up to it and takes it along.
+     *
+     * <p>Technical: F-22c237, from main's CI: each of its walks to the cart's item was done within 2.5 blocks of it, where it already stood, and an
+     * item is picked up from one. STAGED: as the last, the item set down two blocks from Hal, once. Fails when Hal ends without the cart.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringCartItemNear", tickLimit = 14000)
+    public void itsCartsItemTwoBlocksOffIsWalkedUpToAndTakenBack(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 34);
+    }
+
+    /**
      * F-22c156. As the first, the librarian loose and off the line once the cart is down, one block west of the column
      * before the hall's door, where CI's stood (#758, run 50975137730, attempt 2, at (3.33, 0, 8.50) from the hall): no
      * line starts there, for every line comes up to the door past its own start. Held there 100 ticks, then back where it

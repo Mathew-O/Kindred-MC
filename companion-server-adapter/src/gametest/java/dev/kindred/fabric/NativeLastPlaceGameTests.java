@@ -77,6 +77,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     for (int slot : new int[] {1, 2, 20}) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(CIRCLE.add(shift[0])), "Where it circled"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, PORTAL.add(shift[0]), java.util.List.of(MARK.add(shift[0]), OTHER.add(shift[0])));
@@ -158,6 +159,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     water[0] = wetCells(world, low, top);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "In its pocket"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, foot[0], java.util.List.of(at[0].add(-7, 5, 0), at[0].add(23, 5, 14)));

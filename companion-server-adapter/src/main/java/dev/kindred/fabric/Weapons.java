@@ -60,18 +60,24 @@ final class Weapons {
         for (int slot = 0; slot < 9; slot++) {
             var stack = player.getInventory().getStack(slot);
             if (stack.isEmpty()) continue;
-            double[] damage = {1.0};
-            stack.applyAttributeModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-                if (attribute.equals(EntityAttributes.GENERIC_ATTACK_DAMAGE) && modifier.operation() == EntityAttributeModifier.Operation.ADD_VALUE) {
-                    damage[0] += modifier.value();
-                }
-            });
-            if (damage[0] > most + 1e-6) {
-                most = damage[0];
+            double damage = mainHandDamage(stack);
+            if (damage > most + 1e-6) {
+                most = damage;
                 best = slot;
             }
         }
         return best;
+    }
+
+    /** Vanilla's own attack damage for {@code stack} in the main hand: the hand's 1.0 and its modifiers. */
+    static double mainHandDamage(net.minecraft.item.ItemStack stack) {
+        double[] damage = {1.0};
+        stack.applyAttributeModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.equals(EntityAttributes.GENERIC_ATTACK_DAMAGE) && modifier.operation() == EntityAttributeModifier.Operation.ADD_VALUE) {
+                damage[0] += modifier.value();
+            }
+        });
+        return damage[0];
     }
 
     /**

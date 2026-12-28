@@ -34,7 +34,8 @@ public final class NativeWalksBackGameTests implements FabricGameTest {
 
     /**
      * The guard: ore it sees from across the cave, but from no stand under it, is let be after two walks, as before. STAGED: the same ore with a shelf
-     * of obsidian under it, which its stone pickaxe takes nothing from.
+     * of obsidian under it, which its stone pickaxe takes nothing from. The shelf is two deep, so that the player sees the ore from where it starts: under
+     * one three deep its sight line ran five hundredths below the edge, and it saw the ore only in a hop (F-22c255).
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "walksBackNoView", tickLimit = 5000)
     public void oreInViewFromNoStandIsLetBeAfterTwoWalks(TestContext context) { run(context, "Viewless", true); }
@@ -62,7 +63,7 @@ public final class NativeWalksBackGameTests implements FabricGameTest {
                     }
                     at[1] = o.add(13, 3, 0);
                     world.setBlockState(at[1], Blocks.IRON_ORE.getDefaultState(), Block.NOTIFY_LISTENERS);
-                    if (viewless) for (BlockPos cell : BlockPos.iterate(o.add(10, 2, -5), o.add(12, 2, 5))) world.setBlockState(cell, Blocks.OBSIDIAN.getDefaultState());
+                    if (viewless) for (BlockPos cell : BlockPos.iterate(o.add(11, 2, -5), o.add(12, 2, 5))) world.setBlockState(cell, Blocks.OBSIDIAN.getDefaultState());
                     world.getEntitiesByClass(MobEntity.class, new Box(o).expand(r + 32), e -> true).forEach(MobEntity::discard);
                     world.setTimeOfDay(1000);
                     var player = f.player();
