@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** When a player with no step in its plan moves on, and what it may stand for (F-25c4fp). */
 class NoStepTest {
-    private static final Seen FREE = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, false),
-            WATER = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, true);
+    private static final Seen FREE = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, false, false),
+            WATER = new Seen(true, false, false, false, false, false, 20, false, false, false, false, false, true, false);
 
     private static Optional<Purpose> of(boolean listed, boolean fortress, boolean dugIn, boolean night, boolean mob, boolean hurt, int food,
                                         boolean held, boolean furnace, boolean portal, boolean hand, boolean edge) {
-        return NoStep.purpose(new Seen(listed, fortress, dugIn, night, mob, hurt, food, held, furnace, portal, hand, edge, false));
+        return NoStep.purpose(new Seen(listed, fortress, dugIn, night, mob, hurt, food, held, furnace, portal, hand, edge, false, false));
     }
 
     @Test
@@ -99,7 +99,7 @@ class NoStepTest {
     @Test
     void aPurposeIsSaidOnceAndMovesNothing() {
         var n = new NoStep();
-        var hurt = new Seen(true, false, false, false, false, true, 20, false, false, false, false, false, false);
+        var hurt = new Seen(true, false, false, false, false, true, 20, false, false, false, false, false, false, false);
         n.none(0, () -> hurt);
         var first = n.none(200, () -> hurt);
         assertFalse(first.move());
@@ -109,4 +109,27 @@ class NoStepTest {
         assertTrue(n.none(202, () -> FREE).move());
         assertEquals(1, n.moves());
     }
+
+    /** Shut in below the sea its look out goes first: it waits for that, hurt with nothing to eat, until its time is up, and no longer (F-25c4eo6). */
+    @Test
+    void belowTheSeaItStandsTillItsLookOutIsDueAndNotFromThereOn() {
+        var sea = new SeaTry();
+        sea.at(new dev.kindred.core.route.Cell(0, 50, 0), false, 100);
+        var n = new NoStep();
+        for (long t = 100; t < 100 + SeaTry.SEALED; t += 10) {
+            long now = t;
+            var at = n.none(t, () -> below(sea.due(now)));
+            assertFalse(at.move(), "moved on at " + t);
+            assertEquals(t < 300 ? null : Purpose.SEA, at.hold());
+            assertEquals(t == 300, at.say(), "said once, at " + t);
+        }
+        var on = n.none(100 + SeaTry.SEALED, () -> below(sea.due(100 + SeaTry.SEALED)));
+        assertTrue(on.move());
+        assertEquals(SeaTry.SEALED, on.stood());
+        assertFalse(new SeaTry().due(1_000), "not shut in at all");
+        // A mob near is said first; its wait to heal comes after.
+        assertEquals(Optional.of(Purpose.MOB), NoStep.purpose(new Seen(true, false, false, false, true, true, 12, false, false, false, false, false, false, true)));
+    }
+
+    private static Seen below(boolean due) { return new Seen(true, false, false, false, false, true, 12, false, false, false, false, false, false, due); }
 }
