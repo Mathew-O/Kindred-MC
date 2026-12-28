@@ -1398,15 +1398,24 @@ final class PortalRunCampaign {
             cellsAside.put(position(task.args()).asLong(), tick + 1200);
         }
         if (task != null && task.label().startsWith(LAVA_LEG_LABEL)) {
-            boolean nearer = completed && lavaLegFrom != null && lavaLegFrom.getSquaredDistance(lastFeet) >= 8 * 8;
+            // A leg gets on when it ends eight blocks from where it began, whichever way; ten blocks down a flooded cleft counted so (F-25c4eo7).
+            boolean nearer = completed && lavaLegFrom != null && lavaLegFrom.getSquaredDistance(lastFeet) >= 8 * 8 && !lastUnder;
             lavaLegStalls = nearer ? 0 : lavaLegStalls + 1;
+            // Broken off by a mob or a meal, a leg says nothing of the way there: then one source, as before.
+            boolean brokenOff = !completed && (why == null || !why.startsWith("Route to ") && !why.startsWith("No walkable route"));
+            lavaNoNearer = nearer || brokenOff ? 0 : lavaNoNearer + 1;
             lavaLegFrom = null;
             if (lavaLegStalls >= 2 && castLava != null) {
-                // The pool, every source of it that it knows: one at a time, each had two legs of its own (F-25c4eo7).
-                BlockPos pool = castLava;
-                for (BlockPos source : List.copyOf(knowledge.all(WorldKnowledge.Kind.LAVA))) if (source.getSquaredDistance(pool) <= 16 * 16) avoid(source, false, tick);
-                avoid(pool, false, tick);
-                KindredMod.LOGGER.info("F-25c4eo7: {} sets the lava at {} aside, no leg toward it gets nearer (tick {})", who, pool.toShortString(), tick);
+                BlockPos toward = castLava;
+                avoid(toward, false, tick);
+                if (lavaNoNearer >= 2) {
+                    // The pool, what it knows of it: one source at a time, each had two legs of its own.
+                    var pool = dev.kindred.core.route.LavaPool.of(cell(toward), knowledge.all(WorldKnowledge.Kind.LAVA).stream().map(PortalRunCampaign::cell).toList());
+                    for (var source : pool) avoid(pos(source), false, tick);
+                    KindredMod.LOGGER.info("F-25c4eo7: {} sets the lava at {} aside, {} source(s) of its pool: two legs toward it got no nearer (tick {})", who, toward.toShortString(),
+                            pool.size(), tick);
+                }
+                lavaNoNearer = 0;
                 castLava = null;
                 lavaLegStalls = 0;
             }
@@ -5228,6 +5237,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> surface(NativePlayerBody body) {
         var player = body.entity();
+        lastUnder = player.isSubmergedInWater();
         // Where it last stood on dry ground, on its own feet (M-06m3): what it swims back to with none in reach.
         noteDry(player);
         // Before anything here can hand the turn on: a question under water is answered (F-25c4fw).
@@ -13633,6 +13643,9 @@ final class PortalRunCampaign {
     /** Where the leg toward lava beyond a walk's reach set out from, and legs in a row that got it no nearer. */
     private BlockPos lavaLegFrom;
     private int lavaLegStalls;
+    /** Of those, the ones no mob or meal broke off; and whether its head was under water at its last plan (F-25c4eo7). */
+    private int lavaNoNearer;
+    private boolean lastUnder;
     private static final int LAVA_LEG = 96;
     private static final String LAVA_LEG_LABEL = "Cast: walk toward the lava at ";
     /** How long a pool no walk reaches and no dig gets nearer is set aside (F-25c4dj). */

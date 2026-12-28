@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.structure.StructurePlacementData;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.GameTestException;
@@ -29,14 +30,17 @@ import java.util.Map;
  * <ul>
  * <li>CLEFT, STAGED: 20261030 Echo at tick 216,880 of e40c19, its bag and what it knew as its recording kept them, on the recorded ground laid
  * over the ground its seed makes, at the game's own height. Water is held in by glass at the sides, the hour is held, and nine blocks of lava
- * lie at Y -55 that it is told of. {@value #AWAY} blocks from where it began, alive, within {@value #WITHIN} ticks.</li>
+ * lie at Y -55 that it is told of. Alive, on dry ground, {@value #AWAY} blocks or more from all the water it began in, and at a step of its own
+ * work, within {@value #WITHIN} ticks. One ground: forty plays are forty of one cleft.</li>
  * <li>AIR_BEYOND, STAGED: an unfinished way that leads under water to a dry room is swum, as ever: there within {@value #SWUM} ticks.</li>
  * <li>LAST_WAY, STAGED: afloat in a shaft with one way out, under water, a player takes it, as ever: there within {@value #SWUM} ticks.</li>
  * </ul>
  */
 public final class NativeCleftDiveGameTests implements FabricGameTest {
-    static final int WITHIN = 1800, AWAY = 16, SWUM = 400;
+    static final int WITHIN = 3600, AWAY = 16, SWUM = 400;
     private static final String SCENE = "cleft-20261030";
+    /** How much rock is laid under the scene, and on its south side. */
+    private static final int ROCK_UNDER = 30, ROCK_SOUTH = 16;
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "cleftDive", tickLimit = WITHIN + 700)
     public void itDoesNotDiveDownACleftWithNoAir(TestContext context) {
@@ -53,6 +57,8 @@ public final class NativeCleftDiveGameTests implements FabricGameTest {
         BlockPos lava = BlockPos.ofFloored(from).add(17, 0, 15).withY(-55);
         int[] watched = {0}, wet = {0};
         double[] far = {0};
+        var water = new java.util.ArrayList<BlockPos>();
+        StringBuilder steps = new StringBuilder();
         long[] laid = {0};
         String[] last = {""};
         context.createTimedTaskRunner()
@@ -63,7 +69,10 @@ public final class NativeCleftDiveGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     var ground = world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", SCENE)).orElseThrow();
                     BlockPos end = box.add(ground.getSize()).add(-1, -1, -1);
-                    FixtureGround.farGround(context, box, end);
+                    // Rock under it and on its south side, for the way down it digs.
+                    BlockPos rock = box.down(ROCK_UNDER), south = end.add(0, 0, ROCK_SOUTH);
+                    FixtureGround.farGround(context, rock, south);
+                    for (BlockPos p : BlockPos.iterate(rock, south)) if (p.getY() < box.getY() || p.getZ() > end.getZ()) world.setBlockState(p, Blocks.STONE.getDefaultState(), Block.FORCE_STATE);
                     FixtureGround.farGround(context, lava.add(-2, -1, -2), lava.add(2, 1, 2));
                     for (BlockPos p : BlockPos.iterate(lava.add(-2, -1, -2), lava.add(2, 1, 2))) world.setBlockState(p, Blocks.STONE.getDefaultState(), Block.NOTIFY_LISTENERS);
                     for (BlockPos p : BlockPos.iterate(lava.add(-1, 0, -1), lava.add(1, 0, 1))) world.setBlockState(p, Blocks.LAVA.getDefaultState(), Block.NOTIFY_LISTENERS);
@@ -88,6 +97,7 @@ public final class NativeCleftDiveGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
+                    for (BlockPos p : BlockPos.iterate(box, box.add(32, 32, 32))) if (world.getFluidState(p).isIn(FluidTags.WATER)) water.add(p.toImmutable());
                     ReplayGameTests.restore(f.player(), state);
                     if (f.runtime.startGoal(f.source, f.id, SurvivalGoal.valueOf(state.get("goal").getAsString())) != 1) throw new GameTestException("Goal not accepted");
                     var campaign = f.runtime.campaignForTest(f.id);
@@ -99,19 +109,27 @@ public final class NativeCleftDiveGameTests implements FabricGameTest {
                     var player = f.player();
                     int t = ++watched[0];
                     if (player == null || !player.isAlive()) FixtureGround.failNow(context, "It died after " + t + " ticks; last " + last[0]);
-                    last[0] = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    double off = player.getPos().distanceTo(from);
+                    String step = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!step.equals(last[0]) && steps.length() < 900) steps.append(t).append(' ').append(step.replaceAll("-?\\d+", "#")).append("; ");
+                    last[0] = step;
+                    double off = Math.sqrt(water.stream().mapToDouble(p -> p.getSquaredDistance(player.getPos())).min().orElseThrow());
                     far[0] = Math.max(far[0], off);
                     if (player.isSubmergedInWater()) wet[0]++;
-                    String now = "after " + t + " ticks at " + player.getBlockPos().subtract(box).toShortString() + ", " + String.format(Locale.ROOT, "%.1f off, farthest %.1f", off, far[0])
+                    String now = "after " + t + " ticks at " + player.getBlockPos().subtract(box).toShortString() + ", " + String.format(Locale.ROOT, "%.1f from its water, farthest %.1f, %.1f from where it began", off, far[0], player.getPos().distanceTo(from))
                             + ", under water " + wet[0] + " ticks, health " + player.getHealth() + ": " + last[0];
-                    if (t > WITHIN) FixtureGround.failNow(context, "Not away: " + now);
-                    context.assertTrue(off >= AWAY, "Not away yet: " + now);
-                    KindredMod.LOGGER.info("CLEFT away: {}", now);
+                    if (t > WITHIN) FixtureGround.failNow(context, "Not away: " + now + "; steps " + steps);
+                    context.assertTrue(off >= AWAY && player.isOnGround() && !player.isTouchingWater() && ownWork(step), "Not away yet: " + now);
+                    KindredMod.LOGGER.info("CLEFT away: {}; steps {}", now, steps);
                 })
                 .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** A step of its own work: not a wait, a move elsewhere or a way out of the water. */
+    private static boolean ownWork(String step) {
+        return step != null && !step.isEmpty() && !step.contains("Get out of the water") && !step.contains("get out of the water") && !step.contains("in deep water")
+                && !step.contains("no progress here for a while") && !step.contains(PortalRunCampaign.WAITING_FOR_A_STEP);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "cleftAirBeyond", tickLimit = SWUM + 500)
