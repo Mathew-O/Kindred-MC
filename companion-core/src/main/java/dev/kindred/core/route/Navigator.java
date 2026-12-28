@@ -557,12 +557,15 @@ public final class Navigator {
 
     /**
      * As {@link #lavaAlong(double, double, double, double, double, boolean)}, for a body thrown that way (F-25c6n32): a wall it comes against stops it across the
-     * wall and not along it. On a ledge with walls at its sides a blow at a slant took the player along one and off the open end.
+     * wall and not along it. On a ledge with walls at its sides a blow at a slant took the player along one and off the open end. After its half blocks it looks once more at
+     * {@code reach} itself (F-25c6n42): a jump's blow carries 3.3, the last half block is at 3.1, and between the two a player jumped and was thrown off.
      */
     public double lavaThrown(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
         double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians), sz = Math.cos(radians);
         int fy = (int) Math.floor(y + 0.2);
-        for (double r = 0.6, step = 0.6; r <= reach + 0.01; r += 0.5, step = 0.5) {
+        for (double r = 0, step = 0.6; r + 0.01 < reach; step = 0.5) {
+            step = Math.min(step, reach - r);
+            r += step;
             double nx = x + sx * step, nz = z + sz * step;
             if (!thrownInto(nx, fy, nz)) {
                 boolean alongX = thrownInto(nx, fy, z), alongZ = thrownInto(x, fy, nz);
