@@ -30,10 +30,18 @@ import java.util.List;
  * at most four blocks set for it.
  */
 public final class NativeCastMouldMendGameTests implements FabricGameTest {
-    static final int KEPT = 3000, LET_GO = 1200;
+    static final int KEPT = 3000, LET_GO = 1200, BEDS_DOWN = 450;
 
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-102320", batchId = "castMouldHole", tickLimit = KEPT + 1000)
     public void aHoleUnderItsMouldIsFilledAndTheFirstCast(TestContext context) { kept(context, "sol-102320", null); }
+
+    /**
+     * KEPT_UP, STAGED (F-25c4hz): HOLE's moment, its own creeper held unhurt where it was recorded, in the test plot's wall of barriers, where it chokes
+     * within 200 ticks unless it walks out, and at tick {@value #BEDS_DOWN}, as the player makes room for its bed, set some 6 blocks off and let go. The game refuses the bed with it so near, and the night is waited out in the pocket under the frame. As HOLE it passes:
+     * an obsidian more, alive, within {@value #KEPT} ticks.
+     */
+    @GameTest(templateName = "kindred_gametest:f25c4gb/sol-102320", batchId = "castKeptUp", tickLimit = KEPT + 1000)
+    public void keptUpByACreeperItKeepsItsFrame(TestContext context) { kept(context, "sol-102320", null, true); }
 
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-51080", batchId = "castMouldWeb", tickLimit = KEPT + 1000)
     public void aCobwebInItsMouldsPlaceIsClearedAndTheFrameCastOn(TestContext context) {
@@ -41,7 +49,9 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
         kept(context, "sol-51080", new PortalRunCampaign.PortalSite(origin, Direction.WEST, Direction.SOUTH, origin.add(-1, 0, -2)));
     }
 
-    private static void kept(TestContext context, String id, PortalRunCampaign.PortalSite frame) {
+    private static void kept(TestContext context, String id, PortalRunCampaign.PortalSite frame) { kept(context, id, frame, false); }
+
+    private static void kept(TestContext context, String id, PortalRunCampaign.PortalSite frame, boolean keptUp) {
         JsonObject replay;
         try {
             var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest")
@@ -52,16 +62,41 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
         }
         int[] seen = {0, -1};
         String[] verdict = {null};
-        ReplayGameTests.play(context, replay, "f25c4gb-" + id, 1, KEPT, body -> { }, body -> {
+        net.minecraft.entity.mob.CreeperEntity[] creeper = {null};
+        String said = keptUp ? "KEPT_UP" : id;
+        ReplayGameTests.play(context, replay, "f25c4gb-" + said, 1, KEPT, body -> {
+            if (!keptUp) return;
+            creeper[0] = itsCreeper(context, replay);
+            creeper[0].setAiDisabled(true);
+            creeper[0].setInvulnerable(true);
+            creeper[0].setHealth(creeper[0].getMaxHealth());
+        }, body -> {
             if (verdict[0] != null) return verdict[0];
             int now = frame == null ? inBox(context, replay) : inFrame(context, frame);
             if (seen[1] < 0) seen[1] = now;
             seen[0]++;
+            if (creeper[0] != null && seen[0] == BEDS_DOWN) {
+                Vec3d by = Vec3d.ofBottomCenter(context.getAbsolutePos(BlockPos.ORIGIN.up()).add(16, 9, 16));
+                creeper[0].refreshPositionAndAngles(by.x, by.y, by.z, 0, 0);
+                creeper[0].setAiDisabled(false);
+                creeper[0].setInvulnerable(false);
+                KindredMod.LOGGER.info("MOULDMEND {}: its creeper {} off at {}, alive {}", said, creeper[0].distanceTo(body), seen[0], creeper[0].isAlive());
+            }
             if (body.isDead() || body.getHealth() <= 0) verdict[0] = "died after " + seen[0] + " ticks";
             else if (now > seen[1]) verdict[0] = "";
-            if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND {}: {} at {}, obsidian {} to {}", id, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], seen[0], seen[1], now);
+            if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND {}: {} at {}, obsidian {} to {}", said, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], seen[0], seen[1], now);
             return verdict[0];
         });
+    }
+
+    /** The one creeper the kept moment has. */
+    private static net.minecraft.entity.mob.CreeperEntity itsCreeper(TestContext context, JsonObject replay) {
+        BlockPos low = context.getAbsolutePos(BlockPos.ORIGIN.up());
+        var size = replay.getAsJsonArray("size");
+        var box = new net.minecraft.util.math.Box(low.down()).stretch(size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt());
+        var creepers = context.getWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, box, creeper -> true);
+        context.assertTrue(creepers.size() == 1, "Its kept creeper: " + creepers.size());
+        return creepers.getFirst();
     }
 
     /** The obsidian standing in the recorded box. */
