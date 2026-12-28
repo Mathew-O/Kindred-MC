@@ -215,3 +215,25 @@ Paired gate [52210351286](https://github.com/Mathew-O/Kindred-MC/actions/runs/52
 
 By the mark proposed above, on `stuck_by_change.py`'s clock: minutes a pillar would have spared where the bag is known, 80.2 now. **20 or fewer: done. 50 or more: back.**
 More than 1 climb in 6 dead within 1,200 ticks comes to the lead. Each death within 1,200 ticks of a pillar line with a mob over the shaft is named one by one.
+
+## A standing case that leaned on main being slow (2026-12-28)
+
+**`NativeWayBackGameTests`' SHUT ("its way shut for good, it gives it up for the climb") passed on main because main never gets out in its 1,800 ticks.** Watched for 9,000 ticks main is red in 3 of 3, and in the same way.
+
+- Its own way back is shut by bedrock; it must be given up within 600 ticks and not asked for again. By hand on a stair main is 3 of the 9 blocks up when the case ends.
+- With this change it is on top some 1,300 ticks in. It looks for logs, comes into the same old way from its open end, and is led back out of it. The case takes that for the shut way asked for again.
+- Red with the change in 2 of 3 here, and in #1204's CI (run 52228679422). It was not among the eleven classes above: they were chosen too narrowly.
+
+**The mend, of the scene of SHUT alone:** once the player stands under open sky, and four blocks or more from all of it, its old way from the bedrock's far side up to daylight is filled with stone, once, with a line. Up to that tick the play is block for block as before. What is asked, the 600 and the 1,800 stay.
+
+**Criteria, written before any play of it:**
+
+| | Asked |
+|---|---|
+| This change and the mend | 40 of 40, from zero |
+| Main with the mend | 10 of 10, the way filled in in none |
+| This change and the mend, the giving-up of F-25c6k16 taken out | red in at least 7 of 10 |
+| The same on main | 10 plays, told |
+| The class's other cases, and every class that says "by hand" or "own way back" | once; a red goes to the lead before the push |
+
+**Merged with main `3ffc8587d`:** its own lines are as counted. A step of this climb counts as a pillar of its own for F-25c6p9 too, which takes a block from under a player only with a hoglin after it close below, as it does with main's `pillarOut`; read in the code, not played.
