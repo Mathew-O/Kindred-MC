@@ -1,0 +1,68 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 16.868,
+  "items": {"windows": 14409, "gained": 14893, "paid": 14893, "lapsed": 561, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 69.5, "snapshotMicrosMax": 3978.9, "tagMicrosMean": 72.6, "tagMicrosMax": 12602.5, "bySource": {"container.take:furnace": 128, "pickup:class_1308.method_6099": 2, "pickup:class_1428.method_6007": 3, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 10809, "pickup:class_3222.method_7329": 3489, "pickup:class_52.method_331": 217, "screen:class_1707": 23, "screen:class_1714": 159, "screen:class_1723": 504, "use:item": 118}, "dropsByOrigin": {"class_1308.method_6099": 2, "class_1428.method_6007": 198, "class_1540.method_5773": 3, "class_2248.method_36993": 10954, "class_3222.method_7329": 336, "class_52.method_331": 329}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.16, "tickMsWorst": 2332.81, "tickMsWorstAt": 65429, "ticksOver50ms": 818, "ticksOver200ms": 32, "heapMbMax": 1107, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1880, "stone_tools": 2920, "iron_ingot": 12080, "iron_pickaxe": 36800, "obsidian": 62540, "portal_lit": 64387, "nether_entered": 65440},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 77560, "x": -137, "y": 70, "z": 181, "attempt": 1}, {"tick": 84760, "x": -137, "y": 124, "z": 183, "attempt": 2}, {"tick": 91960, "x": -137, "y": 124, "z": 182, "attempt": 3}, {"tick": 99160, "x": -137, "y": 124, "z": 182, "attempt": 4}, {"tick": 106360, "x": -137, "y": 124, "z": 183, "attempt": 5}, {"tick": 113580, "x": -137, "y": 124, "z": 183, "attempt": 6}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 170828,
+      "chunkLoads": 4042,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 233,
+      "bridgeSeconds": 146.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 980, "stone_tools": 2340, "iron_ingot": 9900, "iron_pickaxe": 40200, "obsidian": 133187},
+      "deaths": [
+        {"tick": 69006, "cause": "Sol was slain by Zombie", "x": -205, "y": -40, "z": -25, "light": 0, "timeOfDay": 21168, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Iron: fight back - Back off from skeleton", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 196540, "x": -246, "y": -44, "z": -47, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 9264,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 42,
+      "bridgeSeconds": 18.2
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1100, "stone_tools": 3260, "iron_ingot": 19600, "iron_pickaxe": 33740, "obsidian": 101264, "portal_lit": 134684, "nether_entered": 146460},
+      "deaths": [
+        {"tick": 157506, "cause": "Echo tried to swim in lava to escape Ghast", "x": 78, "y": 26, "z": -137, "light": 15, "timeOfDay": 21734, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Blaze rods: heal before going on", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 279744, "cause": "Echo withered away", "x": 101, "y": 65, "z": -141, "light": 0, "timeOfDay": 12749, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Blaze rods: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 29220, "x": -448, "y": 18, "z": -127, "attempt": 1}, {"tick": 194880, "x": -367, "y": 57, "z": -347, "attempt": 1}, {"tick": 249740, "x": -393, "y": 32, "z": -317, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 2381,
+      "chunkLoads": 13379,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 349,
+      "bridgeSeconds": 280.9
+    }
+  }
+}

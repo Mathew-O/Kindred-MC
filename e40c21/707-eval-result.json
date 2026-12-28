@@ -1,0 +1,74 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 707,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 15562, "paid": 15562, "lapsed": 616, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 60.5, "snapshotMicrosMax": 15023.1, "tagMicrosMean": 70.8, "tagMicrosMax": 3172.5, "bySource": {"container.take:furnace": 130, "pickup:class_1308.method_6099": 4, "pickup:class_2248.method_36993": 12160, "pickup:class_3222.method_7329": 2550, "pickup:class_52.method_331": 174, "screen:class_1707": 33, "screen:class_1714": 140, "screen:class_1723": 884, "use:item": 103}, "dropsByOrigin": {"class_1308.method_6099": 5, "class_1428.method_6007": 13, "class_1540.method_5773": 5, "class_1560.method_6099": 1, "class_2248.method_36993": 12237, "class_3222.method_7329": 391, "class_4019.method_18289": 4, "class_4019.method_18291": 2, "class_52.method_331": 692}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.18, "tickMsWorst": 3064.44, "tickMsWorstAt": 75995, "ticksOver50ms": 781, "ticksOver200ms": 26, "heapMbMax": 1722, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1100, "stone_tools": 5260, "iron_ingot": 41280, "iron_pickaxe": 61700, "obsidian": 161343, "nether_entered": 224100},
+      "deaths": [
+        {"tick": 3009, "cause": "Kindred was slain by Polar Bear", "x": 95, "y": 65, "z": -106, "light": 15, "timeOfDay": 3171, "dimension": "minecraft:overworld", "hunger": 19, "underSky": true, "stage": "Stone: heal before going on", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 3725, "cause": "Kindred was slain by Polar Bear", "x": 92, "y": 65, "z": -105, "light": 15, "timeOfDay": 3887, "dimension": "minecraft:overworld", "hunger": 20, "underSky": true, "stage": "Stone: heal before going on", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 75463, "cause": "Kindred was slain by Polar Bear", "x": 40, "y": 77, "z": 229, "light": 10, "timeOfDay": 3625, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Iron: hurt and out of food - Climb toward the surface for food: back the way it came", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 175568, "cause": "Kindred was slain by Zombie", "x": 84, "y": -11, "z": 160, "light": 0, "timeOfDay": 7730, "dimension": "minecraft:overworld", "hunger": 5, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 251484, "cause": "Kindred was slain by Piglin", "x": 58, "y": 82, "z": 141, "light": 13, "timeOfDay": 11646, "dimension": "minecraft:the_nether", "hunger": 11, "underSky": false, "stage": "End: Fortress: fight back - Fight piglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 18359,
+      "chunkMinutes": 69335.9,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 680, "stone_tools": 8200, "iron_ingot": 13020, "iron_pickaxe": 66720, "obsidian": 95671, "portal_lit": 96659, "nether_entered": 128740},
+      "deaths": [
+        {"tick": 131518, "cause": "Sol was slain by Piglin", "x": 34, "y": 67, "z": 83, "light": 0, "timeOfDay": 11680, "dimension": "minecraft:the_nether", "hunger": 15, "underSky": false, "stage": "End: Fortress: fight back - Out of the hoglin's reach: pillar up", "stance": "PRESS_ON", "habits": "[]", "task": "Out of the hoglin's reach: pillar up"},
+        {"tick": 229666, "cause": "Sol was doomed to fall by Ghast", "x": 32, "y": 49, "z": -96, "light": 6, "timeOfDay": 13828, "dimension": "minecraft:the_nether", "hunger": 17, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Explore west for a fortress", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 34280, "x": 101, "y": 57, "z": -208, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 20297,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 59,
+      "bridgeSeconds": 41.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1620, "stone_tools": 10440, "iron_ingot": 14100, "iron_pickaxe": 30800, "obsidian": 63108, "portal_lit": 69291, "nether_entered": 76000},
+      "deaths": [
+        {"tick": 108188, "cause": "Echo discovered the floor was lava", "x": 69, "y": 33, "z": -454, "light": 8, "timeOfDay": 12350, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Fortress: fight back - Fight hoglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 15317,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 559,
+      "bridgeSeconds": 410.4
+    }
+  }
+}
