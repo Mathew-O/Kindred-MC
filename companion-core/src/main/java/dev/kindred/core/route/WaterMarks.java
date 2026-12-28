@@ -113,6 +113,23 @@ public final class WaterMarks {
         return new Cell((int) Math.round(from.x() + dx / far * blocks), from.y(), (int) Math.round(from.z() + dz / far * blocks));
     }
 
+    /** What a dig says of a side with nothing to land on past the step. */
+    private static final String A_DROP = "a drop past the step";
+
+    /**
+     * Whether a dig's {@code refusal} is an open cave's under it (F-25c6k24c): a drop on all four sides, and nothing else said of any. A side shut
+     * for something else is a side it might yet go down by.
+     */
+    public static boolean overACave(String refusal) {
+        int drops = 0, sides = 0;
+        for (String side : refusal.split(";")) {
+            if (side.isBlank() || side.strip().equals(")")) continue;
+            sides++;
+            if (side.contains(A_DROP)) drops++;
+        }
+        return sides == 4 && drops == 4;
+    }
+
     /**
      * Whether a dig's {@code refusal}, each side's reason in turn, is the water's: two sides or more for liquid, and none for
      * danger. One wet side with the others shut for want of a tool says little of where the water is.

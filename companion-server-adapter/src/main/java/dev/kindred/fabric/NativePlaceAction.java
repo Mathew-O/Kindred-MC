@@ -67,6 +67,18 @@ final class NativePlaceAction extends NativeRecordedAction {
 
     /** The cell the block goes into, once the placement has worked it out; null before. */
     BlockPos placedCell() { return placedPos; }
+
+    /**
+     * Whether this placement is a step of a build it is building (F-22c230): settled as it is sent out and kept with it,
+     * never asked again as it ends, when the build may already have seen its block standing and been let go.
+     */
+    private boolean forBuild;
+
+    /** This placement is a build's step (F-22c230). */
+    void forBuild() { forBuild = true; }
+
+    /** Whether it was sent out as a build's step (F-22c230). */
+    boolean isForBuild() { return forBuild; }
     private BlockItem blockItem;
     private boolean targetWasReplaceable;
     private String dimensionKey;

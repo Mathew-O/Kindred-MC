@@ -2,10 +2,10 @@
 
 Date: 2026-12-27
 Agent / branch: Claude (NETHER LAVA), `claude/f25c6n40-hop-in-a-fight-1227`, at the lead's word
-Build: none; run 52176815722, main with train 86 (1fab15e93). Nine games: 101, 202, 303, 404, 606, 707, 8675309, 20261030, 31102026. 505 was still playing; it is added when it is through.
+Build: none; run 52176815722, main with train 86 (1fab15e93). All ten games; 505 was added on 2026-12-28.
 Status: read, no code
 
-**22 deaths in the Nether.** Read from the consoles and, tick by tick, the fights' own recordings. 101 and 31102026 have none.
+**25 deaths in the Nether,** by the dimension in each death's kept moment (the batch's own table counts 27; by the portal lines alone two Overworld deaths come out as Nether ones). Read from the consoles and, tick by tick, the fights' own recordings. 101 and 31102026 have none.
 
 | Game, player, tick | Where | How it ended | Cause |
 |---|---|---|---|
@@ -31,19 +31,22 @@ Status: read, no code
 | 202 Echo 128677 | its pillar's top, Y 60 | lava sea | stepped off it from a hoglin; walked off the next ledge |
 | 404 Sol 132292 | -264 72 175 | burned | a blaze and a wither skeleton; its portal 326 off |
 | 303 Sol 182097 | 109 73 -155 | slain | a wither skeleton on the way home, at 8 health |
+| 505 Echo 153022 | -392 28 145 | in lava | piglins: shot off a ledge by one 3 off and 3 up, at 9.4 health |
+| 505 Kindred 77258 | a fortress, -98 60 -336 | slain | a wither skeleton while it fought a blaze, no armour |
+| 505 Kindred 118958 | a fortress, -66 60 -240 | a ghast's fireball | at rest from a blaze at 8 health, the ghast not seen |
 
 ## By cause
 
 - **A hop off a wall in a fight: 6.** [F-25c6n40](../../F-25c6n40.md).
-- **Piglins: 8.** None wore gold but 707 Echo, who had just put boots on. In the seven outside the bastion a line of F-25c6p's, p1's or p2's held the player; then the piglin came and it was fought. In five of the six whose first piglin fight began at 17 health or more, more piglins came than were seen as it began (176632 is the sixth). Hurt, the player changed between cover and backing off to the end. 176632 and 75525 have the line of a second mob in reach not struck (F-25c6p20's mark; not counted here).
+- **Piglins: 9.** None wore gold but 707 Echo, who had just put boots on. In the first eight, in the seven outside the bastion, a line of F-25c6p's, p1's or p2's held the player; then the piglin came and it was fought. In five of the six whose first piglin fight began at 17 health or more, more piglins came than were seen as it began (176632 is the sixth). Hurt, the player changed between cover and backing off to the end. 176632 and 75525 have the line of a second mob in reach not struck (F-25c6p20's mark; not counted here).
 - **Shot off one block of footing: 4.** One of them off its own bridge, which counts one to F-25c6n37's mark.
 - **Walked off an edge as it closed in or sidestepped: 2.** Not read further.
-- **A blaze and a wither skeleton: 1. A wither skeleton: 1.**
+- **A blaze and a wither skeleton: 2. A wither skeleton: 1. A ghast, at rest: 1.**
 
 ## Magma cubes
 
-None. No cube is told near any of the 22 in its last 1,000 ticks. 16 cube fights in the nine games. F-25c6p18's mark: 0 of 4.
+None. No cube is told near any of the first 22 in its last 1,000 ticks, and none killed in 505. 16 cube fights in the first nine games. F-25c6p18's mark: 0 of 4.
 
 ## F-25c6n32's mark
 
-12 deaths in the Nether in lava or of its fire with a foe on the player: 7, and 606's five, whose foe was an enderman hunted for its pearl. The mark allowed 10 in twenty games: missed.
+13 deaths in the Nether in lava or of its fire with a foe on the player: 8, and 606's five, whose foe was an enderman hunted for its pearl. The mark allowed 10 in twenty games: missed.
