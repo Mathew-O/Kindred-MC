@@ -1195,6 +1195,7 @@ final class PortalRunCampaign {
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);
+        seenFaces.look(player.getServer().getTicks(), at -> standsIn(player.getServerWorld(), new BlockPos(at.x(), at.y(), at.z()))); // F-22c242, log only.
     }
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
@@ -1202,6 +1203,7 @@ final class PortalRunCampaign {
         if (toGlimpsed(task)) glimpsedFrom = player.getBlockPos().getManhattanDistance(glimpsed);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         if (task != null) knowledge.watchBegun(player, task.label()); // Log only (F-22c215).
+        seenFaceBegun(task, player);
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
         walkedDown.setOut(task != null && "native_goto".equals(task.skill()) && !task.label().endsWith(OWN_WAY_BACK) ? cell(player.getBlockPos()) : null);
@@ -1252,6 +1254,9 @@ final class PortalRunCampaign {
             else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
         }
         if (task != null) treeLeft.ended(task.label(), completed, tick); // F-25c4hm1, log only.
+        if (task != null && "native_place".equals(task.skill()) && position(task.args()) != null && atlasWorld != null) {
+            seenFaces.ended(cell(position(task.args())), completed, standsIn(atlasWorld, position(task.args())).orElse(true), atlasWorld.getServer().getTicks()); // F-22c242, log only.
+        }
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         if (task != null && !completed && why != null && why.startsWith("No walkable route") && (HOME_FOR_FOOD.equals(task.label()) || StrongholdLeg.TO_PORTAL.equals(task.label()))) homeWalk.refused(cell(lastFeet), tick); // F-25c6n24.
@@ -13691,7 +13696,10 @@ final class PortalRunCampaign {
     }
 
     /** Whether a point of {@code support}'s face toward {@code side} is in its sight and within a player's reach (F-25c4gb). */
-    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side) {
+    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side) { return faceInSight(player, support, side, null); }
+
+    /** As above, or a plant in {@code through}, the cell before the face, met first: a click on it puts the block in its cell (F-22c242). */
+    private static boolean faceInSight(ServerPlayerEntity player, BlockPos support, Direction side, BlockPos through) {
         Vec3d eye = player.getEyePos(), middle = Vec3d.ofCenter(support).add(side.getOffsetX() * 0.49, side.getOffsetY() * 0.49, side.getOffsetZ() * 0.49);
         for (double u : new double[]{0, -0.4, 0.4}) for (double v : new double[]{0, -0.4, 0.4}) {
             Vec3d point = middle.add(switch (side.getAxis()) {
@@ -13703,6 +13711,8 @@ final class PortalRunCampaign {
             var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, point, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
             if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(support) && hit.getSide() == side) return true;
+            if (through != null && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(through)
+                    && player.getServerWorld().getBlockState(through).isReplaceable()) return true;
         }
         return false;
     }
@@ -16809,7 +16819,7 @@ final class PortalRunCampaign {
 
     /**
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
-     * that is not the player's own space.
+     * that is not the player's own space: the first of them in its sight, and with none in sight the first (F-22c242).
      */
     Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
@@ -16826,6 +16836,7 @@ final class PortalRunCampaign {
         // hostile mob is attacking; fight back first" 25 to 35 times a run in the corpus's kindred-21883, never reached its
         // hotbar, and it fought on outmatched until a zombie killed it (E-71e).
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, label + ": ready a block"));
+        var faces = new java.util.ArrayList<Direction>();
         for (Direction side : Direction.values()) {
             BlockPos support = cell.offset(side.getOpposite());
             if (support.equals(feet) || support.equals(feet.up())) continue;
@@ -16833,9 +16844,37 @@ final class PortalRunCampaign {
             // Reach is to the face clicked, as for a player: the top of the block below can be in reach when the cell's centre is not.
             Vec3d face = Vec3d.ofCenter(support).add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
             if (player.getEyePos().distanceTo(face) > 4.5) continue;
-            return Optional.of(new Task("native_place", coords(cell, Map.of("side", side.asString(), "slot", String.valueOf(slot))), label));
+            faces.add(side);
         }
-        return Optional.empty();
+        var choice = dev.kindred.core.route.SeenFaces.choose(faces, side -> faceInSight(player, cell.offset(side.getOpposite()), side, cell));
+        choice.ifPresent(taken -> seenFaces.offered(cell(cell), taken));
+        return choice.map(taken -> new Task("native_place", coords(cell, Map.of("side", taken.face().asString(), "slot", String.valueOf(slot))), label));
+    }
+
+    /** The blocks it set against another face than the first, which it couldn't see, and what became of them (F-22c242). */
+    private final dev.kindred.core.route.SeenFaces<Direction> seenFaces = new dev.kindred.core.route.SeenFaces<>();
+
+    /** Their sums as {@code goal} becomes what it is about, or empty (F-22c242, log only). */
+    Optional<String> seenFaceSums(String goal) { return seenFaces.sums(goal); }
+
+    /** A block of its own begun, or one of its own opened again (F-22c242, log only). */
+    private void seenFaceBegun(Task task, ServerPlayerEntity player) {
+        BlockPos at = task == null ? null : position(task.args());
+        if (at == null) return;
+        if ("native_break".equals(task.skill())) seenFaces.opened(cell(at));
+        Direction side = "native_place".equals(task.skill()) ? Direction.byName(task.args().getOrDefault("side", "")) : null;
+        if (side == null) return;
+        seenFaces.begun(cell(at), side, task.label().replaceAll("-?\\d+", "#")).ifPresent(taken -> KindredMod.LOGGER.info("F-22c242: {} sets its block at {} against the {} in its sight, not the {} it can't see: {}",
+                player.getName().getString(), at.toShortString(), face(player.getServerWorld(), at, taken.face()), face(player.getServerWorld(), at, taken.before()), task.label()));
+    }
+
+    private static String face(ServerWorld world, BlockPos cell, Direction side) {
+        return side.asString() + " face of the " + Registries.BLOCK.getId(world.getBlockState(cell.offset(side.getOpposite())).getBlock()).getPath().replace('_', ' ');
+    }
+
+    /** Whether a block stands in {@code cell}; empty where the ground isn't loaded (F-22c242, log only). */
+    private static Optional<Boolean> standsIn(ServerWorld world, BlockPos cell) {
+        return world.isChunkLoaded(cell) ? Optional.of(!world.getBlockState(cell).isReplaceable()) : Optional.empty();
     }
 
     /**
@@ -19376,6 +19415,7 @@ final class PortalRunCampaign {
     }
 
     void taskInterrupted(Task task) {
+        seenFaces.brokenOff();
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         stronghold.taskCutShort();
         if (task != null && task.equals(homeStep)) homeStep = null;
