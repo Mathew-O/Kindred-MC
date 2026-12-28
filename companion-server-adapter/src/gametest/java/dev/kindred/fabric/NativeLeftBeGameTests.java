@@ -28,8 +28,11 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
     static final int WATCH = 7200;
     /** The guards' watch: two give-ups' time, the player still up at its end as on main. */
     static final int GUARD = 3700;
-    /** F-25c6p26's limit, set from three plays with the change. */
-    static final int NO_PICK = 7200;
+    /**
+     * F-25c6p26's limit, set from three plays with the change (run 52349206259, `dc826a4fc`): passed at 886, 1,943 and 964
+     * ticks; about half as much again as the longest.
+     */
+    static final int NO_PICK = 3000;
     static final String SOL = "e21-505-sol-106660", KINDRED = "e21-505-kindred-109500";
 
     private static JsonObject kept(String name) {
