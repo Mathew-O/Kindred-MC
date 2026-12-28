@@ -621,6 +621,17 @@ final class NativeFightAction extends NativeRecordedAction {
                 tellFooting(player, target, "no hop up to it, lava within a blow's reach behind it");
                 climb = false;
                 if (++unsafe > UNSAFE_TICKS) decision = "unsafe"; // Pushing against that step gets it no nearer: the fight is given up as at any edge.
+            } else if (climb && !navigator.core().hopLandsSafe(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), HOP_IN)) {
+                // As in {@link #flee}: a hop off a wall only where it comes down safe (F-25c6n44). Refused, it goes along the wall; with no way, it stands off it, and the fight is given up as at any edge.
+                Float along = alongTheWall(player, navigator, yaw);
+                tellNoHopIn(player, target, along);
+                if (along != null) {
+                    unsafe = 0;
+                    decision = "along the wall, no hop";
+                    return body.move(issuedLease, 1.0f, 0, false, false, along);
+                }
+                decision = ++unsafe > UNSAFE_TICKS ? "unsafe" : "no hop by the edge";
+                return body.move(issuedLease, 0, 0, false, false, yaw);
             } else unsafe = 0;
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
         } else if (navigator.fireAhead(player, yaw) && roundTheFire(player, navigator, yaw) instanceof Float round) {
@@ -1237,6 +1248,31 @@ final class NativeFightAction extends NativeRecordedAction {
             return body.move(issuedLease, 1.0f, 0, player.isTouchingWater(), false, yaw);
         }
         return body.move(issuedLease, 0, 0, false, false, away);
+    }
+
+    /** How far a walk's hop carries as it closes in (F-25c6n44): of 2,873 in the recorded fights 99 in a hundred came down within 2.0. */
+    private static final double HOP_IN = 2.0;
+    private boolean noHopInSaid;
+    private int alongSide = 1;
+
+    /** The heading along a wall that keeps it from its foe where no hop is safe (F-25c6n44), the least turn first and the side it went a moment ago before the other, or null with none safe. */
+    private Float alongTheWall(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, float yaw) {
+        for (float turn : new float[]{35, 70, 105}) for (int side : new int[]{alongSide, -alongSide}) {
+            float way = yaw + side * turn;
+            if (!footing(player, navigator, way, WALK_ON) || !open(player, way) || stepAhead(player, way)) continue;
+            alongSide = side;
+            return way;
+        }
+        return null;
+    }
+
+    /** Its acting line, once a fight (F-25c6n44). */
+    private void tellNoHopIn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, Float along) {
+        if (noHopInSaid) return;
+        noHopInSaid = true;
+        KindredMod.LOGGER.info("F-25c6n44: {} touches a wall at {} as it closes in on the {} {} off: no hop, lava or a deep drop where it would come down; {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)),
+                along == null ? "it stands off it" : "along it instead");
     }
 
     /** How far a sprinting hop carries on the level (F-25c6n40): of a hundred in the recorded fights, 97 came down within 3.7. */

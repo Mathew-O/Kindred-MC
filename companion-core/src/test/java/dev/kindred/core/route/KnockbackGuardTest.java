@@ -147,4 +147,25 @@ class KnockbackGuardTest {
         assertFalse(KnockbackGuard.lightIntoLava(nav, 1.4, 0, 0.5, 0, false, true));
         assertFalse(KnockbackGuard.lightIntoLava(nav, 4.5, 0, 0.5, 90, true, true));
     }
+
+    /**
+     * F-25c6n42: where the red play of #1173's CI jumped, 2.93 from the ledge's open end with the cube 22 degrees to the side. A blow in a jump carries 3.3, 3.06 of it toward the end; at its last half block, 3.1,
+     * it is 2.87.
+     */
+    @Test
+    void aBlowIsReadToItsWholeLength() {
+        var box = new RoutePlannerTest.Box();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+            boolean wall = Math.abs(z) > 1;
+            if (x >= -1 || wall) box.set(x, -1, z, RoutePlannerTest.Block.STONE);
+            else box.set(x, -3, z, RoutePlannerTest.Block.LAVA);
+            if (wall) for (int y = 0; y <= 3; y++) box.set(x, y, z, RoutePlannerTest.Block.STONE);
+        }
+        var nav = new Navigator(box);
+        assertEquals(3.3, nav.lavaThrown(1.93, 0, -0.14, 90 + 22, KnockbackGuard.LIGHT_JUMP, true), 1.0E-6);
+        assertTrue(KnockbackGuard.lightIntoLava(nav, 1.93, 0, -0.14, 90 + 22, true, true));
+        // Past its length, no farther; and the half blocks before it as they were.
+        assertFalse(KnockbackGuard.lightIntoLava(nav, 2.35, 0, -0.14, 90, true, true));
+        assertEquals(2.1, nav.lavaThrown(0.9, 0, 0.5, 90, 3.3, true), 1.0E-6);
+    }
 }
