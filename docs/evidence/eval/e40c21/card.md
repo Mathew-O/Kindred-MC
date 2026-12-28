@@ -35,7 +35,7 @@
 | **F-25c4hz** | frames at most 16 above given up by "no way back up to it" with a night's wait or a gap before it | | none: done. Any: read, with its cost |
 | **F-25c4eh** | nights with the bed set down, no sleep, and over 600 ticks waited with no hostile within the game's own range at the end | 3 in fifty games | none: done. Any: read |
 | **F-25c6i35a** | a rod seen on floor it can reach and left with a full bag | 4 in twenty games | none: done. Any: back |
-| | walks that ended in a drop's cell with nothing picked up, three times or more a drop | 63 in e40c18, 89 in e40c19 | 10 or fewer: done. 40 or more: back. Told: rods for each blaze killed, ticks spent on throwing, players in the Nether with no block left to set, rods left as another drop took the slot |
+| | drops' cells set aside after three walks, one or more of them ended in the cell, by [marks.py](marks.py) | 63 in e40c18, 89 in e40c19, 135 in e40c20 | 10 or fewer: done. 40 or more: back. Told: rods for each blaze killed, ticks spent on throwing, players in the Nether with no block left to set, rods left as another drop took the slot |
 | **F-25c4eo7**, the cleft | stuck minutes, four columns, "in the water and out again", without those of the first shape; judged only if its line comes | 63.1 in e40c19 | 10 or fewer: done. 30 or more: back. Anybody drowned within 1,200 ticks of the line: to the lead |
 | **F-25c4hx** | stuck minutes of a player with no pickaxe within 16 of a wall it was shut in by, by `tools/eval/shut_in_minutes.py` | 12.5, 10.5, 54.6 in e40c17, 18, 19 | 4 or fewer: done. 10 or more: back. Two deaths within 1,200 ticks of its line: to the lead. Told: how often it came; minutes behind a wall with a mob outside |
 | **F-25c6k52** | times a player is sent to one stand by a lit portal, F-25c6r1's line | 517 in e40c19; 3,560, 1,964 and 534 in e40c18 | 20 or more by nobody: done. By any: back. Told for each of its lines: through that portal within 3,600 ticks, or why not |
@@ -65,8 +65,8 @@
 
 ## To tell by game
 
-- **Minutes past the ten-minute point a game,** by `F-25c4ib-scripts/scan.py`, lost players left out. REFACTOR's mark hangs on it (5 or fewer: its net rests; 12 or more: played again) and REFACTOR reads it.
-- **Trips told home for food before a blaze was met:** 11 in ten games before (LOOPS).
+- **Minutes past the ten-minute point a game,** by `F-25c4ib-scripts/scan.py`, lost players left out; 50.1 in e40c20 with 303 Kindred, who was lost, counted in, 45.8 without. REFACTOR's mark hangs on it (5 or fewer: its net rests; 12 or more: played again) and REFACTOR reads it.
+- **Trips to a fortress told home for food before a blaze was seen,** by `fortress-stages/again.py`: 33 in thirty games before (LOOPS). Its mark (5 or fewer, 9 or more) is F-25c4ea9's, which is not in this build, so it is told and not judged.
 - **Treed spells with a baby hoglin,** which the line now says (FACTIONS A).
 - **The rods:** who comes home with one, what becomes of each, and whether any powder is made.
 - **The places players stood for good in e40c20,** the same seeds: 31102026 at 276, 19, 310; 404 at 100, -54, -92; 8675309 at -61, 13, 204; 101 at -56, 55, 65.
