@@ -3,7 +3,7 @@
 Date: 2026-12-28
 Agent / branch: Claude, CI SPEED (claude/f25c4hz-dig-back-clock-1228), at the lead's word; from [F-22c266](F-22c266.md)
 Build: main `a7ef2cc3d` (train 91) with this branch's change
-Status: built, tried, **not counted yet**
+Status: **counted, every bar met;** the short gate and CI to come
 
 **A player that sat out the night in its pocket under its half-cast frame gave the frame up at dawn or before, though its way back up was open all the time. And one creeper near by at bedtime cost it its bed for the whole night.**
 
@@ -59,12 +59,25 @@ The same staging with the bed tried again but its room not kept clear: 0 of 20, 
 | KEPT_UP, the clock without the bed | ten, told |
 | HOLE, unchanged | 40 of 40, half of them on a server past 12,000 ticks |
 | The casting classes, and every class in which a player sleeps, beds down or waits out a night | once, all green, the time told |
-| Group 4 whole, on runners | ten a side, HOLE's reds told |
+| Group 4 whole, on runners | ten on main, told; with the change not played, by the lead's word: HOLE is green ten times in ten there |
 | One short gate for both | by [validation](../validation.md) |
 
 A play lost to the machine is told and played again; any other red misses the bar.
 
 **Before the count:** the 82 classes once, 409 of 409 (397 in one run of 55 minutes, 12 in another). Group 4 on main, ten of ten green (run 52268060502).
+
+## The count, 28 December, at `48d7448b4`: every bar met
+
+| Case | Result |
+|---|---|
+| KEPT_UP, the change | **40 of 40,** at tick 1,544 to 1,666; no frame given up for want of a way back |
+| KEPT_UP, main `a7ef2cc3d` | **red 20 of 20,** the frame given up in all |
+| KEPT_UP, the clock without the bed | red 10 of 10, the frame kept in all: the clock saves the frame, the bed the night |
+| HOLE, unchanged | **40 of 40,** at tick 1,107 to 1,571; 30 of them past tick 12,000 |
+
+- **In HOLE neither rule had to act.** Its creeper came within 16 blocks in 28 of the 40. So this HOLE shows that nothing is broken, not that the mend helps it. In one play the player let go of a frame it had begun, with no obsidian in it, "no way dug down to it", and cast on elsewhere.
+- **The wait between two tries stands above the check for being hurt or attacked,** and is left so: the fight outranks it already. With a goal `holeUp` and `defend` are asked before the bed (`PortalRunCampaign`), and without one the bed isn't asked while a fight is on (`PlayerRuntime`, `!fighting`).
+- Light reading of other logs ran beside it, no build and no game.
 
 ## The marks, the lead's, for the first ten full games
 
