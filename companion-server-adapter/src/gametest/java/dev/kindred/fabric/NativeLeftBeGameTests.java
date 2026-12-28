@@ -56,6 +56,11 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         float cap;
         /** The hoglin's last attacker seen while it lived, for a pass by its death. */
         String lastAttacker = "none";
+        /** Found as let go or after, and what the case stages once it is: the scene's mobs are taken as the first step runs, and
+         * a hoglin not yet loaded then comes later (a timing of the stage, not of the player). */
+        boolean found;
+        String name;
+        java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more;
         double nearest = Double.MAX_VALUE;
 
         HoglinEntity hoglin(ServerPlayerEntity body) {
@@ -67,29 +72,55 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         }
     }
 
+    /** How long a hoglin not yet there as it is let go is looked for, each tick. */
+    static final int FIND = 200;
+
     /** Lets go: the hoglin nearest under it is the case's, its target set to the player (by hand), and what {@code more} stages. */
     private static java.util.function.Consumer<ServerPlayerEntity> staged(String name, Scene scene, java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more) {
         return body -> {
             scene.x = body.getX();
             scene.z = body.getZ();
             scene.top = body.getY();
-            HoglinEntity h = body.getServerWorld().getEntitiesByClass(HoglinEntity.class, body.getBoundingBox().expand(16, 8, 16), HoglinEntity::isAlive)
-                    .stream().min(java.util.Comparator.comparingDouble(body::squaredDistanceTo)).orElseThrow(() -> new IllegalStateException("No hoglin within 16 as it is let go"));
+            scene.name = name;
+            scene.more = more;
+            if (!find(body, scene)) KindredMod.LOGGER.info("F-25c6p25 fixture {}: no hoglin within 16 as it is let go; looked for each tick for {} ticks", name, FIND);
+        };
+    }
+
+    /** The hoglin nearest under it, if there is one now: the case's from then on, its target set and what the case stages done. */
+    private static boolean find(ServerPlayerEntity body, Scene scene) {
+        HoglinEntity h = body.getServerWorld().getEntitiesByClass(HoglinEntity.class, body.getBoundingBox().expand(16, 8, 16), HoglinEntity::isAlive)
+                .stream().min(java.util.Comparator.comparingDouble(body::squaredDistanceTo)).orElse(null);
+        if (h == null) return false;
+        scene.found = true;
+        String name = scene.name;
+        var more = scene.more;
+        {
             scene.hoglin = h.getUuid();
             scene.hogHealth = h.getHealth();
             boolean after = h.getBrain().getOptionalRegisteredMemory(MemoryModuleType.ATTACK_TARGET).filter(t -> t == body).isPresent();
             h.getBrain().remember(MemoryModuleType.ATTACK_TARGET, body);
-            KindredMod.LOGGER.info("F-25c6p25 fixture {}: hoglin {} below, {} across; after the player as let go {}; its target set to the player (by hand), every 20 ticks until the first blow",
+            KindredMod.LOGGER.info("F-25c6p25 fixture {}: hoglin {} below, {} across, found at {} ticks; after the player as found {}; its target set to the player (by hand), every 20 ticks until the first blow",
                     name, String.format(java.util.Locale.ROOT, "%.1f", body.getY() - h.getY()),
-                    String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(h.getX() - body.getX(), h.getZ() - body.getZ())), after);
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(h.getX() - body.getX(), h.getZ() - body.getZ())), scene.n, after);
             if (more != null) more.accept(body, h);
-        };
+        }
+        return true;
+    }
+
+    /** Null while the case may go on; else why the stage failed: no hoglin found within {@value #FIND} ticks. */
+    private static String unstaged(Scene scene) {
+        return !scene.found && scene.n > FIND ? "Stage: no hoglin within 16 in " + FIND + " ticks" : null;
     }
 
     /** Each tick: HURT's health held, the target held until the first blow; dead fails at once (the replay's own check). */
     private static void hold(ServerPlayerEntity body, Scene scene) {
         scene.n++;
         if (scene.cap > 0 && body.getHealth() > scene.cap) body.setHealth(scene.cap);
+        if (!scene.found) {
+            if (scene.n <= FIND) find(body, scene);
+            return;
+        }
         HoglinEntity h = scene.hoglin(body);
         if (h == null) return;
         scene.nearest = Math.min(scene.nearest, body.distanceTo(h));
@@ -114,6 +145,7 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         Scene scene = new Scene();
         ReplayGameTests.play(context, kept(SOL), "f25c6p25-" + name, 1, WATCH, staged(name, scene, more), body -> {
             hold(body, scene);
+            if (!scene.found) return unstaged(scene);
             HoglinEntity h = scene.hoglin(body);
             if (h == null || Math.hypot(h.getX() - body.getX(), h.getZ() - body.getZ()) >= 8) {
                 KindredMod.LOGGER.info(told(name, body, scene));
@@ -139,6 +171,7 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         scene.cap = cap;
         ReplayGameTests.play(context, kept(SOL), "f25c6p25-" + name, 1, GUARD, staged(name, scene, more), body -> {
             hold(body, scene);
+            if (!scene.found) return unstaged(scene);
             if (scene.across(body) > 1.0 || body.getY() < scene.top - 0.5) return "Came down off its pillar: " + told(name, body, scene);
             if (scene.n < GUARD - 20) return null;
             KindredMod.LOGGER.info(told(name, body, scene));
@@ -239,6 +272,7 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         boolean[] landed = {false};
         ReplayGameTests.play(context, kept(KINDRED), "f25c6p26-nopick", 1, NO_PICK, staged("nopick", scene, null), body -> {
             hold(body, scene);
+            if (!scene.found) return unstaged(scene);
             // Where it lands off its column's middle once its block is gone: a break that collects nothing ends at once, while
             // it is still falling, where a collecting one held it over its column (F-22c57).
             if (!landed[0] && body.isOnGround() && body.getY() < scene.top - 0.5) {
