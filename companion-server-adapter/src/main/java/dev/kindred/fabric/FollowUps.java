@@ -463,7 +463,8 @@ final class FollowUps {
                 }
                 case "STICKS" -> {
                     // Not from the wood a boat still wants: the water on the way comes first.
-                    int keep = boats(player) == 0 ? StrongholdRunPlanner.BOAT_PLANKS : 0;
+                    // Nor from what the chest for its rods wants, until that is made (F-25c6i10).
+                    int keep = (boats(player) == 0 ? StrongholdRunPlanner.BOAT_PLANKS : 0) + campaign.stronghold().chestKeeps();
                     if (!onTheWay && wood(player) >= keep + 2) at.add(Need.STICKS);
                 }
                 case "SHIELD" -> { if (!onTheWay && p.ironIngots() >= 1 && wood(player) >= 6) at.add(Need.SHIELD); }

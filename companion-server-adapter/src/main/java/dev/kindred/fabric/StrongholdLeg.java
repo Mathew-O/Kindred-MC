@@ -974,6 +974,9 @@ final class StrongholdLeg {
 
     void ownChests(List<RodsChest.Own> chests) { rodsChest.told(chests); }
 
+    /** The planks' worth its errands leave for its rods' chest: none once it is made, or wants none (F-25c6i10). */
+    int chestKeeps() { return lastSnapshot == null ? 0 : lastSnapshot.chestWood(); }
+
     /** Whether the chest at {@code pos} is for its rods (F-25c6i10). */
     boolean rodsChestAt(BlockPos pos) { return rodsChest.forRods(pos); }
 
