@@ -729,10 +729,18 @@ final class NativePlayerBody implements BodyAdapter {
     /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
     private int swumUnder;
     int swumUnder() { return swumUnder; }
+    /** When its head was last under, and how long it has been out since (F-25c4eo7): a bob over the top is not out. */
+    private int underAt = Integer.MIN_VALUE / 2;
+    int headOutFor() { return player.age - underAt; }
+    /** Where a way refused at its start went under first (F-25c4eo7). */
+    private BlockPos refusedInto;
+    void refusedInto(BlockPos cell) { refusedInto = cell; }
+    BlockPos refusedInto() { return refusedInto; }
     void swumUnder(int blocks) {
         swumUnder = blocks;
         if (blocks == 0) turning = false;
         toldAt = player.age;
+        if (player.isSubmergedInWater()) underAt = player.age;
         if (!player.isSubmergedInWater()) {
             under = Under.NOT_ASKED;
             goesOnSaid = false;

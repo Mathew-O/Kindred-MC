@@ -324,3 +324,7 @@ Of the twelve trips to a fortress that went in with 1 to 11 food points ([the st
 - Two had no table in the next bag on record, 1,274 and 6,317 ticks on, and had set none down in the Nether (e40c19 505 Echo, 202 Kindred). One can't be told: its next bag is 19,156 ticks on, with neither table nor fuel (e40c18 505 Kindred). So 4 at the most.
 
 Script: [six8.py](../../F-25c4ea9-scripts/six8.py).
+
+## A second mark, on the first ten games that have it (the lead, 2026-12-28)
+
+From [the read of the games that never saw a fortress](../no-fortress/README.md) (F-25c6v2): **trips told home for food by a player that knows no fortress yet.** 60 in the thirty games of e40c18 to e40c20, 20 in ten. **9 or fewer: it did it. 16 or more: it didn't.** Beside the mark above, not in its place. Count: `no-fortress/figures.py`.
