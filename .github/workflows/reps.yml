@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p25, base anew x20 on the mended cases (3a21b4a17) for HURT and PIGLIN. Never merged.
+# Throwaway (FACTIONS A): F-25c6p25/p26, the change x40 on 8ea648347. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,10 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: lb-base2-1, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base2-2, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base2-3, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
-          - {name: lb-base2-4, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-1, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-2, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-3, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-4, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-5, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-6, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-7, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-change-8, ref: 8ea6483474fd894c12ee05e888fac497b9201d17, cls: NativeLeftBeGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
