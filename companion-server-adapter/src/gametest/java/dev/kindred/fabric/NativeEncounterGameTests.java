@@ -57,14 +57,10 @@ public final class NativeEncounterGameTests implements FabricGameTest {
                         throw new RuntimeException(failure);
                     }
                     context.assertTrue(file[0] != null, "The record written");
+                    whole(context, file[0]);
                 })
                 .createAndAdd(() -> {
-                    List<String> lines;
-                    try {
-                        lines = Files.readAllLines(file[0]);
-                    } catch (java.io.IOException failure) {
-                        throw new RuntimeException(failure);
-                    }
+                    List<String> lines = whole(context, file[0]);
                     JsonObject header = JsonParser.parseString(lines.getFirst()).getAsJsonObject();
                     context.assertTrue(CombatRuleset.ID.equals(header.get("ruleset").getAsString()), "The ruleset named: " + header);
                     context.assertTrue(header.get("frames").getAsInt() == lines.size() - 1 && lines.size() > 5, "Every frame a line: " + header);
@@ -130,7 +126,7 @@ public final class NativeEncounterGameTests implements FabricGameTest {
                         var file = listing.filter(p -> p.getFileName().toString().endsWith(".jsonl")).findFirst().orElse(null);
                         context.assertTrue(file != null, "The record written");
                         lines.clear();
-                        lines.addAll(Files.readAllLines(file));
+                        lines.addAll(whole(context, file));
                     } catch (java.io.IOException failure) {
                         throw new RuntimeException(failure);
                     }
@@ -159,5 +155,23 @@ public final class NativeEncounterGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * The lines of a fight's record, once it is all there. It is written off the server's thread, in pieces, so a file read as it grows can end
+     * in the middle of a frame (F-22c260): whole once its last line has its end and there are as many frames as its header says.
+     */
+    private static List<String> whole(TestContext context, Path file) {
+        String text;
+        try {
+            text = new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException failure) {
+            throw new RuntimeException(failure);
+        }
+        context.assertTrue(text.endsWith("\n"), "The record's last line whole");
+        List<String> lines = text.lines().toList();
+        int frames = JsonParser.parseString(lines.getFirst()).getAsJsonObject().get("frames").getAsInt();
+        context.assertTrue(frames == lines.size() - 1, "The record whole: " + (lines.size() - 1) + " of " + frames + " frames");
+        return lines;
     }
 }
