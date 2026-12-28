@@ -30,18 +30,19 @@ import java.util.List;
  * at most four blocks set for it.
  */
 public final class NativeCastMouldMendGameTests implements FabricGameTest {
-    static final int KEPT = 3000, LET_GO = 1200, BEDS_DOWN = 450;
+    static final int KEPT = 3000, LET_GO = 1200, BEDS_DOWN = 450, GOES = 900;
 
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-102320", batchId = "castMouldHole", tickLimit = KEPT + 1000)
     public void aHoleUnderItsMouldIsFilledAndTheFirstCast(TestContext context) { kept(context, "sol-102320", null); }
 
     /**
      * KEPT_UP, STAGED (F-25c4hz): HOLE's moment, its own creeper held unhurt where it was recorded, in the test plot's wall of barriers, where it chokes
-     * within 200 ticks unless it walks out, and at tick {@value #BEDS_DOWN}, as the player makes room for its bed, set some 6 blocks off and let go. The game refuses the bed with it so near, and the night is waited out in the pocket under the frame. As HOLE it passes:
+     * within 200 ticks unless it walks out, and at tick {@value #BEDS_DOWN}, as the player makes room for its bed, set down where the player stood as the moment was kept, 6 blocks off and still held. The game refuses
+     * the bed with it so near, within 8 across and 5 up or down. At tick {@value #GOES} it is taken out of the scene. As HOLE it passes:
      * an obsidian more, alive, within {@value #KEPT} ticks.
      */
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-102320", batchId = "castKeptUp", tickLimit = KEPT + 1000)
-    public void keptUpByACreeperItKeepsItsFrame(TestContext context) { kept(context, "sol-102320", null, true); }
+    public void keptUpByACreeperItSleepsOnceItIsGoneAndCastsOn(TestContext context) { kept(context, "sol-102320", null, true); }
 
     @GameTest(templateName = "kindred_gametest:f25c4gb/sol-51080", batchId = "castMouldWeb", tickLimit = KEPT + 1000)
     public void aCobwebInItsMouldsPlaceIsClearedAndTheFrameCastOn(TestContext context) {
@@ -76,12 +77,12 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
             if (seen[1] < 0) seen[1] = now;
             seen[0]++;
             if (creeper[0] != null && seen[0] == BEDS_DOWN) {
-                Vec3d by = Vec3d.ofBottomCenter(context.getAbsolutePos(BlockPos.ORIGIN.up()).add(16, 9, 16));
+                var at = replay.getAsJsonArray("at");
+                Vec3d by = Vec3d.of(context.getAbsolutePos(BlockPos.ORIGIN.up())).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
                 creeper[0].refreshPositionAndAngles(by.x, by.y, by.z, 0, 0);
-                creeper[0].setAiDisabled(false);
-                creeper[0].setInvulnerable(false);
                 KindredMod.LOGGER.info("MOULDMEND {}: its creeper {} off at {}, alive {}", said, creeper[0].distanceTo(body), seen[0], creeper[0].isAlive());
             }
+            if (creeper[0] != null && seen[0] == GOES) creeper[0].discard();
             if (body.isDead() || body.getHealth() <= 0) verdict[0] = "died after " + seen[0] + " ticks";
             else if (now > seen[1]) verdict[0] = "";
             if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND {}: {} at {}, obsidian {} to {}", said, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], seen[0], seen[1], now);

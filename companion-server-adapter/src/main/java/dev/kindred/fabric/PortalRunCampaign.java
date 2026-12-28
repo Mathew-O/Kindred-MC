@@ -17903,12 +17903,19 @@ final class PortalRunCampaign {
     private BlockPos bedGoingAt;
     /** The times it has lain down tonight in the bed it carries and not fallen asleep (a mob about, say). */
     private int bedTries;
+    /** When a bed it was not let lie down in is tried again, how often it was offered its bed tonight, and whether that was said (F-25c4eh). */
+    private long bedLieAgainAt = -1;
+    private int bedLieOffers;
+    private boolean bedLieSaid;
+    /** Who was last offered its bed, asked as that step ends whether it lies in it (F-25c4eh). */
+    private ServerPlayerEntity bedLier;
     /** The two cells, beside its pocket, its bed goes in tonight: chosen before the pocket is sealed, so left open. */
     private List<BlockPos> bedRoomFor;
     private Direction bedRoomWay;
     /** The sides of its pocket that are no room for its bed tonight (F-25c4gw). */
     private final dev.kindred.core.survival.BedSides bedSides = new dev.kindred.core.survival.BedSides();
     static final String BED_ROOM_LABEL = "Room for its bed";
+    static final String BED_LIE_LABEL = "Sleep in the bed it carries";
     /**
      * The bed it set down and was standing at its last death, the death's place and cause, and until when it may still be
      * woken there: on waking within reach of it, it takes the bed up (F-25c4di1).
@@ -17984,6 +17991,12 @@ final class PortalRunCampaign {
     StaleRetry.Verdict bedTaskEnded(Task task, boolean completed, String why) {
         if (task == null) return StaleRetry.Verdict.OTHER;
         if (WAKE_BED_LABEL.equals(task.label())) wakeBedAt = null;
+        // A try is one in which it lies in its bed (F-25c4eh): the step ends completed too where only the place to wake was set.
+        if (BED_LIE_LABEL.equals(task.label()) && bedLier != null) {
+            if (bedLier.isSleeping()) bedTries++;
+            else bedLieAgainAt = lastTick + BED_LIE_AGAIN;
+            bedLier = null;
+        }
         if (OPEN_BED_WAY_LABEL.equals(task.label())) {
             if (completed) bedOpenings++;
             // The doorway's other block is pending until its own break has ended, so that no take-up is offered through a
@@ -18025,6 +18038,11 @@ final class PortalRunCampaign {
     private String lastNightWork;
     /** Lying down in the bed it carries more often than this in a night, it gives the night up to its other work. */
     private static final int BED_TRIES = 4;
+    /**
+     * Not let lie down, a mob about as a rule, it tries its bed again after this long, for as long as it is night (F-25c4eh). Every ask counted as a try, and a
+     * creeper that walked by cost it the night within seconds.
+     */
+    static final int BED_LIE_AGAIN = 200;
 
     /** The runtime's say on its nights (E-70a): spent in bed, and whether its home bed is in reach tonight. */
     void nights(boolean inBed, boolean homeInReach) {
@@ -18129,6 +18147,9 @@ final class PortalRunCampaign {
         // Morning: its bed back up, unless it was left far behind.
         if (!sleepable) {
             bedTries = 0;
+            bedLieAgainAt = -1;
+            bedLieOffers = 0;
+            bedLieSaid = false;
             bedDownRefusals = 0;
             bedDownAgainAt = -1;
             bedClearTries = 0;
@@ -18177,8 +18198,18 @@ final class PortalRunCampaign {
         if (player.isSleeping()) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Asleep in the bed it carries"));
         if (carriedBedAt != null) {
             if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(carriedBedAt)) <= 3.0 * 3.0) {
-                bedTries++;
-                return Optional.of(new Task("native_sleep", coords(carriedBedAt, Map.of()), "Sleep in the bed it carries"));
+                // Refused a moment ago (F-25c4eh): it waits in its shut pocket. The night's own seal set a block over the bed, and in a bed with ground over
+                // either half the game lets nobody lie; so its pocket is kept shut from here, the bed's room left open.
+                if (lastTick < bedLieAgainAt) {
+                    return seal(body, bedCells(world, carriedBedAt)).or(() -> Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Wait for daylight")));
+                }
+                if (++bedLieOffers > BED_TRIES && !bedLieSaid) {
+                    bedLieSaid = true;
+                    KindredMod.LOGGER.info("F-25c4eh: {} at {} tries its bed again at {}, lain down in it {} time(s) tonight (tick {})", player.getName().getString(),
+                            player.getBlockPos().toShortString(), carriedBedAt.toShortString(), bedTries, lastTick);
+                }
+                bedLier = player;
+                return Optional.of(new Task("native_sleep", coords(carriedBedAt, Map.of()), BED_LIE_LABEL));
             }
             // Not while hurt or in a fight: the pocket's way to its bed is a step or two, but never ahead of fighting back.
             if (player.hurtTime > 0 || player.getAttacker() != null) return Optional.empty();
@@ -18301,6 +18332,12 @@ final class PortalRunCampaign {
         bedGoingAt = foot;
         return Optional.of(new Task("native_bed", Map.of("x", String.valueOf(foot.getX()), "y", String.valueOf(foot.getY() - 1),
                 "z", String.valueOf(foot.getZ()), "slot", String.valueOf(slot), "facing", bedRoomWay.asString()), BED_DOWN_LABEL));
+    }
+
+    /** The two cells of the bed whose head is at {@code head}, and those over them. */
+    private static Set<BlockPos> bedCells(ServerWorld world, BlockPos head) {
+        BlockPos foot = head.offset(world.getBlockState(head).get(net.minecraft.block.BedBlock.FACING).getOpposite());
+        return Set.of(head, head.up(), foot, foot.up());
     }
 
     /** To the middle of the cell its feet are in. */
