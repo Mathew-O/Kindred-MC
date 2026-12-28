@@ -283,6 +283,38 @@ The lead's last word, 2026-12-28, takes the place of a plan with staged grounds 
 
 **Told beside it:** the plain difference of the two sides in stuck minutes and in deaths, and the look's deaths by hour and cause.
 
+### The play: what came of it. It rests
+
+Thirty plays, 2026-12-28, one machine. The grounds are the first three seeds of the list; none was passed over. Script: [play9.py](../../F-25c4ea9-scripts/play9.py); the throwaway code, never for the build: [longer-look.patch](../../F-25c4ea9-scripts/longer-look.patch), on main ac43531e7.
+
+| Ground | Player | Stopped at tick | Bar | Main: fed, died, let through again | The longer look: fed, died | Its ticks to food, middle |
+| --- | --- | --- | --- | --- | --- | --- |
+| 31102026 | Sol | 227,365 | 16 | 4, 1, 1 | 5, 0 | 19,437 |
+| 20261030 | Sol | 206,441 | 5 | 3, 2, 2 | 5, 0 | 22,564 |
+| 8675309 | Kindred | 262,507 | 19 | 2, 3, 2 | 4, 0; one unfed at 72,000 | 19,647 |
+
+| A game, by the formula | Stuck minutes added | Deaths saved |
+| --- | --- | --- |
+| **1. The price, from the kept moment** (30,116 ticks to food in the mean, 0.120 stuck minutes in 1,000) | **8.28** | 0.55 |
+| 2. From the moment main lets it through again (18,150 ticks, 0.185) | 7.74 | 0.70 |
+| The bars | 2.0 or fewer; **over 4.0 it rests** | 0.3 or more |
+
+**Both counts are over 4.0: it rests.**
+
+**Where the 54 stuck minutes of the fifteen plays lie:**
+- **36 in two plays of the third ground.** Kindred had no pickaxe there and was down in the ground, with some 600 stone and too little wood for one. The hold had no step for it but to wait: "Look for food before going through", over and over. Main lets such a player through by its clock; the longer look by its nature doesn't.
+- **18 in the other thirteen,** 3 minutes at a time, four of the six in that same wait; two of the six without a pickaxe as well.
+- **Without those two plays the price would be 3.18,** between the bars. That is worked out afterwards and changes nothing: a player without a pickaxe is one of those a hold has to do with, and leaving it out would be choosing the plays.
+
+**The plain difference of the two sides, from the kept moment, a play:** the longer look 3.60 stuck minutes, 30,116 ticks and **no death in fifteen**; main 0.47, 19,592 and **six deaths in fifteen**.
+- **Main's deaths judge nothing,** as settled before: ten of its fifteen were fed or dead inside the second hold, and only five were let through again, where eight were asked. Of those five three died, one of them in the Nether.
+- Three of the six died inside the second hold, before main's rule and the longer look's differ in what they allow. So part of that difference is luck, or the looks begun from elsewhere; these plays can't tell which.
+- The longer look brought players home near death too: 1.6 health in one play, 4.5 in another. No deaths to tell by hour and cause.
+
+**What leans which way:** the longer look had forgotten where it had already looked, so its price is rather too high. That would have to halve it to matter.
+
+**What it leaves, for the lead:** the longer look finds food, 14 times in 15, and most of what it costs is waiting with no task, and no pickaxe in hand. A row that begins there would be about a held player without a pickaxe and without wood, not about the length of the look.
+
 ## F-25c4ea8, one figure more: it rests
 
 Of the twelve trips to a fortress that went in with 1 to 11 food points ([the stages' table](../fortress-stages/again.md)), how many would have had 12 or more with their raw meat cooked, and had stone, fuel and a table or its wood in the bag at the crossing? **6 or more: an outline.**
