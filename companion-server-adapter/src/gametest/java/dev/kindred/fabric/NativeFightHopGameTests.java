@@ -40,8 +40,10 @@ import java.util.Locale;
  * still and the player began on its feet; and by an edge with a plain wall behind it the player never came to the wall (nor in a lane, where it turns along; hence the niche).
  * Asserted (the criteria, committed before any run):
  * <ul>
- * <li>Portalhop: never in lava. Pillarhop: never off its two blocks. For each, main goes in at least 14 times in 20 (its missing line is not counted
- * as a failure) and the change passes 40 of 40, with the line of F-25c6n40 said.</li>
+ * <li>Portalhop: never in lava. Main goes in at least 14 times in 20 (its missing line is not counted as a failure) and the change passes 40 of 40, with the line of F-25c6n40 said.
+ * Told: its fights, ticks and least health.</li>
+ * <li>Pillarhop, a guard (the lead's, before the count: main never fell there in 13 trials): never off its two blocks, with the line said. The change 40 of 40. Told on both sides: how far
+ * its middle goes out over the side, and in how many fights.</li>
  * <li>Creeperstep: up on the step within {@value #UP} ticks and alive. Main told beside it; the change 40 of 40, with no line of F-25c6n40's.</li>
  * <li>Wallhop: it hops at least once, and no line of F-25c6n40's. Main told beside it; the change 40 of 40.</li>
  * </ul>
@@ -100,7 +102,8 @@ public final class NativeFightHopGameTests implements FabricGameTest {
         BlockPos[] o = {null};
         MobEntity[] foe = {null};
         int[] tick = {0}, asked = {0}, fights = {0}, hops = {0}, up = {0};
-        double[] was = {0};
+        double[] was = {0}, over = {0}, least = {20};
+        var outIn = new java.util.HashSet<Integer>();
         boolean[] stood = {true};
         String[] verdict = {null};
         var trail = new java.util.ArrayDeque<String>();
@@ -158,6 +161,10 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                     if (stood[0] && !player.isOnGround() && player.getY() - was[0] > 0.3) hops[0]++;
                     stood[0] = player.isOnGround();
                     was[0] = player.getY();
+                    least[0] = Math.min(least[0], player.getHealth());
+                    double out = pillar ? Math.max(z - 2, Math.max(-x, -z)) : 0;
+                    if (out > 0) outIn.add(fights[0]);
+                    over[0] = Math.max(over[0], out);
                     if (up[0] == 0 && player.isOnGround() && y >= 0.99) up[0] = tick[0];
                     boolean died = !player.isAlive(), off = player.isInLava() || pillar && y < -1.5;
                     trail.addLast(String.format(Locale.ROOT, "%d:%.2f/%.2f/%.2f%s", tick[0], x, y, z, player.isOnGround() ? "g" : "a"));
@@ -171,8 +178,8 @@ public final class NativeFightHopGameTests implements FabricGameTest {
                         }
                     }
                     context.assertTrue(off || died || tick[0] >= (wall ? WALL : creeper ? UP : WATCH), "The fight goes on: " + tick[0]);
-                    String report = String.format(Locale.ROOT, "in lava or off its ground %s, died %s; %d ticks, %d fights, %d hops, up the step at %d; at %.2f %.2f %.2f; %d lines of F-25c6n40's%s",
-                            off, died, tick[0], fights[0], hops[0], up[0], x, y, z, said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
+                    String report = String.format(Locale.ROOT, "in lava or off its ground %s, died %s; %d ticks, %d fights, %d hops, least health %.1f, its middle out over the side by %.2f in %d fights, up the step at %d; at %.2f %.2f %.2f; %d lines of F-25c6n40's%s",
+                            off, died, tick[0], fights[0], hops[0], least[0], over[0], outIn.size(), up[0], x, y, z, said.size(), said.isEmpty() ? "" : ": " + said.getFirst());
                     KindredMod.LOGGER.info("Fight hop ({}): {}", name, report);
                     KindredMod.LOGGER.info("Fight hop trail ({}): {}", name, String.join(" ", trail));
                     String failure = off ? "Into the lava or over the side" : died ? "Died"
