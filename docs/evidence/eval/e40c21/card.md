@@ -1,15 +1,17 @@
-# Probe card: e40c21 (draft, before the build is named)
+# Probe card: e40c21
 
-**Written by Claude (RUNNER 2), begun 2026-12-28, before any game.** The build is the first main with F-25c4hg's veto; the lead names the commit. Until then this is a draft: each mark is read again from its row's own page on that commit, rows new in the build are added, rows not in it are struck, and the final text is pushed before the first game. None moves after that.
+**Written by Claude (RUNNER 2), 2026-12-28, before the games began.** Every mark was read on its row's own page on the tree of the build; where one is the lead's word and not on the page, it says so. None moves once a game has started.
 
 | | |
 | --- | --- |
-| **Build** | to be named: the first main with F-25c4hg's veto (the lead) |
+| **Build** | main with trains 92 and 93: the merge of #1250, whose head is `3d752ab8e`. **BUILDLINE** |
+| In it, new since e40c20 | **Play:** F-25c4hg's veto, F-25c4ia, F-25c4hz, F-25c4eh (its sleep half), F-25c4eo7 (the cleft), F-25c4hx, F-25c6k50, F-25c6k52, F-25c6i35a, F-25c6n31 (a move elsewhere ended for its pickaxe), F-25c6n44 with F-25c6n45, F-22c242 step 1, F-22c265. **Lines only:** F-25c4ib part 1, F-25c6p24 |
+| **Not in it** | F-25c4ib's last resort, F-22c268 (the pillar that lost 303 Kindred), F-25c4ea5, F-25c4ea9, F-25c4hr, F-25c4ic, F-25c6n25 |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length, scenario | 288,000 ticks; `goal=dragon; ticks=288000; cap=24`; no key. The same line as e40c20's |
 | Played on | GitHub's runners, ten jobs |
 | Beside it | [e40c20](../e40c20/notes.md) and [e40c19](../e40c19/notes.md). Other builds, so a difference in the totals is told and not judged |
-| Counts for the bar | yes, unless the lead says otherwise |
+| Counts for the bar | **yes** (the lead) |
 | Stop rule | none on results. A game cut by a lost machine is started again once, both runs named. Nothing is read before all ten are in, but **a player lost for good is told at once** |
 
 ## The exit table
@@ -28,8 +30,17 @@
 
 | Row | The count | Before | Mark |
 | --- | --- | --- | --- |
-| **F-25c4hg**, with its veto | to be read from its page. Told whatever it says: every climb on its own blocks followed to its end, by name each player not three up within 6,000 ticks; deaths within 1,200 | 13.3 minutes; 1 of 88 walled in, 156 minutes; no death | its page's |
-| **F-25c4ho**, open again | waits of 200 ticks or more with 2 or more points in the bag and no bite, by `holes.py`; the bar at the time told beside each | 4, three with the bar full | 0 or 1: done. 4 or more: back |
+| **F-25c4hg**, with its veto | minutes a pillar would have spared where the bag is known, by `stuck-by-change/hand_climbs.py`. Told whatever it says, by [own_blocks.py](own_blocks.py): every such climb to its end, by name each player not three up within 6,000 ticks | 13.3; 1 of 88 walled in, 156 minutes; no death | 20 or fewer: done. 50 or more: back. More than 1 in 6 dead within 1,200 ticks: to the lead |
+| **F-25c4ia** | hazard spells of over 600 ticks | 1 in sixty games, 404 Echo's | none: done. Any: read |
+| **F-25c4hz** | frames at most 16 above given up by "no way back up to it" with a night's wait or a gap before it | | none: done. Any: read, with its cost |
+| **F-25c4eh** | nights with the bed set down, no sleep, and over 600 ticks waited with no hostile within the game's own range at the end | 3 in fifty games | none: done. Any: read |
+| **F-25c6i35a** | a rod seen on floor it can reach and left with a full bag | 4 in twenty games | none: done. Any: back |
+| | walks that ended in a drop's cell with nothing picked up, three times or more a drop | 63 in e40c18, 89 in e40c19 | 10 or fewer: done. 40 or more: back. Told: rods for each blaze killed, ticks spent on throwing, players in the Nether with no block left to set, rods left as another drop took the slot |
+| **F-25c4eo7**, the cleft | stuck minutes, four columns, "in the water and out again", without those of the first shape; judged only if its line comes | 63.1 in e40c19 | 10 or fewer: done. 30 or more: back. Anybody drowned within 1,200 ticks of the line: to the lead |
+| **F-25c4hx** | stuck minutes of a player with no pickaxe within 16 of a wall it was shut in by, by `tools/eval/shut_in_minutes.py` | 12.5, 10.5, 54.6 in e40c17, 18, 19 | 4 or fewer: done. 10 or more: back. Two deaths within 1,200 ticks of its line: to the lead. Told: how often it came; minutes behind a wall with a mob outside |
+| **F-25c6k52** | times a player is sent to one stand by a lit portal, F-25c6r1's line | 517 in e40c19; 3,560, 1,964 and 534 in e40c18 | 20 or more by nobody: done. By any: back. Told for each of its lines: through that portal within 3,600 ticks, or why not |
+| **F-25c6n31** | crossings without a pickaxe while the pack holds all it takes, a table with it | 1 in e40c19 | none: done. One: to the lead with its cause. Told: moves elsewhere ended for a pickaxe |
+| **F-22c242**, step 1 | of the blocks its line and sums tell of: refused by the server or set elsewhere than asked | | none: done. One or two: read. 3 or more, or a shelter still open 100 ticks after its line: back. Its line under ten times: not judged |
 | **F-25c6k45** | minutes by a lit portal and not through, by [by_its_portal.py](../e40c19/by_its_portal.py) | 7.4 (10.0) | 5 or fewer: done. 30 or more: back (the lead's word) |
 | **F-25c4ea2** | raw meals of its kind, by `look.py` | 62 (75) | 40 or fewer: done. Over 100: back |
 | **F-25c6p9**, part 1 | players that give one hoglin up more than twice | 1, 8675309 Echo | none: done. Two: back |
@@ -38,18 +49,25 @@
 
 | Row | Over | So far | Mark |
 | --- | --- | --- | --- |
+| **F-25c6k50** | twenty, the first ten | a known way within 64: from the first dig or the rule's line to being through, median 8,627 before | 4,500 ticks or fewer: done. 7,000 or more, or two stays of ten minutes over a portal it had been at: back. Three deaths within 1,200 ticks of setting out: to the lead |
+| **F-25c6n44 with F-25c6n45,** one mark | twenty, the first ten | 3 in e40c19 | Nether deaths by an open drop while walking along the fortress, in a fight begun where such a walk had put it, or by its own hop as it closes in. None: done. One: read. 2 or more: back |
+| **F-25c6n32** | twenty, anew from this build | 21 in the twenty before | 5 or fewer: done. More than 10: back |
+| **F-22c233, F-22c235** | twenty, anew from this build | one lost in e40c19, one in e40c20 | no player lost to a known state. F-22c265's own page has no mark; it is judged by these |
 | **F-25c6n36** | twenty, the second ten | 1 | none: done. 2 or more: back. **One more does it** |
 | **F-25c4gb** | thirty, the second ten | 0 | players with the pair by turns over 50 times. None: done. One: read. 2 or more: back |
 | **F-25c4hk** | thirty, the second ten | 0; B acted once | frames with 6 or more cast let go for "reach". None: done. One: read. 2 or more: back |
 | **F-25c4hp** | thirty, the second ten | three taken up again, two then forgotten; stood by again after that: not counted | such frames let go, stood within 8 of again with lava in hand and not taken up. None: done. One: read. 2 or more: back |
 | **F-25c4hq** | thirty, the second ten | 0 | none: done. One: back |
 
-**Closed or gone since e40c20:** F-25c4hv, F-25c4hs, F-25c6i33, F-25c6i34 slice two and F-25c4eo6 met; F-25c4ea1 does not come back; F-25c6k40 not seen in thirty; F-25c6n32 and F-25c4ea9 back with their sessions. **F-25c6k24c:** its thirty games began with e40c19, so this is their third ten; it stood at 1 before e40c20 (the lead), where its line came once.
+**Closed or gone since e40c20:** F-25c4hv, F-25c4hs, F-25c6i33, F-25c6i34 slice two and F-25c4eo6 met; F-25c4ea1 does not come back; F-25c6k40 not seen in thirty; F-25c4ea9 back with its session. **F-25c6k24c:** its thirty games began with e40c19, so this is their third ten; it stood at 1 before e40c20 (the lead), where its line came once.
 
-**F-22c233 and F-22c235** begin anew with the build that has F-22c265. Whether this one has it is to be looked up.
+**F-25c4ho** rests (#1243).
 
 ## To tell by game
 
+- **Minutes past the ten-minute point a game,** by `F-25c4ib-scripts/scan.py`, lost players left out. REFACTOR's mark hangs on it (5 or fewer: its net rests; 12 or more: played again) and REFACTOR reads it.
+- **Trips told home for food before a blaze was met:** 11 in ten games before (LOOPS).
+- **Treed spells with a baby hoglin,** which the line now says (FACTIONS A).
 - **The rods:** who comes home with one, what becomes of each, and whether any powder is made.
 - **The places players stood for good in e40c20,** the same seeds: 31102026 at 276, 19, 310; 404 at 100, -54, -92; 8675309 at -61, 13, 204; 101 at -56, 55, 65.
 - Crossings with nothing to eat (F-25c4ea9), 20 of 67.
