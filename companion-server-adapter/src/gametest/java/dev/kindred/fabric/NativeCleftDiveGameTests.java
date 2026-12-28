@@ -127,7 +127,7 @@ public final class NativeCleftDiveGameTests implements FabricGameTest {
     }
 
     /** A step of its own work: not a wait, a move elsewhere or a way out of the water. */
-    private static boolean ownWork(String step) {
+    static boolean ownWork(String step) {
         return step != null && !step.isEmpty() && !step.contains("Get out of the water") && !step.contains("get out of the water") && !step.contains("in deep water")
                 && !step.contains("no progress here for a while") && !step.contains(PortalRunCampaign.WAITING_FOR_A_STEP);
     }

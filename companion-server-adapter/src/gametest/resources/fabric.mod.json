@@ -185,6 +185,7 @@
       "dev.kindred.fabric.NativeBedTakeUpGameTests",
       "dev.kindred.fabric.NativeWakeAtLeftBedGameTests",
       "dev.kindred.fabric.NativeCleftDiveGameTests",
+      "dev.kindred.fabric.NativeShutOpeningGameTests",
       "dev.kindred.fabric.NativeClosedShelterGameTests",
       "dev.kindred.fabric.NativeWakeAtBedGameTests",
       "dev.kindred.fabric.NativeBedRetryGameTests",
@@ -211,6 +212,7 @@
       "dev.kindred.fabric.NativeLowerStepGameTests",
       "dev.kindred.fabric.NativeCastPoolGameTests",
       "dev.kindred.fabric.NativeCastWalkUpGameTests",
+      "dev.kindred.fabric.NativeOutsideGroundGameTests",
       "dev.kindred.fabric.NativeObsidianPickupGameTests",
       "dev.kindred.fabric.NativeCastTableGameTests",
       "dev.kindred.fabric.NativeStrandedReturnGameTests",
@@ -552,6 +554,7 @@
       "dev.kindred.fabric.NativeLavaFootingGameTests",
       "dev.kindred.fabric.NativeFightHopGameTests",
       "dev.kindred.fabric.NativeOffTheDropGameTests",
+      "dev.kindred.fabric.NativeByItsToesGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
@@ -578,7 +581,8 @@
       "dev.kindred.fabric.NativeGravelBySightGameTests",
       "dev.kindred.fabric.NativeStoneBySightGameTests",
       "dev.kindred.fabric.NativeFaceInSightGameTests",
-      "dev.kindred.fabric.NativeCarriedObsidianGameTests"
+      "dev.kindred.fabric.NativeCarriedObsidianGameTests",
+      "dev.kindred.fabric.NativeDugAwayGameTests"
     ]
   },
   "depends": {
