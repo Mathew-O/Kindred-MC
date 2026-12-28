@@ -202,4 +202,4 @@ RUNNER 2's figures, by `after.py 20` (#1226): in the 19 holds it could follow th
 **What that leaves of the outline.** "Nothing gained" stays the end of a hold whose way up is shut. What was open and not taken: 505 Kindred's storm and 404 Sol's own way back. In the four with the two clocks each climbed some 600 ticks without height; whether a way was open to them is not read.
 
 - **A storm by day:** the hold's clock and the plan's night should be one answer. Either the storm isn't counted as light, which is one line, or the player climbs in it.
-- **How often:** once in these nine. Not counted over the fifty games.
+- **How often:** once in the 75 holds of sixty games that ended by "nothing gained", as its food floor said "night" in more than four of five lines of its last 1,800 ticks of light. Too rare for a rule of its own.
