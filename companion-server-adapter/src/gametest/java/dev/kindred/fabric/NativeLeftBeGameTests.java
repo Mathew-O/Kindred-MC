@@ -49,6 +49,10 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         float hogHealth;
         boolean blow;
         int n;
+        /** HURT's cap: its health held at this or under each tick, by hand (0: none). */
+        float cap;
+        /** The hoglin's last attacker seen while it lived, for a pass by its death. */
+        String lastAttacker = "none";
         double nearest = Double.MAX_VALUE;
 
         HoglinEntity hoglin(ServerPlayerEntity body) {
@@ -79,13 +83,16 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         };
     }
 
-    /** Each tick: the target held until the first blow; dead fails at once (the replay's own check). */
+    /** Each tick: HURT's health held, the target held until the first blow; dead fails at once (the replay's own check). */
     private static void hold(ServerPlayerEntity body, Scene scene) {
         scene.n++;
+        if (scene.cap > 0 && body.getHealth() > scene.cap) body.setHealth(scene.cap);
         HoglinEntity h = scene.hoglin(body);
         if (h == null) return;
         scene.nearest = Math.min(scene.nearest, body.distanceTo(h));
-        if (!scene.blow && (h.getHealth() < scene.hogHealth - 0.01f || body.getAttacker() == h)) {
+        if (h.getAttacker() != null) scene.lastAttacker = h.getAttacker() == body ? "the player" : net.minecraft.registry.Registries.ENTITY_TYPE.getId(h.getAttacker().getType()).getPath();
+        // The first blow is the player's own, or the hoglin's on the player: not a piglin's on the hoglin.
+        if (!scene.blow && (h.getAttacker() == body && h.getHealth() < scene.hogHealth - 0.01f || body.getAttacker() == h)) {
             scene.blow = true;
             KindredMod.LOGGER.info("F-25c6p25 fixture: the first blow at {} ticks, its target let be from now", scene.n);
         }
@@ -95,7 +102,7 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
     private static String told(String name, ServerPlayerEntity body, Scene scene) {
         HoglinEntity h = scene.hoglin(body);
         return String.format(java.util.Locale.ROOT, "F-25c6p25 fixture %s: at %d ticks, health %.1f, the hoglin %s; the player %.1f across from its pillar, %.1f below its top; nearest the hoglin came %.1f; a blow %s",
-                name, scene.n, body.getHealth(), h == null ? "dead or gone" : String.format(java.util.Locale.ROOT, "alive, %.1f across from the player", Math.hypot(h.getX() - body.getX(), h.getZ() - body.getZ())),
+                name, scene.n, body.getHealth(), h == null ? "dead or gone (its last attacker " + scene.lastAttacker + ")" : String.format(java.util.Locale.ROOT, "alive, %.1f across from the player", Math.hypot(h.getX() - body.getX(), h.getZ() - body.getZ())),
                 scene.across(body), scene.top - body.getY(), scene.nearest, scene.blow);
     }
 
@@ -114,9 +121,19 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
         });
     }
 
-    /** Stays up, as on main: alive, on its pillar's column and at its top at {@value #GUARD}. */
+    /** As {@link #staysUp}, its health held at {@code cap} or under each tick, by hand. */
+    private static void staysUpCapped(TestContext context, String name, float cap) {
+        staysUp(context, name, (body, hoglin) -> body.setHealth(cap), cap);
+    }
+
     private static void staysUp(TestContext context, String name, java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more) {
+        staysUp(context, name, more, 0);
+    }
+
+    /** Stays up, as on main: alive, on its pillar's column and at its top at {@value #GUARD}. */
+    private static void staysUp(TestContext context, String name, java.util.function.BiConsumer<ServerPlayerEntity, HoglinEntity> more, float cap) {
         Scene scene = new Scene();
+        scene.cap = cap;
         ReplayGameTests.play(context, kept(SOL), "f25c6p25-" + name, 1, GUARD, staged(name, scene, more), body -> {
             hold(body, scene);
             if (scene.across(body) > 1.0 || body.getY() < scene.top - 0.5) return "Came down off its pillar: " + told(name, body, scene);
@@ -159,18 +176,27 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
             PiglinEntity piglin = EntityType.PIGLIN.create(world);
             piglin.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
             piglin.setPersistent();
+            // It can't hunt (its own "CannotHunt", read from its data): made with create, never initialized, it would go for the
+            // adult hoglin beside it, and its blow or death would end the hold with the player doing nothing.
+            var data = new net.minecraft.nbt.NbtCompound();
+            piglin.writeCustomDataToNbt(data);
+            data.putBoolean("CannotHunt", true);
+            piglin.readCustomDataFromNbt(data);
             piglin.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
             world.spawnEntity(piglin);
             if (!body.canSee(piglin)) throw new IllegalStateException("The piglin set at " + at.toShortString() + " is not in the player's sight");
-            KindredMod.LOGGER.info("F-25c6p25 fixture piglin: set at {}, {} off the player, in its sight; gold worn (its golden boots)", at.toShortString(),
+            KindredMod.LOGGER.info("F-25c6p25 fixture piglin: set at {}, {} off the player, in its sight, it can't hunt; gold worn (its golden boots)", at.toShortString(),
                     String.format(java.util.Locale.ROOT, "%.1f", piglin.distanceTo(body)));
         });
     }
 
-    /** GUARD: 13 health, under the 14 to walk down to it: it stays up as on main. 40 of 40. */
+    /**
+     * GUARD: 13 health, under the 14 to walk down to it: it stays up as on main. 40 of 40. Held at 13 or under each tick, by
+     * hand: at its kept moment's full food it heals to 14 within a second, and a player that has healed is rightly fit.
+     */
     @GameTest(templateName = "kindred_gametest:f25c6p25/" + SOL, batchId = "leftBeHurt", tickLimit = GUARD + 900)
     public void at13HealthItStaysUpAsBefore(TestContext context) {
-        staysUp(context, "hurt", (body, hoglin) -> body.setHealth(13));
+        staysUpCapped(context, "hurt", 13);
     }
 
     /** GUARD: no sword and no axe (both swords taken from its bag): it stays up as on main. 40 of 40. */
@@ -207,8 +233,17 @@ public final class NativeLeftBeGameTests implements FabricGameTest {
     @GameTest(templateName = "kindred_gametest:f25c6p25/" + KINDRED, batchId = "leftBeNoPick", tickLimit = NO_PICK + 900)
     public void withNoPickaxeItTakesItsOwnBlockByHandAndStrikes(TestContext context) {
         Scene scene = new Scene();
+        boolean[] landed = {false};
         ReplayGameTests.play(context, kept(KINDRED), "f25c6p26-nopick", 1, NO_PICK, staged("nopick", scene, null), body -> {
             hold(body, scene);
+            // Where it lands off its column's middle once its block is gone: a break that collects nothing ends at once, while
+            // it is still falling, where a collecting one held it over its column (F-22c57).
+            if (!landed[0] && body.isOnGround() && body.getY() < scene.top - 0.5) {
+                landed[0] = true;
+                KindredMod.LOGGER.info("F-25c6p26 fixture nopick: down a block at {} ticks, {} off its column's middle ({} across from where it stood), {} below its top",
+                        scene.n, String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(body.getX() - (Math.floor(scene.x) + 0.5), body.getZ() - (Math.floor(scene.z) + 0.5))),
+                        String.format(java.util.Locale.ROOT, "%.2f", scene.across(body)), String.format(java.util.Locale.ROOT, "%.2f", scene.top - body.getY()));
+            }
             HoglinEntity h = scene.hoglin(body);
             boolean struck = h == null || h.getHealth() < scene.hogHealth - 0.01f;
             double above = h == null ? Double.NaN : body.getY() - h.getY();
