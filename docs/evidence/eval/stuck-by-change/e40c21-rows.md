@@ -27,7 +27,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 - **707 Kindred, 9.8,** at 90, 40, -2, health 17 to 13: 26 seals, three pickaxe-and-table rounds between.
 - **606 Echo, 7.9,** health 18 to 20: "Hole up: back into the passage" 311 times, by turns with its branch mine for iron.
 
-**With 101 Sol's 77.9 (F-25c4ie) that is 103.7 minutes behind own blocks in all,** most of it players who are not badly hurt.
+**With 101 Sol's 77.9 that is 103.7 minutes behind own blocks in all.** Those 77.9 are **F-25c4ic's**, as REFACTOR read: 26 of 26 cells it dug away were filled again at head height, four zombies outside. That mend wasn't in this build. In the ten games it was 28 of 29 such cells.
 
 **2. None of e40c20's six long stands came back:** no stuck window of any player within 24 blocks of any of the six places. The seeds are the same and the games are not, so this shows only that the places themselves hold nobody by nature.
 
@@ -41,7 +41,7 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word. e40c21, run 52330729566, ten 
 | *The water hole at -13 56 -30* | F-25c4eo11 | STRONGHOLD | *207.4* | 7 | 2 | 1 |
 | *Its own portal by -300 40 43* | F-25c6k53 | COMMS | *145.5, and 10.3 in circles* | 84 | 2 | 1 |
 | *On a pillar over a hoglin* | F-25c6p9 | FACTIONS A | *84.0* | 28 | 2 | 1 |
-| *Behind its wall with a pickaxe* | F-25c4ie | REFACTOR | *77.9* | 2 | 1 | 1 |
+| *Behind its wall with a pickaxe* | F-25c4ic | in review, not in this build | *77.9* | 2 | 1 | 1 |
 | Held for food at its portal, by night, deep | F-25c4ea5 | with the owner | **63.0** | 21 | 11 | 7 |
 | **Afloat in open water, no shore in sight** | **none** | | **31.3** | 13 | 1 | 1 |
 | Round and round for a fortress or its blazes | none; the turns are F-25c6v5's | | 21.3 | 8 | 6 | 5 |
@@ -94,6 +94,19 @@ Near circles outside the 202 place: 2.9.
 - It is F-25c4ec's old loop with that row's own help used up. That rule takes a shore it sees; here it sees none, and the ones it saw are closed until it stands dry.
 
 **What a mend might be, for the lead (no code):** with nothing dry in sight or in memory, swim on in one line instead of round a square, looking as it goes, and let the shores given up count again once it has moved well away. What stopped the first swims, 22 to 31 blocks from the shore it saw, isn't read here and comes first.
+
+## Three marks of mine, read on these ten games
+
+| Row | Mark | Found | |
+|---|---|---|---|
+| **F-25c6n31** | a crossing without a pickaxe while the pack holds all it takes, a table with it: none is done, one goes to the lead | **1 of 58** (2 without a pickaxe in all) | to the lead |
+| **F-22c242**, step 1 | of the blocks its line and sums tell of, refused or set elsewhere: none is done, 1 or 2 are read, 3 or a shelter open 100 ticks after comes back | **8 of 115 refused,** none set elsewhere, none gone after 100 ticks | **comes back, by the letter;** no refusal is by the face |
+| **F-22c256** | its line read | no line in ten games | nothing to read |
+
+- **F-25c6n31: 303 Kindred, tick 121,645.** At 107,311 it had stone, sticks and a table it knew, 26 blocks up with no way there, so the wait was given up after 110 ticks. That holds until a crossing, a death or a pickaxe. 14,000 ticks on it came to its portal with 64 stone, 10 sticks and a table at hand; "Craft stone pickaxe" was given in the same moment as its last step carried it through. It was alive at the end, still without one, and spent the last 160,000 ticks looking for blazes about a fortress. **What would mend it:** the wait begins once more when a table has come within reach since.
+  - The other, 20261030 Echo at 137,164, had come up digging by hand and never had the makings for the rule to begin.
+  - The rule began 32 times and 21 of them ended with a pickaxe; 11 were given up. No move elsewhere was ended for it: that line didn't come. Six steps under way were stopped for it.
+- **F-22c242's eight:** six were "its inventory changed meanwhile", placed at the next try within the same second (606 Echo's one seal five times, 202 Sol's cast); two had a creeper standing in the cell (20261030 Sol). Of all blocks in the ten games 322 of 8,632 were refused, 3.7%, and of these eight none for its face.
 
 ## The others worth a word
 

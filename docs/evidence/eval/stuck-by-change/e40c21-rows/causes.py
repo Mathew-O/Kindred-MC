@@ -5,7 +5,7 @@ import collections, csv, json, sys
 
 NAMES = dict(
     roof=("under the Nether's bedrock without a pickaxe", 'F-25c6n25', 'given out'), hole=('the water hole at -13 56 -30', 'F-25c4eo11', 'given out'), own=('its own portal by -300 40 43', 'F-25c6k53', 'given out'),
-    pillar=('on a pillar over a hoglin', 'F-25c6p9', 'given out'), sol=('behind its wall with a pickaxe', 'F-25c4ie', 'given out'),
+    pillar=('on a pillar over a hoglin', 'F-25c6p9', 'given out'), sol=('behind its wall with a pickaxe', 'F-25c4ic', 'given out'),
     deep=('held for food at its portal, by night, deep', 'F-25c4ea5', 'owner'), shallow=('held for food at its portal, near the surface or by day', '', ''),
     sea=('afloat in open water, no shore in sight', '', ''), wall=('behind its own blocks, badly hurt', 'F-25c4id', 'rests'), shut=('behind its own blocks, hardly hurt: waits, opens, shuts again', '', ''), magma=('on magma: a fight begun and cut every tick', '', ''),
     fish=('fishes for food', '', ''), team=("waits for the team's portal", '', ''), nopick=('below ground without a pickaxe', '', ''), nostep=('no step in its plan: a drop or water beside it', '', ''),
