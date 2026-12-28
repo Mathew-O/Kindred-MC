@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c4ia: every class that touches the retreat, once with times, on the change (83d68f7ab). Never merged.
+# Throwaway (FACTIONS A): F-25c6p24's line (a baby said, 1b7e86b7b): the hoglin and treed classes once. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,10 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: cls-a, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativePortalCampaignGameTests, runs: 1}
-          - {name: cls-b, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: CompanionGameTests NativeBackOffFlipGameTests NativeBridgeGameTests NativeRescueGameTests NativeSurvivalGameTests NativeDefensivePrerequisitesGameTests NativeCombatGameTests, runs: 1}
-          - {name: cls-c, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeHotFloorGameTests NativeStairOverLavaGameTests NativeLavaProbeGameTests NativeNetherLavaExploreGameTests NativeGazeGameTests NativeAttentionGameTests NativeUnreachedFoeGameTests NativeMovementGameTests, runs: 1}
-          - {name: cls-d, ref: 83d68f7ab403f698c0f734c6e030659c3c5afb6b, cls: NativeAlightGoesOnGameTests NativeBubbleColumnGameTests NativeCarpetRetreatGameTests NativeFireColumnGameTests NativeFireEdgeGameTests NativeHazardEdgeGameTests NativeHazardSpellLogGameTests NativeHeldToFightGameTests NativeKnockbackLavaGameTests NativeMagmaCornerGameTests NativePortalLavaGameTests NativeRefusedWallGameTests NativeRetreatHeadwayGameTests NativeSoulStandGameTests NativeTacticalRefreshGameTests NativeToldLavaGameTests, runs: 1}
+          - {name: hog-1, ref: 1b7e86b7bf9c811d59bf5c9a580516997cb7fe57, cls: NativeTreedSpellLogGameTests NativeTreedEyeReachGameTests NativeTreedStrikeGameTests NativeHoglinHoldGameTests, runs: 1}
+          - {name: hog-2, ref: 1b7e86b7bf9c811d59bf5c9a580516997cb7fe57, cls: NativeHoglinFlipGameTests NativeHoglinTossGameTests NativeHoglinGroundFightGameTests NativeHoglinBlazeCoverGameTests, runs: 1}
     steps:
       - uses: actions/checkout@v4
         with:
