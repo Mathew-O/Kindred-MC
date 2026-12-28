@@ -97,10 +97,16 @@ final class RodsChest {
         return now;
     }
 
-    /** The planks' worth from which it makes a chest: none while it has one, in its bag or by its portal. */
+    /**
+     * The planks' worth from which it makes a chest: none while it has one, in its bag or by its portal. High over its portal the
+     * wood its dig down lacks is left out of it ({@link dev.kindred.core.survival.DigBudget#keeps}): it had fetched that wood, made
+     * a chest of it, and lacked it again.
+     */
     int wood(ServerPlayerEntity player, BlockPos portal) {
         if (player.getInventory().count(Items.CHEST) > 0 || portal != null && by(portal).isPresent()) return 0;
-        return player.getInventory().count(Items.CRAFTING_TABLE) > 0 || campaign.tableAbout(player) ? RodsKept.CHEST_PLANKS : RodsKept.WITH_TABLE;
+        int below = portal == null ? 0 : player.getBlockPos().getY() - portal.getY();
+        return (player.getInventory().count(Items.CRAFTING_TABLE) > 0 || campaign.tableAbout(player) ? RodsKept.CHEST_PLANKS : RodsKept.WITH_TABLE)
+                + (below < StrongholdLeg.PORTAL_FAR_BELOW ? 0 : dev.kindred.core.survival.DigBudget.keeps(below, StrongholdLeg.pickaxeUses(player)));
     }
 
     private Optional<Own> by(BlockPos portal) {

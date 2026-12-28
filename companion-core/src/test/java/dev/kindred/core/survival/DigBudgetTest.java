@@ -59,4 +59,16 @@ class DigBudgetTest {
         assertFalse(DigBudget.makesOne(2, 17, 1, 2, false), "a cobblestone short");
         assertFalse(DigBudget.makesOne(64, 1, 0, 1, false), "its one log is the table, and a stick short");
     }
+
+    @Test
+    void aChestForItsRodsLeavesTheDigItsWood() {
+        assertEquals(0, DigBudget.keeps(60, 180), "enough held");
+        assertEquals(0, DigBudget.keeps(60, 0), "none held: its tools come first");
+        assertEquals(6, DigBudget.keeps(60, 100), "a table and one pickaxe's sticks");
+        for (int levels = 7; levels < 130; levels++) for (int uses = 1; uses < 400; uses += 13) {
+            int keeps = DigBudget.keeps(levels, uses);
+            assertTrue(DigBudget.has(uses, 0, keeps, 0, false) >= DigBudget.needed(levels), levels + " levels, " + uses + " uses");
+            assertTrue(keeps <= 10, "never more than a few planks: " + keeps);
+        }
+    }
 }

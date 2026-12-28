@@ -54,6 +54,18 @@ public final class DigBudget {
         return uses <= 0 ? 0 : uses + STONE_USES * makeable(sticks, planks, logs, table);
     }
 
+    /**
+     * The planks' worth it must still hold after a chest is made for its rods (F-25c6i10), for a dig of {@code levels} it holds
+     * {@code uses} for: a table, since the chest's own is left where it stands, and the sticks of the stone pickaxes it lacks. None
+     * with enough uses, or with no pickaxe: then its tools come first.
+     */
+    public static int keeps(int levels, int uses) {
+        if (uses <= 0 || uses >= needed(levels)) return 0;
+        int planks = 4;
+        while (has(uses, 0, planks, 0, false) < needed(levels)) planks++;
+        return planks;
+    }
+
     public static Verdict verdict(int levels, int has) {
         double needed = A_LEVEL * Math.max(0, levels);
         return has > 0 && has >= needed ? Verdict.BEGIN : has > 0 && has >= NEAR * needed ? Verdict.WOOD_IF_NEAR : Verdict.WOOD_FIRST;
