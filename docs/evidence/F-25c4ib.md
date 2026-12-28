@@ -2,7 +2,7 @@
 
 Date: 2026-12-28
 Agent / branch: Claude (REFACTOR), claude/f25c4ib-last-resort-1228, at the lead's word
-Status: **read; the form agreed by the lead with three acts; played as throwaway code; the table is with the lead. No case, no code on this branch.**
+Status: **rests, by the lead's word of 28 December: not built now. e40c21's ten games decide (the mark, below). Read, outlined and played as throwaway code; none of it is on this branch.**
 
 Read over the sixty full games since e40c16: e40c16 and its second arm, e40c17, 18, 19, 20.
 
@@ -139,6 +139,24 @@ Run [52291696188](https://github.com/Mathew-O/Kindred-MC/actions/runs/5229169618
 
 The ticks are the middle one of the plays that got off and lived.
 
+**When the game's own player got off, counted from the moment played** (each play took the middle one kept of a stay, 404 Sol's the first):
+
+| Of the eleven main gets out of | Moment | In the game | In the play, main |
+|---|---|---|---|
+| 101 Sol, c16b | the only one | off after 321 ticks | 162 |
+| 101 Sol, c16 | the only one | 387 | 909 |
+| 8675309 Echo, c19 | the only one | 606 | 3,203 |
+| 20261030 Echo, c19 | second of three | 955, and back | 444 |
+| 606 Kindred, c20 | second of two | 1,652 | 3,823 |
+| 404 Sol, c20 | first of two | 2,188, dead | 1,820 |
+| 303 Kindred, c16b | third of five | 7,323 | 1,631 |
+| 505 Sol, c17 | fourth of six | 17,942 | 2,440 |
+| 606 Echo, c17 | the only one | 19,462 | 1,362 |
+| 303 Kindred, c16 | the only one | not in 61,400, to the end | 4,786 |
+| 505 Echo, c16 | the only one | not in 98,200, to the end | 1,046 |
+
+**So there is no riddle.** In the first six the moment was kept at the end of the stay, and the play agrees with the game within two minutes or so. The other five are all from builds before e40c19: main has changed since. A play for this row has to take the first moment kept of a stay, from the newest batch.
+
 **What it says:**
 
 - **Main walks out of eleven of the sixteen moments by itself, in two plays of five or more.** In the game the same players stood there for 15 to 150 minutes. Either main has mended it since (seven of the eleven are from before e40c19), or what held them isn't in the kept moment. So these plays can show that the net is faster, not that it saves the minutes on this page.
@@ -159,11 +177,17 @@ The ticks are the middle one of the plays that got off and lived.
 
 **Prototype faults on the way, before these plays:** steps counted as failed while still under way; the search made anew at every ask, slow enough for claims to lapse; a dig carried on after the water had come in, which drowned Kindred; the turn given back with the hole still wet, where main opened the roof again and it drowned.
 
-## What I'd do now
+## The lead's word on the plays, and the mark
 
-1. **Build:** the clock, the one turn, and first a walk or a pillar without digging, then the water, then the dry tunnel. "Its own blocks" goes.
-2. **The water only from a room that can take it:** at least three cells of floor open to each other, so that what comes in runs off. From less, no opening beside or under water at all. That leaves 8675309 Kindred to F-25c4hg's veto, and it is a guard of its own in the count: 40 plays, nobody drowned.
-3. **Before the cases,** one more look: why the four players of e40c19 and e40c20 that get out here (8675309 and 20261030 Echo, 404 Sol, 606 Kindred) stood so long in the game. If main has since mended it, the mark will show it without this row.
+**Not built now.** Of the 13 plays the net gains, 9 come from two moments of e40c16's second arm. Most of what stood here has a row of its own by now: F-25c4eo7 (8675309 and 20261030 Echo, 606 Kindred), F-25c4ic (404 Sol), F-25c4ia (404 Echo), F-25c4hg's mend (8675309 Kindred), F-25c6n25 (202 Kindred).
+
+**The mark, on e40c21's ten games,** by `scan.py`, lost players left out: minutes past the ten-minute point, a game.
+
+- **5 or fewer:** the net rests.
+- **12 or more:** played again, on e40c21's own moments, the first one kept of each stay, the hour as it was, main against the form below. Built if there are five moments or more in which main stays in (out in 1 play of 5 or fewer), the net frees at least half of them (3 of 5 or more), nobody drowns by an act, and deaths are at most main's plus one.
+- **Between:** ten more games.
+
+**The form for that day:** the clock at 12,000 ticks; the one turn; first a walk or a pillar without digging, then the water, then the dry tunnel. Its own blocks are out. **The water only from a room with three open floor cells or more;** from less nothing is opened beside or under water. That guard is a case of its own: 40 plays, nobody drowned.
 
 ## Limits
 - The kept ground is 33 by 17 by 33 blocks. What is past it isn't known, and the offline search reads all of it, hidden rock too. It shows that a way was there, not that a player would find it.
