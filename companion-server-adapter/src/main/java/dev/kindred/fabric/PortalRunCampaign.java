@@ -1494,8 +1494,11 @@ final class PortalRunCampaign {
         // Its own pillar's blocks (F-25c6p9): each step sets one where its feet were as it planned the step.
         if (task != null && completed && "native_pillar".equals(task.skill()) && position(task.args()) != null) pillaredAt(position(task.args()));
         if (task != null && completed && "native_break".equals(task.skill()) && position(task.args()) != null) pillared.remove(position(task.args()).asLong());
-        // A pillar beside the water refused where it stood (F-25c4bf).
-        if (task != null && !completed && "native_pillar".equals(task.skill()) && task.label().endsWith(": pillar up beside the water")
+        if (task != null && completed && "native_pillar".equals(task.skill()) && task.label().endsWith(Digger.HAND_PILLAR)
+                && position(task.args()) != null) handPillared(task, tick);
+        // A pillar beside the water, or in a climb by hand, refused where it stood (F-25c4bf, F-25c4hg).
+        if (task != null && !completed && "native_pillar".equals(task.skill())
+                && (task.label().endsWith(": pillar up beside the water") || task.label().endsWith(Digger.HAND_PILLAR))
                 && position(task.args()) != null) {
             digger.pillarMissed(cell(position(task.args())), tick);
         }
@@ -11349,6 +11352,9 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         if (!player.isOnGround() || !boxedIn(world, feet) || !passable(world, feet.up(2))) return Optional.empty();
         var inventory = player.getInventory();
+        // In the shaft of its own climb by hand the climb decides, which keeps some blocks (F-25c4hg).
+        if (handPillarAt != null && lastTick - handPillarTick <= HAND_PILLAR_GAP && feet.getX() == handPillarAt.getX() && feet.getZ() == handPillarAt.getZ()
+                && feet.getY() > handPillarAt.getY()) return Optional.empty();
         int slot = wayBlockSlot(inventory);
         if (slot < 0) return Optional.empty();
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready a block"));
@@ -11574,6 +11580,7 @@ final class PortalRunCampaign {
         @Override public boolean islandEdge(Cell cell) { return PortalRunCampaign.this.islandEdge(player, pos(cell)); }
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
+        @Override public int handPillarSlot() { return PortalRunCampaign.this.handPillarSlot(player); }
         @Override public boolean portal(Cell cell) {
             var at = player.getServerWorld();
             return at.getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL) || at.getBlockState(pos(cell.up())).isOf(Blocks.NETHER_PORTAL);
@@ -11586,6 +11593,7 @@ final class PortalRunCampaign {
         }
         @Override public Task settle(String label) { return new Task("native_wait", Map.of("seconds", "1"), label); }
         @Override public Task pillar(Cell feet, int slot, String label) {
+            who = player.getName().getString(); // For the line once it has been put there (F-25c4hg).
             return new Task("native_pillar", coords(pos(feet), Map.of("slot", String.valueOf(slot))), label);
         }
         @Override public Task swap(int slot, String label) { return swapToHotbar(body, slot, label); }
@@ -19687,6 +19695,53 @@ final class PortalRunCampaign {
             if (any < 0) any = s;
         }
         return any;
+    }
+
+    /** Blocks a climb by hand leaves in its bag: for a bridge or a wall; and stone for its next pickaxe (F-25c4hg). */
+    static final int HAND_PILLAR_KEEPS = 8, HAND_PILLAR_KEEPS_STONE = 3;
+    /** No pillar in a climb by hand with a mob after it this near (F-25c4hg). */
+    private static final int HAND_PILLAR_HUNTED = 16;
+
+    /**
+     * The slot of a block to pillar up on in a climb by hand (F-25c4hg), or -1: with a pickaxe, with a mob after it, or with no more than it keeps. Of the blocks it
+     * makes a way with ({@link #SEALING}: dirt, stone of any kind, netherrack), so never wood, ore or obsidian, nor its last three stones a tool is made of.
+     */
+    private int handPillarSlot(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        // In a shaft one wide there is no backing off: with a mob after it, its stair as ever, which leaves it a way.
+        if (!Threats.in(player.getServerWorld(), player.getBoundingBox().expand(HAND_PILLAR_HUNTED, HAND_PILLAR_HUNTED, HAND_PILLAR_HUNTED),
+                mob -> mob.isAlive() && mob.getTarget() == player, player, "hand pillar").isEmpty()) return -1;
+        int blocks = 0, stone = 0, slot = -1;
+        for (int s = 0; s < inventory.size(); s++) {
+            ItemStack stack = inventory.getStack(s);
+            if (stack.isIn(ItemTags.PICKAXES)) return -1;
+            if (s >= 36 || !SEALING.contains(stack.getItem()) || spendNever.test(stack.getItem())) continue;
+            blocks += stack.getCount();
+            if (stack.isIn(ItemTags.STONE_TOOL_MATERIALS)) stone += stack.getCount();
+        }
+        if (blocks <= HAND_PILLAR_KEEPS) return -1;
+        for (int s = 0; s < 36; s++) {
+            ItemStack stack = inventory.getStack(s);
+            if (!SEALING.contains(stack.getItem()) || spendNever.test(stack.getItem())
+                    || stack.isIn(ItemTags.STONE_TOOL_MATERIALS) && stone <= HAND_PILLAR_KEEPS_STONE) continue;
+            if (slot < 0 || slot >= 9 && s < 9) slot = s;
+        }
+        return slot;
+    }
+
+    /** Where it last pillared up in a climb by hand: that column is no hole to be got out of at any cost of blocks (F-25c4hg). */
+    private BlockPos handPillarAt;
+    /** Ticks without one after which the next is another climb's, for its line. */
+    private static final int HAND_PILLAR_GAP = 1200;
+    private long handPillarTick = Long.MIN_VALUE / 2;
+
+    /** A block of its own put under it in a climb by hand (F-25c4hg): said once a climb; its bag is in the climb's own line. */
+    private void handPillared(Task task, long tick) {
+        if (tick - handPillarTick > HAND_PILLAR_GAP) {
+            KindredMod.LOGGER.info("F-25c4hg: {} climbs by hand on its own blocks from {}: {} (tick {})", who, position(task.args()).toShortString(), task.label(), tick);
+        }
+        handPillarTick = tick;
+        handPillarAt = position(task.args());
     }
 
     /**
