@@ -13702,9 +13702,21 @@ final class PortalRunCampaign {
     /** Said once a cell: cleared by its own reach where its middle is farther than {@value #REACH} (F-25c4hk). */
     private final Set<Long> frameReachSaid = new java.util.HashSet<>();
 
+    /**
+     * Whether its frame's room is cleared by a player's own reach: only with obsidian of its own in the frame, by the count its way back asks for too. With none cast the
+     * site is judged as ever. In the joint gate a player so cleared a room under water from its stand and then went to and fro at a fill it could not get to, 20 of 20,
+     * where it had given that site up for reach before and begun its first cast in a dry one (F-25c4hk).
+     */
+    private static boolean ownReach(ServerPlayerEntity player, PortalSite site) { return frameObsidian(player.getServerWorld(), site) > 0; }
+
+    /** Whether {@code cell} is out of its reach for clearing {@code site}'s room: by its nearest point with {@link #ownReach}, else by its middle. */
+    private static boolean outOfReach(ServerPlayerEntity player, PortalSite site, BlockPos cell) {
+        return ownReach(player, site) ? !player.canInteractWithBlockAt(cell, 0) : eyeDistance(player, cell) > REACH;
+    }
+
     /** A cell of its frame's room cleared by a player's own reach, as a mould's place is ({@link #mouldClearable}), and said (F-25c4hk). */
     private boolean clearableByReach(NativePlayerBody body, PortalSite site, BlockPos cell) {
-        if (!mouldClearable(body, cell)) return false;
+        if (!ownReach(body.entity(), site) || !mouldClearable(body, cell)) return false;
         var player = body.entity();
         if (eyeDistance(player, cell) > REACH && frameReachSaid.add(cell.asLong())) {
             KindredMod.LOGGER.info("F-25c4hk reach: {} at {} clears {} at {} for its frame at {}, {} from its eyes to the middle and within its reach", player.getName().getString(),
@@ -13910,12 +13922,12 @@ final class PortalRunCampaign {
      * stone pickaxe takes 113 ticks for it in deepslate. By the rules a clearing goes by, liquids beside it too; never a diamond ore, worth more than
      * the site, nor obsidian (F-25c4du1), nor what takes over {@value #DROP_LOST_TICKS} ticks. {@link #handClearable} is only for one with no pickaxe at all.
      */
-    private boolean clearedWithoutDrop(NativePlayerBody body, BlockPos pos) {
+    private boolean clearedWithoutDrop(NativePlayerBody body, PortalSite site, BlockPos pos) {
         var player = body.entity();
         var world = player.getServerWorld();
         var state = world.getBlockState(pos);
         if (state.isIn(BlockTags.DIAMOND_ORES) || state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.getHardness(world, pos) < 0) return false;
-        if (NativeBreakAction.bestTool(body, state) != -2 || !player.canInteractWithBlockAt(pos, 0) || !body.miningEligible(pos)) return false;
+        if (NativeBreakAction.bestTool(body, state) != -2 || outOfReach(player, site, pos) || !body.miningEligible(pos)) return false;
         return RoamingEdits.breakDenial(player, pos, policy, false) == null && ticksWithAnything(body, pos) <= DROP_LOST_TICKS;
     }
 
@@ -13938,7 +13950,7 @@ final class PortalRunCampaign {
             clearTriedFrom.clear();
             return Optional.of(clearAt(cell, label + ": clear " + cell.toShortString()));
         }
-        if (clearedWithoutDrop(body, cell)) {
+        if (clearedWithoutDrop(body, site, cell)) {
             clearTriedFrom.clear();
             if (dropLostSaid.add(cell.asLong())) {
                 KindredMod.LOGGER.info("F-25c4du2: {} breaks {} at {} for its frame at {}, the drop lost: nothing it holds harvests it, {} ticks with its fastest; {} obsidian cast there", player.getName().getString(),
@@ -13969,7 +13981,8 @@ final class PortalRunCampaign {
         for (int across = 0; across <= 3; across++) {
             BlockPos open = site.front(across, 0);
             if (clearTriedFrom.contains(open.asLong()) || !navigator.standable(open) || blocked(open)) continue;
-            if (new net.minecraft.util.math.Box(cell).squaredMagnitude(Vec3d.ofBottomCenter(open).add(0, 1.62, 0)) >= 4.5 * 4.5) continue; // As it reaches from there (F-25c4hk).
+            Vec3d from = Vec3d.ofBottomCenter(open).add(0, 1.62, 0);
+            if (ownReach(player, site) ? new net.minecraft.util.math.Box(cell).squaredMagnitude(from) >= 4.5 * 4.5 : from.distanceTo(Vec3d.ofCenter(cell)) > REACH) continue; // As it reaches from there (F-25c4hk).
             if (spot == null || open.getSquaredDistance(cell) < spot.getSquaredDistance(cell)) spot = open;
         }
         if (spot != null) {
@@ -13977,9 +13990,9 @@ final class PortalRunCampaign {
             return Optional.of(go(spot, 0.3, false, label + ": over to " + cell.toShortString()));
         }
         KindredMod.LOGGER.info("{} gives up the frame site at {}: cannot clear {} ({}); refused: {} from {}", player.getName().getString(),
-                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, cell),
+                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, site, cell),
                 player.getBlockPos().toShortString());
-        String refused = refusal(body, cell);
+        String refused = refusal(body, site, cell);
         abandonedSites.add(siteKey(site));
         remember(player, site, refused.startsWith("tier") ? KeptFrames.Cause.BLOCK : refused.startsWith("rule") ? KeptFrames.Cause.FOR_GOOD : KeptFrames.Cause.PLACE, refused,
                 refused.startsWith("tier") ? player.getServerWorld().getBlockState(cell) : null);
@@ -14528,13 +14541,13 @@ final class PortalRunCampaign {
     }
 
     /** Why a cell is not cleared from where it stands, in a word and its detail: rule, tier, reach or sight (F-25c4du1). */
-    private String refusal(NativePlayerBody body, BlockPos cell) {
+    private String refusal(NativePlayerBody body, PortalSite site, BlockPos cell) {
         var player = body.entity();
         String rule = RoamingEdits.breakDenial(player, cell, policy, false);
         if (rule != null) return "rule (" + rule + ")";
         if (NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(cell)) == -2) return "tier (nothing it holds harvests it)";
         double distance = eyeDistance(player, cell);
-        if (!player.canInteractWithBlockAt(cell, 0)) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
+        if (outOfReach(player, site, cell)) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
         if (!body.miningEligible(cell)) return "sight (no face of it in view)";
         return "none found (it reads as clearable)";
     }
