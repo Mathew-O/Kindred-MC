@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p24's baby case on #1236's head (5831054a6) behind two long classes, for plays on a server past 12,000 ticks (each play's tick read from its log). Never merged.
+# Throwaway (FACTIONS A): F-25c6p24's baby case on #1236's head (5831054a6), its batch renamed in the job only (treedSpellLogBaby -> treedSpellLogBabyLate20, the last HashMap bucket) so it runs after the long classes, on a server past 12,000 ticks. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,12 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: baby-aged-1, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-aged-2, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-aged-3, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-aged-4, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-aged-5, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
-          - {name: baby-aged-6, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
+          - {name: baby-late-1, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
+          - {name: baby-late-2, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
+          - {name: baby-late-3, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
+          - {name: baby-late-4, ref: 5831054a6a7c8f1fad28a65bfdc5e9618aad873c, cls: NativeTripDownGameTests NativeRoundTheWaterGameTests NativeTreedEyeReachGameTests NativeTreedSpellLogGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Batch late
+        run: sed -i 's/batchId = "treedSpellLogBaby"/batchId = "treedSpellLogBabyLate20"/' companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTreedSpellLogGameTests.java && grep -c treedSpellLogBabyLate20 companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTreedSpellLogGameTests.java
       - name: Runs
         run: |
           echo "ref: $(git rev-parse HEAD)"
