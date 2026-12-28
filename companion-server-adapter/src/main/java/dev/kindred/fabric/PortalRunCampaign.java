@@ -20272,7 +20272,7 @@ final class PortalRunCampaign {
         // Its stand under a low roof (F-25c6i17a): the fight, and the wait, under it stop only for a gap in the roof or once it is not
         // called for, which being hurt there by anything else, a wall or water is; and one in the open, or a back-off, for the roof.
         if (running != null && (running.label().startsWith(LowRoofStand.FIGHT) || LowRoofStand.WAIT.equals(running.label()))) {
-            String stop = lowRoof.stops(body.entity(), stronghold.pearlFromUnderARoof(body.entity()), roofGround(body));
+            String stop = lowRoof.stops(body.entity(), stronghold.pearlFromUnderARoof(body.entity()), roofGround(body), running);
             return stop == null && LowRoofStand.WAIT.equals(running.label()) && lowRoof.back(body.entity()) ? "The enderman is back" : stop;
         }
         if (running != null && (running.label().startsWith("Fight enderman") || running.label().startsWith("Back off from enderman")) && lowRoof.due(body.entity(), roofGround(body))) return LowRoofStand.FIRST;
