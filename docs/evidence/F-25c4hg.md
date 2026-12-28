@@ -306,4 +306,33 @@ No gate, by the lead's word: it only takes pillars away, and then the stair is d
 606 Sol and 101 Kindred climbed by hand in the Nether up to its bedrock roof and stood there, some 320 minutes together. **The veto isn't at fault:** it stopped at the bedrock as it should, 37 and 54 blocks after the climb had stopped making sense.
 
 - Of seven hand climbs in the Nether in twenty games five came out after 10 to 19 blocks.
-- Nothing is changed here for now. F-25c6n25's digging by hand is tried on those moments first. If it doesn't free them, an end for such a climb after some 24 blocks is the next to be asked for.
+- F-25c6n25's digging by hand was tried on those two moments and doesn't free them: inside the bedrock layer a level tunnel meets bedrock after one to three blocks on every side (that page, "A trial at e40c21's ceiling").
+
+## Outline: an end to it in the Nether (2026-12-28, with the lead, no code)
+
+**The seven,** e40c20 and e40c21, from the first block under its feet ([script](f25c4hg/nether.py)); all of them the watchdog's "climb away from here":
+
+| Game | Player | From y | Risen | Minutes | |
+|---|---|---|---|---|---|
+| e40c20 505 | Echo | 44 | 10 | 0.6 | came out |
+| e40c20 101 | Sol | 55 | 14 | 0.6 | came out |
+| e40c20 707 | Kindred | 40 | 16 | 0.8 | came out |
+| e40c21 20261030 | Echo | 41 | 19 | 2.9 | came out |
+| e40c21 505 | Sol | 46 | 20 | 1.3 | 12 aside at y 66, still climbing; not followed further |
+| e40c21 606 | Sol | 87 | 37 | 165.7 | to y 124, never left |
+| e40c21 101 | Kindred | 70 | 54 | 175.3 | to y 124, never left |
+
+**Why it climbs at all:** `relocateStep` walks first, then tunnels, then makes a way, then climbs. With no pickaxe its tunnel digs nothing (`tunnelStraight` without F-25c6n25's switch), so in solid rock every move ends in the climb, whichever way it was to go.
+
+**Of the two halves I'd take the first, with another second half:**
+
+1. **The climb ends 24 blocks over where it began, or at y 118.** All that came out did so by 20. 606 Sol would have stopped at y 111, 101 Kindred at y 94, both under the bedrock (from y 123).
+2. **From there across by hand, not down.** Stopped so, it stands in whole rock and has no need of its own pillar's column. The move's own tunnel, toward the place it was going, by hand where the rock is soft: netherrack is 40 ticks a block, so 12 blocks across, two high, are some 960 ticks. Basalt is 125, and refused, as F-25c6n25 has it.
+3. **Down first only for one that begins over y 94 or stands at y 118 already:** two to six blocks through its own column, then as 2.
+4. **Not the same climb again:** none by hand in the Nether within 12 blocks across of one that ended so, for the rest of that visit. The next move goes across.
+
+**What it stands on:** F-25c6n25's digging by hand (its `soonByHand`, `handTicks`) in the move's tunnel. Without that the end alone would leave them standing at y 94 and 111 in place of 124.
+
+**Not known:** what rock lies about them at y 94 and 111. The kept boxes are higher or lower. To be made from the seeds before a case is drawn; if it is basalt at Sol's, this frees one of the two.
+
+**Mark, proposed,** first ten full games: minutes in the Nether after a hand climb of 24 or more without having come 12 across. 341 in e40c21, none in e40c20. **20 or fewer: done. 100 or more: back.** A death within 1,200 ticks of its line goes to the lead.
