@@ -31,6 +31,8 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **e40c17:** 67.9 minutes a game in the same columns; 30.1 if every row in hand works wholly, and still 2 games of 10 under the bar. [Every window, what reaches it and what does not](e40c17-spells.md).
 
+**Thirty games, e40c16's two arms and e40c17:** 81.3 minutes a game; 25.4 and 17 of 30 under the bar if every row in hand works wholly. [Every window by cause, and three proposals](thirty-games.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |

@@ -77,3 +77,11 @@ With it GOLD was met after 10 to 50 ticks, the furnace set down once in every pl
 | `NativeCastTable` | 1 | 1 | 1 |
 
 The row's own lines came in none of them: no other class's player comes to the rule.
+
+## The gate: passes, and says nothing of this row
+
+Paired gate 52170101782 on `f7903890a` against main `2ba6daad4`, six runs a side: 118.3 failing scenes a run against 115.8, p 0.243, no death kind and none of the scenes run alone over a threshold.
+
+**The row's line came in none of its branch runs,** so no furnace was held for gold there. The measure asked for (holds that ended without gold in the furnace within 400 ticks) has nothing to count. The ten full games are the first to show it: **read there, each hold's end and where the furnace was.** More than 1 in 10 without its gold: to the lead.
+
+Main `ab824b7d4` (train 87) is merged in; the clash was the tracker's alone, and the change's own lines are as they were counted.
