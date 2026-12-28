@@ -22,13 +22,15 @@ import net.minecraft.world.World;
  * In plain terms: a player that has been at its portal, deep down, goes back to it by the way it knows and digs no new one.
  *
  * Technical: F-25c6k50, STAGED; the read, the criteria and the bars are in {@code docs/evidence/F-25c6k50.md}. A lit portal {@value #DEPTH} down, stairs of
- * its own to it whose top is {@value #TOP} off. It is stood at the stairs' foot with the way in it took written into its campaign, for a few passes of its plan, and
+ * its own to it whose top is {@value #TOP} off. Its first flight leads away from the portal, as 505 Kindred's did: led toward it, main's own walk found the stairs. It is stood at the stairs' foot with the way in it took written into its campaign, for a few passes of its plan, and
  * then set back at the top. On a build without the memory of such ways nothing is kept.
  */
 public final class NativeKnownWayGameTests implements FabricGameTest {
-    static final int DEPTH = 60, TOP = 42;
+    static final int DEPTH = 60, TOP = 40;
     static final int KNOWN_WATCH = 3_000, DUG_WATCH = 8_000;
-    private static final int WEST = -12, EAST = 48, SIDE = 12, RUN = 20;
+    private static final int WEST = -12, EAST = 66, SIDE = 12, RUN = 20;
+    /** The open land round it, {@value #THIN} thick where nothing is dug: without it so little ground lies round the stairs that any walk finds them. */
+    private static final int FAR_WEST = -40, FAR_EAST = 74, FAR_SIDE = 54, THIN = 4;
     /** Its level at the portal's foot: one below the portal's lowest cell. */
     private static final int FOOT = -DEPTH - 1;
 
@@ -52,12 +54,12 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "knownWayShut", tickLimit = DUG_WATCH + 500)
     public void aWayWithRockBeforeThePortalIsNoneOfIts(TestContext context) { run(context, "Shutter", Case.SHUT); }
 
-    /** The feet cells of its stairs, from the top down: twenty down to the west, twenty to the east, the rest to the west, and a tunnel to the portal. */
+    /** The feet cells of its stairs, from the top down: twenty down to the east, away from its portal, twenty back to the west, the rest on, and a tunnel to the portal. */
     private static List<BlockPos> stairs(Case kind) {
         var way = new ArrayList<BlockPos>();
-        for (int i = 0; i <= RUN; i++) way.add(new BlockPos(TOP - i, -i, 0));
-        for (int z = 1; z <= 3; z++) way.add(new BlockPos(TOP - RUN, -RUN, z));
-        for (int i = 1; i <= RUN; i++) way.add(new BlockPos(TOP - RUN + i, -RUN - i, 3));
+        for (int i = 0; i <= RUN; i++) way.add(new BlockPos(TOP + i, -i, 0));
+        for (int z = 1; z <= 3; z++) way.add(new BlockPos(TOP + RUN, -RUN, z));
+        for (int i = 1; i <= RUN; i++) way.add(new BlockPos(TOP + RUN - i, -RUN - i, 3));
         for (int z = 2; z >= 0; z--) way.add(new BlockPos(TOP, -2 * RUN, z));
         int last = -FOOT - 2 * RUN;
         for (int i = 1; i <= last; i++) way.add(new BlockPos(TOP - i, -2 * RUN - i, 0));
@@ -73,6 +75,10 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         var world = context.getWorld();
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
         FixtureGround.keep(context, o.add(WEST, FOOT - 2, -SIDE), o.add(EAST, 8, SIDE));
+        FixtureGround.keep(context, o.add(FAR_WEST, -THIN, -FAR_SIDE), o.add(FAR_EAST, 4, FAR_SIDE));
+        for (int x = FAR_WEST; x <= FAR_EAST; x++) for (int z = -FAR_SIDE; z <= FAR_SIDE; z++) for (int y = -THIN; y <= 4; y++) {
+            world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : y == -1 ? Blocks.GRASS_BLOCK : Blocks.STONE).getDefaultState(), quiet);
+        }
         for (int x = WEST; x <= EAST; x++) for (int z = -SIDE; z <= SIDE; z++) for (int y = FOOT - 2; y <= 8; y++) {
             world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : y == -1 ? Blocks.GRASS_BLOCK : Blocks.STONE).getDefaultState(), quiet);
         }
@@ -88,7 +94,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     private static void since(TestContext context, BlockPos o, Case kind) {
         var world = context.getWorld();
         // Three of its second flight's steps gone, and ten below them.
-        if (kind == Case.BROKEN) for (int x = 30; x <= 32; x++) for (int z = 2; z <= 4; z++) for (int y = -38; y <= -26; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+        if (kind == Case.BROKEN) for (int x = 50; x <= 52; x++) for (int z = 2; z <= 4; z++) for (int y = -38; y <= -26; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
         if (kind == Case.FRAME) for (int up = 0; up <= 2; up++) for (int x = 2; x <= 3; x++) world.setBlockState(o.add(x, FOOT + up, x == 2 ? 1 : 2), Blocks.COBBLESTONE.getDefaultState());
     }
 
@@ -111,8 +117,17 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
         NativeStrongholdGameTests.stockedForTheNether(player);
         boolean none = kind == Case.KNOWN || kind == Case.DIED;
         for (int slot : new int[] {1, 2}) player.getInventory().setStack(slot, none ? ItemStack.EMPTY : new ItemStack(Items.IRON_PICKAXE));
+        player.getInventory().offHand.set(0, new ItemStack(Items.SHIELD));
+        player.getInventory().armor.set(2, new ItemStack(Items.IRON_CHESTPLATE));
         player.setHealth(20);
         player.getHungerManager().setFoodLevel(20);
+    }
+
+    /** STAGED: its gathering for the trip and for a spare pickaxe over, as they are after their time: it is bound for its portal. */
+    private static void bound(PlayerRuntime runtime, java.util.UUID id, ServerPlayerEntity player) {
+        var wants = runtime.campaignForTest(id).followUps();
+        NativeDigBudgetGameTests.spareGivenUp(wants);
+        wants.end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: gathering for the Nether trip has stalled");
     }
 
     /** How often it set out on a way it knew, or dropped one; none on a build that keeps no such ways. */
@@ -129,7 +144,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, Case kind) {
         int watch = kind == Case.KNOWN || kind == Case.DIED ? KNOWN_WATCH : DUG_WATCH;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 400);
-        BlockPos o = context.getAbsolutePos(new BlockPos(36, 6, 60)).up(100).toImmutable(), start = o.add(0, 0, 4);
+        BlockPos o = context.getAbsolutePos(new BlockPos(43, 6, 60)).up(100).toImmutable(), start = o.add(0, 0, 4);
         var way = stairs(kind).stream().map(cell -> o.add(cell).toImmutable()).toList();
         ServerPlayerEntity[] dead = {null};
         int[] ticks = {0}, atFoot = {0}, dug = {0};
@@ -169,6 +184,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     context.assertTrue(player != null && player != dead[0] && player.isAlive(), "Respawned as a fresh body");
                     if (kind == Case.DIED && player.getInventory().isEmpty()) kit(player, start, kind);
                     context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY(), "At the top");
+                    bound(f.runtime, f.id, player);
                     dug[0] = open(context, o);
                 })
                 .createAndAdd(() -> {
