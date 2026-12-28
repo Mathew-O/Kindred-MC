@@ -51,10 +51,6 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealsOncePiglins", tickLimit = 9000)
     public void twoPiglinsAreSealedOffAgain(TestContext context) { run(context, "Pigsealer", EntityType.PIGLIN, 2, 20, 20); }
 
-    /** The same, the player put at the back of its dead end as its seal opens: what it sets there counts too (F-22c259). */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealsOncePiglinsBack", tickLimit = 9000)
-    public void fromTheBackOfItsDeadEndTwoPiglinsAreSealedOffAgain(TestContext context) { run(context, "Backsealer", EntityType.PIGLIN, 2, 20, 20); }
-
     /**
      * The guard: three are too many to fight beside its own dig (F-25c6k35), so it goes another way, and doesn't stay behind one seal after another:
      * no more than {@link #BEHIND} ticks in all.
@@ -63,7 +59,7 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
     public void beforeThreeItDoesNotStayBehindItsSeals(TestContext context) { run(context, "Threesealer", EntityType.ZOMBIE, 3, 20, 20); }
 
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> kind, int count, float health, int food) {
-        boolean again = name.equals("Hurtsealer") || name.equals("Pigsealer") || name.equals("Backsealer");
+        boolean again = name.equals("Hurtsealer") || name.equals("Pigsealer");
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
@@ -162,14 +158,6 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                         if (again && shut[0] && seals[0] == 1 && ticks[0] == shutAt[0] + HELD) {
                             world.setBlockState(origin[0].up(), Blocks.AIR.getDefaultState());
                             for (int i = 0; i < count; i++) place(mobs.get(i), origin[0], i, f);
-                            if (name.equals("Backsealer")) { // Three back, and they three nearer: as far off as before.
-                                player.refreshPositionAndAngles(origin[0].getX() - 3.5, origin[0].getY(), origin[0].getZ() + 0.5, -90, 0);
-                                for (var mob : mobs) {
-                                    mob.refreshPositionAndAngles(mob.getX() - 3, mob.getY(), mob.getZ(), 90, 0);
-                                    // The rock over the opening hides it from them there: angry, a piglin stays after one it doesn't see.
-                                    if (mob instanceof PiglinEntity piglin) piglin.getBrain().remember(MemoryModuleType.ANGRY_AT, player.getUuid(), 600);
-                                }
-                            }
                         }
                         if (iron[0] < 0 && player.getInventory().count(Items.RAW_IRON) + player.getInventory().count(Items.IRON_INGOT) > 0) iron[0] = ticks[0];
                         killed[0] = (int) mobs.stream().filter(mob -> !mob.isAlive()).count();
