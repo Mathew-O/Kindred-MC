@@ -496,7 +496,7 @@ public final class ReplayGameTests implements FabricGameTest {
         String name = replayName(scene, state.get("player").getAsString(), state.get("tick").getAsLong(), run);
         UUID[] id = new UUID[2];
         Vec3d[] from = new Vec3d[1];
-        int[] completed = {0};
+        int[] completed = {0}, dry = {-1};
         boolean[] died = {false}, stopped = {false};
         String[] ownSaid = {null};
         String[] by = {null};
@@ -558,6 +558,9 @@ public final class ReplayGameTests implements FabricGameTest {
                             "Established: " + statuses + "; made from " + made[0].getPosition() + ", " + creationCells(testWorld, made[0].getPosition()));
                     id[0] = statuses.getFirst().id();
                     id[1] = statuses.getFirst().nativeId();
+                    // "dryTicks", a fixture's own (F-25c6n36): that long beside the scene first, as nothing hurts a player for 60 ticks after it is made. None for a replay as kept.
+                    if (dry[0] < 0) dry[0] = server.getTicks();
+                    context.assertTrue(server.getTicks() - dry[0] >= (state.has("dryTicks") ? state.get("dryTicks").getAsInt() : 0), "Past the ticks in which nothing hurts it");
                 })
                 .createAndAdd(() -> {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
