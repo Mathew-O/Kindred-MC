@@ -1,4 +1,4 @@
-"""F-25c6k24e: the steps of NativeWayInGameTests' Waynear from the portal's level to the portal, from a server log: digs, waits for gravel, walks, flint picked up.
+"""F-25c6k24e: the steps of NativeWayInGameTests' two near starts, Waynear and Wayeast, from the portal's level to the portal, from a server log: digs, waits for gravel, walks, flint picked up.
 
     python3 way_in_steps.py LOG...
 "est" is a sum of 22 ticks a dig, 7 a wait, 8 a walk, 12 a flint and 82 for the portal and the walk into it; measured in six local plays, not in the logs read.
@@ -6,11 +6,11 @@
 import re,sys,collections,gzip
 def play(f):
     t=(gzip.open(f,'rt',errors='replace') if f.endswith('gz') else open(f,errors='replace')).read()
-    L=[l for l in t.split('\n') if 'Waynear' in l]; P=None; on=False; out=[]
+    L=[l for l in t.split('\n') if re.search('Waynear|Wayeast',l)]; P=None; on=False; out=[]
     for l in L:
-        m=re.search(r'the portal at (-?\d+), (-?\d+), (-?\d+), 32 below',l)
+        m=re.search(r'the portal at (-?\d+), (-?\d+), (-?\d+), \d+ below',l)
         if m and P is None: P=tuple(map(int,m.groups()))
-        g=re.search(r'Waynear goal at (-?\d+) (-?\d+) (-?\d+): (.*)',l)
+        g=re.search(r'Way(?:near|east) goal at (-?\d+) (-?\d+) (-?\d+): (.*)',l)
         if g and P:
             r=tuple(int(a)-p for a,p in zip(g.groups()[:3],P))
             if abs(r[0])<100 and r[1]<=1: on=True
