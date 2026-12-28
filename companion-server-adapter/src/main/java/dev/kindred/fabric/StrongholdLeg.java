@@ -1138,6 +1138,21 @@ final class StrongholdLeg {
                 continue;
             }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            // A fight it has failed at three times running is set aside (F-25c6i34): passed over, and the plan's next step asked for. Given all the same, the campaign dropped the
+            // whole plan for it, and the player stood without a step in the blaze's sight: in e40c16 303 Sol from 17.2 health to 8.6 in 490 ticks, the fight before it unhurt.
+            // Nor the walk up to that same foe, asked for once it is farther than a fight reaches: it led the player straight back to it.
+            // The fight's clock (F-25c6k3) runs on while its foe is in sight and passed over, unless the next step has one of its own: stopped, that foe was given up for good after twice
+            // the time, NativeFightForDropGameTests.
+            if (task.isPresent() && (step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE || step.action() == StrongholdRunPlanner.Action.FIGHT_ENDERMAN)
+                    && passesOver(task.get())) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): set aside");
+                if (campaign.lastTick() - fightPassedAt >= 200) {
+                    KindredMod.LOGGER.info("F-25c6i34: {} passes over \"{}\", set aside, for the plan's next step ({} health, tick {})", player.getName().getString(), task.get().label(),
+                            String.format(Locale.ROOT, "%.1f", player.getHealth()), campaign.lastTick());
+                }
+                fightPassedAt = campaign.lastTick();
+                continue;
+            }
             if (task.isPresent() && stage == StrongholdRunPlanner.Stage.NETHER && PortalRunCampaign.floorStep(step.why())) ownLook(player, s, p, task.get());
             boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
             if (spare) {
@@ -1376,6 +1391,24 @@ final class StrongholdLeg {
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
     private final StringBuilder refused = new StringBuilder();
+    /** When it last passed over a fight set aside, so that its line is said once a spell (F-25c6i34). */
+    private long fightPassedAt = Long.MIN_VALUE / 2;
+    /** The foe of the fight it last passed over, and the tick that fight's setting aside ends at (F-25c6i34). */
+    private String passedFoe = "";
+    private long passedTill = Long.MIN_VALUE;
+
+    /** Whether a step to fight is passed over (F-25c6i34): its fight is set aside, or it is the walk up to the foe whose fight is. */
+    private boolean passesOver(PortalRunCampaign.Task task) {
+        String target = task.args().get("target");
+        if (campaign.setAside(task)) {
+            if (target != null) {
+                passedFoe = target;
+                passedTill = campaign.setAsideUntil(task);
+            }
+            return true;
+        }
+        return target == null && closingOn != null && passedFoe.equals(closingOn.toString()) && campaign.lastTick() < passedTill;
+    }
 
     String refusedSteps() { return (prepareGate == null ? "" : prepareGate.text() + "; ") + (refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."); }
     /** In Prepare, the gate's terms as last read (F-25c6k3j1); null in any other stage. */

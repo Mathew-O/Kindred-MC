@@ -278,6 +278,7 @@ RUN_APART = {
     'dev.kindred.fabric.NativeCastWaterBackGameTests': 'the corpus\'s 404 frame in the pocket (F-22c221): 42 of 43, its one red the water rule against the cast\'s walk (F-25c4eo8); joins at 40 of 40 once that is mended',
     'dev.kindred.fabric.NativeTreedStrikeFreeGameTests': 'FREE, a free hoglin under a treed player (F-25c6p9): told, not passed; it dies once in forty by main\'s own F-25c6i5 stop',
     'dev.kindred.fabric.NativeThreeBlazesGameTests': 'three blazes at once (F-25c6i23), counted by deaths, a side against another',
+    'dev.kindred.fabric.NativeFightPassedOverSceneGameTests': 'a kept moment of e40c16, 303 Sol before a blaze it cannot get at (F-25c6i34): told, no bar to pass',
     'dev.kindred.fabric.NativeWalkOrClimbApartGameTests': 'two of the four walk-or-climb cases (F-25c4fm), which main passed before F-35c3 too',
 }
 
