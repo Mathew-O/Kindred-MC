@@ -176,6 +176,90 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    // F-25c4ea1's two mends, a hold's end and its meal. Criteria, fixed before any counted run: Secondlife and Morsel, main fails at least 7 of 10 and the change passes 40 of 40;
+    // Morselhurt is a guard, main at least 9 of 10 and the change 40 of 40.
+
+    /** How soon it is through with its morsel: what Fedgate gives a player with bread. */
+    private static final int MORSEL_WITHIN = 600;
+
+    /**
+     * Secondlife (F-25c4ea1): its hold given up (its light held STAGED to 20 short of the whole day), it dies in the Overworld before it is through (STAGED: killed, its bag emptied first), and its next life is put back at the portal with
+     * the trip's kit, a shield and an iron chestplate, and nothing to eat. It is held again: not through in the 800 ticks after. As 20261030 Sol, 245018, which came back and went through at food 6.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungrySecondLife", tickLimit = 3000)
+    public void aHoldGivenUpInOneLifeIsAskedAgainInTheNext(TestContext context) {
+        int[] died = {-1}, again = {-1}, before = {0};
+        run(context, "Secondlife", 12, 0f, 0, OPEN, 1200, 1000, 20, player -> { }, (f, player, tick, holds) -> {
+            if (died[0] < 0 && holds.stream().anyMatch(line -> line.contains("ended: let through"))) {
+                died[0] = tick;
+                player.getInventory().clear();
+                player.kill();
+            } else if (died[0] >= 0 && again[0] < 0 && tick > died[0] + 1 && player.isAlive() && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
+                again[0] = tick;
+                before[0] = holds.size();
+                BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
+                player.getInventory().clear();
+                NativeStrongholdGameTests.stockedForTheNether(player);
+                player.getInventory().setStack(3, ItemStack.EMPTY);
+                // After a death the trip waits for these two (F-25c4gt), so it has them.
+                player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                player.equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                player.setHealth(20);
+                player.getHungerManager().setFoodLevel(12);
+                player.getHungerManager().setSaturationLevel(0);
+            }
+            // STAGED for its first second, as at its first life's beginning: a new life begins its gathering afresh.
+            if (again[0] >= 0 && tick <= again[0] + 20)
+                f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: the trip's gathering given up");
+        }, (crossed, food, held, holds, lowest, done) -> {
+            String lives = "died at " + died[0] + ", back at its portal at " + again[0] + "; " + done;
+            context.assertTrue(again[0] >= 0 && again[0] <= 400, "Its second life begun by tick 400: " + lives);
+            context.assertTrue(crossed < 0, "Not through in its second life by tick 1200: " + lives);
+            context.assertTrue(holds.size() > before[0], "Held again in its second life: " + lives);
+        });
+    }
+
+    /**
+     * Morsel (F-25c4ea1): held for food at a bar of 17, unhurt, one raw mutton comes to it (STAGED, laid at its feet, as 202 Sol's one at 214227): through within {@value #MORSEL_WITHIN} ticks of it, the mutton in its bag. Without the
+     * change it eats it, is at 19 with nothing, and is held on.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryMorsel", tickLimit = 3000)
+    public void nearFullItKeepsWhatItCaughtAndGoesThroughWithIt(TestContext context) {
+        int[] laid = {-1};
+        run(context, "Morsel", 17, 3f, 0, OPEN, 1000, 1000, -1, player -> { }, (f, player, tick, holds) -> morsel(player, tick, holds, laid, 20), (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(laid[0] >= 0, "The mutton laid: " + done);
+            context.assertTrue(crossed >= 0 && crossed <= laid[0] + MORSEL_WITHIN, "Through within " + MORSEL_WITHIN + " ticks of the mutton at " + laid[0] + ": " + done);
+            context.assertTrue(held == 1, "With the mutton in its bag: " + done);
+        });
+    }
+
+    /** Morselhurt (F-25c4ea1), a guard: the same at 12 health: it eats it within {@value #MORSEL_WITHIN} ticks. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryMorselHurt", tickLimit = 3000)
+    public void hurtItEatsWhatItCaughtInItsHold(TestContext context) {
+        int[] laid = {-1}, ate = {-1};
+        run(context, "Morselhurt", 17, 0f, 0, OPEN, 1000, 1000, -1, player -> { }, (f, player, tick, holds) -> {
+            morsel(player, tick, holds, laid, 12);
+            if (laid[0] >= 0 && ate[0] < 0 && player.getHungerManager().getFoodLevel() > 17) ate[0] = tick;
+        }, (crossed, food, held, holds, lowest, done) ->
+            context.assertTrue(laid[0] >= 0 && ate[0] >= 0 && ate[0] <= laid[0] + MORSEL_WITHIN, "Eaten within " + MORSEL_WITHIN + " ticks of the mutton at " + laid[0] + ", at " + ate[0] + ": " + done));
+    }
+
+    /** STAGED: 60 ticks in, its hold on, its bar put to 17 and its health to {@code health}, one raw mutton at its feet. */
+    private static void morsel(net.minecraft.server.network.ServerPlayerEntity player, int tick, List<String> holds, int[] laid, float health) {
+        if (laid[0] >= 0 || tick < 60 || holds.isEmpty() || !player.isOnGround() || player.getServerWorld().getRegistryKey() != World.OVERWORLD) return;
+        laid[0] = tick;
+        player.getHungerManager().setFoodLevel(17);
+        player.setHealth(health);
+        var meat = new net.minecraft.entity.ItemEntity(player.getServerWorld(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.MUTTON), 0, 0, 0);
+        player.getServerWorld().spawnEntity(meat);
+    }
+
+    /** What a case stages as it goes, asked each tick of its watch. */
+    interface Stage {
+        void tick(NativePaidSkillsGameTests.Fixture f, net.minecraft.server.network.ServerPlayerEntity player, int tick, List<String> holds);
+    }
+
     /** How long it is watched over there once let through hungry. */
     private static final int STAYS = 1000;
 
@@ -228,6 +312,11 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** As above at {@code time} of day; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft,
                             java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, DepthCheck check) {
+        run(context, name, food, saturation, bread, ground, watch, time, lightLeft, kit, (f, player, tick, holds) -> { }, check);
+    }
+
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft,
+                            java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit, Stage stage, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -310,6 +399,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(time);
                     ticks[0]++;
+                    stage.tick(f, player, ticks[0], holds);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && trail.length() < 900) {
                         last[0] = progress;

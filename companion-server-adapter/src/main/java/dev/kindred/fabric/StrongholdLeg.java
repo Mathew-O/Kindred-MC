@@ -1248,6 +1248,9 @@ final class StrongholdLeg {
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
         ownLook.reset(); // A new life has a look of its own (F-25c4ea3).
+        // And a hold of its own (F-25c4ea1): given up in the life before, it went through at food 6 and an empty bag without being held (20261030 Sol, 245018).
+        if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
+        crossingHoldOver = healingHoldOver = false;
         pickaxeWait.reset(); // F-25c6n31.
         keptWay.reset();
         keptClimb.reset();
@@ -1641,6 +1644,19 @@ final class StrongholdLeg {
 
     CrossingHold crossingHoldForFixtures() { return crossingHold; }
 
+    /** Whose hold it is, for the lines said without a player at hand, and what it last said it keeps. */
+    private String holdWho = "", keptMealSaid = "";
+
+    /** Whether its meal is kept for the way through ({@link CrossingHold#keepsMeal}), said once for each thing it keeps in a hold (F-25c4ea1). */
+    boolean keepsMeal(ServerPlayerEntity player) {
+        if (!overworld(player) || !crossingHold.keepsMeal(player.getHungerManager().getFoodLevel(), player.getHealth() < player.getMaxHealth())) return false;
+        String held = PortalRunCampaign.foodHeld(player);
+        if (!held.equals(keptMealSaid)) KindredMod.LOGGER.info("F-25c4ea1: {} keeps its {} for the way through, food {}, {} ticks held", player.getName().getString(), held,
+                player.getHungerManager().getFoodLevel(), crossingHold.ticks());
+        keptMealSaid = held;
+        return true;
+    }
+
     /**
      * Once a pass (F-25c4ea1). In the Nether with nothing to eat and too little food to heal: home for food, at whatever health
      * ({@link HungryTrip}); a blaze fight under way is finished first. Its hold's end, once out of the Overworld.
@@ -1652,6 +1668,7 @@ final class StrongholdLeg {
             heldAte += (heldAte.isEmpty() ? "" : ", ") + heldToEat + " (food " + heldFood + " to " + s.foodLevel() + ")";
         }
         heldFood = s.foodLevel();
+        holdWho = player.getName().getString();
         if (s.edibleFood() > 0) heldToEat = PortalRunCampaign.foodHeld(player);
         if (overworld(player)) {
             letInHungry = false;
@@ -1689,7 +1706,7 @@ final class StrongholdLeg {
         if (!crossingHold.held()) return;
         KindredMod.LOGGER.info("{} crossing held {} ticks, {} by day, {} with no task; ended: {}; food {}, {} to eat, ate {} (F-25c4ea1)", player.getName().getString(), crossingHold.ticks(),
                 crossingHold.lit(), crossingHold.idled(), how, s.foodLevel(), s.edibleFood(), heldAte.isEmpty() ? "nothing" : heldAte);
-        heldAte = "";
+        heldAte = keptMealSaid = "";
         heldLook = runningLook = null;
         crossingHold.reset();
         ownLook.reset();
