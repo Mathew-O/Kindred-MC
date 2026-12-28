@@ -1,4 +1,4 @@
-# Throwaway (FACTIONS A): F-25c6p25/p26, the change x3 on dc826a4fc (F-25c6p26 asked underfoot) for NOPICK's limit and its landings. Never merged.
+# Throwaway (FACTIONS A): F-25c6p25, base anew x20 on the mended cases (3a21b4a17) for HURT and PIGLIN. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,7 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: lb-change3b, ref: dc826a4fce9d80388dee6efb987e166c83dd1e29, cls: NativeLeftBeGameTests, runs: 3}
+          - {name: lb-base2-1, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-base2-2, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-base2-3, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
+          - {name: lb-base2-4, ref: 3a21b4a17b08b2fe5efab5f301f2875fbd5ac31b, cls: NativeLeftBeGameTests, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
