@@ -179,35 +179,24 @@ The same thirty games, no code, nothing played; [look9.py](../../F-25c4ea9-scrip
 
 **What was found, of the 62 fresh near ones:** animals 60, a crop or the like 2, no fish; a chest's food isn't told from others. 84 blocks from where the look began in the middle case, 113 or more in 21.
 
-### The play: STAGED, its plan and bars, written before anything is played
+### The play: its plan and bars, written before anything is played
 
-The lead's word, 2026-12-28, with five changes to my plan, all in here. **What it is to tell:** how soon a held player with an empty bag gets food if it looks on, farther. Throwaway code, never for the build, and never in the ladder's tables.
+The lead's last word, 2026-12-28, takes the place of a plan with staged grounds that stood here for a quarter of an hour; nothing was played on that one. **What it is to tell:** how soon a held player with an empty bag gets food if it looks on, farther. Throwaway code on main ac43531e7, never for the build. The runs aren't ladder games and don't go into its tables.
 
-**Grounds, by the lead's rule:** of each batch's crossings after a hold ended for "nothing gained in 1,800 ticks of daylight", sorted by the time to that player's next food (never fed = last), the middle one; of an even number the lower of the two. [grounds.py](../../F-25c4ea9-scripts/grounds.py).
+**Grounds, earned and not staged.** `tools/eval/run.py` stops a whole game at a line of its console and keeps its world (`--stop-on`), and plays on from it as often as wanted (`--from-stage`, `--repeat`). So: main's own games, three players, the ladder's scenario, seeds in the order of `tools/eval/seeds-10.txt` from its top, each stopped at the first hold that ends "let through hungry, nothing gained in 1800 ticks of daylight" with nothing to eat in the bag. The first three seeds that come to it are the grounds. The player, its empty bag, its bar and the animals already eaten are then what the game made of them.
 
-| | Batch, seed, player | Its place in the row | The hold began at tick | Time of day | Where | Its portal | Bar, health | Next food after |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | e40c18 707 Sol | 9 of 18 | 206,329 | 14,329 | 72, -28, 203 | 65, -53, 252 | 6, 20.0 | 32,295 |
-| B | e40c19 202 Sol | 8 of 16 | 137,036 | about 6,700 | 197, 63, 156 | 211, -53, 99 | 17, 17.3 | 66,014 |
-| C | e40c20 20261030 Echo | 5 of 9 | 202,341 | about 8,300 | 142, 3, 47 | 136, -52, 43 | 14, 19.2 | 29,554 |
+**Two sides, five plays a ground each,** from the kept world to that player's first food in the bag (rotten flesh and spiders' eyes not counted), its death, or 72,000 ticks:
+- **Main as it is:** the same stretch as today, measured and not taken from the logs.
+- **The longer look:** with nothing in its bag no clock and no meal eaten ends the hold, for three days' light at most. A look that is spent begins anew at once by day, from where the player stands, on ground within 160 blocks of that, all four ways.
+- What the other two players of each world do meanwhile isn't judged.
 
-The time of day comes from the kept moments' own clocks; in B and C a night was slept through between, so it is worked back from the bedtime.
+**The hold after the restart.** A hold's clocks are in memory only, and a kept world doesn't hold them. So main is expected to hold the player a second time before it lets it through. The first main play is looked at for that. **If it does, both sides are counted from the moment main is let through again:** for a ground, the middle one of its five main plays; food found before that adds nothing.
 
-**STAGED:**
-- The eval engine's own server (`tools/eval/run.py`) on that seed, one player of that name.
-- Put down where the hold began, with that bar, that health and an empty food bag, at that time of day. Its bag is the one in that player's next kept moment (707 Sol 209,940, within the hold; 202 Sol 150,191; 20261030 Echo 210,289), the food taken out. Below ground a room two high is cut for it, as its own dig isn't there; so it has to climb out by a new one, and that time is in the count, on both sides.
-- Its portal stands lit where it was, and it knows of it.
-- Every animal within 96 blocks of the portal is taken away as its chunk first loads, once. What comes later stays.
+**What is reckoned:** the mean ticks from there to the first food over the fifteen plays, the unfed up to their end, and the stuck minutes in 1,000 ticks of them, go into the formula above.
 
-**Two sides, from there to the first food in the bag, a death or 72,000 ticks:**
-- **Main, two plays a ground,** for one question: is the ground as bare as it was? If it is fed inside its hold in both, it isn't, and the next one up the row is taken, and said.
-- **The longer look, five plays a ground:** with nothing in its bag no clock and no meal eaten ends the hold, for three days' light at most; a look that is spent begins anew at once by day, from where it stands and with 160 blocks round that, all four ways.
+**Bars, on the formula:** 2.0 stuck minutes a game or fewer added and 0.3 deaths or more saved: the outline in full. Over 4.0: it rests. Between: to the lead. **4 deaths or more on the look in the fifteen plays: to the lead, whatever the price says.**
 
-**What is reckoned:** the ticks added are those past main's own way through on that ground. Their mean over the fifteen plays, the unfed up to their end, and the stuck minutes in 1,000 ticks of them, go into the formula above.
-
-**Bars:** 2.0 stuck minutes a game or fewer added and 0.3 deaths or more saved: the outline in full. Over 4.0: it rests. Between: to the lead. **4 deaths or more on the look in the fifteen plays: to the lead, whatever the price says.** Told beside it: those deaths by hour and cause.
-
-**If the engine can't put a player there without more than a day's code, it rests** until e40c21.
+**Told beside it:** the plain difference of the two sides in stuck minutes and in deaths, and the look's deaths by hour and cause.
 
 ## F-25c4ea8, one figure more: it rests
 
