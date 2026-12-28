@@ -261,6 +261,9 @@ final class NativePlayerBody implements BodyAdapter {
     private final java.util.ArrayDeque<BlockPos> ownEdits = new java.util.ArrayDeque<>();
     private static final int OWN_EDITS = 64;
 
+    /** Hits it takes on blocks of its own (log only, F-25c6n37). */
+    final OwnFootingHits footing = new OwnFootingHits();
+
     private void ownEdit(BlockPos position) {
         if (ownEdits.size() >= OWN_EDITS) ownEdits.removeFirst();
         ownEdits.addLast(position.toImmutable());
@@ -1897,6 +1900,7 @@ final class NativePlayerBody implements BodyAdapter {
                 player.setSneaking(sneak);
             }
             ownEdit(placedPos);
+            footing.placed(placedPos);
         });
     }
 
@@ -3442,7 +3446,10 @@ final class NativePlayerBody implements BodyAdapter {
          */
         @Override public boolean damage(net.minecraft.entity.damage.DamageSource source, float amount) {
             float before = getHealth() + getAbsorptionAmount();
+            BlockPos on = isOnGround() ? PlayerRuntime.supportOf(this) : null; // Where it stood, for a log line alone (F-25c6n37).
+            boolean shielded = on != null && blockedByShield(source);
             boolean took = super.damage(source, amount);
+            if (on != null && this == player && (took || shielded)) footing.hit(this, on, source, Math.max(0, before - getHealth() - getAbsorptionAmount()));
             if (took && this == player) harmHook.harmed(source, Math.max(0, before - getHealth() - getAbsorptionAmount()));
             if (took && this == player && !isDead() && source.getAttacker() instanceof ServerPlayerEntity by && by != this) {
                 hitHook.hit(by, Math.max(0, before - getHealth() - getAbsorptionAmount()));

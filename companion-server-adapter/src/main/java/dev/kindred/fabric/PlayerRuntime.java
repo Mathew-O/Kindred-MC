@@ -9049,6 +9049,7 @@ final class PlayerRuntime {
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
+        if (entry.nativeBody != null && entry.nativeBody.entity() != null) entry.nativeBody.footing.tick(entry.nativeBody.entity()); // Log only (F-25c6n37).
         KindredMod.LOGGER.info("{} died at {}: {} ({})", entry.data.displayName(), deathPos.toShortString(),
                 player.getDamageTracker().getDeathMessage().getString(), circumstances);
         var doing = entry.activeCampaignTask != null ? entry.activeCampaignTask.label() : entry.activeBuildTask != null ? entry.activeBuildTask.label() : "nothing";
@@ -9432,6 +9433,7 @@ final class PlayerRuntime {
                     body.entity().getFireTicks(), String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()),
                     entry.activeCampaignTask == null ? entry.skillId : entry.activeCampaignTask.label());
         }
+        body.footing.tick(body.entity());
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
