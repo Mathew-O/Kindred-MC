@@ -1,0 +1,67 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 606,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.899,
+  "items": {"windows": 14409, "gained": 14335, "paid": 14335, "lapsed": 664, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 65.6, "snapshotMicrosMax": 10023.6, "tagMicrosMean": 69.5, "tagMicrosMax": 868.1, "bySource": {"container.take:furnace": 123, "pickup:class_1308.method_6099": 4, "pickup:class_1428.method_6007": 3, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 9481, "pickup:class_3222.method_7329": 4269, "pickup:class_52.method_331": 183, "screen:class_1707": 5, "screen:class_1714": 206, "screen:class_1723": 634, "use:item": 89}, "dropsByOrigin": {"class_1264.method_5449": 17, "class_1308.method_6099": 5, "class_1428.method_6007": 411, "class_1540.method_5773": 6, "class_1560.method_6099": 2, "class_2248.method_36993": 10004, "class_3222.method_7329": 386, "class_52.method_331": 224, "class_8836.method_54298": 1}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 6.45, "tickMsWorst": 1330.88, "tickMsWorstAt": 59292, "ticksOver50ms": 179, "ticksOver200ms": 19, "heapMbMax": 1206, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1100, "stone_tools": 6680, "iron_ingot": 9720, "iron_pickaxe": 36240, "nether_entered": 107000},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 123660, "x": 76, "y": 39, "z": 121, "attempt": 1}, {"tick": 157760, "x": 251, "y": -45, "z": -128, "attempt": 2}, {"tick": 163040, "x": 276, "y": -39, "z": -123, "attempt": 3}, {"tick": 167540, "x": 277, "y": -41, "z": -143, "attempt": 4}, {"tick": 173280, "x": 272, "y": -35, "z": -121, "attempt": 5}, {"tick": 181500, "x": 252, "y": -46, "z": -128, "attempt": 6}, {"tick": 187040, "x": 271, "y": -33, "z": -122, "attempt": 7}, {"tick": 191620, "x": 274, "y": -41, "z": -111, "attempt": 1}, {"tick": 261740, "x": 278, "y": 43, "z": -112, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 24264,
+      "chunkLoads": 15630,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 110,
+      "bridgeSeconds": 85.9
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1260, "stone_tools": 7560, "iron_ingot": 13340, "iron_pickaxe": 20600, "obsidian": 41456, "portal_lit": 44382, "nether_entered": 59400},
+      "deaths": [
+        {"tick": 76206, "cause": "Sol tried to swim in lava to escape Skeleton", "x": -105, "y": 29, "z": 238, "light": 15, "timeOfDay": 1718, "dimension": "minecraft:the_nether", "hunger": 11, "underSky": false, "stage": "End: Blaze rods: Back through the portal for food - Walk to the portal", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 135800, "x": 251, "y": -48, "z": -133, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 37367,
+      "chunkLoads": 8793,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 78,
+      "bridgeSeconds": 61.9
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1100, "stone_tools": 5680, "iron_ingot": 9700, "iron_pickaxe": 54380, "diamond": 80960, "obsidian": 77511, "portal_lit": 78407, "nether_entered": 108500},
+      "deaths": [
+        {"tick": 135093, "cause": "Echo was burned to a crisp while fighting Blaze", "x": -101, "y": 41, "z": 284, "light": 14, "timeOfDay": 12824, "dimension": "minecraft:the_nether", "hunger": 17, "underSky": false, "stage": "End: Blaze rods: Withdraw out of the blaze's sight (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Withdraw out of the blaze's sight"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 129300, "x": -48, "y": 48, "z": 177, "attempt": 1}, {"tick": 187040, "x": 234, "y": 13, "z": -133, "attempt": 1}, {"tick": 193240, "x": 237, "y": 18, "z": -154, "attempt": 1}, {"tick": 211020, "x": 250, "y": 30, "z": -130, "attempt": 1}, {"tick": 217240, "x": 223, "y": 27, "z": -130, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 13677,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 51,
+      "bridgeSeconds": 28.2
+    }
+  }
+}
