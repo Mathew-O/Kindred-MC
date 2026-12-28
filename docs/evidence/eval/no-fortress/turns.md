@@ -25,7 +25,9 @@ Claude (CENSUS 2), 2026-12-28, at the lead's word; F-25c6v4, after [the read of 
 | 1. One cause | 40% | **shut in with lava at the step, 44%** (1,015), 1,004 of them in 606's portal in one game; in the air 23% (524) | **in the air, 43%** or more |
 | 2. New ground in sight, 16 farther out, with a walk to it | 40% go on, under 20% rests | **16%** (371): rests | **33%** (358): between |
 
-The marks were set on the 2,316 before it was known what they hold, so both columns stand here, and which one counts is the lead's to say. **The dry run (3) wasn't begun:** by neither count does 2 reach 40%.
+**The marks go by the letter, on the 2,316 they were set on (the lead): one isn't redrawn after the read.** So mark 1 names the players shut in with lava at the step, all but 11 of the lines from 606's portal in one game; it gets a row if e40c21 has it again. Mark 2 rests. No dry run (3).
+
+**The build below doesn't hang on a mark.** It stands on a fault shown in the code and in the players' own state, 104 of 164.
 
 ## 1. What must fail together, and which did
 
@@ -69,7 +71,7 @@ Ground its eye had a line to, not within 8 blocks of where it had been on that t
 - With no floor under it 44%, with one 25%.
 - Such ground by a walk, in sight or not: 61%.
 
-## What would mend it (for the lead, no code)
+## What would mend it: F-25c6v5, for REFACTOR (the lead)
 
 **While in the air on the fortress search, `explore` gives no new answer:** the step under way goes on, and it is asked again on landing. No heading given up, nothing counted as missed. F-25c6k18 has the same rule for another caller, and `inTheAir`'s own words ask for it: "A caller that takes that nothing as 'no way' asks this first."
 
