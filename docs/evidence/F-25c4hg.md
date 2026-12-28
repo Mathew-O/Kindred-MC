@@ -203,3 +203,15 @@ In the game it was night and Sol knew its way in; here it is a new player that k
 - 15 to 18 was reckoned before it. Main's 6 is short of the game's own pace there, some 9.
 
 **Seen beside it, on both sides:** the new Sol at once walks for logs at -124, -34, -218, with 42 solid cells on the straight line from its eyes. A log is remembered once it touches air within the sweep, seen or not. That is F-22c215's step 2 (stone and logs), open; nothing here changes it.
+
+## The gate
+
+Paired gate [52210351286](https://github.com/Mathew-O/Kindred-MC/actions/runs/52210351286) on `c1cf4f32f` (docs only since): **passes.** 109.0 failing scenes a run against main's 109.7 (p 0.58); no kind of death and none of the 14 scenes played alone over a limit.
+
+- **The change's own line came in ten scenes,** 7 to 10 a run. All ten passed in each of three runs on both sides; none of them is among the 14.
+- So it shows no broad harm. That it helps is the count's to say, and the ten games'.
+
+## Still open: ten full games
+
+By the mark proposed above, on `stuck_by_change.py`'s clock: minutes a pillar would have spared where the bag is known, 80.2 now. **20 or fewer: done. 50 or more: back.**
+More than 1 climb in 6 dead within 1,200 ticks comes to the lead. Each death within 1,200 ticks of a pillar line with a mob over the shaft is named one by one.
