@@ -89,7 +89,7 @@ public final class NativeCubeKeepAwayTrialGameTests implements FabricGameTest {
     }
 
     /** Where it stands and the nearest cube after it: read afterwards for how a keep-away went. */
-    private static void tell(String label, int n, long now, ServerPlayerEntity body) {
+    static void tell(String label, int n, long now, ServerPlayerEntity body) {
         var after = body.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, body.getBoundingBox().expand(32), c -> c.isAlive() && c.getTarget() == body);
         after.sort(Comparator.comparingDouble(body::squaredDistanceTo));
         var near = after.isEmpty() ? null : after.getFirst();
