@@ -52,7 +52,7 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
         }
         int[] seen = {0, -1};
         String[] verdict = {null};
-        ReplayGameTests.play(context, replay, "f25c4gb-" + id, 1, KEPT, body -> { }, body -> {
+        ReplayGameTests.play(context, replay, "f25c4gb-" + id, 1, KEPT, body -> { if (frame == null) holdItsCreeper(context, replay); }, body -> {
             if (verdict[0] != null) return verdict[0];
             int now = frame == null ? inBox(context, replay) : inFrame(context, frame);
             if (seen[1] < 0) seen[1] = now;
@@ -62,6 +62,19 @@ public final class NativeCastMouldMendGameTests implements FabricGameTest {
             if (verdict[0] != null) KindredMod.LOGGER.info("MOULDMEND {}: {} at {}, obsidian {} to {}", id, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], seen[0], seen[1], now);
             return verdict[0];
         });
+    }
+
+    /**
+     * STAGED (F-22c266): HOLE's kept moment has a creeper, 17.9 blocks from the player. Let go, it wanders: within 8 blocks as the player beds down the game refuses the
+     * bed, the night is sat out and the frame given up; met on the way back up, it blows up. It is held where it was recorded.
+     */
+    private static void holdItsCreeper(TestContext context, JsonObject replay) {
+        BlockPos low = context.getAbsolutePos(BlockPos.ORIGIN.up());
+        var size = replay.getAsJsonArray("size");
+        var box = new net.minecraft.util.math.Box(low.down()).stretch(size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt());
+        var creepers = context.getWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, box, creeper -> true);
+        context.assertTrue(creepers.size() == 1, "Its kept creeper: " + creepers.size());
+        creepers.getFirst().setAiDisabled(true);
     }
 
     /** The obsidian standing in the recorded box. */
