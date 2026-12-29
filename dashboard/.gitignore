@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/*.json
+test-results/
+playwright-report/
