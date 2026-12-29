@@ -1,19 +1,12 @@
 {
   "name": "dashboard",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
-  },
+  "description": "Static evaluation intelligence for Kindred-MC",
   "scripts": {
     "test": "playwright test",
     "build": "tsc && vite build --base=/Kindred-MC/",
     "dev": "vite"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -32,5 +25,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
-  }
+  },
+  "private": true
 }

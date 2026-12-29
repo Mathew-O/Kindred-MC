@@ -32,6 +32,7 @@ jobs:
           python-version: '3.12'
       - run: |
           pip install jsonschema==4.25.1
+          mkdir -p dashboard/public
           if git show-ref --verify --quiet refs/remotes/origin/dashboard-data; then
             git show origin/dashboard-data:data.json > dashboard/public/data.json
           fi

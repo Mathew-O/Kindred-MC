@@ -1,5 +1,7 @@
 """Collect public, compact evidence. A cache directory is only used for offline replay."""
 
+from aggregate import reports
+
 import datetime as dt, hashlib, json, os, re, subprocess, sys, zipfile
 from pathlib import Path
 from normalize import ROOT, score, normalize, readzip, safe, validate
@@ -71,7 +73,7 @@ def getrun(r):
     run["name"] = safe(r["name"].removeprefix("E-40 probe ").split(":")[0])
     run["jobs"] = []
     for j in pages(i, "jobs"):
-        m = re.fullmatch(r"probe \((-?\d+)\)", j["name"])
+        m = re.fullmatch(r"probe \((-?\d+(?:-r\d+)?)\)", j["name"])
         run["jobs"].append(
             dict(
                 seed=m[1] if m else None,
@@ -91,6 +93,17 @@ def getrun(r):
             api(str(a["id"]) + ".zip", f"actions/artifacts/{a['id']}/zip", True)
         )
 
+    for a in artifacts:
+        if (
+            a["name"] == "e40-jar"
+            and not a["expired"]
+            and a["size_in_bytes"] <= 64000000
+            and (not CACHE or (Path(CACHE) / (str(a["id"]) + ".zip")).exists())
+        ):
+            sha = download(a).get("commit.txt", "").strip()
+            if re.fullmatch("[0-9a-f]{40}", sha):
+                run["buildSha"] = sha
+            break
     files = {}
     raw = {}
     for a in artifacts:
@@ -101,23 +114,27 @@ def getrun(r):
             run["artifact"] = a["id"]
             break
     for a in artifacts:
-        m = re.fullmatch(r"e40-seed-(-?\d+)-(\d+)", a["name"])
+        m = re.fullmatch(r"e40-seed-(-?\d+(?:-r\d+)?)-(\d+)", a["name"])
         if not m or a["expired"] or a["size_in_bytes"] > 64000000 or m[1] in raw:
             continue
         if CACHE and not (Path(CACHE) / (str(a["id"]) + ".zip")).exists():
             continue
-        record = download(a).get("eval-result.json")
-        if record:
-            d = json.loads(record)
-            if str(d.get("seed")) == m[1] and d.get("complete"):
-                raw[m[1]] = d
+        for trial, d in download(a).get("records", {}).items():
+            seed = m[1].split("-r")[0]
+            if (
+                trial.split("-r")[0] == seed
+                and str(d.get("seed")) == seed
+                and d.get("complete")
+            ):
+                raw.setdefault(trial, d)
     if not files and not raw:
         return run, None
     b = normalize(files, run["name"], raw)
     b.update(id=str(i), date=run["date"], source=f"actions/runs/{i}")
-    b["incomplete"] |= run["status"] != "success" or len(b["worlds"]) != sum(
-        bool(j["seed"]) for j in run["jobs"]
-    )
+    b["incomplete"] |= run["status"] != "success" or {
+        w["seed"].split("-r")[0] for w in b["worlds"]
+    } != {j["seed"] for j in run["jobs"] if j["seed"]}
+    run["enriched"] = not CACHE or len(raw) == len(b["worlds"])
     return run, b
 
 
@@ -151,6 +168,73 @@ def history(old):
         yield dict(**b, id=rel, digest=digest, date=date, source="blob/main/" + rel)
 
 
+def archived(old):
+    """Read summary blobs from reachable history. Never check out or execute other branches."""
+    log = subprocess.check_output(
+        [
+            "git",
+            "log",
+            "--all",
+            "--no-merges",
+            "--diff-filter=A",
+            "--format=@%H %cI",
+            "--name-only",
+            "--",
+            "docs/evidence/**/summary.json",
+        ],
+        cwd=ROOT,
+        text=True,
+    )
+    seen = set()
+    for rel in log.splitlines():
+        if rel.startswith("@"):
+            sha, date = rel[1:].split()
+        elif (
+            re.fullmatch(r"docs/evidence/[A-Za-z0-9_./-]+/summary.json", rel)
+            and rel not in seen
+        ):
+            seen.add(rel)
+            if rel in old or (ROOT / rel).exists() or ".." in rel:
+                continue
+            key = "archive/" + rel
+            if key in old:
+                continue
+            ref = sha + ":" + rel
+            if (
+                int(subprocess.check_output(["git", "cat-file", "-s", ref], cwd=ROOT))
+                > 8000000
+            ):
+                continue
+            blob = subprocess.check_output(["git", "show", ref], cwd=ROOT)
+            try:
+                b = normalize({"summary.json": blob}, "archive")
+            except (
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+                IndexError,
+                jsonschema.ValidationError,
+            ):
+                continue
+            yield dict(
+                **b,
+                id=key,
+                digest=hashlib.sha256(blob).hexdigest(),
+                date=date,
+                source="blob/" + sha + "/" + rel,
+                archived=True,
+            )
+
+
+def redact(s):
+    return re.sub(
+        r"(?i)(?:gh[pousr]_|github_pat_|sk-|bearer |api.key[=:]|password[=:]|token[=:])\S+|[A-Za-z0-9+/]{40,}",
+        "[redacted]",
+        s,
+    )
+
+
 def tracker():
     lines = (ROOT / "docs/feature-spec.md").read_text().splitlines()
     features = []
@@ -162,7 +246,7 @@ def tracker():
         if section == "Active work" and line.startswith("|"):
             parts = [x.strip() for x in line.split("|")]
             if len(parts) > 4:
-                active[parts[1]] = parts[2][:65]
+                active[parts[1]] = redact(parts[2])[:65]
         m = re.match(r"^\s*- \[([ xX])\] ([A-Z]+-[\w.-]+)\s*(.*)", line)
         if m:
             fid = m[2]
@@ -171,7 +255,7 @@ def tracker():
                 dict(
                     id=fid,
                     line=num,
-                    title=m[3].lstrip(" —")[:155],
+                    title=redact(m[3]).lstrip(" —")[:155],
                     section=section,
                     done=m[1] != " ",
                     state=state,
@@ -181,10 +265,15 @@ def tracker():
 
 
 def main():
+    OUT.parent.mkdir(exist_ok=True)
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
+    if old and old.get("version") != 1:
+        raise ValueError("Unsupported history version")
     batches = {b["id"]: b for b in old.get("batches", [])}
     runs = {r["id"]: r for r in old.get("runs", [])}
     for b in history(batches):
+        batches[b["id"]] = b
+    for b in archived(batches):
         batches[b["id"]] = b
     for page in range(1, 101):
         rows = api(
@@ -197,6 +286,8 @@ def main():
             if (
                 prev.get("attempt") == r["run_attempt"]
                 and prev["status"] == r["conclusion"]
+                and (CACHE or prev.get("enriched", True))
+                and prev.get("name") != "Rejected evidence"
             ):
                 continue
             try:
@@ -218,19 +309,22 @@ def main():
             runs[i] = run
             if b:
                 batches[str(i)] = b
-            elif r["conclusion"]:
-                batches.pop(str(i), None)
+            elif r["conclusion"] and str(i) in batches:
+                # Retain the prior scored attempt if its replacement has no evidence.
+                runs[i]["priorAttempt"] = prev.get("priorAttempt", prev.get("attempt"))
+                batches[str(i)]["incomplete"] = True
         if len(rows) < 100:
             break
+    recent = api("ci", "actions/runs?per_page=100")["workflow_runs"]
     ci = [
         workflow(r)
-        for r in api("ci", "actions/runs?per_page=100")["workflow_runs"]
+        for r in recent
         if r["path"].endswith(("build.yml", "corpus-gate.yml"))
     ]
     prs = [
         dict(
             id=p["number"],
-            title=p["title"][:110],
+            title=redact(p["title"])[:110],
             date=p["merged_at"],
             sha=p["merge_commit_sha"],
         )
@@ -244,8 +338,23 @@ def main():
         unique.setdefault(key, b)
     if not unique:
         raise RuntimeError("Empty dataset")
+    changed = {
+        str(r["id"])
+        for r in old.get("runs", [])
+        if r.get("artifact") != runs[r["id"]].get("artifact")
+    }
+    cache = {
+        k: v
+        for k, v in old.get("reports", {}).items()
+        if not changed.intersection(k.split("-"))
+    }
     data = dict(
         version=1,
+        workload={
+            k: sum(r["path"].endswith(k) for r in recent)
+            for k in ["build.yml", "corpus-gate.yml", "e40-probe.yml"]
+        },
+        reports=reports(list(unique.values()), cache),
         updated=dt.datetime.now(dt.timezone.utc).isoformat(),
         stages=score.STAGES,
         batches=list(unique.values()),

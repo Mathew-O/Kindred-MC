@@ -1,5 +1,6 @@
 """Project untrusted evidence onto the public score vocabulary. Never extract archives."""
 
+from collections import deque
 import io, json, re, sys, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 import jsonschema
@@ -51,6 +52,41 @@ def scenario(s):
     return "; ".join(out)
 
 
+# Only emit controlled words and numeric watchdog matches. Never serialize console lines.
+ACTION = re.compile(
+    r"\b(craft|mine|dig|fight|climb|walk|place|pick up|picked up|swim|attack|eat|rescue|smelt|flee|wait|pillar|bridge|jump|cast|clear|collect|blocked)\b",
+    re.I,
+)
+
+
+def annotate(stream, record):
+    windows = {name: deque(maxlen=score.STUCK_WINDOW) for name in PLAYERS}
+    targets = {}
+    for name, p in record.get("players", {}).items():
+        if name not in windows:
+            continue
+        for e in p.get("stuck", []):
+            e.pop("_context", None)
+            targets.setdefault(tuple(e.get(k) for k in "xyz"), deque()).append(
+                (name, e)
+            )
+    while raw := stream.readline(4096):
+        body = raw.decode(errors="replace").partition("]: ")[2]
+        name = body.partition(" ")[0]
+        if name in windows:
+            windows[name].append(body)
+        match = score.STUCK_AT.search(body)
+        if match:
+            candidates = targets.get(tuple(int(v) for v in match.groups()))
+            if not candidates:
+                continue
+            name, event = candidates.popleft()
+            actions = [
+                m[1].lower() for line in windows[name] if (m := ACTION.search(line))
+            ]
+            event["_context"] = (score.stuck_kind(windows[name]), actions[-5:])
+
+
 def readzip(blob):
     if len(blob) > 64_000_000:
         raise ValueError("archive size")
@@ -79,16 +115,36 @@ def readzip(blob):
                 "build.json",
                 "commit.txt",
             ):
-                if i.file_size > 8_000_000 or p.name in result:
+                key = p.name
+                if key == "eval-result.json":
+                    if not re.fullmatch(r"-?\d{1,20}(?:-r\d+)?", p.parent.name):
+                        raise ValueError("record path")
+                    key = p.parent.name + "/eval-result.json"
+                if i.file_size > 8_000_000 or key in result:
                     raise ValueError("invalid evidence member")
-                result[p.name] = z.read(i).decode()
+                result[key] = z.read(i).decode()
+        records = {}
+        for key in list(result):
+            if key.endswith("/eval-result.json"):
+                records[key.split("/")[0]] = json.loads(result.pop(key))
+        for member in z.infolist():
+            path = PurePosixPath(member.filename)
+            if (
+                path.name == "console.txt"
+                and path.parent.name in records
+                and member.file_size <= 48_000_000
+            ):
+                with z.open(member) as stream:
+                    annotate(stream, records[path.parent.name])
+        if records:
+            result["records"] = records
     return result
 
 
 def raw_summary(raw, name):
     with tempfile.TemporaryDirectory() as tmp:
         for seed, d in raw.items():
-            if not re.fullmatch("-?[0-9]{1,20}", seed):
+            if not re.fullmatch("-?[0-9]{1,20}(?:-r[0-9]+)?", seed):
                 raise ValueError("seed")
             path = Path(tmp) / seed
             path.mkdir()
@@ -119,6 +175,8 @@ def events(p):
                         in "iron wood stone diamond obsidian nether dragon food shelter portal blaze combat nothing mine walk craft attack escape".split()
                     ):
                         item[key] = value
+            if kind == "stuck" and isinstance(e.get("_context"), tuple):
+                item["category"], item["actions"] = e["_context"]
             out.append(item)
     return sorted(out, key=lambda e: e["tick"])
 
@@ -141,18 +199,21 @@ def normalize(files, name, raw=None):
         "earned"
         if kinds == ["earned"]
         and not s.get("freeSwitches")
+        and not s.get("stageBatch")
         and not json.loads(files.get("build.json", "{}")).get("stageBatch")
         and fmt != "records"
         else (
             "staged"
-            if s.get("freeSwitches") or any("stag" in x for x in kinds)
+            if s.get("stageBatch")
+            or s.get("freeSwitches")
+            or any("stag" in x for x in kinds)
             else "unknown"
         )
     )
     hosts = {
         seed: dict(minutes=float(m), tps=float(t), cores=int(c))
         for seed, m, t, c in re.findall(
-            r"^\| (-?\d+) \| ([\d.]+) \| ([\d.]+) \| (\d+) \|",
+            r"^\| (-?\d+(?:-r\d+)?) \| ([\d.]+) \| ([\d.]+) \| (\d+) \|",
             files.get("hosts.md", ""),
             re.M,
         )
@@ -198,5 +259,6 @@ def normalize(files, name, raw=None):
             or any(w["complete"] != True for w in worlds)
         ),
     )
+    b["deathMedian"] = score.spread([w["teamDeathsPerHour"] for w in worlds])["median"]
     validate(b)
     return b
