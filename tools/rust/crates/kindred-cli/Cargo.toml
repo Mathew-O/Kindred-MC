@@ -1,0 +1,15 @@
+[package]
+name = "kindred-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kindred"
+path = "src/main.rs"
+
+[dependencies]
+kindred-replay = { path = "../kindred-replay" }
+kindred-sim = { path = "../kindred-sim" }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
