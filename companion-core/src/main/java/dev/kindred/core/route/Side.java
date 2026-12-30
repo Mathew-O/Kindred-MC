@@ -14,6 +14,8 @@ public enum Side {
 
     /** The four sides round the compass, in the game's order. */
     public static final List<Side> HORIZONTAL = List.of(NORTH, EAST, SOUTH, WEST);
+    /** Cached values array in declaration order so hot loops avoid cloning from {@code values()}. */
+    static final Side[] ARRAY = values();
 
     final int dx, dy, dz;
 

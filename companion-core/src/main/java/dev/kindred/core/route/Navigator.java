@@ -866,13 +866,13 @@ public final class Navigator {
         // Swimming costs more than walking, and swimming with the head under far more: a route across water keeps to
         // the surface, where there is air, rather than the bottom (the staged End run drowned crossing an ocean bed).
         double cost = !swimmable(feet) ? 1.0 : terrain.fluid(feet.x(), feet.y() + 1, feet.z()) == Terrain.Fluid.WATER ? 9.0 : 3.0;
-        for (Side direction : Side.values()) {
-            Cell near = feet.offset(direction);
-            if (lavaAt(near)) cost += 20;
-            Cell nearHead = feet.up().offset(direction);
-            if (direction.horizontal() && lavaAt(nearHead)) cost += 20;
+        for (Side direction : Side.ARRAY) {
+            if (lavaAt(feet.offset(direction))) cost += 20;
+            int hx = feet.x() + direction.dx, hy = feet.y() + 1, hz = feet.z() + direction.dz;
+            if (direction.horizontal() && terrain.loaded(hx, hy, hz) && terrain.fluid(hx, hy, hz) == Terrain.Fluid.LAVA) cost += 20;
         }
-        if (lavaAt(feet.down(2))) cost += 10;
+        int bx = feet.x(), by = feet.y() - 2, bz = feet.z();
+        if (terrain.loaded(bx, by, bz) && terrain.fluid(bx, by, bz) == Terrain.Fluid.LAVA) cost += 10;
         // Through a portal only to go through it: a walk to it still ends there, and every other walk goes round (a
         // fixture's player, digging stone beside its lit portal, walked over the frame and on into the Nether).
         if (portal(feet) && !entering.contains(feet)) cost += PORTAL_COST;
