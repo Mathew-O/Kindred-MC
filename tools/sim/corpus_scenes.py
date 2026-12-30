@@ -79,13 +79,32 @@ def load_baseline(path):
 
 
 def scene_kind(data):
-    """Classify the corpus replay pass rule (death survival vs stuck-spell escape vs unknown)."""
+    """Preserve the exact original corpus JSON `kind` field (never collapse spell into stuck)."""
+    kind = data.get("kind")
+    if isinstance(kind, str) and kind:
+        return kind
+    return "unknown"
+
+
+def pass_rule(data):
+    """Classify the recorded `pass` descriptor verbatim without rewriting the scene kind."""
     text = (data.get("pass") or "").lower()
-    if "out within" in text or "stuck" in (data.get("corpus", {}).get("class") or "").lower():
-        return "stuck"
-    if "alive" in text or not text:
-        return "death"
+    if not text:
+        return "none"
+    if "its goal gains" in text:
+        return "spell_out_or_gain"
+    if "moved more than 8" in text:
+        return "spell_out_or_moved"
+    if "alive at the end" in text:
+        return "alive_at_end"
     return "other"
+
+
+def baseline_rule_version(sha):
+    """Tag historical baseline replay-rule era explicitly so comparisons stay version-aware."""
+    if sha in ("9dfe82cf", "8eed834e"):
+        return "pre_f27a21_f27a22"
+    return "unknown"
 
 
 def block(state):
@@ -207,6 +226,7 @@ def convert(root, out, baseline_path=None, only=None):
             continue
         outcome = labels.get(sid, "unknown")
         kind = scene_kind(data)
+        prule = pass_rule(data)
         outcomes[outcome] += 1
         kinds[kind] += 1
         lines = [
@@ -214,7 +234,9 @@ def convert(root, out, baseline_path=None, only=None):
             "name " + data["player"],
             "outcome " + outcome,
             "kind " + kind,
+            "pass_rule " + prule,
             "baseline_sha " + baseline["sha"],
+            "baseline_rule_version " + baseline_rule_version(baseline["sha"]),
             "goal " + data.get("goal", "NONE"),
             "size %s %s %s" % size.groups(),
             "origin %d %d %d" % tuple(data["origin"]),
@@ -241,8 +263,9 @@ def convert(root, out, baseline_path=None, only=None):
 
     (out / "skipped.txt").write_text("".join("%s: %s\n" % s for s in skipped), encoding="utf-8")
     manifest = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "baselineSha": baseline["sha"],
+        "baselineRuleVersion": baseline_rule_version(baseline["sha"]),
         "baselineRuns": baseline["runs"],
         "totalInputs": len(loaded) + len(skipped),
         "loaded": len(loaded),

@@ -89,6 +89,9 @@ public final class SimRun {
     private boolean portalFramed, portalLit;
     private String lastHurtBy = "";
     private long lastHurt = Long.MIN_VALUE;
+    private ReplayVerdict.Out outTracker;
+    private boolean currentWithoutStep;
+    private int completedSteps;
     /** The mob it faces behind a raised shield in a fight, whose blast or arrows the shield stops; null when none. */
     private Mob guarding;
     /** Until when a run from a creeper is not tried again, as the campaign's after one found no way out. */
@@ -296,12 +299,16 @@ public final class SimRun {
             if (choice == null) {
                 // Nothing to set about: dug in for the night that is the campaign's wait for daylight, and no time stuck;
                 // otherwise a plan with nothing in it, which is.
+                currentWithoutStep = !sheltered;
                 watch(!sheltered);
                 pass(20, false);
+                currentWithoutStep = false;
                 continue;
             }
             long before = world.tick;
+            currentWithoutStep = false;
             var outcome = act(choice);
+            if (outcome.state().equals("COMPLETED")) completedSteps++;
             // A task that did not go is let be a while, as the campaign sets its own aside, not given out again at once.
             if (outcome.state().equals("BLOCKED")) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
             carryAlong();
@@ -333,6 +340,17 @@ public final class SimRun {
 
     /** How many of {@code item} it holds now. */
     int holding(String item) { return count(item); }
+
+    /** Read-only observer mirroring {@code ReplayGameTests.Out}. */
+    void trackOut(double sx, double sy, double sz) { this.outTracker = new ReplayVerdict.Out(sx, sy, sz); }
+
+    ReplayVerdict.Out outTracker() { return outTracker; }
+
+    int completedSteps() { return completedSteps; }
+
+    long endTick() { return world.tick; }
+
+    long playedTicks() { return world.tick - start; }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
     void mob(String kind, double mx, double my, double mz, float mobHealth) {
@@ -2164,6 +2182,9 @@ public final class SimRun {
                 if (food == 0) hurt(1, "starved to death");
             }
             surroundings();
+            if (outTracker != null) {
+                for (int i = 4; i >= 0; i--) outTracker.tick(x, y, z, world.tick - i, currentWithoutStep);
+            }
             mobs(passed);
             if (interruptible && health < before - 0.5f && health > 0) break;
             // As the runtime stops whatever is running for a creeper that starts to hiss close by (0b).

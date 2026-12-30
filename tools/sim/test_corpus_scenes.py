@@ -25,9 +25,10 @@ class CorpusScenesTest(unittest.TestCase):
             with gzip.open(struct_dir / f"{sid}.snbt.gz", "wt", encoding="utf-8") as fh:
                 fh.write(snbt_text)
 
-    def _sample_scene(self, sid="s1", pass_rule="alive at end"):
-        return {
+    def _sample_scene(self, sid="s1", kind="death", pass_rule=None):
+        obj = {
             "id": sid,
+            "kind": kind,
             "player": "Kindred",
             "goal": "NETHER_PORTAL",
             "origin": [0, 64, 0],
@@ -37,39 +38,49 @@ class CorpusScenesTest(unittest.TestCase):
             "saturation": 5.0,
             "timeOfDay": 1000,
             "ticks": 1200,
-            "pass": pass_rule,
             "inventory": [{"slot": 0, "stack": {"id": "minecraft:oak_log", "count": 4}}],
         }
+        if pass_rule is not None:
+            obj["pass"] = pass_rule
+        return obj
 
-    def test_reads_nested_scenes_and_classifies_kind(self):
+    def test_preserves_exact_original_kind_and_baseline_rule_version(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "repo"
             out = Path(td) / "out"
             baseline = {
                 "sha": "9dfe82cf",
                 "runs": 6,
-                "scenes": {"s-death": "fail", "s-stuck": "pass"},
+                "scenes": {"s-death": "fail", "s-spell": "pass", "s-respawn": "pass"},
             }
             snbt = 'size: [3, 3, 3]\ndata: [{pos: [1, 0, 1], state: "minecraft:stone"}]\n'
-            self._make_repo(root, baseline, self._sample_scene("s-death", "player alive"), snbt)
+            self._make_repo(root, baseline, self._sample_scene("s-death", "death"), snbt)
             self._make_repo(
                 root,
                 baseline,
-                self._sample_scene("s-stuck", "out within 3600 ticks: moved more than 8 blocks"),
+                self._sample_scene(
+                    "s-spell",
+                    "spell",
+                    "out within 3600 ticks: moved more than 8 blocks, or its feet 3 or more blocks higher",
+                ),
+                snbt,
+            )
+            self._make_repo(
+                root,
+                baseline,
+                self._sample_scene("s-respawn", "respawn", "alive at the end of 2400 ticks"),
                 snbt,
             )
             manifest = cs.convert(root, out)
-            self.assertEqual(manifest["loaded"], 2)
+            self.assertEqual(manifest["loaded"], 3)
             self.assertEqual(manifest["baselineSha"], "9dfe82cf")
-            self.assertEqual(manifest["outcomes"], {"fail": 1, "pass": 1})
-            self.assertEqual(manifest["kinds"], {"death": 1, "stuck": 1})
-            death_text = (out / "s-death.scene").read_text(encoding="utf-8")
-            self.assertIn("outcome fail\n", death_text)
-            self.assertIn("kind death\n", death_text)
-            self.assertIn("baseline_sha 9dfe82cf\n", death_text)
-            stuck_text = (out / "s-stuck.scene").read_text(encoding="utf-8")
-            self.assertIn("outcome pass\n", stuck_text)
-            self.assertIn("kind stuck\n", stuck_text)
+            self.assertEqual(manifest["baselineRuleVersion"], "pre_f27a21_f27a22")
+            self.assertEqual(manifest["outcomes"], {"fail": 1, "pass": 2})
+            self.assertEqual(manifest["kinds"], {"death": 1, "respawn": 1, "spell": 1})
+            spell_text = (out / "s-spell.scene").read_text(encoding="utf-8")
+            self.assertIn("kind spell\n", spell_text)
+            self.assertIn("pass_rule spell_out_or_moved\n", spell_text)
+            self.assertIn("baseline_rule_version pre_f27a21_f27a22\n", spell_text)
 
     def test_rejects_malformed_baseline(self):
         with tempfile.TemporaryDirectory() as td:
@@ -90,7 +101,7 @@ class CorpusScenesTest(unittest.TestCase):
                 root,
                 baseline,
                 self._sample_scene("s-bad"),
-                'size: [1, 1, 1]\ndata: [{pos: [0, 0, 0], state: "minecraft:magma_block"}]\n',
+                'size: [1, 1, 1]\ndata: [{pos: [0, 0, 0], state: "minecraft:unknown_mod_block"}]\n',
             )
             self._make_repo(root, baseline, self._sample_scene("s-noground"), None)
             staged = self._sample_scene("s-fixture")
@@ -103,9 +114,9 @@ class CorpusScenesTest(unittest.TestCase):
                 {"no_ground": 1, "staged_fixture": 1, "unsupported_block": 1},
             )
             self.assertEqual(
-                manifest["topUnsupportedBlocks"], [{"block": "minecraft:magma_block", "count": 1}]
+                manifest["topUnsupportedBlocks"],
+                [{"block": "minecraft:unknown_mod_block", "count": 1}],
             )
-            # Filter single scene
             single = cs.convert(root, Path(td) / "single", only=["s-noground"])
             self.assertEqual(single["totalInputs"], 1)
             self.assertEqual(single["skipReasons"], {"no_ground": 1})

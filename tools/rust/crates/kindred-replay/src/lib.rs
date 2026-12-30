@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 1;
+pub const SCENE_FORMAT_VERSION: u32 = 2;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -281,6 +281,8 @@ struct SceneJson {
     #[serde(default = "default_ticks")]
     ticks: i64,
     #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
     pass: Option<String>,
     #[serde(default)]
     inventory: Vec<InventorySlot>,
@@ -321,20 +323,43 @@ struct CorpusMeta {
     run: Option<String>,
 }
 
-fn scene_kind(data: &SceneJson) -> &'static str {
-    let pass_lower = data.pass.as_deref().unwrap_or("").to_ascii_lowercase();
-    let class_lower = data
-        .corpus
-        .as_ref()
-        .and_then(|c| c.class.as_deref())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    if pass_lower.contains("out within") || class_lower.contains("stuck") {
-        "stuck"
-    } else if pass_lower.contains("alive") || pass_lower.is_empty() {
-        "death"
+/// Preserve the exact original corpus JSON `kind` field (never collapse `spell` into `stuck`).
+pub fn scene_kind_value(raw_kind: Option<&str>) -> &str {
+    match raw_kind {
+        Some(k) if !k.is_empty() => k,
+        _ => "unknown",
+    }
+}
+
+fn scene_kind(data: &SceneJson) -> &str {
+    scene_kind_value(data.kind.as_deref())
+}
+
+/// Classify the recorded `pass` descriptor verbatim without rewriting the scene kind.
+pub fn pass_rule_value(raw_pass: Option<&str>) -> &'static str {
+    let text = raw_pass.unwrap_or("").to_ascii_lowercase();
+    if text.is_empty() {
+        "none"
+    } else if text.contains("its goal gains") {
+        "spell_out_or_gain"
+    } else if text.contains("moved more than 8") {
+        "spell_out_or_moved"
+    } else if text.contains("alive at the end") {
+        "alive_at_end"
     } else {
         "other"
+    }
+}
+
+fn pass_rule(data: &SceneJson) -> &'static str {
+    pass_rule_value(data.pass.as_deref())
+}
+
+/// Tag historical baseline replay-rule era explicitly so comparisons stay version-aware.
+pub fn baseline_rule_version(sha: &str) -> &'static str {
+    match sha {
+        "9dfe82cf" | "8eed834e" => "pre_f27a21_f27a22",
+        _ => "unknown",
     }
 }
 
@@ -509,6 +534,7 @@ pub struct CorpusManifest {
     pub schema_version: u32,
     pub engine: String,
     pub baseline_sha: String,
+    pub baseline_rule_version: String,
     pub baseline_runs: Option<u64>,
     pub total_inputs: usize,
     pub loaded: usize,
@@ -546,7 +572,9 @@ struct SceneHeader<'a> {
     id: &'a str,
     outcome: &'a str,
     kind: &'a str,
+    pass_rule: &'a str,
     baseline_sha: &'a str,
+    baseline_rule_version: &'a str,
     size: [i32; 3],
 }
 
@@ -578,7 +606,13 @@ fn format_scene(
     let _ = writeln!(out, "name {}", data.player);
     let _ = writeln!(out, "outcome {}", header.outcome);
     let _ = writeln!(out, "kind {}", header.kind);
+    let _ = writeln!(out, "pass_rule {}", header.pass_rule);
     let _ = writeln!(out, "baseline_sha {}", header.baseline_sha);
+    let _ = writeln!(
+        out,
+        "baseline_rule_version {}",
+        header.baseline_rule_version
+    );
     let _ = writeln!(out, "goal {}", data.goal.as_deref().unwrap_or("NONE"));
     let _ = writeln!(
         out,
@@ -774,11 +808,15 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
                 }
             };
             let mobs = parse_mobs(&snbt_text);
+            let prule = pass_rule(&data);
+            let brule = baseline_rule_version(&baseline.sha);
             let header = SceneHeader {
                 id: &id,
                 outcome: &outcome,
                 kind: &kind,
+                pass_rule: prule,
                 baseline_sha: &baseline.sha,
+                baseline_rule_version: brule,
                 size,
             };
             let (text, dropped) = format_scene(&header, &data, &mobs, &blocks);
@@ -883,10 +921,12 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
     top_unsupported.truncate(25);
 
     let skipped = skipped_lines.len();
+    let baseline_rule = baseline_rule_version(&baseline.sha).to_string();
     let manifest = CorpusManifest {
-        schema_version: 1,
+        schema_version: 2,
         engine: "rust-kindred-replay".to_string(),
         baseline_sha: baseline.sha,
+        baseline_rule_version: baseline_rule,
         baseline_runs: baseline.runs,
         total_inputs: loaded + skipped,
         loaded,
@@ -920,7 +960,9 @@ pub struct SceneInspection {
     pub goal: String,
     pub outcome: String,
     pub kind: String,
+    pub pass_rule: String,
     pub baseline_sha: String,
+    pub baseline_rule_version: String,
     pub seed: Option<String>,
     pub run: Option<String>,
     pub class: Option<String>,
@@ -949,6 +991,8 @@ pub fn inspect_scene(root: &Path, id: &str) -> Result<SceneInspection, String> {
         .cloned()
         .unwrap_or_else(|| "unknown".to_string());
     let kind = scene_kind(&data).to_string();
+    let prule = pass_rule(&data).to_string();
+    let brule = baseline_rule_version(&baseline.sha).to_string();
     let dropped_items = data
         .inventory
         .iter()
@@ -985,7 +1029,9 @@ pub fn inspect_scene(root: &Path, id: &str) -> Result<SceneInspection, String> {
         goal: data.goal.unwrap_or_else(|| "NONE".to_string()),
         outcome,
         kind,
+        pass_rule: prule,
         baseline_sha: baseline.sha,
+        baseline_rule_version: brule,
         seed: data.corpus.as_ref().and_then(|c| c.seed.clone()),
         run: data.corpus.as_ref().and_then(|c| c.run.clone()),
         class: data.corpus.as_ref().and_then(|c| c.class.clone()),
@@ -1025,8 +1071,23 @@ pub fn load_scene_grid(root: &Path, id: &str) -> Result<(VoxelGrid, [f64; 3]), S
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct VerdictMetrics {
+    pub comparable: usize,
+    pub unavailable: usize,
+    pub agree: usize,
+    pub agreement_rate: Option<f64>,
+    pub false_pass: usize,
+    pub false_fail: usize,
+    #[serde(default)]
+    pub false_passes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SimReport {
     pub schema_version: u32,
+    #[serde(default)]
+    pub baseline_rule_version: Option<String>,
     pub loaded: usize,
     pub played: usize,
     pub errored: usize,
@@ -1042,6 +1103,8 @@ pub struct SimReport {
     pub dropped_items: usize,
     #[serde(default)]
     pub false_passes: Vec<String>,
+    #[serde(default)]
+    pub verdict_metrics: Option<VerdictMetrics>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1055,6 +1118,14 @@ pub struct ReportDiff {
     pub false_fail_delta: isize,
     pub new_false_passes: Vec<String>,
     pub fixed_false_passes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verdict_agree_delta: Option<isize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verdict_unavailable_delta: Option<isize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verdict_false_pass_delta: Option<isize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verdict_false_fail_delta: Option<isize>,
 }
 
 pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff, String> {
@@ -1072,6 +1143,15 @@ pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff,
         (Some(a), Some(b)) => Some(b - a),
         _ => None,
     };
+    let (v_agree, v_unavail, v_fp, v_ff) = match (&base.verdict_metrics, &cand.verdict_metrics) {
+        (Some(bv), Some(cv)) => (
+            Some(cv.agree as isize - bv.agree as isize),
+            Some(cv.unavailable as isize - bv.unavailable as isize),
+            Some(cv.false_pass as isize - bv.false_pass as isize),
+            Some(cv.false_fail as isize - bv.false_fail as isize),
+        ),
+        _ => (None, None, None, None),
+    };
     Ok(ReportDiff {
         played_delta: cand.played as isize - base.played as isize,
         comparable_delta: cand.comparable as isize - base.comparable as isize,
@@ -1081,6 +1161,10 @@ pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff,
         false_fail_delta: cand.false_fail as isize - base.false_fail as isize,
         new_false_passes: new_fp,
         fixed_false_passes: fixed_fp,
+        verdict_agree_delta: v_agree,
+        verdict_unavailable_delta: v_unavail,
+        verdict_false_pass_delta: v_fp,
+        verdict_false_fail_delta: v_ff,
     })
 }
 
@@ -1115,6 +1199,28 @@ mod tests {
     }
 
     #[test]
+    fn preserves_exact_kind_and_baseline_rule_version() {
+        assert_eq!(scene_kind_value(Some("spell")), "spell");
+        assert_eq!(scene_kind_value(Some("death")), "death");
+        assert_eq!(scene_kind_value(Some("respawn")), "respawn");
+        assert_eq!(scene_kind_value(None), "unknown");
+        assert_eq!(
+            pass_rule_value(Some("out within 3600 ticks: its goal gains something")),
+            "spell_out_or_gain"
+        );
+        assert_eq!(
+            pass_rule_value(Some("out within 3600 ticks: moved more than 8 blocks")),
+            "spell_out_or_moved"
+        );
+        assert_eq!(
+            pass_rule_value(Some("alive at the end of 1200 ticks")),
+            "alive_at_end"
+        );
+        assert_eq!(baseline_rule_version("9dfe82cf"), "pre_f27a21_f27a22");
+        assert_eq!(baseline_rule_version("deadbeef"), "unknown");
+    }
+
+    #[test]
     fn snbt_block_and_mob_parsing() {
         let snbt = r#"{
 size: [3, 4, 5],
@@ -1146,7 +1252,8 @@ entities: [
         let b = dir.join("base.json");
         let c = dir.join("cand.json");
         let base = SimReport {
-            schema_version: 1,
+            schema_version: 2,
+            baseline_rule_version: Some("pre_f27a21_f27a22".into()),
             loaded: 10,
             played: 10,
             errored: 0,
@@ -1161,6 +1268,15 @@ entities: [
             false_fail: 2,
             dropped_items: 3,
             false_passes: vec!["a".into(), "b".into()],
+            verdict_metrics: Some(VerdictMetrics {
+                comparable: 8,
+                unavailable: 2,
+                agree: 6,
+                agreement_rate: Some(0.75),
+                false_pass: 1,
+                false_fail: 1,
+                false_passes: vec!["a".into()],
+            }),
         };
         let cand = SimReport {
             agree: 8,
@@ -1168,6 +1284,15 @@ entities: [
             false_pass: 1,
             false_fail: 1,
             false_passes: vec!["b".into(), "c".into()],
+            verdict_metrics: Some(VerdictMetrics {
+                comparable: 9,
+                unavailable: 1,
+                agree: 7,
+                agreement_rate: Some(7.0 / 9.0),
+                false_pass: 1,
+                false_fail: 1,
+                false_passes: vec!["c".into()],
+            }),
             ..base.clone()
         };
         fs::write(&b, serde_json::to_vec(&base).unwrap()).unwrap();
@@ -1176,6 +1301,8 @@ entities: [
         assert_eq!(diff.agree_delta, 2);
         assert_eq!(diff.new_false_passes, vec!["c".to_string()]);
         assert_eq!(diff.fixed_false_passes, vec!["a".to_string()]);
+        assert_eq!(diff.verdict_agree_delta, Some(1));
+        assert_eq!(diff.verdict_unavailable_delta, Some(-1));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1193,14 +1320,18 @@ entities: [
             jobs: Some(2),
         })
         .unwrap();
+        assert_eq!(manifest.schema_version, 2);
+        assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
         assert_eq!(manifest.loaded, 254);
         assert_eq!(manifest.skipped, 244);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
         assert_eq!(manifest.outcomes.get("pass"), Some(&160));
         assert_eq!(manifest.outcomes.get("fail"), Some(&34));
         assert_eq!(manifest.outcomes.get("intermittent"), Some(&60));
-        assert_eq!(manifest.kinds.get("death"), Some(&183));
-        assert_eq!(manifest.kinds.get("stuck"), Some(&71));
+        assert_eq!(manifest.kinds.get("death"), Some(&181));
+        assert_eq!(manifest.kinds.get("respawn"), Some(&2));
+        assert_eq!(manifest.kinds.get("spell"), Some(&71));
+        assert_eq!(manifest.kinds.get("stuck"), None);
         assert_eq!(manifest.dropped_items_total, 742);
     }
 }
