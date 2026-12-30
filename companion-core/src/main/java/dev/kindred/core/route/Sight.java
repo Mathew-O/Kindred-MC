@@ -778,7 +778,10 @@ public final class Sight {
         for (int i = 0; i < us.length; i++) {
             if (us[i]) entries.add(new long[] {ks[i], distanceSquared((Cell) vs[i], from)});
         }
-        entries.sort((a, b) -> Long.compare(b[1], a[1]));
+        entries.sort((a, b) -> {
+            int cmp = Long.compare(b[1], a[1]);
+            return cmp != 0 ? cmp : Long.compare(a[0], b[0]);
+        });
         for (int i = 0; i < EVICT && i < entries.size(); i++) map.remove(entries.get(i)[0]);
     }
 
@@ -885,10 +888,11 @@ public final class Sight {
                 if (!us[i]) continue;
                 Cell pos = (Cell) vs[i];
                 double value = score.applyAsDouble(pos);
-                if (value < bestScore && filter.test(pos)) {
+                long key = ks[i];
+                if ((value < bestScore || (value == bestScore && (best == null || Long.compare(key, bestKey) < 0))) && filter.test(pos)) {
                     bestScore = value;
                     best = pos;
-                    bestKey = ks[i];
+                    bestKey = key;
                 }
             }
             if (best != null && check >= ANSWER_CHECKS) {
