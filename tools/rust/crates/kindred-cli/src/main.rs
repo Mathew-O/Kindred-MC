@@ -2,6 +2,7 @@ use kindred_replay::{
     compare_reports, inspect_scene, load_report, load_scene_grid, parse_engine_scene, run_import,
     select, ImportOptions, WorldScratch,
 };
+use kindred_sim::capability::{capabilities_for_mode, capability_matrix};
 use kindred_sim::engine::{
     parse_trace_file, run_closed_loop_on, run_trace_replay_on, RustSimResult, RustWorldEngine,
     TraceSummary,
@@ -55,7 +56,10 @@ USAGE:
   kindred compare <baseline-report.json> <candidate-report.json>
   kindred benchmark [--root .] [--iterations N] [--jobs N]
   kindred select [--base origin/main] [--file <path>...]
-  kindred check [--quick|--changed|--full] [--feature <id>] [--scene <id>...] [--base origin/main] [--ref <report.json>] [--json]"
+  kindred check [--quick|--changed|--full] [--feature <id>] [--scene <id>...] [--base origin/main] [--ref <report.json>] [--json]
+  kindred capabilities [--json]
+  kindred integrate --scene <id> [--root .] [--out <dir>]
+  kindred screen (--all | --scene <id>) [--seeds N] [--jobs N] [--json] [--out <dir>]"
     );
 }
 
@@ -310,6 +314,9 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "rustGridBytesTotal": total_grid_bytes,
             "totalMs": t_total.elapsed().as_millis(),
             "baselineSha": manifest.baseline_sha,
+            "jobs": jobs,
+            "capabilitiesUsed": capabilities_for_mode("closed_loop_env"),
+            "autonomousAi": false,
             "sampleResults": results.iter().take(5).collect::<Vec<_>>(),
         });
         let sim_out = out.join("rust");
@@ -478,6 +485,8 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "mismatchSamples": mismatched.iter().take(12).collect::<Vec<_>>(),
             "totalMs": t_total.elapsed().as_millis(),
             "outDir": out.to_string_lossy(),
+            "capabilitiesUsed": capabilities_for_mode("trace_replay"),
+            "autonomousAi": false,
             "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Java die() currently does not reset air/burning/exhaustion; Rust matches that legacy simulator behavior.",
         });
         println!(
@@ -759,7 +768,20 @@ fn run_check(args: &[String]) -> Result<(), String> {
     let quick = args.iter().any(|a| a == "--quick");
     let as_json = args.iter().any(|a| a == "--json");
 
-    let files = changed_files(&base).unwrap_or_default();
+    let files = match changed_files(&base) {
+        Ok(files) => files,
+        Err(e) => {
+            return Err(format!(
+                "infrastructure failure: could not detect changed files against {base}: {e}"
+            ));
+        }
+    };
+    if files.is_empty() && scenes.is_empty() && feature.is_none() && !full {
+        return Err(
+            "empty selection: no changed files detected; refusing to claim success. Pass --full, --scene, or --feature, or fix the git base."
+                .into(),
+        );
+    }
     let plan = select::select_checks(&files);
     let t0 = Instant::now();
     let mut checks = Vec::new();
@@ -814,6 +836,10 @@ fn run_check(args: &[String]) -> Result<(), String> {
         true
     } else if !quick {
         // Default fast advisory sentinel scene
+        replay_args.push("--scene".into());
+        replay_args.push("diag-holepit-079bdc2-8675309-kindred-85640".into());
+        true
+    } else if plan.tier2_accelerated.iter().any(|c| c.contains("replay")) {
         replay_args.push("--scene".into());
         replay_args.push("diag-holepit-079bdc2-8675309-kindred-85640".into());
         true
@@ -908,6 +934,268 @@ fn run_check(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn run_integrate(args: &[String]) -> Result<(), String> {
+    let root = PathBuf::from(flag_val(args, "--root")?.unwrap_or_else(|| ".".into()));
+    let scene = flag_val(args, "--scene")?
+        .ok_or_else(|| "integrate requires --scene <id>".to_string())?;
+    let out = PathBuf::from(
+        flag_val(args, "--out")?.unwrap_or_else(|| "run/sim/integrate".into()),
+    );
+    let cache = default_cache(&root);
+    let t_total = Instant::now();
+
+    let t_import = Instant::now();
+    let scenes_dir = out.join("scenes");
+    if scenes_dir.exists() {
+        fs::remove_dir_all(&scenes_dir).map_err(|e| e.to_string())?;
+    }
+    let manifest = run_import(&ImportOptions {
+        root: root.clone(),
+        out: Some(scenes_dir.clone()),
+        cache: Some(cache.join("scenes")),
+        baseline: None,
+        scenes: vec![scene.clone()],
+        seed: None,
+        jobs: Some(1),
+    })?;
+    if manifest.loaded == 0 {
+        return Err(format!("scene {scene} is not loadable"));
+    }
+    let import_ms = t_import.elapsed().as_millis();
+
+    let t_javac = Instant::now();
+    let (classes, javac_hit) = java_classes_cache(&root, &cache)?;
+    let javac_ms = t_javac.elapsed().as_millis();
+
+    let sim_out = out.join("sim");
+    let trace_dir = out.join("traces");
+    fs::create_dir_all(&sim_out).map_err(|e| e.to_string())?;
+    if trace_dir.exists() {
+        let _ = fs::remove_dir_all(&trace_dir);
+    }
+    fs::create_dir_all(&trace_dir).map_err(|e| e.to_string())?;
+    let cp = format!(
+        "{}:{}:{}",
+        classes.display(),
+        root.join("companion-core/src/main/resources").display(),
+        root.join("companion-sim/src/main/resources").display()
+    );
+    let t_java = Instant::now();
+    let status = Command::new("java")
+        .arg(format!("-Dkindred.sim.trace={}", trace_dir.display()))
+        .args(["-Xmx1g", "-cp", &cp, "dev.kindred.sim.SimMain", "corpus"])
+        .arg(&scenes_dir)
+        .arg(&sim_out)
+        .status()
+        .map_err(|e| format!("invoke SimMain: {e}"))?;
+    let java_ms = t_java.elapsed().as_millis();
+    if !status.success() {
+        return Err(format!("SimMain exited with status {status}"));
+    }
+
+    let scene_path = scenes_dir.join(format!("{scene}.scene"));
+    let trace_path = trace_dir.join(format!("{scene}.trace"));
+    let t_rust = Instant::now();
+    let parsed_scene = parse_engine_scene(&scene_path)?;
+    let mut scratch = WorldScratch::new(true)?;
+    let cfg = scratch.load(&parsed_scene)?;
+    let grid = scratch.take_grid();
+    let init_us = t_rust.elapsed().as_micros();
+    let text = fs::read_to_string(&trace_path).map_err(|e| format!("read trace: {e}"))?;
+    let parsed = parse_trace_file(&text)?;
+    let java_sum = parsed
+        .summary
+        .clone()
+        .ok_or_else(|| "trace missing end summary".to_string())?;
+    let (rust, first_div) =
+        run_trace_replay_on(
+            &mut RustWorldEngine::new(grid, &cfg),
+            &cfg,
+            &parsed.actions,
+            &parsed.states,
+            init_us,
+        );
+    let rust_ms = t_rust.elapsed().as_millis();
+    let cmp_ok = first_div.is_none()
+        && rust.deaths == java_sum.deaths
+        && rust.food == java_sum.food
+        && (rust.health - java_sum.health).abs() < 1e-3;
+
+    let summary = serde_json::json!({
+        "schemaVersion": 1,
+        "mode": "java_decisions_rust_world",
+        "autonomousAi": false,
+        "note": "Java PlayerDecisionLoop remains authoritative. Rust owns world/player physics and consumes the compact Java action protocol. This is not a standalone Rust AI replay.",
+        "scene": scene,
+        "importMs": import_ms,
+        "javacMs": javac_ms,
+        "javacCacheHit": javac_hit,
+        "javaDecisionMs": java_ms,
+        "rustApplyMs": rust_ms,
+        "rustInitUs": rust.init_us,
+        "rustExecUs": rust.exec_us,
+        "actions": rust.actions_executed,
+        "mutations": rust.world_mutations,
+        "strictMatch": cmp_ok,
+        "firstDivergence": first_div,
+        "java": java_sum,
+        "rust": rust,
+        "capabilitiesUsed": capabilities_for_mode("trace_replay"),
+        "totalMs": t_total.elapsed().as_millis(),
+        "inventoryItems": parsed_scene.items.len(),
+        "mobsParsed": parsed_scene.mobs.len(),
+    });
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?
+    );
+    if !cmp_ok {
+        return Err("integrate prototype diverged from Java".into());
+    }
+    Ok(())
+}
+
+fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9E3779B97F4A7C15);
+    let mut z = x;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+    z ^ (z >> 31)
+}
+
+fn run_screen(args: &[String]) -> Result<(), String> {
+    let root = PathBuf::from(flag_val(args, "--root")?.unwrap_or_else(|| ".".into()));
+    let out = PathBuf::from(flag_val(args, "--out")?.unwrap_or_else(|| "run/sim/screen".into()));
+    let cache = default_cache(&root);
+    let scenes = flag_vals(args, "--scene")?;
+    let all = args.iter().any(|a| a == "--all");
+    if scenes.is_empty() && !all {
+        return Err("screen requires --all or --scene <id>".into());
+    }
+    let seeds = flag_val(args, "--seeds")?
+        .map(|v| v.parse::<u64>().map_err(|e| format!("invalid --seeds: {e}")))
+        .transpose()?
+        .unwrap_or(1);
+    if seeds == 0 {
+        return Err("--seeds must be >= 1".into());
+    }
+    let jobs = flag_val(args, "--jobs")?
+        .map(|v| {
+            v.parse::<usize>()
+                .map_err(|e| format!("invalid --jobs: {e}"))
+        })
+        .transpose()?;
+    let as_json = args.iter().any(|a| a == "--json");
+    let t0 = Instant::now();
+    let scenes_dir = out.join("scenes");
+    if scenes_dir.exists() {
+        fs::remove_dir_all(&scenes_dir).map_err(|e| e.to_string())?;
+    }
+    let manifest = run_import(&ImportOptions {
+        root: root.clone(),
+        out: Some(scenes_dir.clone()),
+        cache: Some(cache.join("scenes")),
+        baseline: None,
+        scenes,
+        seed: None,
+        jobs,
+    })?;
+    if manifest.loaded == 0 {
+        return Err("0 loadable scenes for screening".into());
+    }
+    let scene_files = list_scene_files(&scenes_dir)?;
+    let mut work = Vec::new();
+    for sf in &scene_files {
+        for seed in 0..seeds {
+            work.push((sf.clone(), seed));
+        }
+    }
+    let run_one = |item: &(PathBuf, u64)| -> Result<serde_json::Value, String> {
+        let (sf, seed) = item;
+        let parsed = parse_engine_scene(sf)?;
+        let mut health = parsed.health;
+        let mut food = parsed.food;
+        let mut air = parsed.air;
+        let mut mutation = serde_json::json!({"seed": seed, "kind": "original"});
+        if *seed > 0 {
+            let r = splitmix64(*seed ^ 0xA5A5_5A5A_u64 ^ parsed.id.bytes().fold(0u64, |a, b| a.wrapping_mul(167).wrapping_add(b as u64)));
+            health = (parsed.health - ((r % 5) as f32)).clamp(1.0, 20.0);
+            food = (parsed.food - ((r >> 8) % 4) as i32).clamp(0, 20);
+            air = (parsed.air - ((r >> 16) % 40) as i32).clamp(0, 300);
+            mutation = serde_json::json!({
+                "seed": seed,
+                "kind": "derived",
+                "health": health,
+                "food": food,
+                "air": air,
+            });
+        }
+        let ti = Instant::now();
+        let mut scratch = WorldScratch::new(false)?;
+        let mut cfg = scratch.load(&parsed)?;
+        cfg.health = health;
+        cfg.food = food;
+        cfg.air = air;
+        cfg.id = if *seed == 0 {
+            parsed.id.clone()
+        } else {
+            format!("{}#seed{}", parsed.id, seed)
+        };
+        let init_us = ti.elapsed().as_micros();
+        let res = kindred_sim::engine::run_closed_loop_env(scratch.take_grid(), &cfg, init_us);
+        Ok(serde_json::json!({
+            "id": cfg.id,
+            "originScene": parsed.id,
+            "seed": seed,
+            "mutation": mutation,
+            "deaths": res.deaths,
+            "health": res.health,
+            "food": res.food,
+            "endTick": res.end_tick,
+            "reproduce": format!("kindred screen --scene {} --seeds {}", parsed.id, seed + 1),
+        }))
+    };
+    let mut rows: Vec<serde_json::Value> = if let Some(n) = jobs {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(n.max(1))
+            .build()
+            .map_err(|e| format!("build thread pool: {e}"))?;
+        pool.install(|| work.par_iter().map(run_one).collect::<Result<Vec<_>, _>>())?
+    } else {
+        work.iter().map(run_one).collect::<Result<Vec<_>, _>>()?
+    };
+    rows.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    let deaths = rows.iter().filter(|r| r["deaths"].as_i64().unwrap_or(0) > 0).count();
+    let summary = serde_json::json!({
+        "schemaVersion": 1,
+        "mode": "closed_loop_env",
+        "autonomousAi": false,
+        "note": "Deterministic environmental screening only. Derived seeds mutate health/food/air. This is not autonomous AI validation and not native Minecraft evidence.",
+        "scenes": scene_files.len(),
+        "seeds": seeds,
+        "cases": rows.len(),
+        "envDeaths": deaths,
+        "jobs": jobs,
+        "elapsedMs": t0.elapsed().as_millis(),
+        "casesPerSec": if t0.elapsed().as_secs_f64() > 0.0 { rows.len() as f64 / t0.elapsed().as_secs_f64() } else { 0.0 },
+        "capabilitiesUsed": capabilities_for_mode("closed_loop_env"),
+        "results": rows,
+    });
+    fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    fs::write(out.join("screen.json"), serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?);
+    } else {
+        println!(
+            "kindred screen: {} cases ({} scenes x {} seeds), {} env deaths, {:.1} cases/s, {} ms. Environmental physics only.",
+            summary["cases"], summary["scenes"], summary["seeds"], summary["envDeaths"],
+            summary["casesPerSec"].as_f64().unwrap_or(0.0), summary["elapsedMs"]
+        );
+    }
+    Ok(())
+}
+
 fn dispatch() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
@@ -915,6 +1203,22 @@ fn dispatch() -> Result<(), String> {
         return Ok(());
     }
     match args[0].as_str() {
+        "capabilities" => {
+            let matrix = capability_matrix();
+            if args.iter().any(|a| a == "--json") {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&matrix).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!("kindred capabilities (closed_loop_env is environmental physics, not autonomous AI)");
+                for c in matrix {
+                    println!("  {:<28} {:<22} {}", c.id, format!("{:?}", c.level), c.notes);
+                }
+            }
+        }
+        "integrate" => run_integrate(&args[1..])?,
+        "screen" => run_screen(&args[1..])?,
         "inspect" => {
             let id = args
                 .get(1)

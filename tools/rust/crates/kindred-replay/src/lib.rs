@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 4;
+pub const SCENE_FORMAT_VERSION: u32 = 8;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -145,7 +145,12 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         | "redstone_ore"
         | "deepslate_redstone_ore"
         | "emerald_ore"
-        | "deepslate_emerald_ore" => "STONE",
+        | "deepslate_emerald_ore"
+        | "nether_gold_ore"
+        | "nether_bricks"
+        | "crimson_nylium"
+        | "warped_nylium"
+        | "ancient_debris" => "STONE",
         "cobblestone" | "mossy_cobblestone" | "cobbled_deepslate" => "COBBLE",
         "dirt" | "coarse_dirt" | "podzol" | "rooted_dirt" | "moss_block" | "clay" | "mud" => "DIRT",
         "grass_block" => "GRASS",
@@ -172,14 +177,16 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "melon" => "MELON",
         "blackstone" => "BLACKSTONE",
         "nether_quartz_ore" => "QUARTZ_ORE",
-        "ice" => "ICE",
+        "ice" | "glowstone" => "ICE",
         "air" | "cave_air" | "short_grass" | "tall_grass" | "fern" | "large_fern"
         | "glow_lichen" | "vine" | "cave_vines" | "cave_vines_plant" | "moss_carpet" | "rail"
         | "brown_mushroom" | "red_mushroom" | "sugar_cane" | "dead_bush" | "sculk_vein"
         | "dandelion" | "poppy" | "cornflower" | "oxeye_daisy" | "lilac" | "azure_bluet"
         | "allium" | "blue_orchid" | "rose_bush" | "peony" | "sunflower" | "lily_of_the_valley"
         | "orange_tulip" | "red_tulip" | "white_tulip" | "pink_tulip" | "sweet_berry_bush"
-        | "hanging_roots" | "spore_blossom" | "small_dripleaf" => "AIR",
+        | "hanging_roots" | "spore_blossom" | "small_dripleaf"
+        | "crimson_roots" | "warped_roots" | "crimson_fungus" | "warped_fungus"
+        | "nether_sprouts" => "AIR",
         _ => return None,
     })
 }
@@ -1131,6 +1138,8 @@ pub struct ParsedEngineScene {
     pub budget: i64,
     /// Scene-local block coordinates as stored in the `.scene` file.
     pub blocks: Vec<(i32, i32, i32, Block)>,
+    pub items: Vec<(String, i32)>,
+    pub mobs: Vec<(String, f64, f64, f64, f32)>,
 }
 
 impl ParsedEngineScene {
@@ -1195,7 +1204,7 @@ fn parse_triple_f64(v: &str) -> Option<(f64, f64, f64)> {
 }
 
 const ENGINE_SCENE_MAGIC: &[u8; 8] = b"KESCENE1";
-pub const ENGINE_SCENE_CACHE_VERSION: u32 = 1;
+pub const ENGINE_SCENE_CACHE_VERSION: u32 = 2;
 
 fn write_str(buf: &mut Vec<u8>, s: &str) {
     let bytes = s.as_bytes();
@@ -1252,6 +1261,19 @@ pub fn encode_engine_scene(scene: &ParsedEngineScene) -> Vec<u8> {
         buf.extend_from_slice(&z.to_le_bytes());
         buf.push(b as u8);
     }
+    buf.extend_from_slice(&(scene.items.len() as u32).to_le_bytes());
+    for (name, count) in &scene.items {
+        write_str(&mut buf, name);
+        buf.extend_from_slice(&count.to_le_bytes());
+    }
+    buf.extend_from_slice(&(scene.mobs.len() as u32).to_le_bytes());
+    for (kind, x, y, z, health) in &scene.mobs {
+        write_str(&mut buf, kind);
+        buf.extend_from_slice(&x.to_le_bytes());
+        buf.extend_from_slice(&y.to_le_bytes());
+        buf.extend_from_slice(&z.to_le_bytes());
+        buf.extend_from_slice(&health.to_le_bytes());
+    }
     buf
 }
 
@@ -1292,6 +1314,23 @@ pub fn decode_engine_scene(bytes: &[u8]) -> Result<ParsedEngineScene, String> {
             .ok_or_else(|| "unknown block id in engine scene cache".to_string())?;
         blocks.push((x, y, z, b));
     }
+    let item_n = u32::from_le_bytes(read_copy::<4>(bytes, &mut i)?) as usize;
+    let mut items = Vec::with_capacity(item_n);
+    for _ in 0..item_n {
+        let name = read_str(bytes, &mut i)?;
+        let count = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+        items.push((name, count));
+    }
+    let mob_n = u32::from_le_bytes(read_copy::<4>(bytes, &mut i)?) as usize;
+    let mut mobs = Vec::with_capacity(mob_n);
+    for _ in 0..mob_n {
+        let kind = read_str(bytes, &mut i)?;
+        let x = f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+        let y = f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+        let z = f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+        let health = f32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+        mobs.push((kind, x, y, z, health));
+    }
     Ok(ParsedEngineScene {
         id,
         kind,
@@ -1306,6 +1345,8 @@ pub fn decode_engine_scene(bytes: &[u8]) -> Result<ParsedEngineScene, String> {
         start_tick,
         budget,
         blocks,
+        items,
+        mobs,
     })
 }
 
@@ -1353,6 +1394,8 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
     let mut start_tick = 0i64;
     let mut budget = 1200i64;
     let mut blocks = Vec::new();
+    let mut items = Vec::new();
+    let mut mobs = Vec::new();
     for line in text.lines() {
         let Some((k, v)) = line.split_once(' ') else {
             continue;
@@ -1379,8 +1422,26 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
             "time" => start_tick = v.parse().unwrap_or(0),
             "ticks" => budget = v.parse().unwrap_or(1200),
             "item" => {
+                let mut it = v.split_whitespace();
+                if let (Some(name), Some(count)) = (it.next(), it.next()) {
+                    if let Ok(count) = count.parse::<i32>() {
+                        items.push((name.to_string(), count));
+                    }
+                }
                 if v.starts_with("iron_chestplate ") {
                     chest_tier = 3;
+                }
+            }
+            "mob" => {
+                let mut it = v.split_whitespace();
+                if let (Some(kind), Some(x), Some(y), Some(z), Some(health)) =
+                    (it.next(), it.next(), it.next(), it.next(), it.next())
+                {
+                    if let (Ok(x), Ok(y), Ok(z), Ok(health)) =
+                        (x.parse::<f64>(), y.parse::<f64>(), z.parse::<f64>(), health.parse::<f32>())
+                    {
+                        mobs.push((kind.to_string(), x, y, z, health));
+                    }
                 }
             }
             "block" => {
@@ -1416,6 +1477,8 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
         start_tick,
         budget,
         blocks,
+        items,
+        mobs,
     })
 }
 
@@ -1792,6 +1855,17 @@ mod tests {
         );
         assert_eq!(map_block("minecraft:ice"), Some("ICE"));
         assert_eq!(map_block("minecraft:spawner"), None);
+        assert_eq!(map_block("minecraft:nether_gold_ore"), Some("STONE"));
+        assert_eq!(map_block("minecraft:nether_bricks"), Some("STONE"));
+        assert_eq!(map_block("minecraft:crimson_nylium"), Some("STONE"));
+        assert_eq!(map_block("minecraft:glowstone"), Some("ICE"));
+        assert_eq!(map_block("minecraft:ancient_debris"), Some("STONE"));
+        assert_eq!(map_block("minecraft:crimson_roots"), Some("AIR"));
+        assert_eq!(map_block("minecraft:warped_roots"), Some("AIR"));
+        assert_eq!(map_block("minecraft:nether_sprouts"), Some("AIR"));
+        assert_eq!(map_block("minecraft:crimson_fungus"), Some("AIR"));
+        assert_eq!(map_block("minecraft:cactus"), None);
+        assert_eq!(map_block("minecraft:big_dripleaf"), None);
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
         assert_eq!(map_item("minecraft:charcoal"), Some("coal"));
@@ -1999,18 +2073,19 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 358);
-        assert_eq!(manifest.skipped, 140);
+        assert_eq!(manifest.loaded, 371);
+        assert_eq!(manifest.skipped, 127);
+        assert_eq!(manifest.loaded + manifest.skipped, 498);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
         assert_eq!(manifest.outcomes.get("pass"), Some(&214));
         assert_eq!(manifest.outcomes.get("fail"), Some(&48));
         assert_eq!(manifest.outcomes.get("intermittent"), Some(&94));
-        assert_eq!(manifest.outcomes.get("unknown"), Some(&2));
-        assert_eq!(manifest.kinds.get("death"), Some(&243));
+        assert_eq!(manifest.outcomes.get("unknown"), Some(&15));
+        assert_eq!(manifest.kinds.get("death"), Some(&256));
         assert_eq!(manifest.kinds.get("respawn"), Some(&3));
         assert_eq!(manifest.kinds.get("spell"), Some(&112));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 1097);
+        assert_eq!(manifest.dropped_items_total, 1187);
     }
 
     fn write_temp_scene(dir: &Path, name: &str, body: &str) -> PathBuf {
@@ -2117,8 +2192,10 @@ entities: [
         assert_eq!(decoded.origin_y, -25);
         assert_eq!(decoded.chest_tier, 3);
         assert_eq!(decoded.blocks, parsed.blocks);
+        assert_eq!(decoded.items, parsed.items);
         assert_eq!(decoded.health, 17.0);
         assert_eq!(decoded.air, 120);
+        assert_eq!(parsed.items, vec![("iron_chestplate".into(), 1)]);
         let bad = decode_engine_scene(b"not-a-cache");
         assert!(bad.is_err());
     }

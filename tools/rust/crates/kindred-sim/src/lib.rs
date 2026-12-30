@@ -1,3 +1,4 @@
+pub mod capability;
 pub mod engine;
 
 use serde::{Deserialize, Serialize};
@@ -586,6 +587,17 @@ mod tests {
         // Solid stone blocks sight
         g.set(5, 2, 1, Block::Stone);
         assert!(!g.line_of_sight([1.5, 2.5, 1.5], [8.5, 2.5, 1.5]));
+    }
+
+    #[test]
+    fn capability_matrix_never_claims_autonomous_ai() {
+        let matrix = capability::capability_matrix();
+        assert!(matrix.iter().any(|c| c.id == "ai.decision_loop"
+            && c.level == capability::SupportLevel::Unsupported));
+        assert!(capability::capabilities_for_mode("closed_loop_env")
+            .iter()
+            .all(|id| *id != "ai.decision_loop"));
+        assert!(!matrix.is_empty());
     }
 
     #[test]

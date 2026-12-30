@@ -51,6 +51,8 @@ DIRECT = {
     "magma_block": "MAGMA", "bamboo": "BAMBOO", "chain": "CHAIN", "pointed_dripstone": "DRIPSTONE",
     "netherrack": "NETHERRACK", "basalt": "BASALT",
     "cobweb": "COBWEB", "melon": "MELON", "blackstone": "BLACKSTONE", "nether_quartz_ore": "QUARTZ_ORE", "ice": "ICE",
+    "nether_gold_ore": "STONE", "nether_bricks": "STONE",
+    "crimson_nylium": "STONE", "warped_nylium": "STONE", "ancient_debris": "STONE", "glowstone": "ICE",
     "air": "AIR", "cave_air": "AIR", "short_grass": "AIR", "tall_grass": "AIR", "fern": "AIR", "large_fern": "AIR",
     "glow_lichen": "AIR", "vine": "AIR", "cave_vines": "AIR", "cave_vines_plant": "AIR", "moss_carpet": "AIR", "rail": "AIR",
     "brown_mushroom": "AIR", "red_mushroom": "AIR", "sugar_cane": "AIR", "dead_bush": "AIR", "sculk_vein": "AIR",
@@ -58,6 +60,8 @@ DIRECT = {
     "allium": "AIR", "blue_orchid": "AIR", "rose_bush": "AIR", "peony": "AIR", "sunflower": "AIR", "lily_of_the_valley": "AIR",
     "orange_tulip": "AIR", "red_tulip": "AIR", "white_tulip": "AIR", "pink_tulip": "AIR", "sweet_berry_bush": "AIR",
     "hanging_roots": "AIR", "spore_blossom": "AIR", "small_dripleaf": "AIR",
+    "crimson_roots": "AIR", "warped_roots": "AIR",
+    "crimson_fungus": "AIR", "warped_fungus": "AIR", "nether_sprouts": "AIR",
 }
 
 
