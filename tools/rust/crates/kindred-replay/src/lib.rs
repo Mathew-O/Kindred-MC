@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 8;
+pub const SCENE_FORMAT_VERSION: u32 = 9;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -150,9 +150,14 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         | "nether_bricks"
         | "crimson_nylium"
         | "warped_nylium"
-        | "ancient_debris" => "STONE",
+        | "ancient_debris"
+        | "nether_wart_block"
+        | "warped_wart_block"
+        | "tuff_bricks" => "STONE",
         "cobblestone" | "mossy_cobblestone" | "cobbled_deepslate" => "COBBLE",
-        "dirt" | "coarse_dirt" | "podzol" | "rooted_dirt" | "moss_block" | "clay" | "mud" => "DIRT",
+        "dirt" | "coarse_dirt" | "podzol" | "rooted_dirt" | "moss_block" | "clay" | "mud" | "soul_soil" => {
+            "DIRT"
+        }
         "grass_block" => "GRASS",
         "sand" | "red_sand" => "SAND",
         "gravel" => "GRAVEL",
@@ -177,7 +182,7 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "melon" => "MELON",
         "blackstone" => "BLACKSTONE",
         "nether_quartz_ore" => "QUARTZ_ORE",
-        "ice" | "glowstone" => "ICE",
+        "ice" | "glowstone" | "shroomlight" => "ICE",
         "air" | "cave_air" | "short_grass" | "tall_grass" | "fern" | "large_fern"
         | "glow_lichen" | "vine" | "cave_vines" | "cave_vines_plant" | "moss_carpet" | "rail"
         | "brown_mushroom" | "red_mushroom" | "sugar_cane" | "dead_bush" | "sculk_vein"
@@ -186,7 +191,8 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         | "orange_tulip" | "red_tulip" | "white_tulip" | "pink_tulip" | "sweet_berry_bush"
         | "hanging_roots" | "spore_blossom" | "small_dripleaf"
         | "crimson_roots" | "warped_roots" | "crimson_fungus" | "warped_fungus"
-        | "nether_sprouts" => "AIR",
+        | "nether_sprouts" | "weeping_vines" | "weeping_vines_plant"
+        | "twisting_vines" | "twisting_vines_plant" | "nether_wart" | "nether_portal" => "AIR",
         _ => return None,
     })
 }
@@ -301,6 +307,8 @@ struct SceneJson {
     time_of_day: i64,
     #[serde(default = "default_ticks")]
     ticks: i64,
+    #[serde(default = "default_difficulty")]
+    difficulty: String,
     #[serde(default)]
     kind: Option<String>,
     #[serde(default)]
@@ -316,6 +324,9 @@ fn default_air() -> i32 {
 }
 fn default_ticks() -> i64 {
     1200
+}
+fn default_difficulty() -> String {
+    "easy".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -658,6 +669,7 @@ fn format_scene(
     let _ = writeln!(out, "air {}", data.air);
     let _ = writeln!(out, "time {}", data.time_of_day);
     let _ = writeln!(out, "ticks {}", data.ticks);
+    let _ = writeln!(out, "difficulty {}", data.difficulty);
     let mut dropped = 0usize;
     for slot in &data.inventory {
         if let Some(name) = map_item(&slot.stack.id) {
@@ -1866,6 +1878,16 @@ mod tests {
         assert_eq!(map_block("minecraft:crimson_fungus"), Some("AIR"));
         assert_eq!(map_block("minecraft:cactus"), None);
         assert_eq!(map_block("minecraft:big_dripleaf"), None);
+        assert_eq!(map_block("minecraft:nether_wart_block"), Some("STONE"));
+        assert_eq!(map_block("minecraft:warped_wart_block"), Some("STONE"));
+        assert_eq!(map_block("minecraft:tuff_bricks"), Some("STONE"));
+        assert_eq!(map_block("minecraft:soul_soil"), Some("DIRT"));
+        assert_eq!(map_block("minecraft:shroomlight"), Some("ICE"));
+        assert_eq!(map_block("minecraft:weeping_vines"), Some("AIR"));
+        assert_eq!(map_block("minecraft:nether_portal[axis=x]"), Some("AIR"));
+        assert_eq!(map_block("minecraft:soul_sand"), None);
+        assert_eq!(map_block("minecraft:chest"), None);
+        assert_eq!(map_block("minecraft:white_bed"), None);
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
         assert_eq!(map_item("minecraft:charcoal"), Some("coal"));
@@ -2073,19 +2095,19 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 371);
-        assert_eq!(manifest.skipped, 127);
+        assert_eq!(manifest.loaded, 381);
+        assert_eq!(manifest.skipped, 117);
         assert_eq!(manifest.loaded + manifest.skipped, 498);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
         assert_eq!(manifest.outcomes.get("pass"), Some(&214));
-        assert_eq!(manifest.outcomes.get("fail"), Some(&48));
-        assert_eq!(manifest.outcomes.get("intermittent"), Some(&94));
-        assert_eq!(manifest.outcomes.get("unknown"), Some(&15));
-        assert_eq!(manifest.kinds.get("death"), Some(&256));
+        assert_eq!(manifest.outcomes.get("fail"), Some(&49));
+        assert_eq!(manifest.outcomes.get("intermittent"), Some(&95));
+        assert_eq!(manifest.outcomes.get("unknown"), Some(&23));
+        assert_eq!(manifest.kinds.get("death"), Some(&266));
         assert_eq!(manifest.kinds.get("respawn"), Some(&3));
         assert_eq!(manifest.kinds.get("spell"), Some(&112));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 1187);
+        assert_eq!(manifest.dropped_items_total, 1258);
     }
 
     fn write_temp_scene(dir: &Path, name: &str, body: &str) -> PathBuf {

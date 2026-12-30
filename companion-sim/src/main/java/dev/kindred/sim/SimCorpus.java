@@ -264,12 +264,19 @@ public final class SimCorpus {
             run.body(Float.parseFloat(fields.get("health")), Integer.parseInt(fields.get("food")), Float.parseFloat(fields.get("saturation")));
             run.trackOut(sx, sy, sz);
             if (fields.containsKey("air")) run.air(Integer.parseInt(fields.get("air")));
+            run.difficulty(fields.getOrDefault("difficulty", "easy"));
             for (String[] mob : mobs) {
                 run.mob(mob[0], CORNER + Double.parseDouble(mob[1]), oy + Double.parseDouble(mob[2]), CORNER + Double.parseDouble(mob[3]), Float.parseFloat(mob[4]));
             }
             String traceProp = System.getProperty("kindred.sim.trace");
             boolean tracing = traceProp != null && !traceProp.isBlank();
-            if (tracing) run.enableTrace();
+            Path traceFile = null;
+            if (tracing) {
+                Path traceDir = Path.of(traceProp);
+                Files.createDirectories(traceDir);
+                traceFile = traceDir.resolve(id + ".trace");
+                run.enableTrace(traceFile);
+            }
             var result = run.run();
             var outTracker = run.outTracker();
             // SimRun does not expose authoritative PortalRunCampaign.lastGain() (goalProgressTick).
@@ -284,8 +291,6 @@ public final class SimCorpus {
                     false,
                     run.completedSteps());
             if (tracing) {
-                Path traceDir = Path.of(traceProp);
-                Files.createDirectories(traceDir);
                 String summaryLine = String.format(Locale.ROOT,
                         "end %d %.6f %d %.6f %.6f %d %d %d %d %.6f %d %d %s %d %d %d%n",
                         result.deaths(), run.health(), run.food(), run.saturation(), run.exhaustion(),
@@ -293,7 +298,8 @@ public final class SimCorpus {
                         run.endTick(), run.playedTicks(), outTracker.maxDistance(),
                         outTracker.ticks(run.endTick()), outTracker.noStep(), verdict,
                         run.at()[0], run.at()[1], run.at()[2]);
-                Files.writeString(traceDir.resolve(id + ".trace"), run.traceText() + summaryLine, StandardCharsets.UTF_8);
+                run.closeTrace();
+                Files.writeString(traceFile, run.traceText() + summaryLine, StandardCharsets.UTF_8);
             }
             Path folder = out.resolve(id);
             Files.createDirectories(folder);

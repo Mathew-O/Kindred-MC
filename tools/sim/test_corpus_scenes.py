@@ -81,6 +81,11 @@ class CorpusScenesTest(unittest.TestCase):
             self.assertIn("kind spell\n", spell_text)
             self.assertIn("pass_rule spell_out_or_moved\n", spell_text)
             self.assertIn("baseline_rule_version pre_f27a21_f27a22\n", spell_text)
+            self.assertIn("difficulty easy\n", spell_text)
+            self.assertEqual(cs.block("minecraft:weeping_vines"), "AIR")
+            self.assertEqual(cs.block("minecraft:nether_wart_block"), "STONE")
+            self.assertIsNone(cs.block("minecraft:cactus"))
+            self.assertIsNone(cs.block("minecraft:soul_sand"))
 
     def test_rejects_malformed_baseline(self):
         with tempfile.TemporaryDirectory() as td:

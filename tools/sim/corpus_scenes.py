@@ -53,6 +53,8 @@ DIRECT = {
     "cobweb": "COBWEB", "melon": "MELON", "blackstone": "BLACKSTONE", "nether_quartz_ore": "QUARTZ_ORE", "ice": "ICE",
     "nether_gold_ore": "STONE", "nether_bricks": "STONE",
     "crimson_nylium": "STONE", "warped_nylium": "STONE", "ancient_debris": "STONE", "glowstone": "ICE",
+    "nether_wart_block": "STONE", "warped_wart_block": "STONE", "tuff_bricks": "STONE",
+    "soul_soil": "DIRT", "shroomlight": "ICE",
     "air": "AIR", "cave_air": "AIR", "short_grass": "AIR", "tall_grass": "AIR", "fern": "AIR", "large_fern": "AIR",
     "glow_lichen": "AIR", "vine": "AIR", "cave_vines": "AIR", "cave_vines_plant": "AIR", "moss_carpet": "AIR", "rail": "AIR",
     "brown_mushroom": "AIR", "red_mushroom": "AIR", "sugar_cane": "AIR", "dead_bush": "AIR", "sculk_vein": "AIR",
@@ -62,6 +64,9 @@ DIRECT = {
     "hanging_roots": "AIR", "spore_blossom": "AIR", "small_dripleaf": "AIR",
     "crimson_roots": "AIR", "warped_roots": "AIR",
     "crimson_fungus": "AIR", "warped_fungus": "AIR", "nether_sprouts": "AIR",
+    "weeping_vines": "AIR", "weeping_vines_plant": "AIR",
+    "twisting_vines": "AIR", "twisting_vines_plant": "AIR",
+    "nether_wart": "AIR", "nether_portal": "AIR",
 }
 
 
@@ -256,6 +261,7 @@ def convert(root, out, baseline_path=None, only=None):
             "air %d" % data.get("air", 300),
             "time %d" % data["timeOfDay"],
             "ticks %d" % data.get("ticks", 1200),
+            "difficulty " + data.get("difficulty", "easy"),
         ]
         dropped = 0
         for slot in data.get("inventory", []):

@@ -23,6 +23,12 @@ import dev.kindred.core.survival.PortalRunSnapshot;
 import dev.kindred.core.survival.WorldFacts;
 import dev.kindred.sim.SimWorld.Block;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -93,8 +99,11 @@ public final class SimRun {
     private boolean currentWithoutStep;
     private int completedSteps;
     private StringBuilder trace;
+    private Writer traceOut;
     private int traceX = Integer.MIN_VALUE, traceY = Integer.MIN_VALUE, traceZ = Integer.MIN_VALUE;
     private int traceChest = Integer.MIN_VALUE;
+    /** Corpus scenes set Easy/Normal/Hard. Empty keeps the previous generated-world combat numbers. */
+    private String difficulty = "";
     /** The mob it faces behind a raised shield in a fight, whose blast or arrows the shield stops; null when none. */
     private Mob guarding;
     /** Until when a run from a creeper is not tried again, as the campaign's after one found no way out. */
@@ -317,7 +326,7 @@ public final class SimRun {
             }
             if (outcome.state().equals("COMPLETED")) {
                 completedSteps++;
-                if (trace != null) trace.append("done\n");
+                if (trace != null) emitTrace("done\n");
             }
             // A task that did not go is let be a while, as the campaign sets its own aside, not given out again at once.
             if (outcome.state().equals("BLOCKED")) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
@@ -378,22 +387,60 @@ public final class SimRun {
     int chestTier() { return chestTier; }
 
     void enableTrace() {
+        enableTrace(null);
+    }
+
+    /** Writes the compact trace as the decision loop produces it, so a consumer can apply actions before the run ends. */
+    void enableTrace(Path file) {
         this.trace = new StringBuilder(4096);
-        this.trace.append("# kindred-trace ").append(TRACE_FORMAT_VERSION).append('\n');
+        if (file != null) {
+            try {
+                Files.createDirectories(file.getParent());
+                this.traceOut = Files.newBufferedWriter(file, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        emitTrace("# kindred-trace " + TRACE_FORMAT_VERSION + "\n");
         this.traceX = x;
         this.traceY = y;
         this.traceZ = z;
         this.world.onSet = (bx, by, bz, block) ->
-                trace.append("set ").append(bx).append(' ').append(by).append(' ').append(bz).append(' ').append(block.name()).append('\n');
+                emitTrace("set " + bx + " " + by + " " + bz + " " + block.name() + "\n");
         traceChest = chestTier;
-        trace.append("chest ").append(chestTier).append('\n');
+        emitTrace("chest " + chestTier + "\n");
         appendTraceState();
+    }
+
+    void closeTrace() {
+        if (traceOut == null) return;
+        try {
+            traceOut.flush();
+            traceOut.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            traceOut = null;
+        }
+    }
+
+    private void emitTrace(String line) {
+        if (trace == null) return;
+        trace.append(line);
+        if (traceOut != null) {
+            try {
+                traceOut.write(line);
+                traceOut.flush();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     private void traceMoveIfNeeded() {
         if (trace == null) return;
         if (x != traceX || y != traceY || z != traceZ) {
-            trace.append("move ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
+            emitTrace("move " + x + " " + y + " " + z + "\n");
             traceX = x; traceY = y; traceZ = z;
         }
     }
@@ -401,7 +448,7 @@ public final class SimRun {
     private void traceChestIfNeeded() {
         if (trace == null) return;
         if (chestTier != traceChest) {
-            trace.append("chest ").append(chestTier).append('\n');
+            emitTrace("chest " + chestTier + "\n");
             traceChest = chestTier;
         }
     }
@@ -417,13 +464,13 @@ public final class SimRun {
 
     private void appendTraceState() {
         if (trace == null) return;
-        trace.append("st ").append(world.tick).append(' ')
-                .append(String.format(java.util.Locale.ROOT, "%.6f", health)).append(' ')
-                .append(food).append(' ')
-                .append(String.format(java.util.Locale.ROOT, "%.6f", saturation)).append(' ')
-                .append(String.format(java.util.Locale.ROOT, "%.6f", exhaustion)).append(' ')
-                .append(air).append(' ').append(burning).append(' ')
-                .append(x).append(' ').append(y).append(' ').append(z).append('\n');
+        emitTrace("st " + world.tick + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", health) + " "
+                + food + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", saturation) + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", exhaustion) + " "
+                + air + " " + burning + " "
+                + x + " " + y + " " + z + "\n");
     }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
@@ -1908,7 +1955,7 @@ public final class SimRun {
         saturation = Math.min(food, saturation + switch (what) { case "cooked_meat" -> 12.8f; case "bread" -> 6f; default -> 1.8f; });
         // Eating is applied after the 32-tick use animation, matching vanilla's consume-then-feed order in this simulator.
         if (trace != null) {
-            trace.append("eat ").append(what).append('\n');
+            emitTrace("eat " + what + "\n");
             appendTraceState();
         }
         return Outcome.done("native_eat");
@@ -2252,7 +2299,7 @@ public final class SimRun {
             if (trace != null) {
                 traceMoveIfNeeded();
                 traceChestIfNeeded();
-                trace.append("step 5 ").append(currentWithoutStep ? '1' : '0').append('\n');
+                emitTrace("step 5 " + (currentWithoutStep ? '1' : '0') + "\n");
             }
             exhaustion += 0.012f;
             if (exhaustion >= 4) {
@@ -2309,14 +2356,15 @@ public final class SimRun {
                 case "zombie", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
-                        hurt(mob.kind.equals("zombie") ? 3 : 2, "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
+                                "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
                         mob.cooldown = 20;
                     }
                 }
                 case "skeleton" -> {
                     if (d <= 15 && seen && mob.cooldown <= 0) {
-                        if (random.nextInt(10) < 6 && !shielded(mob)) hurt(2 + random.nextInt(3), "was shot by Skeleton");
-                        mob.cooldown = 40;
+                        if (random.nextInt(10) < 6 && !shielded(mob)) hurt(skeletonDamage(), "was shot by Skeleton");
+                        mob.cooldown = skeletonCooldown();
                     }
                 }
                 case "creeper" -> {
@@ -2445,6 +2493,41 @@ public final class SimRun {
     /** A staged scene's breath as it was (F-35f's corpus scenes). */
     void air(int ticks) { air = ticks; }
 
+    void difficulty(String value) {
+        if (value != null && !value.isBlank()) difficulty = value;
+    }
+
+    /** Vanilla 1.21.1 zombie melee: Easy 2.5, Normal 3, Hard 4.5. Unset generated runs keep Normal 3. */
+    private float zombieDamage() {
+        return switch (difficulty) {
+            case "easy" -> 2.5f;
+            case "hard" -> 4.5f;
+            default -> 3f;
+        };
+    }
+
+    /** Vanilla spider melee: Easy/Normal 2, Hard 3. */
+    private float spiderDamage() {
+        return "hard".equals(difficulty) ? 3f : 2f;
+    }
+
+    /** Vanilla skeleton arrows: Easy 2–4, Normal 3–5, Hard 4–8. Unset generated runs keep the previous 2–4. */
+    private float skeletonDamage() {
+        return switch (difficulty) {
+            case "hard" -> 4 + random.nextInt(5);
+            case "normal" -> 3 + random.nextInt(3);
+            default -> 2 + random.nextInt(3);
+        };
+    }
+
+    /** Vanilla skeleton fire rate: Easy/Normal 3 s (60 ticks), Hard 2 s (40 ticks). Unset generated runs keep 40. */
+    private int skeletonCooldown() {
+        return switch (difficulty) {
+            case "easy", "normal" -> 60;
+            default -> 40;
+        };
+    }
+
     private void hurt(float amount, String how) {
         float reduced = amount * (1 - (chestTier >= 3 ? 0.24f : 0));
         health -= reduced;
@@ -2454,7 +2537,7 @@ public final class SimRun {
         if (trace != null && !how.equals("drowned") && !how.equals("tried to swim in lava")
                 && !how.equals("burned to death") && !how.equals("discovered the floor was lava")
                 && !how.equals("starved to death")) {
-            trace.append("hurt ").append(amount).append(' ').append(how).append('\n');
+            emitTrace("hurt " + amount + " " + how + "\n");
         }
     }
 
@@ -2496,7 +2579,7 @@ public final class SimRun {
         refreshTools();
         world.tick += 40;
         if (trace != null) {
-            trace.append("respawn ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
+            emitTrace("respawn " + x + " " + y + " " + z + "\n");
             traceX = x; traceY = y; traceZ = z;
             appendTraceState();
         }
