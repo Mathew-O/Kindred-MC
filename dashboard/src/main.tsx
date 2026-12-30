@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
+  Eye,
   Activity,
   Users,
   Flame,
@@ -56,10 +57,13 @@ import {
 import { Players, Progress, Failures, Compare } from "./analysis";
 import { Monitor, Compute, Roadmap } from "./operations";
 import { useLive } from "./live";
+import { Catalog, useCatalog, Watch } from "./view/catalog";
+const Spectator = React.lazy(() => import("./view/View"));
 const nav = [
   ["Overview", LayoutDashboard],
   ["Evaluations", Activity],
   ["Players", Users],
+  ["View Mode", Eye],
   ["Dragon progression", Flame],
   ["Failure analysis", TriangleAlert],
   ["Compare", GitCompareArrows],
@@ -70,7 +74,7 @@ const slug = (i: number) => "#/" + nav[i][0].toLowerCase().replace(" ", "-");
 const page = () =>
   Math.max(
     0,
-    nav.findIndex((_, i) => slug(i) === location.hash),
+    nav.findIndex((_, i) => slug(i) === location.hash.split("?")[0]),
   );
 function Overview({
   b,
@@ -241,7 +245,7 @@ function Overview({
         <Panel
           title="Dragon progression"
           action={
-            <a href={slug(3)}>
+            <a href={slug(4)}>
               Details <ArrowRight size={14} />
             </a>
           }
@@ -296,7 +300,7 @@ function Overview({
         <Panel
           title="Engineering priorities"
           action={
-            <a href={slug(4)}>
+            <a href={slug(5)}>
               Analyze <ArrowRight size={14} />
             </a>
           }
@@ -377,6 +381,8 @@ function Overview({
   );
 }
 function App({ data }: { data: Data }) {
+  const catalog = useCatalog(),
+    [route, path] = useState(location.hash);
   const [index, setPage] = useState(page),
     [open, toggle] = useState(false);
   const { snap, error } = useLive();
@@ -386,6 +392,7 @@ function App({ data }: { data: Data }) {
   const b = data.batches.find((x) => x.id === id) ?? data.batches[0];
   useEffect(() => {
     const change = () => {
+      path(location.hash);
       setPage(page());
       toggle(false);
       window.scrollTo(0, 0);
@@ -430,6 +437,7 @@ function App({ data }: { data: Data }) {
     Overview,
     Monitor,
     Players,
+    Spectator,
     Progress,
     Failures,
     Compare,
@@ -465,7 +473,7 @@ function App({ data }: { data: Data }) {
         <nav>
           {nav.map(([n, I], i) => (
             <React.Fragment key={n}>
-              {[0, 2, 6].includes(i) && (
+              {[0, 2, 7].includes(i) && (
                 <label>
                   {i === 0 ? "Workspace" : i === 2 ? "Analysis" : "Project"}
                 </label>
@@ -529,7 +537,14 @@ function App({ data }: { data: Data }) {
         <article>
           <div className="heading">
             <h1>{nav[index][0]}</h1>
-            {index < 7 && (
+            {View === Spectator && (
+              <p className="w-full m-0!">
+                Kindred, Sol and Echo play on a real Minecraft server. This
+                simplified 3D view uses snapshots of their positions, head angles
+                and nearby blocks.
+              </p>
+            )}
+            {index < 8 && index !== 3 && (
               <div className="filters">
                 <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
                 <Select
@@ -545,7 +560,12 @@ function App({ data }: { data: Data }) {
             )}
           </div>
           <div className="stack" key={b.id + index}>
-            <View {...props} />
+            <Catalog.Provider value={catalog}>
+              <React.Suspense fallback={<p>Loading spectator…</p>}>
+                {index === 0 && <Watch />}
+                <View key={route} {...props} />
+              </React.Suspense>
+            </Catalog.Provider>
           </div>
           <small className="end">
             Scored snapshots · Time in UTC · — indicates unavailable evidence

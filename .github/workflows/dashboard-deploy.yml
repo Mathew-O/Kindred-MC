@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['dashboard/**', 'tools/dashboard/**', '.github/workflows/dashboard-deploy.yml']
+    paths: ['dashboard/**', 'tools/dashboard/**', 'tools/view/**', '.github/workflows/dashboard-deploy.yml']
 permissions: {}
 concurrency:
   group: evaluation-dashboard
@@ -40,6 +40,24 @@ jobs:
       - run: python tools/dashboard/collect.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - id: sessions
+        run: |
+          python -c "import json; print(json.dumps([(r['id'],r['attempt'],r['status']) for r in json.load(open('dashboard/public/data.json'))['runs'][:30]]))" > view-runs
+      - uses: actions/cache@v4
+        with:
+          path: run/view-public-cache
+          key: view-v1-${{ hashFiles('view-runs','tools/view/*.py') }}
+          restore-keys: view-v1-
+      - name: Validate and index bounded spectator artifacts
+        run: python tools/view/publish.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectator-library
+          path: dashboard/public/view
+          retention-days: 1
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: normalized
@@ -88,10 +106,16 @@ jobs:
         with:
           name: normalized
           path: dashboard/public
+      - uses: actions/download-artifact@v4
+        with:
+          name: spectator-library
+          path: dashboard/public/view
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci && npm run build
+        env:
+          VITE_VIEW_URL: ${{ vars.VIEW_URL }}
       - run: npx playwright install --with-deps chromium && npm test
       - uses: actions/upload-pages-artifact@v3
         with:
