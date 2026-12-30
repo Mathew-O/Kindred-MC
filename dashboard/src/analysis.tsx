@@ -1,3 +1,4 @@
+import { Watch } from "./view/catalog";
 import { useState } from "react";
 import {
   type Data,
@@ -102,7 +103,12 @@ export function Players({ b, stages }: Props) {
         <div className="split">
           <Panel
             title={name + " · milestone timeline"}
-            action={<Source b={b} />}
+            action={
+              <>
+                <Source b={b} />
+                <Watch run={b.id} seed={seed} player={name} />
+              </>
+            }
           >
             <Table
               heads="Game minute|Milestone"
@@ -208,10 +214,21 @@ export function Progress({ b, history, stages }: Props) {
         </Panel>
         <Panel title="Seed distribution">
           <Table
-            heads="Seed|First game minute"
+            heads="Seed|First game minute|View"
             rows={b.worlds.map((w) => {
               const t = time(w, stages[idx], who);
-              return [w.seed, t === Infinity ? "No record" : fmt(t)];
+              return [
+                w.seed,
+                t === Infinity ? "No record" : fmt(t),
+                t != null && isFinite(t) ? (
+                  <Watch
+                    run={b.id}
+                    seed={w.seed}
+                    player={who === "Team" ? undefined : who}
+                    tick={Math.round(t * 1200)}
+                  />
+                ) : null,
+              ];
             })}
           />
         </Panel>
@@ -369,14 +386,24 @@ export function Failures({ b, history }: Props) {
               recovery outcomes. Raw logs withheld.
             </p>
             <Table
-              heads={eventHeads}
-              rows={eventRows(r.p).filter((x) =>
-                group === "Death"
-                  ? x[2] === r.reason
-                  : group === "Watchdog"
-                    ? x[1] === "stuck" && (!x[8] || x[8] === r.reason)
-                    : true,
-              )}
+              heads={eventHeads + "|Replay"}
+              rows={eventRows(r.p)
+                .filter((x) =>
+                  group === "Death"
+                    ? x[2] === r.reason
+                    : group === "Watchdog"
+                      ? x[1] === "stuck" && (!x[8] || x[8] === r.reason)
+                      : true,
+                )
+                .map((x) => [
+                  ...x,
+                  <Watch
+                    run={b.id}
+                    seed={r.seed}
+                    player={r.player}
+                    tick={Number(x[0])}
+                  />,
+                ])}
             />
           </Panel>
         </>
@@ -459,8 +486,8 @@ export function Compare({ data, b, history, all }: Props & { data: Data }) {
           {[a, b].map((x, i) => (
             <div key={x.id}>
               <h3>
-                {i ? "Candidate" : "Baseline"} · <Source b={x} />{" "}
-                <Badge value={x.kind} />
+                {i ? "Candidate" : "Baseline"} · <Source b={x} />
+                <Watch run={x.id} /> <Badge value={x.kind} />
               </h3>
               <p>{x.scenario}</p>
               <small>

@@ -1,3 +1,4 @@
+import { Watch } from "./view/catalog";
 import { useState } from "react";
 import {
   type Data,
@@ -61,7 +62,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
             : !live.length
               ? "No active probes in the latest API response."
               : "Active workflows · first two job lists, up to 100 jobs each."}{" "}
-          Gameplay is only reported from completed evidence. ETA unavailable
+          Live gameplay requires a registered spectator session. ETA unavailable
           before scenario verification.
         </p>
         {live?.map((x) => (
@@ -75,11 +76,12 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
               {x.jobs.filter((j) => j.seed).length} observed seed jobs
             </small>
             <Table
-              heads="Seed or support|Runner|Minutes"
+              heads="Seed or support|Runner|Minutes|View"
               rows={x.jobs.map((j) => [
                 j.seed ?? "Support",
                 j.status,
                 fmt(elapsed(j)),
+                j.seed ? <Watch run={String(x.id)} seed={j.seed} /> : null,
               ])}
             />
           </div>
@@ -105,9 +107,10 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
             : "· evidence commit date"}
         </small>
         <Table
-          heads="Seed|Status|Wall min|Ticks|Ticks/s|Best stage|Deaths|Spells|Team"
+          heads="Seed|View|Status|Wall min|Ticks|Ticks/s|Best stage|Deaths|Spells|Team"
           rows={b.worlds.map((w) => [
             w.seed,
+            <Watch run={b.id} seed={w.seed} />,
             r?.jobs.find((j) => j.seed === w.seed)?.status ??
               (w.complete
                 ? "complete"
