@@ -1,103 +1,87 @@
+<h1 align="center"><img src="assets/kindred.svg" width="32" height="36" alt="" align="absmiddle"> Kindred MC</h1>
+
+<p align="center"><strong>Autonomous AI players for Minecraft Java Edition</strong></p>
+
 <p align="center">
-  <img src="assets/banner.png" alt="Kindred MC" width="100%">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="https://mathew-o.github.io/Kindred-MC/">Evaluation dashboard</a> ·
+  <a href="docs/operator-guide.md">Operator guide</a> ·
+  <a href="#contribute">Contribute</a>
 </p>
 
-Kindred adds a player to your Minecraft server that plays survival on its own. It joins like anyone else, with its own skin and inventory, and works its way from punching trees toward the Ender Dragon. It doesn't get free items, teleport, or see through walls. If it has something, it found it, mined it, or crafted it.
+![Three adventurers overlooking a riverside cabin and a mountain pass at sunset](assets/kindred-valley.png)
 
-Minecraft 1.21.1 · Fabric · Java 21 · still in development
+Give Kindred a goal like “get to the Nether,” then go work on your base. Your teammate starts with empty pockets, gathers wood, crafts tools and works toward a lit portal. Along the way, it has to eat, avoid danger and recover its gear if it dies.
 
-## Getting started
+Kindred runs on your Fabric server. **No API key or extra Minecraft account is required.** You can join a survival run, ask a player to build a cabin from gathered materials, or challenge it to a race. You can also play Manhunt or compete in a themed build battle.
 
-There's no download yet. Build it, drop it in, start the server.
+> [!IMPORTANT]
+> **Development build.** Use a disposable world. Players can get stuck or die during long runs, and a full survival playthrough to the Ender Dragon is still a project goal. Keep backups before enabling block edits.
 
-1. Install [Java 21](https://adoptium.net/) and set up a 1.21.1 server with Fabric Loader 0.19.5 and Fabric API 0.116.17+1.21.1.
-2. Run `./gradlew build` here (`gradlew.bat build` on Windows).
-3. Copy `companion-server-adapter/build/libs/kindred-mc-0.1.0-SNAPSHOT.jar` into the server's `mods` folder.
-4. Optionally put the same jar in your own client's `mods` folder for the K menu and the players' skins. Plain vanilla clients should be able to join too, but nobody has tested that properly yet.
+## Quick start
 
-Then, in game, as an operator:
+1. Set up a **Minecraft Java 1.21.1** server with [JDK 21](https://adoptium.net/temurin/releases/?version=21), [Fabric Loader](https://fabricmc.net/use/server/) `0.19.5` and [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1) `0.116.17+1.21.1`.
+2. [Download the source](https://github.com/Mathew-O/Kindred-MC/archive/refs/heads/main.zip), extract it and run `./gradlew build` from the project root. On Windows, run `.\gradlew.bat build`.
+3. With the server stopped, copy `companion-server-adapter/build/libs/kindred-mc-0.1.0-SNAPSHOT.jar` into its `mods/` folder. Start the server and join as an operator.
 
-```
-/aiplayer edits on              lets your players break and place blocks (off by default)
-/aiplayer native create Ada     makes a player called Ada next to you
-/aiplayer goal nether Ada       sends Ada off to earn a Nether portal
-```
+### Meet your first player
 
-Use a throwaway world. This is a dev build and it will do dumb things sometimes.
+Choose **Kindred**, **Sol** or **Echo**. To send Kindred on a portal run, enter these commands one at a time. The second command enables block breaking and placement **server-wide**.
 
-## Talking to it
-
-Most of what you'd want is just said in chat, by name.
-
-```
-Ada, what are you doing?
-Ada, go for the Nether
-Ada, come here
-Ada, build a cabin here
-Ada, race me          (then "Ada, I'm in")
-Ada, toss me some bread
-Ada, keep it down
+```text
+/aiplayer roster spawn Kindred
+/aiplayer edits on
+/aiplayer goal nether Kindred
 ```
 
-It answers either way: what it did, or why it won't. Only the person who made it (and operators) can tell it what to do; anyone else can chat, race it, or ask what it knows. If you want other people to be able to talk to it at all, run `/aiplayer social public true Ada`.
+Ask **“Kindred, what are you doing?”** in chat. To cancel the goal, use `/aiplayer goal none Kindred`. To turn off AI block edits for everyone, use `/aiplayer edits off`.
 
-Personality is nine numbers from 0 to 100 (initiative, caution, curiosity, sociability, humor, combativeness, helpfulness, farming, mining). Right now they mostly change how it moves, chats, and names its gear. `/aiplayer personality curiosity 90 Ada` sets one.
+Want a visual control panel? Install the same JAR on your Fabric client and press **K** to see health, hunger, goals and progress. Full vanilla-client compatibility is still being tested.
 
-Three starters come with the mod if you'd rather not set one up: Kindred, Sol and Echo. `/aiplayer roster spawn Kindred`. A server can run three players at once.
+## Follow the experiments
 
-## What it does
+[**Open the evaluation dashboard →**](https://mathew-o.github.io/Kindred-MC/)
 
-- Starts from nothing: wood tools, stone, a furnace, iron, diamonds.
-- Makes obsidian from lava and water and lights a portal.
-- Goes through the Nether for blaze rods and pearls, throws eyes of ender, finds the stronghold.
-- Fights the dragon, if the server owner turns that on (`/aiplayer dragonfight on`).
-- Builds huts, houses, keeps, farms, ranches and trading halls out of blocks it gathered.
-- Eats, sleeps, runs from creepers, catches long falls with a water bucket, and goes back for its stuff when it dies.
-- Plays duels, speedrun races, manhunts and build battles with you.
+How often does a team reach the Nether? Where does it lose time? Explore [dragon progression](https://mathew-o.github.io/Kindred-MC/#/dragon-progression), inspect [recurring failures](https://mathew-o.github.io/Kindred-MC/#/failure-analysis) or [compare runs](https://mathew-o.github.io/Kindred-MC/#/compare) on matching seeds. The dashboard refreshes after completed E-40 probes and on a six-hour schedule.
 
-Honest status: all of this works in test worlds and the automated suite. In long real games it still dies more than it should and gets stuck more than it should. We measure both every day and it's getting better. Don't run it unattended on a world you care about.
+## Technical specifications
 
-## Modes
-
-| | |
+| Component | Details |
 | --- | --- |
-| Co-op survival | A normal world you play together. Bases, farms, bosses when you're ready. |
-| Manhunt | Runners vs hunters. People and AI players on either side. |
-| Speedrun | Random seed, race to the dragon. |
-| Builder | Creative build battle, random theme, vote at the end. Done. |
-| Factions | Power, claims, raids, an economy. Being built now for a month-long test server. |
+| Platform | Minecraft Java 1.21.1 · Fabric · Java 21 |
+| Server | Native server-side players with vanilla inventory, hunger and tool wear |
+| Player limit | 3 by default · configurable from 1 to 12 via `maxNativePlayers` in `<world>/kindred/edits.properties` |
+| Decision-making | Local Java code handles survival, navigation, crafting and task selection. External model integration is optional and off by default. |
+| Persistence | Minecraft saves hold physical items. SQLite stores player metadata and world events. Back up both together. |
+| Build | Gradle 8.14.3 wrapper · [Build manifest](release-manifest.json) |
 
-## How it works, briefly
+See the [player contract](minecraft_player_spec.md) for the rules of survival and the [architecture guide](docs/player-architecture.md) for how the modules fit together.
 
-The player is a real server-side player, not a mob, so hunger, mining speed and tool wear are all vanilla. Its decisions are plain code: a to-do list ordered by staying alive, then its goal, then whatever it was building. It only knows about things it has actually seen. Every action that moves blocks or items is written down before it happens, so a crash can't duplicate or lose anything.
+## Contribute
 
-There's an optional hook for a Claude or OpenAI key. With one, the player gets occasional planning advice, talks back in its own voice, and can ask for a way out when it's stuck. Without one, everything above still works.
+**Playtesters** can help by sharing a run where a player got stuck. [Open an issue](https://github.com/Mathew-O/Kindred-MC/issues/new) with the build or commit, world seed, goal, steps to reproduce and what happened. A short clip or a dashboard link helps. Remove private server details and keys from logs.
 
-## Repo layout
+**Developers** can start with the [feature tracker](docs/feature-spec.md) and [contribution workflow](AGENTS.md). For a behavior change, include a test that reproduces the problem and explain what changed in your pull request.
 
-| | |
+<details>
+<summary>Development commands and repository layout</summary>
+
+```sh
+./gradlew :companion-testkit:run                 # Local demo without Minecraft
+./gradlew build                                  # Compile and run unit tests
+./gradlew :companion-server-adapter:runGametest   # Native Minecraft tests
+```
+
+On Windows, replace `./gradlew` with `.\gradlew.bat`.
+
+| Directory | What lives here |
 | --- | --- |
-| `companion-core/` | The decision-making. No Minecraft code in here, so it's easy to test. |
-| `companion-server-adapter/` | The Fabric mod: player bodies, commands, the K menu, in-game tests. |
-| `companion-scheduler/` | Daily play limits and time zones. |
-| `companion-persistence/` | Saves everything to SQLite. |
-| `companion-model/` | The optional Claude/OpenAI bits. |
-| `companion-testkit/` | Demos and test helpers. |
-| `docs/` | Guides, design notes, the feature tracker. Start at [docs/README.md](docs/README.md). |
-| `tools/` | Scripts, including the evaluation harness that scores builds overnight. |
+| `companion-core/` | Decisions, goals and skills |
+| `companion-server-adapter/` | Fabric integration, player bodies, commands and the K panel |
+| `companion-persistence/` · `companion-scheduler/` | SQLite storage, time zones and activity limits |
+| `companion-model/` · `companion-testkit/` | Optional model integrations and test helpers |
+| [`dashboard/`](dashboard/README.md) · `tools/` | Dashboard, evaluation scripts and data collection |
 
-The folders say "companion" because that's what the project was called before it became about players. Renaming them would break old saves.
+[Documentation index](docs/README.md) · [Validation guide](docs/validation.md)
 
-## For developers
-
-```
-./gradlew build                                   # compile and unit tests
-./gradlew :companion-server-adapter:runGametest   # in-game tests on a real test server, about an hour
-./gradlew :companion-testkit:run                  # quick demo without Minecraft
-```
-
-- [Operator guide](docs/operator-guide.md): every command and setting.
-- [Feature tracker](docs/feature-spec.md): what's done, what isn't, and the evidence.
-- [Player contract](minecraft_player_spec.md): the rules the player always follows.
-- [Architecture](docs/player-architecture.md) and [validation](docs/validation.md).
-- [AGENTS.md](AGENTS.md): how we work on this, for people and for AI sessions.
+</details>
