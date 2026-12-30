@@ -307,12 +307,15 @@ test("static library never claims live status and displays honest captions", asy
     r.fulfill({ body: gzipSync(JSON.stringify(part1)), contentType: "application/octet-stream" }),
   );
   await page.goto("./#/view-mode");
+  const description = page.getByText(/play on a real Minecraft server.*simplified 3D view/);
+  await expect(description).toBeVisible();
   // Static Pages source must never show a forged live session or live badge.
   await expect(page.getByText("Relay not configured")).toBeVisible();
   await expect(page.getByText("Live · 0")).toBeVisible();
   await expect(page.getByText("Partial recording")).toBeVisible();
   await page.goto("./#/view-mode?session=55-1-202&batch=static-cannot-be-live&seed=202&tick=205");
   await expect(page.locator(".lensinfo")).toContainText("205 t");
+  await expect(description).toBeVisible();
   await expect(page.getByRole("button", { name: "Jump to live" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

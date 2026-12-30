@@ -527,6 +527,13 @@ function App({ data }: { data: Data }) {
         <article>
           <div className="heading">
             <h1>{nav[index][0]}</h1>
+            {View === Spectator && (
+              <p className="w-full m-0!">
+                Kindred, Sol and Echo play on a real Minecraft server. This
+                simplified 3D view uses snapshots of their positions, head angles
+                and nearby blocks.
+              </p>
+            )}
             {index < 8 && index !== 3 && (
               <div className="filters">
                 <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
