@@ -12,7 +12,8 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 - `3da94196` — Capability matrix, `kindred integrate`, `kindred screen`, coverage expansion `358 → 371`, and `kindred check` empty-selection refusal.
 - `a72228ac` — Handoff and README update for the 371-scene cohort.
 - `6125d891` — Easy-difficulty combat, coverage `371 → 381`, screening mutations, streaming integrate, diagnose, and optional Rust CI.
-- This change — faithful `CACTUS`, `SPAWNER`, and `CHEST` blocks; coverage `381 → 391`.
+- `801b1bd0` — faithful `CACTUS`, `SPAWNER`, and `CHEST` blocks; coverage `381 → 391`.
+- `9faa80fa` — remaining faithful scene blocks; coverage `391 → 417`.
 
 ## Working commands
 
@@ -53,27 +54,29 @@ These measurement classes are **not** equivalent:
 
 | Class | Result |
 |---|---|
-| Historical native agreement (Java sim vs baseline) | kind-aware **123/213**, fp=10, ff=80, unavailable=55; survival-only **166/268**, fp=22, ff=80 |
-| Java simulator vs native, previous 371-scene cohort | Easy combat fixed **8** survival false fails and introduced **0**; false-pass lists unchanged |
-| Rust trace replay vs Java | **391/391 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
-| Standalone Rust `closed_loop_env` | 391 scenes, 47 env deaths; **not** autonomous AI |
+| Historical native agreement (Java sim vs baseline) | kind-aware **132/225**, fp=11, ff=82, unavailable=59; survival-only **178/284**, fp=24, ff=82 |
+| Java simulator vs native, previous 391-scene cohort | New 26 scenes added 12 survival agreements, 2 false passes, 2 false fails; previous comparable set unchanged |
+| Rust trace replay vs Java | **417/417 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
+| Standalone Rust `closed_loop_env` | 417 scenes, 48 env deaths; **not** autonomous AI |
 | Closed-loop Java decisions + Rust world | `kindred integrate --stream` applied **747/747** actions while Java ran and matched strictly |
 | Native Minecraft qualification | not re-run; still authoritative |
 
 Performance (warm cache, jobs=4 unless noted):
 
-- Differential: 391 scenes, Java+trace **8.6 s**, Rust replay wall **396 ms**.
-- Rust `closed_loop_env` warm wall **97 ms**.
-- `kindred screen --all --seeds 27` = **10,287** environmental cases in **625 ms** (~16.4k cases/s).
-- Streaming integrate holepit: Java **377 ms**, Rust apply **1 ms**, 747 streamed actions.
+- Differential: 417 scenes, Java+trace **10.9 s**, Rust replay wall **452 ms**.
+- Rust `closed_loop_env` warm wall **91 ms**.
+- `kindred screen --all --seeds 27` = **11,259** environmental cases in **707 ms** (~15.9k cases/s).
+- Streaming integrate holepit: Java **386 ms**, Rust apply **1 ms**, 747 streamed actions.
 
-Coverage: **498** inputs, **417** ground captures, **78** no ground, **3** staged fixtures. Supported **391/417**. Unsupported-block skips **26**. Remaining leaders: `big_dripleaf_stem`, `white_bed`, `big_dripleaf`, `amethyst_cluster`, `cocoa`, stairs. Palette 35/64. `SCENE_FORMAT_VERSION = 11`. `ENGINE_SCENE_CACHE_VERSION = 4`.
+Coverage: **498** inputs, **417** ground captures, **78** no ground, **3** staged fixtures. Supported **417/417**. Unsupported-block skips **0**. Palette 50/64. `SCENE_FORMAT_VERSION = 12`. `ENGINE_SCENE_CACHE_VERSION = 5`.
 
-Cactus is a hazard with contact damage every half second, including neighbour cells. Spawner is a full cube with hardness 5. Chest has collision but is not a full support cube. Beds, dripleaf, stairs, fire, soul sand, cocoa, and amethyst buds stay unsupported.
+Fire and soul fire have no collision, are replaceable, and deal in-block contact damage every half second (1 and 2). Soul sand, beds, dripleaf, sculk sensors/shriekers, stairs, trapdoors, and slabs have collision and are standable, but they are not full support cubes. Cocoa, amethyst buds/clusters, doors, candles, and pots have collision and are not standable floors. Ladders are occupy-able like torches; climb speed is not modeled. Soul sand movement slow is not modeled. Buttons map to air. Copper grates map to ice as see-through full cubes. Trial spawners map to `SPAWNER`. Barrels map to `TABLE`.
+
+Cactus remains a hazard with contact damage every half second, including neighbour cells. Spawner is a full cube with hardness 5. Chest has collision but is not a full support cube.
 
 ## Combat fidelity evidence
 
-All 381 loaded corpus scenes record `difficulty: easy`. Vanilla Java 1.21.1 Easy values:
+Loaded corpus scenes record `difficulty: easy`. Vanilla Java 1.21.1 Easy values:
 
 - Zombie melee **2.5** (simulator previously used Normal **3**)
 - Skeleton arrows **2–4** (already matched Easy)
@@ -84,25 +87,31 @@ Generated non-corpus worlds keep the previous combat numbers unless a scene sets
 
 Drowning math was **not** changed. Representative drowning false fails start underwater with depleted air and die in place while the decision loop tries to climb or fight. That is an escape/pathing gap, not a breath-rate bug.
 
+Diagnose buckets on the 417-scene Java replay: drowning 14, zombie 24, skeleton 13, spider 8, spell stuck 6, other 17.
+
+Newly loaded comparable false fails:
+
+- `e40a15-dbf4e5c-404-kindred-36022` died to a zombie at 3 HP; native baseline stayed alive.
+- `e40a13-fe2ba3b-404-echo-73717` fell repeatedly after respawn; native baseline stayed alive.
+
 ## Known divergences & unsupported capabilities
 
 - Java `SimRun.die()` still does not reset air, burning, or exhaustion. Native Minecraft does. Rust matches the Java simulator, not native respawn.
 - Rust closed-loop has no mob AI, no planner, no crafting, no tool wear.
 - `kindred integrate` keeps Java decisions authoritative and feeds the compact trace protocol into a resident Rust world. `--stream` applies complete trace lines while Java is still writing them.
-- Dropped items rose from 1,187 to 1,258 as more scenes loaded. Inventory is parsed; closed-loop does not consume it, so screening does not mutate inventory.
-- Beds, dripleaf, stairs, soul sand, fire, cocoa, and amethyst buds stay unsupported until they have faithful collision/hazard types.
+- Dropped items rose from 1,300 to 1,436 as the last 26 scenes loaded. Inventory is parsed; closed-loop does not consume it, so screening does not mutate inventory.
+- Partial-block collision is cell-level, not voxel-mesh. Stair bottom-half stepping, soul-sand slow, dripleaf tilt, and ladder climbing are not modeled.
 
 ## Architectural decisions
 
 - Differential correctness tracks the current Java simulator. Fidelity fixes that change `die()` or combat need a separate documented commit and a new Java agreement measurement.
 - World reuse uses dirty-cell clearing, not a full 3.1M-cell fill. Fill cost matched allocation.
-- Binary `.escene` sidecars are a derived cache, versioned independently (`ENGINE_SCENE_CACHE_VERSION = 2`).
+- Binary `.escene` sidecars are a derived cache, versioned independently (`ENGINE_SCENE_CACHE_VERSION = 5`).
 - Screening mutations vary health/food/air, a standable neighbour cell, and a shorter budget. Failure reduction retries a halfway mutation and records the result without rewriting the original derived case.
 - Optional `.github/workflows/rust-tools.yml` runs Python/Rust unit tests and Clippy on tool PRs. Native GameTests remain in `build.yml`.
 
 ## Next highest-value tasks
 
-1. Add faithful block types for remaining hazards and partial shapes (beds, dripleaf, stairs, soul sand, fire, cocoa, amethyst buds). Do not coerce them to harmless terrain.
-2. Investigate drowning escape and remaining Easy combat false fails against native replay logs. Do not change `die()` without a paired Java/Rust commit.
-3. Inventory-aware screening once closed-loop consumes parsed items.
-4. Native Minecraft qualification remains the release gate; this tooling does not replace it.
+1. Investigate drowning escape and remaining Easy combat false fails against native replay logs. Do not change `die()` without a paired Java/Rust commit.
+2. Inventory-aware screening once closed-loop consumes parsed items.
+3. Native Minecraft qualification remains the release gate; this tooling does not replace it.
