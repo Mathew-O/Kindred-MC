@@ -31,8 +31,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-500.css";
-import titleArt from "../../assets/kindred-title.png";
+import titleArt from "../../assets/signal-b/Kindred-MC.png";
 import "./style.css";
+import { BatchPicker, Deaths } from "./Signal";
 import {
   type Data,
   labels,
@@ -56,7 +57,6 @@ import {
   Source,
   Metrics,
   colors,
-  Landscape,
 } from "./ui";
 import { Players, Progress, Failures, Compare } from "./analysis";
 import { Monitor, Compute, Roadmap } from "./operations";
@@ -150,7 +150,6 @@ function Overview({
   return (
     <>
       <section className="hero">
-        <Landscape />
         <div>
           <small>
             <ChartNoAxesCombined size={16} /> Batch summary <span> / </span>{" "}
@@ -185,20 +184,20 @@ function Overview({
           </p>
         </div>
       </section>
-      <Experiment b={b} overview />
+
       <div className="cards">
-        {cards.map(([title, v, Icon, k], i) => {
+        {cards.map(([title, v, Icon, k]) => {
           const d = k !== "worlds" && prev ? s[k] - prev[k] : NaN;
           return (
             <section key={k}>
               <small>
-                <Icon size={16} color={colors[i]} />
+                <Icon size={15} />
                 {title}
               </small>
               <div className="flex items-center justify-between">
                 <strong>{v}</strong>
                 {k !== "worlds" && series.length > 1 && (
-                  <Chart small values={trend(k)} color={colors[i]} />
+                  <Chart small values={trend(k)} color={colors[0]} />
                 )}
               </div>
               <small>
@@ -217,6 +216,8 @@ function Overview({
           );
         })}
       </div>
+      <Deaths b={b} base={history[1]} />
+      <Experiment b={b} overview />
       <div className="split">
         <Panel
           title="Evaluation trends"
@@ -447,27 +448,7 @@ function App({ data }: { data: Data }) {
     <>
       <aside className={open ? "open" : ""}>
         <a className="brand" href={slug(0)}>
-          {/* Frame the cube and wordmark separately from the README banner. */}
-          <svg
-            width="34"
-            height="38"
-            viewBox="104 191 290 324"
-            aria-hidden="true"
-          >
-            <image href={titleArt} width="2172" height="724" />
-          </svg>
-          <div>
-            <svg
-              width="133"
-              height="25.5"
-              viewBox="438 242 1665 234"
-              role="img"
-              aria-label="Kindred MC"
-            >
-              <image href={titleArt} width="2172" height="724" />
-            </svg>
-            <small>Evaluation Intelligence</small>
-          </div>
+          <img src={titleArt} alt="Kindred MC" />
         </a>
         <nav>
           {nav.map(([n, I], i) => (
@@ -511,9 +492,10 @@ function App({ data }: { data: Data }) {
           >
             <Menu size={20} />
           </button>
+          <img className="mobile-brand" src={titleArt} alt="Kindred MC" />
           <span>Kindred-MC</span>
           <ChevronRight size={14} />
-          {nav[index][0]}
+          <span className="current-page">{nav[index][0]}</span>
           <a
             className="status"
             href={slug(1)}
@@ -546,15 +528,7 @@ function App({ data }: { data: Data }) {
             {index < 8 && index !== 3 && (
               <div className="filters">
                 <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
-                <Select
-                  label="Evaluation batch"
-                  value={b.id}
-                  set={choose}
-                  items={all.map((x) => [
-                    x.id,
-                    x.name + " · " + x.date.slice(5, 10),
-                  ])}
-                />
+                <BatchPicker b={b} all={all} choose={choose} />
               </div>
             )}
           </div>

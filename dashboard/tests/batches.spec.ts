@@ -92,3 +92,62 @@ test("experiment findings are searchable and separate from the scenario", async 
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Target missed");
 });
+
+for (const width of [1440, 390, 320]) {
+  test(
+    "Signal B batch selection and team views at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 980 });
+      await page.route("https://api.github.com/**", (r) => r.abort());
+      await page.goto("./");
+      const brand = page.locator(width <= 980 ? ".mobile-brand" : ".brand img");
+      await expect(brand).toBeVisible();
+      await expect
+        .poll(() =>
+          brand.evaluate((node: HTMLImageElement) => node.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      const trigger = page.getByRole("button", { name: /Evaluation batch/ });
+      await trigger.click();
+      const search = page.getByRole("searchbox");
+      await expect(search).toBeFocused();
+      await search.fill("e40c22");
+      await search.press("Enter");
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(trigger).toContainText("e40c22");
+      await expect(
+        page.getByRole("heading", { name: "Deaths by seed" }),
+      ).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(
+        await page.evaluate(() => document.fonts.check('38px "Micro 5"')),
+      ).toBeTruthy();
+      if (process.env.SIGNAL_SHOTS)
+        await page.screenshot({
+          path: process.env.SIGNAL_SHOTS + "/" + width + "-overview.png",
+        });
+      await trigger.click();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.goto("./#/players");
+      await page.getByLabel("World", { exact: true }).selectOption("303");
+      await page.getByRole("button", { name: "Compare team" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Team comparison" }),
+      ).toBeVisible();
+      const table = page.locator(".team-compare .scroll");
+      expect(
+        await table.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBeTruthy();
+      if (process.env.SIGNAL_SHOTS)
+        await page.screenshot({
+          path: process.env.SIGNAL_SHOTS + "/" + width + "-team.png",
+        });
+      await page.getByRole("button", { name: /Sol/ }).click();
+      await expect(page.getByText("Sol · milestone timeline")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    },
+  );
+}

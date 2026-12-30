@@ -2,6 +2,7 @@ import { read } from "./io";
 import { useEffect, useContext, useState, useRef } from "react";
 import {
   ArrowLeft,
+  PanelBottom,
   SkipBack,
   SkipForward,
   Play,
@@ -200,6 +201,7 @@ function Theater({
   const [tick, seek] = useState(initial),
     [play, run] = useState(false),
     [edge, follow] = useState(!!row.live && initial === row.last);
+  const [docked, dock] = useState(false);
   const [speed, rate] = useState("1"),
     [name, focus] = useState(player),
     [mode, cam] = useState("Follow"),
@@ -374,6 +376,17 @@ function Theater({
               />
             </>
           )}
+          {!snapshot && !clean && !eventsOnly && (
+            <button
+              className="dock-toggle"
+              aria-label="Dock playback controls"
+              title="Dock playback controls"
+              aria-pressed={docked}
+              onClick={() => dock(!docked)}
+            >
+              <PanelBottom/>
+            </button>
+          )}
           <button
             title="Toggle HUD"
             aria-label="Toggle HUD"
@@ -448,7 +461,7 @@ function Theater({
           )}
         </div>
         {!snapshot && !clean && (
-          <>
+          <div className={"transport" + (!docked && !eventsOnly ? " floating" : "")}>
             <div className="scrub">
               {eventList.slice(0, 240).map((e, i) => (
                 <i
@@ -523,7 +536,7 @@ function Theater({
                 </button>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
       <div className="tools">

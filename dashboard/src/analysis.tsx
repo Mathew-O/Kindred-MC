@@ -1,3 +1,4 @@
+import { Portrait } from "./Signal";
 import { Watch } from "./view/catalog";
 import { useState } from "react";
 import {
@@ -56,6 +57,7 @@ function eventRows(p: Player) {
 const eventHeads =
   "Tick|Event|Cause|Goal|Task|Attempt|Hunger|Light|Watchdog context|Prior action terms";
 export function Players({ b, stages }: Props) {
+  const [compareTeam, setCompareTeam] = useState(false);
   const [seed, setSeed] = useState(b.worlds[0].seed),
     w = b.worlds.find((x) => x.seed === seed)!;
   const [name, set] = useState(Object.keys(w.players)[0]),
@@ -89,17 +91,31 @@ export function Players({ b, stages }: Props) {
           />
         }
       >
+        <button
+          className="compare-team"
+          aria-pressed={compareTeam}
+          onClick={() => setCompareTeam(!compareTeam)}
+        >
+          {compareTeam ? "Show individual details" : "Compare team"}
+        </button>
         <div className="roster">
-          {names.map((n, i) => (
-            <button key={n} aria-pressed={name === n} onClick={() => set(n)}>
-              <div className="face" style={{ background: colors[i] }} />
+          {names.map((n) => (
+            <button
+              key={n}
+              aria-pressed={name === n}
+              onClick={() => {
+                set(n);
+                setCompareTeam(false);
+              }}
+            >
+              <Portrait name={n} />
               {n}
               <small>{labels[w.players[n]?.furthestIndex ?? -1] ?? "—"}</small>
             </button>
           ))}
         </div>
       </Panel>
-      {p && (
+      {!compareTeam && p && (
         <div className="split">
           <Panel
             title={name + " · milestone timeline"}
@@ -125,21 +141,23 @@ export function Players({ b, stages }: Props) {
           </Panel>
         </div>
       )}
-      <Panel title="Team comparison">
-        <Table
-          heads="Measurement|Kindred|Sol|Echo"
-          rows={measures.map(([k, f]) => [
-            k,
-            ...names.map((n) => (w.players[n] ? f(w.players[n]) : "—")),
-          ])}
-        />
-        <p>
-          Time alive and inventory snapshots are unavailable in score summaries.
-          Milestones record acquisitions. Rescue plans and bridge blocks are
-          individual contributions.
-        </p>
-      </Panel>
-      {p && (
+      {compareTeam && (
+        <Panel title="Team comparison" cls="team-compare">
+          <Table
+            heads="Measurement|Kindred|Sol|Echo"
+            rows={measures.map(([k, f]) => [
+              k,
+              ...names.map((n) => (w.players[n] ? f(w.players[n]) : "—")),
+            ])}
+          />
+          <p>
+            Time alive and inventory snapshots are unavailable in score
+            summaries. Milestones record acquisitions. Rescue plans and bridge
+            blocks are individual contributions.
+          </p>
+        </Panel>
+      )}
+      {!compareTeam && p && (
         <Panel title={name + " · recorded events"}>
           <Table heads={eventHeads} rows={eventRows(p)} />
         </Panel>
