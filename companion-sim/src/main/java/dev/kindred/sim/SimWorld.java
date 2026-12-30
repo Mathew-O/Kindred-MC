@@ -25,15 +25,19 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     public enum Block {
         AIR, STONE, DIRT, GRASS, LOG, LEAVES, WATER, LAVA, COAL_ORE, IRON_ORE, DIAMOND_ORE, GRAVEL, TORCH, PLANKS, COBBLE,
-        BEDROCK, OBSIDIAN, TABLE, FURNACE, SAND;
+        BEDROCK, OBSIDIAN, TABLE, FURNACE, SAND,
+        MAGMA, BAMBOO, CHAIN, DRIPSTONE, NETHERRACK, FENCE, BASALT;
 
         static final Block[] ALL = values();
 
         /** Whether a body can stand in it and see through it. */
         public boolean open() { return this == AIR || this == TORCH; }
 
-        /** Whether it is solid enough to stand on. */
-        public boolean solid() { return !open() && this != WATER && this != LAVA && this != LEAVES; }
+        /** Whether it is a full solid block safe to stand on (excludes leaves and narrow/barrier/spike shapes). */
+        public boolean solid() {
+            return !open() && this != WATER && this != LAVA && this != LEAVES
+                    && this != BAMBOO && this != CHAIN && this != DRIPSTONE && this != FENCE;
+        }
     }
 
     private final byte[] cells = new byte[SIZE * SIZE * HEIGHT];
@@ -266,25 +270,28 @@ public final class SimWorld implements DigTerrain, SightWorld {
         };
     }
 
-    /** Of the adapter's hazards (lava, fire, cactus, cobweb, magma and the rest), the simulator has only lava. */
+    /** Hazards: lava, magma hot floors, and pointed dripstone spikes. */
     @Override
-    public boolean harms(int x, int y, int z) { return at(x, y, z) == Block.LAVA; }
+    public boolean harms(int x, int y, int z) {
+        Block b = at(x, y, z);
+        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE;
+    }
 
     /** No collision: air and the torch, and water and lava, whose blocks have no collision box (lava is refused as a hazard). */
     @Override
-    public boolean passThrough(int x, int y, int z) { return !cube(at(x, y, z)); }
+    public boolean passThrough(int x, int y, int z) { return !solidShape(at(x, y, z)); }
 
-    /** A full cube's top, 1.0 high: every block with a collision box, the leaves included. */
+    /** A full cube's top, 1.0 high: every full-cube block (leaves included; bamboo, chain, dripstone, and fence excluded). */
     @Override
     public boolean supports(int x, int y, int z) { return cube(at(x, y, z)); }
 
-    /** As {@link #supports}: the simulator has no fence or wall with a taller top. */
+    /** As {@link #supports}: excludes fence barriers (1.5 blocks tall) and narrow/spike shapes. */
     @Override
     public boolean bears(int x, int y, int z) { return cube(at(x, y, z)); }
 
-    /** Magma or fire: none in the simulator. */
+    /** Magma hot floor block. */
     @Override
-    public boolean scorches(int x, int y, int z) { return false; }
+    public boolean scorches(int x, int y, int z) { return at(x, y, z) == Block.MAGMA; }
 
     /** A bottom slab or stair: none in the simulator. */
     @Override
@@ -307,10 +314,10 @@ public final class SimWorld implements DigTerrain, SightWorld {
         if (!inside(x, y, z)) return 0;
         return switch (at(x, y, z)) {
             case AIR, TORCH -> 0;
-            case STONE -> 1.5f;
-            case DIRT, SAND -> 0.5f;
+            case STONE, DRIPSTONE -> 1.5f;
+            case DIRT, SAND, MAGMA -> 0.5f;
             case GRASS, GRAVEL -> 0.6f;
-            case LOG, PLANKS, COBBLE -> 2;
+            case LOG, PLANKS, COBBLE, FENCE -> 2;
             case LEAVES -> 0.2f;
             case WATER, LAVA -> 100;
             case COAL_ORE, IRON_ORE, DIAMOND_ORE -> 3;
@@ -318,16 +325,20 @@ public final class SimWorld implements DigTerrain, SightWorld {
             case OBSIDIAN -> 50;
             case TABLE -> 2.5f;
             case FURNACE -> 3.5f;
+            case BAMBOO -> 1.0f;
+            case CHAIN -> 5.0f;
+            case NETHERRACK -> 0.4f;
+            case BASALT -> 1.25f;
         };
     }
 
-    /** As the adapter's {@code NativeStairAction.solid}: loaded, not replaceable, no fluid, and a collision box. */
+    /** As the adapter's {@code NativeStairAction.solid}: loaded, not replaceable, no fluid, and a full collision box. */
     @Override
     public boolean placeAgainst(int x, int y, int z) { return inside(x, y, z) && cube(at(x, y, z)); }
 
-    /** No collision box: air, the torch, water and lava, as {@link #passThrough}: the simulator has no carpet or door. */
+    /** No collision box: air, the torch, water and lava. */
     @Override
-    public boolean empty(int x, int y, int z) { return !cube(at(x, y, z)); }
+    public boolean empty(int x, int y, int z) { return !solidShape(at(x, y, z)); }
 
     /** Vanilla's falling blocks among the simulator's: gravel and sand (though in the simulator they never fall). */
     @Override
@@ -415,7 +426,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
     public boolean leaves(int x, int y, int z) { return at(x, y, z) == Block.LEAVES; }
 
     @Override
-    public boolean collisionEmpty(int x, int y, int z) { return !cube(at(x, y, z)); }
+    public boolean collisionEmpty(int x, int y, int z) { return !solidShape(at(x, y, z)); }
 
     /** Planks are the simulator's only built block. */
     @Override
@@ -442,8 +453,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     /**
      * The line's blocks in order, from the one it starts in, as the game's ray cast walks them: the first with a collision
-     * box (a full cube: every one in the simulator has one), or with {@code fluids} a fluid whose surface the line passes
-     * under, is the one it meets.
+     * box, or with {@code fluids} a fluid whose surface the line passes under, is the one it meets.
      */
     @Override
     public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
@@ -471,16 +481,21 @@ public final class SimWorld implements DigTerrain, SightWorld {
     /** Whether the line, between {@code t0} and {@code t1} of the way along, meets the cell's shape. */
     private boolean meets(int x, int y, int z, double ax, double ay, double az, double dx, double dy, double dz, double t0, double t1, boolean fluids) {
         Block b = at(x, y, z);
-        if (cube(b)) return true;
+        if (solidShape(b)) return true;
         if (!fluids || b != Block.WATER && b != Block.LAVA) return false;
         double surface = y + fluidHeight(x, y, z);
         // The fluid fills the cell up to its surface: met if the line is under it anywhere in the cell.
         return Math.min(ay + dy * t0, ay + dy * t1) < surface;
     }
 
-    /** Whether the block has a collision box, a full cube's: all but air, the torch, water and lava. */
-    private static boolean cube(Block b) {
+    /** Whether the block has any collision shape (all but air, torch, water and lava). */
+    private static boolean solidShape(Block b) {
         return b != Block.AIR && b != Block.TORCH && b != Block.WATER && b != Block.LAVA;
+    }
+
+    /** Whether the block has a full 1x1x1 collision cube (excludes narrow/spike/barrier blocks). */
+    private static boolean cube(Block b) {
+        return solidShape(b) && b != Block.BAMBOO && b != Block.CHAIN && b != Block.DRIPSTONE && b != Block.FENCE;
     }
 
     private static double[] noise(long seed, int cells) {

@@ -2347,6 +2347,9 @@ public final class SimRun {
         } else if (feet == Block.WATER || head == Block.WATER) {
             burning = 0;
         }
+        if (world.at(x, y - 1, z) == Block.MAGMA && world.tick / 5 % 4 == 0) {
+            hurt(1, "discovered the floor was lava");
+        }
         if (burning > 0) {
             burning -= 5;
             if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA) hurt(1, "burned to death");

@@ -25,6 +25,13 @@ pub enum Block {
     Table,
     Furnace,
     Torch,
+    Magma,
+    Bamboo,
+    Chain,
+    Dripstone,
+    Netherrack,
+    Fence,
+    Basalt,
 }
 
 impl Block {
@@ -50,6 +57,13 @@ impl Block {
             Block::Table => "TABLE",
             Block::Furnace => "FURNACE",
             Block::Torch => "TORCH",
+            Block::Magma => "MAGMA",
+            Block::Bamboo => "BAMBOO",
+            Block::Chain => "CHAIN",
+            Block::Dripstone => "DRIPSTONE",
+            Block::Netherrack => "NETHERRACK",
+            Block::Fence => "FENCE",
+            Block::Basalt => "BASALT",
         }
     }
 
@@ -75,6 +89,13 @@ impl Block {
             "TABLE" => Block::Table,
             "FURNACE" => Block::Furnace,
             "TORCH" => Block::Torch,
+            "MAGMA" => Block::Magma,
+            "BAMBOO" => Block::Bamboo,
+            "CHAIN" => Block::Chain,
+            "DRIPSTONE" => Block::Dripstone,
+            "NETHERRACK" => Block::Netherrack,
+            "FENCE" => Block::Fence,
+            "BASALT" => Block::Basalt,
             _ => return None,
         })
     }
@@ -85,8 +106,17 @@ impl Block {
     }
 
     #[inline]
+    pub fn is_full_cube(self) -> bool {
+        self.is_solid()
+            && !matches!(
+                self,
+                Block::Bamboo | Block::Chain | Block::Dripstone | Block::Fence
+            )
+    }
+
+    #[inline]
     pub fn is_opaque(self) -> bool {
-        self.is_solid() && !matches!(self, Block::Leaves)
+        self.is_full_cube() && !matches!(self, Block::Leaves)
     }
 
     #[inline]
@@ -96,7 +126,7 @@ impl Block {
 
     #[inline]
     pub fn is_hazard(self) -> bool {
-        matches!(self, Block::Lava)
+        matches!(self, Block::Lava | Block::Magma | Block::Dripstone)
     }
 
     #[inline]
@@ -408,6 +438,13 @@ mod tests {
             Block::Torch,
             Block::Sand,
             Block::Gravel,
+            Block::Magma,
+            Block::Bamboo,
+            Block::Chain,
+            Block::Dripstone,
+            Block::Netherrack,
+            Block::Fence,
+            Block::Basalt,
         ] {
             assert_eq!(Block::from_sim_name(b.as_sim_name()), Some(b));
         }
@@ -416,9 +453,20 @@ mod tests {
         assert!(!Block::Lava.is_solid());
         assert!(Block::Leaves.is_solid());
         assert!(!Block::Leaves.is_opaque());
+        assert!(Block::Magma.is_hazard());
+        assert!(Block::Magma.is_full_cube());
+        assert!(Block::Magma.is_opaque());
+        assert!(Block::Dripstone.is_hazard());
+        assert!(!Block::Dripstone.is_full_cube());
+        assert!(!Block::Dripstone.is_opaque());
+        assert!(!Block::Bamboo.is_full_cube());
+        assert!(!Block::Chain.is_full_cube());
+        assert!(!Block::Fence.is_full_cube());
+        assert!(Block::Netherrack.is_full_cube());
+        assert!(Block::Basalt.is_full_cube());
         assert!(Block::Sand.is_falling());
         assert!(Block::Gravel.is_falling());
-        assert_eq!(Block::from_sim_name("MAGMA_BLOCK"), None);
+        assert_eq!(Block::from_sim_name("COBWEB"), None);
     }
 
     #[test]

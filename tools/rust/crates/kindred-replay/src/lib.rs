@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 2;
+pub const SCENE_FORMAT_VERSION: u32 = 3;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -106,6 +106,9 @@ pub fn map_block(state: &str) -> Option<&'static str> {
     if name.ends_with("_planks") {
         return Some("PLANKS");
     }
+    if name.ends_with("_fence") {
+        return Some("FENCE");
+    }
     if name == "snow" {
         if let Some(val) = extract_property_digits(state, "layers") {
             return if val == "1" { Some("AIR") } else { None };
@@ -159,6 +162,12 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "furnace" => "FURNACE",
         "torch" | "wall_torch" => "TORCH",
         "azalea" | "flowering_azalea" => "LEAVES",
+        "magma_block" => "MAGMA",
+        "bamboo" => "BAMBOO",
+        "chain" => "CHAIN",
+        "pointed_dripstone" => "DRIPSTONE",
+        "netherrack" => "NETHERRACK",
+        "basalt" => "BASALT",
         "air" | "cave_air" | "short_grass" | "tall_grass" | "fern" | "large_fern"
         | "glow_lichen" | "vine" | "cave_vines" | "cave_vines_plant" | "moss_carpet" | "rail"
         | "brown_mushroom" | "red_mushroom" | "sugar_cane" | "dead_bush" | "sculk_vein"
@@ -1190,8 +1199,19 @@ mod tests {
         assert_eq!(map_block("minecraft:oak_log[axis=y]"), Some("LOG"));
         assert_eq!(map_block("minecraft:snow[layers=1]"), Some("AIR"));
         assert_eq!(map_block("minecraft:snow[layers=3]"), None);
-        assert_eq!(map_block("minecraft:magma_block"), None);
+        assert_eq!(map_block("minecraft:magma_block"), Some("MAGMA"));
+        assert_eq!(map_block("minecraft:bamboo[age=1]"), Some("BAMBOO"));
+        assert_eq!(map_block("minecraft:chain[axis=y]"), Some("CHAIN"));
+        assert_eq!(
+            map_block("minecraft:pointed_dripstone[thickness=tip]"),
+            Some("DRIPSTONE")
+        );
+        assert_eq!(map_block("minecraft:netherrack"), Some("NETHERRACK"));
+        assert_eq!(map_block("minecraft:oak_fence[east=true]"), Some("FENCE"));
+        assert_eq!(map_block("minecraft:oak_fence_gate"), None);
+        assert_eq!(map_block("minecraft:basalt[axis=y]"), Some("BASALT"));
         assert_eq!(map_block("minecraft:big_dripleaf_stem"), None);
+        assert_eq!(map_block("minecraft:cobweb"), None);
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
         assert_eq!(map_item("minecraft:charcoal"), Some("coal"));
@@ -1322,16 +1342,16 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 254);
-        assert_eq!(manifest.skipped, 244);
+        assert_eq!(manifest.loaded, 330);
+        assert_eq!(manifest.skipped, 168);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
-        assert_eq!(manifest.outcomes.get("pass"), Some(&160));
-        assert_eq!(manifest.outcomes.get("fail"), Some(&34));
-        assert_eq!(manifest.outcomes.get("intermittent"), Some(&60));
-        assert_eq!(manifest.kinds.get("death"), Some(&181));
-        assert_eq!(manifest.kinds.get("respawn"), Some(&2));
-        assert_eq!(manifest.kinds.get("spell"), Some(&71));
+        assert_eq!(manifest.outcomes.get("pass"), Some(&195));
+        assert_eq!(manifest.outcomes.get("fail"), Some(&47));
+        assert_eq!(manifest.outcomes.get("intermittent"), Some(&88));
+        assert_eq!(manifest.kinds.get("death"), Some(&226));
+        assert_eq!(manifest.kinds.get("respawn"), Some(&3));
+        assert_eq!(manifest.kinds.get("spell"), Some(&101));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 742);
+        assert_eq!(manifest.dropped_items_total, 949);
     }
 }

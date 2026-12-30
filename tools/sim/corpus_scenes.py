@@ -48,6 +48,8 @@ DIRECT = {
     "diamond_ore": "DIAMOND_ORE", "deepslate_diamond_ore": "DIAMOND_ORE", "bedrock": "BEDROCK", "obsidian": "OBSIDIAN",
     "crafting_table": "TABLE", "furnace": "FURNACE", "torch": "TORCH", "wall_torch": "TORCH",
     "azalea": "LEAVES", "flowering_azalea": "LEAVES",
+    "magma_block": "MAGMA", "bamboo": "BAMBOO", "chain": "CHAIN", "pointed_dripstone": "DRIPSTONE",
+    "netherrack": "NETHERRACK", "basalt": "BASALT",
     "air": "AIR", "cave_air": "AIR", "short_grass": "AIR", "tall_grass": "AIR", "fern": "AIR", "large_fern": "AIR",
     "glow_lichen": "AIR", "vine": "AIR", "cave_vines": "AIR", "cave_vines_plant": "AIR", "moss_carpet": "AIR", "rail": "AIR",
     "brown_mushroom": "AIR", "red_mushroom": "AIR", "sugar_cane": "AIR", "dead_bush": "AIR", "sculk_vein": "AIR",
@@ -116,6 +118,8 @@ def block(state):
         return "LEAVES"
     if name.endswith("_planks"):
         return "PLANKS"
+    if name.endswith("_fence"):
+        return "FENCE"
     if name == "snow":
         layers = re.search(r"layers[=:](\d+)", state)
         return "AIR" if layers is None or layers.group(1) == "1" else None
