@@ -9,7 +9,8 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 
 - `914cc787` — Trace v2: eat ops, per-step `st` checkpoints, chest-tier changes, final move/state flush. Strict differential comparison now includes food, saturation, exhaustion, health, and position. Rust matches current Java `die()` semantics (air/burning/exhaustion are **not** reset).
 - `d5acd73f` — Reusable dirty-cleared world buffers, versioned `.escene` binary sidecars, parallel closed-loop replay.
-- Capability matrix, `kindred integrate`, `kindred screen`, coverage expansion `358 → 371`, and `kindred check` empty-selection refusal are included with this handoff update.
+- `3da94196` — Capability matrix, `kindred integrate`, `kindred screen`, coverage expansion `358 → 371`, and `kindred check` empty-selection refusal.
+- `a72228ac` — This handoff and README update.
 
 ## Working commands
 
