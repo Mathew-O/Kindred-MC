@@ -87,6 +87,8 @@ Generated non-corpus worlds keep the previous combat numbers unless a scene sets
 
 Drowning math was **not** changed. Representative drowning false fails start underwater with depleted air and die in place while the decision loop tries to climb or fight. That is an escape/pathing gap, not a breath-rate bug.
 
+A trial swim-up when air fell below 150 cleared 16 survival false fails and introduced 4 survival false passes, including `factions-110-d5057a4-110-kindred-254029`, whose native baseline is a drowning death. That reflex is stronger than native replay on those scenes, so it was reverted. Breath math and `die()` stay unchanged.
+
 Diagnose buckets on the 417-scene Java replay: drowning 14, zombie 24, skeleton 13, spider 8, spell stuck 6, other 17.
 
 Newly loaded comparable false fails:
@@ -112,6 +114,6 @@ Newly loaded comparable false fails:
 
 ## Next highest-value tasks
 
-1. Investigate drowning escape and remaining Easy combat false fails against native replay logs. Do not change `die()` without a paired Java/Rust commit.
+1. Port native `PortalRunCampaign.surface` / fight-afloat rules into the simulator only with paired Java/Rust traces and a new agreement measurement. A blanket swim-up is too strong. Do not change `die()` without a paired Java/Rust commit.
 2. Inventory-aware screening once closed-loop consumes parsed items.
 3. Native Minecraft qualification remains the release gate; this tooling does not replace it.
