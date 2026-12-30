@@ -608,3 +608,14 @@ tr:hover {
     height: 46px;
   }
 }
+
+.batch-change {
+  position: relative;
+  font: 500 12px var(--mono);
+  white-space: nowrap;
+}
+.batch-value .batch-change,
+.batch-info {
+  display: block;
+  margin-top: 4px;
+}
