@@ -1,6 +1,15 @@
 [
   {
     "runs": {
+      "52673553423": "7ce3e54df"
+    },
+    "purpose": "Verify View Mode recording and scoring on a GitHub runner",
+    "change": "PR #1269 added server snapshots and separate spectator uploads. This smoke test ran seed 101 for 2,400 ticks.",
+    "verdict": "Recording captured",
+    "result": "The probe and scoring jobs passed. GitHub received both the recording and the score summary. This short run does not establish live relay availability or a change in survival performance."
+  },
+  {
+    "runs": {
       "52355177573": "4f8f7c9a2"
     },
     "purpose": "Keep escape routes open and reduce water loops, falls and delayed attacks",
