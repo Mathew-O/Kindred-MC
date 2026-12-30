@@ -587,11 +587,17 @@ struct SceneHeader<'a> {
     size: [i32; 3],
 }
 
-fn cache_key(baseline_sha: &str, json_bytes: &[u8], snbt_gz_bytes: &[u8]) -> String {
+fn cache_key(
+    baseline_sha: &str,
+    baseline_digest: &[u8; 32],
+    json_bytes: &[u8],
+    snbt_gz_bytes: &[u8],
+) -> String {
     let mut h = Sha256::new();
     h.update(b"kindred-scene-v");
     h.update(SCENE_FORMAT_VERSION.to_le_bytes());
     h.update(baseline_sha.as_bytes());
+    h.update(baseline_digest);
     h.update(json_bytes);
     h.update(snbt_gz_bytes);
     let digest = h.finalize();
@@ -678,6 +684,8 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
         .baseline
         .clone()
         .unwrap_or_else(|| opts.root.join("tools/corpus/baseline.json"));
+    let baseline_bytes = read_bounded(&baseline_path, MAX_JSON_BYTES)?;
+    let baseline_digest: [u8; 32] = Sha256::digest(&baseline_bytes).into();
     let baseline = load_baseline(&baseline_path)?;
 
     if let Some(out) = &opts.out {
@@ -769,7 +777,7 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
         let digest = opts
             .cache
             .as_ref()
-            .map(|_| cache_key(&baseline.sha, &json_bytes, &snbt_gz));
+            .map(|_| cache_key(&baseline.sha, &baseline_digest, &json_bytes, &snbt_gz));
         let cached_content: Option<String> = if let (Some(cache), Some(d)) = (&opts.cache, &digest)
         {
             let p = cache.join(format!("{d}.scene"));
@@ -831,7 +839,7 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
             let (text, dropped) = format_scene(&header, &data, &mobs, &blocks);
             if let (Some(cache), Some(d)) = (&opts.cache, &digest) {
                 let target = cache.join(format!("{d}.scene"));
-                let tmp = cache.join(format!("{d}.tmp"));
+                let tmp = cache.join(format!("{d}.tmp-{}", std::process::id()));
                 if fs::write(&tmp, &text).is_ok() {
                     let _ = fs::rename(&tmp, &target);
                 }
@@ -1078,6 +1086,128 @@ pub fn load_scene_grid(root: &Path, id: &str) -> Result<(VoxelGrid, [f64; 3]), S
     Ok((grid, data.at))
 }
 
+/// Load an exported `.scene` file directly into a persistent `VoxelGrid` and `SimConfig`.
+/// When `full_world` is true (used for differential trace replay), allocates the exact 128x192x128
+/// `SimWorld` bounds (`origin = (0, -64, 0)`) so mutations anywhere in the world stay valid.
+pub fn load_scene_for_engine(
+    scene_path: &Path,
+    full_world: bool,
+) -> Result<(kindred_sim::VoxelGrid, kindred_sim::engine::SimConfig, String), String> {
+    const CORNER: i32 = 48;
+    let text = fs::read_to_string(scene_path)
+        .map_err(|e| format!("read {}: {e}", scene_path.display()))?;
+    let mut fields = HashMap::<&str, &str>::new();
+    let mut blocks = Vec::<(i32, i32, i32, Block)>::new();
+    let mut oy = 0i32;
+    let mut chest_tier = 0i32;
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once(' ') else {
+            continue;
+        };
+        match k {
+            "origin" => {
+                let parts: Vec<&str> = v.split_whitespace().collect();
+                if parts.len() >= 2 {
+                    oy = parts[1].parse().unwrap_or(0);
+                }
+            }
+            "block" => {
+                let parts: Vec<&str> = v.split_whitespace().collect();
+                if parts.len() == 4 {
+                    if let (Ok(x), Ok(y), Ok(z), Some(b)) = (
+                        parts[0].parse::<i32>(),
+                        parts[1].parse::<i32>(),
+                        parts[2].parse::<i32>(),
+                        Block::from_sim_name(parts[3]),
+                    ) {
+                        blocks.push((CORNER + x, oy + y, CORNER + z, b));
+                    }
+                }
+            }
+            "item" => {
+                if v.starts_with("iron_chestplate ") {
+                    chest_tier = 3;
+                }
+            }
+            _ => {
+                fields.insert(k, v);
+            }
+        }
+    }
+    let at_parts: Vec<f64> = fields
+        .get("at")
+        .ok_or("missing at")?
+        .split_whitespace()
+        .filter_map(|s| s.parse::<f64>().ok())
+        .collect();
+    if at_parts.len() != 3 {
+        return Err("bad at field".into());
+    }
+    let sx = CORNER as f64 + at_parts[0];
+    let sy = oy as f64 + at_parts[1];
+    let sz = CORNER as f64 + at_parts[2];
+    let (start_x, start_y, start_z) = (sx.floor() as i32, sy.floor() as i32, sz.floor() as i32);
+
+    let (origin_x, origin_y, origin_z, mut grid) = if full_world {
+        let mut g = kindred_sim::VoxelGrid::new(128, 192, 128)?;
+        for gz in 0..128 {
+            for gx in 0..128 {
+                g.set(gx, 0, gz, Block::Bedrock);
+            }
+        }
+        (0, kindred_sim::engine::MIN_Y, 0, g)
+    } else {
+        let mut min_x = start_x;
+        let mut max_x = start_x;
+        let mut min_y = start_y - 2;
+        let mut max_y = start_y + 2;
+        let mut min_z = start_z;
+        let mut max_z = start_z;
+        for &(bx, by, bz, _) in &blocks {
+            min_x = min_x.min(bx);
+            max_x = max_x.max(bx);
+            min_y = min_y.min(by);
+            max_y = max_y.max(by);
+            min_z = min_z.min(bz);
+            max_z = max_z.max(bz);
+        }
+        let gx = (max_x - min_x + 1).max(1) as usize;
+        let gy = (max_y - min_y + 1).max(1) as usize;
+        let gz = (max_z - min_z + 1).max(1) as usize;
+        (min_x, min_y, min_z, kindred_sim::VoxelGrid::new(gx, gy, gz)?)
+    };
+    for (bx, by, bz, b) in blocks {
+        grid.set(bx - origin_x, by - origin_y, bz - origin_z, b);
+    }
+
+    let id = fields.get("id").copied().unwrap_or("scene").to_string();
+    let outcome = fields.get("outcome").copied().unwrap_or("unknown").to_string();
+    let cfg = kindred_sim::engine::SimConfig {
+        id,
+        kind: fields.get("kind").copied().unwrap_or("unknown").to_string(),
+        origin_x,
+        origin_y,
+        origin_z,
+        start_x,
+        start_y,
+        start_z,
+        track_x: sx,
+        track_y: sy,
+        track_z: sz,
+        health: fields.get("health").and_then(|v| v.parse().ok()).unwrap_or(20.0),
+        food: fields.get("food").and_then(|v| v.parse().ok()).unwrap_or(20),
+        saturation: fields
+            .get("saturation")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(5.0),
+        air: fields.get("air").and_then(|v| v.parse().ok()).unwrap_or(300),
+        chest_tier,
+        start_tick: fields.get("time").and_then(|v| v.parse().ok()).unwrap_or(0),
+        budget: fields.get("ticks").and_then(|v| v.parse().ok()).unwrap_or(1200),
+    };
+    Ok((grid, cfg, outcome))
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VerdictMetrics {
@@ -1089,6 +1219,33 @@ pub struct VerdictMetrics {
     pub false_fail: usize,
     #[serde(default)]
     pub false_passes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneRecord {
+    pub game: String,
+    pub kind: String,
+    pub verdict: String,
+    pub survival_pass: bool,
+    pub deaths: i32,
+    #[serde(default)]
+    pub baseline_rule_version: Option<String>,
+}
+
+impl SceneRecord {
+    fn is_comparable_game(&self) -> bool {
+        self.game == "pass" || self.game == "fail"
+    }
+
+    fn is_decided_verdict(&self) -> bool {
+        self.verdict != "UNAVAILABLE" && self.verdict != "RUNNING"
+    }
+
+    fn agrees(&self) -> bool {
+        let v_pass = matches!(self.verdict.as_str(), "ALIVE" | "OUT" | "GAINED");
+        (self.game == "pass") == v_pass
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -1114,6 +1271,26 @@ pub struct SimReport {
     pub false_passes: Vec<String>,
     #[serde(default)]
     pub verdict_metrics: Option<VerdictMetrics>,
+    #[serde(default)]
+    pub scenes: BTreeMap<String, SceneRecord>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairedSceneDiff {
+    pub incompatible_baseline: bool,
+    pub matched_cohort_size: usize,
+    pub matched_cohort_agree_base: usize,
+    pub matched_cohort_agree_cand: usize,
+    pub matched_cohort_rate_delta: Option<f64>,
+    pub fixed_failures: Vec<String>,
+    pub introduced_failures: Vec<String>,
+    pub unchanged: usize,
+    pub newly_supported: Vec<String>,
+    pub lost_coverage: Vec<String>,
+    pub newly_unavailable: Vec<String>,
+    pub changed_baseline_labels: Vec<String>,
+    pub changed_semantics: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1125,8 +1302,8 @@ pub struct ReportDiff {
     pub agreement_rate_delta: Option<f64>,
     pub false_pass_delta: isize,
     pub false_fail_delta: isize,
-    pub new_false_passes: Vec<String>,
-    pub fixed_false_passes: Vec<String>,
+    pub new_false_passes_set_diff: Vec<String>,
+    pub fixed_false_passes_set_diff: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdict_agree_delta: Option<isize>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1135,6 +1312,8 @@ pub struct ReportDiff {
     pub verdict_false_pass_delta: Option<isize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdict_false_fail_delta: Option<isize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paired: Option<PairedSceneDiff>,
 }
 
 pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff, String> {
@@ -1161,6 +1340,95 @@ pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff,
         ),
         _ => (None, None, None, None),
     };
+
+    let paired = if !base.scenes.is_empty() && !cand.scenes.is_empty() {
+        let mut all_ids: Vec<&String> = base
+            .scenes
+            .keys()
+            .chain(cand.scenes.keys())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        all_ids.sort();
+        let mut fixed_failures = Vec::new();
+        let mut introduced_failures = Vec::new();
+        let mut unchanged = 0usize;
+        let mut newly_supported = Vec::new();
+        let mut lost_coverage = Vec::new();
+        let mut newly_unavailable = Vec::new();
+        let mut changed_baseline_labels = Vec::new();
+        let mut changed_semantics = Vec::new();
+        let mut cohort_size = 0usize;
+        let mut cohort_base_agree = 0usize;
+        let mut cohort_cand_agree = 0usize;
+
+        for id in all_ids {
+            match (base.scenes.get(id), cand.scenes.get(id)) {
+                (None, Some(_)) => newly_supported.push(id.clone()),
+                (Some(_), None) => lost_coverage.push(id.clone()),
+                (Some(b), Some(c)) => {
+                    if b.game != c.game {
+                        changed_baseline_labels.push(id.clone());
+                        continue;
+                    }
+                    if b.kind != c.kind || b.baseline_rule_version != c.baseline_rule_version {
+                        changed_semantics.push(id.clone());
+                        continue;
+                    }
+                    if !b.is_comparable_game() {
+                        unchanged += 1;
+                        continue;
+                    }
+                    if b.is_decided_verdict() && !c.is_decided_verdict() {
+                        newly_unavailable.push(id.clone());
+                        continue;
+                    }
+                    if b.is_decided_verdict() && c.is_decided_verdict() {
+                        cohort_size += 1;
+                        let ba = b.agrees();
+                        let ca = c.agrees();
+                        if ba {
+                            cohort_base_agree += 1;
+                        }
+                        if ca {
+                            cohort_cand_agree += 1;
+                        }
+                        match (ba, ca) {
+                            (false, true) => fixed_failures.push(id.clone()),
+                            (true, false) => introduced_failures.push(id.clone()),
+                            _ => unchanged += 1,
+                        }
+                    } else {
+                        unchanged += 1;
+                    }
+                }
+                (None, None) => {}
+            }
+        }
+        let cohort_delta = if cohort_size > 0 {
+            Some((cohort_cand_agree as f64 - cohort_base_agree as f64) / cohort_size as f64)
+        } else {
+            None
+        };
+        Some(PairedSceneDiff {
+            incompatible_baseline: base.baseline_rule_version != cand.baseline_rule_version,
+            matched_cohort_size: cohort_size,
+            matched_cohort_agree_base: cohort_base_agree,
+            matched_cohort_agree_cand: cohort_cand_agree,
+            matched_cohort_rate_delta: cohort_delta,
+            fixed_failures,
+            introduced_failures,
+            unchanged,
+            newly_supported,
+            lost_coverage,
+            newly_unavailable,
+            changed_baseline_labels,
+            changed_semantics,
+        })
+    } else {
+        None
+    };
+
     Ok(ReportDiff {
         played_delta: cand.played as isize - base.played as isize,
         comparable_delta: cand.comparable as isize - base.comparable as isize,
@@ -1168,12 +1436,13 @@ pub fn compare_reports(base_path: &Path, cand_path: &Path) -> Result<ReportDiff,
         agreement_rate_delta: rate_delta,
         false_pass_delta: cand.false_pass as isize - base.false_pass as isize,
         false_fail_delta: cand.false_fail as isize - base.false_fail as isize,
-        new_false_passes: new_fp,
-        fixed_false_passes: fixed_fp,
+        new_false_passes_set_diff: new_fp,
+        fixed_false_passes_set_diff: fixed_fp,
         verdict_agree_delta: v_agree,
         verdict_unavailable_delta: v_unavail,
         verdict_false_pass_delta: v_fp,
         verdict_false_fail_delta: v_ff,
+        paired,
     })
 }
 
@@ -1266,63 +1535,140 @@ entities: [
     }
 
     #[test]
-    fn report_diff_detects_new_and_fixed_false_passes() {
+    fn report_diff_paired_scene_categories_and_incompatible_baseline() {
         let dir = std::env::temp_dir().join(format!("kindred_diff_test_{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
         let b = dir.join("base.json");
         let c = dir.join("cand.json");
+        let rec = |game: &str, kind: &str, verdict: &str, sp: bool, era: &str| SceneRecord {
+            game: game.into(),
+            kind: kind.into(),
+            verdict: verdict.into(),
+            survival_pass: sp,
+            deaths: if sp { 0 } else { 1 },
+            baseline_rule_version: Some(era.into()),
+        };
+        let mut bs = BTreeMap::new();
+        bs.insert(
+            "fixed".into(),
+            rec("fail", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        bs.insert(
+            "regressed".into(),
+            rec("pass", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        bs.insert(
+            "dropped".into(),
+            rec("fail", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        bs.insert(
+            "became_unavail".into(),
+            rec("fail", "spell", "OUT", true, "pre_f27a21_f27a22"),
+        );
+        bs.insert(
+            "relabelled".into(),
+            rec("pass", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        bs.insert(
+            "intermittent".into(),
+            rec("intermittent", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+
+        let mut cs = BTreeMap::new();
+        cs.insert(
+            "fixed".into(),
+            rec("fail", "death", "FAILED", false, "pre_f27a21_f27a22"),
+        );
+        cs.insert(
+            "regressed".into(),
+            rec("pass", "death", "FAILED", false, "pre_f27a21_f27a22"),
+        );
+        cs.insert(
+            "added".into(),
+            rec("pass", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        cs.insert(
+            "became_unavail".into(),
+            rec("fail", "spell", "UNAVAILABLE", true, "pre_f27a21_f27a22"),
+        );
+        cs.insert(
+            "relabelled".into(),
+            rec("fail", "death", "ALIVE", true, "pre_f27a21_f27a22"),
+        );
+        cs.insert(
+            "intermittent".into(),
+            rec("intermittent", "death", "FAILED", false, "pre_f27a21_f27a22"),
+        );
+
         let base = SimReport {
-            schema_version: 2,
+            schema_version: 3,
             baseline_rule_version: Some("pre_f27a21_f27a22".into()),
-            loaded: 10,
-            played: 10,
+            loaded: 6,
+            played: 6,
             errored: 0,
             sim_pass: 5,
-            sim_fail: 5,
-            comparable: 10,
-            intermittent: 0,
+            sim_fail: 1,
+            comparable: 5,
+            intermittent: 1,
             unknown: 0,
-            agree: 6,
-            agreement_rate: Some(0.6),
-            false_pass: 2,
-            false_fail: 2,
-            dropped_items: 3,
-            false_passes: vec!["a".into(), "b".into()],
+            agree: 2,
+            agreement_rate: Some(0.4),
+            false_pass: 3,
+            false_fail: 0,
+            dropped_items: 0,
+            false_passes: vec!["fixed".into(), "dropped".into(), "became_unavail".into()],
             verdict_metrics: Some(VerdictMetrics {
-                comparable: 8,
-                unavailable: 2,
-                agree: 6,
-                agreement_rate: Some(0.75),
-                false_pass: 1,
-                false_fail: 1,
-                false_passes: vec!["a".into()],
+                comparable: 5,
+                unavailable: 0,
+                agree: 2,
+                agreement_rate: Some(0.4),
+                false_pass: 3,
+                false_fail: 0,
+                false_passes: vec!["fixed".into(), "dropped".into(), "became_unavail".into()],
             }),
+            scenes: bs,
         };
         let cand = SimReport {
-            agree: 8,
-            agreement_rate: Some(0.8),
+            baseline_rule_version: Some("f27a22".into()),
+            loaded: 6,
+            played: 6,
+            agree: 3,
+            agreement_rate: Some(0.6),
             false_pass: 1,
             false_fail: 1,
-            false_passes: vec!["b".into(), "c".into()],
+            false_passes: vec!["relabelled".into()],
             verdict_metrics: Some(VerdictMetrics {
-                comparable: 9,
+                comparable: 4,
                 unavailable: 1,
-                agree: 7,
-                agreement_rate: Some(7.0 / 9.0),
+                agree: 2,
+                agreement_rate: Some(0.5),
                 false_pass: 1,
                 false_fail: 1,
-                false_passes: vec!["c".into()],
+                false_passes: vec!["relabelled".into()],
             }),
+            scenes: cs,
             ..base.clone()
         };
         fs::write(&b, serde_json::to_vec(&base).unwrap()).unwrap();
         fs::write(&c, serde_json::to_vec(&cand).unwrap()).unwrap();
         let diff = compare_reports(&b, &c).unwrap();
-        assert_eq!(diff.agree_delta, 2);
-        assert_eq!(diff.new_false_passes, vec!["c".to_string()]);
-        assert_eq!(diff.fixed_false_passes, vec!["a".to_string()]);
-        assert_eq!(diff.verdict_agree_delta, Some(1));
-        assert_eq!(diff.verdict_unavailable_delta, Some(-1));
+        let p = diff.paired.expect("paired diff present");
+        assert!(p.incompatible_baseline);
+        assert_eq!(p.fixed_failures, vec!["fixed".to_string()]);
+        assert_eq!(p.introduced_failures, vec!["regressed".to_string()]);
+        assert_eq!(p.lost_coverage, vec!["dropped".to_string()]);
+        assert_eq!(p.newly_supported, vec!["added".to_string()]);
+        assert_eq!(p.newly_unavailable, vec!["became_unavail".to_string()]);
+        assert_eq!(p.changed_baseline_labels, vec!["relabelled".to_string()]);
+        // Only "fixed" and "regressed" form the strictly matched comparable cohort.
+        assert_eq!(p.matched_cohort_size, 2);
+        assert_eq!(p.matched_cohort_agree_base, 1);
+        assert_eq!(p.matched_cohort_agree_cand, 1);
+        assert_eq!(p.matched_cohort_rate_delta, Some(0.0));
+        // Cache key changes when baseline bytes change even with identical sha string.
+        let k1 = cache_key("9dfe82cf", &Sha256::digest(b"a").into(), b"j", b"s");
+        let k2 = cache_key("9dfe82cf", &Sha256::digest(b"b").into(), b"j", b"s");
+        assert_ne!(k1, k2);
         let _ = fs::remove_dir_all(&dir);
     }
 

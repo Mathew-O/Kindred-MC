@@ -1,3 +1,5 @@
+pub mod engine;
+
 use serde::{Deserialize, Serialize};
 
 /// Simulator block vocabulary matching `companion-sim`'s `SimWorld.Block` (F-35f).

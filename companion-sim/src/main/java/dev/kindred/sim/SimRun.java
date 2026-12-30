@@ -92,6 +92,8 @@ public final class SimRun {
     private ReplayVerdict.Out outTracker;
     private boolean currentWithoutStep;
     private int completedSteps;
+    private StringBuilder trace;
+    private int traceX = Integer.MIN_VALUE, traceY = Integer.MIN_VALUE, traceZ = Integer.MIN_VALUE;
     /** The mob it faces behind a raised shield in a fight, whose blast or arrows the shield stops; null when none. */
     private Mob guarding;
     /** Until when a run from a creeper is not tried again, as the campaign's after one found no way out. */
@@ -308,7 +310,10 @@ public final class SimRun {
             long before = world.tick;
             currentWithoutStep = false;
             var outcome = act(choice);
-            if (outcome.state().equals("COMPLETED")) completedSteps++;
+            if (outcome.state().equals("COMPLETED")) {
+                completedSteps++;
+                if (trace != null) trace.append("done\n");
+            }
             // A task that did not go is let be a while, as the campaign sets its own aside, not given out again at once.
             if (outcome.state().equals("BLOCKED")) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
             carryAlong();
@@ -351,6 +356,27 @@ public final class SimRun {
     long endTick() { return world.tick; }
 
     long playedTicks() { return world.tick - start; }
+
+    float health() { return health; }
+
+    int food() { return food; }
+
+    int airTicks() { return air; }
+
+    int burningTicks() { return burning; }
+
+    int chestTier() { return chestTier; }
+
+    void enableTrace() {
+        this.trace = new StringBuilder(4096);
+        this.traceX = x;
+        this.traceY = y;
+        this.traceZ = z;
+        this.world.onSet = (bx, by, bz, block) ->
+                trace.append("set ").append(bx).append(' ').append(by).append(' ').append(bz).append(' ').append(block.name()).append('\n');
+    }
+
+    String traceText() { return trace == null ? "" : trace.toString(); }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
     void mob(String kind, double mx, double my, double mz, float mobHealth) {
@@ -2169,6 +2195,13 @@ public final class SimRun {
             passed += 5;
             if (along != null) along.at(Math.min(1, (double) passed / ticks));
             furnaceTick();
+            if (trace != null) {
+                if (x != traceX || y != traceY || z != traceZ) {
+                    trace.append("move ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
+                    traceX = x; traceY = y; traceZ = z;
+                }
+                trace.append("step 5 ").append(currentWithoutStep ? '1' : '0').append('\n');
+            }
             exhaustion += 0.012f;
             if (exhaustion >= 4) {
                 exhaustion -= 4;
@@ -2365,6 +2398,11 @@ public final class SimRun {
         exhaustion += 0.1f;
         lastHurtBy = how;
         lastHurt = world.tick;
+        if (trace != null && !how.equals("drowned") && !how.equals("tried to swim in lava")
+                && !how.equals("burned to death") && !how.equals("discovered the floor was lava")
+                && !how.equals("starved to death")) {
+            trace.append("hurt ").append(amount).append(' ').append(how).append('\n');
+        }
     }
 
     /** Its death, as the game records it, and back at the spawn with its things where it fell for five minutes. */
@@ -2404,6 +2442,10 @@ public final class SimRun {
         keptZ = z;
         refreshTools();
         world.tick += 40;
+        if (trace != null) {
+            trace.append("respawn ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
+            traceX = x; traceY = y; traceZ = z;
+        }
     }
 
     // ------------------------------------------------------------------ helpers

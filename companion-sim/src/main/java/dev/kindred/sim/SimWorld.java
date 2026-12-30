@@ -61,9 +61,14 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     public Block at(int x, int y, int z) { return inside(x, y, z) ? Block.ALL[cells[index(x, y, z)]] : y < MIN_Y ? Block.BEDROCK : Block.AIR; }
 
+    /** Optional listener for incremental block mutations (null by default: zero overhead). */
+    interface SetListener { void changed(int x, int y, int z, Block block); }
+    SetListener onSet;
+
     public void set(int x, int y, int z, Block block) {
         if (!inside(x, y, z)) return;
         cells[index(x, y, z)] = (byte) block.ordinal();
+        if (onSet != null) onSet.changed(x, y, z, block);
         if (block != Block.AIR) palette[section(x >> 4, (y - MIN_Y) >> 4, z >> 4)] |= 1 << block.ordinal();
         int column = z * SIZE + x;
         if (!block.open() && y > top[column]) top[column] = y;

@@ -1,5 +1,9 @@
 use kindred_replay::{
-    compare_reports, inspect_scene, load_report, load_scene_grid, run_import, select, ImportOptions,
+    compare_reports, inspect_scene, load_report, load_scene_for_engine, load_scene_grid,
+    run_import, select, ImportOptions,
+};
+use kindred_sim::engine::{
+    parse_trace, parse_trace_summary, run_closed_loop_env, run_trace_replay, RustSimResult,
 };
 use sha2::{Digest, Sha256};
 use std::env;
@@ -16,10 +20,11 @@ USAGE:
   kindred inspect <scene-id> [--root .]
   kindred corpus validate [--root .] [--baseline <path>] [--jobs N]
   kindred corpus import --out <dir> [--root .] [--cache <dir>] [--baseline <path>] [--scene <id>...] [--seed <seed>] [--jobs N]
-  kindred replay (--scene <id>... | --seed <seed> | --all) [--root .] [--out <dir>] [--cache <dir>] [--jobs N]
+  kindred replay (--scene <id>... | --seed <seed> | --all) [--backend java|rust|differential] [--root .] [--out <dir>] [--cache <dir>] [--jobs N]
   kindred compare <baseline-report.json> <candidate-report.json>
   kindred benchmark [--root .] [--iterations N] [--jobs N]
-  kindred select [--base origin/main] [--file <path>...]"
+  kindred select [--base origin/main] [--file <path>...]
+  kindred check [--quick|--changed|--full] [--feature <id>] [--scene <id>...] [--base origin/main] [--ref <report.json>] [--json]"
     );
 }
 
@@ -54,36 +59,60 @@ fn flag_vals(args: &[String], name: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-fn collect_java_sources(root: &Path) -> Result<Vec<PathBuf>, String> {
+fn collect_files(root: &Path, rels: &[&str], ext_filter: Option<&str>) -> Result<Vec<PathBuf>, String> {
     let mut files = Vec::new();
-    for rel in [
-        "companion-core/src/main/java",
-        "companion-sim/src/main/java",
-    ] {
-        walk_java(&root.join(rel), &mut files)?;
+    for rel in rels {
+        let dir = root.join(rel);
+        if dir.exists() {
+            walk_dir(&dir, ext_filter, &mut files)?;
+        }
     }
     files.sort();
     Ok(files)
 }
 
-fn walk_java(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+fn walk_dir(dir: &Path, ext_filter: Option<&str>, out: &mut Vec<PathBuf>) -> Result<(), String> {
     let entries = fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))?;
     for entry in entries {
         let path = entry.map_err(|e| e.to_string())?.path();
         if path.is_dir() {
-            walk_java(&path, out)?;
-        } else if path.extension().and_then(|e| e.to_str()) == Some("java") {
+            walk_dir(&path, ext_filter, out)?;
+        } else if ext_filter.is_none() || path.extension().and_then(|e| e.to_str()) == ext_filter {
             out.push(path);
         }
     }
     Ok(())
 }
 
+fn java_version_fingerprint() -> String {
+    Command::new("java")
+        .arg("-version")
+        .output()
+        .map(|o| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+        .unwrap_or_else(|_| "unknown".into())
+}
+
 fn java_classes_cache(root: &Path, cache_root: &Path) -> Result<(PathBuf, bool), String> {
-    let sources = collect_java_sources(root)?;
+    let sources = collect_files(
+        root,
+        &[
+            "companion-core/src/main/java",
+            "companion-sim/src/main/java",
+        ],
+        Some("java"),
+    )?;
+    let resources = collect_files(
+        root,
+        &[
+            "companion-core/src/main/resources",
+            "companion-sim/src/main/resources",
+        ],
+        None,
+    )?;
     let mut hasher = Sha256::new();
-    hasher.update(b"kindred-java-sim-v1");
-    for p in &sources {
+    hasher.update(b"kindred-java-sim-v2");
+    hasher.update(java_version_fingerprint().as_bytes());
+    for p in sources.iter().chain(resources.iter()) {
         hasher.update(p.to_string_lossy().as_bytes());
         let bytes = fs::read(p).map_err(|e| format!("read {}: {e}", p.display()))?;
         hasher.update((bytes.len() as u64).to_le_bytes());
@@ -100,9 +129,13 @@ fn java_classes_cache(root: &Path, cache_root: &Path) -> Result<(PathBuf, bool),
     if marker.exists() {
         return Ok((classes_dir, true));
     }
-    fs::create_dir_all(&classes_dir)
-        .map_err(|e| format!("create {}: {e}", classes_dir.display()))?;
-    let list_file = cache_root.join(format!("javac-{hex}.list"));
+    fs::create_dir_all(cache_root)
+        .map_err(|e| format!("create {}: {e}", cache_root.display()))?;
+    // PID-scoped staging directory + atomic rename so concurrent processes never observe partial classes.
+    let staging = cache_root.join(format!("java-classes-{hex}.tmp-{}", process::id()));
+    let _ = fs::remove_dir_all(&staging);
+    fs::create_dir_all(&staging).map_err(|e| format!("create {}: {e}", staging.display()))?;
+    let list_file = cache_root.join(format!("javac-{hex}-{}.list", process::id()));
     let list_text = sources
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
@@ -116,20 +149,41 @@ fn java_classes_cache(root: &Path, cache_root: &Path) -> Result<(PathBuf, bool),
             "jdk.compiler/com.sun.tools.javac.Main",
             "-d",
         ])
-        .arg(&classes_dir)
+        .arg(&staging)
         .arg(format!("@{}", list_file.display()))
         .status()
         .map_err(|e| format!("invoke javac: {e}"))?;
     let _ = fs::remove_file(&list_file);
     if !status.success() {
+        let _ = fs::remove_dir_all(&staging);
         return Err(format!("javac failed with status {status}"));
     }
-    fs::write(&marker, "ok\n").map_err(|e| e.to_string())?;
+    fs::write(staging.join(".complete"), "ok\n").map_err(|e| e.to_string())?;
+    if !marker.exists() {
+        if fs::rename(&staging, &classes_dir).is_err() {
+            let _ = fs::remove_dir_all(&staging);
+            if !marker.exists() {
+                return Err("failed to publish compiled Java cache directory".into());
+            }
+        }
+    } else {
+        let _ = fs::remove_dir_all(&staging);
+    }
     Ok((classes_dir, false))
 }
 
 fn default_cache(root: &Path) -> PathBuf {
     root.join("run/rust-cache")
+}
+
+fn list_scene_files(scenes_dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut files: Vec<PathBuf> = fs::read_dir(scenes_dir)
+        .map_err(|e| format!("read_dir {}: {e}", scenes_dir.display()))?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("scene"))
+        .collect();
+    files.sort();
+    Ok(files)
 }
 
 fn run_replay(args: &[String]) -> Result<(), String> {
@@ -138,6 +192,12 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         flag_val(args, "--cache")?.unwrap_or_else(|| default_cache(&root).to_string_lossy().into()),
     );
     let out = PathBuf::from(flag_val(args, "--out")?.unwrap_or_else(|| "run/sim/corpus".into()));
+    let backend = flag_val(args, "--backend")?.unwrap_or_else(|| "java".into());
+    if !matches!(backend.as_str(), "java" | "rust" | "differential") {
+        return Err(format!(
+            "invalid --backend {backend:?} (expected java, rust, or differential)"
+        ));
+    }
     let scenes = flag_vals(args, "--scene")?;
     let seed = flag_val(args, "--seed")?;
     let all = args.iter().any(|a| a == "--all");
@@ -173,12 +233,69 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         ));
     }
 
+    // Pure Rust backend: NEVER spawns Java and explicitly reports closed_loop_env mode.
+    if backend == "rust" {
+        let scene_files = list_scene_files(&scenes_dir)?;
+        let mut results: Vec<RustSimResult> = Vec::with_capacity(scene_files.len());
+        let mut total_init_us = 0u128;
+        let mut total_exec_us = 0u128;
+        let mut total_grid_bytes = 0usize;
+        let mut deaths_total = 0i32;
+        for sf in &scene_files {
+            let ti = Instant::now();
+            let (grid, cfg, _outcome) = load_scene_for_engine(sf, false)?;
+            let init_us = ti.elapsed().as_micros();
+            let res = run_closed_loop_env(grid, &cfg, init_us);
+            total_init_us += res.init_us;
+            total_exec_us += res.exec_us;
+            total_grid_bytes += res.grid_bytes;
+            deaths_total += res.deaths;
+            results.push(res);
+        }
+        let summary = serde_json::json!({
+            "schemaVersion": 2,
+            "backend": "rust",
+            "executionMode": "closed_loop_env",
+            "note": "Standalone Rust environmental physics (gravity, drowning, lava, magma, burning, hunger, OutTracker). Does NOT simulate Java AI decisions or hostile mob AI.",
+            "importMs": manifest.elapsed_ms,
+            "sceneCacheHits": manifest.cache_hits,
+            "sceneCacheMisses": manifest.cache_misses,
+            "scenesExecuted": results.len(),
+            "deathsTotal": deaths_total,
+            "rustInitUs": total_init_us,
+            "rustExecUs": total_exec_us,
+            "rustGridBytesTotal": total_grid_bytes,
+            "totalMs": t_total.elapsed().as_millis(),
+            "baselineSha": manifest.baseline_sha,
+            "sampleResults": results.iter().take(5).collect::<Vec<_>>(),
+        });
+        let sim_out = out.join("rust");
+        fs::create_dir_all(&sim_out).map_err(|e| e.to_string())?;
+        fs::write(
+            sim_out.join("results.json"),
+            serde_json::to_string_pretty(&results).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?
+        );
+        return Ok(());
+    }
+
     let t_javac = Instant::now();
     let (classes, javac_hit) = java_classes_cache(&root, &cache)?;
     let javac_ms = t_javac.elapsed().as_millis();
 
     let sim_out = out.join("sim");
     fs::create_dir_all(&sim_out).map_err(|e| e.to_string())?;
+    let trace_dir = out.join("traces");
+    if backend == "differential" {
+        if trace_dir.exists() {
+            let _ = fs::remove_dir_all(&trace_dir);
+        }
+        fs::create_dir_all(&trace_dir).map_err(|e| e.to_string())?;
+    }
     let cp = format!(
         "{}:{}:{}",
         classes.display(),
@@ -189,6 +306,9 @@ fn run_replay(args: &[String]) -> Result<(), String> {
     let mut cmd = Command::new("java");
     if let Some(n) = jobs {
         cmd.arg(format!("-XX:ActiveProcessorCount={}", n.max(1)));
+    }
+    if backend == "differential" {
+        cmd.arg(format!("-Dkindred.sim.trace={}", trace_dir.display()));
     }
     let status = cmd
         .args(["-Xmx1g", "-cp", &cp, "dev.kindred.sim.SimMain", "corpus"])
@@ -202,8 +322,102 @@ fn run_replay(args: &[String]) -> Result<(), String> {
     }
 
     let report = load_report(&sim_out.join("report.json"))?;
+
+    if backend == "differential" {
+        let scene_files = list_scene_files(&scenes_dir)?;
+        let mut matched = 0usize;
+        let mut mismatched = Vec::new();
+        let mut food_diverged = 0usize;
+        let mut total_init_us = 0u128;
+        let mut total_exec_us = 0u128;
+        let mut total_actions = 0usize;
+        let mut total_mutations = 0usize;
+        let t_diff = Instant::now();
+        for sf in &scene_files {
+            let stem = sf.file_stem().and_then(|s| s.to_str()).unwrap_or("scene");
+            let trace_path = trace_dir.join(format!("{stem}.trace"));
+            if !trace_path.exists() {
+                mismatched.push(serde_json::json!({"id": stem, "reason": "missing trace"}));
+                continue;
+            }
+            let text = fs::read_to_string(&trace_path).map_err(|e| e.to_string())?;
+            let actions = parse_trace(&text)?;
+            let Some(java_sum) = parse_trace_summary(&text) else {
+                mismatched.push(serde_json::json!({"id": stem, "reason": "missing end summary"}));
+                continue;
+            };
+            let ti = Instant::now();
+            let (grid, cfg, _outcome) = load_scene_for_engine(sf, true)?;
+            let init_us = ti.elapsed().as_micros();
+            let rust = run_trace_replay(grid, &cfg, &actions, init_us);
+            total_init_us += rust.init_us;
+            total_exec_us += rust.exec_us;
+            total_actions += rust.actions_executed;
+            total_mutations += rust.world_mutations;
+
+            let rust_verdict = serde_json::to_value(rust.verdict)
+                .ok()
+                .and_then(|v| v.as_str().map(|s| s.to_string()))
+                .unwrap_or_default();
+            let ok_deaths = rust.deaths == java_sum.deaths;
+            let ok_verdict = rust_verdict == java_sum.verdict;
+            let ok_air = rust.air == java_sum.air;
+            let ok_burn = rust.burning == java_sum.burning;
+            let ok_tick = rust.end_tick == java_sum.end_tick;
+            let ok_out = rust.out_ticks == java_sum.out_ticks && rust.out_no_step == java_sum.out_no_step;
+            let ok_dist = (rust.max_distance - java_sum.max_dist).abs() < 0.01;
+            if rust.food != java_sum.food {
+                food_diverged += 1;
+            }
+            if ok_deaths && ok_verdict && ok_air && ok_burn && ok_tick && ok_out && ok_dist {
+                matched += 1;
+            } else {
+                mismatched.push(serde_json::json!({
+                    "id": stem,
+                    "deaths": [java_sum.deaths, rust.deaths],
+                    "verdict": [java_sum.verdict, rust_verdict],
+                    "air": [java_sum.air, rust.air],
+                    "burning": [java_sum.burning, rust.burning],
+                    "endTick": [java_sum.end_tick, rust.end_tick],
+                    "outTicks": [java_sum.out_ticks, rust.out_ticks],
+                    "outNoStep": [java_sum.out_no_step, rust.out_no_step],
+                    "maxDist": [java_sum.max_dist, rust.max_distance],
+                    "health": [java_sum.health, rust.health],
+                    "food": [java_sum.food, rust.food],
+                }));
+            }
+        }
+        let summary = serde_json::json!({
+            "schemaVersion": 2,
+            "backend": "differential",
+            "executionMode": "trace_replay",
+            "importMs": manifest.elapsed_ms,
+            "javacMs": javac_ms,
+            "javacCacheHit": javac_hit,
+            "javaSimWithTraceMs": sim_ms,
+            "rustDiffWallMs": t_diff.elapsed().as_millis(),
+            "rustInitUs": total_init_us,
+            "rustExecUs": total_exec_us,
+            "actionsExecuted": total_actions,
+            "worldMutations": total_mutations,
+            "scenesChecked": scene_files.len(),
+            "exactEnvMatches": matched,
+            "mismatches": mismatched.len(),
+            "foodDivergedFromEating": food_diverged,
+            "mismatchSamples": mismatched.iter().take(10).collect::<Vec<_>>(),
+            "totalMs": t_total.elapsed().as_millis(),
+            "outDir": out.to_string_lossy(),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?
+        );
+        return Ok(());
+    }
+
     let summary = serde_json::json!({
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "backend": "java",
         "importMs": manifest.elapsed_ms,
         "sceneCacheHits": manifest.cache_hits,
         "sceneCacheMisses": manifest.cache_misses,
@@ -244,7 +458,6 @@ fn run_benchmark(args: &[String]) -> Result<(), String> {
     fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
     let cache = tmp.join("cache");
 
-    // 1. Cold corpus import (no cache)
     let mut cold_ms = Vec::new();
     let mut manifest_loaded = 0usize;
     let mut manifest_skipped = 0usize;
@@ -263,7 +476,6 @@ fn run_benchmark(args: &[String]) -> Result<(), String> {
         manifest_skipped = m.skipped;
     }
 
-    // 2. Populate cache, then warm cached import
     let out_warm = tmp.join("warm");
     let _ = run_import(&ImportOptions {
         root: root.clone(),
@@ -288,7 +500,6 @@ fn run_benchmark(args: &[String]) -> Result<(), String> {
         warm_ms.push(m.elapsed_ms);
     }
 
-    // 3. M-06k-style pure voxel sight sweep benchmark on a real corpus scene
     let scene_id = "diag-holepit-079bdc2-8675309-kindred-85640";
     let (grid, at) = load_scene_grid(&root, scene_id)?;
     let eye = [at[0], at[1] + 1.62, at[2]];
@@ -333,35 +544,193 @@ fn median(values: &[u128]) -> u128 {
     sorted[sorted.len() / 2]
 }
 
+fn changed_files(base: &str) -> Result<Vec<String>, String> {
+    let output = Command::new("git")
+        .args(["diff", "--no-renames", "--name-only", &format!("{base}...HEAD")])
+        .output()
+        .map_err(|e| format!("git diff failed: {e}"))?;
+    if !output.status.success() {
+        return Err("git diff returned non-zero status".into());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect())
+}
+
 fn run_select(args: &[String]) -> Result<(), String> {
     let explicit = flag_vals(args, "--file")?;
     let files = if !explicit.is_empty() {
         explicit
     } else {
         let base = flag_val(args, "--base")?.unwrap_or_else(|| "origin/main".into());
-        let output = Command::new("git")
-            .args([
-                "diff",
-                "--no-renames",
-                "--name-only",
-                &format!("{base}...HEAD"),
-            ])
-            .output()
-            .map_err(|e| format!("git diff failed: {e}"))?;
-        if !output.status.success() {
-            return Err("git diff returned non-zero status".into());
-        }
-        String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect()
+        changed_files(&base)?
     };
     let plan = select::select_checks(&files);
     println!(
         "{}",
         serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
     );
+    Ok(())
+}
+
+fn run_check(args: &[String]) -> Result<(), String> {
+    let root = PathBuf::from(flag_val(args, "--root")?.unwrap_or_else(|| ".".into()));
+    let base = flag_val(args, "--base")?.unwrap_or_else(|| "origin/main".into());
+    let ref_report = flag_val(args, "--ref")?.map(PathBuf::from);
+    let feature = flag_val(args, "--feature")?;
+    let scenes = flag_vals(args, "--scene")?;
+    let full = args.iter().any(|a| a == "--full");
+    let quick = args.iter().any(|a| a == "--quick");
+    let as_json = args.iter().any(|a| a == "--json");
+
+    let files = changed_files(&base).unwrap_or_default();
+    let plan = select::select_checks(&files);
+    let t0 = Instant::now();
+    let mut checks = Vec::new();
+    let mut all_ok = true;
+
+    // 1. Python corpus converter unit tests (always fast ~15 ms)
+    let py = Command::new("python3")
+        .args(["-m", "unittest", "discover", "-s", "tools/sim"])
+        .current_dir(&root)
+        .output();
+    let py_ok = py.as_ref().map(|o| o.status.success()).unwrap_or(false);
+    all_ok &= py_ok;
+    checks.push(serde_json::json!({
+        "name": "python:tools/sim",
+        "ok": py_ok,
+        "command": "python3 -m unittest discover -s tools/sim -v",
+    }));
+
+    // 2. Rust workspace tests if tools/rust touched or --full
+    if full || files.iter().any(|f| f.starts_with("tools/rust/")) {
+        let rt = Command::new("cargo")
+            .args(["test", "--manifest-path", "tools/rust/Cargo.toml"])
+            .current_dir(&root)
+            .output();
+        let rt_ok = rt.as_ref().map(|o| o.status.success()).unwrap_or(false);
+        all_ok &= rt_ok;
+        checks.push(serde_json::json!({
+            "name": "rust:cargo-test",
+            "ok": rt_ok,
+            "command": "cargo test --manifest-path tools/rust/Cargo.toml",
+        }));
+    }
+
+    // 3. Focused or full replay execution
+    let out_dir = root.join("run/check");
+    let mut replay_args = vec![
+        "--root".to_string(),
+        root.to_string_lossy().into(),
+        "--out".to_string(),
+        out_dir.to_string_lossy().into(),
+        "--backend".to_string(),
+        "java".to_string(),
+    ];
+    let ran_replay = if !scenes.is_empty() {
+        for s in &scenes {
+            replay_args.push("--scene".into());
+            replay_args.push(s.clone());
+        }
+        true
+    } else if full {
+        replay_args.push("--all".into());
+        true
+    } else if !quick {
+        // Default fast advisory sentinel scene
+        replay_args.push("--scene".into());
+        replay_args.push("diag-holepit-079bdc2-8675309-kindred-85640".into());
+        true
+    } else {
+        false
+    };
+
+    let mut diff_json = serde_json::Value::Null;
+    if ran_replay {
+        let self_exe = env::current_exe().map_err(|e| e.to_string())?;
+        let r = Command::new(&self_exe)
+            .arg("replay")
+            .args(&replay_args)
+            .output();
+        let ok = r.as_ref().map(|o| o.status.success()).unwrap_or(false);
+        all_ok &= ok;
+        checks.push(serde_json::json!({
+            "name": if full { "replay:full-corpus" } else { "replay:focused" },
+            "ok": ok,
+            "command": format!("kindred replay {}", replay_args.join(" ")),
+        }));
+        if ok {
+            if let Some(ref_p) = ref_report {
+                let cand_p = out_dir.join("sim/report.json");
+                if let Ok(d) = compare_reports(&ref_p, &cand_p) {
+                    diff_json = serde_json::to_value(&d).unwrap_or(serde_json::Value::Null);
+                }
+            }
+        }
+    }
+
+    let result = serde_json::json!({
+        "schemaVersion": 1,
+        "advisoryOnly": true,
+        "ok": all_ok,
+        "elapsedMs": t0.elapsed().as_millis(),
+        "base": base,
+        "feature": feature,
+        "changedFiles": files.len(),
+        "checks": checks,
+        "comparison": diff_json,
+        "selectionPlan": plan,
+        "note": "Advisory local check only; required native GameTests and qualification gates remain authoritative.",
+    });
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "kindred check: {} ({} ms, {} changed file(s), advisory only)",
+            if all_ok { "PASS" } else { "FAIL" },
+            result["elapsedMs"],
+            files.len()
+        );
+        for c in result["checks"].as_array().into_iter().flatten() {
+            println!(
+                "  [{}] {} — {}",
+                if c["ok"].as_bool() == Some(true) {
+                    "ok"
+                } else {
+                    "FAIL"
+                },
+                c["name"].as_str().unwrap_or(""),
+                c["command"].as_str().unwrap_or("")
+            );
+        }
+        if !diff_json.is_null() {
+            if let Some(p) = diff_json.get("paired") {
+                println!(
+                    "  paired diff: cohort={} fixed={} introduced={} lost={} new_unavail={}",
+                    p["matchedCohortSize"],
+                    p["fixedFailures"].as_array().map(|a| a.len()).unwrap_or(0),
+                    p["introducedFailures"]
+                        .as_array()
+                        .map(|a| a.len())
+                        .unwrap_or(0),
+                    p["lostCoverage"].as_array().map(|a| a.len()).unwrap_or(0),
+                    p["newlyUnavailable"]
+                        .as_array()
+                        .map(|a| a.len())
+                        .unwrap_or(0),
+                );
+            }
+        }
+        println!("  note: required native GameTests remain authoritative.");
+    }
+    if !all_ok {
+        return Err("one or more advisory checks failed".into());
+    }
     Ok(())
 }
 
@@ -451,6 +820,7 @@ fn dispatch() -> Result<(), String> {
         }
         "benchmark" => run_benchmark(&args[1..])?,
         "select" => run_select(&args[1..])?,
+        "check" => run_check(&args[1..])?,
         other => return Err(format!("unknown subcommand: {other}")),
     }
     Ok(())

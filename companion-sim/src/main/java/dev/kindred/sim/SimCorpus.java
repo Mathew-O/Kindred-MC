@@ -147,9 +147,13 @@ public final class SimCorpus {
         lines.add(summary);
         Files.write(out.resolve("agreement.txt"), lines, StandardCharsets.UTF_8);
 
+        String traceProp = System.getProperty("kindred.sim.trace");
+        Path traceDir = traceProp == null || traceProp.isBlank() ? null : Path.of(traceProp);
+        if (traceDir != null) Files.createDirectories(traceDir);
+
         var json = new StringBuilder();
         json.append("{\n");
-        json.append("  \"schemaVersion\": 2,\n");
+        json.append("  \"schemaVersion\": 3,\n");
         json.append("  \"baselineRuleVersion\": \"").append(esc(baselineRuleVersion)).append("\",\n");
         json.append("  \"loaded\": ").append(files.size()).append(",\n");
         json.append("  \"played\": ").append(totalPlayed).append(",\n");
@@ -186,7 +190,18 @@ public final class SimCorpus {
         if (ki > 0) json.append("\n  ");
         json.append("},\n");
         json.append("  \"falsePasses\": ").append(jsonArray(survFalsePasses)).append(",\n");
-        json.append("  \"unavailableScenes\": ").append(jsonArray(unavailableIds)).append("\n");
+        json.append("  \"unavailableScenes\": ").append(jsonArray(unavailableIds)).append(",\n");
+        json.append("  \"scenes\": {");
+        int si = 0;
+        for (Played p : played) {
+            if (p == null) continue;
+            if (si++ > 0) json.append(',');
+            json.append(String.format(Locale.ROOT,
+                    "\n    \"%s\": {\"game\": \"%s\", \"kind\": \"%s\", \"verdict\": \"%s\", \"survivalPass\": %s, \"deaths\": %d, \"baselineRuleVersion\": \"%s\"}",
+                    esc(p.id()), esc(p.game()), esc(p.kind()), p.verdict(), p.survivalOnlyPass(), p.deaths(), esc(p.baselineRuleVersion())));
+        }
+        if (si > 0) json.append("\n  ");
+        json.append("}\n");
         json.append("}\n");
         Files.writeString(out.resolve("report.json"), json.toString(), StandardCharsets.UTF_8);
 
@@ -252,6 +267,9 @@ public final class SimCorpus {
             for (String[] mob : mobs) {
                 run.mob(mob[0], CORNER + Double.parseDouble(mob[1]), oy + Double.parseDouble(mob[2]), CORNER + Double.parseDouble(mob[3]), Float.parseFloat(mob[4]));
             }
+            String traceProp = System.getProperty("kindred.sim.trace");
+            boolean tracing = traceProp != null && !traceProp.isBlank();
+            if (tracing) run.enableTrace();
             var result = run.run();
             var outTracker = run.outTracker();
             // SimRun does not expose authoritative PortalRunCampaign.lastGain() (goalProgressTick).
@@ -265,6 +283,16 @@ public final class SimCorpus {
                     false,
                     false,
                     run.completedSteps());
+            if (tracing) {
+                Path traceDir = Path.of(traceProp);
+                Files.createDirectories(traceDir);
+                String summaryLine = String.format(Locale.ROOT,
+                        "end %d %.6f %d %d %d %d %d %.6f %d %d %s%n",
+                        result.deaths(), run.health(), run.food(), run.airTicks(), run.burningTicks(),
+                        run.endTick(), run.playedTicks(), outTracker.maxDistance(),
+                        outTracker.ticks(run.endTick()), outTracker.noStep(), verdict);
+                Files.writeString(traceDir.resolve(id + ".trace"), run.traceText() + summaryLine, StandardCharsets.UTF_8);
+            }
             Path folder = out.resolve(id);
             Files.createDirectories(folder);
             Files.writeString(folder.resolve("latest.log"), result.log(), StandardCharsets.UTF_8);
