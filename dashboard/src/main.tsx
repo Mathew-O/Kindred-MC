@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-500.css";
+import titleArt from "../../assets/kindred-title.png";
 import "./style.css";
 import {
   type Data,
@@ -439,17 +440,26 @@ function App({ data }: { data: Data }) {
     <>
       <aside className={open ? "open" : ""}>
         <a className="brand" href={slug(0)}>
-          <svg width="34" height="38" viewBox="0 0 34 38">
-            <path fill="#54edbd" d="M1 10 17 1l16 9-16 9z" />
-            <path fill="#29c694" d="M1 13l14 8v16L1 29z" />
-            <path fill="#178d79" d="M19 21l14-8v16l-14 8z" />
-            <path
-              fill="#0d1924"
-              d="M6 16v6l5-3v4l-4 2 5 8-5-3-2-4v3l-2-1V15z"
-            />
+          {/* Frame the cube and wordmark separately from the README banner. */}
+          <svg
+            width="34"
+            height="38"
+            viewBox="104 191 290 324"
+            aria-hidden="true"
+          >
+            <image href={titleArt} width="2172" height="724" />
           </svg>
           <div>
-            KINDRED<small>Evaluation Intelligence</small>
+            <svg
+              width="133"
+              height="25.5"
+              viewBox="438 242 1665 234"
+              role="img"
+              aria-label="Kindred MC"
+            >
+              <image href={titleArt} width="2172" height="724" />
+            </svg>
+            <small>Evaluation Intelligence</small>
           </div>
         </a>
         <nav>
