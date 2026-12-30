@@ -4,6 +4,8 @@ use std::time::Instant;
 
 pub const MIN_Y: i32 = -64;
 pub const OUT_ROUND: f64 = 8.0;
+/// Differential trace schema emitted by `SimRun` when `-Dkindred.sim.trace` is set.
+pub const TRACE_FORMAT_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -160,76 +162,159 @@ pub enum SimAction {
     Hurt { amount: f32, cause: String },
     /// Direct death/respawn sync matching `SimRun.die()`.
     Respawn { x: i32, y: i32, z: i32 },
+    /// Food consumed after the simulator's 32-tick eat animation (`cooked_meat`, `bread`, or `raw_meat`).
+    Eat { item: String },
+    /// Equipped chest armor tier observed from Java (`SimRun.chestTier`; 3 = iron chestplate).
+    Chest { tier: i32 },
     /// Marks one completed AI task step.
     StepCompleted,
 }
 
+/// Per-step Java state checkpoint (`st ...`) used to locate the first divergent tick.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TraceState {
+    pub tick: i64,
+    pub health: f32,
+    pub food: i32,
+    pub saturation: f32,
+    pub exhaustion: f32,
+    pub air: i32,
+    pub burning: i32,
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ParsedTrace {
+    pub version: u32,
+    pub actions: Vec<SimAction>,
+    pub states: Vec<TraceState>,
+    pub summary: Option<TraceSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Divergence {
+    pub tick: i64,
+    pub op: String,
+    pub field: String,
+    pub expected: String,
+    pub actual: String,
+    pub context: String,
+}
+
 /// Parse compact line-oriented `.trace` emitted by Java when `-Dkindred.sim.trace=<dir>` is set.
 pub fn parse_trace(text: &str) -> Result<Vec<SimAction>, String> {
+    Ok(parse_trace_file(text)?.actions)
+}
+
+pub fn parse_trace_file(text: &str) -> Result<ParsedTrace, String> {
+    let mut version = 1u32;
+    let mut saw_header = false;
     let mut actions = Vec::new();
+    let mut states = Vec::new();
     for (lineno, raw) in text.lines().enumerate() {
         let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') {
+        if line.is_empty() {
             continue;
         }
-        let mut p = line.splitn(5, ' ');
-        let tag = p.next().unwrap_or("");
+        if let Some(rest) = line.strip_prefix("# kindred-trace ") {
+            version = rest
+                .trim()
+                .parse()
+                .map_err(|_| format!("trace line {}: bad version: {line}", lineno + 1))?;
+            if version == 0 || version > TRACE_FORMAT_VERSION {
+                return Err(format!(
+                    "trace line {}: unsupported trace version {version} (engine supports 1..={TRACE_FORMAT_VERSION})",
+                    lineno + 1
+                ));
+            }
+            saw_header = true;
+            continue;
+        }
+        if line.starts_with('#') {
+            continue;
+        }
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        let tag = tokens.first().copied().unwrap_or("");
         let err = |m: &str| format!("trace line {}: {m}: {line}", lineno + 1);
-        let pi = |v: Option<&str>| {
-            v.ok_or_else(|| err("missing int"))?
-                .parse::<i32>()
-                .map_err(|_| err("bad int"))
-        };
-        let pl = |v: Option<&str>| {
-            v.ok_or_else(|| err("missing long"))?
-                .parse::<i64>()
-                .map_err(|_| err("bad long"))
-        };
-        let pf = |v: Option<&str>| {
-            v.ok_or_else(|| err("missing float"))?
-                .parse::<f32>()
-                .map_err(|_| err("bad float"))
-        };
+        let tok = |i: usize| tokens.get(i).copied().ok_or_else(|| err("missing field"));
+        let pi = |i: usize| tok(i)?.parse::<i32>().map_err(|_| err("bad int"));
+        let pl = |i: usize| tok(i)?.parse::<i64>().map_err(|_| err("bad long"));
+        let pf = |i: usize| tok(i)?.parse::<f32>().map_err(|_| err("bad float"));
         match tag {
             "move" => actions.push(SimAction::Move {
-                x: pi(p.next())?,
-                y: pi(p.next())?,
-                z: pi(p.next())?,
+                x: pi(1)?,
+                y: pi(2)?,
+                z: pi(3)?,
             }),
             "set" => {
-                let x = pi(p.next())?;
-                let y = pi(p.next())?;
-                let z = pi(p.next())?;
-                let name = p.next().ok_or_else(|| err("missing block"))?;
+                let name = tok(4)?;
                 let block = Block::from_sim_name(name)
                     .ok_or_else(|| err(&format!("unknown block {name}")))?;
-                actions.push(SimAction::SetBlock { x, y, z, block });
+                actions.push(SimAction::SetBlock {
+                    x: pi(1)?,
+                    y: pi(2)?,
+                    z: pi(3)?,
+                    block,
+                });
             }
             "step" => {
-                let delta_ticks = pl(p.next())?;
-                let without_step = matches!(p.next(), Some("1" | "true"));
                 actions.push(SimAction::Step {
-                    delta_ticks,
-                    without_step,
+                    delta_ticks: pl(1)?,
+                    without_step: matches!(tokens.get(2).copied(), Some("1" | "true")),
                 });
             }
             "hurt" => {
-                let amount = pf(p.next())?;
-                let cause = p.collect::<Vec<_>>().join(" ");
+                let amount = pf(1)?;
+                let cause = tokens.get(2..).unwrap_or(&[]).join(" ");
                 actions.push(SimAction::Hurt { amount, cause });
             }
             "respawn" => actions.push(SimAction::Respawn {
-                x: pi(p.next())?,
-                y: pi(p.next())?,
-                z: pi(p.next())?,
+                x: pi(1)?,
+                y: pi(2)?,
+                z: pi(3)?,
             }),
+            "eat" => {
+                let item = tok(1)?.to_string();
+                if !matches!(item.as_str(), "cooked_meat" | "bread" | "raw_meat") {
+                    return Err(err(&format!("unsupported food item {item}")));
+                }
+                actions.push(SimAction::Eat { item });
+            }
+            "chest" => actions.push(SimAction::Chest { tier: pi(1)? }),
+            "st" => {
+                states.push(TraceState {
+                    tick: pl(1)?,
+                    health: pf(2)?,
+                    food: pi(3)?,
+                    saturation: pf(4)?,
+                    exhaustion: pf(5)?,
+                    air: pi(6)?,
+                    burning: pi(7)?,
+                    x: pi(8)?,
+                    y: pi(9)?,
+                    z: pi(10)?,
+                });
+            }
             "done" => actions.push(SimAction::StepCompleted),
             // Summary line written by Java for differential verification is parsed separately.
             "end" => {}
             _ => return Err(err("unknown op")),
         }
     }
-    Ok(actions)
+    if saw_header && version >= 2 && states.is_empty() {
+        return Err("trace version 2 requires st checkpoints".into());
+    }
+    Ok(ParsedTrace {
+        version,
+        actions,
+        states,
+        summary: parse_trace_summary(text),
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -238,6 +323,8 @@ pub struct TraceSummary {
     pub deaths: i32,
     pub health: f32,
     pub food: i32,
+    pub saturation: Option<f32>,
+    pub exhaustion: Option<f32>,
     pub air: i32,
     pub burning: i32,
     pub end_tick: i64,
@@ -246,17 +333,44 @@ pub struct TraceSummary {
     pub out_ticks: i64,
     pub out_no_step: i64,
     pub verdict: String,
+    pub x: Option<i32>,
+    pub y: Option<i32>,
+    pub z: Option<i32>,
 }
 
 pub fn parse_trace_summary(text: &str) -> Option<TraceSummary> {
     for line in text.lines().rev() {
         if let Some(rest) = line.strip_prefix("end ") {
             let p: Vec<&str> = rest.split_whitespace().collect();
+            // v2: deaths health food sat exh air burning endTick played maxDist outTicks outNoStep verdict x y z
+            if p.len() >= 16 {
+                return Some(TraceSummary {
+                    deaths: p[0].parse().ok()?,
+                    health: p[1].parse().ok()?,
+                    food: p[2].parse().ok()?,
+                    saturation: p[3].parse().ok(),
+                    exhaustion: p[4].parse().ok(),
+                    air: p[5].parse().ok()?,
+                    burning: p[6].parse().ok()?,
+                    end_tick: p[7].parse().ok()?,
+                    played: p[8].parse().ok()?,
+                    max_dist: p[9].parse().ok()?,
+                    out_ticks: p[10].parse().ok()?,
+                    out_no_step: p[11].parse().ok()?,
+                    verdict: p[12].to_string(),
+                    x: p[13].parse().ok(),
+                    y: p[14].parse().ok(),
+                    z: p[15].parse().ok(),
+                });
+            }
+            // v1: deaths health food air burning endTick played maxDist outTicks outNoStep verdict
             if p.len() >= 11 {
                 return Some(TraceSummary {
                     deaths: p[0].parse().ok()?,
                     health: p[1].parse().ok()?,
                     food: p[2].parse().ok()?,
+                    saturation: None,
+                    exhaustion: None,
                     air: p[3].parse().ok()?,
                     burning: p[4].parse().ok()?,
                     end_tick: p[5].parse().ok()?,
@@ -265,6 +379,9 @@ pub fn parse_trace_summary(text: &str) -> Option<TraceSummary> {
                     out_ticks: p[8].parse().ok()?,
                     out_no_step: p[9].parse().ok()?,
                     verdict: p[10].to_string(),
+                    x: None,
+                    y: None,
+                    z: None,
                 });
             }
         }
@@ -305,8 +422,13 @@ pub struct RustSimResult {
     pub deaths: i32,
     pub health: f32,
     pub food: i32,
+    pub saturation: f32,
+    pub exhaustion: f32,
     pub air: i32,
     pub burning: i32,
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
     pub end_tick: i64,
     pub played_ticks: i64,
     pub max_distance: f64,
@@ -424,6 +546,10 @@ impl RustWorldEngine {
                 self.hurt(*amount, cause);
             }
             SimAction::Respawn { x, y, z } => {
+                // Match current `SimRun.die()` exactly: health/food/saturation reset, tick += 40.
+                // Air, burning and exhaustion are intentionally left as-is because the Java
+                // simulator does not reset them. Native Minecraft respawn does reset air and
+                // fire; that fidelity gap is documented separately and is not copied here.
                 self.deaths += 1;
                 self.x = *x;
                 self.y = *y;
@@ -431,10 +557,15 @@ impl RustWorldEngine {
                 self.health = 20.0;
                 self.food = 20;
                 self.saturation = 5.0;
-                self.exhaustion = 0.0;
-                self.air = 300;
-                self.burning = 0;
+                // `SimRun.die()` clears inventory then refreshTools(), so armor reduction ends.
+                self.chest_tier = 0;
                 self.tick += 40;
+            }
+            SimAction::Eat { item } => {
+                self.eat(item);
+            }
+            SimAction::Chest { tier } => {
+                self.chest_tier = *tier;
             }
             SimAction::StepCompleted => {
                 self.completed_steps += 1;
@@ -541,11 +672,95 @@ impl RustWorldEngine {
         }
     }
 
+    fn eat(&mut self, item: &str) {
+        let (food_gain, sat_gain) = match item {
+            "cooked_meat" => (8, 12.8),
+            "bread" => (5, 6.0),
+            _ => (3, 1.8),
+        };
+        self.food = (self.food + food_gain).min(20);
+        self.saturation = (self.saturation + sat_gain).min(self.food as f32);
+    }
+
     fn hurt(&mut self, amount: f32, cause: &str) {
         let reduction = if self.chest_tier >= 3 { 0.24 } else { 0.0 };
         self.health -= amount * (1.0 - reduction);
         self.exhaustion += 0.1;
         self.last_hurt_by = cause.to_string();
+    }
+
+    pub fn snapshot(&self) -> TraceState {
+        TraceState {
+            tick: self.tick,
+            health: self.health,
+            food: self.food,
+            saturation: self.saturation,
+            exhaustion: self.exhaustion,
+            air: self.air,
+            burning: self.burning,
+            x: self.x,
+            y: self.y,
+            z: self.z,
+        }
+    }
+
+    pub fn first_state_divergence(&self, expected: &TraceState, op: &str) -> Option<Divergence> {
+        let actual = self.snapshot();
+        let check = |field: &str, exp: String, act: String, same: bool| {
+            if same {
+                None
+            } else {
+                Some(Divergence {
+                    tick: expected.tick,
+                    op: op.to_string(),
+                    field: field.to_string(),
+                    expected: exp,
+                    actual: act,
+                    context: format!(
+                        "rust tick={} pos={},{},{} java pos={},{},{}",
+                        actual.tick, actual.x, actual.y, actual.z, expected.x, expected.y, expected.z
+                    ),
+                })
+            }
+        };
+        check("tick", expected.tick.to_string(), actual.tick.to_string(), actual.tick == expected.tick)
+            .or_else(|| {
+                check(
+                    "health",
+                    format!("{:.4}", expected.health),
+                    format!("{:.4}", actual.health),
+                    (actual.health - expected.health).abs() < 1e-3,
+                )
+            })
+            .or_else(|| check("food", expected.food.to_string(), actual.food.to_string(), actual.food == expected.food))
+            .or_else(|| {
+                check(
+                    "saturation",
+                    format!("{:.4}", expected.saturation),
+                    format!("{:.4}", actual.saturation),
+                    (actual.saturation - expected.saturation).abs() < 1e-3,
+                )
+            })
+            .or_else(|| {
+                check(
+                    "exhaustion",
+                    format!("{:.4}", expected.exhaustion),
+                    format!("{:.4}", actual.exhaustion),
+                    (actual.exhaustion - expected.exhaustion).abs() < 1e-3,
+                )
+            })
+            .or_else(|| check("air", expected.air.to_string(), actual.air.to_string(), actual.air == expected.air))
+            .or_else(|| {
+                check(
+                    "burning",
+                    expected.burning.to_string(),
+                    actual.burning.to_string(),
+                    actual.burning == expected.burning,
+                )
+            })
+            .or_else(|| check("x", expected.x.to_string(), actual.x.to_string(), actual.x == expected.x))
+            .or_else(|| check("y", expected.y.to_string(), actual.y.to_string(), actual.y == expected.y))
+            .or_else(|| check("z", expected.z.to_string(), actual.z.to_string(), actual.z == expected.z))
     }
 
     pub fn grid_bytes(&self) -> usize {
@@ -580,8 +795,13 @@ impl RustWorldEngine {
             deaths: self.deaths,
             health: self.health,
             food: self.food,
+            saturation: self.saturation,
+            exhaustion: self.exhaustion,
             air: self.air,
             burning: self.burning,
+            x: self.x,
+            y: self.y,
+            z: self.z,
             end_tick: self.tick,
             played_ticks: played,
             max_distance: self.out.max_dist,
@@ -608,13 +828,61 @@ pub fn run_trace_replay(
     actions: &[SimAction],
     init_us: u128,
 ) -> RustSimResult {
+    run_trace_replay_checked(grid, cfg, actions, &[], init_us).0
+}
+
+/// Replay a trace and, when Java `st` checkpoints are present, return the first divergent operation.
+pub fn run_trace_replay_checked(
+    grid: VoxelGrid,
+    cfg: &SimConfig,
+    actions: &[SimAction],
+    states: &[TraceState],
+    init_us: u128,
+) -> (RustSimResult, Option<Divergence>) {
     let t0 = Instant::now();
     let mut eng = RustWorldEngine::new(grid, cfg);
+    let mut state_idx = 0usize;
+    let mut first = None;
+    if let Some(expected) = states.first() {
+        first = eng.first_state_divergence(expected, "start");
+        state_idx = 1;
+    }
     for a in actions {
         eng.apply(a);
+        if first.is_none() {
+            let needs_checkpoint = matches!(
+                a,
+                SimAction::Step { .. } | SimAction::Eat { .. } | SimAction::Respawn { .. }
+            );
+            if needs_checkpoint {
+                if let Some(expected) = states.get(state_idx) {
+                    let op = match a {
+                        SimAction::Step { delta_ticks, without_step } => {
+                            format!("step {delta_ticks} {}", if *without_step { 1 } else { 0 })
+                        }
+                        SimAction::Eat { item } => format!("eat {item}"),
+                        SimAction::Respawn { x, y, z } => format!("respawn {x} {y} {z}"),
+                        _ => "op".into(),
+                    };
+                    first = eng.first_state_divergence(expected, &op);
+                    state_idx += 1;
+                }
+            }
+        } else if matches!(
+            a,
+            SimAction::Step { .. } | SimAction::Eat { .. } | SimAction::Respawn { .. }
+        ) {
+            state_idx += 1;
+        }
+    }
+    if first.is_none() {
+        if let Some(expected) = states.last() {
+            first = eng.first_state_divergence(expected, "final");
+        }
     }
     let exec_us = t0.elapsed().as_micros();
-    eng.finish(cfg, ExecutionMode::TraceReplay, actions.len(), init_us, exec_us)
+    let result = eng.finish(cfg, ExecutionMode::TraceReplay, actions.len(), init_us, exec_us);
+    (result, first)
 }
 
 /// Standalone Rust environmental execution (gravity, drowning, lava, magma, hunger, OutTracker).
@@ -731,5 +999,94 @@ mod tests {
         let sum = parse_trace_summary(txt).unwrap();
         assert_eq!(sum.food, 20);
         assert_eq!(sum.verdict, "UNAVAILABLE");
+        assert_eq!(sum.saturation, None);
+    }
+
+    #[test]
+    fn trace_v2_eat_and_respawn_match_java_die_semantics() {
+        let txt = "\
+# kindred-trace 2
+st 0 20.000000 10 1.000000 0.000000 300 0 4 4 4
+step 5 0
+st 5 20.000000 10 1.000000 0.012000 300 0 4 4 4
+eat bread
+st 5 20.000000 15 7.000000 0.012000 300 0 4 4 4
+respawn 4 4 4
+st 45 20.000000 20 5.000000 0.012000 300 0 4 4 4
+end 1 20.000000 20 5.000000 0.012000 300 0 45 45 0.000000 0 0 FAILED 4 4 4
+";
+        let parsed = parse_trace_file(txt).unwrap();
+        assert_eq!(parsed.version, 2);
+        assert_eq!(parsed.states.len(), 4);
+        let sum = parsed.summary.unwrap();
+        assert_eq!(sum.saturation, Some(5.0));
+        assert_eq!(sum.x, Some(4));
+
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 3, 4, Block::Stone);
+        let mut cfg = base_cfg("death", 40);
+        cfg.food = 10;
+        cfg.saturation = 1.0;
+        cfg.start_tick = 0;
+        let (r, div) = run_trace_replay_checked(g, &cfg, &parsed.actions, &parsed.states, 0);
+        assert!(div.is_none(), "{div:?}");
+        assert_eq!(r.food, 20);
+        assert_eq!(r.deaths, 1);
+        // Java die() does not reset exhaustion; bread eat does not change it either.
+        assert!((r.exhaustion - 0.012).abs() < 1e-5);
+    }
+
+    #[test]
+    fn rejects_unsupported_trace_version() {
+        let err = parse_trace_file("# kindred-trace 99\n").unwrap_err();
+        assert!(err.contains("unsupported trace version"));
+    }
+
+    #[test]
+    fn chest_armor_reduces_hurt_and_respawn_clears_it() {
+        let txt = "\
+# kindred-trace 2
+chest 3
+st 0 20.000000 20 5.000000 0.000000 300 0 4 4 4
+hurt 2.000000 zombie
+chest 0
+respawn 4 4 4
+st 40 20.000000 20 5.000000 0.100000 300 0 4 4 4
+hurt 2.000000 zombie
+st 40 18.000000 20 5.000000 0.200000 300 0 4 4 4
+end 1 18.000000 20 5.000000 0.200000 300 0 40 40 0.000000 0 0 FAILED 4 4 4
+";
+        let parsed = parse_trace_file(txt).unwrap();
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 3, 4, Block::Stone);
+        let mut cfg = base_cfg("death", 40);
+        cfg.chest_tier = 0;
+        let (r, div) = run_trace_replay_checked(g, &cfg, &parsed.actions, &parsed.states, 0);
+        assert!(div.is_none(), "{div:?}");
+        assert!((r.health - 18.0).abs() < 1e-5);
+        assert_eq!(r.deaths, 1);
+    }
+
+    #[test]
+    fn final_move_after_last_mutation_is_traced() {
+        let txt = "\
+# kindred-trace 2
+st 0 20.000000 20 5.000000 0.000000 300 0 4 6 4
+set 4 5 4 AIR
+set 4 6 4 DIRT
+move 4 4 4
+st 0 20.000000 20 5.000000 0.000000 300 0 4 4 4
+end 0 20.000000 20 5.000000 0.000000 300 0 0 0 0.000000 0 0 RUNNING 4 4 4
+";
+        let parsed = parse_trace_file(txt).unwrap();
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 5, 4, Block::Stone);
+        g.set(4, 6, 4, Block::Air);
+        let mut cfg = base_cfg("spell", 40);
+        cfg.start_y = 6;
+        cfg.track_y = 6.0;
+        let (r, div) = run_trace_replay_checked(g, &cfg, &parsed.actions, &parsed.states, 0);
+        assert!(div.is_none(), "{div:?}");
+        assert_eq!((r.x, r.y, r.z), (4, 4, 4));
     }
 }

@@ -287,10 +287,12 @@ public final class SimCorpus {
                 Path traceDir = Path.of(traceProp);
                 Files.createDirectories(traceDir);
                 String summaryLine = String.format(Locale.ROOT,
-                        "end %d %.6f %d %d %d %d %d %.6f %d %d %s%n",
-                        result.deaths(), run.health(), run.food(), run.airTicks(), run.burningTicks(),
+                        "end %d %.6f %d %.6f %.6f %d %d %d %d %.6f %d %d %s %d %d %d%n",
+                        result.deaths(), run.health(), run.food(), run.saturation(), run.exhaustion(),
+                        run.airTicks(), run.burningTicks(),
                         run.endTick(), run.playedTicks(), outTracker.maxDistance(),
-                        outTracker.ticks(run.endTick()), outTracker.noStep(), verdict);
+                        outTracker.ticks(run.endTick()), outTracker.noStep(), verdict,
+                        run.at()[0], run.at()[1], run.at()[2]);
                 Files.writeString(traceDir.resolve(id + ".trace"), run.traceText() + summaryLine, StandardCharsets.UTF_8);
             }
             Path folder = out.resolve(id);

@@ -94,6 +94,7 @@ public final class SimRun {
     private int completedSteps;
     private StringBuilder trace;
     private int traceX = Integer.MIN_VALUE, traceY = Integer.MIN_VALUE, traceZ = Integer.MIN_VALUE;
+    private int traceChest = Integer.MIN_VALUE;
     /** The mob it faces behind a raised shield in a fight, whose blast or arrows the shield stops; null when none. */
     private Mob guarding;
     /** Until when a run from a creeper is not tried again, as the campaign's after one found no way out. */
@@ -310,6 +311,10 @@ public final class SimRun {
             long before = world.tick;
             currentWithoutStep = false;
             var outcome = act(choice);
+            if (trace != null) {
+                traceMoveIfNeeded();
+                traceChestIfNeeded();
+            }
             if (outcome.state().equals("COMPLETED")) {
                 completedSteps++;
                 if (trace != null) trace.append("done\n");
@@ -324,6 +329,11 @@ public final class SimRun {
             // The runtime's own tasks (eating, its retreat from a hissing creeper) are not the campaign's: they leave its clock be.
             if (!choice.kind().equals("eat") && !choice.kind().equals("retreat")) watch(active(choice));
             if (health <= 0) die();
+        }
+        if (trace != null) {
+            traceMoveIfNeeded();
+            traceChestIfNeeded();
+            appendTraceState();
         }
         look();
         // Iron left in a furnace it is no longer near: smelted or not, the planner no longer counts it.
@@ -369,14 +379,52 @@ public final class SimRun {
 
     void enableTrace() {
         this.trace = new StringBuilder(4096);
+        this.trace.append("# kindred-trace ").append(TRACE_FORMAT_VERSION).append('\n');
         this.traceX = x;
         this.traceY = y;
         this.traceZ = z;
         this.world.onSet = (bx, by, bz, block) ->
                 trace.append("set ").append(bx).append(' ').append(by).append(' ').append(bz).append(' ').append(block.name()).append('\n');
+        traceChest = chestTier;
+        trace.append("chest ").append(chestTier).append('\n');
+        appendTraceState();
+    }
+
+    private void traceMoveIfNeeded() {
+        if (trace == null) return;
+        if (x != traceX || y != traceY || z != traceZ) {
+            trace.append("move ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
+            traceX = x; traceY = y; traceZ = z;
+        }
+    }
+
+    private void traceChestIfNeeded() {
+        if (trace == null) return;
+        if (chestTier != traceChest) {
+            trace.append("chest ").append(chestTier).append('\n');
+            traceChest = chestTier;
+        }
     }
 
     String traceText() { return trace == null ? "" : trace.toString(); }
+
+    /** Compact differential trace schema. Version 2 adds eat ops, per-step state, and a wider end summary. */
+    static final int TRACE_FORMAT_VERSION = 2;
+
+    float saturation() { return saturation; }
+
+    float exhaustion() { return exhaustion; }
+
+    private void appendTraceState() {
+        if (trace == null) return;
+        trace.append("st ").append(world.tick).append(' ')
+                .append(String.format(java.util.Locale.ROOT, "%.6f", health)).append(' ')
+                .append(food).append(' ')
+                .append(String.format(java.util.Locale.ROOT, "%.6f", saturation)).append(' ')
+                .append(String.format(java.util.Locale.ROOT, "%.6f", exhaustion)).append(' ')
+                .append(air).append(' ').append(burning).append(' ')
+                .append(x).append(' ').append(y).append(' ').append(z).append('\n');
+    }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
     void mob(String kind, double mx, double my, double mz, float mobHealth) {
@@ -1510,6 +1558,7 @@ public final class SimRun {
         swordTier = count("iron_sword") > 0 ? 3 : count("stone_sword") > 0 ? 2 : count("wooden_sword") > 0 ? 1 : 0;
         axeTier = count("stone_axe") > 0 ? 2 : count("wooden_axe") > 0 ? 1 : 0;
         chestTier = count("iron_chestplate") > 0 ? 3 : 0;
+        traceChestIfNeeded();
     }
 
     /** A recipe: what it takes, how many it makes, and whether it wants a crafting table. */
@@ -1857,6 +1906,11 @@ public final class SimRun {
         take(what, 1);
         food = Math.min(20, food + switch (what) { case "cooked_meat" -> 8; case "bread" -> 5; default -> 3; });
         saturation = Math.min(food, saturation + switch (what) { case "cooked_meat" -> 12.8f; case "bread" -> 6f; default -> 1.8f; });
+        // Eating is applied after the 32-tick use animation, matching vanilla's consume-then-feed order in this simulator.
+        if (trace != null) {
+            trace.append("eat ").append(what).append('\n');
+            appendTraceState();
+        }
         return Outcome.done("native_eat");
     }
 
@@ -2196,10 +2250,8 @@ public final class SimRun {
             if (along != null) along.at(Math.min(1, (double) passed / ticks));
             furnaceTick();
             if (trace != null) {
-                if (x != traceX || y != traceY || z != traceZ) {
-                    trace.append("move ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
-                    traceX = x; traceY = y; traceZ = z;
-                }
+                traceMoveIfNeeded();
+                traceChestIfNeeded();
                 trace.append("step 5 ").append(currentWithoutStep ? '1' : '0').append('\n');
             }
             exhaustion += 0.012f;
@@ -2218,6 +2270,7 @@ public final class SimRun {
             if (outTracker != null) {
                 for (int i = 4; i >= 0; i--) outTracker.tick(x, y, z, world.tick - i, currentWithoutStep);
             }
+            if (trace != null) appendTraceState();
             mobs(passed);
             if (interruptible && health < before - 0.5f && health > 0) break;
             // As the runtime stops whatever is running for a creeper that starts to hiss close by (0b).
@@ -2445,6 +2498,7 @@ public final class SimRun {
         if (trace != null) {
             trace.append("respawn ").append(x).append(' ').append(y).append(' ').append(z).append('\n');
             traceX = x; traceY = y; traceZ = z;
+            appendTraceState();
         }
     }
 

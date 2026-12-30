@@ -3,7 +3,7 @@ use kindred_replay::{
     run_import, select, ImportOptions,
 };
 use kindred_sim::engine::{
-    parse_trace, parse_trace_summary, run_closed_loop_env, run_trace_replay, RustSimResult,
+    parse_trace_file, run_closed_loop_env, run_trace_replay_checked, RustSimResult, TraceSummary,
 };
 use sha2::{Digest, Sha256};
 use std::env;
@@ -325,9 +325,11 @@ fn run_replay(args: &[String]) -> Result<(), String> {
 
     if backend == "differential" {
         let scene_files = list_scene_files(&scenes_dir)?;
-        let mut matched = 0usize;
+        let mut strict_matches = 0usize;
+        let mut partial_matches = 0usize;
+        let mut missing_traces = 0usize;
+        let mut execution_errors = 0usize;
         let mut mismatched = Vec::new();
-        let mut food_diverged = 0usize;
         let mut total_init_us = 0u128;
         let mut total_exec_us = 0u128;
         let mut total_actions = 0usize;
@@ -337,60 +339,70 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             let stem = sf.file_stem().and_then(|s| s.to_str()).unwrap_or("scene");
             let trace_path = trace_dir.join(format!("{stem}.trace"));
             if !trace_path.exists() {
-                mismatched.push(serde_json::json!({"id": stem, "reason": "missing trace"}));
+                missing_traces += 1;
+                mismatched.push(serde_json::json!({"id": stem, "class": "missing_trace", "reason": "missing trace"}));
                 continue;
             }
-            let text = fs::read_to_string(&trace_path).map_err(|e| e.to_string())?;
-            let actions = parse_trace(&text)?;
-            let Some(java_sum) = parse_trace_summary(&text) else {
-                mismatched.push(serde_json::json!({"id": stem, "reason": "missing end summary"}));
+            let text = match fs::read_to_string(&trace_path) {
+                Ok(t) => t,
+                Err(e) => {
+                    execution_errors += 1;
+                    mismatched.push(serde_json::json!({"id": stem, "class": "execution_error", "reason": e.to_string()}));
+                    continue;
+                }
+            };
+            let parsed = match parse_trace_file(&text) {
+                Ok(p) => p,
+                Err(e) => {
+                    execution_errors += 1;
+                    mismatched.push(serde_json::json!({"id": stem, "class": "execution_error", "reason": e}));
+                    continue;
+                }
+            };
+            let Some(java_sum) = parsed.summary.clone() else {
+                missing_traces += 1;
+                mismatched.push(serde_json::json!({"id": stem, "class": "missing_trace", "reason": "missing end summary"}));
                 continue;
             };
             let ti = Instant::now();
-            let (grid, cfg, _outcome) = load_scene_for_engine(sf, true)?;
+            let loaded = load_scene_for_engine(sf, true);
+            let (grid, cfg, _outcome) = match loaded {
+                Ok(v) => v,
+                Err(e) => {
+                    execution_errors += 1;
+                    mismatched.push(serde_json::json!({"id": stem, "class": "execution_error", "reason": e}));
+                    continue;
+                }
+            };
             let init_us = ti.elapsed().as_micros();
-            let rust = run_trace_replay(grid, &cfg, &actions, init_us);
+            let (rust, first_div) =
+                run_trace_replay_checked(grid, &cfg, &parsed.actions, &parsed.states, init_us);
             total_init_us += rust.init_us;
             total_exec_us += rust.exec_us;
             total_actions += rust.actions_executed;
             total_mutations += rust.world_mutations;
 
-            let rust_verdict = serde_json::to_value(rust.verdict)
-                .ok()
-                .and_then(|v| v.as_str().map(|s| s.to_string()))
-                .unwrap_or_default();
-            let ok_deaths = rust.deaths == java_sum.deaths;
-            let ok_verdict = rust_verdict == java_sum.verdict;
-            let ok_air = rust.air == java_sum.air;
-            let ok_burn = rust.burning == java_sum.burning;
-            let ok_tick = rust.end_tick == java_sum.end_tick;
-            let ok_out = rust.out_ticks == java_sum.out_ticks && rust.out_no_step == java_sum.out_no_step;
-            let ok_dist = (rust.max_distance - java_sum.max_dist).abs() < 0.01;
-            if rust.food != java_sum.food {
-                food_diverged += 1;
-            }
-            if ok_deaths && ok_verdict && ok_air && ok_burn && ok_tick && ok_out && ok_dist {
-                matched += 1;
+            let cmp = compare_trace_end(&java_sum, &rust);
+            if cmp.strict && first_div.is_none() {
+                strict_matches += 1;
             } else {
+                if cmp.partial {
+                    partial_matches += 1;
+                }
                 mismatched.push(serde_json::json!({
                     "id": stem,
-                    "deaths": [java_sum.deaths, rust.deaths],
-                    "verdict": [java_sum.verdict, rust_verdict],
-                    "air": [java_sum.air, rust.air],
-                    "burning": [java_sum.burning, rust.burning],
-                    "endTick": [java_sum.end_tick, rust.end_tick],
-                    "outTicks": [java_sum.out_ticks, rust.out_ticks],
-                    "outNoStep": [java_sum.out_no_step, rust.out_no_step],
-                    "maxDist": [java_sum.max_dist, rust.max_distance],
-                    "health": [java_sum.health, rust.health],
-                    "food": [java_sum.food, rust.food],
+                    "class": if cmp.partial { "partial_match" } else { "mismatch" },
+                    "traceVersion": parsed.version,
+                    "firstDivergence": first_div,
+                    "fields": cmp.fields,
                 }));
             }
         }
         let summary = serde_json::json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "backend": "differential",
             "executionMode": "trace_replay",
+            "traceFormatVersion": 2,
             "importMs": manifest.elapsed_ms,
             "javacMs": javac_ms,
             "javacCacheHit": javac_hit,
@@ -401,12 +413,18 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "actionsExecuted": total_actions,
             "worldMutations": total_mutations,
             "scenesChecked": scene_files.len(),
-            "exactEnvMatches": matched,
+            "strictMatches": strict_matches,
+            "exactEnvMatches": strict_matches,
+            "partialMatches": partial_matches,
             "mismatches": mismatched.len(),
-            "foodDivergedFromEating": food_diverged,
-            "mismatchSamples": mismatched.iter().take(10).collect::<Vec<_>>(),
+            "missingTraces": missing_traces,
+            "executionErrors": execution_errors,
+            "unsupportedSemantics": 0,
+            "comparedFields": ["deaths","verdict","health","food","saturation","exhaustion","air","burning","endTick","played","outTicks","outNoStep","maxDist","x","y","z"],
+            "mismatchSamples": mismatched.iter().take(12).collect::<Vec<_>>(),
             "totalMs": t_total.elapsed().as_millis(),
             "outDir": out.to_string_lossy(),
+            "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Java die() currently does not reset air/burning/exhaustion; Rust matches that legacy simulator behavior.",
         });
         println!(
             "{}",
@@ -542,6 +560,108 @@ fn median(values: &[u128]) -> u128 {
     let mut sorted = values.to_vec();
     sorted.sort();
     sorted[sorted.len() / 2]
+}
+
+struct EndCompare {
+    strict: bool,
+    partial: bool,
+    fields: serde_json::Value,
+}
+
+fn compare_trace_end(java: &TraceSummary, rust: &RustSimResult) -> EndCompare {
+    let rust_verdict = serde_json::to_value(rust.verdict)
+        .ok()
+        .and_then(|v| v.as_str().map(|s| s.to_string()))
+        .unwrap_or_default();
+    let mut compared = 0usize;
+    let mut agreed = 0usize;
+    let mut fields = serde_json::Map::new();
+    let mut record = |name: &str, expected: String, actual: String, ok: bool| {
+        compared += 1;
+        if ok {
+            agreed += 1;
+        } else {
+            fields.insert(name.to_string(), serde_json::json!([expected, actual]));
+        }
+    };
+    record("deaths", java.deaths.to_string(), rust.deaths.to_string(), rust.deaths == java.deaths);
+    record("verdict", java.verdict.clone(), rust_verdict, {
+        let rv = serde_json::to_value(rust.verdict)
+            .ok()
+            .and_then(|v| v.as_str().map(|s| s.to_string()))
+            .unwrap_or_default();
+        rv == java.verdict
+    });
+    record(
+        "health",
+        format!("{:.6}", java.health),
+        format!("{:.6}", rust.health),
+        (rust.health - java.health).abs() < 1e-3,
+    );
+    record("food", java.food.to_string(), rust.food.to_string(), rust.food == java.food);
+    if let Some(sat) = java.saturation {
+        record(
+            "saturation",
+            format!("{sat:.6}"),
+            format!("{:.6}", rust.saturation),
+            (rust.saturation - sat).abs() < 1e-3,
+        );
+    }
+    if let Some(exh) = java.exhaustion {
+        record(
+            "exhaustion",
+            format!("{exh:.6}"),
+            format!("{:.6}", rust.exhaustion),
+            (rust.exhaustion - exh).abs() < 1e-3,
+        );
+    }
+    record("air", java.air.to_string(), rust.air.to_string(), rust.air == java.air);
+    record(
+        "burning",
+        java.burning.to_string(),
+        rust.burning.to_string(),
+        rust.burning == java.burning,
+    );
+    record(
+        "endTick",
+        java.end_tick.to_string(),
+        rust.end_tick.to_string(),
+        rust.end_tick == java.end_tick,
+    );
+    record(
+        "played",
+        java.played.to_string(),
+        rust.played_ticks.to_string(),
+        rust.played_ticks == java.played,
+    );
+    record(
+        "outTicks",
+        java.out_ticks.to_string(),
+        rust.out_ticks.to_string(),
+        rust.out_ticks == java.out_ticks,
+    );
+    record(
+        "outNoStep",
+        java.out_no_step.to_string(),
+        rust.out_no_step.to_string(),
+        rust.out_no_step == java.out_no_step,
+    );
+    record(
+        "maxDist",
+        format!("{:.6}", java.max_dist),
+        format!("{:.6}", rust.max_distance),
+        (rust.max_distance - java.max_dist).abs() < 0.01,
+    );
+    if let (Some(x), Some(y), Some(z)) = (java.x, java.y, java.z) {
+        record("x", x.to_string(), rust.x.to_string(), rust.x == x);
+        record("y", y.to_string(), rust.y.to_string(), rust.y == y);
+        record("z", z.to_string(), rust.z.to_string(), rust.z == z);
+    }
+    EndCompare {
+        strict: agreed == compared && compared > 0,
+        partial: agreed > 0 && agreed < compared,
+        fields: serde_json::Value::Object(fields),
+    }
 }
 
 fn changed_files(base: &str) -> Result<Vec<String>, String> {
