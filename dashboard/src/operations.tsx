@@ -1,5 +1,6 @@
 import { Watch } from "./view/catalog";
 import { useState } from "react";
+import { BatchResults, Experiment, objective, starters } from "./batches";
 import {
   type Data,
   type Job,
@@ -48,6 +49,20 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
   const [search, set] = useState("");
   const r = runs.find((r) => String(r.id) === b.id);
   const ids = new Set(live?.map((r) => r.id));
+  const query = search.trim().toLowerCase();
+  const matches = all.filter((x) =>
+    [
+      x.name,
+      objective(x),
+      x.kind,
+      starters(x),
+      ...Object.values(x.experiment ?? {}),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query),
+  );
+  const matchingIds = new Set(matches.map((x) => x.id));
   return (
     <>
       <Panel
@@ -87,6 +102,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
           </div>
         ))}
       </Panel>
+      <Experiment b={b} />
       <Panel title={"Snapshot · " + b.name} action={<Source b={b} />}>
         {r?.priorAttempt && (
           <p className="warn">
@@ -94,7 +110,13 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
             attempt has no replacement score.
           </p>
         )}
-        <p>{b.scenario}</p>
+        <p>
+          <b>Scenario</b> · {objective(b)} · {b.kind} · {starters(b)}
+        </p>
+        <details>
+          <summary className="cursor-pointer">Scenario settings</summary>
+          <p>{b.scenario}</p>
+        </details>
         <small>
           {b.archived ? "Archived evidence · " : ""}
           {b.format} · {b.kind} · {date(b.date)}{" "}
@@ -134,16 +156,19 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
         </small>
       </Panel>
       <Panel
-        title="Probe workflows"
+        title="Batch results"
         action={
           <input
             aria-label="Search history"
-            placeholder="Search batches"
+            placeholder="Batch or objective"
             value={search}
             onChange={(e) => set(e.target.value)}
           />
         }
       >
+        <BatchResults all={all} rows={matches} choose={choose} />
+      </Panel>
+      <Panel title="Probe workflows">
         <p>
           Job counts show running / queued / successful / failed. Status is the
           collection snapshot. Times in minutes.
@@ -151,7 +176,12 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
         <Table
           heads="Run|Status|Branch · dispatch|Evaluated|Started|Min|Jobs|Seeds|Evidence"
           rows={runs
-            .filter((x) => !ids.has(x.id) && x.name.includes(search))
+            .filter(
+              (x) =>
+                !ids.has(x.id) &&
+                (x.name.toLowerCase().includes(query) ||
+                  matchingIds.has(String(x.id))),
+            )
             .map((x) => {
               const a = all.find((y) => y.id === String(x.id));
               return [
@@ -175,8 +205,8 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
       <Panel title="Repository evidence">
         <Table
           heads="Batch|Format|Type|Worlds|Source"
-          rows={all
-            .filter((x) => !online(x) && x.name.includes(search))
+          rows={matches
+            .filter((x) => !online(x))
             .map((x) => [
               <button onClick={() => choose(x.id)}>{x.name}</button>,
               x.format,

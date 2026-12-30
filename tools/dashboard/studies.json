@@ -1,0 +1,276 @@
+[
+  {
+    "runs": {
+      "52673553423": "7ce3e54df"
+    },
+    "purpose": "Verify View Mode recording and scoring on a GitHub runner",
+    "change": "PR #1269 added server snapshots and separate spectator uploads. This smoke test ran seed 101 for 2,400 ticks.",
+    "verdict": "Recording captured",
+    "result": "The probe and scoring jobs passed. GitHub received both the recording and the score summary. This short run does not establish live relay availability or a change in survival performance."
+  },
+  {
+    "runs": {
+      "52355177573": "4f8f7c9a2"
+    },
+    "purpose": "Keep escape routes open and reduce water loops, falls and delayed attacks",
+    "change": "Train 94 changed when players seal tunnels, close water exits, step over drops and strike endermen.",
+    "verdict": "Target missed",
+    "result": "Escape holes were refilled from the same spot in 2 of 87 cells, down from 27 of 35 in e40c21. Both refills were Kindred on seed 303. The target was zero. The batch also missed the death limit. Other changes remain unverified.",
+    "report": "F-25c4ic.md",
+    "checker": "f25c4ic/refilled.py",
+    "card": "eval/e40c22/card.md",
+    "cardRef": "4a1c1a912c35f813b0aaca70dd350a788b133aff",
+    "marks": [
+      [
+        "F-25c4ic",
+        "No refilled escape cells",
+        "2 of 87 cells in 10 games",
+        "Review both refills"
+      ],
+      [
+        "F-25c6k45",
+        "At most 5 minutes by lit portals without crossing",
+        "6.5 minutes across all games, down from 8.4",
+        "Above target, below the 30-minute rollback threshold"
+      ],
+      [
+        "Deaths",
+        "Median ≤ 0.5 per game hour",
+        "1.625 per game hour",
+        "Missed"
+      ],
+      [
+        "Iron pickaxe",
+        "Median under 30 minutes",
+        "About 21 minutes",
+        "Met"
+      ],
+      [
+        "Portal lit",
+        "At least 7 worlds",
+        "10 of 10 worlds",
+        "Met"
+      ],
+      [
+        "Stuck time",
+        "Under 24 minutes on 7 seeds across four categories",
+        "Full four-category count unavailable",
+        "Unverified"
+      ]
+    ]
+  },
+  {
+    "runs": {
+      "52330729566": "d51be9591"
+    },
+    "purpose": "Recover blaze rods and escape water loops",
+    "change": "Trains 92–93 revised inventory handling, underwater travel, climbing and portal routes.",
+    "verdict": "Mixed",
+    "result": "No rods were left behind because of a full bag, meeting that target. Water loops consumed about 209 minutes against a limit of 10. Two of four exit criteria passed."
+  },
+  {
+    "runs": {
+      "52268017819": "a7ef2cc3d"
+    },
+    "purpose": "Reduce wasted climbs and repeated searches",
+    "change": "Players could build pillars without a pickaxe, search fresh ground for animals and stop mining obsidian by hand.",
+    "verdict": "Mixed",
+    "result": "Searches without new ground fell to 1 minute per game against a limit of 3. One pillar stranded Kindred for 165 minutes. Only two of four exit criteria passed."
+  },
+  {
+    "runs": {
+      "52234822854": "3ffc8587d"
+    },
+    "purpose": "Stop targeting unseen resources and reduce combat stalls",
+    "change": "Trains 87–89 restricted resource targeting and let players strike enemies already in reach.",
+    "verdict": "Mixed",
+    "result": "All 2,999 checked walks passed the visibility test. Two blaze fights missed the attack timing target, with shielding a confounder. Two of four exit criteria passed."
+  },
+  {
+    "runs": {
+      "52176815722": "b81e971b4"
+    },
+    "purpose": "Measure food pickup, portal delays and Nether readiness",
+    "change": "Added room for food in full inventories and changed how players prepare a pickaxe before crossing.",
+    "verdict": "Diagnostic",
+    "result": "No food stalls with a full pack were recorded. Six of 58 crossings still lacked a pickaxe. This measurement run did not count toward qualification."
+  },
+  {
+    "runs": {
+      "52113845892": "e511f4021"
+    },
+    "purpose": "Keep players equipped after dying",
+    "change": "Train 82 retained the shield and chestplate requirement after death and tested nighttime preparation.",
+    "verdict": "Mixed",
+    "result": "70 deaths met the gear rule’s limit of 75. Nighttime preparation produced no qualifying chestplates and was removed. The batch missed the survival and stuck-time limits."
+  },
+  {
+    "runs": {
+      "52070287297": "a5357e58d",
+      "52068583141": "7f304b2f6"
+    },
+    "purpose": "Test whether waiting for armor after death improves survival",
+    "change": "e40c16 used the existing timeout. The holdkit arm kept requiring a shield and iron chestplate before crossing.",
+    "verdict": "Trial passed",
+    "result": "The trial met all three targets. Deaths fell from 87 to 64, all 10 portals were lit and mean stuck time fell from 104.7 to 71.4 minutes per game.",
+    "card": "eval/e40c16/card.md",
+    "report": "eval/e40c16/notes.md"
+  },
+  {
+    "runs": {
+      "52034793102": "2dd9f2885"
+    },
+    "purpose": "Reduce stuck time and deaths against e40c14",
+    "change": "Train 77 combined survival fixes with logging of armor, shields and tools at portal crossings.",
+    "verdict": "Not demonstrated",
+    "result": "Stuck time fell from 1,077 to 750 minutes on the study measure, but the paired test gave p = 0.28. Deaths changed from 86 to 85. Neither improvement met the study threshold."
+  },
+  {
+    "stagedRun": "52014733478",
+    "runs": {
+      "52014733478": "fa1eb961b",
+      "52014239859": "4e1099641"
+    },
+    "purpose": "Test a free recovery kit after death",
+    "change": "main-t76 was the control. The staged kit-t76 trial granted cooked beef, a stone sword and a stone pickaxe on respawn.",
+    "verdict": "Trial missed",
+    "result": "The kit needed 30% fewer deaths or 25% less stuck time without more deaths. Deaths rose from 76 to 108 and stuck time rose by 5%.",
+    "card": "eval/t76-kit/card.md",
+    "report": "eval/t76-kit/result.md"
+  },
+  {
+    "runs": {
+      "52078313309": "744b48e31",
+      "52067828780": "24691c45c"
+    },
+    "purpose": "Reduce blaze deaths near ledges",
+    "change": "The i18 arm combined bracing against shots with abandoning fights across a ledge. The main arm was the control.",
+    "verdict": "Trial missed",
+    "result": "40 of 72 died to blazes versus 43 of 72 on main. The result missed the significance threshold (p = 0.38) and the per-world guardrail.",
+    "report": "eval/s1-fortress-5/card.md"
+  },
+  {
+    "runs": {
+      "51975127362": "28c16fa8f",
+      "51965376966": "241d95675"
+    },
+    "purpose": "Prevent blaze shots from knocking players into lava",
+    "change": "The n19 arm braced for shots. The main arm was the control.",
+    "verdict": "Trial missed",
+    "result": "Knockbacks into lava fell from 10 to 2, but blaze deaths only fell from 49 to 44. The primary test missed its threshold (p = 0.27).",
+    "report": "eval/s1-fortress-5/card.md"
+  },
+  {
+    "runs": {
+      "51920886669": "ebacd5b3d",
+      "51914201795": "69a580f09"
+    },
+    "purpose": "Retreat before burn damage becomes fatal",
+    "change": "The new retreat decision accounted for future burn damage in blaze fights. The base arm used current health.",
+    "verdict": "Trial missed",
+    "result": "13 of 36 died to blazes versus 15 of 36. The trial required p ≤ 0.05 and observed p = 0.39.",
+    "report": "eval/s1-fortress-4/card.md"
+  },
+  {
+    "runs": {
+      "51247358779": "d1cc96f49",
+      "51240031165": "72502f690",
+      "51236581862": "d1cc96f49",
+      "51236578866": "72502f690"
+    },
+    "purpose": "Reach fortress bricks more reliably",
+    "change": "Arm 2b added fortress walking to arm 2a. The study pooled both runs per arm.",
+    "verdict": "Trial missed",
+    "result": "Across the pooled replays, 2b reached brick in 3 of 18 runs versus 4 of 18 for 2a. The new behavior often started too late.",
+    "report": "eval/s1-fortress-stage/read.md"
+  },
+  {
+    "runs": {
+      "51222108962": "7e487ead4"
+    },
+    "purpose": "Reduce deaths relative to e40c13",
+    "change": "PR #882 moved the start of portal digs away from water on top of train 62.",
+    "verdict": "Not demonstrated",
+    "result": "86 deaths versus 77. The paired test established neither a decrease nor an increase."
+  },
+  {
+    "runs": {
+      "51981105459": "f6215e014"
+    },
+    "purpose": "Identify stalls outside the planned fixes",
+    "change": "Train 74 supplied a baseline for classifying long stalls.",
+    "verdict": "Diagnostic",
+    "result": "370 of 932 stuck minutes had no matching fix. Players behind their own walls with mobs outside accounted for 94 minutes.",
+    "report": "eval/stuck-by-change/main-t74-spells.md"
+  },
+  {
+    "runs": {
+      "51958795321": "241d95675"
+    },
+    "purpose": "Find stalls without a proposed fix",
+    "change": "The train 73 analysis grouped long stays by which planned change could address them.",
+    "verdict": "Diagnostic",
+    "report": "eval/stuck-by-change/main-t73-unread.md",
+    "result": "65 stays totaling 408 minutes matched no planned fix. Three Nether stays accounted for 173 minutes."
+  },
+  {
+    "runs": {
+      "51958776944": "241d95675"
+    },
+    "report": "F-25c6l2.md",
+    "purpose": "Prevent fatal stair falls into lava",
+    "change": "Replayed two saved worlds nine times each after the stair fix in #925.",
+    "result": "No stair deaths in 18 replays, down from 19 in 36 earlier trials. Two players still died in lava for other reasons.",
+    "verdict": "Trial passed"
+  },
+  {
+    "runs": {
+      "51944363580": "f9d746dc2"
+    },
+    "report": "M-06k.md",
+    "purpose": "Locate the biggest tick costs",
+    "change": "Profiled every tick for an hour at real pace on two seeds.",
+    "result": "The sight sweep consumed 22.5% and 21.9% of server time, compared with 3.4% and 1.1% for navigation.",
+    "verdict": "Diagnostic"
+  },
+  {
+    "runs": {
+      "51942977603": "ca1c67aed"
+    },
+    "report": "F-22c162.md",
+    "purpose": "Check whether interrupted searches miss nearby blocks",
+    "change": "A parallel diagnostic finished searches without changing player decisions.",
+    "result": "5,217 misses in four games. The crafting grid check accounted for 4,817 and did not need the answer.",
+    "verdict": "Diagnostic"
+  },
+  {
+    "runs": {
+      "51935147532": "f9d746dc2"
+    },
+    "report": "M-06k.md",
+    "purpose": "Check the 50 ms tick budget",
+    "change": "Measured real-time play on two seeds and profiled ticks longer than 200 ms.",
+    "result": "Four of eight days exceeded the 50 ms p99 target. Fewer than 2% of ticks exceeded 50 ms each day, within the 5% limit.",
+    "verdict": "Target missed"
+  },
+  {
+    "runs": {
+      "51928218500": "624e3df2d"
+    },
+    "report": "eval/after-train/main-t72c.md",
+    "purpose": "Check for stalls and deaths after train 72c",
+    "change": "Compared ten ladder games with e40c14 using the broader stuck-time analysis.",
+    "result": "Median stuck time fell from 94.2 to 56.4 minutes, but deaths rose from 86 to 98. This exploratory comparison had no pass criterion.",
+    "verdict": "Diagnostic"
+  },
+  {
+    "runs": {
+      "51306855477": "3e5bfac10"
+    },
+    "report": "F-27a16.md",
+    "purpose": "Verify that fight recordings survive artifact upload",
+    "change": "Tested encounter capture on a runner using a saved world.",
+    "result": "Both fights were preserved with outcomes, with 300 and 42 frames and none dropped.",
+    "verdict": "Trial passed"
+  }
+]

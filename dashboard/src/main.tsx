@@ -1,3 +1,10 @@
+import {
+  BatchResults,
+  Delta,
+  historyFor,
+  Experiment,
+  purpose,
+} from "./batches";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -35,8 +42,6 @@ import {
   sum,
   total,
   priority,
-  comparable,
-  sameSeeds,
   signed,
   reach,
   repo,
@@ -46,7 +51,6 @@ import {
   Panel,
   Chart,
   Select,
-  Table,
   Badge,
   Link,
   Source,
@@ -152,6 +156,9 @@ function Overview({
             <ChartNoAxesCombined size={16} /> Batch summary <span> / </span>{" "}
             {b.name}
           </small>
+          <p>
+            <b>Objective</b> · {purpose(b)}
+          </p>
           <h2>
             {frontier >= 0
               ? reach(b, stages[frontier]).hits +
@@ -178,6 +185,7 @@ function Overview({
           </p>
         </div>
       </section>
+      <Experiment b={b} overview />
       <div className="cards">
         {cards.map(([title, v, Icon, k], i) => {
           const d = k !== "worlds" && prev ? s[k] - prev[k] : NaN;
@@ -198,19 +206,8 @@ function Overview({
                   fmt(s.hours) + " simulated hours"
                 ) : isFinite(d) ? (
                   <>
-                    <b
-                      className={
-                        d === 0
-                          ? ""
-                          : (k === "rods" ? d > 0 : d < 0)
-                            ? "good"
-                            : "bad"
-                      }
-                    >
-                      {signed(d)}
-                      {k === "rods" ? " pp" : ""}
-                    </b>{" "}
-                    vs {prev?.name}
+                    <Delta batch={b} base={history[1]} metric={k} /> vs{" "}
+                    {prev?.name}
                   </>
                 ) : (
                   "No baseline"
@@ -258,7 +255,16 @@ function Overview({
                   <div className="flex justify-between">
                     <span>{labels[i]}</span>
                     <b>
-                      {r.n ? r.hits + " / " + r.n : "—"} <em>{fmt(r.rate)}%</em>
+                      {r.n ? r.hits + " / " + r.n : "—"} <em>{fmt(r.rate)}%</em>{" "}
+                      {(i === 7 || i === 8 || i === 12) && (
+                        <Delta
+                          batch={b}
+                          base={history[1]}
+                          metric={
+                            i === 7 ? "nether" : i === 8 ? "rods" : "dragon"
+                          }
+                        />
+                      )}
                     </b>
                   </div>
                   <div className="track">
@@ -284,17 +290,11 @@ function Overview({
             </a>
           }
         >
-          <Table
-            heads="Batch|Type|Worlds|Deaths/h|Stuck min"
-            rows={all
-              .slice(0, 5)
-              .map((x) => [
-                <button onClick={() => choose(x.id)}>{x.name}</button>,
-                <Badge value={x.incomplete ? "partial" : x.kind} />,
-                x.worlds.length,
-                fmt(stats(x).deaths, 2),
-                fmt(stats(x).stuck),
-              ])}
+          <BatchResults
+            all={all}
+            rows={all.slice(0, 5)}
+            choose={choose}
+            compact
           />
         </Panel>
         <Panel
@@ -325,7 +325,11 @@ function Overview({
             ],
             [
               "Evaluated merge",
-              pr ? <Link path={"pull/" + pr.id}>#{pr.id}</Link> : null,
+              pr ? (
+                <Link path={"pull/" + pr.id}>
+                  #{pr.id} · {pr.title}
+                </Link>
+              ) : null,
             ],
             ["Evaluated commit", run?.buildSha?.slice(0, 8)],
             ["Active probe jobs", active],
@@ -401,12 +405,7 @@ function App({ data }: { data: Data }) {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const all = data.batches,
-    history = [
-      b,
-      ...all.filter(
-        (x) => x.date < b.date && comparable(x, b) && sameSeeds(x, b),
-      ),
-    ];
+    history = [b, ...historyFor(b, all)];
   const choose = (v: string) => {
     set(v);
     window.scrollTo(0, 0);
@@ -540,8 +539,8 @@ function App({ data }: { data: Data }) {
             {View === Spectator && (
               <p className="w-full m-0!">
                 Kindred, Sol and Echo play on a real Minecraft server. This
-                simplified 3D view uses snapshots of their positions, head angles
-                and nearby blocks.
+                simplified 3D view uses snapshots of their positions, head
+                angles and nearby blocks.
               </p>
             )}
             {index < 8 && index !== 3 && (
