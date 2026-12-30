@@ -7,9 +7,9 @@
   padding: 7px 10px;
   gap: 6px;
   border-radius: 6px;
-  color: #b8c8da;
-  border: 1px solid #2a384a;
-  background: #151f2c;
+  color: #c5cdc7;
+  border: 1px solid #303230;
+  background: #1c201d;
   white-space: nowrap;
   width: fit-content;
 }
@@ -29,8 +29,8 @@
 .tools button:hover,
 .watch:hover,
 .tools button[aria-pressed="true"] {
-  background: #163a36;
-  border-color: #288c75;
+  background: #193022;
+  border-color: #409967;
   color: var(--mint);
   text-decoration: none;
 }
@@ -40,8 +40,8 @@
 }
 .theater {
   border-radius: 12px;
-  background: #0e1621;
-  border: 1px solid #263447;
+  background: #181918;
+  border: 1px solid #303230;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -64,7 +64,7 @@
   flex: 1;
   position: relative;
   overflow: hidden;
-  background: #0a1019;
+  background: #080908;
   margin: 0;
 }
 .lenses > p {
@@ -85,7 +85,7 @@
   position: absolute;
   pointer-events: none;
   font: 11px var(--mono);
-  background: #040b13dd;
+  background: #080908dd;
   color: white;
   padding: 6px 9px;
   border-radius: 4px;
@@ -103,7 +103,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #101924;
+  background: #181918;
   width: 230px;
   padding: 12px;
   overflow: auto;
@@ -112,16 +112,16 @@
   display: block;
   text-align: left;
   font-size: 12px;
-  color: #d8e2ed;
-  border: 1px solid #2a3747;
+  color: #c5cdc7;
+  border: 1px solid #303230;
   border-left: 3px solid;
   padding: 10px;
   border-radius: 7px;
-  background: #101722;
+  background: #181918;
 }
 .actor.focused,
 .actor:hover {
-  background: #1a2937;
+  background: #222623;
 }
 .actor small {
   font-size: 11px;
@@ -135,7 +135,7 @@
 }
 .hp {
   height: 4px;
-  background: #2c3744;
+  background: #414642;
 }
 .hp div {
   height: 100%;
@@ -204,8 +204,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1px solid #51708a;
-  background: #040b13dd;
+  border: 1px solid #414642;
+  background: #080908dd;
   display: grid;
   place-items: center;
   font: 600 11px var(--mono);
@@ -252,5 +252,56 @@
   }
   .theater:fullscreen .viewport {
     min-height: 50vh;
+  }
+}
+.theater {
+  position: relative;
+  border-radius: 7px;
+}
+.transport {
+  background: var(--panel);
+}
+.transport .tools {
+  padding: 10px 14px;
+}
+.transport button[aria-label="Play"],
+.transport button[aria-label="Pause"] {
+  color: var(--mint);
+}
+.tools .dock-toggle {
+  display: none;
+}
+@media (min-width: 1240px) {
+  .tools .dock-toggle {
+    display: inline-flex;
+  }
+  .transport.floating {
+    position: absolute;
+    bottom: 14px;
+    left: calc((100% - 230px) / 2);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 258px);
+    border: 1px solid #ffffff25;
+    background: #080908ed;
+    border-radius: 9px;
+  }
+  .transport.floating .tools {
+    justify-content: center;
+    gap: 6px;
+  }
+  .transport.floating .scrub {
+    margin: 0 16px;
+  }
+  .transport.floating button {
+    background: transparent;
+    border-color: transparent;
+    padding: 6px;
+  }
+  .transport.floating button:hover {
+    background: #25332c;
+  }
+  .theater:has(.floating) .undergroundHint {
+    bottom: 110px;
   }
 }

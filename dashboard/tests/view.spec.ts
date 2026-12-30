@@ -232,6 +232,12 @@ test("recorded camera switching, segment boundary, seek, fullscreen, deep links,
   await expect(page.locator(".lensinfo")).toContainText("5 t");
   await expect(page.locator(".viewport canvas")).toBeVisible();
 
+  const dock = page.getByRole("button", {name:"Dock playback controls"});
+  await expect(dock).toBeVisible();
+  await dock.click();
+  await expect(page.locator(".transport")).not.toHaveClass(/floating/);
+  await dock.click();
+  await expect(page.locator(".transport")).toHaveClass(/floating/);
   const shots = process.env.SHOTS;
   if (shots) mkdirSync(shots, { recursive: true });
   for (const mode of ["Follow", "First person", "Orbit", "Free", "Team", "Map"]) {
