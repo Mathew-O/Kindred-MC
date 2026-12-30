@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 3;
+pub const SCENE_FORMAT_VERSION: u32 = 4;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -168,6 +168,11 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "pointed_dripstone" => "DRIPSTONE",
         "netherrack" => "NETHERRACK",
         "basalt" => "BASALT",
+        "cobweb" => "COBWEB",
+        "melon" => "MELON",
+        "blackstone" => "BLACKSTONE",
+        "nether_quartz_ore" => "QUARTZ_ORE",
+        "ice" => "ICE",
         "air" | "cave_air" | "short_grass" | "tall_grass" | "fern" | "large_fern"
         | "glow_lichen" | "vine" | "cave_vines" | "cave_vines_plant" | "moss_carpet" | "rail"
         | "brown_mushroom" | "red_mushroom" | "sugar_cane" | "dead_bush" | "sculk_vein"
@@ -1480,7 +1485,15 @@ mod tests {
         assert_eq!(map_block("minecraft:oak_fence_gate"), None);
         assert_eq!(map_block("minecraft:basalt[axis=y]"), Some("BASALT"));
         assert_eq!(map_block("minecraft:big_dripleaf_stem"), None);
-        assert_eq!(map_block("minecraft:cobweb"), None);
+        assert_eq!(map_block("minecraft:cobweb"), Some("COBWEB"));
+        assert_eq!(map_block("minecraft:melon"), Some("MELON"));
+        assert_eq!(map_block("minecraft:blackstone"), Some("BLACKSTONE"));
+        assert_eq!(
+            map_block("minecraft:nether_quartz_ore"),
+            Some("QUARTZ_ORE")
+        );
+        assert_eq!(map_block("minecraft:ice"), Some("ICE"));
+        assert_eq!(map_block("minecraft:spawner"), None);
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
         assert_eq!(map_item("minecraft:charcoal"), Some("coal"));
@@ -1688,16 +1701,17 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 330);
-        assert_eq!(manifest.skipped, 168);
+        assert_eq!(manifest.loaded, 358);
+        assert_eq!(manifest.skipped, 140);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
-        assert_eq!(manifest.outcomes.get("pass"), Some(&195));
-        assert_eq!(manifest.outcomes.get("fail"), Some(&47));
-        assert_eq!(manifest.outcomes.get("intermittent"), Some(&88));
-        assert_eq!(manifest.kinds.get("death"), Some(&226));
+        assert_eq!(manifest.outcomes.get("pass"), Some(&214));
+        assert_eq!(manifest.outcomes.get("fail"), Some(&48));
+        assert_eq!(manifest.outcomes.get("intermittent"), Some(&94));
+        assert_eq!(manifest.outcomes.get("unknown"), Some(&2));
+        assert_eq!(manifest.kinds.get("death"), Some(&243));
         assert_eq!(manifest.kinds.get("respawn"), Some(&3));
-        assert_eq!(manifest.kinds.get("spell"), Some(&101));
+        assert_eq!(manifest.kinds.get("spell"), Some(&112));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 949);
+        assert_eq!(manifest.dropped_items_total, 1097);
     }
 }

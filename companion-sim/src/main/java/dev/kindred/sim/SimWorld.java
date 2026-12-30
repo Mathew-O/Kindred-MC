@@ -26,12 +26,13 @@ public final class SimWorld implements DigTerrain, SightWorld {
     public enum Block {
         AIR, STONE, DIRT, GRASS, LOG, LEAVES, WATER, LAVA, COAL_ORE, IRON_ORE, DIAMOND_ORE, GRAVEL, TORCH, PLANKS, COBBLE,
         BEDROCK, OBSIDIAN, TABLE, FURNACE, SAND,
-        MAGMA, BAMBOO, CHAIN, DRIPSTONE, NETHERRACK, FENCE, BASALT;
+        MAGMA, BAMBOO, CHAIN, DRIPSTONE, NETHERRACK, FENCE, BASALT,
+        COBWEB, MELON, BLACKSTONE, QUARTZ_ORE, ICE;
 
         static final Block[] ALL = values();
 
         /** Whether a body can stand in it and see through it. */
-        public boolean open() { return this == AIR || this == TORCH; }
+        public boolean open() { return this == AIR || this == TORCH || this == COBWEB; }
 
         /** Whether it is a full solid block safe to stand on (excludes leaves and narrow/barrier/spike shapes). */
         public boolean solid() {
@@ -42,8 +43,8 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     private final byte[] cells = new byte[SIZE * SIZE * HEIGHT];
     private final int[] top = new int[SIZE * SIZE];
-    /** Each 16-cube section's palette: a bit for each block ever set in it, as a chunk section's palette keeps a state once used. */
-    private final int[] palette = new int[(SIZE >> 4) * (SIZE >> 4) * (HEIGHT >> 4)];
+    /** Each 16-cube section's palette: a 64-bit mask for each block ever set in it. */
+    private final long[] palette = new long[(SIZE >> 4) * (SIZE >> 4) * (HEIGHT >> 4)];
     public final long seed;
     /** Game ticks since the world began; the time of day is this past dawn. */
     public long tick;
@@ -69,7 +70,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
         if (!inside(x, y, z)) return;
         cells[index(x, y, z)] = (byte) block.ordinal();
         if (onSet != null) onSet.changed(x, y, z, block);
-        if (block != Block.AIR) palette[section(x >> 4, (y - MIN_Y) >> 4, z >> 4)] |= 1 << block.ordinal();
+        if (block != Block.AIR) palette[section(x >> 4, (y - MIN_Y) >> 4, z >> 4)] |= 1L << block.ordinal();
         int column = z * SIZE + x;
         if (!block.open() && y > top[column]) top[column] = y;
         else if (block.open() && y == top[column]) {
@@ -275,11 +276,11 @@ public final class SimWorld implements DigTerrain, SightWorld {
         };
     }
 
-    /** Hazards: lava, magma hot floors, and pointed dripstone spikes. */
+    /** Hazards: lava, magma hot floors, pointed dripstone spikes, and entangling cobwebs. */
     @Override
     public boolean harms(int x, int y, int z) {
         Block b = at(x, y, z);
-        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE;
+        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB;
     }
 
     /** No collision: air and the torch, and water and lava, whose blocks have no collision box (lava is refused as a hazard). */
@@ -319,21 +320,22 @@ public final class SimWorld implements DigTerrain, SightWorld {
         if (!inside(x, y, z)) return 0;
         return switch (at(x, y, z)) {
             case AIR, TORCH -> 0;
-            case STONE, DRIPSTONE -> 1.5f;
-            case DIRT, SAND, MAGMA -> 0.5f;
+            case STONE, DRIPSTONE, BLACKSTONE -> 1.5f;
+            case DIRT, SAND, MAGMA, ICE -> 0.5f;
             case GRASS, GRAVEL -> 0.6f;
             case LOG, PLANKS, COBBLE, FENCE -> 2;
             case LEAVES -> 0.2f;
             case WATER, LAVA -> 100;
-            case COAL_ORE, IRON_ORE, DIAMOND_ORE -> 3;
+            case COAL_ORE, IRON_ORE, DIAMOND_ORE, QUARTZ_ORE -> 3;
             case BEDROCK -> -1;
             case OBSIDIAN -> 50;
             case TABLE -> 2.5f;
             case FURNACE -> 3.5f;
-            case BAMBOO -> 1.0f;
+            case BAMBOO, MELON -> 1.0f;
             case CHAIN -> 5.0f;
             case NETHERRACK -> 0.4f;
             case BASALT -> 1.25f;
+            case COBWEB -> 4.0f;
         };
     }
 
@@ -384,8 +386,8 @@ public final class SimWorld implements DigTerrain, SightWorld {
     /** Its palette holds a block of a kind the sweep keeps. */
     @Override
     public boolean sectionOfInterest(int sx, int sy, int sz) {
-        int bits = palette[section(sx, sy - (MIN_Y >> 4), sz)];
-        for (Block b : Block.ALL) if ((bits & 1 << b.ordinal()) != 0 && sightKind(b) != null) return true;
+        long bits = palette[section(sx, sy - (MIN_Y >> 4), sz)];
+        for (Block b : Block.ALL) if ((bits & 1L << b.ordinal()) != 0 && sightKind(b) != null) return true;
         return false;
     }
 
@@ -407,6 +409,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
             case OBSIDIAN -> Sight.Kind.OBSIDIAN;
             case WATER -> Sight.Kind.WATER;
             case LAVA -> Sight.Kind.LAVA;
+            case COBWEB -> Sight.Kind.COBWEB;
             default -> null;
         };
     }
@@ -420,9 +423,9 @@ public final class SimWorld implements DigTerrain, SightWorld {
     @Override
     public boolean water(int x, int y, int z) { return at(x, y, z) == Block.WATER; }
 
-    /** Every full cube but leaves, which vanilla draws see-through. */
+    /** Every full cube but leaves and ice, which vanilla draws see-through. */
     @Override
-    public boolean opaqueFullCube(int x, int y, int z) { Block b = at(x, y, z); return cube(b) && b != Block.LEAVES; }
+    public boolean opaqueFullCube(int x, int y, int z) { Block b = at(x, y, z); return cube(b) && b != Block.LEAVES && b != Block.ICE; }
 
     @Override
     public boolean log(int x, int y, int z) { return at(x, y, z) == Block.LOG; }
@@ -493,9 +496,9 @@ public final class SimWorld implements DigTerrain, SightWorld {
         return Math.min(ay + dy * t0, ay + dy * t1) < surface;
     }
 
-    /** Whether the block has any collision shape (all but air, torch, water and lava). */
+    /** Whether the block has any collision shape (all but air, torch, cobweb, water and lava). */
     private static boolean solidShape(Block b) {
-        return b != Block.AIR && b != Block.TORCH && b != Block.WATER && b != Block.LAVA;
+        return b != Block.AIR && b != Block.TORCH && b != Block.COBWEB && b != Block.WATER && b != Block.LAVA;
     }
 
     /** Whether the block has a full 1x1x1 collision cube (excludes narrow/spike/barrier blocks). */
