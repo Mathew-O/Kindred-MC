@@ -3,6 +3,7 @@ const titles = [
   "Overview",
   "Evaluations",
   "Players",
+  "View Mode",
   "Dragon progression",
   "Failure analysis",
   "Compare",

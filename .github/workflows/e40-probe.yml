@@ -4,7 +4,7 @@
 #   2. probe: each seed alone on its own runner, the scenario line as given, never shortened to fit: a seed that did not
 #      run all its ticks fails its job;
 #   3. score: score.py over every seed that finished, its summary uploaded and shown; it fails when a seed is missing.
-# No model key: the scenario may not say strategist=on or voice=on, and this workflow passes no secret.
+# No model key: the scenario may not say strategist=on or voice=on, and the game receives no secret. Optional live registration runs separately on trusted main.
 # A runner runs a seed about three times as fast as a session's container with two at a time (seed 101, 288,000 ticks:
 # 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
 # activity allowance above all: compare a batch from here with another from here.
@@ -13,6 +13,23 @@ run-name: "E-40 probe ${{ inputs.batch || inputs.ref }}: ${{ inputs.seeds }}"
 on:
   workflow_dispatch:
     inputs:
+      view:
+        description: Spectator recording profile (optional, requires an instrumented build)
+        type: choice
+        options: ['off', events, light, standard, diagnostic]
+        default: 'off'
+      view_seeds:
+        description: Comma-separated seed subset to record (empty selects all)
+        default: ''
+      live_view:
+        description: Publish selected recordings live (trusted main only, requires configured relay)
+        type: boolean
+        default: false
+      view_days:
+        description: Spectator artifact retention in days
+        type: choice
+        options: ['7', '1', '14', '30']
+        default: '7'
       ref:
         description: The branch, tag or commit to run
         required: true
@@ -224,6 +241,22 @@ jobs:
           kept=$(ls kept/e40-stage-"$SEED"-*/stage-world-"$SEED".tar.gz | sort -V | tail -1) || { echo "Seed $SEED: no kept world in that run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
           mkdir -p "from/$SEED" && tar -C "from/$SEED" -xzf "$kept"
           [ -f "from/$SEED/stage-world/stage.json" ]
+      - name: Select recording profile
+        if: inputs.view != 'off'
+        env:
+          SELECTED: ${{ inputs.view_seeds }}
+          PROFILE: ${{ inputs.view }}
+        run: |
+          if [[ -z "$SELECTED" || ",${SELECTED// /}," == *",$SEED,"* ]]; then
+            echo "CAPTURE=$PROFILE" >> "$GITHUB_ENV"
+          fi
+      - name: Register a scoped spectator session for a clean main build
+        if: env.CAPTURE != '' && inputs.live_view && github.ref == 'refs/heads/main' && needs.plan.outputs.sha == github.sha && inputs.stage_run == '' && inputs.jar_run == '' && vars.VIEW_URL != ''
+        continue-on-error: true
+        env:
+          VIEW_MASTER: ${{ secrets.VIEW_MASTER }}
+          VIEW_URL: ${{ vars.VIEW_URL }}
+        run: python3 tools/view/send.py register "$RUNNER_TEMP/ticket"
       - name: Run the seed
         env:
           SCENARIO: ${{ needs.plan.outputs.scenario }}
@@ -232,6 +265,7 @@ jobs:
           STAGE_RUN: ${{ inputs.stage_run }}
           REPEAT: ${{ inputs.repeat }}
           OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
+          VIEW_URL: ${{ vars.VIEW_URL }}
           KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
         run: |
           set -euo pipefail
@@ -242,7 +276,31 @@ jobs:
           which=(--seeds="$SEED")
           [ -z "$STAGE_RUN" ] || which=(--from-stage "from/$SEED" --repeat "${REPEAT:-1}" $OTHER_BUILD)
           [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
-          python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
+          if [ -f "$RUNNER_TEMP/ticket" ]; then
+            python3 tools/view/send.py follow "$RUNNER_TEMP/ticket" "run/eval/$BUILD/$SEED/view" &
+            sender=$!
+            trap 'touch "$RUNNER_TEMP/ticket.done"; timeout 20 tail --pid="$sender" -f /dev/null || kill "$sender" || true' EXIT
+          fi
+          python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
+      - name: Separate recordings from scoring artifacts
+        if: always() && env.CAPTURE != ''
+        continue-on-error: true
+        run: |
+          for trial in $RUNS; do
+            if [ -d "run/eval/$BUILD/$trial/view" ]; then
+              mkdir -p spectator
+              mv "run/eval/$BUILD/$trial/view" "spectator/$trial"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && env.CAPTURE != ''
+        continue-on-error: true
+        with:
+          name: e40-view-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: spectator/
+          compression-level: 0
+          retention-days: ${{ inputs.view_days }}
+          if-no-files-found: warn
       - name: Its pace, and whether it ran all its ticks
         if: always()
         env:

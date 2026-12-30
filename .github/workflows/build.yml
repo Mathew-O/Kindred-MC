@@ -31,7 +31,7 @@ jobs:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git diff --no-renames --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/files"
-          if grep -qE '^(dashboard/|tools/dashboard/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
+          if grep -qE '^(dashboard/|tools/dashboard/|tools/view/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
             echo check_ui=true >> "$GITHUB_OUTPUT"
           fi
           if ! grep -qvE '^(dashboard/|tools/dashboard/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
@@ -62,6 +62,8 @@ jobs:
           cp dashboard-history/data.json dashboard/public/
           pip install jsonschema==4.25.1
           python -m unittest discover -s tools/dashboard/tests
+          python -m unittest discover -s tools/view/tests
+          python tools/view/publish.py --offline
           cd dashboard
           npm ci
           npm run build

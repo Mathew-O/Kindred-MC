@@ -19711,6 +19711,31 @@ final class PlayerRuntime {
     record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues,
                     long legLatchedTicks) { }
 
+    // E-48-view: a detached observation only. Never request a plan or advance the runner.
+    ViewRecorder.Intent viewIntent(String name) {
+        requireThread();
+        for (Entry entry : entries.values()) {
+            if (!entry.data.displayName().equalsIgnoreCase(name)) continue;
+            var campaign = entry.campaign;
+            String stage = campaign == null ? "none" : campaign.stage().name();
+            if (campaign != null && "DONE".equals(stage) && campaign.endGoal()) {
+                stage = campaign.stronghold().stage().name();
+                if ("DONE".equals(stage)) stage = campaign.stronghold().endFight().stage().name();
+            }
+            boolean active = entry.runner != null && runnerBusy(entry) && entry.skillId != null;
+            int[] target = null;
+            if (active && entry.skillArgs != null && entry.skillArgs.keySet().containsAll(List.of("x", "y", "z"))) {
+                try {
+                    target = new int[]{Integer.parseInt(entry.skillArgs.get("x")), Integer.parseInt(entry.skillArgs.get("y")),
+                            Integer.parseInt(entry.skillArgs.get("z"))};
+                } catch (NumberFormatException ignored) { /* Not a block position. */ }
+            }
+            return new ViewRecorder.Intent(stage.toLowerCase(java.util.Locale.ROOT),
+                    active ? entry.skillId : "idle", target, campaign == null ? 0 : campaign.stuckSpells());
+        }
+        return null;
+    }
+
     Optional<RunState> runState(String name) {
         requireThread();
         for (Entry entry : entries.values()) {

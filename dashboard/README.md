@@ -4,7 +4,7 @@ Static companion to F-26 / F-26c and E-40. The intended [Pages site](https://mat
 
 ## Activation and normal operation
 
-1. In [Pages settings](https://github.com/Mathew-O/Kindred-MC/settings/pages), select **GitHub Actions** as the publishing source. Pages was disabled at audit time. Check for a new site before enabling if the repository has changed.
+1. In [Pages settings](https://github.com/Mathew-O/Kindred-MC/settings/pages), select **GitHub Actions** as the publishing source. Preserve the current Pages deployment and environment restrictions.
 2. Merge the reviewed feature PR. A main push touching the dashboard, a completed E-40 probe, six-hour reconciliation or a manual dispatch on main starts [Evaluation dashboard](https://github.com/Mathew-O/Kindred-MC/actions/workflows/dashboard-deploy.yml). The workflow serializes updates. Every run reconciles the list, so coalesced triggers recover on the next pass.
 3. Verify the deployment environment URL, snapshot date, latest batch and Actions links. No periodic uploads or configured API key are needed.
 
@@ -31,6 +31,8 @@ git show FETCH_HEAD:data.json > dashboard/public/data.json
 python -m pip install jsonschema==4.25.1
 python -m unittest discover -s tools/dashboard/tests
 python -m unittest discover -s tools/eval
+python -m unittest discover -s tools/view/tests
+python tools/view/publish.py --offline
 cd dashboard
 npm ci
 npm run build
@@ -39,11 +41,11 @@ npm test
 npm run dev
 ```
 
-Set CHROMIUM to a local Chromium executable if required. Set SHOTS to a directory for desktop and mobile captures. The smoke suite uses the production /Kindred-MC/ path and mocks only the live status API. To refresh locally, run python tools/dashboard/collect.py from the root with gh authenticated for Actions read access. Full history needs a non-shallow clone. Private ZIP replay caches stay outside the project.
+Set CHROMIUM to a local Chromium executable if required. Set SHOTS to a directory for desktop and mobile captures. The smoke suite uses the production /Kindred-MC/ path and intercepts the live status API and uses isolated playback fixtures. To refresh locally, run python tools/dashboard/collect.py from the root with gh authenticated for Actions read access. Full history needs a non-shallow clone. Private ZIP replay caches stay outside the project.
 
 ## Recovery and limitations
 
 * Retry a failed collection or deployment by dispatching the workflow on main. Existing Pages content remains until a deployment succeeds. A rejected new artifact gets an explicit rejected row and is retried. A failed rerun without a score retains earlier evidence as partial. Expired artifacts cannot be reconstructed. The initial import includes full seed detail for e40c22. The first online reconciliation fills in other available seed and JAR details.
 * For damaged history, restore data.json from the last known good dashboard-data commit in a **new** commit on that branch, then dispatch. Never force-push or erase the history. Fix an incompatible schema by migrating the stored version before publishing. Check workflow permissions and Pages environment restrictions on authorization failures.
-* A running workflow does not expose trustworthy tick budgets, live game states or ETA in public job metadata. The optional future harness integration is a small versioned, per-seed checkpoint artifact with seed, evaluated SHA, server tick, budget, status and numeric counters. Upload at coarse intervals under unique names, keep the existing final summaries and exclude all text logs. This is a design only. The current dashboard waits for final gameplay evidence.
+* [View Mode](../tools/view/README.md) offers optional E-40 telemetry recording, live spectating through a configured HTTPS relay and playback from Pages. A running workflow alone supplies job metadata. Historical F-27 scenes are single incident snapshots.
 * No inventory reconstruction, time-alive estimate, inferred feature qualification or private provider usage is attempted. Historical data and paired reports grow over time. Monitor artifact size and reconciliation time before extending to other workflow families.
