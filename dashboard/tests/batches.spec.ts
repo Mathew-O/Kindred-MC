@@ -59,3 +59,36 @@ test("batch objectives and changes stay visible and searchable", async ({
   await page.getByLabel("Search history").fill("e40c22");
   await expect(table.locator("tbody tr").first()).toContainText("vs e40c21");
 });
+test("experiment findings are searchable and separate from the scenario", async ({
+  page,
+}) => {
+  await page.route("https://api.github.com/**", (r) => r.abort());
+  await page.route("**/data.json*", async (r) => {
+    const response = await r.fetch();
+    const data = await response.json();
+    const b = data.batches.find(
+      (x: Batch) => !x.incomplete && x.kind === "earned",
+    );
+    b.experiment = {
+      purpose: "Reduce repeat digs",
+      change: "Changed tunnel sealing",
+      verdict: "Target missed",
+      result: "One refill",
+      marks: [["F-1", "None", "1", "Review"]],
+    };
+    await r.fulfill({ response, json: data });
+  });
+  await page.goto("./");
+  await expect(page.locator(".hero")).toContainText("Reduce repeat digs");
+  await expect(page.locator(".study")).toContainText("One refill");
+  await page.goto("./#/evaluations");
+  await page.locator(".study summary").first().click();
+  await expect(page.locator(".study table")).toContainText("Review");
+  await page.getByLabel("Search history").fill("Changed tunnel sealing");
+  const rows = page
+    .locator("section")
+    .filter({ hasText: "Batch results" })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Target missed");
+});

@@ -48,6 +48,19 @@ export type World = {
   tps?: number;
 };
 export type Batch = {
+  experiment?: {
+    purpose?: string;
+    change?: string;
+    result?: string;
+    verdict?: string;
+    report?: string;
+    card?: string;
+    cardRef?: string;
+    checker?: string;
+    excerpt?: string;
+    marks?: [string, string, string, string][];
+    commits?: [string, string][];
+  };
   archived?: boolean;
   deathMedian?: number;
   id: string;

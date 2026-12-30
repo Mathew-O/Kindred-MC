@@ -619,3 +619,23 @@ tr:hover {
   display: block;
   margin-top: 4px;
 }
+
+.study {
+  overflow-wrap: anywhere;
+}
+.study summary {
+  cursor: pointer;
+  color: #87bcff;
+  padding-block: 7px;
+}
+.study a {
+  margin-top: 7px;
+  font-size: 13px;
+}
+.study b {
+  color: #e3ecfa;
+}
+.study-title {
+  max-width: 325px;
+  margin-bottom: 5px;
+}

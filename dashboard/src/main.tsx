@@ -2,8 +2,8 @@ import {
   BatchResults,
   Delta,
   historyFor,
-  objective,
-  starters,
+  Experiment,
+  purpose,
 } from "./batches";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -157,7 +157,7 @@ function Overview({
             {b.name}
           </small>
           <p>
-            <b>Objective</b> · {objective(b)} · {starters(b)}
+            <b>Objective</b> · {purpose(b)}
           </p>
           <h2>
             {frontier >= 0
@@ -185,6 +185,7 @@ function Overview({
           </p>
         </div>
       </section>
+      <Experiment b={b} overview />
       <div className="cards">
         {cards.map(([title, v, Icon, k], i) => {
           const d = k !== "worlds" && prev ? s[k] - prev[k] : NaN;
@@ -538,8 +539,8 @@ function App({ data }: { data: Data }) {
             {View === Spectator && (
               <p className="w-full m-0!">
                 Kindred, Sol and Echo play on a real Minecraft server. This
-                simplified 3D view uses snapshots of their positions, head angles
-                and nearby blocks.
+                simplified 3D view uses snapshots of their positions, head
+                angles and nearby blocks.
               </p>
             )}
             {index < 8 && index !== 3 && (

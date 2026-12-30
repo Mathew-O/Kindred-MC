@@ -1,6 +1,6 @@
 import { Watch } from "./view/catalog";
 import { useState } from "react";
-import { BatchResults, objective, starters } from "./batches";
+import { BatchResults, Experiment, objective, starters } from "./batches";
 import {
   type Data,
   type Job,
@@ -51,7 +51,13 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
   const ids = new Set(live?.map((r) => r.id));
   const query = search.trim().toLowerCase();
   const matches = all.filter((x) =>
-    [x.name, objective(x), x.kind, starters(x)]
+    [
+      x.name,
+      objective(x),
+      x.kind,
+      starters(x),
+      ...Object.values(x.experiment ?? {}),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(query),
@@ -96,6 +102,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
           </div>
         ))}
       </Panel>
+      <Experiment b={b} />
       <Panel title={"Snapshot · " + b.name} action={<Source b={b} />}>
         {r?.priorAttempt && (
           <p className="warn">
@@ -104,7 +111,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
           </p>
         )}
         <p>
-          <b>Objective</b> · {objective(b)} · {b.kind} · {starters(b)}
+          <b>Scenario</b> · {objective(b)} · {b.kind} · {starters(b)}
         </p>
         <details>
           <summary className="cursor-pointer">Scenario settings</summary>

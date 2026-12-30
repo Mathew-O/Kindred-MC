@@ -1,6 +1,7 @@
 """Collect public, compact evidence. A cache directory is only used for offline replay."""
 
 from aggregate import reports
+from experiments import enrich
 
 import datetime as dt, hashlib, json, os, re, subprocess, sys, zipfile
 from pathlib import Path
@@ -333,11 +334,13 @@ def main():
     ]
     unique = {}
     for b in sorted(batches.values(), key=lambda b: b["date"], reverse=True):
-        validate(b)
         key = b["id"] if b["id"].isdigit() else b["digest"]
         unique.setdefault(key, b)
     if not unique:
         raise RuntimeError("Empty dataset")
+    enrich(unique.values(), runs, redact)
+    for b in unique.values():
+        validate(b)
     changed = {
         str(r["id"])
         for r in old.get("runs", [])

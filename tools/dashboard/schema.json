@@ -9,6 +9,41 @@
     "format": { "enum": ["JSON", "Markdown", "records"] },
     "scenario": { "type": "string", "maxLength": 1500 },
     "incomplete": { "type": "boolean" },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": { "type": "string", "maxLength": 600 },
+        "change": { "type": "string", "maxLength": 600 },
+        "verdict": { "type": "string", "maxLength": 600 },
+        "result": { "type": "string", "maxLength": 600 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "report": { "type": "string", "maxLength": 600 },
+        "checker": { "type": "string", "maxLength": 600 },
+        "cardRef": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "card": { "type": "string", "maxLength": 600 },
+        "marks": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "string", "maxLength": 225 }
+          }
+        },
+        "commits": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string", "maxLength": 225 }
+          }
+        }
+      }
+    },
     "worlds": {
       "type": "array",
       "minItems": 1,

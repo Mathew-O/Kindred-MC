@@ -1,5 +1,5 @@
 import { type Batch, comparable, sameSeeds, stats, fmt, reach } from "./data";
-import { Table } from "./ui";
+import { Table, Panel, Link } from "./ui";
 
 const goals: Record<string, string> = {
   dragon: "Defeat the Ender Dragon",
@@ -136,11 +136,9 @@ export function BatchResults({
   return (
     <>
       <Table
-        heads={[
-          "Batch",
-          "Objective · budget",
-          ...keys.map((k) => metrics[k]),
-        ].join("|")}
+        heads={["Batch", "Experiment", ...keys.map((k) => metrics[k])].join(
+          "|",
+        )}
         rows={rows.map((b) => {
           const base = historyFor(b, all)[0];
           const s = stats(b);
@@ -152,7 +150,9 @@ export function BatchResults({
               </small>
             </>,
             <>
-              {objective(b)}
+              <span className="wrap study-title">{purpose(b)}</span>
+              <Verdict b={b} />
+              {!compact && <small className="batch-info">{objective(b)}</small>}
               <small className="batch-info">
                 {b.incomplete ? "Partial · " : ""}
                 {b.archived ? "Archive · " : ""}
@@ -177,5 +177,108 @@ export function BatchResults({
         better. Higher milestone rates are better.
       </p>
     </>
+  );
+}
+
+export function purpose(b: Batch) {
+  return b.experiment?.purpose || "Engineering objective undocumented";
+}
+
+function Verdict({ b }: { b: Batch }) {
+  const label = b.experiment?.verdict;
+  if (!label) return null;
+  return (
+    <span
+      className={
+        "badge " +
+        (label.endsWith("missed")
+          ? "bad"
+          : label.endsWith("passed")
+            ? "good"
+            : "warn")
+      }
+    >
+      {label}
+    </span>
+  );
+}
+
+export function Experiment({
+  b,
+  overview = false,
+}: {
+  b: Batch;
+  overview?: boolean;
+}) {
+  const e = b.experiment;
+  const root = "blob/main/docs/evidence/";
+  return (
+    <Panel
+      cls="study"
+      title={"Experiment · " + b.name}
+      action={<Verdict b={b} />}
+    >
+      {!overview && (
+        <p>
+          <b>Objective</b> · {purpose(b)}
+        </p>
+      )}
+      {e?.change && (
+        <p>
+          <b>What changed</b> · {e.change}
+        </p>
+      )}
+      {e?.excerpt && (
+        <p>
+          <b>Evidence</b> · {e.excerpt}
+        </p>
+      )}
+      <p>
+        <b>Outcome</b> ·{" "}
+        {e?.result ||
+          (e?.marks?.length
+            ? "See the individual feature results below."
+            : "No documented verdict for this batch.")}
+      </p>
+      {e?.marks?.length ? (
+        <details>
+          <summary>Feature results ({e.marks.length})</summary>
+          <Table
+            heads="Feature|Target|Observed|Decision"
+            rows={e.marks.map(([id, ...cells]) => [
+              id,
+              ...cells.map((c) => <span className="wrap">{c || "—"}</span>),
+            ])}
+          />
+        </details>
+      ) : null}
+      {e?.commits?.length ? (
+        <details>
+          <summary>Runtime commits ({e.commits.length})</summary>
+          <p>
+            Up to 40 feature commits since the previous matching run or in the
+            evaluated merge. Each may affect multiple outcomes.
+          </p>
+          {e.commits.map(([sha, title]) => (
+            <div key={sha}>
+              <Link path={"commit/" + sha}>
+                {sha.slice(0, 8)} · {title}
+              </Link>
+            </div>
+          ))}
+        </details>
+      ) : null}
+      <div className="flex flex-wrap gap-4">
+        {e?.card && (
+          <Link
+            path={"blob/" + (e.cardRef ?? "main") + "/docs/evidence/" + e.card}
+          >
+            Test plan
+          </Link>
+        )}
+        {e?.report && <Link path={root + e.report}>Evidence</Link>}
+        {e?.checker && <Link path={root + e.checker}>Scoring script</Link>}
+      </div>
+    </Panel>
   );
 }
