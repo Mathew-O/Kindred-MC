@@ -4,8 +4,8 @@ Optional stable Rust workspace for high-throughput corpus ingestion, caching, re
 
 ## Crates
 
-- `kindred-sim` — flat `VoxelGrid`, simulator `Block` vocabulary (unknown hazards never coerced to safe blocks), allocation-free 3D DDA `line_of_sight`, M-06k-style `sight_sweep_count`, and `GeometryDiagnostics`.
-- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity, strict `baseline.json` validation (`scenes` map), SHA-256 content-addressed scene cache, bounded parallel import (`rayon`), `compare_reports`, and advisory `select_checks`.
+- `kindred-sim` — flat `VoxelGrid`, 27-block `SimWorld` vocabulary (including real `MAGMA`, `BAMBOO`, `CHAIN`, `DRIPSTONE`, `NETHERRACK`, `FENCE`, `BASALT`; unknown hazards never coerced to safe blocks), allocation-free 3D DDA `line_of_sight`, M-06k-style `sight_sweep_count`, and `GeometryDiagnostics`.
+- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity (`SCENE_FORMAT_VERSION = 3`, preserves exact `kind`/`pass_rule`/`baseline_rule_version`), strict `baseline.json` validation (`scenes` map), SHA-256 content-addressed scene cache, bounded parallel import (`rayon`), `compare_reports` (survival-only + optional `verdictMetrics` deltas), and advisory `select_checks`.
 - `kindred-cli` — `kindred` binary orchestrating cached scene import + cached `javac` compilation + real Java `SimMain corpus` (zero AI policy divergence).
 
 ## Build and test
