@@ -2,7 +2,8 @@
 
 | File | What it is |
 | --- | --- |
-| `kindred-valley.png` | Panoramic README illustration generated with OpenAI ImageGen. |
+| `kindred-title.png` | README title with the mint K cube and pixel Creeper face, generated with OpenAI ImageGen. |
+| `kindred-valley.png` | Alternate panoramic illustration generated with OpenAI ImageGen. |
 | `kindred.svg` | Cube logo from the [dashboard header](../dashboard/src/main.tsx). |
 | `banner.png` | Original stone lettering banner. |
 | `faces/` | Head icons of the three starter players, cut from their skins. |

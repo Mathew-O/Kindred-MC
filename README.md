@@ -1,4 +1,4 @@
-<h1 align="center"><img src="assets/kindred.svg" width="32" height="36" alt="" align="absmiddle"> Kindred MC</h1>
+<h1 align="center"><img src="assets/kindred-title.png" width="100%" alt="Kindred MC"></h1>
 
 <p align="center"><strong>Autonomous AI players for Minecraft Java Edition</strong></p>
 
@@ -8,8 +8,6 @@
   <a href="docs/operator-guide.md">Operator guide</a> ·
   <a href="#contribute">Contribute</a>
 </p>
-
-![Three adventurers overlooking a riverside cabin and a mountain pass at sunset](assets/kindred-valley.png)
 
 Give Kindred a goal like “get to the Nether,” then go work on your base. Your teammate starts with empty pockets, gathers wood, crafts tools and works toward a lit portal. Along the way, it has to eat, avoid danger and recover its gear if it dies.
 
