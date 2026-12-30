@@ -28,9 +28,10 @@ final class ViewRecorder {
     private record Event(long tick, String player, String kind) {}
     private record Nearby(String type, double x, double y, double z) {}
     private record Slot(int slot, String type, int count) {}
+    record Intent(String stage, String skill, int[] target, int stuck) {}
     private record Player(String name, String dimension, double x, double y, double z, double eye,
                           float yaw, float pitch, float health, int food, int armor, int xp,
-                          long day, boolean rain, String hand, List<Slot> inventory, List<Nearby> nearby) {}
+                          long day, boolean rain, String hand, List<Slot> inventory, List<Nearby> nearby, Intent intent) {}
     private record Volume(String dimension, int x, int y, int z, int size, int[] cells) {}
     private record Frame(long tick, long time, int dropped, List<Player> players,
                          List<Event> events, Map<String, Volume> volumes) {}
@@ -41,6 +42,9 @@ final class ViewRecorder {
     private static final int SEGMENT = 200;
     private final ArrayBlockingQueue<Frame> queue = new ArrayBlockingQueue<>(64);
     private final List<Event> pending = new ArrayList<>();
+    private final Map<String, Float> health = new HashMap<>();
+    private final Map<String, String> dimensions = new HashMap<>();
+    private final Set<String> dead = new HashSet<>();
     private final Set<String> reached = new HashSet<>();
     private final Map<Block,Integer> ids = new IdentityHashMap<>();
     private final List<String> palette = new ArrayList<>(List.of("unknown", "air"));
@@ -75,6 +79,7 @@ final class ViewRecorder {
 
     void event(String player, String kind, long tick) {
         if (stopped || failed || !List.of("Kindred","Sol","Echo").contains(player)) return;
+        if ("death".equals(kind)) dead.add(player);
         if (pending.size() < 64) pending.add(new Event(tick, player, kind));
         else dropped++;
     }
@@ -83,7 +88,7 @@ final class ViewRecorder {
         if (reached.add(player + ":" + kind)) event(player, kind, tick);
     }
 
-    void capture(MinecraftServer server, long tick, boolean ending) {
+    void capture(MinecraftServer server, PlayerRuntime runtime, long tick, boolean ending) {
         if (failed || stopped || last == tick || (!ending && tick % stride != 0)) return;
         try {
             if (queue.remainingCapacity() == 0) { dropped++; return; }
@@ -95,6 +100,12 @@ final class ViewRecorder {
                 if (p == null) continue;
                 var world = p.getServerWorld();
                 String dim = world.getRegistryKey().getValue().getPath();
+                var previous = dimensions.put(name, dim);
+                boolean changed = previous != null && !dim.equals(previous);
+                if (changed) event(name, "dimension", tick);
+                var prior = health.put(name, p.getHealth());
+                if (prior != null && prior > p.getHealth()) event(name, "damage", tick);
+                if (p.isAlive() && dead.remove(name)) event(name, "respawn", tick);
                 var inventory = new ArrayList<Slot>();
                 for (int i = 0; i < p.getInventory().size(); i++) {
                     var item = p.getInventory().getStack(i);
@@ -107,12 +118,12 @@ final class ViewRecorder {
                         if (entity instanceof MobEntity || entity instanceof ItemEntity)
                             nearby.add(new Nearby(Registries.ENTITY_TYPE.getId(entity.getType()).getPath(), entity.getX(), entity.getY(), entity.getZ()));
                     }
-                    if (tick % (stride * 4) == 0 || tick / SEGMENT != last / SEGMENT || last < 0 || ending)
+                    if (changed || previous == null || tick % (stride * 4) == 0 || tick / SEGMENT != last / SEGMENT || last < 0 || ending)
                         volumes.put(name, volume(p, dim));
                 }
                 players.add(new Player(name, dim, p.getX(), p.getY(), p.getZ(), p.getEyeY(), p.getHeadYaw(), p.getPitch(),
                         p.getHealth(), p.getHungerManager().getFoodLevel(), p.getArmor(), p.experienceLevel,
-                        world.getTimeOfDay(), world.isRaining(), Registries.ITEM.getId(p.getMainHandStack().getItem()).getPath(), inventory, nearby));
+                        world.getTimeOfDay(), world.isRaining(), Registries.ITEM.getId(p.getMainHandStack().getItem()).getPath(), inventory, nearby, runtime.viewIntent(name)));
             }
             if (queue.offer(new Frame(tick, System.currentTimeMillis(), dropped, players, List.copyOf(pending), volumes))) {
                 pending.clear();

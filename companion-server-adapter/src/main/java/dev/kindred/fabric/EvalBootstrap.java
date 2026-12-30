@@ -204,7 +204,7 @@ final class EvalBootstrap implements RunObserver {
                 }
                 startTick = lastTick;
                 if (worldRules) view = ViewRecorder.open(scenario);
-                if (view != null) view.capture(server, 0, false);
+                if (view != null) view.capture(server, runtime, 0, false);
                 attentionBefore = runtime.schedulerDiagnostics();
                 startDayTime = server.getOverworld().getTimeOfDay();
                 if (scenario.sprint()) command(server, "tick sprint " + scenario.ticks());
@@ -217,7 +217,7 @@ final class EvalBootstrap implements RunObserver {
                     measure(server);
                     chunks(server);
                 }
-                if (view != null) view.capture(server, run, run >= scenario.ticks());
+                if (view != null) view.capture(server, runtime, run, run >= scenario.ticks());
                 if (run % ATTENTION_REPORT == 0 || run >= scenario.ticks()) attention(runtime, run);
                 if (run == Math.min(CAPS_READ_AT, scenario.ticks() / 2)) readCaps(server, runtime);
                 if (run >= scenario.ticks()) {
