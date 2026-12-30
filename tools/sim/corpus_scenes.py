@@ -9,7 +9,7 @@ a replay, not a staged fixture; the rest are listed with the first block that do
 simulator's zombie, skeleton, creeper and spider (a husk or a drowned as a zombie, a stray as a skeleton, a cave spider
 as a spider). Python 3 standard library.
 
-  tools/sim/corpus_scenes.py <corpus root> <out folder>
+  tools/sim/corpus_scenes.py <corpus root> <out folder> [--baseline <path>] [--scene <id>]...
   (<corpus root> holds companion-server-adapter/src/corpus and tools/corpus, e.g. `git archive origin/main ...` unpacked)
 
 The mapping, by what each block is to a walk, a dig and a look:
@@ -22,11 +22,15 @@ The mapping, by what each block is to a walk, a dig and a look:
   TORCH torch and wall torch; AIR air and every plant or layer with no collision box (grass, ferns, flowers, vines,
           lichen, moss carpet, one layer of snow, rails, mushrooms, sugar cane, dead bushes, sculk veins).
 """
+import argparse
+from collections import Counter
 import gzip
 import json
 import re
 import sys
 from pathlib import Path
+
+VALID_OUTCOMES = {"pass", "fail", "intermittent"}
 
 DIRECT = {
     "stone": "STONE", "granite": "STONE", "diorite": "STONE", "andesite": "STONE", "deepslate": "STONE", "tuff": "STONE",
@@ -52,6 +56,36 @@ DIRECT = {
     "orange_tulip": "AIR", "red_tulip": "AIR", "white_tulip": "AIR", "pink_tulip": "AIR", "sweet_berry_bush": "AIR",
     "hanging_roots": "AIR", "spore_blossom": "AIR", "small_dripleaf": "AIR",
 }
+
+
+def load_baseline(path):
+    """Load and validate tools/corpus/baseline.json. Fails visibly on malformed input."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Malformed baseline {path}: expected JSON object")
+    scenes = raw.get("scenes")
+    if not isinstance(scenes, dict):
+        raise ValueError(f"Malformed baseline {path}: missing object field 'scenes'")
+    for sid, label in scenes.items():
+        if not isinstance(sid, str) or label not in VALID_OUTCOMES:
+            raise ValueError(f"Malformed baseline {path}: invalid outcome {label!r} for {sid!r}")
+    sha = raw.get("sha")
+    if sha is not None and not isinstance(sha, str):
+        raise ValueError(f"Malformed baseline {path}: invalid 'sha'")
+    runs = raw.get("runs")
+    if runs is not None and (isinstance(runs, bool) or not isinstance(runs, int)):
+        raise ValueError(f"Malformed baseline {path}: invalid 'runs'")
+    return {"sha": sha or "unknown", "runs": runs, "scenes": dict(scenes)}
+
+
+def scene_kind(data):
+    """Classify the corpus replay pass rule (death survival vs stuck-spell escape vs unknown)."""
+    text = (data.get("pass") or "").lower()
+    if "out within" in text or "stuck" in (data.get("corpus", {}).get("class") or "").lower():
+        return "stuck"
+    if "alive" in text or not text:
+        return "death"
+    return "other"
 
 
 def block(state):
@@ -123,23 +157,36 @@ def item(game_id):
     return None
 
 
-def main():
-    root, out = Path(sys.argv[1]), Path(sys.argv[2])
+def convert(root, out, baseline_path=None, only=None):
+    root, out = Path(root), Path(out)
     corpus = root / "companion-server-adapter/src/corpus"
-    baseline = json.loads((root / "tools/corpus/baseline.json").read_text())
+    baseline = load_baseline(baseline_path or (root / "tools/corpus/baseline.json"))
+    labels = baseline["scenes"]
     out.mkdir(parents=True, exist_ok=True)
     loaded, skipped = [], []
+    outcomes = Counter()
+    kinds = Counter()
+    skip_reasons = Counter()
+    unsupported_blocks = Counter()
+    dropped_items_total = 0
+    wanted = set(only) if only else None
+
     for scene in sorted((corpus / "resources/data/kindred_corpus/gametest/corpus").glob("*.json")):
         sid = scene.stem
-        data = json.loads(scene.read_text())
+        if wanted is not None and sid not in wanted:
+            continue
+        data = json.loads(scene.read_text(encoding="utf-8"))
         if "fixture" in data:
             skipped.append((sid, "a staged fixture, not a replay"))
+            skip_reasons["staged_fixture"] += 1
             continue
         structure = corpus / "structures" / (sid + ".snbt.gz")
         if not structure.exists():
             skipped.append((sid, "no ground captured"))
+            skip_reasons["no_ground"] += 1
             continue
-        text = gzip.open(structure, "rt").read()
+        with gzip.open(structure, "rt", encoding="utf-8") as fh:
+            text = fh.read()
         cells, unknown = [], None
         for m in re.finditer(r'\{pos: \[(-?\d+), (-?\d+), (-?\d+)\], state: "([^"]+)"', text):
             b = block(m.group(4))
@@ -150,12 +197,35 @@ def main():
                 cells.append("block %s %s %s %s" % (m.group(1), m.group(2), m.group(3), b))
         if unknown is not None:
             skipped.append((sid, "holds " + unknown))
+            skip_reasons["unsupported_block"] += 1
+            unsupported_blocks[unknown.split("[")[0].split("{")[0]] += 1
             continue
         size = re.search(r"size: \[(\d+), (\d+), (\d+)\]", text)
-        lines = ["id " + sid, "name " + data["player"], "outcome " + baseline.get(sid, "unknown"), "goal " + data.get("goal", "NONE"),
-                 "size %s %s %s" % size.groups(), "origin %d %d %d" % tuple(data["origin"]),
-                 "at %r %r %r" % tuple(data["at"]), "health %r" % data["health"], "food %d" % data["food"],
-                 "saturation %r" % data["saturation"], "air %d" % data.get("air", 300), "time %d" % data["timeOfDay"], "ticks %d" % data.get("ticks", 1200)]
+        if size is None:
+            skipped.append((sid, "missing structure size"))
+            skip_reasons["invalid_structure"] += 1
+            continue
+        outcome = labels.get(sid, "unknown")
+        kind = scene_kind(data)
+        outcomes[outcome] += 1
+        kinds[kind] += 1
+        lines = [
+            "id " + sid,
+            "name " + data["player"],
+            "outcome " + outcome,
+            "kind " + kind,
+            "baseline_sha " + baseline["sha"],
+            "goal " + data.get("goal", "NONE"),
+            "size %s %s %s" % size.groups(),
+            "origin %d %d %d" % tuple(data["origin"]),
+            "at %r %r %r" % tuple(data["at"]),
+            "health %r" % data["health"],
+            "food %d" % data["food"],
+            "saturation %r" % data["saturation"],
+            "air %d" % data.get("air", 300),
+            "time %d" % data["timeOfDay"],
+            "ticks %d" % data.get("ticks", 1200),
+        ]
         dropped = 0
         for slot in data.get("inventory", []):
             name = item(slot["stack"]["id"])
@@ -163,12 +233,51 @@ def main():
                 dropped += 1
             else:
                 lines.append("item %s %d" % (name, slot["stack"].get("count", 1)))
+        dropped_items_total += dropped
         lines.append("dropped %d" % dropped)
         lines.extend(mobs(text))
-        (out / (sid + ".scene")).write_text("\n".join(lines + cells) + "\n")
+        (out / (sid + ".scene")).write_text("\n".join(lines + cells) + "\n", encoding="utf-8")
         loaded.append(sid)
-    (out / "skipped.txt").write_text("".join("%s: %s\n" % s for s in skipped))
-    print("%d loadable, %d not (%s)" % (len(loaded), len(skipped), out / "skipped.txt"))
+
+    (out / "skipped.txt").write_text("".join("%s: %s\n" % s for s in skipped), encoding="utf-8")
+    manifest = {
+        "schemaVersion": 1,
+        "baselineSha": baseline["sha"],
+        "baselineRuns": baseline["runs"],
+        "totalInputs": len(loaded) + len(skipped),
+        "loaded": len(loaded),
+        "skipped": len(skipped),
+        "skipReasons": dict(sorted(skip_reasons.items())),
+        "outcomes": dict(sorted(outcomes.items())),
+        "kinds": dict(sorted(kinds.items())),
+        "droppedItemsTotal": dropped_items_total,
+        "topUnsupportedBlocks": [
+            {"block": name, "count": count} for name, count in unsupported_blocks.most_common(25)
+        ],
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Convert corpus replays into simulator scenes (F-35f).")
+    parser.add_argument("root", type=Path, help="Repository or corpus archive root")
+    parser.add_argument("out", type=Path, help="Output directory for .scene files")
+    parser.add_argument("--baseline", type=Path, default=None, help="Override tools/corpus/baseline.json")
+    parser.add_argument("--scene", action="append", default=None, help="Convert only named scene ID(s)")
+    args = parser.parse_args()
+    manifest = convert(args.root, args.out, args.baseline, args.scene)
+    print(
+        "%d loadable, %d not (%s); baseline %s outcomes=%s kinds=%s"
+        % (
+            manifest["loaded"],
+            manifest["skipped"],
+            args.out / "skipped.txt",
+            manifest["baselineSha"],
+            manifest["outcomes"],
+            manifest["kinds"],
+        )
+    )
 
 
 if __name__ == "__main__":
