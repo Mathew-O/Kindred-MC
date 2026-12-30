@@ -1,16 +1,47 @@
 use kindred_replay::{
-    compare_reports, inspect_scene, load_report, load_scene_for_engine, load_scene_grid,
-    run_import, select, ImportOptions,
+    compare_reports, inspect_scene, load_report, load_scene_grid, parse_engine_scene, run_import,
+    select, ImportOptions, WorldScratch,
 };
 use kindred_sim::engine::{
-    parse_trace_file, run_closed_loop_env, run_trace_replay_checked, RustSimResult, TraceSummary,
+    parse_trace_file, run_closed_loop_on, run_trace_replay_on, RustSimResult, RustWorldEngine,
+    TraceSummary,
 };
 use sha2::{Digest, Sha256};
+use rayon::prelude::*;
+use std::cell::RefCell;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
+
+thread_local! {
+    static RUST_SCRATCH: RefCell<Option<(WorldScratch, RustWorldEngine)>> = const { RefCell::new(None) };
+}
+
+fn run_closed_loop_scene(sf: &Path) -> Result<RustSimResult, String> {
+    let ti = Instant::now();
+    let parsed = parse_engine_scene(sf)?;
+    RUST_SCRATCH.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.is_none() {
+            let scratch = WorldScratch::new(false)?;
+            let engine = RustWorldEngine::new(
+                kindred_sim::VoxelGrid::new(1, 1, 1).map_err(|e| e.to_string())?,
+                &parsed.config_for(0, 0, 0),
+            );
+            *slot = Some((scratch, engine));
+        }
+        let (scratch, engine) = slot.as_mut().unwrap();
+        let cfg = scratch.load(&parsed)?;
+        engine.replace_grid(scratch.take_grid());
+        engine.reset(&cfg);
+        let init_us = ti.elapsed().as_micros();
+        let res = run_closed_loop_on(engine, &cfg, init_us);
+        scratch.put_grid(engine.take_grid());
+        Ok(res)
+    })
+}
 
 fn usage() {
     eprintln!(
@@ -236,21 +267,33 @@ fn run_replay(args: &[String]) -> Result<(), String> {
     // Pure Rust backend: NEVER spawns Java and explicitly reports closed_loop_env mode.
     if backend == "rust" {
         let scene_files = list_scene_files(&scenes_dir)?;
-        let mut results: Vec<RustSimResult> = Vec::with_capacity(scene_files.len());
+        let mut results: Vec<RustSimResult> = if let Some(n) = jobs {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(n.max(1))
+                .build()
+                .map_err(|e| format!("build thread pool: {e}"))?;
+            pool.install(|| {
+                scene_files
+                    .par_iter()
+                    .map(|sf| run_closed_loop_scene(sf))
+                    .collect::<Result<Vec<_>, _>>()
+            })?
+        } else {
+            scene_files
+                .iter()
+                .map(|sf| run_closed_loop_scene(sf))
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        results.sort_by(|a, b| a.id.cmp(&b.id));
         let mut total_init_us = 0u128;
         let mut total_exec_us = 0u128;
         let mut total_grid_bytes = 0usize;
         let mut deaths_total = 0i32;
-        for sf in &scene_files {
-            let ti = Instant::now();
-            let (grid, cfg, _outcome) = load_scene_for_engine(sf, false)?;
-            let init_us = ti.elapsed().as_micros();
-            let res = run_closed_loop_env(grid, &cfg, init_us);
+        for res in &results {
             total_init_us += res.init_us;
             total_exec_us += res.exec_us;
             total_grid_bytes += res.grid_bytes;
             deaths_total += res.deaths;
-            results.push(res);
         }
         let summary = serde_json::json!({
             "schemaVersion": 2,
@@ -335,6 +378,8 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         let mut total_actions = 0usize;
         let mut total_mutations = 0usize;
         let t_diff = Instant::now();
+        let mut scratch = WorldScratch::new(true)?;
+        let mut engine: Option<RustWorldEngine> = None;
         for sf in &scene_files {
             let stem = sf.file_stem().and_then(|s| s.to_str()).unwrap_or("scene");
             let trace_path = trace_dir.join(format!("{stem}.trace"));
@@ -365,8 +410,11 @@ fn run_replay(args: &[String]) -> Result<(), String> {
                 continue;
             };
             let ti = Instant::now();
-            let loaded = load_scene_for_engine(sf, true);
-            let (grid, cfg, _outcome) = match loaded {
+            let loaded = parse_engine_scene(sf).and_then(|scene| {
+                let cfg = scratch.load(&scene)?;
+                Ok((scratch.take_grid(), cfg))
+            });
+            let (grid, cfg) = match loaded {
                 Ok(v) => v,
                 Err(e) => {
                     execution_errors += 1;
@@ -375,8 +423,14 @@ fn run_replay(args: &[String]) -> Result<(), String> {
                 }
             };
             let init_us = ti.elapsed().as_micros();
+            let eng = engine.get_or_insert_with(|| {
+                RustWorldEngine::new(kindred_sim::VoxelGrid::new(1, 1, 1).expect("1x1x1"), &cfg)
+            });
+            eng.replace_grid(grid);
+            eng.reset(&cfg);
             let (rust, first_div) =
-                run_trace_replay_checked(grid, &cfg, &parsed.actions, &parsed.states, init_us);
+                run_trace_replay_on(eng, &cfg, &parsed.actions, &parsed.states, init_us);
+            scratch.put_grid(eng.take_grid());
             total_init_us += rust.init_us;
             total_exec_us += rust.exec_us;
             total_actions += rust.actions_executed;

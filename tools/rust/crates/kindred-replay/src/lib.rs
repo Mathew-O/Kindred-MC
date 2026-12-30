@@ -860,6 +860,24 @@ pub fn run_import(opts: &ImportOptions) -> Result<CorpusManifest, String> {
                     message: format!("write {}: {e}", dest.display()),
                 });
             }
+            let cache_sidecar = match (&opts.cache, &digest) {
+                (Some(cache), Some(d)) => Some(cache.join(format!("{d}.escene"))),
+                _ => None,
+            };
+            let dest_sidecar = dest.with_extension("escene");
+            let copied = cache_sidecar
+                .as_ref()
+                .filter(|p| p.exists())
+                .and_then(|p| fs::copy(p, &dest_sidecar).ok())
+                .is_some();
+            if !copied {
+                if let Ok(parsed) = parse_engine_scene_text(&scene_text) {
+                    write_engine_scene_sidecar(&dest, &parsed);
+                    if let Some(cache_scene) = opts.cache.as_ref().zip(digest.as_ref()).map(|(c, d)| c.join(format!("{d}.scene"))) {
+                        write_engine_scene_sidecar(&cache_scene, &parsed);
+                    }
+                }
+            }
         }
         Some(SceneOutcome::Loaded {
             outcome,
@@ -1091,6 +1109,395 @@ pub fn load_scene_grid(root: &Path, id: &str) -> Result<(VoxelGrid, [f64; 3]), S
     Ok((grid, data.at))
 }
 
+const SCENE_CORNER: i32 = 48;
+const FULL_WORLD_SX: usize = 128;
+const FULL_WORLD_SY: usize = 192;
+const FULL_WORLD_SZ: usize = 128;
+
+/// Parsed engine scene: reusable across repeated loads of the same `.scene` file.
+#[derive(Debug, Clone)]
+pub struct ParsedEngineScene {
+    pub id: String,
+    pub kind: String,
+    pub outcome: String,
+    pub origin_y: i32,
+    pub at: [f64; 3],
+    pub health: f32,
+    pub food: i32,
+    pub saturation: f32,
+    pub air: i32,
+    pub chest_tier: i32,
+    pub start_tick: i64,
+    pub budget: i64,
+    /// Scene-local block coordinates as stored in the `.scene` file.
+    pub blocks: Vec<(i32, i32, i32, Block)>,
+}
+
+impl ParsedEngineScene {
+    pub fn world_blocks(&self) -> impl Iterator<Item = (i32, i32, i32, Block)> + '_ {
+        self.blocks.iter().map(|&(x, y, z, b)| {
+            (
+                SCENE_CORNER + x,
+                self.origin_y + y,
+                SCENE_CORNER + z,
+                b,
+            )
+        })
+    }
+
+    pub fn start_cell(&self) -> (i32, i32, i32, f64, f64, f64) {
+        let sx = SCENE_CORNER as f64 + self.at[0];
+        let sy = self.origin_y as f64 + self.at[1];
+        let sz = SCENE_CORNER as f64 + self.at[2];
+        (
+            sx.floor() as i32,
+            sy.floor() as i32,
+            sz.floor() as i32,
+            sx,
+            sy,
+            sz,
+        )
+    }
+
+    pub fn config_for(&self, origin_x: i32, origin_y: i32, origin_z: i32) -> kindred_sim::engine::SimConfig {
+        let (start_x, start_y, start_z, track_x, track_y, track_z) = self.start_cell();
+        kindred_sim::engine::SimConfig {
+            id: self.id.clone(),
+            kind: self.kind.clone(),
+            origin_x,
+            origin_y,
+            origin_z,
+            start_x,
+            start_y,
+            start_z,
+            track_x,
+            track_y,
+            track_z,
+            health: self.health,
+            food: self.food,
+            saturation: self.saturation,
+            air: self.air,
+            chest_tier: self.chest_tier,
+            start_tick: self.start_tick,
+            budget: self.budget,
+        }
+    }
+}
+
+fn parse_triple_i32(v: &str) -> Option<(i32, i32, i32)> {
+    let mut it = v.split_whitespace();
+    Some((it.next()?.parse().ok()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?))
+}
+
+fn parse_triple_f64(v: &str) -> Option<(f64, f64, f64)> {
+    let mut it = v.split_whitespace();
+    Some((it.next()?.parse().ok()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?))
+}
+
+const ENGINE_SCENE_MAGIC: &[u8; 8] = b"KESCENE1";
+pub const ENGINE_SCENE_CACHE_VERSION: u32 = 1;
+
+fn write_str(buf: &mut Vec<u8>, s: &str) {
+    let bytes = s.as_bytes();
+    buf.extend_from_slice(&(bytes.len() as u16).to_le_bytes());
+    buf.extend_from_slice(bytes);
+}
+
+fn read_str(bytes: &[u8], i: &mut usize) -> Result<String, String> {
+    if *i + 2 > bytes.len() {
+        return Err("truncated engine scene string length".into());
+    }
+    let n = u16::from_le_bytes(bytes[*i..*i + 2].try_into().unwrap()) as usize;
+    *i += 2;
+    if *i + n > bytes.len() {
+        return Err("truncated engine scene string".into());
+    }
+    let s = std::str::from_utf8(&bytes[*i..*i + n]).map_err(|e| e.to_string())?;
+    *i += n;
+    Ok(s.to_string())
+}
+
+fn read_copy<const N: usize>(bytes: &[u8], i: &mut usize) -> Result<[u8; N], String> {
+    if *i + N > bytes.len() {
+        return Err("truncated engine scene payload".into());
+    }
+    let mut out = [0u8; N];
+    out.copy_from_slice(&bytes[*i..*i + N]);
+    *i += N;
+    Ok(out)
+}
+
+pub fn encode_engine_scene(scene: &ParsedEngineScene) -> Vec<u8> {
+    let mut buf = Vec::with_capacity(128 + scene.blocks.len() * 13);
+    buf.extend_from_slice(ENGINE_SCENE_MAGIC);
+    buf.extend_from_slice(&ENGINE_SCENE_CACHE_VERSION.to_le_bytes());
+    write_str(&mut buf, &scene.id);
+    write_str(&mut buf, &scene.kind);
+    write_str(&mut buf, &scene.outcome);
+    buf.extend_from_slice(&scene.origin_y.to_le_bytes());
+    for v in scene.at {
+        buf.extend_from_slice(&v.to_le_bytes());
+    }
+    buf.extend_from_slice(&scene.health.to_le_bytes());
+    buf.extend_from_slice(&scene.food.to_le_bytes());
+    buf.extend_from_slice(&scene.saturation.to_le_bytes());
+    buf.extend_from_slice(&scene.air.to_le_bytes());
+    buf.extend_from_slice(&scene.chest_tier.to_le_bytes());
+    buf.extend_from_slice(&scene.start_tick.to_le_bytes());
+    buf.extend_from_slice(&scene.budget.to_le_bytes());
+    buf.extend_from_slice(&(scene.blocks.len() as u32).to_le_bytes());
+    for &(x, y, z, b) in &scene.blocks {
+        buf.extend_from_slice(&x.to_le_bytes());
+        buf.extend_from_slice(&y.to_le_bytes());
+        buf.extend_from_slice(&z.to_le_bytes());
+        buf.push(b as u8);
+    }
+    buf
+}
+
+pub fn decode_engine_scene(bytes: &[u8]) -> Result<ParsedEngineScene, String> {
+    if bytes.len() < 12 || &bytes[..8] != ENGINE_SCENE_MAGIC {
+        return Err("bad engine scene magic".into());
+    }
+    let mut i = 8;
+    let version = u32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    if version != ENGINE_SCENE_CACHE_VERSION {
+        return Err(format!(
+            "unsupported engine scene cache version {version} (expected {ENGINE_SCENE_CACHE_VERSION})"
+        ));
+    }
+    let id = read_str(bytes, &mut i)?;
+    let kind = read_str(bytes, &mut i)?;
+    let outcome = read_str(bytes, &mut i)?;
+    let origin_y = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let at = [
+        f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?),
+        f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?),
+        f64::from_le_bytes(read_copy::<8>(bytes, &mut i)?),
+    ];
+    let health = f32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let food = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let saturation = f32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let air = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let chest_tier = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+    let start_tick = i64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+    let budget = i64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+    let n = u32::from_le_bytes(read_copy::<4>(bytes, &mut i)?) as usize;
+    let mut blocks = Vec::with_capacity(n);
+    for _ in 0..n {
+        let x = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+        let y = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+        let z = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
+        let b = Block::from_u8(read_copy::<1>(bytes, &mut i)?[0])
+            .ok_or_else(|| "unknown block id in engine scene cache".to_string())?;
+        blocks.push((x, y, z, b));
+    }
+    Ok(ParsedEngineScene {
+        id,
+        kind,
+        outcome,
+        origin_y,
+        at,
+        health,
+        food,
+        saturation,
+        air,
+        chest_tier,
+        start_tick,
+        budget,
+        blocks,
+    })
+}
+
+fn engine_scene_sidecar(scene_path: &Path) -> PathBuf {
+    scene_path.with_extension("escene")
+}
+
+fn write_engine_scene_sidecar(scene_path: &Path, scene: &ParsedEngineScene) {
+    let dest = engine_scene_sidecar(scene_path);
+    let tmp = dest.with_extension(format!("escene-tmp-{}", std::process::id()));
+    if fs::write(&tmp, encode_engine_scene(scene)).is_ok() {
+        let _ = fs::rename(&tmp, &dest);
+    }
+}
+
+/// Parse an exported `.scene` file without allocating a voxel grid.
+/// Prefers a versioned `.escene` sidecar when present and valid.
+pub fn parse_engine_scene(scene_path: &Path) -> Result<ParsedEngineScene, String> {
+    let sidecar = engine_scene_sidecar(scene_path);
+    if sidecar.exists() {
+        if let Ok(bytes) = fs::read(&sidecar) {
+            if let Ok(parsed) = decode_engine_scene(&bytes) {
+                return Ok(parsed);
+            }
+        }
+    }
+    let text = fs::read_to_string(scene_path)
+        .map_err(|e| format!("read {}: {e}", scene_path.display()))?;
+    let parsed = parse_engine_scene_text(&text)?;
+    write_engine_scene_sidecar(scene_path, &parsed);
+    Ok(parsed)
+}
+
+pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> {
+    let mut id = "scene".to_string();
+    let mut kind = "unknown".to_string();
+    let mut outcome = "unknown".to_string();
+    let mut origin_y = 0i32;
+    let mut at = None;
+    let mut health = 20.0f32;
+    let mut food = 20i32;
+    let mut saturation = 5.0f32;
+    let mut air = 300i32;
+    let mut chest_tier = 0i32;
+    let mut start_tick = 0i64;
+    let mut budget = 1200i64;
+    let mut blocks = Vec::new();
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once(' ') else {
+            continue;
+        };
+        match k {
+            "id" => id = v.to_string(),
+            "kind" => kind = v.to_string(),
+            "outcome" => outcome = v.to_string(),
+            "origin" => {
+                if let Some((_, y, _)) = parse_triple_i32(v) {
+                    origin_y = y;
+                }
+            }
+            "at" => {
+                let Some((x, y, z)) = parse_triple_f64(v) else {
+                    return Err("bad at field".into());
+                };
+                at = Some([x, y, z]);
+            }
+            "health" => health = v.parse().unwrap_or(20.0),
+            "food" => food = v.parse().unwrap_or(20),
+            "saturation" => saturation = v.parse().unwrap_or(5.0),
+            "air" => air = v.parse().unwrap_or(300),
+            "time" => start_tick = v.parse().unwrap_or(0),
+            "ticks" => budget = v.parse().unwrap_or(1200),
+            "item" => {
+                if v.starts_with("iron_chestplate ") {
+                    chest_tier = 3;
+                }
+            }
+            "block" => {
+                let mut it = v.split_whitespace();
+                if let (Some(x), Some(y), Some(z), Some(name)) =
+                    (it.next(), it.next(), it.next(), it.next())
+                {
+                    if let (Ok(x), Ok(y), Ok(z), Some(b)) = (
+                        x.parse::<i32>(),
+                        y.parse::<i32>(),
+                        z.parse::<i32>(),
+                        Block::from_sim_name(name),
+                    ) {
+                        blocks.push((x, y, z, b));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let at = at.ok_or("missing at")?;
+    Ok(ParsedEngineScene {
+        id,
+        kind,
+        outcome,
+        origin_y,
+        at,
+        health,
+        food,
+        saturation,
+        air,
+        chest_tier,
+        start_tick,
+        budget,
+        blocks,
+    })
+}
+
+/// Reusable world buffer. Full-world mode keeps one 128×192×128 grid and clears dirty cells.
+pub struct WorldScratch {
+    full_world: bool,
+    grid: kindred_sim::VoxelGrid,
+}
+
+impl WorldScratch {
+    pub fn new(full_world: bool) -> Result<Self, String> {
+        let grid = if full_world {
+            kindred_sim::VoxelGrid::new(FULL_WORLD_SX, FULL_WORLD_SY, FULL_WORLD_SZ)?
+        } else {
+            kindred_sim::VoxelGrid::new(1, 1, 1)?
+        };
+        Ok(Self { full_world, grid })
+    }
+
+    pub fn take_grid(&mut self) -> kindred_sim::VoxelGrid {
+        std::mem::replace(
+            &mut self.grid,
+            kindred_sim::VoxelGrid::new(1, 1, 1).expect("1x1x1"),
+        )
+    }
+
+    pub fn put_grid(&mut self, grid: kindred_sim::VoxelGrid) {
+        self.grid = grid;
+    }
+
+    pub fn load(
+        &mut self,
+        scene: &ParsedEngineScene,
+    ) -> Result<kindred_sim::engine::SimConfig, String> {
+        if self.full_world {
+            self.grid.clear_dirty();
+            for gz in 0..FULL_WORLD_SZ as i32 {
+                for gx in 0..FULL_WORLD_SX as i32 {
+                    self.grid.set(gx, 0, gz, Block::Bedrock);
+                }
+            }
+            for (bx, by, bz, b) in scene.world_blocks() {
+                self.grid.set(
+                    bx,
+                    by - kindred_sim::engine::MIN_Y,
+                    bz,
+                    b,
+                );
+            }
+            Ok(scene.config_for(0, kindred_sim::engine::MIN_Y, 0))
+        } else {
+            let (start_x, start_y, start_z, _, _, _) = scene.start_cell();
+            let mut min_x = start_x;
+            let mut max_x = start_x;
+            let mut min_y = start_y - 2;
+            let mut max_y = start_y + 2;
+            let mut min_z = start_z;
+            let mut max_z = start_z;
+            for (bx, by, bz, _) in scene.world_blocks() {
+                min_x = min_x.min(bx);
+                max_x = max_x.max(bx);
+                min_y = min_y.min(by);
+                max_y = max_y.max(by);
+                min_z = min_z.min(bz);
+                max_z = max_z.max(bz);
+            }
+            let gx = (max_x - min_x + 1).max(1) as usize;
+            let gy = (max_y - min_y + 1).max(1) as usize;
+            let gz = (max_z - min_z + 1).max(1) as usize;
+            if self.grid.sx == gx && self.grid.sy == gy && self.grid.sz == gz {
+                self.grid.clear_dirty();
+            } else {
+                self.grid = kindred_sim::VoxelGrid::new(gx, gy, gz)?;
+            }
+            for (bx, by, bz, b) in scene.world_blocks() {
+                self.grid.set(bx - min_x, by - min_y, bz - min_z, b);
+            }
+            Ok(scene.config_for(min_x, min_y, min_z))
+        }
+    }
+}
+
 /// Load an exported `.scene` file directly into a persistent `VoxelGrid` and `SimConfig`.
 /// When `full_world` is true (used for differential trace replay), allocates the exact 128x192x128
 /// `SimWorld` bounds (`origin = (0, -64, 0)`) so mutations anywhere in the world stay valid.
@@ -1098,119 +1505,10 @@ pub fn load_scene_for_engine(
     scene_path: &Path,
     full_world: bool,
 ) -> Result<(kindred_sim::VoxelGrid, kindred_sim::engine::SimConfig, String), String> {
-    const CORNER: i32 = 48;
-    let text = fs::read_to_string(scene_path)
-        .map_err(|e| format!("read {}: {e}", scene_path.display()))?;
-    let mut fields = HashMap::<&str, &str>::new();
-    let mut blocks = Vec::<(i32, i32, i32, Block)>::new();
-    let mut oy = 0i32;
-    let mut chest_tier = 0i32;
-    for line in text.lines() {
-        let Some((k, v)) = line.split_once(' ') else {
-            continue;
-        };
-        match k {
-            "origin" => {
-                let parts: Vec<&str> = v.split_whitespace().collect();
-                if parts.len() >= 2 {
-                    oy = parts[1].parse().unwrap_or(0);
-                }
-            }
-            "block" => {
-                let parts: Vec<&str> = v.split_whitespace().collect();
-                if parts.len() == 4 {
-                    if let (Ok(x), Ok(y), Ok(z), Some(b)) = (
-                        parts[0].parse::<i32>(),
-                        parts[1].parse::<i32>(),
-                        parts[2].parse::<i32>(),
-                        Block::from_sim_name(parts[3]),
-                    ) {
-                        blocks.push((CORNER + x, oy + y, CORNER + z, b));
-                    }
-                }
-            }
-            "item" => {
-                if v.starts_with("iron_chestplate ") {
-                    chest_tier = 3;
-                }
-            }
-            _ => {
-                fields.insert(k, v);
-            }
-        }
-    }
-    let at_parts: Vec<f64> = fields
-        .get("at")
-        .ok_or("missing at")?
-        .split_whitespace()
-        .filter_map(|s| s.parse::<f64>().ok())
-        .collect();
-    if at_parts.len() != 3 {
-        return Err("bad at field".into());
-    }
-    let sx = CORNER as f64 + at_parts[0];
-    let sy = oy as f64 + at_parts[1];
-    let sz = CORNER as f64 + at_parts[2];
-    let (start_x, start_y, start_z) = (sx.floor() as i32, sy.floor() as i32, sz.floor() as i32);
-
-    let (origin_x, origin_y, origin_z, mut grid) = if full_world {
-        let mut g = kindred_sim::VoxelGrid::new(128, 192, 128)?;
-        for gz in 0..128 {
-            for gx in 0..128 {
-                g.set(gx, 0, gz, Block::Bedrock);
-            }
-        }
-        (0, kindred_sim::engine::MIN_Y, 0, g)
-    } else {
-        let mut min_x = start_x;
-        let mut max_x = start_x;
-        let mut min_y = start_y - 2;
-        let mut max_y = start_y + 2;
-        let mut min_z = start_z;
-        let mut max_z = start_z;
-        for &(bx, by, bz, _) in &blocks {
-            min_x = min_x.min(bx);
-            max_x = max_x.max(bx);
-            min_y = min_y.min(by);
-            max_y = max_y.max(by);
-            min_z = min_z.min(bz);
-            max_z = max_z.max(bz);
-        }
-        let gx = (max_x - min_x + 1).max(1) as usize;
-        let gy = (max_y - min_y + 1).max(1) as usize;
-        let gz = (max_z - min_z + 1).max(1) as usize;
-        (min_x, min_y, min_z, kindred_sim::VoxelGrid::new(gx, gy, gz)?)
-    };
-    for (bx, by, bz, b) in blocks {
-        grid.set(bx - origin_x, by - origin_y, bz - origin_z, b);
-    }
-
-    let id = fields.get("id").copied().unwrap_or("scene").to_string();
-    let outcome = fields.get("outcome").copied().unwrap_or("unknown").to_string();
-    let cfg = kindred_sim::engine::SimConfig {
-        id,
-        kind: fields.get("kind").copied().unwrap_or("unknown").to_string(),
-        origin_x,
-        origin_y,
-        origin_z,
-        start_x,
-        start_y,
-        start_z,
-        track_x: sx,
-        track_y: sy,
-        track_z: sz,
-        health: fields.get("health").and_then(|v| v.parse().ok()).unwrap_or(20.0),
-        food: fields.get("food").and_then(|v| v.parse().ok()).unwrap_or(20),
-        saturation: fields
-            .get("saturation")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(5.0),
-        air: fields.get("air").and_then(|v| v.parse().ok()).unwrap_or(300),
-        chest_tier,
-        start_tick: fields.get("time").and_then(|v| v.parse().ok()).unwrap_or(0),
-        budget: fields.get("ticks").and_then(|v| v.parse().ok()).unwrap_or(1200),
-    };
-    Ok((grid, cfg, outcome))
+    let parsed = parse_engine_scene(scene_path)?;
+    let mut scratch = WorldScratch::new(full_world)?;
+    let cfg = scratch.load(&parsed)?;
+    Ok((scratch.take_grid(), cfg, parsed.outcome))
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -1713,5 +2011,146 @@ entities: [
         assert_eq!(manifest.kinds.get("spell"), Some(&112));
         assert_eq!(manifest.kinds.get("stuck"), None);
         assert_eq!(manifest.dropped_items_total, 1097);
+    }
+
+    fn write_temp_scene(dir: &Path, name: &str, body: &str) -> PathBuf {
+        let p = dir.join(name);
+        fs::write(&p, body).unwrap();
+        p
+    }
+
+    #[test]
+    fn reused_full_world_does_not_leak_blocks_or_player_state() {
+        let dir = std::env::temp_dir().join(format!("kindred-scratch-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let a = write_temp_scene(
+            &dir,
+            "a.scene",
+            "id a\nkind death\noutcome fail\norigin 0 0 0\nat 1.0 5.0 1.0\nhealth 20\nfood 20\nsaturation 5\nair 300\ntime 0\nticks 40\nitem iron_chestplate 1\nblock 1 4 1 STONE\nblock 1 5 1 LAVA\n",
+        );
+        let b = write_temp_scene(
+            &dir,
+            "b.scene",
+            "id b\nkind spell\noutcome pass\norigin 0 0 0\nat 2.0 6.0 2.0\nhealth 11\nfood 7\nsaturation 1\nair 80\ntime 10\nticks 80\nblock 2 5 2 DIRT\n",
+        );
+        let pa = parse_engine_scene(&a).unwrap();
+        let pb = parse_engine_scene(&b).unwrap();
+        let mut scratch = WorldScratch::new(true).unwrap();
+        let cfg_a = scratch.load(&pa).unwrap();
+        assert_eq!(cfg_a.chest_tier, 3);
+        let mut grid = scratch.take_grid();
+        assert_eq!(grid.get(49, 69, 49), Block::Lava);
+        grid.set(49, 70, 49, Block::Stone);
+        scratch.put_grid(grid);
+
+        let cfg_b = scratch.load(&pb).unwrap();
+        let grid_b = scratch.take_grid();
+        assert_eq!(cfg_b.id, "b");
+        assert_eq!(cfg_b.health, 11.0);
+        assert_eq!(cfg_b.food, 7);
+        assert_eq!(cfg_b.air, 80);
+        assert_eq!(cfg_b.chest_tier, 0);
+        assert_eq!(grid_b.get(49, 69, 49), Block::Air);
+        assert_eq!(grid_b.get(49, 70, 49), Block::Air);
+        assert_eq!(grid_b.get(50, 69, 50), Block::Dirt);
+        assert_eq!(grid_b.get(0, 0, 0), Block::Bedrock);
+
+        let mut eng = kindred_sim::engine::RustWorldEngine::new(grid_b, &cfg_b);
+        eng.health = 1.0;
+        eng.deaths = 4;
+        eng.chest_tier = 3;
+        eng.burning = 20;
+        eng.reset(&cfg_a);
+        assert_eq!(eng.health, 20.0);
+        assert_eq!(eng.deaths, 0);
+        assert_eq!(eng.chest_tier, 3);
+        assert_eq!(eng.burning, 0);
+        assert_eq!(eng.food, 20);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn compact_scratch_handles_different_bounds_and_failed_reload() {
+        let dir = std::env::temp_dir().join(format!("kindred-scratch-bounds-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let small = write_temp_scene(
+            &dir,
+            "small.scene",
+            "id small\nkind death\noutcome fail\norigin 0 0 0\nat 0.0 2.0 0.0\nhealth 20\nfood 20\nsaturation 5\nair 300\ntime 0\nticks 20\nblock 0 1 0 STONE\n",
+        );
+        let wide = write_temp_scene(
+            &dir,
+            "wide.scene",
+            "id wide\nkind death\noutcome fail\norigin 0 0 0\nat 0.0 2.0 0.0\nhealth 20\nfood 20\nsaturation 5\nair 300\ntime 0\nticks 20\nblock 0 1 0 STONE\nblock 8 1 8 STONE\n",
+        );
+        let mut scratch = WorldScratch::new(false).unwrap();
+        let ps = parse_engine_scene(&small).unwrap();
+        let cfg_s = scratch.load(&ps).unwrap();
+        let g1 = scratch.take_grid();
+        let small_cells = g1.len();
+        scratch.put_grid(g1);
+        let pw = parse_engine_scene(&wide).unwrap();
+        let cfg_w = scratch.load(&pw).unwrap();
+        let g2 = scratch.take_grid();
+        assert!(g2.len() > small_cells);
+        let wx = 8 + SCENE_CORNER - cfg_w.origin_x;
+        let wy = 1 - cfg_w.origin_y;
+        let wz = 8 + SCENE_CORNER - cfg_w.origin_z;
+        assert_eq!(g2.get(wx, wy, wz), Block::Stone);
+        scratch.put_grid(g2);
+        let bad = parse_engine_scene_text("id broken\n");
+        assert!(bad.is_err());
+        let cfg_s2 = scratch.load(&ps).unwrap();
+        assert_eq!(cfg_s2.id, cfg_s.id);
+        let g3 = scratch.take_grid();
+        assert_eq!(g3.len(), small_cells);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn engine_scene_binary_roundtrip_matches_text() {
+        let text = "id demo\nkind death\noutcome fail\norigin -1 -25 3\nat 1.5 8.0 2.5\nhealth 17\nfood 9\nsaturation 2.5\nair 120\ntime 40\nticks 200\nitem iron_chestplate 1\nblock 1 4 1 STONE\nblock 2 4 2 LAVA\n";
+        let parsed = parse_engine_scene_text(text).unwrap();
+        let decoded = decode_engine_scene(&encode_engine_scene(&parsed)).unwrap();
+        assert_eq!(decoded.id, parsed.id);
+        assert_eq!(decoded.kind, parsed.kind);
+        assert_eq!(decoded.origin_y, -25);
+        assert_eq!(decoded.chest_tier, 3);
+        assert_eq!(decoded.blocks, parsed.blocks);
+        assert_eq!(decoded.health, 17.0);
+        assert_eq!(decoded.air, 120);
+        let bad = decode_engine_scene(b"not-a-cache");
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn closed_loop_results_are_independent_of_scene_order() {
+        let dir = std::env::temp_dir().join(format!("kindred-order-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let a = write_temp_scene(
+            &dir,
+            "a.scene",
+            "id order-a\nkind death\noutcome fail\norigin 0 0 0\nat 1.0 5.0 1.0\nhealth 20\nfood 20\nsaturation 5\nair 300\ntime 0\nticks 40\nblock 1 4 1 MAGMA\n",
+        );
+        let b = write_temp_scene(
+            &dir,
+            "b.scene",
+            "id order-b\nkind spell\noutcome pass\norigin 0 0 0\nat 2.0 6.0 2.0\nhealth 20\nfood 20\nsaturation 5\nair 300\ntime 0\nticks 40\nblock 2 5 2 STONE\n",
+        );
+        let run = |path: &Path| {
+            let parsed = parse_engine_scene(path).unwrap();
+            let mut scratch = WorldScratch::new(false).unwrap();
+            let cfg = scratch.load(&parsed).unwrap();
+            kindred_sim::engine::run_closed_loop_env(scratch.take_grid(), &cfg, 0)
+        };
+        let a1 = run(&a);
+        let b1 = run(&b);
+        let b2 = run(&b);
+        let a2 = run(&a);
+        assert_eq!(a1.health, a2.health);
+        assert_eq!(a1.deaths, a2.deaths);
+        assert_eq!(b1.health, b2.health);
+        assert_eq!((a1.x, a1.y, a1.z), (a2.x, a2.y, a2.z));
+        let _ = fs::remove_dir_all(&dir);
     }
 }

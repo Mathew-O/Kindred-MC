@@ -117,6 +117,44 @@ impl Block {
         })
     }
 
+    pub fn from_u8(v: u8) -> Option<Self> {
+        Some(match v {
+            0 => Block::Air,
+            1 => Block::Stone,
+            2 => Block::Cobble,
+            3 => Block::Dirt,
+            4 => Block::Grass,
+            5 => Block::Sand,
+            6 => Block::Gravel,
+            7 => Block::Log,
+            8 => Block::Leaves,
+            9 => Block::Planks,
+            10 => Block::Water,
+            11 => Block::Lava,
+            12 => Block::CoalOre,
+            13 => Block::IronOre,
+            14 => Block::DiamondOre,
+            15 => Block::Bedrock,
+            16 => Block::Obsidian,
+            17 => Block::Table,
+            18 => Block::Furnace,
+            19 => Block::Torch,
+            20 => Block::Magma,
+            21 => Block::Bamboo,
+            22 => Block::Chain,
+            23 => Block::Dripstone,
+            24 => Block::Netherrack,
+            25 => Block::Fence,
+            26 => Block::Basalt,
+            27 => Block::Cobweb,
+            28 => Block::Melon,
+            29 => Block::Blackstone,
+            30 => Block::QuartzOre,
+            31 => Block::Ice,
+            _ => return None,
+        })
+    }
+
     #[inline]
     pub fn is_solid(self) -> bool {
         !matches!(
@@ -165,6 +203,7 @@ pub struct VoxelGrid {
     pub sy: usize,
     pub sz: usize,
     cells: Vec<Block>,
+    dirty: Vec<u32>,
 }
 
 impl VoxelGrid {
@@ -181,6 +220,7 @@ impl VoxelGrid {
             sy,
             sz,
             cells: vec![Block::Air; len],
+            dirty: Vec::new(),
         })
     }
 
@@ -199,7 +239,13 @@ impl VoxelGrid {
     #[inline]
     pub fn set(&mut self, x: i32, y: i32, z: i32, block: Block) -> bool {
         if let Some(idx) = self.index(x, y, z) {
-            self.cells[idx] = block;
+            let prev = self.cells[idx];
+            if prev != block {
+                self.cells[idx] = block;
+                if prev != Block::Air || block != Block::Air {
+                    self.dirty.push(idx as u32);
+                }
+            }
             true
         } else {
             false
@@ -220,6 +266,31 @@ impl VoxelGrid {
 
     pub fn non_air_count(&self) -> usize {
         self.cells.iter().filter(|b| **b != Block::Air).count()
+    }
+
+    /// Overwrite every cell. Used when resetting a reused world buffer.
+    pub fn fill(&mut self, block: Block) {
+        self.cells.fill(block);
+        self.dirty.clear();
+    }
+
+    /// Restore every cell written since the last clear back to air.
+    pub fn clear_dirty(&mut self) {
+        for idx in self.dirty.drain(..) {
+            self.cells[idx as usize] = Block::Air;
+        }
+    }
+
+    pub fn dirty_len(&self) -> usize {
+        self.dirty.len()
+    }
+
+    pub fn len(&self) -> usize {
+        self.cells.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cells.is_empty()
     }
 
     pub fn count_matching(&self, pred: impl Fn(Block) -> bool) -> usize {
@@ -515,6 +586,21 @@ mod tests {
         // Solid stone blocks sight
         g.set(5, 2, 1, Block::Stone);
         assert!(!g.line_of_sight([1.5, 2.5, 1.5], [8.5, 2.5, 1.5]));
+    }
+
+    #[test]
+    fn dirty_clear_removes_written_cells_only() {
+        let mut g = VoxelGrid::new(4, 4, 4).unwrap();
+        g.set(1, 1, 1, Block::Stone);
+        g.set(2, 2, 2, Block::Lava);
+        assert_eq!(g.get(1, 1, 1), Block::Stone);
+        g.clear_dirty();
+        assert_eq!(g.get(1, 1, 1), Block::Air);
+        assert_eq!(g.get(2, 2, 2), Block::Air);
+        assert_eq!(g.dirty_len(), 0);
+        g.set(1, 1, 1, Block::Dirt);
+        assert_eq!(g.get(1, 1, 1), Block::Dirt);
+        assert_eq!(g.get(0, 0, 0), Block::Air);
     }
 
     #[test]

@@ -477,32 +477,69 @@ pub struct RustWorldEngine {
 
 impl RustWorldEngine {
     pub fn new(grid: VoxelGrid, cfg: &SimConfig) -> Self {
-        Self {
+        let mut eng = Self {
             grid,
-            ox: cfg.origin_x,
-            oy: cfg.origin_y,
-            oz: cfg.origin_z,
-            x: cfg.start_x,
-            y: cfg.start_y,
-            z: cfg.start_z,
-            health: cfg.health,
-            food: cfg.food,
-            saturation: cfg.saturation,
+            ox: 0,
+            oy: 0,
+            oz: 0,
+            x: 0,
+            y: 0,
+            z: 0,
+            health: 20.0,
+            food: 20,
+            saturation: 5.0,
             exhaustion: 0.0,
-            air: cfg.air,
+            air: 300,
             burning: 0,
-            chest_tier: cfg.chest_tier,
-            tick: cfg.start_tick,
-            start_tick: cfg.start_tick,
-            budget: cfg.budget,
+            chest_tier: 0,
+            tick: 0,
+            start_tick: 0,
+            budget: 0,
             deaths: 0,
             completed_steps: 0,
             last_hurt_by: String::new(),
-            out: OutTracker::new(cfg.track_x, cfg.track_y, cfg.track_z),
+            out: OutTracker::new(0.0, 0.0, 0.0),
             world_mutations: 0,
             blocked_moves: 0,
             fall_events: 0,
-        }
+        };
+        eng.reset(cfg);
+        eng
+    }
+
+    /// Reset player/runtime state for a new scene while keeping the world buffer.
+    pub fn reset(&mut self, cfg: &SimConfig) {
+        self.ox = cfg.origin_x;
+        self.oy = cfg.origin_y;
+        self.oz = cfg.origin_z;
+        self.x = cfg.start_x;
+        self.y = cfg.start_y;
+        self.z = cfg.start_z;
+        self.health = cfg.health;
+        self.food = cfg.food;
+        self.saturation = cfg.saturation;
+        self.exhaustion = 0.0;
+        self.air = cfg.air;
+        self.burning = 0;
+        self.chest_tier = cfg.chest_tier;
+        self.tick = cfg.start_tick;
+        self.start_tick = cfg.start_tick;
+        self.budget = cfg.budget;
+        self.deaths = 0;
+        self.completed_steps = 0;
+        self.last_hurt_by.clear();
+        self.out = OutTracker::new(cfg.track_x, cfg.track_y, cfg.track_z);
+        self.world_mutations = 0;
+        self.blocked_moves = 0;
+        self.fall_events = 0;
+    }
+
+    pub fn replace_grid(&mut self, grid: VoxelGrid) {
+        self.grid = grid;
+    }
+
+    pub fn take_grid(&mut self) -> VoxelGrid {
+        std::mem::replace(&mut self.grid, VoxelGrid::new(1, 1, 1).expect("1x1x1 grid"))
     }
 
     #[inline]
@@ -839,8 +876,18 @@ pub fn run_trace_replay_checked(
     states: &[TraceState],
     init_us: u128,
 ) -> (RustSimResult, Option<Divergence>) {
-    let t0 = Instant::now();
     let mut eng = RustWorldEngine::new(grid, cfg);
+    run_trace_replay_on(&mut eng, cfg, actions, states, init_us)
+}
+
+pub fn run_trace_replay_on(
+    eng: &mut RustWorldEngine,
+    cfg: &SimConfig,
+    actions: &[SimAction],
+    states: &[TraceState],
+    init_us: u128,
+) -> (RustSimResult, Option<Divergence>) {
+    let t0 = Instant::now();
     let mut state_idx = 0usize;
     let mut first = None;
     if let Some(expected) = states.first() {
@@ -888,8 +935,12 @@ pub fn run_trace_replay_checked(
 /// Standalone Rust environmental execution (gravity, drowning, lava, magma, hunger, OutTracker).
 /// Does NOT claim to simulate Java AI decisions or hostile mob combat.
 pub fn run_closed_loop_env(grid: VoxelGrid, cfg: &SimConfig, init_us: u128) -> RustSimResult {
-    let t0 = Instant::now();
     let mut eng = RustWorldEngine::new(grid, cfg);
+    run_closed_loop_on(&mut eng, cfg, init_us)
+}
+
+pub fn run_closed_loop_on(eng: &mut RustWorldEngine, cfg: &SimConfig, init_us: u128) -> RustSimResult {
+    let t0 = Instant::now();
     let mut steps = 0usize;
     let mut remaining = cfg.budget.max(0);
     while remaining > 0 && eng.health > 0.0 {
