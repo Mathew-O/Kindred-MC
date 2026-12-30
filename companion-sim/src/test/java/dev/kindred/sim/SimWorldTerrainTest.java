@@ -26,15 +26,19 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) world.set(x + b.ordinal(), 0, z, b);
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
-            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB, fluid = b == Block.WATER || b == Block.LAVA;
-            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST;
+            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB || b == Block.FIRE || b == Block.SOUL_FIRE || b == Block.LADDER, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST
+                    || b == Block.SOUL_SAND || b == Block.BED || b == Block.COCOA || b == Block.AMETHYST || b == Block.DRIPLEAF
+                    || b == Block.SCULK || b == Block.STAIR || b == Block.TRAPDOOR
+                    || b == Block.SLAB || b == Block.DOOR || b == Block.CANDLE || b == Block.POT;
             boolean fullCube = !open && !fluid && !nonCube;
-            boolean harms = b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS;
+            boolean harms = b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS
+                    || b == Block.FIRE || b == Block.SOUL_FIRE;
             assertEquals(open || fluid, world.passThrough(bx, 0, z), b + " passes through");
             assertEquals(fullCube, world.supports(bx, 0, z), b + " supports");
             assertEquals(fullCube, world.bears(bx, 0, z), b + " bears");
             assertEquals(fullCube, world.placeAgainst(bx, 0, z), b + " takes a block against it");
-            assertEquals(b == Block.AIR || fluid, world.replaceable(bx, 0, z), b + " is replaced by a placed block");
+            assertEquals(b == Block.AIR || fluid || b == Block.FIRE || b == Block.SOUL_FIRE, world.replaceable(bx, 0, z), b + " is replaced by a placed block");
             assertEquals(harms, world.harms(bx, 0, z), b + " harms");
             assertEquals(b == Block.WATER ? Terrain.Fluid.WATER : b == Block.LAVA ? Terrain.Fluid.LAVA : Terrain.Fluid.NONE,
                     world.fluid(bx, 0, z), b + "'s fluid");
@@ -62,6 +66,9 @@ class SimWorldTerrainTest {
         assertEquals(0.4f, world.hardness(x + Block.CACTUS.ordinal(), 0, z));
         assertEquals(5.0f, world.hardness(x + Block.SPAWNER.ordinal(), 0, z));
         assertEquals(2.5f, world.hardness(x + Block.CHEST.ordinal(), 0, z));
+        assertEquals(0.5f, world.hardness(x + Block.SOUL_SAND.ordinal(), 0, z));
+        assertEquals(0.2f, world.hardness(x + Block.BED.ordinal(), 0, z));
+        assertEquals(0f, world.hardness(x + Block.FIRE.ordinal(), 0, z));
     }
 
     @Test
@@ -101,8 +108,11 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) world.set(x + b.ordinal(), 0, z, b);
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
-            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB, fluid = b == Block.WATER || b == Block.LAVA;
-            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST;
+            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB || b == Block.FIRE || b == Block.SOUL_FIRE || b == Block.LADDER, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST
+                    || b == Block.SOUL_SAND || b == Block.BED || b == Block.COCOA || b == Block.AMETHYST || b == Block.DRIPLEAF
+                    || b == Block.SCULK || b == Block.STAIR || b == Block.TRAPDOOR
+                    || b == Block.SLAB || b == Block.DOOR || b == Block.CANDLE || b == Block.POT;
             assertEquals(b == Block.AIR, world.air(bx, 0, z), b + " is air");
             assertEquals(!fluid, world.fluidEmpty(bx, 0, z), b + " holds no fluid");
             assertEquals(!open && !fluid && b != Block.LEAVES && b != Block.ICE && !nonCube, world.opaqueFullCube(bx, 0, z), b + " is an opaque full cube");

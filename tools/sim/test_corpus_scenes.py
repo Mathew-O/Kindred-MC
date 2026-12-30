@@ -86,9 +86,19 @@ class CorpusScenesTest(unittest.TestCase):
             self.assertEqual(cs.block("minecraft:nether_wart_block"), "STONE")
             self.assertEqual(cs.block("minecraft:cactus"), "CACTUS")
             self.assertEqual(cs.block("minecraft:spawner"), "SPAWNER")
-            self.assertIsNone(cs.block("minecraft:soul_sand"))
+            self.assertEqual(cs.block("minecraft:soul_sand"), "SOUL_SAND")
             self.assertEqual(cs.block("minecraft:chest"), "CHEST")
-            self.assertIsNone(cs.block("minecraft:white_bed"))
+            self.assertEqual(cs.block("minecraft:white_bed[facing=north]"), "BED")
+            self.assertEqual(cs.block("minecraft:fire"), "FIRE")
+            self.assertEqual(cs.block("minecraft:soul_fire"), "SOUL_FIRE")
+            self.assertEqual(cs.block("minecraft:big_dripleaf[tilt=none]"), "DRIPLEAF")
+            self.assertEqual(cs.block("minecraft:oak_stairs[facing=east]"), "STAIR")
+            self.assertEqual(cs.block("minecraft:oak_trapdoor[open=true]"), "TRAPDOOR")
+            self.assertEqual(cs.block("minecraft:oak_door"), "DOOR")
+            self.assertEqual(cs.block("minecraft:polished_tuff_slab[type=top]"), "SLAB")
+            self.assertEqual(cs.block("minecraft:ladder[facing=east]"), "LADDER")
+            self.assertEqual(cs.block("minecraft:trial_spawner"), "SPAWNER")
+            self.assertEqual(cs.block("minecraft:red_candle[candles=3]"), "CANDLE")
 
     def test_rejects_malformed_baseline(self):
         with tempfile.TemporaryDirectory() as td:

@@ -43,6 +43,21 @@ pub enum Block {
     Cactus,
     Spawner,
     Chest,
+    Fire,
+    SoulFire,
+    SoulSand,
+    Bed,
+    Cocoa,
+    Amethyst,
+    Dripleaf,
+    Sculk,
+    Stair,
+    Trapdoor,
+    Slab,
+    Door,
+    Ladder,
+    Candle,
+    Pot,
 }
 
 impl Block {
@@ -83,6 +98,21 @@ impl Block {
             Block::Cactus => "CACTUS",
             Block::Spawner => "SPAWNER",
             Block::Chest => "CHEST",
+            Block::Fire => "FIRE",
+            Block::SoulFire => "SOUL_FIRE",
+            Block::SoulSand => "SOUL_SAND",
+            Block::Bed => "BED",
+            Block::Cocoa => "COCOA",
+            Block::Amethyst => "AMETHYST",
+            Block::Dripleaf => "DRIPLEAF",
+            Block::Sculk => "SCULK",
+            Block::Stair => "STAIR",
+            Block::Trapdoor => "TRAPDOOR",
+            Block::Slab => "SLAB",
+            Block::Door => "DOOR",
+            Block::Ladder => "LADDER",
+            Block::Candle => "CANDLE",
+            Block::Pot => "POT",
         }
     }
 
@@ -123,6 +153,21 @@ impl Block {
             "CACTUS" => Block::Cactus,
             "SPAWNER" => Block::Spawner,
             "CHEST" => Block::Chest,
+            "FIRE" => Block::Fire,
+            "SOUL_FIRE" => Block::SoulFire,
+            "SOUL_SAND" => Block::SoulSand,
+            "BED" => Block::Bed,
+            "COCOA" => Block::Cocoa,
+            "AMETHYST" => Block::Amethyst,
+            "DRIPLEAF" => Block::Dripleaf,
+            "SCULK" => Block::Sculk,
+            "STAIR" => Block::Stair,
+            "TRAPDOOR" => Block::Trapdoor,
+            "SLAB" => Block::Slab,
+            "DOOR" => Block::Door,
+            "LADDER" => Block::Ladder,
+            "CANDLE" => Block::Candle,
+            "POT" => Block::Pot,
             _ => return None,
         })
     }
@@ -164,6 +209,21 @@ impl Block {
             32 => Block::Cactus,
             33 => Block::Spawner,
             34 => Block::Chest,
+            35 => Block::Fire,
+            36 => Block::SoulFire,
+            37 => Block::SoulSand,
+            38 => Block::Bed,
+            39 => Block::Cocoa,
+            40 => Block::Amethyst,
+            41 => Block::Dripleaf,
+            42 => Block::Sculk,
+            43 => Block::Stair,
+            44 => Block::Trapdoor,
+            45 => Block::Slab,
+            46 => Block::Door,
+            47 => Block::Ladder,
+            48 => Block::Candle,
+            49 => Block::Pot,
             _ => return None,
         })
     }
@@ -172,7 +232,14 @@ impl Block {
     pub fn is_solid(self) -> bool {
         !matches!(
             self,
-            Block::Air | Block::Water | Block::Lava | Block::Torch | Block::Cobweb
+            Block::Air
+                | Block::Water
+                | Block::Lava
+                | Block::Torch
+                | Block::Cobweb
+                | Block::Fire
+                | Block::SoulFire
+                | Block::Ladder
         )
     }
 
@@ -181,7 +248,24 @@ impl Block {
         self.is_solid()
             && !matches!(
                 self,
-                Block::Bamboo | Block::Chain | Block::Dripstone | Block::Fence | Block::Cactus | Block::Chest
+                Block::Bamboo
+                    | Block::Chain
+                    | Block::Dripstone
+                    | Block::Fence
+                    | Block::Cactus
+                    | Block::Chest
+                    | Block::SoulSand
+                    | Block::Bed
+                    | Block::Cocoa
+                    | Block::Amethyst
+                    | Block::Dripleaf
+                    | Block::Sculk
+                    | Block::Stair
+                    | Block::Trapdoor
+                    | Block::Slab
+                    | Block::Door
+                    | Block::Candle
+                    | Block::Pot
             )
     }
 
@@ -199,7 +283,13 @@ impl Block {
     pub fn is_hazard(self) -> bool {
         matches!(
             self,
-            Block::Lava | Block::Magma | Block::Dripstone | Block::Cobweb | Block::Cactus
+            Block::Lava
+                | Block::Magma
+                | Block::Dripstone
+                | Block::Cobweb
+                | Block::Cactus
+                | Block::Fire
+                | Block::SoulFire
         )
     }
 
@@ -560,6 +650,21 @@ mod tests {
             Block::Cactus,
             Block::Spawner,
             Block::Chest,
+            Block::Fire,
+            Block::SoulFire,
+            Block::SoulSand,
+            Block::Bed,
+            Block::Cocoa,
+            Block::Amethyst,
+            Block::Dripleaf,
+            Block::Sculk,
+            Block::Stair,
+            Block::Trapdoor,
+            Block::Slab,
+            Block::Door,
+            Block::Ladder,
+            Block::Candle,
+            Block::Pot,
         ] {
             assert_eq!(Block::from_sim_name(b.as_sim_name()), Some(b));
         }
@@ -596,6 +701,18 @@ mod tests {
         assert!(!Block::Chest.is_full_cube());
         assert!(Block::Chest.is_solid());
         assert_eq!(Block::from_sim_name("CHEST"), Some(Block::Chest));
+        assert!(Block::Fire.is_hazard());
+        assert!(!Block::Fire.is_solid());
+        assert!(Block::SoulFire.is_hazard());
+        assert!(!Block::SoulSand.is_full_cube());
+        assert!(Block::SoulSand.is_solid());
+        assert!(!Block::Bed.is_full_cube());
+        assert!(!Block::Stair.is_full_cube());
+        assert_eq!(Block::from_u8(44), Some(Block::Trapdoor));
+        assert!(!Block::Slab.is_full_cube());
+        assert!(Block::Slab.is_solid());
+        assert!(!Block::Ladder.is_solid());
+        assert_eq!(Block::from_u8(49), Some(Block::Pot));
     }
 
     #[test]

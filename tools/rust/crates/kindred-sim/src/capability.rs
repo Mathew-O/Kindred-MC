@@ -28,7 +28,7 @@ pub fn capability_matrix() -> Vec<Capability> {
         Capability { id: "world.collision_shapes", area: "world", level: SupportLevel::PartiallySupported, notes: "Full-cube vs open/narrow predicates match SimWorld; no voxel mesh shapes." },
         Capability { id: "world.gravity", area: "world", level: SupportLevel::PartiallySupported, notes: "Closed-loop drops the player through non-full-cube cells; falling blocks are not simulated." },
         Capability { id: "world.fluids", area: "world", level: SupportLevel::PartiallySupported, notes: "Water/lava occupancy is modeled; fluid flow is not." },
-        Capability { id: "world.hazards", area: "world", level: SupportLevel::FullySupported, notes: "Lava, magma, drowning, burning, cobweb, and cactus contact follow SimRun." },
+        Capability { id: "world.hazards", area: "world", level: SupportLevel::FullySupported, notes: "Lava, magma, drowning, burning, cobweb, cactus contact, fire, and soul fire follow SimRun." },
         Capability { id: "world.block_breaking", area: "world", level: SupportLevel::TraceDependent, notes: "Breaks arrive as Java set AIR ops; Rust does not choose mining targets." },
         Capability { id: "world.block_placement", area: "world", level: SupportLevel::TraceDependent, notes: "Placements arrive as Java set ops." },
         Capability { id: "world.line_of_sight", area: "world", level: SupportLevel::FullySupported, notes: "3D DDA sweep over the SimWorld vocabulary." },

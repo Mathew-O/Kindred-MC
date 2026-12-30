@@ -27,17 +27,20 @@ public final class SimWorld implements DigTerrain, SightWorld {
         AIR, STONE, DIRT, GRASS, LOG, LEAVES, WATER, LAVA, COAL_ORE, IRON_ORE, DIAMOND_ORE, GRAVEL, TORCH, PLANKS, COBBLE,
         BEDROCK, OBSIDIAN, TABLE, FURNACE, SAND,
         MAGMA, BAMBOO, CHAIN, DRIPSTONE, NETHERRACK, FENCE, BASALT,
-        COBWEB, MELON, BLACKSTONE, QUARTZ_ORE, ICE, CACTUS, SPAWNER, CHEST;
+        COBWEB, MELON, BLACKSTONE, QUARTZ_ORE, ICE, CACTUS, SPAWNER, CHEST,
+        FIRE, SOUL_FIRE, SOUL_SAND, BED, COCOA, AMETHYST, DRIPLEAF, SCULK, STAIR, TRAPDOOR,
+        SLAB, DOOR, LADDER, CANDLE, POT;
 
         static final Block[] ALL = values();
 
         /** Whether a body can stand in it and see through it. */
-        public boolean open() { return this == AIR || this == TORCH || this == COBWEB; }
+        public boolean open() { return this == AIR || this == TORCH || this == COBWEB || this == FIRE || this == SOUL_FIRE || this == LADDER; }
 
         /** Whether it is a full solid block safe to stand on (excludes leaves and narrow/barrier/spike shapes). */
         public boolean solid() {
             return !open() && this != WATER && this != LAVA && this != LEAVES
-                    && this != BAMBOO && this != CHAIN && this != DRIPSTONE && this != FENCE && this != CACTUS && this != CHEST;
+                    && this != BAMBOO && this != CHAIN && this != DRIPSTONE && this != FENCE && this != CACTUS && this != CHEST
+                    && this != COCOA && this != AMETHYST && this != DOOR && this != CANDLE && this != POT;
         }
     }
 
@@ -280,7 +283,8 @@ public final class SimWorld implements DigTerrain, SightWorld {
     @Override
     public boolean harms(int x, int y, int z) {
         Block b = at(x, y, z);
-        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS;
+        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS
+                || b == Block.FIRE || b == Block.SOUL_FIRE;
     }
 
     /** No collision: air and the torch, and water and lava, whose blocks have no collision box (lava is refused as a hazard). */
@@ -311,7 +315,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
     @Override
     public boolean replaceable(int x, int y, int z) {
         Block b = at(x, y, z);
-        return b == Block.AIR || b == Block.WATER || b == Block.LAVA;
+        return b == Block.AIR || b == Block.WATER || b == Block.LAVA || b == Block.FIRE || b == Block.SOUL_FIRE;
     }
 
     /** Vanilla 1.21.1's hardness for the matching block; bedrock's -1, and outside the world, as the void's air, 0. */
@@ -319,12 +323,13 @@ public final class SimWorld implements DigTerrain, SightWorld {
     public float hardness(int x, int y, int z) {
         if (!inside(x, y, z)) return 0;
         return switch (at(x, y, z)) {
-            case AIR, TORCH -> 0;
+            case AIR, TORCH, FIRE, SOUL_FIRE -> 0;
+            case LADDER -> 0.4f;
             case STONE, DRIPSTONE, BLACKSTONE -> 1.5f;
-            case DIRT, SAND, MAGMA, ICE -> 0.5f;
+            case DIRT, SAND, MAGMA, ICE, SOUL_SAND -> 0.5f;
             case GRASS, GRAVEL -> 0.6f;
-            case LOG, PLANKS, COBBLE, FENCE -> 2;
-            case LEAVES -> 0.2f;
+            case LOG, PLANKS, COBBLE, FENCE, STAIR, TRAPDOOR, SLAB, DOOR -> 2;
+            case LEAVES, BED -> 0.2f;
             case WATER, LAVA -> 100;
             case COAL_ORE, IRON_ORE, DIAMOND_ORE, QUARTZ_ORE -> 3;
             case BEDROCK -> -1;
@@ -339,6 +344,11 @@ public final class SimWorld implements DigTerrain, SightWorld {
             case CACTUS -> 0.4f;
             case SPAWNER -> 5.0f;
             case CHEST -> 2.5f;
+            case COCOA, DRIPLEAF -> 0.2f;
+            case AMETHYST -> 1.5f;
+            case SCULK -> 0.2f;
+            case CANDLE -> 0.1f;
+            case POT -> 0f;
         };
     }
 
@@ -361,7 +371,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
     @Override
     public boolean fallsThrough(int x, int y, int z) {
         Block b = at(x, y, z);
-        return b == Block.AIR || b == Block.WATER || b == Block.LAVA;
+        return b == Block.AIR || b == Block.WATER || b == Block.LAVA || b == Block.FIRE || b == Block.SOUL_FIRE;
     }
 
     /** Nothing falls in the simulator: no falling block is ever in flight. */
@@ -501,12 +511,16 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     /** Whether the block has any collision shape (all but air, torch, cobweb, water and lava). */
     private static boolean solidShape(Block b) {
-        return b != Block.AIR && b != Block.TORCH && b != Block.COBWEB && b != Block.WATER && b != Block.LAVA;
+        return b != Block.AIR && b != Block.TORCH && b != Block.COBWEB && b != Block.WATER && b != Block.LAVA
+                && b != Block.FIRE && b != Block.SOUL_FIRE && b != Block.LADDER;
     }
 
     /** Whether the block has a full 1x1x1 collision cube (excludes narrow/spike/barrier blocks). */
     private static boolean cube(Block b) {
-        return solidShape(b) && b != Block.BAMBOO && b != Block.CHAIN && b != Block.DRIPSTONE && b != Block.FENCE && b != Block.CACTUS && b != Block.CHEST;
+        return solidShape(b) && b != Block.BAMBOO && b != Block.CHAIN && b != Block.DRIPSTONE && b != Block.FENCE && b != Block.CACTUS && b != Block.CHEST
+                && b != Block.SOUL_SAND && b != Block.BED && b != Block.COCOA && b != Block.AMETHYST && b != Block.DRIPLEAF
+                && b != Block.SCULK && b != Block.STAIR && b != Block.TRAPDOOR
+                && b != Block.SLAB && b != Block.DOOR && b != Block.CANDLE && b != Block.POT;
     }
 
     private static double[] noise(long seed, int cells) {

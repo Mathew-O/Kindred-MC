@@ -50,6 +50,14 @@ DIRECT = {
     "azalea": "LEAVES", "flowering_azalea": "LEAVES",
     "magma_block": "MAGMA", "bamboo": "BAMBOO", "chain": "CHAIN", "pointed_dripstone": "DRIPSTONE",
     "cactus": "CACTUS", "spawner": "SPAWNER", "chest": "CHEST",
+    "fire": "FIRE", "soul_fire": "SOUL_FIRE", "soul_sand": "SOUL_SAND",
+    "cocoa": "COCOA", "big_dripleaf": "DRIPLEAF", "big_dripleaf_stem": "DRIPLEAF",
+    "amethyst_cluster": "AMETHYST", "large_amethyst_bud": "AMETHYST",
+    "medium_amethyst_bud": "AMETHYST", "small_amethyst_bud": "AMETHYST",
+    "sculk_sensor": "SCULK", "calibrated_sculk_sensor": "SCULK", "sculk_shrieker": "SCULK",
+    "ladder": "LADDER", "candle": "CANDLE", "flower_pot": "POT", "decorated_pot": "POT",
+    "trial_spawner": "SPAWNER", "barrel": "TABLE", "vault": "STONE",
+    "chiseled_tuff_bricks": "STONE",
     "netherrack": "NETHERRACK", "basalt": "BASALT",
     "cobweb": "COBWEB", "melon": "MELON", "blackstone": "BLACKSTONE", "nether_quartz_ore": "QUARTZ_ORE", "ice": "ICE",
     "nether_gold_ore": "STONE", "nether_bricks": "STONE",
@@ -135,6 +143,26 @@ def block(state):
         return "PLANKS"
     if name.endswith("_fence"):
         return "FENCE"
+    if name.endswith("_stairs"):
+        return "STAIR"
+    if name.endswith("_trapdoor"):
+        return "TRAPDOOR"
+    if name.endswith("_bed"):
+        return "BED"
+    if name.endswith("_slab"):
+        return "SLAB"
+    if name.endswith("_door"):
+        return "DOOR"
+    if name.endswith("_button"):
+        return "AIR"
+    if name.endswith("candle"):
+        return "CANDLE"
+    if name.startswith("potted_"):
+        return "POT"
+    if name.endswith("_bulb"):
+        return "STONE"
+    if name.endswith("_grate"):
+        return "ICE"
     if name == "snow":
         layers = re.search(r"layers[=:](\d+)", state)
         return "AIR" if layers is None or layers.group(1) == "1" else None

@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 11;
+pub const SCENE_FORMAT_VERSION: u32 = 12;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -109,6 +109,36 @@ pub fn map_block(state: &str) -> Option<&'static str> {
     if name.ends_with("_fence") {
         return Some("FENCE");
     }
+    if name.ends_with("_stairs") {
+        return Some("STAIR");
+    }
+    if name.ends_with("_trapdoor") {
+        return Some("TRAPDOOR");
+    }
+    if name.ends_with("_bed") {
+        return Some("BED");
+    }
+    if name.ends_with("_slab") {
+        return Some("SLAB");
+    }
+    if name.ends_with("_door") {
+        return Some("DOOR");
+    }
+    if name.ends_with("_button") {
+        return Some("AIR");
+    }
+    if name.ends_with("candle") {
+        return Some("CANDLE");
+    }
+    if name.starts_with("potted_") {
+        return Some("POT");
+    }
+    if name.ends_with("_bulb") {
+        return Some("STONE");
+    }
+    if name.ends_with("_grate") {
+        return Some("ICE");
+    }
     if name == "snow" {
         if let Some(val) = extract_property_digits(state, "layers") {
             return if val == "1" { Some("AIR") } else { None };
@@ -186,6 +216,20 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "cactus" => "CACTUS",
         "spawner" => "SPAWNER",
         "chest" => "CHEST",
+        "fire" => "FIRE",
+        "soul_fire" => "SOUL_FIRE",
+        "soul_sand" => "SOUL_SAND",
+        "cocoa" => "COCOA",
+        "big_dripleaf" | "big_dripleaf_stem" => "DRIPLEAF",
+        "amethyst_cluster" | "large_amethyst_bud" | "medium_amethyst_bud" | "small_amethyst_bud" => {
+            "AMETHYST"
+        }
+        "sculk_sensor" | "calibrated_sculk_sensor" | "sculk_shrieker" => "SCULK",
+        "ladder" => "LADDER",
+        "flower_pot" | "decorated_pot" => "POT",
+        "trial_spawner" => "SPAWNER",
+        "barrel" => "TABLE",
+        "vault" | "chiseled_tuff_bricks" => "STONE",
         "bamboo" => "BAMBOO",
         "chain" => "CHAIN",
         "pointed_dripstone" => "DRIPSTONE",
@@ -1229,7 +1273,7 @@ fn parse_triple_f64(v: &str) -> Option<(f64, f64, f64)> {
 }
 
 const ENGINE_SCENE_MAGIC: &[u8; 8] = b"KESCENE1";
-pub const ENGINE_SCENE_CACHE_VERSION: u32 = 4;
+pub const ENGINE_SCENE_CACHE_VERSION: u32 = 5;
 
 fn write_str(buf: &mut Vec<u8>, s: &str) {
     let bytes = s.as_bytes();
@@ -1870,7 +1914,7 @@ mod tests {
         assert_eq!(map_block("minecraft:oak_fence[east=true]"), Some("FENCE"));
         assert_eq!(map_block("minecraft:oak_fence_gate"), None);
         assert_eq!(map_block("minecraft:basalt[axis=y]"), Some("BASALT"));
-        assert_eq!(map_block("minecraft:big_dripleaf_stem"), None);
+        assert_eq!(map_block("minecraft:big_dripleaf_stem"), Some("DRIPLEAF"));
         assert_eq!(map_block("minecraft:cobweb"), Some("COBWEB"));
         assert_eq!(map_block("minecraft:melon"), Some("MELON"));
         assert_eq!(map_block("minecraft:blackstone"), Some("BLACKSTONE"));
@@ -1891,7 +1935,7 @@ mod tests {
         assert_eq!(map_block("minecraft:nether_sprouts"), Some("AIR"));
         assert_eq!(map_block("minecraft:crimson_fungus"), Some("AIR"));
         assert_eq!(map_block("minecraft:cactus"), Some("CACTUS"));
-        assert_eq!(map_block("minecraft:big_dripleaf"), None);
+        assert_eq!(map_block("minecraft:big_dripleaf"), Some("DRIPLEAF"));
         assert_eq!(map_block("minecraft:nether_wart_block"), Some("STONE"));
         assert_eq!(map_block("minecraft:warped_wart_block"), Some("STONE"));
         assert_eq!(map_block("minecraft:tuff_bricks"), Some("STONE"));
@@ -1899,9 +1943,16 @@ mod tests {
         assert_eq!(map_block("minecraft:shroomlight"), Some("ICE"));
         assert_eq!(map_block("minecraft:weeping_vines"), Some("AIR"));
         assert_eq!(map_block("minecraft:nether_portal[axis=x]"), Some("AIR"));
-        assert_eq!(map_block("minecraft:soul_sand"), None);
+        assert_eq!(map_block("minecraft:soul_sand"), Some("SOUL_SAND"));
         assert_eq!(map_block("minecraft:chest[facing=north]"), Some("CHEST"));
-        assert_eq!(map_block("minecraft:white_bed"), None);
+        assert_eq!(map_block("minecraft:white_bed[facing=north]"), Some("BED"));
+        assert_eq!(map_block("minecraft:fire"), Some("FIRE"));
+        assert_eq!(map_block("minecraft:soul_fire"), Some("SOUL_FIRE"));
+        assert_eq!(map_block("minecraft:oak_stairs[facing=east]"), Some("STAIR"));
+        assert_eq!(map_block("minecraft:oak_trapdoor[open=true]"), Some("TRAPDOOR"));
+        assert_eq!(map_block("minecraft:oak_door"), Some("DOOR"));
+        assert_eq!(map_block("minecraft:ladder[facing=east]"), Some("LADDER"));
+        assert_eq!(map_block("minecraft:trial_spawner"), Some("SPAWNER"));
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
         assert_eq!(map_item("minecraft:charcoal"), Some("coal"));
@@ -2109,19 +2160,19 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 391);
-        assert_eq!(manifest.skipped, 107);
+        assert_eq!(manifest.loaded, 417);
+        assert_eq!(manifest.skipped, 81);
         assert_eq!(manifest.loaded + manifest.skipped, 498);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
-        assert_eq!(manifest.outcomes.get("pass"), Some(&218));
-        assert_eq!(manifest.outcomes.get("fail"), Some(&50));
-        assert_eq!(manifest.outcomes.get("intermittent"), Some(&100));
-        assert_eq!(manifest.outcomes.get("unknown"), Some(&23));
-        assert_eq!(manifest.kinds.get("death"), Some(&274));
+        assert_eq!(manifest.outcomes.get("pass"), Some(&230));
+        assert_eq!(manifest.outcomes.get("fail"), Some(&54));
+        assert_eq!(manifest.outcomes.get("intermittent"), Some(&107));
+        assert_eq!(manifest.outcomes.get("unknown"), Some(&26));
+        assert_eq!(manifest.kinds.get("death"), Some(&294));
         assert_eq!(manifest.kinds.get("respawn"), Some(&3));
-        assert_eq!(manifest.kinds.get("spell"), Some(&114));
+        assert_eq!(manifest.kinds.get("spell"), Some(&120));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 1300);
+        assert_eq!(manifest.dropped_items_total, 1436);
     }
 
     fn write_temp_scene(dir: &Path, name: &str, body: &str) -> PathBuf {

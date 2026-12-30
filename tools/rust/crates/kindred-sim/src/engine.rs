@@ -704,9 +704,22 @@ impl RustWorldEngine {
         if (self.tick / 5) % 2 == 0 && self.touching_cactus() {
             self.hurt(1.0, "was pricked to death");
         }
+        let in_fire = feet == Block::Fire || head == Block::Fire;
+        let in_soul_fire = feet == Block::SoulFire || head == Block::SoulFire;
+        if in_fire || in_soul_fire {
+            self.burning = self.burning.max(160);
+            if (self.tick / 5) % 2 == 0 {
+                self.hurt(if in_soul_fire { 2.0 } else { 1.0 }, "burned to death");
+            }
+        }
         if self.burning > 0 {
             self.burning -= 5;
-            if (self.tick / 5) % 4 == 0 && feet != Block::Lava && head != Block::Lava {
+            if (self.tick / 5) % 4 == 0
+                && feet != Block::Lava
+                && head != Block::Lava
+                && !in_fire
+                && !in_soul_fire
+            {
                 self.hurt(1.0, "burned to death");
             }
         }
@@ -1030,6 +1043,13 @@ mod tests {
         let cr = run_closed_loop_env(cg, &base_cfg("death", 40), 0);
         assert!(cr.health < 20.0);
         assert_eq!(cr.last_hurt_by, "was pricked to death");
+
+        let mut fg = VoxelGrid::new(9, 9, 9).unwrap();
+        fg.set(4, 3, 4, Block::Stone);
+        fg.set(4, 4, 4, Block::Fire);
+        let fr = run_closed_loop_env(fg, &base_cfg("death", 40), 0);
+        assert!(fr.health < 20.0);
+        assert_eq!(fr.last_hurt_by, "burned to death");
     }
 
     #[test]

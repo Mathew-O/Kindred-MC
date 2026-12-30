@@ -1574,6 +1574,13 @@ public final class SimRun {
             case CACTUS -> 0.4;
             case SPAWNER -> 5;
             case CHEST -> 2.5;
+            case SOUL_SAND -> 0.5;
+            case BED, COCOA, DRIPLEAF, SCULK -> 0.2;
+            case AMETHYST -> 1.5;
+            case STAIR, TRAPDOOR, SLAB, DOOR -> 2;
+            case FIRE, SOUL_FIRE -> 0;
+            case LADDER -> 0.4;
+            case CANDLE -> 0.1;
             default -> 1;
         };
         boolean pick = b == Block.STONE || b == Block.COBBLE || b == Block.COAL_ORE || b == Block.IRON_ORE || b == Block.DIAMOND_ORE || b == Block.OBSIDIAN || b == Block.SPAWNER;
@@ -2491,9 +2498,17 @@ public final class SimRun {
         if (world.tick / 5 % 2 == 0 && touchingCactus()) {
             hurt(1, "was pricked to death");
         }
+        boolean inFire = feet == Block.FIRE || head == Block.FIRE;
+        boolean inSoulFire = feet == Block.SOUL_FIRE || head == Block.SOUL_FIRE;
+        if (inFire || inSoulFire) {
+            burning = Math.max(burning, 160);
+            if (world.tick / 5 % 2 == 0) hurt(inSoulFire ? 2 : 1, "burned to death");
+        }
         if (burning > 0) {
             burning -= 5;
-            if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA) hurt(1, "burned to death");
+            if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA && !inFire && !inSoulFire) {
+                hurt(1, "burned to death");
+            }
         }
     }
 
