@@ -1351,7 +1351,7 @@ public final class SimRun {
     /** A block its tools can harvest, as the adapter's {@code bestTool} finds one: a pickaxe of the tier it takes for rock and ore. */
     private boolean harvestable(Block b) {
         int tier = switch (b) {
-            case STONE, COBBLE, COAL_ORE, FURNACE -> 1;
+            case STONE, COBBLE, COAL_ORE, FURNACE, SPAWNER -> 1;
             case IRON_ORE -> 2;
             case DIAMOND_ORE -> 3;
             case OBSIDIAN -> 4;
@@ -1571,9 +1571,12 @@ public final class SimRun {
             case DIRT, GRASS, SAND -> 0.5;
             case GRAVEL -> 0.6;
             case LEAVES -> 0.2;
+            case CACTUS -> 0.4;
+            case SPAWNER -> 5;
+            case CHEST -> 2.5;
             default -> 1;
         };
-        boolean pick = b == Block.STONE || b == Block.COBBLE || b == Block.COAL_ORE || b == Block.IRON_ORE || b == Block.DIAMOND_ORE || b == Block.OBSIDIAN;
+        boolean pick = b == Block.STONE || b == Block.COBBLE || b == Block.COAL_ORE || b == Block.IRON_ORE || b == Block.DIAMOND_ORE || b == Block.OBSIDIAN || b == Block.SPAWNER;
         boolean axe = b == Block.LOG || b == Block.PLANKS;
         int tier = pick ? pickaxeTier : axe ? axeTier : 0;
         double speed = switch (tier) { case 1 -> 2; case 2 -> 4; case 3 -> 6; case 4 -> 8; default -> 1; };
@@ -2484,6 +2487,10 @@ public final class SimRun {
         if (world.at(x, y - 1, z) == Block.MAGMA && world.tick / 5 % 4 == 0) {
             hurt(1, "discovered the floor was lava");
         }
+        // Vanilla cactus: 1 damage every half second while touching it, including a neighbour cell.
+        if (world.tick / 5 % 2 == 0 && touchingCactus()) {
+            hurt(1, "was pricked to death");
+        }
         if (burning > 0) {
             burning -= 5;
             if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA) hurt(1, "burned to death");
@@ -2495,6 +2502,14 @@ public final class SimRun {
 
     void difficulty(String value) {
         if (value != null && !value.isBlank()) difficulty = value;
+    }
+
+    private boolean touchingCactus() {
+        if (world.at(x, y, z) == Block.CACTUS || world.at(x, y + 1, z) == Block.CACTUS) return true;
+        return world.at(x + 1, y, z) == Block.CACTUS || world.at(x - 1, y, z) == Block.CACTUS
+                || world.at(x, y, z + 1) == Block.CACTUS || world.at(x, y, z - 1) == Block.CACTUS
+                || world.at(x + 1, y + 1, z) == Block.CACTUS || world.at(x - 1, y + 1, z) == Block.CACTUS
+                || world.at(x, y + 1, z + 1) == Block.CACTUS || world.at(x, y + 1, z - 1) == Block.CACTUS;
     }
 
     /** Vanilla 1.21.1 zombie melee: Easy 2.5, Normal 3, Hard 4.5. Unset generated runs keep Normal 3. */
@@ -2536,7 +2551,7 @@ public final class SimRun {
         lastHurt = world.tick;
         if (trace != null && !how.equals("drowned") && !how.equals("tried to swim in lava")
                 && !how.equals("burned to death") && !how.equals("discovered the floor was lava")
-                && !how.equals("starved to death")) {
+                && !how.equals("starved to death") && !how.equals("was pricked to death")) {
             emitTrace("hurt " + amount + " " + how + "\n");
         }
     }

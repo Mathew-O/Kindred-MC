@@ -701,12 +701,29 @@ impl RustWorldEngine {
         if self.block_at(self.x, self.y - 1, self.z) == Block::Magma && (self.tick / 5) % 4 == 0 {
             self.hurt(1.0, "discovered the floor was lava");
         }
+        if (self.tick / 5) % 2 == 0 && self.touching_cactus() {
+            self.hurt(1.0, "was pricked to death");
+        }
         if self.burning > 0 {
             self.burning -= 5;
             if (self.tick / 5) % 4 == 0 && feet != Block::Lava && head != Block::Lava {
                 self.hurt(1.0, "burned to death");
             }
         }
+    }
+
+    fn touching_cactus(&self) -> bool {
+        let cactus = |x, y, z| self.block_at(x, y, z) == Block::Cactus;
+        cactus(self.x, self.y, self.z)
+            || cactus(self.x, self.y + 1, self.z)
+            || cactus(self.x + 1, self.y, self.z)
+            || cactus(self.x - 1, self.y, self.z)
+            || cactus(self.x, self.y, self.z + 1)
+            || cactus(self.x, self.y, self.z - 1)
+            || cactus(self.x + 1, self.y + 1, self.z)
+            || cactus(self.x - 1, self.y + 1, self.z)
+            || cactus(self.x, self.y + 1, self.z + 1)
+            || cactus(self.x, self.y + 1, self.z - 1)
     }
 
     fn eat(&mut self, item: &str) {
@@ -1006,6 +1023,13 @@ mod tests {
         let wr = run_closed_loop_env(wg, &base_cfg("death", 1000), 0);
         assert_eq!(wr.deaths, 1);
         assert_eq!(wr.last_hurt_by, "drowned");
+
+        let mut cg = VoxelGrid::new(9, 9, 9).unwrap();
+        cg.set(4, 3, 4, Block::Stone);
+        cg.set(5, 4, 4, Block::Cactus);
+        let cr = run_closed_loop_env(cg, &base_cfg("death", 40), 0);
+        assert!(cr.health < 20.0);
+        assert_eq!(cr.last_hurt_by, "was pricked to death");
     }
 
     #[test]

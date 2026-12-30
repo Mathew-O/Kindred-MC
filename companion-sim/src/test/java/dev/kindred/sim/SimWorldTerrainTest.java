@@ -27,9 +27,9 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
             boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB, fluid = b == Block.WATER || b == Block.LAVA;
-            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST;
             boolean fullCube = !open && !fluid && !nonCube;
-            boolean harms = b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB;
+            boolean harms = b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS;
             assertEquals(open || fluid, world.passThrough(bx, 0, z), b + " passes through");
             assertEquals(fullCube, world.supports(bx, 0, z), b + " supports");
             assertEquals(fullCube, world.bears(bx, 0, z), b + " bears");
@@ -59,6 +59,9 @@ class SimWorldTerrainTest {
         assertEquals(1.5f, world.hardness(x + Block.BLACKSTONE.ordinal(), 0, z));
         assertEquals(3.0f, world.hardness(x + Block.QUARTZ_ORE.ordinal(), 0, z));
         assertEquals(0.5f, world.hardness(x + Block.ICE.ordinal(), 0, z));
+        assertEquals(0.4f, world.hardness(x + Block.CACTUS.ordinal(), 0, z));
+        assertEquals(5.0f, world.hardness(x + Block.SPAWNER.ordinal(), 0, z));
+        assertEquals(2.5f, world.hardness(x + Block.CHEST.ordinal(), 0, z));
     }
 
     @Test
@@ -99,7 +102,7 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
             boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB, fluid = b == Block.WATER || b == Block.LAVA;
-            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST;
             assertEquals(b == Block.AIR, world.air(bx, 0, z), b + " is air");
             assertEquals(!fluid, world.fluidEmpty(bx, 0, z), b + " holds no fluid");
             assertEquals(!open && !fluid && b != Block.LEAVES && b != Block.ICE && !nonCube, world.opaqueFullCube(bx, 0, z), b + " is an opaque full cube");

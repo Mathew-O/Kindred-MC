@@ -4,8 +4,8 @@ Optional stable Rust workspace for corpus ingestion, caching, replay orchestrati
 
 ## Crates
 
-- `kindred-sim` — flat `VoxelGrid`, 32-block `SimWorld` vocabulary (64-bit palette; includes `MAGMA`, `BAMBOO`, `CHAIN`, `DRIPSTONE`, `NETHERRACK`, `FENCE`, `BASALT`, `COBWEB`, `MELON`, `BLACKSTONE`, `QUARTZ_ORE`, `ICE`), allocation-free 3D DDA sight sweep, `GeometryDiagnostics`, and `engine::RustWorldEngine` (`OutTracker`, `parse_trace`, `run_trace_replay`, `run_closed_loop_env`).
-- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity (`SCENE_FORMAT_VERSION = 9`), strict `baseline.json` validation, full-baseline SHA-256 atomic scene cache, versioned `.escene` sidecars, reusable `WorldScratch` buffers, bounded parallel import (`rayon`), paired scene-level `compare_reports` (`schemaVersion: 3`), `load_scene_for_engine`, and advisory `select_checks`.
+- `kindred-sim` — flat `VoxelGrid`, 35-block `SimWorld` vocabulary (64-bit palette; includes `MAGMA`, `BAMBOO`, `CHAIN`, `DRIPSTONE`, `NETHERRACK`, `FENCE`, `BASALT`, `COBWEB`, `MELON`, `BLACKSTONE`, `QUARTZ_ORE`, `ICE`, `CACTUS`, `SPAWNER`, `CHEST`), allocation-free 3D DDA sight sweep, `GeometryDiagnostics`, and `engine::RustWorldEngine` (`OutTracker`, `parse_trace`, `run_trace_replay`, `run_closed_loop_env`).
+- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity (`SCENE_FORMAT_VERSION = 11`), strict `baseline.json` validation, full-baseline SHA-256 atomic scene cache, versioned `.escene` sidecars, reusable `WorldScratch` buffers, bounded parallel import (`rayon`), paired scene-level `compare_reports` (`schemaVersion: 3`), `load_scene_for_engine`, and advisory `select_checks`.
 - `kindred-cli` — `kindred` binary with `--backend java|rust|differential`, atomic source+resource+JVM-version `javac` cache, `kindred check`, `kindred capabilities`, `kindred integrate`, and `kindred screen`.
 
 ## Build and test

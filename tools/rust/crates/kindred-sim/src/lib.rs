@@ -40,6 +40,9 @@ pub enum Block {
     Blackstone,
     QuartzOre,
     Ice,
+    Cactus,
+    Spawner,
+    Chest,
 }
 
 impl Block {
@@ -77,6 +80,9 @@ impl Block {
             Block::Blackstone => "BLACKSTONE",
             Block::QuartzOre => "QUARTZ_ORE",
             Block::Ice => "ICE",
+            Block::Cactus => "CACTUS",
+            Block::Spawner => "SPAWNER",
+            Block::Chest => "CHEST",
         }
     }
 
@@ -114,6 +120,9 @@ impl Block {
             "BLACKSTONE" => Block::Blackstone,
             "QUARTZ_ORE" => Block::QuartzOre,
             "ICE" => Block::Ice,
+            "CACTUS" => Block::Cactus,
+            "SPAWNER" => Block::Spawner,
+            "CHEST" => Block::Chest,
             _ => return None,
         })
     }
@@ -152,6 +161,9 @@ impl Block {
             29 => Block::Blackstone,
             30 => Block::QuartzOre,
             31 => Block::Ice,
+            32 => Block::Cactus,
+            33 => Block::Spawner,
+            34 => Block::Chest,
             _ => return None,
         })
     }
@@ -169,7 +181,7 @@ impl Block {
         self.is_solid()
             && !matches!(
                 self,
-                Block::Bamboo | Block::Chain | Block::Dripstone | Block::Fence
+                Block::Bamboo | Block::Chain | Block::Dripstone | Block::Fence | Block::Cactus | Block::Chest
             )
     }
 
@@ -187,7 +199,7 @@ impl Block {
     pub fn is_hazard(self) -> bool {
         matches!(
             self,
-            Block::Lava | Block::Magma | Block::Dripstone | Block::Cobweb
+            Block::Lava | Block::Magma | Block::Dripstone | Block::Cobweb | Block::Cactus
         )
     }
 
@@ -545,6 +557,9 @@ mod tests {
             Block::Blackstone,
             Block::QuartzOre,
             Block::Ice,
+            Block::Cactus,
+            Block::Spawner,
+            Block::Chest,
         ] {
             assert_eq!(Block::from_sim_name(b.as_sim_name()), Some(b));
         }
@@ -574,7 +589,13 @@ mod tests {
         assert!(Block::QuartzOre.is_full_cube());
         assert!(Block::Sand.is_falling());
         assert!(Block::Gravel.is_falling());
-        assert_eq!(Block::from_sim_name("SPAWNER"), None);
+        assert!(Block::Cactus.is_hazard());
+        assert!(!Block::Cactus.is_full_cube());
+        assert!(Block::Spawner.is_full_cube());
+        assert_eq!(Block::from_sim_name("SPAWNER"), Some(Block::Spawner));
+        assert!(!Block::Chest.is_full_cube());
+        assert!(Block::Chest.is_solid());
+        assert_eq!(Block::from_sim_name("CHEST"), Some(Block::Chest));
     }
 
     #[test]

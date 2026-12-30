@@ -11,7 +11,8 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 - `d5acd73f` — Reusable dirty-cleared world buffers, versioned `.escene` binary sidecars, parallel closed-loop replay.
 - `3da94196` — Capability matrix, `kindred integrate`, `kindred screen`, coverage expansion `358 → 371`, and `kindred check` empty-selection refusal.
 - `a72228ac` — Handoff and README update for the 371-scene cohort.
-- This change — Easy-difficulty combat, coverage `371 → 381`, screening mutations, streaming integrate, diagnose, and optional Rust CI.
+- `6125d891` — Easy-difficulty combat, coverage `371 → 381`, screening mutations, streaming integrate, diagnose, and optional Rust CI.
+- This change — faithful `CACTUS`, `SPAWNER`, and `CHEST` blocks; coverage `381 → 391`.
 
 ## Working commands
 
@@ -52,23 +53,23 @@ These measurement classes are **not** equivalent:
 
 | Class | Result |
 |---|---|
-| Historical native agreement (Java sim vs baseline) | kind-aware **121/208**, fp=10, ff=77, unavailable=55; survival-only **164/263**, fp=22, ff=77 |
+| Historical native agreement (Java sim vs baseline) | kind-aware **123/213**, fp=10, ff=80, unavailable=55; survival-only **166/268**, fp=22, ff=80 |
 | Java simulator vs native, previous 371-scene cohort | Easy combat fixed **8** survival false fails and introduced **0**; false-pass lists unchanged |
-| Rust trace replay vs Java | **381/381 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
-| Standalone Rust `closed_loop_env` | 381 scenes, 46 env deaths; **not** autonomous AI |
+| Rust trace replay vs Java | **391/391 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
+| Standalone Rust `closed_loop_env` | 391 scenes, 47 env deaths; **not** autonomous AI |
 | Closed-loop Java decisions + Rust world | `kindred integrate --stream` applied **747/747** actions while Java ran and matched strictly |
 | Native Minecraft qualification | not re-run; still authoritative |
 
 Performance (warm cache, jobs=4 unless noted):
 
-- Differential: 381 scenes, Java+trace **9.8 s**, Rust replay wall **379 ms**, init **96 ms**, exec **213 ms**.
-- Rust `closed_loop_env` warm wall **104 ms**.
+- Differential: 391 scenes, Java+trace **8.6 s**, Rust replay wall **396 ms**.
+- Rust `closed_loop_env` warm wall **97 ms**.
 - `kindred screen --all --seeds 27` = **10,287** environmental cases in **625 ms** (~16.4k cases/s).
 - Streaming integrate holepit: Java **377 ms**, Rust apply **1 ms**, 747 streamed actions.
 
-Coverage: **498** inputs, **417** ground captures, **78** no ground, **3** staged fixtures. Supported **381/417**. Unsupported-block skips **36**. Remaining leaders: `big_dripleaf_stem`, `spawner`, `white_bed`, `big_dripleaf`, `cactus`, `chest`. Palette still 32/64. `SCENE_FORMAT_VERSION = 9`.
+Coverage: **498** inputs, **417** ground captures, **78** no ground, **3** staged fixtures. Supported **391/417**. Unsupported-block skips **26**. Remaining leaders: `big_dripleaf_stem`, `white_bed`, `big_dripleaf`, `amethyst_cluster`, `cocoa`, stairs. Palette 35/64. `SCENE_FORMAT_VERSION = 11`. `ENGINE_SCENE_CACHE_VERSION = 4`.
 
-False-fail causes on the current Java replay (survival): zombie 22, drowning 18, skeleton 13, fall 9, spider 7, creeper 4, starvation 3, other 1.
+Cactus is a hazard with contact damage every half second, including neighbour cells. Spawner is a full cube with hardness 5. Chest has collision but is not a full support cube. Beds, dripleaf, stairs, fire, soul sand, cocoa, and amethyst buds stay unsupported.
 
 ## Combat fidelity evidence
 
@@ -89,7 +90,7 @@ Drowning math was **not** changed. Representative drowning false fails start und
 - Rust closed-loop has no mob AI, no planner, no crafting, no tool wear.
 - `kindred integrate` keeps Java decisions authoritative and feeds the compact trace protocol into a resident Rust world. `--stream` applies complete trace lines while Java is still writing them.
 - Dropped items rose from 1,187 to 1,258 as more scenes loaded. Inventory is parsed; closed-loop does not consume it, so screening does not mutate inventory.
-- Cactus, beds, dripleaf, chests, spawners, stairs, soul sand, fire, and amethyst buds stay unsupported until they have faithful collision/hazard types.
+- Beds, dripleaf, stairs, soul sand, fire, cocoa, and amethyst buds stay unsupported until they have faithful collision/hazard types.
 
 ## Architectural decisions
 
@@ -101,7 +102,7 @@ Drowning math was **not** changed. Representative drowning false fails start und
 
 ## Next highest-value tasks
 
-1. Add faithful block types for remaining hazards and partial shapes (`cactus`, beds, dripleaf, chests, spawners, stairs, soul sand, fire). Do not coerce them to harmless terrain.
+1. Add faithful block types for remaining hazards and partial shapes (beds, dripleaf, stairs, soul sand, fire, cocoa, amethyst buds). Do not coerce them to harmless terrain.
 2. Investigate drowning escape and remaining Easy combat false fails against native replay logs. Do not change `die()` without a paired Java/Rust commit.
 3. Inventory-aware screening once closed-loop consumes parsed items.
 4. Native Minecraft qualification remains the release gate; this tooling does not replace it.

@@ -27,7 +27,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
         AIR, STONE, DIRT, GRASS, LOG, LEAVES, WATER, LAVA, COAL_ORE, IRON_ORE, DIAMOND_ORE, GRAVEL, TORCH, PLANKS, COBBLE,
         BEDROCK, OBSIDIAN, TABLE, FURNACE, SAND,
         MAGMA, BAMBOO, CHAIN, DRIPSTONE, NETHERRACK, FENCE, BASALT,
-        COBWEB, MELON, BLACKSTONE, QUARTZ_ORE, ICE;
+        COBWEB, MELON, BLACKSTONE, QUARTZ_ORE, ICE, CACTUS, SPAWNER, CHEST;
 
         static final Block[] ALL = values();
 
@@ -37,7 +37,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
         /** Whether it is a full solid block safe to stand on (excludes leaves and narrow/barrier/spike shapes). */
         public boolean solid() {
             return !open() && this != WATER && this != LAVA && this != LEAVES
-                    && this != BAMBOO && this != CHAIN && this != DRIPSTONE && this != FENCE;
+                    && this != BAMBOO && this != CHAIN && this != DRIPSTONE && this != FENCE && this != CACTUS && this != CHEST;
         }
     }
 
@@ -280,7 +280,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
     @Override
     public boolean harms(int x, int y, int z) {
         Block b = at(x, y, z);
-        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB;
+        return b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS;
     }
 
     /** No collision: air and the torch, and water and lava, whose blocks have no collision box (lava is refused as a hazard). */
@@ -336,6 +336,9 @@ public final class SimWorld implements DigTerrain, SightWorld {
             case NETHERRACK -> 0.4f;
             case BASALT -> 1.25f;
             case COBWEB -> 4.0f;
+            case CACTUS -> 0.4f;
+            case SPAWNER -> 5.0f;
+            case CHEST -> 2.5f;
         };
     }
 
@@ -503,7 +506,7 @@ public final class SimWorld implements DigTerrain, SightWorld {
 
     /** Whether the block has a full 1x1x1 collision cube (excludes narrow/spike/barrier blocks). */
     private static boolean cube(Block b) {
-        return solidShape(b) && b != Block.BAMBOO && b != Block.CHAIN && b != Block.DRIPSTONE && b != Block.FENCE;
+        return solidShape(b) && b != Block.BAMBOO && b != Block.CHAIN && b != Block.DRIPSTONE && b != Block.FENCE && b != Block.CACTUS && b != Block.CHEST;
     }
 
     private static double[] noise(long seed, int cells) {

@@ -84,8 +84,11 @@ class CorpusScenesTest(unittest.TestCase):
             self.assertIn("difficulty easy\n", spell_text)
             self.assertEqual(cs.block("minecraft:weeping_vines"), "AIR")
             self.assertEqual(cs.block("minecraft:nether_wart_block"), "STONE")
-            self.assertIsNone(cs.block("minecraft:cactus"))
+            self.assertEqual(cs.block("minecraft:cactus"), "CACTUS")
+            self.assertEqual(cs.block("minecraft:spawner"), "SPAWNER")
             self.assertIsNone(cs.block("minecraft:soul_sand"))
+            self.assertEqual(cs.block("minecraft:chest"), "CHEST")
+            self.assertIsNone(cs.block("minecraft:white_bed"))
 
     def test_rejects_malformed_baseline(self):
         with tempfile.TemporaryDirectory() as td:

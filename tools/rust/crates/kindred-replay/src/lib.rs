@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 9;
+pub const SCENE_FORMAT_VERSION: u32 = 11;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -153,7 +153,17 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         | "ancient_debris"
         | "nether_wart_block"
         | "warped_wart_block"
-        | "tuff_bricks" => "STONE",
+        | "tuff_bricks"
+        | "bone_block"
+        | "chiseled_tuff"
+        | "polished_tuff"
+        | "waxed_copper_block"
+        | "waxed_cut_copper"
+        | "waxed_oxidized_copper"
+        | "waxed_chiseled_copper"
+        | "waxed_oxidized_cut_copper"
+        | "red_glazed_terracotta"
+        | "dispenser" => "STONE",
         "cobblestone" | "mossy_cobblestone" | "cobbled_deepslate" => "COBBLE",
         "dirt" | "coarse_dirt" | "podzol" | "rooted_dirt" | "moss_block" | "clay" | "mud" | "soul_soil" => {
             "DIRT"
@@ -173,6 +183,9 @@ pub fn map_block(state: &str) -> Option<&'static str> {
         "torch" | "wall_torch" => "TORCH",
         "azalea" | "flowering_azalea" => "LEAVES",
         "magma_block" => "MAGMA",
+        "cactus" => "CACTUS",
+        "spawner" => "SPAWNER",
+        "chest" => "CHEST",
         "bamboo" => "BAMBOO",
         "chain" => "CHAIN",
         "pointed_dripstone" => "DRIPSTONE",
@@ -1216,7 +1229,7 @@ fn parse_triple_f64(v: &str) -> Option<(f64, f64, f64)> {
 }
 
 const ENGINE_SCENE_MAGIC: &[u8; 8] = b"KESCENE1";
-pub const ENGINE_SCENE_CACHE_VERSION: u32 = 2;
+pub const ENGINE_SCENE_CACHE_VERSION: u32 = 4;
 
 fn write_str(buf: &mut Vec<u8>, s: &str) {
     let bytes = s.as_bytes();
@@ -1866,7 +1879,8 @@ mod tests {
             Some("QUARTZ_ORE")
         );
         assert_eq!(map_block("minecraft:ice"), Some("ICE"));
-        assert_eq!(map_block("minecraft:spawner"), None);
+        assert_eq!(map_block("minecraft:spawner"), Some("SPAWNER"));
+        assert_eq!(map_block("minecraft:cactus[age=0]"), Some("CACTUS"));
         assert_eq!(map_block("minecraft:nether_gold_ore"), Some("STONE"));
         assert_eq!(map_block("minecraft:nether_bricks"), Some("STONE"));
         assert_eq!(map_block("minecraft:crimson_nylium"), Some("STONE"));
@@ -1876,7 +1890,7 @@ mod tests {
         assert_eq!(map_block("minecraft:warped_roots"), Some("AIR"));
         assert_eq!(map_block("minecraft:nether_sprouts"), Some("AIR"));
         assert_eq!(map_block("minecraft:crimson_fungus"), Some("AIR"));
-        assert_eq!(map_block("minecraft:cactus"), None);
+        assert_eq!(map_block("minecraft:cactus"), Some("CACTUS"));
         assert_eq!(map_block("minecraft:big_dripleaf"), None);
         assert_eq!(map_block("minecraft:nether_wart_block"), Some("STONE"));
         assert_eq!(map_block("minecraft:warped_wart_block"), Some("STONE"));
@@ -1886,7 +1900,7 @@ mod tests {
         assert_eq!(map_block("minecraft:weeping_vines"), Some("AIR"));
         assert_eq!(map_block("minecraft:nether_portal[axis=x]"), Some("AIR"));
         assert_eq!(map_block("minecraft:soul_sand"), None);
-        assert_eq!(map_block("minecraft:chest"), None);
+        assert_eq!(map_block("minecraft:chest[facing=north]"), Some("CHEST"));
         assert_eq!(map_block("minecraft:white_bed"), None);
         assert_eq!(map_item("minecraft:cooked_porkchop"), Some("cooked_meat"));
         assert_eq!(map_item("minecraft:sand"), Some("dirt"));
@@ -2095,19 +2109,19 @@ entities: [
         .unwrap();
         assert_eq!(manifest.schema_version, 2);
         assert_eq!(manifest.baseline_rule_version, "pre_f27a21_f27a22");
-        assert_eq!(manifest.loaded, 381);
-        assert_eq!(manifest.skipped, 117);
+        assert_eq!(manifest.loaded, 391);
+        assert_eq!(manifest.skipped, 107);
         assert_eq!(manifest.loaded + manifest.skipped, 498);
         assert_eq!(manifest.baseline_sha, "9dfe82cf");
-        assert_eq!(manifest.outcomes.get("pass"), Some(&214));
-        assert_eq!(manifest.outcomes.get("fail"), Some(&49));
-        assert_eq!(manifest.outcomes.get("intermittent"), Some(&95));
+        assert_eq!(manifest.outcomes.get("pass"), Some(&218));
+        assert_eq!(manifest.outcomes.get("fail"), Some(&50));
+        assert_eq!(manifest.outcomes.get("intermittent"), Some(&100));
         assert_eq!(manifest.outcomes.get("unknown"), Some(&23));
-        assert_eq!(manifest.kinds.get("death"), Some(&266));
+        assert_eq!(manifest.kinds.get("death"), Some(&274));
         assert_eq!(manifest.kinds.get("respawn"), Some(&3));
-        assert_eq!(manifest.kinds.get("spell"), Some(&112));
+        assert_eq!(manifest.kinds.get("spell"), Some(&114));
         assert_eq!(manifest.kinds.get("stuck"), None);
-        assert_eq!(manifest.dropped_items_total, 1258);
+        assert_eq!(manifest.dropped_items_total, 1300);
     }
 
     fn write_temp_scene(dir: &Path, name: &str, body: &str) -> PathBuf {
