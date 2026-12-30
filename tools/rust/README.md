@@ -5,8 +5,8 @@ Optional stable Rust workspace for corpus ingestion, caching, replay orchestrati
 ## Crates
 
 - `kindred-sim` — flat `VoxelGrid`, 32-block `SimWorld` vocabulary (64-bit palette; includes `MAGMA`, `BAMBOO`, `CHAIN`, `DRIPSTONE`, `NETHERRACK`, `FENCE`, `BASALT`, `COBWEB`, `MELON`, `BLACKSTONE`, `QUARTZ_ORE`, `ICE`), allocation-free 3D DDA sight sweep, `GeometryDiagnostics`, and `engine::RustWorldEngine` (`OutTracker`, `parse_trace`, `run_trace_replay`, `run_closed_loop_env`).
-- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity (`SCENE_FORMAT_VERSION = 4`), strict `baseline.json` validation, full-baseline SHA-256 atomic scene cache, bounded parallel import (`rayon`), paired scene-level `compare_reports` (`schemaVersion: 3`), `load_scene_for_engine`, and advisory `select_checks`.
-- `kindred-cli` — `kindred` binary with `--backend java|rust|differential`, atomic source+resource+JVM-version `javac` cache, and `kindred check`.
+- `kindred-replay` — zero-regex streaming SNBT scanner with exact `tools/sim/corpus_scenes.py` parity (`SCENE_FORMAT_VERSION = 8`), strict `baseline.json` validation, full-baseline SHA-256 atomic scene cache, versioned `.escene` sidecars, reusable `WorldScratch` buffers, bounded parallel import (`rayon`), paired scene-level `compare_reports` (`schemaVersion: 3`), `load_scene_for_engine`, and advisory `select_checks`.
+- `kindred-cli` — `kindred` binary with `--backend java|rust|differential`, atomic source+resource+JVM-version `javac` cache, `kindred check`, `kindred capabilities`, `kindred integrate`, and `kindred screen`.
 
 ## Build and test
 
@@ -31,6 +31,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" select --base origin/main
 "$BIN" check --quick
 "$BIN" check --scene diag-holepit-079bdc2-8675309-kindred-85640 --ref baseline-report.json --json
+"$BIN" capabilities --json
+"$BIN" integrate --scene diag-holepit-079bdc2-8675309-kindred-85640
+"$BIN" screen --all --seeds 27 --jobs 4
 ```
 
 ## Boundaries
@@ -38,4 +41,6 @@ BIN=tools/rust/target/release/kindred
 - Java remains authoritative for Minecraft integration, AI behavior, native GameTests, and qualification.
 - `--backend rust` executes standalone `closed_loop_env` physics only (no AI planner or mob AI claimed) and never silently falls back to Java.
 - `--backend differential` replays real Java action/mutation/external-damage traces inside `RustWorldEngine` to verify physics/environment equivalence.
-- `kindred check` and `kindred select` are advisory only.
+- `kindred integrate` keeps Java decisions authoritative and applies the compact action protocol to a resident Rust world.
+- `kindred screen` runs deterministic environmental variations only; it is not autonomous AI validation.
+- `kindred check` and `kindred select` are advisory only. An empty or failed change selection is an error, not a pass.
