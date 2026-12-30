@@ -226,3 +226,109 @@ class RelayTests(unittest.TestCase):
         relay.issue(dict(META, seed="202"))
         with self.assertRaises(ValueError):
             relay.push("10-1-202", token, r.encode(segment()))
+
+    def test_status_codes_headers_healthz_and_auth_mode(self):
+        # Unauthorized /register returns 401
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("register", json.dumps(META).encode(), "wrong")
+        self.assertEqual(ctx.exception.code, 401)
+        # HEAD /healthz and GET /healthz succeed with security headers
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.server.server_port}/healthz", method="HEAD"
+        )
+        with urllib.request.urlopen(req, timeout=5) as res:
+            self.assertEqual(res.status, 200)
+            self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(res.headers.get("Referrer-Policy"), "no-referrer")
+            self.assertEqual(
+                res.headers.get("Cross-Origin-Resource-Policy"), "cross-origin"
+            )
+            self.assertEqual(res.read(), b"")
+        token = relay.issue(META)
+        auth_mode = (relay.ROOT / "10-1-101" / "auth").stat().st_mode & 0o777
+        self.assertEqual(auth_mode, 0o600)
+        # Wrong bearer token on /append -> 401 before body processing
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("append/10-1-101", b"x", "badtoken")
+        self.assertEqual(ctx.exception.code, 401)
+        # Unknown session -> 404
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("append/999-1-101", b"x", token)
+        self.assertEqual(ctx.exception.code, 404)
+        # Oversized /register -> 413
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("register", b"{" + b" " * 1024 + b"}", relay.KEY)
+        self.assertEqual(ctx.exception.code, 413)
+        # Complete session rejects subsequent append with 409
+        done = segment()
+        done.update(complete=True, budget=5)
+        self.request("append/10-1-101", r.encode(done), token)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("append/10-1-101", r.encode(segment(1)), token)
+        self.assertEqual(ctx.exception.code, 409)
+
+    def test_empty_session_and_corrupt_refresh_cleanup(self):
+        relay.issue(META)
+        relay.SESSIONS["10-1-101"]["received"] -= relay.EMPTY_SESSION_SECONDS + 10
+        relay.clean()
+        self.assertNotIn("10-1-101", relay.SESSIONS)
+        # Corrupt manifest and stale tmp file should not crash refresh()
+        corrupt = relay.ROOT / "99-1-101"
+        corrupt.mkdir(parents=True)
+        (corrupt / "manifest.json").write_text("{not json")
+        stale_tmp = relay.ROOT / "stale.tmp"
+        stale_tmp.write_text("leftover")
+        import os, time
+
+        old = time.time() - 7200
+        os.utime(stale_tmp, (old, old))
+        relay.refresh()
+        self.assertFalse(stale_tmp.exists())
+        self.assertNotIn("99-1-101", relay.SESSIONS)
+
+    def test_zip_compression_ratio_and_bounded_read(self):
+        bomb = zipdata({"101/0.json.gz": b"0" * 500_000})
+        with tempfile.TemporaryDirectory() as root:
+            with zipfile.ZipFile(io.BytesIO(bomb)) as z:
+                # Directly confirm read_member enforces hard byte ceiling
+                info = z.infolist()[0]
+                with self.assertRaises(ValueError):
+                    publish.read_member(z, info, limit=1024)
+            # Confirm high-ratio compressed member fails members()
+            ratio_buf = io.BytesIO()
+            with zipfile.ZipFile(ratio_buf, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                z.writestr("101/0.json.gz", b"A" * 3_000_000)
+            with zipfile.ZipFile(io.BytesIO(ratio_buf.getvalue())) as z:
+                with self.assertRaises(ValueError):
+                    publish.members(z)
+
+    def test_send_stops_on_permanent_http_error(self):
+        import send
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            ticket = d / "ticket"
+            ticket.write_text(json.dumps(["10-1-101", "scoped"]))
+            ticket.with_suffix(".done").write_text("")
+            (d / "0.json.gz").write_bytes(r.encode(segment(0)))
+            err = urllib.error.HTTPError("http://x", 401, "unauth", {}, None)
+            with (
+                patch.object(sys, "argv", ["send.py", "follow", str(ticket), str(d)]),
+                patch.object(send, "post", side_effect=err) as mock_post,
+            ):
+                send.main()
+            self.assertEqual(mock_post.call_count, 1)
+            self.assertFalse(ticket.exists())
+
+    def test_eval_environment_strips_view_master(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "eval_run", publish.ROOT / "tools/eval/run.py"
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with patch.dict("os.environ", {"VIEW_MASTER": "supersecret", "KINDRED_VIEW": "standard"}):
+            env = mod.environment("goal=dragon; strategist=off; voice=off")
+        self.assertNotIn("VIEW_MASTER", env)
+        self.assertNotIn("KINDRED_VIEW", env)

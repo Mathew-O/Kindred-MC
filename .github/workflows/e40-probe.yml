@@ -279,7 +279,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/ticket" ]; then
             python3 tools/view/send.py follow "$RUNNER_TEMP/ticket" "run/eval/$BUILD/$SEED/view" &
             sender=$!
-            trap 'touch "$RUNNER_TEMP/ticket.done"; timeout 8 tail --pid="$sender" -f /dev/null || kill "$sender" || true' EXIT
+            trap 'touch "$RUNNER_TEMP/ticket.done"; timeout 20 tail --pid="$sender" -f /dev/null || kill "$sender" || true' EXIT
           fi
           python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
       - name: Separate recordings from scoring artifacts

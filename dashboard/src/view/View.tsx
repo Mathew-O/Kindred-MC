@@ -19,6 +19,7 @@ import { Catalog, url, type Recording } from "./catalog";
 import {
   segment,
   frameAt,
+  stride,
   type Manifest,
   type Chunk,
   type Actor,
@@ -139,10 +140,14 @@ function useStream(row: Recording | undefined, tick: number) {
     return () => controller.abort();
   }, [row?.id, next, chunk]);
 
+  const frame = m && chunk ? frameAt(chunk, tick, m.profile) : undefined;
+  const nextFrame =
+    frame && chunk ? chunk.frames.find((x) => x.tick > frame.tick) : undefined;
   return {
     m,
     chunk,
-    frame: m && chunk ? frameAt(chunk, tick, m.profile) : undefined,
+    frame,
+    nextFrame,
     error,
     retry: () => retry((n) => n + 1),
   };
@@ -210,7 +215,7 @@ function Theater({
     [compare, pair] = useState("");
   const [now, setNow] = useState(Date.now);
   const box = useRef<HTMLDivElement>(null);
-  const { m, chunk, frame, error, retry } = useStream(row, tick);
+  const { m, chunk, frame, nextFrame, error, retry } = useStream(row, tick);
   const other = items.find((x) => x.id === compare);
   const second = useStream(other, tick);
   const snapshot = row.profile === "snapshot",
@@ -330,6 +335,9 @@ function Theater({
       <World
         actor={actor}
         frame={state.frame}
+        nextFrame={state.nextFrame}
+        tick={tick}
+        maxStride={stride[state.m?.profile ?? ""] ?? 0}
         frames={state.chunk.frames}
         palette={state.chunk.palette}
         mode={mode}
@@ -387,7 +395,7 @@ function Theater({
         </div>
         <div className="arena">
           <div className="lenses">
-            {screen({ frame, chunk, m, error, retry }, p)}
+            {screen({ frame, nextFrame, chunk, m, error, retry }, p)}
             {other &&
               screen(
                 second,
@@ -552,9 +560,10 @@ function Theater({
       <small>
         {snapshot
           ? "Recorded incident position. Eye height approximated. No continuous playback."
-          : "Sampled poses · 1× = 20 ticks/s. Trails cover the current segment."}{" "}
-        Terrain ends at observed bounds. Pink markers are entities, gold markers
-        are drops.
+          : "Sampled poses · 1× = 20 ticks/s (interpolated only across valid consecutive samples). Trails cover the current segment."}{" "}
+        Observed bounds outlined in faint cyan. Mob markers show nearby entities
+        (lime creepers, violet endermen/bosses, red hostiles, green passive);
+        gold diamonds are drops.
       </small>
       <small>
         Drag to rotate · Scroll to zoom · 1 / 2 / 3 players · F first person · T

@@ -167,7 +167,7 @@ def decode(blob):
 def encode(s):
     return gzip.compress(
         json.dumps(s, separators=(",", ":"), allow_nan=False).encode(),
-        compresslevel=3,
+        compresslevel=6,
         mtime=0,
     )
 
@@ -249,7 +249,7 @@ def summary(m):
     return {k: v for k, v in m.items() if k not in ("parts", "events")}
 
 
-def save(path, data):
+def save(path, data, mode=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes(
@@ -257,6 +257,8 @@ def save(path, data):
         if isinstance(data, bytes)
         else json.dumps(data, separators=(",", ":")).encode()
     )
+    if mode is not None:
+        tmp.chmod(mode)
     tmp.replace(path)
 
 

@@ -67,6 +67,9 @@
   background: #0a1019;
   margin: 0;
 }
+.lenses > p {
+  padding: 52px 16px 16px;
+}
 .viewport canvas {
   position: absolute;
   inset: 0;
@@ -161,6 +164,65 @@
   top: 0;
   width: 2px;
   height: 6px;
+}
+.viewport .canvasHost {
+  position: absolute;
+  inset: 0;
+}
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  background: #ffffffcc;
+  box-shadow: 0 0 2px #000000cc;
+}
+.crosshair::before {
+  left: 6px;
+  top: 0;
+  width: 2px;
+  height: 14px;
+}
+.crosshair::after {
+  top: 6px;
+  left: 0;
+  height: 2px;
+  width: 14px;
+}
+.compass {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #51708a;
+  background: #040b13dd;
+  display: grid;
+  place-items: center;
+  font: 600 11px var(--mono);
+  color: var(--mint);
+  pointer-events: none;
+}
+.undergroundHint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  pointer-events: none;
+  font: 11px var(--mono);
+  background: #23190ae6;
+  border: 1px solid #966b28;
+  color: #ffd588;
+  padding: 5px 9px;
+  border-radius: 4px;
 }
 @media (max-width: 1050px) {
   .arena,

@@ -116,6 +116,13 @@ def snapshot(dest, meta, d, text):
     return summary(m)
 
 
+def read_member(z, info, limit=LIMIT):
+    with z.open(info) as f:
+        data = f.read(limit + 1)
+    check(len(data) <= limit)
+    return data
+
+
 def members(z):
     items = z.infolist()
     check(len(items) <= 5000 and sum(i.file_size for i in items) <= 512_000_000)
@@ -127,6 +134,7 @@ def members(z):
             and ".." not in p.parts
             and not re.search(r"[:\\]", i.filename)
             and (i.external_attr >> 16) & 0o170000 != 0o120000
+            and (i.compress_size == 0 or i.file_size <= max(65536, i.compress_size * 1000))
         )
     return items
 
@@ -146,7 +154,7 @@ def archive(dest, meta, blob):
             seqs[int(m[2])] = i
         for seed, seqs in groups.items():
             m = {**meta, "id": meta["id"] + seed[len(meta["seed"]) :], "seed": seed}
-            result = export(dest, m, (z.read(seqs[k]) for k in sorted(seqs)))
+            result = export(dest, m, (read_member(z, seqs[k]) for k in sorted(seqs)))
             if result:
                 yield result
 
@@ -163,8 +171,8 @@ def incidents(dest, meta, blob):
                 yield snapshot(
                     dest,
                     meta,
-                    json.loads(z.read(key)),
-                    z.read(files[key[:-4] + "snbt"]).decode(),
+                    json.loads(read_member(z, files[key])),
+                    read_member(z, files[key[:-4] + "snbt"]).decode(),
                 )
             except ERRORS:
                 continue
