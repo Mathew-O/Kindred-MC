@@ -1,0 +1,24 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      VIEW_MASTER: ${VIEW_MASTER:?Set a random 32-byte secret}
+      VIEW_MAX_BYTES: ${VIEW_MAX_BYTES:-2000000000}
+      VIEW_RETENTION_HOURS: ${VIEW_RETENTION_HOURS:-72}
+    volumes: [recordings:/data]
+    read_only: true
+    mem_limit: 768m
+    pids_limit: 128
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      VIEW_DOMAIN: ${VIEW_DOMAIN:?Set relay hostname}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+    ports: ["443:443", "80:80"]
+volumes:
+  recordings:
+  certs:

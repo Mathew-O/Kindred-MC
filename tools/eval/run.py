@@ -207,7 +207,7 @@ def environment(scenario):
     key and settings, and the voice's and the Chronicle's named daily caps (MODEL_CAPS), only when the scenario says
     strategist=on or voice=on (the voice speaks through the strategist's connection). With voice=on and strategist=off
     the server asks no stance, question or rescue of the model (E-20d): the key is passed for the voice's lines alone."""
-    env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and not k.startswith("KINDRED_")}
+    env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and k != "VIEW_MASTER" and not k.startswith("KINDRED_")}
     wants_model = any(part.replace(" ", "").lower() in ("strategist=on", "voice=on") for part in scenario.split(";"))
     if wants_model:
         for name, value in os.environ.items():
