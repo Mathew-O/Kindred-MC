@@ -38,6 +38,8 @@ Want a visual control panel? Install the same JAR on your Fabric client and pres
 
 ## Follow the experiments
 
+**Can an autonomous player experience Minecraft the way a human would?** Read the [research direction](docs/research.md) to see how we plan to study what a player chooses to do when nobody gives it a task.
+
 [**Open the evaluation dashboard →**](https://mathew-o.github.io/Kindred-MC/)
 
 How often does a team reach the Nether? Where does it lose time? Explore [dragon progression](https://mathew-o.github.io/Kindred-MC/#/dragon-progression), inspect [recurring failures](https://mathew-o.github.io/Kindred-MC/#/failure-analysis) or [compare runs](https://mathew-o.github.io/Kindred-MC/#/compare) on matching seeds. The dashboard refreshes after completed E-40 probes and on a six-hour schedule.

@@ -62,4 +62,8 @@ E-11 extends existing projects with dependencies, assignee, stock reservations, 
 Local gameplay has no API requirement. Optional Claude/OpenAI requests obey F-19: meaningful events, duplicate suppression, compact context, deadlines, token limits, stale rejection and billing. No Jev, hosted orchestration requirement, per-tick requests or generated code.
 
 ## Engineering priority
-The canonical tracker owns work order. Qualify native player mechanics and actual traversal first, then local first-night/iron progression, team supply chains, Nether trips and multi-seed Dragon completion. Social richness remains a refinement. Measure interventions, recovery, conservation, tick time and API tokens. Historical fixture counts are not playthrough evidence.
+Follow the [research direction](research.md) and [canonical tracker](feature-spec.md). E-40 tests mechanics, traversal, survival, team supply and progression through the Dragon. E-73 observes goal choice and revision without assigning an objective. Measure both independently.
+
+Keep goal selection separate from skill execution. A crossing skill could serve exploration, trade or a rescue. For consequential choices, aim to trace the observation, alternatives, selection, interruption and outcome. Keep evaluation labels outside the decision inputs. Apply this separation to Java and Rust work, preserving server authority, local operation, reproducible replay and tick budgets. Report simulated and live behavior separately.
+
+Measure interventions, recovery, conservation, tick time and API tokens. Historical fixture counts are not playthrough evidence.
