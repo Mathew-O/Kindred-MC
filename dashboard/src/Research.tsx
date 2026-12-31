@@ -1,17 +1,29 @@
 import { ArrowRight } from "lucide-react";
-import { date, fmt, reach, signed, type Data } from "./data";
-import { objective, starters } from "./batches";
+import { date, fmt, reach, signed } from "./data";
+import { objective } from "./batches";
 import { Link, Panel, Source, type Props } from "./ui";
+import { ProjectUpdates, type Activity } from "./ProjectUpdates";
 import "./research.css";
 
 const milestones = [
+  ["Wooden tools", "wooden_tool"],
+  ["Stone tools", "stone_tools"],
+  ["Iron ingot", "iron_ingot"],
+  ["Iron pickaxe", "iron_pickaxe"],
   ["Portal lit", "portal_lit"],
   ["Nether entered", "nether_entered"],
   ["Blaze rods", "blaze_rods"],
   ["Dragon defeated", "dragon"],
 ];
 
-export function Research({ b, data, history }: Props & { data: Data }) {
+export function Research({
+  b,
+  data,
+  history,
+  choose,
+  live,
+  probeStatus,
+}: Props & Activity) {
   const prior = history[1];
   const paired = prior && data.reports[prior.id + "-" + b.id]?.stuckMinutes;
   const eligible =
@@ -23,23 +35,32 @@ export function Research({ b, data, history }: Props & { data: Data }) {
       (w) =>
         w.complete === true && w.ticksRun > 0 && Object.keys(w.players).length,
     );
-  const entry = reach(b, "nether_entered");
+  // Fix one identity across worlds, independent of outcomes or roster order.
+  const player = [
+    ...new Set(b.worlds.flatMap((w) => Object.keys(w.players))),
+  ].sort()[0];
+  const entry = reach(b, "nether_entered", player);
   return (
     <>
       <div className="hero research-intro">
-        <small>Cooperative survival · Minecraft Java Edition</small>
-        <h2>How far can three AI players get starting with nothing?</h2>
+        <small>Autonomous survival · Minecraft Java Edition</small>
+        <h2>How far can a Kindred player get starting with nothing?</h2>
         <p>
-          Kindred, Sol and Echo share a survival world. Their goal is to gather
-          resources, craft tools and defeat the Ender Dragon together. We track
-          which milestones they reach across different worlds and how much time
-          they lose when they get stuck.
+          Every Kindred player is designed to have the same abilities. Follow
+          one player from gathering wood and crafting tools to entering the
+          Nether. The long-term goal is to defeat the Ender Dragon.
         </p>
       </div>
-      <div className="split research">
-        <Panel title="Team milestones" action={<Source b={b} />}>
+      <ProjectUpdates
+        data={data}
+        live={live}
+        probeStatus={probeStatus}
+        choose={choose}
+      />
+      <div className="split research" id="research-results">
+        <Panel title="Individual milestones" action={<Source b={b} />}>
           <small>
-            {date(b.date)} · {objective(b)} · {starters(b)}
+            {date(b.date)} · {objective(b)}
           </small>
           {!eligible ? (
             <p>
@@ -48,7 +69,7 @@ export function Research({ b, data, history }: Props & { data: Data }) {
               results.
             </p>
           ) : !entry.n ? (
-            <p>Team milestone records are unavailable for this batch.</p>
+            <p>Individual milestone records are unavailable for this batch.</p>
           ) : (
             <>
               <p>
@@ -64,7 +85,7 @@ export function Research({ b, data, history }: Props & { data: Data }) {
                 )}
               </p>
               {milestones.map(([label, key]) => {
-                const { hits, n, rate } = reach(b, key);
+                const { hits, n, rate } = reach(b, key, player);
                 return (
                   <div className="research-row" key={key}>
                     <span>{label}</span>
@@ -80,9 +101,9 @@ export function Research({ b, data, history }: Props & { data: Data }) {
                 );
               })}
               <p>
-                A world counts once if any teammate recorded the milestone. Each
-                row uses direct observations. Later milestones do not fill gaps
-                in earlier records.
+                We follow one player across worlds using the first identifier in
+                alphabetical order for this batch. Only that player’s recorded
+                milestones count. Teammates may have helped.
               </p>
             </>
           )}
@@ -90,7 +111,7 @@ export function Research({ b, data, history }: Props & { data: Data }) {
             Explore progression <ArrowRight size={15} />
           </a>
         </Panel>
-        <Panel title="Time lost to getting stuck">
+        <Panel title="Team context · Time stuck">
           {eligible && paired && paired.n > 0 && prior ? (
             <>
               <small>
@@ -183,7 +204,7 @@ export function Research({ b, data, history }: Props & { data: Data }) {
             reproduce this view.
           </p>
           <p>
-            Batch {b.id} · {b.scenario}
+            Batch {b.id} · {objective(b)}
           </p>
           <div className="research-links">
             <a

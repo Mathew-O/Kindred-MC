@@ -82,7 +82,7 @@ test("live jobs and completed evidence remain separate", async ({ page }) => {
     }),
   );
   await page.goto("./#/evaluations");
-  await expect(page.getByText("1 active runs")).toBeVisible();
+  await expect(page.getByText("1 active run", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: "9876543" }),
   ).toContainText("queued");

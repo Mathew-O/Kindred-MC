@@ -435,6 +435,11 @@ function App({ data }: { data: Data }) {
     data,
     active,
     live: error ? undefined : snap?.runs,
+    probeStatus: error
+      ? "Unavailable"
+      : snap
+        ? "Checked " + date(new Date(snap.time).toISOString())
+        : "Checking…",
   };
   const View = [
     Overview,
@@ -515,7 +520,9 @@ function App({ data }: { data: Data }) {
               : !snap
                 ? "Checking Actions"
                 : snap.runs.length
-                  ? snap.runs.length + " active runs"
+                  ? snap.runs.length === 1
+                    ? "1 active run"
+                    : snap.runs.length + " active runs"
                   : "No active probes"}
           </a>
         </div>
