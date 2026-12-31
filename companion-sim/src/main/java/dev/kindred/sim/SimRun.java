@@ -2085,7 +2085,8 @@ public final class SimRun {
                     var walled = cover(hissing);
                     if (walled.state().equals("COMPLETED")) return Outcome.done("native_fight");
                 }
-                guarding = hissing != null ? hissing : shield && (creeper || mob.kind.equals("skeleton")) ? mob : null;
+                // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
+                guarding = hissing != null ? hissing : shield ? mob : null;
                 pass(12, false);
                 if (!mobs.contains(mob)) break;
                 if (distance(mob) > 2.8) approach(mob);
@@ -2366,8 +2367,10 @@ public final class SimRun {
                 case "zombie", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
-                        hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
-                                "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        if (!shielded(mob)) {
+                            hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
+                                    "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        }
                         mob.cooldown = 20;
                     }
                 }
