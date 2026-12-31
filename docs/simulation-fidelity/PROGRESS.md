@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `0e621dbab` remaining spell-bucket recapture.
+HEAD: pending commit of the third drowning-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -350,9 +350,31 @@ Aligned comparison:
 
 Observed: both native spell recaptures survived. Sim died. Why sim later fell or drowned after the movement split remains inferred.
 
+A fourteenth targeted recapture covered two more historical drowning scenes:
+
+```sh
+kindred capture-native --scene e40a13-fe2ba3b-20261030-echo-60192 --scene e40a14-80b7150-404-sol-27785 --out /tmp/native-telemetry-drown3
+kindred replay --scene e40a13-fe2ba3b-20261030-echo-60192 --scene e40a14-80b7150-404-sol-27785 --backend differential --out /tmp/sim-diff-drown3
+kindred divergence --native /tmp/native-telemetry-drown3 --sim /tmp/sim-diff-drown3/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a13-fe2ba3b-20261030-echo-60192` | drowning escape/air | pass, alive, start air -2, min air -16, health stayed 18.000, air back to 300 by t=105, no hurts | fail, drowned; air agreed through t=10; health dropped to 16.480 at rel 20 while still at the start cell |
+| `e40a14-80b7150-404-sol-27785` | drowning escape/air | pass, alive, start air 86, min air 56, air back to 300 by t=139, health stayed 11.540, no hurts | fail, drowned; air agreed through t=20; stayed at the start cell |
+
+Aligned comparison:
+
+- Echo drowning: t=5 air agreed at -7 and health agreed at 18.000. First divergence at t=5 on `cellDelta`, native `0 -1 0` vs sim `0 0 0`. Native health stayed 18.000 through negative air and recovered. Sim health fell at rel 20 and later drowned.
+- Sol drowning: air agreed through t=20, including t=15 air 71. First divergence at t=15 on `cellDelta`, native `0 1 0` vs sim `0 0 0`. Native later recovered air to 300. Sim stayed at the start cell and drowned.
+
+Observed: both native drowning recaptures recovered air and survived with no hurt events. Sim drowned. Why native changed cell while sim stayed put remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty-six scenes now have newly captured tick traces, including all six spell-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty-eight scenes now have newly captured tick traces, including all six spell-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -405,6 +427,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --out /tmp/native-telemetry-spell3
 "$BIN" replay --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --backend differential --out /tmp/sim-diff-spell3
 "$BIN" divergence --native /tmp/native-telemetry-spell3 --sim /tmp/sim-diff-spell3/traces
+"$BIN" capture-native --scene e40a13-fe2ba3b-20261030-echo-60192 --scene e40a14-80b7150-404-sol-27785 --out /tmp/native-telemetry-drown3
+"$BIN" replay --scene e40a13-fe2ba3b-20261030-echo-60192 --scene e40a14-80b7150-404-sol-27785 --backend differential --out /tmp/sim-diff-drown3
+"$BIN" divergence --native /tmp/native-telemetry-drown3 --sim /tmp/sim-diff-drown3/traces
 ```
 
 ## Next task
