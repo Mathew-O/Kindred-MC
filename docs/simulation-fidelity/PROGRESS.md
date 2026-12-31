@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `930471252` third spider-bucket recapture.
+HEAD: pending commit of the last spider-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -502,9 +502,31 @@ Aligned comparison:
 
 Observed: both native spider recaptures survived. Sim died to earlier Spider hits. Why native movement diverged at t=5, and why sim combat landed first, remains inferred.
 
+A twenty-first targeted recapture covered the last two historical spider scenes. All eight spider-bucket scenes now have newly captured tick traces.
+
+```sh
+kindred capture-native --scene e40c1-eed2dc5-8675309-kindred-171479 --scene factions-e40a16seeds-b7b4bec-31102026-kindred-17463 --out /tmp/native-telemetry-spider4
+kindred replay --scene e40c1-eed2dc5-8675309-kindred-171479 --scene factions-e40a16seeds-b7b4bec-31102026-kindred-17463 --backend differential --out /tmp/sim-diff-spider4
+kindred divergence --native /tmp/native-telemetry-spider4 --sim /tmp/sim-diff-spider4/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40c1-eed2dc5-8675309-kindred-171479` | death / slain by Spider | pass, alive, hurts t=86 delta 1.440 and t=87 delta 0.700, later healed to 20 | fail, slain by Spider; first `hurt 2.0` after relative tick 5; t=10 health 14.113 |
+| `factions-e40a16seeds-b7b4bec-31102026-kindred-17463` | death / slain by Spider | pass, alive, health stayed 2.000 for 1200 ticks, no hurts | fail, slain by Spider; first `hurt 2.0` after relative tick 5; respawned at rel 45 |
+
+Aligned comparison:
+
+- Kindred spider 15.633: t=5 health agreed at 15.633. First divergence at t=5 on `cellDelta`, native `0 0 -1` vs sim `0 0 0`. Native first hurts were t=86 and t=87. Sim first Spider hit was after relative tick 5 and health fell to 14.113 by t=10.
+- Kindred spider 2.000: t=5 health agreed at 2.000. First divergence at t=5 on `cellDelta`, native `0 -1 0` vs sim `0 0 0`. Native health stayed 2.000 with no hurt events. Sim first Spider hit was after relative tick 5 and then respawned.
+
+Observed: both native spider recaptures survived. Sim died to earlier Spider hits. Why native movement diverged at t=5, and why sim combat landed first, remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Thirty-nine scenes now have newly captured tick traces, including all six spell-bucket scenes and all fourteen drowning-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Forty-one scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, and all eight spider-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. Comparison uses the newly observed trace.
 
@@ -578,8 +600,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a17-7bc5b42-101-sol-53904 --scene e40a17-7bc5b42-505-sol-66039 --out /tmp/native-telemetry-spider3
 "$BIN" replay --scene e40a17-7bc5b42-101-sol-53904 --scene e40a17-7bc5b42-505-sol-66039 --backend differential --out /tmp/sim-diff-spider3
 "$BIN" divergence --native /tmp/native-telemetry-spider3 --sim /tmp/sim-diff-spider3/traces
+"$BIN" capture-native --scene e40c1-eed2dc5-8675309-kindred-171479 --scene factions-e40a16seeds-b7b4bec-31102026-kindred-17463 --out /tmp/native-telemetry-spider4
+"$BIN" replay --scene e40c1-eed2dc5-8675309-kindred-171479 --scene factions-e40a16seeds-b7b4bec-31102026-kindred-17463 --backend differential --out /tmp/sim-diff-spider4
+"$BIN" divergence --native /tmp/native-telemetry-spider4 --sim /tmp/sim-diff-spider4/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell-bucket and drowning-bucket recapture are complete. Continue the remaining combat and other scenes.
+Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, and spider recapture are complete. Continue the remaining skeleton, zombie, and other scenes.
