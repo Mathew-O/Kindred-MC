@@ -9,6 +9,8 @@ const titles = [
   "Compare",
   "Infrastructure",
   "Engineering",
+  "Research",
+  "Goals",
 ];
 for (const width of [1440, 390]) {
   test("Production Pages navigation at " + width, async ({ page }) => {
@@ -23,8 +25,9 @@ for (const width of [1440, 390]) {
         .getByRole("navigation")
         .getByText(name, { exact: true })
         .click();
+      const heading = name === "Goals" ? "Project Goals" : name;
       await expect(
-        page.getByRole("heading", { name, exact: true, level: 1 }),
+        page.getByRole("heading", { name: heading, exact: true, level: 1 }),
       ).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

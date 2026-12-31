@@ -63,6 +63,7 @@ jobs:
           pip install jsonschema==4.25.1
           python -m unittest discover -s tools/dashboard/tests
           python -m unittest discover -s tools/view/tests
+          python tools/dashboard/goals.py
           python tools/view/publish.py --offline
           cd dashboard
           npm ci

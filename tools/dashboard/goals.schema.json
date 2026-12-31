@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mathew-o.github.io/Kindred-MC/goals-v1.json",
+  "type": "object",
+  "required": [
+    "version",
+    "generatedAt",
+    "trackerUpdatedAt",
+    "stage",
+    "calculationNote",
+    "summary",
+    "behavioral",
+    "engineering",
+    "categories"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "generatedAt": { "type": "string", "minLength": 10 },
+    "trackerUpdatedAt": { "type": "string", "minLength": 10 },
+    "stage": { "type": "string" },
+    "calculationNote": { "type": "string" },
+    "earnedBatch": {
+      "type": ["object", "null"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "worlds": { "type": "integer", "minimum": 1 },
+        "source": { "type": "string" }
+      }
+    },
+    "summary": { "$ref": "#/$defs/counts" },
+    "behavioral": { "$ref": "#/$defs/counts" },
+    "engineering": { "$ref": "#/$defs/counts" },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "icon",
+          "domain",
+          "summary",
+          "status",
+          "trackedCount",
+          "checkedCount",
+          "completionPct",
+          "objectives"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" },
+          "title": { "type": "string" },
+          "icon": { "type": "string" },
+          "domain": { "enum": ["behavioral", "engineering"] },
+          "summary": { "type": "string" },
+          "subordinateNote": { "type": ["string", "null"] },
+          "status": { "$ref": "#/$defs/status" },
+          "trackedCount": { "type": "integer", "minimum": 0 },
+          "checkedCount": { "type": "integer", "minimum": 0 },
+          "completionPct": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+          "objectivesVerified": { "type": "integer", "minimum": 0 },
+          "objectivesInProgress": { "type": "integer", "minimum": 0 },
+          "objectivesBlocked": { "type": "integer", "minimum": 0 },
+          "objectivesPlanned": { "type": "integer", "minimum": 0 },
+          "objectivesInsufficient": { "type": "integer", "minimum": 0 },
+          "latestAchievement": { "type": ["string", "null"] },
+          "remainingChallenges": { "type": ["string", "null"] },
+          "nextMilestone": { "type": ["string", "null"] },
+          "objectives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "description",
+                "status",
+                "evidenceLevel",
+                "trackedCount",
+                "checkedCount",
+                "completionPct",
+                "features",
+                "evidence"
+              ],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "description": { "type": "string" },
+                "status": { "$ref": "#/$defs/status" },
+                "evidenceLevel": {
+                  "enum": [
+                    "planned",
+                    "implemented",
+                    "unit_tested",
+                    "simulation_verified",
+                    "live_minecraft_verified",
+                    "repeated_runs_verified",
+                    "insufficient_evidence"
+                  ]
+                },
+                "trackedCount": { "type": "integer", "minimum": 0 },
+                "checkedCount": { "type": "integer", "minimum": 0 },
+                "completionPct": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+                "latestAchievement": { "type": ["string", "null"] },
+                "challenges": { "type": ["string", "null"] },
+                "nextMilestone": { "type": ["string", "null"] },
+                "dataMetric": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "stage": { "type": "string" },
+                    "hits": { "type": "integer", "minimum": 0 },
+                    "n": { "type": "integer", "minimum": 0 },
+                    "rate": { "type": ["number", "null"] },
+                    "batch": { "type": "string" },
+                    "date": { "type": "string" },
+                    "source": { "type": "string" },
+                    "batchesWithHits": { "type": "integer", "minimum": 0 },
+                    "batchesEvaluated": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                "externalRef": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "path": { "type": "string" },
+                    "statusNote": { "type": "string" }
+                  }
+                },
+                "features": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "title", "done", "line", "state"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "title": { "type": "string" },
+                      "done": { "type": "boolean" },
+                      "line": { "type": "integer", "minimum": 1 },
+                      "state": { "type": "string" }
+                    }
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["label", "path", "kind"],
+                    "properties": {
+                      "label": { "type": "string" },
+                      "path": { "type": "string" },
+                      "kind": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "status": {
+      "enum": ["verified", "in_progress", "blocked", "planned", "insufficient_evidence"]
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "totalObjectives",
+        "verified",
+        "inProgress",
+        "blocked",
+        "planned",
+        "insufficientEvidence",
+        "trackedFeatures",
+        "checkedFeatures",
+        "milestoneCompletionPct"
+      ],
+      "properties": {
+        "totalObjectives": { "type": "integer", "minimum": 0 },
+        "verified": { "type": "integer", "minimum": 0 },
+        "inProgress": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "planned": { "type": "integer", "minimum": 0 },
+        "insufficientEvidence": { "type": "integer", "minimum": 0 },
+        "trackedFeatures": { "type": "integer", "minimum": 0 },
+        "checkedFeatures": { "type": "integer", "minimum": 0 },
+        "milestoneCompletionPct": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}
