@@ -105,6 +105,7 @@ export function ProjectUpdates({
     <div className="split research research-activity">
       <Panel
         title="Latest changes"
+        description="Recent merged updates on the main branch showing active research and engineering work."
         action={<Link path="commits/main/">Full history</Link>}
       >
         <small role="status">
@@ -128,6 +129,7 @@ export function ProjectUpdates({
       </Panel>
       <Panel
         title="Evaluation activity"
+        description="Live automated test runs currently in progress alongside the latest completed evaluation."
         action={
           <a href="#/evaluations">
             All runs <ArrowRight size={14} />

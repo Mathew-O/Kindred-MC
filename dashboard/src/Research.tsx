@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { date, fmt, reach, signed } from "./data";
 import { objective } from "./batches";
-import { Link, Panel, Source, type Props } from "./ui";
+import { Link, Panel, Source, InfoTip, type Props } from "./ui";
 import { ProjectUpdates, type Activity } from "./ProjectUpdates";
 import "./research.css";
 
@@ -63,7 +63,11 @@ export function Research({
         choose={choose}
       />
       <div className="split research" id="research-results">
-        <Panel title="Individual milestones" action={<Source b={b} />}>
+        <Panel
+          title="Individual milestones"
+          description="Share of evaluated worlds where one tracked player earned each survival step. Higher is better."
+          action={<Source b={b} />}
+        >
           <small>
             {date(b.date)} · {objective(b)}
           </small>
@@ -122,7 +126,18 @@ export function Research({
             Explore progression <ArrowRight size={15} />
           </a>
         </Panel>
-        <Panel title="Team context · Time stuck">
+        <Panel
+          title={
+            <span className="metric-label">
+              Team context · Time stuck
+              <InfoTip
+                label="About bootstrap interval"
+                text="A 95% bootstrap interval shows the plausible range of change across resampled matched worlds. If it crosses zero, the change may be noise."
+              />
+            </span>
+          }
+          description="Paired change in minutes spent making no recorded progress on identical seeds. Negative values are better."
+        >
           {eligible && paired && paired.n > 0 && prior ? (
             <>
               <small>
@@ -165,6 +180,7 @@ export function Research({
       </div>
       <Panel
         title="Experiment notebook"
+        description="A documented trial showing both improvements and trade-offs — including experiments we chose to revert."
         cls="research-case"
         action={
           <Link path="blob/3e73303b297083c809dbab75a10a2edb64dbbcb6/docs/rust-acceleration/HANDOFF.md">
@@ -192,7 +208,10 @@ export function Research({
         </div>
       </Panel>
       <div className="equal research">
-        <Panel title="How to read the evidence">
+        <Panel
+          title="How to read the evidence"
+          description="Key distinctions that separate earned in-game play from controlled tests and simulations."
+        >
           <p>
             <b>Earned runs</b> test what players accomplish from an unaided
             start. Staged tests isolate specific skills. The chart above
@@ -207,7 +226,10 @@ export function Research({
             Inspect recorded failures <ArrowRight size={15} />
           </a>
         </Panel>
-        <Panel title="Methods and data">
+        <Panel
+          title="Methods and data"
+          description="Downloadable source data and methodology links for reproducing these research views."
+        >
           <small>Dashboard snapshot · {date(data.updated)}</small>
           <p>
             Use the batch link above for the selected source. The public dataset

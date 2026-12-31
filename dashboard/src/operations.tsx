@@ -26,6 +26,7 @@ import {
   Metrics,
   Select,
   Bars,
+  InfoTip,
   colors,
 } from "./ui";
 type Extra = Props & { data: Data; live?: Run[] };
@@ -67,6 +68,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
     <>
       <Panel
         title="Actions monitor"
+        description="Live status of automated Minecraft evaluation workflows currently running on GitHub runners."
         action={
           <Link path="actions/workflows/e40-probe.yml">GitHub Actions</Link>
         }
@@ -103,7 +105,11 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
         ))}
       </Panel>
       <Experiment b={b} />
-      <Panel title={"Snapshot · " + b.name} action={<Source b={b} />}>
+      <Panel
+        title={"Snapshot · " + b.name}
+        description="A summary of results from this specific evaluation batch, showing how each starting world performed."
+        action={<Source b={b} />}
+      >
         {r?.priorAttempt && (
           <p className="warn">
             Showing scored evidence from attempt {r.priorAttempt}. The latest
@@ -157,6 +163,7 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
       </Panel>
       <Panel
         title="Batch results"
+        description="Searchable history of scored evaluations. Lower deaths and stuck time are better; higher milestone rates are better."
         action={
           <input
             aria-label="Search history"
@@ -168,7 +175,10 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
       >
         <BatchResults all={all} rows={matches} choose={choose} />
       </Panel>
-      <Panel title="Probe workflows">
+      <Panel
+        title="Probe workflows"
+        description="Automated test runs that examine how Kindred responds to different situations across starting worlds."
+      >
         <p>
           Job counts show running / queued / successful / failed. Status is the
           collection snapshot. Times in minutes.
@@ -202,7 +212,10 @@ export function Monitor({ runs, b, all, choose, live }: Extra) {
             })}
         />
       </Panel>
-      <Panel title="Repository evidence">
+      <Panel
+        title="Repository evidence"
+        description="Historical evaluation summaries stored directly in the GitHub repository."
+      >
         <Table
           heads="Batch|Format|Type|Worlds|Source"
           rows={matches
@@ -255,7 +268,18 @@ export function Compute({ b, runs, live, data }: Extra) {
     ci = data.ci.filter((x) => x.minutes != null);
   return (
     <>
-      <Panel title="Repository compute · E-40 only">
+      <Panel
+        title={
+          <span className="metric-label">
+            Repository compute · E-40 only
+            <InfoTip
+              label="About E-40 evaluations"
+              text="E-40 runs automated multi-seed survival evaluations in headless Minecraft on GitHub Actions runners."
+            />
+          </span>
+        }
+        description="Compute time and failure rates spent running automated Minecraft evaluation workflows."
+      >
         <Metrics
           rows={[
             [
@@ -274,6 +298,7 @@ export function Compute({ b, runs, live, data }: Extra) {
                 (100 * ended.filter((x) => x.status === "failure").length) /
                   ended.length,
               ) + "%",
+              "Share of finished evaluation workflows that failed. Lower is better.",
             ],
             ["Median workflow min", fmt(med(ended.map((x) => x.minutes!)))],
           ]}
@@ -284,7 +309,10 @@ export function Compute({ b, runs, live, data }: Extra) {
           Account-wide capacity is unknown.
         </p>
       </Panel>
-      <Panel title={b.name + " · measured throughput"}>
+      <Panel
+        title={b.name + " · measured throughput"}
+        description="How quickly this batch simulated Minecraft time relative to real-world runner time."
+      >
         <Metrics
           rows={[
             ["Runner-minutes", fmt(minutes || NaN)],
@@ -296,10 +324,22 @@ export function Compute({ b, runs, live, data }: Extra) {
                   : NaN,
               ),
             ],
-            ["Estimated sim vCPU-h", fmt(cpu)],
-            ["World h / runner h", fmt((s.hours * 60) / minutes, 2)],
+            [
+              "Estimated sim vCPU-h",
+              fmt(cpu),
+              "Virtual CPU hours estimated from reported cores times simulation minutes.",
+            ],
+            [
+              "World h / runner h",
+              fmt((s.hours * 60) / minutes, 2),
+              "Simulated game hours earned per hour of runner time. Higher means faster testing.",
+            ],
             ["Worlds / runner h", fmt((b.worlds.length * 60) / minutes, 2)],
-            ["Median ticks/s", fmt(s.tps)],
+            [
+              "Median ticks/s",
+              fmt(s.tps),
+              "Ticks per second (20 is normal Minecraft speed). Higher values simulate games faster.",
+            ],
             ["Artifacts observed", r?.artifacts],
             ["Last expiry", r?.expiry?.slice(0, 10)],
           ]}
@@ -309,7 +349,10 @@ export function Compute({ b, runs, live, data }: Extra) {
           retention is 30 days, summaries 90 days.
         </p>
       </Panel>
-      <Panel title="Capacity calculator">
+      <Panel
+        title="Capacity calculator"
+        description="Rough estimate of how long a batch of seeds would take under different runner counts and simulation speeds."
+      >
         <div className="inputs">
           {[
             "Seeds",
@@ -360,7 +403,10 @@ export function Compute({ b, runs, live, data }: Extra) {
         </p>
       </Panel>
       <div className="equal">
-        <Panel title="Probe wall time · minutes">
+        <Panel
+          title="Probe wall time · minutes"
+          description="Real-world duration of recent evaluation runs. Shorter bars mean faster feedback."
+        >
           <Chart
             bars
             values={ended
@@ -369,7 +415,10 @@ export function Compute({ b, runs, live, data }: Extra) {
               .map((x) => ({ name: x.name, value: x.minutes! }))}
           />
         </Panel>
-        <Panel title="CI wall time · minutes">
+        <Panel
+          title="CI wall time · minutes"
+          description="Real-world duration of recent automated build and test checks. Shorter bars are better."
+        >
           <Chart
             bars
             color={colors[1]}
@@ -380,7 +429,10 @@ export function Compute({ b, runs, live, data }: Extra) {
           />
         </Panel>
       </div>
-      <Panel title="Workload · workflow starts">
+      <Panel
+        title="Workload · workflow starts"
+        description="Count of recent triggers across the three main automation workflows (not compute cost)."
+      >
         <Bars
           rows={["build.yml", "corpus-gate.yml", "e40-probe.yml"].map((k) => [
             k,
@@ -427,6 +479,7 @@ export function Roadmap({ data, all }: Extra) {
     <>
       <Panel
         title="Qualification"
+        description="Current development stage and links to the rules separating unit tests, fixtures and real earned runs."
         action={<Link path="blob/main/docs/validation.md">Validation</Link>}
       >
         <p>
@@ -444,6 +497,7 @@ export function Roadmap({ data, all }: Extra) {
       </Panel>
       <Panel
         title={"Canonical tracker · " + features.length}
+        description="Searchable view of the single authoritative checklist in docs/feature-spec.md."
         action={
           <div className="filters">
             <input
@@ -480,6 +534,7 @@ export function Roadmap({ data, all }: Extra) {
       </Panel>
       <Panel
         title="Recent merges"
+        description="Pull requests recently merged into the main branch."
         action={
           <Select
             label="Pull request view"
@@ -499,7 +554,10 @@ export function Roadmap({ data, all }: Extra) {
           ])}
         />
       </Panel>
-      <Panel title="Build and corpus history">
+      <Panel
+        title="Build and corpus history"
+        description="Pass/fail status and duration of recent automated build and failure-corpus checks."
+      >
         <Table
           heads="Workflow|Status|Commit|Started|Wall min"
           rows={data.ci.map((r) => [
@@ -511,7 +569,10 @@ export function Roadmap({ data, all }: Extra) {
           ])}
         />
       </Panel>
-      <Panel title="Regression history · paired medians">
+      <Panel
+        title="Regression history · paired medians"
+        description="Historical changes between matched batches. A regression means a previously working result worsened after an update."
+      >
         <p>
           Negative deaths and stuck changes favor the candidate. Links identify
           dispatches. A coincident merge does not establish cause.

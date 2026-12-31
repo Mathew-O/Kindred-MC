@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
   BookOpen,
+  Target,
   Eye,
   Activity,
   Users,
@@ -23,6 +24,7 @@ import {
   Skull,
   Globe,
   ArrowRight,
+  ArrowUpRight,
   Radio,
   Menu,
   ChartNoAxesCombined,
@@ -57,11 +59,13 @@ import {
   Link,
   Source,
   Metrics,
+  InfoTip,
   colors,
 } from "./ui";
 import { Players, Progress, Failures, Compare } from "./analysis";
 import { Monitor, Compute, Roadmap } from "./operations";
 import { Research } from "./Research";
+import { Goals } from "./Goals";
 import { useLive } from "./live";
 import { Catalog, useCatalog, Watch } from "./view/catalog";
 const Spectator = React.lazy(() => import("./view/View"));
@@ -76,6 +80,7 @@ const nav = [
   ["Infrastructure", Cpu],
   ["Engineering", Milestone],
   ["Research", BookOpen],
+  ["Goals", Target],
 ] as const;
 const slug = (i: number) => "#/" + nav[i][0].toLowerCase().replace(" ", "-");
 const page = () =>
@@ -149,14 +154,126 @@ function Overview({
     ["Median stuck min", fmt(s.stuck), Clock3, "stuck"],
     ["Blaze rod rate", fmt(s.rods) + "%", Flame, "rods"],
   ] as const;
+  const quickLinks = [
+    {
+      href: "#/research",
+      title: "Research",
+      desc: "Understand the central question and experiment evidence.",
+      Icon: BookOpen,
+    },
+    {
+      href: "#/goals",
+      title: "Goals",
+      desc: "Track verified progress toward open-ended autonomy.",
+      Icon: Target,
+    },
+    {
+      href: "#/evaluations",
+      title: "Evaluations",
+      desc: "Browse live runs, completed batches and world scores.",
+      Icon: Activity,
+    },
+    {
+      href: "#/view-mode",
+      title: "View Mode",
+      desc: "Spectate live runs and replay recorded 3D scenes.",
+      Icon: Eye,
+    },
+    {
+      href: "#/failure-analysis",
+      title: "Failure analysis",
+      desc: "Investigate recurring struggles and death causes.",
+      Icon: TriangleAlert,
+    },
+    {
+      href: "#/compare",
+      title: "Compare",
+      desc: "Measure whether recent changes improved outcomes.",
+      Icon: GitCompareArrows,
+    },
+    {
+      href: "#/dragon-progression",
+      title: "Dragon progression",
+      desc: "Follow earned survival milestones across worlds.",
+      Icon: Flame,
+    },
+    {
+      href: "#/players",
+      title: "Players",
+      desc: "Inspect individual timelines, events and rescues.",
+      Icon: Users,
+    },
+  ];
+  const cardTips: Record<string, string> = {
+    worlds:
+      "Number of starting Minecraft worlds (seeds) evaluated in the selected batch.",
+    deaths:
+      "Median team deaths per simulated game hour. Lower values mean better survival.",
+    stuck:
+      "Median minutes the team spent making no recorded progress. Lower values mean smoother play.",
+    rods:
+      "Share of evaluated worlds where players earned blaze rods in the Nether. Higher is better.",
+  };
+  const trendNotes: Record<keyof typeof titles, string> = {
+    stuck: "Minutes spent making no recorded progress. Lower is better.",
+    deaths: "Deaths per simulated game hour. Lower is better.",
+    rods: "Percentage of worlds acquiring blaze rods. Higher is better.",
+    nether: "Percentage of worlds entering the Nether. Higher is better.",
+    stage: "Median survival milestone reached (0–12). Higher is better.",
+    tps: "Simulation ticks processed per second (20 is real-time). Higher is faster.",
+  };
   const frontier = stages.findLastIndex((k) => reach(b, k).hits > 0);
   return (
     <>
+      <div className="landing-intro">
+        <div className="landing-copy">
+          <h2>Kindred</h2>
+          <p>
+            An open-source research project exploring whether an autonomous
+            player can experience Minecraft the way a human would.
+          </p>
+        </div>
+        <div className="landing-actions">
+          <a className="cta-primary" href="#/research">
+            Discover the research <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+          <a className="cta-secondary" href="#/goals">
+            View project goals <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+
+      <Panel
+        title="Quick access"
+        description="Jump straight to research findings, tracked objectives, replays and evaluation diagnostics."
+      >
+        <div className="quick-grid">
+          {quickLinks.map(({ href, title, desc, Icon }) => (
+            <a className="quick-card" href={href} key={href}>
+              <div className="quick-card-head">
+                <Icon size={16} aria-hidden="true" />
+                <span>{title}</span>
+                <ArrowRight
+                  size={14}
+                  className="quick-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <p>{desc}</p>
+            </a>
+          ))}
+        </div>
+      </Panel>
+
       <section className="hero">
         <div>
           <small>
             <ChartNoAxesCombined size={16} /> Batch summary <span> / </span>{" "}
             {b.name}
+            <InfoTip
+              label="About batch summary"
+              text="A snapshot of one evaluation batch showing how Kindred performed across multiple generated worlds."
+            />
           </small>
           <p>
             <b>Objective</b> · {purpose(b)}
@@ -193,9 +310,10 @@ function Overview({
           const d = k !== "worlds" && prev ? s[k] - prev[k] : NaN;
           return (
             <section key={k}>
-              <small>
+              <small className="metric-label">
                 <Icon size={15} />
                 {title}
+                <InfoTip label={"About " + title} text={cardTips[k]} />
               </small>
               <div className="flex items-center justify-between">
                 <strong>{v}</strong>
@@ -224,6 +342,7 @@ function Overview({
       <div className="split">
         <Panel
           title="Evaluation trends"
+          description="Track how performance moves across comparable evaluation batches over time."
           action={
             <Select
               label="Trend metric"
@@ -233,10 +352,10 @@ function Overview({
             />
           }
         >
-          <small>
-            <i />
-            {titles[key]} · {series.length} batches with matching seeds
-          </small>
+          <p className="chart-note">
+            <i /> {titles[key]} · {series.length} batches with matching seeds.{" "}
+            {trendNotes[key]}
+          </p>
           {series.length > 1 ? (
             <Chart values={trend(key)} />
           ) : (
@@ -245,6 +364,7 @@ function Overview({
         </Panel>
         <Panel
           title="Dragon progression"
+          description="Share of evaluated worlds reaching key survival milestones from early tools to the Ender Dragon."
           action={
             <a href={slug(4)}>
               Details <ArrowRight size={14} />
@@ -288,6 +408,7 @@ function Overview({
       <div className="split">
         <Panel
           title="Recent evaluations"
+          description="Latest recorded test batches across survival runs and experiments."
           action={
             <a href={slug(1)}>
               View all <ArrowRight size={14} />
@@ -303,6 +424,7 @@ function Overview({
         </Panel>
         <Panel
           title="Engineering priorities"
+          description="Most frequent obstacles observed in the selected batch that hold back progress."
           action={
             <a href={slug(5)}>
               Analyze <ArrowRight size={14} />
@@ -319,13 +441,18 @@ function Overview({
           {!q.length && <p>No classified incidents</p>}
         </Panel>
       </div>
-      <Panel title="Evaluation context" action={<Source b={b} />}>
+      <Panel
+        title="Evaluation context"
+        description="Metadata identifying which code version, merge and test snapshot produced the results above."
+        action={<Source b={b} />}
+      >
         <Metrics
           rows={[
             ["Latest complete earned", latest?.name],
             [
               "Selected deaths",
               fmt(sum(b.worlds.map((w) => total(w, "deaths")))),
+              "Total player deaths summed across all worlds in the selected batch. Lower is better.",
             ],
             [
               "Evaluated merge",
@@ -335,13 +462,18 @@ function Overview({
                 </Link>
               ) : null,
             ],
-            ["Evaluated commit", run?.buildSha?.slice(0, 8)],
+            [
+              "Evaluated commit",
+              run?.buildSha?.slice(0, 8),
+              "Short Git commit ID of the exact mod JAR that ran inside Minecraft.",
+            ],
             ["Active probe jobs", active],
             [
               "Regressed metrics / 5",
               changes.length && changes.every(isFinite)
                 ? changes.filter((x) => x > 0).length
                 : "—",
+              "How many of five headline metrics worsened versus the previous matched batch. Lower is better.",
             ],
             [
               "Last green CI",
@@ -350,6 +482,7 @@ function Overview({
                   (x) => x.status === "success" && x.path.endsWith("build.yml"),
                 )
                 ?.sha.slice(0, 8),
+              "Most recent commit that passed the full automated build and test workflow.",
             ],
             ["Updated", date(data.updated)],
           ]}
@@ -370,13 +503,24 @@ function Overview({
           significance claim.
         </p>
       </Panel>
-      <Panel title="All complete earned evaluations">
+      <Panel
+        title="All complete earned evaluations"
+        description="Cumulative scale of unassisted survival evaluations indexed in this dashboard."
+      >
         <Metrics
           rows={[
             ["Completed batches", totals.length],
             ["Worlds evaluated", sum(totals.map((x) => x.worlds.length))],
-            ["World-hours", fmt(sum(agg.map((x) => x.hours)))],
-            ["Player-hours", fmt(sum(agg.map((x) => x.players)))],
+            [
+              "World-hours",
+              fmt(sum(agg.map((x) => x.hours))),
+              "Total in-game simulation hours across completed earned worlds (20 ticks per second).",
+            ],
+            [
+              "Player-hours",
+              fmt(sum(agg.map((x) => x.players))),
+              "Simulated hours multiplied by the number of starting players in each world.",
+            ],
           ]}
         />
         <p>
@@ -452,7 +596,29 @@ function App({ data }: { data: Data }) {
     Compute,
     Roadmap,
     Research,
+    Goals,
   ][index];
+  const pageSubtitles: Record<string, string> = {
+    Evaluations:
+      "Monitor active test workflows and inspect scored results from every evaluation batch.",
+    Players:
+      "Follow individual players inside a single world — milestones, stuck spells and recorded events.",
+    "Dragon progression":
+      "Track how far Kindred progresses through Minecraft's survival journey, from wooden tools to the Ender Dragon.",
+    "Failure analysis":
+      "Discover where players struggle and which problems occur most frequently across worlds.",
+    Compare:
+      "Compare two evaluation batches side by side to see whether recent changes improved outcomes.",
+    Infrastructure:
+      "Measure compute usage, simulation speed and runner capacity for automated Minecraft evaluations.",
+    Engineering:
+      "Inspect the authoritative feature checklist, recent merges and automated test history.",
+    Research:
+      "Explore the central research question, live project activity and evidence behind our experiments.",
+    Goals:
+      "Follow Kindred's progress toward independent, adaptable and open-ended play.",
+  };
+  const headingTitle = View === Goals ? "Project Goals" : nav[index][0];
   return (
     <>
       <aside className={open ? "open" : ""}>
@@ -528,19 +694,22 @@ function App({ data }: { data: Data }) {
         </div>
         <article>
           <div className="heading">
-            <h1>{nav[index][0]}</h1>
+            <h1>{headingTitle}</h1>
+            {View !== Roadmap && View !== Spectator && View !== Goals && (
+              <div className="filters">
+                <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
+                <BatchPicker b={b} all={all} choose={choose} />
+              </div>
+            )}
             {View === Spectator && (
-              <p className="w-full m-0!">
+              <p className="page-subtitle">
                 Kindred, Sol and Echo play on a real Minecraft server. This
                 simplified 3D view uses snapshots of their positions, head
                 angles and nearby blocks.
               </p>
             )}
-            {View !== Roadmap && View !== Spectator && (
-              <div className="filters">
-                <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
-                <BatchPicker b={b} all={all} choose={choose} />
-              </div>
+            {pageSubtitles[nav[index][0]] && (
+              <p className="page-subtitle">{pageSubtitles[nav[index][0]]}</p>
             )}
           </div>
           <div className="stack" key={b.id + index}>
