@@ -495,7 +495,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "outDir": out.to_string_lossy(),
             "capabilitiesUsed": capabilities_for_mode("trace_replay"),
             "autonomousAi": false,
-            "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Java die() currently does not reset air/burning/exhaustion; Rust matches that legacy simulator behavior.",
+            "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Both Java SimRun.die() and Rust respawn reset health, food, saturation, exhaustion, air, and burning.",
         });
         println!(
             "{}",

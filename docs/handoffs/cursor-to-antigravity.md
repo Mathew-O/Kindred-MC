@@ -278,5 +278,18 @@ Dashboard and Research-tab work already on `main` (`#1273`, `#1274`, `#1275`) is
     - `e40a23-3115b1c-101-sol-96652`: first divergence `t=5` (`simTick=10404`) `cellDelta` native `0 0 -1` vs sim `0 0 0`; native died to Zombie at `t=186` (matching historical cause), sim ended ALIVE.
     - `e40c4-b23acc0-303-kindred-216560`: first divergence `t=0` (`simTick=10290`) `health` native `1.000` vs sim `0.833` (staging clamp); native survived through `t=1200` with no hurts (disagreeing with historical Zombie death), sim ended ALIVE.
 - All **107** targeted recapture scenes (82 historical survival false fails + 1 native-fail drowning + 24 historical survival false passes) are now recorded in `PROGRESS.md`.
-- **PR #1272 CI observed on `a3b87c329` (run `52890387146`):** `gametests (5)` **failed**; `gametests (4)` was still pending; `changes`, `support`, `junit`, `rust-tools`, and `gametests (1, 2, 3, 6)` passed. Logs are unavailable until the run finishes.
+- **PR #1272 CI observed on `a3b87c329` (run `52890387146`, completed):** 5/6 GameTest shards passed (`gametests (1, 2, 3, 4, 6)`), `changes`, `support`, `junit`, and `rust-tools` passed, `dashboard` skipped. **`gametests (5)` failed** on `nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover` (`Died: Coverclose, 5 ticks in: died true; health 0.0; first cover step at 3, first cover -1 ticks after; cover refused 0, cells passed over 0; its own box in the first cover cell true; the blaze alive`), causing required `build` to fail. PR #1272 was **not** merged (`CODEOWNERS` requires `@Mathew-O`).
+- **Paired Java+Rust respawn reset (`SimRun.die()` + `SimAction::Respawn`):**
+  - Reset `exhaustion = 0`, `air = 300`, and `burning = 0` on respawn in [`SimRun.java`](../../companion-sim/src/main/java/dev/kindred/sim/SimRun.java) and [`engine.rs`](../../tools/rust/crates/kindred-sim/src/engine.rs) to match vanilla Minecraft 1.21.1.
+  - Updated [`capability.rs`](../../tools/rust/crates/kindred-sim/src/capability.rs), [`main.rs`](../../tools/rust/crates/kindred-cli/src/main.rs), and the two Rust respawn tests (`trace_v2_eat_and_respawn_match_java_die_semantics`, `chest_armor_reduces_hurt_and_respawn_clears_it`).
+  - **Validation:** `cargo test` **31/31** passed, `cargo clippy --all-targets -- -D warnings` clean, release build clean, `python3 -m unittest discover -s tools/sim -v` **3/3** passed.
+  - **Rust–Java strict differential replay (417 scenes):** **417/417 strict** (`actionsExecuted=216937`, `worldMutations=10012`; `javaSimWithTraceMs=21147`, `rustDiffWallMs=777`, `rustExecUs=426860`).
+  - **Historical native agreement (417 scenes):** unchanged — survival-only **178/284** (62.7%; `fp=24, ff=82`, 107 intermittent, 26 unknown); kind-aware **132/225** (58.7%; `fp=11, ff=82, unavailable=59`). Diagnose buckets unchanged (`zombie_combat` 24, `other` 17, `drowning_escape_or_air` 14, `skeleton_combat` 13, `spider_combat` 8, `spell_native_stuck_sim_died` 6).
+  - **fp12 parity check:** 2/2 strict, identical first-divergence records.
+- **Recommended next steps:**
+  1. Triage or rerun PR #1272 `gametests (5)` (`nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover`); note `6ca7c211` only merged docs/dashboard/CODEOWNERS from `origin/main` and earlier heads `3e73303b`, `a93547ce`, and `f40b6e39` passed all 6 shards.
+  2. Obtain `@Mathew-O` review and merge PR #1272 once required checks pass.
+  3. Rebase `feat/native-simulation-fidelity` onto updated `main` and open a draft PR.
+  4. Advance Phase 2 combat fidelity (`zombie_combat` 24, `skeleton_combat` 13, `spider_combat` 8) using the captured native traces rather than Java/Rust-only assumptions. Do not reintroduce drowning swim-up.
+
 

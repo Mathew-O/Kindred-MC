@@ -2600,6 +2600,9 @@ public final class SimRun {
         health = 20;
         food = 20;
         saturation = 5;
+        exhaustion = 0;
+        air = 300;
+        burning = 0;
         x = SimWorld.SIZE / 2;
         z = SimWorld.SIZE / 2;
         y = ground(x, z);

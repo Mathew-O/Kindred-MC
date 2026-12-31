@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `f90c5c4a` preserved fp12 recapture and Cursor handoff (this commit records fp12 comparison).
+HEAD: `e2e2b8d1` fp12 differential comparison (this commit applies paired Java+Rust `SimRun.die()` respawn reset).
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to `a3b87c329` after merging current `main`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-31.
 
@@ -1471,4 +1471,4 @@ BIN=tools/rust/target/release/kindred
 
 ## Next task
 
-Targeted recapture of all 82 historical survival false fails, 1 native-fail drowning scene, and all 24 historical survival false passes (107 scenes total) is complete. Next: analyze the 107-scene evidence for the highest-leverage diagnosis-driven fidelity fix (starting with `SimRun.die()` / health-staging vs combat/pathing), while tracking PR #1272 CI on `a3b87c329` (where `gametests (5)` failed and `gametests (4)` was still pending). After #1272 merges, rebase this branch onto updated `main` and open a draft PR.
+Targeted recapture of all 107 scenes (82 ff + 1 drowning + 24 fp) and the paired Java+Rust `SimRun.die()` respawn reset (`air=300`, `burning=0`, `exhaustion=0`) are complete. PR #1272 CI on `a3b87c329` (run `52890387146`) finished with 5/6 GameTest shards passing and `gametests (5)` failing on `nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover`, causing required `build` to fail. Next: rerun/triage PR #1272 shard 5, satisfy `@Mathew-O` review before merging #1272, rebase this branch onto updated `main`, open a draft PR, and advance Phase 2 combat fidelity (`zombie_combat` 24, `skeleton_combat` 13, `spider_combat` 8) using the captured native traces.
