@@ -1258,6 +1258,7 @@ impl ParsedEngineScene {
             chest_tier: self.chest_tier,
             start_tick: self.start_tick,
             budget: self.budget,
+            items: self.items.clone(),
         }
     }
 }
@@ -2200,6 +2201,7 @@ entities: [
         let mut scratch = WorldScratch::new(true).unwrap();
         let cfg_a = scratch.load(&pa).unwrap();
         assert_eq!(cfg_a.chest_tier, 3);
+        assert_eq!(cfg_a.items, vec![("iron_chestplate".into(), 1)]);
         let mut grid = scratch.take_grid();
         assert_eq!(grid.get(49, 69, 49), Block::Lava);
         grid.set(49, 70, 49, Block::Stone);

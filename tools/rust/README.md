@@ -41,9 +41,9 @@ BIN=tools/rust/target/release/kindred
 ## Boundaries
 
 - Java remains authoritative for Minecraft integration, AI behavior, native GameTests, and qualification.
-- `--backend rust` executes standalone `closed_loop_env` physics only (no AI planner or mob AI claimed) and never silently falls back to Java.
+- `--backend rust` executes standalone `closed_loop_env` physics and parsed-item eating only (no AI planner or mob AI claimed) and never silently falls back to Java.
 - `--backend differential` replays real Java action/mutation/external-damage traces inside `RustWorldEngine` to verify physics/environment equivalence.
 - `kindred integrate` keeps Java decisions authoritative and applies the compact action protocol to a resident Rust world. `--stream` applies complete trace lines while Java is still writing them.
-- `kindred screen` runs deterministic environmental variations only; it is not autonomous AI validation.
+- `kindred screen` runs deterministic environmental variations, including inventory drops, only; it is not autonomous AI validation.
 - `kindred diagnose` classifies survival false fails from a Java replay directory. Capture `cause` is the original scene death, not the native replay outcome.
 - `kindred check` and `kindred select` are advisory only. An empty or failed change selection is an error, not a pass.

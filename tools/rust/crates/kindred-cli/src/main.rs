@@ -306,7 +306,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "schemaVersion": 2,
             "backend": "rust",
             "executionMode": "closed_loop_env",
-            "note": "Standalone Rust environmental physics (gravity, drowning, lava, magma, burning, hunger, OutTracker). Does NOT simulate Java AI decisions or hostile mob AI.",
+            "note": "Standalone Rust environmental physics (gravity, drowning, lava, magma, burning, hunger, parsed-item eating, OutTracker). Does NOT simulate Java AI decisions or hostile mob AI.",
             "importMs": manifest.elapsed_ms,
             "sceneCacheHits": manifest.cache_hits,
             "sceneCacheMisses": manifest.cache_misses,
@@ -1191,6 +1191,7 @@ fn run_screen(args: &[String]) -> Result<(), String> {
             let budget_delta = ((r >> 32) % 41) as i64;
             cfg.budget = (cfg.budget - budget_delta).max(20);
             mutation["budget"] = serde_json::json!(cfg.budget);
+            mutate_inventory(&mut cfg, r, &mut mutation);
         }
         cfg.id = if *seed == 0 {
             parsed.id.clone()
@@ -1205,11 +1206,15 @@ fn run_screen(args: &[String]) -> Result<(), String> {
             reduced_cfg.health = ((health + parsed.health) / 2.0).clamp(1.0, 20.0);
             reduced_cfg.food = (food + parsed.food) / 2;
             reduced_cfg.air = (air + parsed.air) / 2;
+            reduced_cfg.items = parsed.items.clone();
+            reduced_cfg.chest_tier = parsed.chest_tier;
             let reduced_res = kindred_sim::engine::run_closed_loop_env(grid, &reduced_cfg, init_us);
             reduced = serde_json::json!({
                 "health": reduced_cfg.health,
                 "food": reduced_cfg.food,
                 "air": reduced_cfg.air,
+                "items": reduced_cfg.items,
+                "chestTier": reduced_cfg.chest_tier,
                 "deaths": reduced_res.deaths,
             });
         }
@@ -1222,6 +1227,8 @@ fn run_screen(args: &[String]) -> Result<(), String> {
             "health": res.health,
             "food": res.food,
             "endTick": res.end_tick,
+            "items": cfg.items,
+            "chestTier": cfg.chest_tier,
             "reduced": reduced,
             "reproduce": format!("kindred screen --scene {} --seeds {}", parsed.id, seed + 1),
         }))
@@ -1241,7 +1248,7 @@ fn run_screen(args: &[String]) -> Result<(), String> {
         "schemaVersion": 1,
         "mode": "closed_loop_env",
         "autonomousAi": false,
-        "note": "Deterministic environmental screening only. Derived seeds mutate health/food/air, a standable neighbour cell, and a shorter budget. Failure reduction retries a halfway mutation. This is not autonomous AI validation and not native Minecraft evidence.",
+        "note": "Deterministic environmental screening only. Derived seeds mutate health/food/air, a standable neighbour cell, a shorter budget, and parsed inventory (drop one edible item or the iron chestplate). Failure reduction retries a halfway mutation and restores original inventory. This is not autonomous AI validation and not native Minecraft evidence.",
         "scenes": scene_files.len(),
         "seeds": seeds,
         "cases": rows.len(),
@@ -1274,6 +1281,32 @@ fn complete_trace_prefix(text: &str) -> String {
         format!("{head}\n")
     } else {
         String::new()
+    }
+}
+
+fn mutate_inventory(cfg: &mut SimConfig, r: u64, mutation: &mut serde_json::Value) {
+    match (r >> 40) % 3 {
+        1 => {
+            for name in ["cooked_meat", "bread", "raw_meat"] {
+                if let Some((_, count)) = cfg.items.iter_mut().find(|(item, _)| item == name) {
+                    if *count > 0 {
+                        *count -= 1;
+                        mutation["dropped"] = serde_json::json!(name);
+                        break;
+                    }
+                }
+            }
+        }
+        2 => {
+            if let Some((_, count)) = cfg.items.iter_mut().find(|(item, _)| item == "iron_chestplate") {
+                if *count > 0 {
+                    *count = 0;
+                    cfg.chest_tier = 0;
+                    mutation["dropped"] = serde_json::json!("iron_chestplate");
+                }
+            }
+        }
+        _ => {}
     }
 }
 

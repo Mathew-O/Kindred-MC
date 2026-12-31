@@ -14,6 +14,8 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 - `6125d891` — Easy-difficulty combat, coverage `371 → 381`, screening mutations, streaming integrate, diagnose, and optional Rust CI.
 - `801b1bd0` — faithful `CACTUS`, `SPAWNER`, and `CHEST` blocks; coverage `381 → 391`.
 - `9faa80fa` — remaining faithful scene blocks; coverage `391 → 417`.
+- `039db9e1` — recorded 417-scene coverage and measured replay results.
+- `a2236aea` — recorded the reverted drowning swim-up trial.
 
 ## Working commands
 
@@ -59,14 +61,15 @@ These measurement classes are **not** equivalent:
 | Rust trace replay vs Java | **417/417 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
 | Standalone Rust `closed_loop_env` | 417 scenes, 48 env deaths; **not** autonomous AI |
 | Closed-loop Java decisions + Rust world | `kindred integrate --stream` applied **747/747** actions while Java ran and matched strictly |
-| Native Minecraft qualification | not re-run; still authoritative |
+| Native Minecraft qualification | CI GameTests on `a2236aea` passed all 6 shards, junit, support, rust-tools, and required `build`. Local GameTests were not re-run. Native remains authoritative. |
 
 Performance (warm cache, jobs=4 unless noted):
 
-- Differential: 417 scenes, Java+trace **10.9 s**, Rust replay wall **452 ms**.
-- Rust `closed_loop_env` warm wall **91 ms**.
-- `kindred screen --all --seeds 27` = **11,259** environmental cases in **707 ms** (~15.9k cases/s).
-- Streaming integrate holepit: Java **386 ms**, Rust apply **1 ms**, 747 streamed actions.
+- Differential: 417 scenes, Java+trace **11.1 s**, Rust replay wall **416 ms**.
+- Rust `closed_loop_env` warm wall **165 ms**, 48 env deaths. 23 scenes ended with cooked-meat saturation 12.8 after closed-loop eating.
+- `kindred screen --all --seeds 27` = **11,259** environmental cases in **735 ms** (~15.3k cases/s), 1,425 env deaths, 2,913 inventory drops.
+- Streaming integrate holepit: Java **384 ms**, Rust apply **1 ms**, 747 streamed actions.
+- Benchmark, 5 iterations, jobs=4: cold import median **509 ms**, warm cached import median **235 ms**, sight sweep **120 µs**.
 
 Coverage: **498** inputs, **417** ground captures, **78** no ground, **3** staged fixtures. Supported **417/417**. Unsupported-block skips **0**. Palette 50/64. `SCENE_FORMAT_VERSION = 12`. `ENGINE_SCENE_CACHE_VERSION = 5`.
 
@@ -89,6 +92,8 @@ Drowning math was **not** changed. Representative drowning false fails start und
 
 A trial swim-up when air fell below 150 cleared 16 survival false fails and introduced 4 survival false passes, including `factions-110-d5057a4-110-kindred-254029`, whose native baseline is a drowning death. That reflex is stronger than native replay on those scenes, so it was reverted. Breath math and `die()` stay unchanged.
 
+A later census showed why a physics swim-up still cannot ship. Native-fail drowning `factions-110-d5057a4-110-kindred-254029` starts with feet and head in water, air 130, and open air two cells above the feet. Native-pass drowning false fail `diag-holepit-079bdc2-606-echo-73334` starts with the same water column and open air two cells above. Start geometry does not separate native escape from native drowning. Native `PortalRunCampaign.surface()` is an AI choice during campaign play, not a simulator physics rule.
+
 Diagnose buckets on the 417-scene Java replay: drowning 14, zombie 24, skeleton 13, spider 8, spell stuck 6, other 17.
 
 Newly loaded comparable false fails:
@@ -101,7 +106,7 @@ Newly loaded comparable false fails:
 - Java `SimRun.die()` still does not reset air, burning, or exhaustion. Native Minecraft does. Rust matches the Java simulator, not native respawn.
 - Rust closed-loop has no mob AI, no planner, no crafting, no tool wear.
 - `kindred integrate` keeps Java decisions authoritative and feeds the compact trace protocol into a resident Rust world. `--stream` applies complete trace lines while Java is still writing them.
-- Dropped items rose from 1,300 to 1,436 as the last 26 scenes loaded. Inventory is parsed; closed-loop does not consume it, so screening does not mutate inventory.
+- Dropped items rose from 1,300 to 1,436 as the last 26 scenes loaded. Closed-loop now eats parsed bread, cooked meat, and raw meat with the 32-tick animation and `SurvivalPolicy.worthEating`. Screening can drop one edible item or the iron chestplate. Closed-loop still does not craft, fight, or path.
 - Partial-block collision is cell-level, not voxel-mesh. Stair bottom-half stepping, soul-sand slow, dripleaf tilt, and ladder climbing are not modeled.
 
 ## Architectural decisions
@@ -109,11 +114,11 @@ Newly loaded comparable false fails:
 - Differential correctness tracks the current Java simulator. Fidelity fixes that change `die()` or combat need a separate documented commit and a new Java agreement measurement.
 - World reuse uses dirty-cell clearing, not a full 3.1M-cell fill. Fill cost matched allocation.
 - Binary `.escene` sidecars are a derived cache, versioned independently (`ENGINE_SCENE_CACHE_VERSION = 5`).
-- Screening mutations vary health/food/air, a standable neighbour cell, and a shorter budget. Failure reduction retries a halfway mutation and records the result without rewriting the original derived case.
+- Screening mutations vary health/food/air, a standable neighbour cell, a shorter budget, and parsed inventory. Failure reduction retries a halfway mutation, restores original inventory, and records the result without rewriting the original derived case.
 - Optional `.github/workflows/rust-tools.yml` runs Python/Rust unit tests and Clippy on tool PRs. Native GameTests remain in `build.yml`.
 
 ## Next highest-value tasks
 
-1. Port native `PortalRunCampaign.surface` / fight-afloat rules into the simulator only with paired Java/Rust traces and a new agreement measurement. A blanket swim-up is too strong. Do not change `die()` without a paired Java/Rust commit.
-2. Inventory-aware screening once closed-loop consumes parsed items.
-3. Native Minecraft qualification remains the release gate; this tooling does not replace it.
+1. Drowning false fails remain an escape/pathing gap. Do not add a physics swim-up unless a later native trace shows a rule that separates the overlapping start geometries. Do not change `die()` without a paired Java/Rust commit.
+2. Closed-loop still has no walking, combat, or crafting. Those stay in Java.
+3. Native Minecraft qualification remains the release gate. CI GameTests passed on `a2236aea`; this tooling does not replace them. The PR stays draft.

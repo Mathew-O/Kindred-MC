@@ -410,6 +410,9 @@ pub struct SimConfig {
     pub chest_tier: i32,
     pub start_tick: i64,
     pub budget: i64,
+    /// Parsed scene inventory. Closed-loop may consume edible items; trace replay ignores this list.
+    #[serde(default)]
+    pub items: Vec<(String, i32)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -473,6 +476,7 @@ pub struct RustWorldEngine {
     pub world_mutations: usize,
     pub blocked_moves: usize,
     pub fall_events: usize,
+    pub items: Vec<(String, i32)>,
 }
 
 impl RustWorldEngine {
@@ -502,6 +506,7 @@ impl RustWorldEngine {
             world_mutations: 0,
             blocked_moves: 0,
             fall_events: 0,
+            items: Vec::new(),
         };
         eng.reset(cfg);
         eng
@@ -532,6 +537,7 @@ impl RustWorldEngine {
         self.world_mutations = 0;
         self.blocked_moves = 0;
         self.fall_events = 0;
+        self.items = cfg.items.clone();
     }
 
     pub fn replace_grid(&mut self, grid: VoxelGrid) {
@@ -749,6 +755,54 @@ impl RustWorldEngine {
         self.saturation = (self.saturation + sat_gain).min(self.food as f32);
     }
 
+    pub fn item_count(&self, name: &str) -> i32 {
+        self.items
+            .iter()
+            .find(|(item, _)| item == name)
+            .map(|(_, count)| *count)
+            .unwrap_or(0)
+    }
+
+    fn take_item(&mut self, name: &str) -> bool {
+        if let Some((_, count)) = self.items.iter_mut().find(|(item, _)| item == name) {
+            if *count > 0 {
+                *count -= 1;
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Same eat choice as `SimRun`: cooked meat, then bread, then raw meat, only when `SurvivalPolicy.worthEating` with nutrition 5.
+    fn closed_loop_food(&self) -> Option<&'static str> {
+        let edible = self.item_count("bread") + self.item_count("cooked_meat") + self.item_count("raw_meat");
+        if edible <= 0 || !worth_eating(self.food, 5, self.health < 20.0) {
+            return None;
+        }
+        if self.item_count("cooked_meat") > 0 {
+            Some("cooked_meat")
+        } else if self.item_count("bread") > 0 {
+            Some("bread")
+        } else {
+            Some("raw_meat")
+        }
+    }
+
+    /// Closed-loop eat: 32-tick use animation, then consume one parsed item. Trace replay does not call this.
+    pub fn try_closed_loop_eat(&mut self, remaining: i64) -> i64 {
+        let Some(item) = self.closed_loop_food() else {
+            return 0;
+        };
+        if remaining < 32 {
+            return 0;
+        }
+        self.step_env(32, false);
+        if self.health > 0.0 && self.take_item(item) {
+            self.eat(item);
+        }
+        32
+    }
+
     fn hurt(&mut self, amount: f32, cause: &str) {
         let reduction = if self.chest_tier >= 3 { 0.24 } else { 0.0 };
         self.health -= amount * (1.0 - reduction);
@@ -888,6 +942,17 @@ impl RustWorldEngine {
     }
 }
 
+/// Matches `SurvivalPolicy.worthEating`: nutrition is always 5 in `SimRun`'s eat check.
+pub fn worth_eating(food_level: i32, nutrition: i32, hurt: bool) -> bool {
+    if food_level >= 20 {
+        return false;
+    }
+    if hurt || food_level <= 6 {
+        return true;
+    }
+    food_level + nutrition <= 21
+}
+
 /// Replay a recorded Java action trace on a persistent Rust world.
 pub fn run_trace_replay(
     grid: VoxelGrid,
@@ -979,6 +1044,16 @@ pub fn run_closed_loop_on(eng: &mut RustWorldEngine, cfg: &SimConfig, init_us: u
             eng.deaths = 1;
             break;
         }
+        let eaten = eng.try_closed_loop_eat(remaining);
+        if eaten > 0 {
+            if eng.health <= 0.0 {
+                eng.deaths = 1;
+                break;
+            }
+            remaining -= eaten;
+            steps += 1;
+            continue;
+        }
         let step = remaining.min(20);
         eng.step_env(step, false);
         if eng.health <= 0.0 {
@@ -1016,6 +1091,7 @@ mod tests {
             chest_tier: 0,
             start_tick: 0,
             budget,
+            items: Vec::new(),
         }
     }
 
@@ -1050,6 +1126,25 @@ mod tests {
         let fr = run_closed_loop_env(fg, &base_cfg("death", 40), 0);
         assert!(fr.health < 20.0);
         assert_eq!(fr.last_hurt_by, "burned to death");
+    }
+
+    #[test]
+    fn closed_loop_eats_parsed_bread_when_hungry() {
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 3, 4, Block::Stone);
+        let mut hungry = base_cfg("death", 40);
+        hungry.food = 6;
+        hungry.health = 12.0;
+        hungry.items = vec![("bread".into(), 1)];
+        let fed = run_closed_loop_env(g.clone(), &hungry, 0);
+        assert_eq!(fed.deaths, 0);
+        assert_eq!(fed.food, 11);
+
+        let mut empty = hungry.clone();
+        empty.items.clear();
+        let starved = run_closed_loop_env(g, &empty, 0);
+        assert!(starved.food <= 6);
+        assert!(starved.food < fed.food);
     }
 
     #[test]
