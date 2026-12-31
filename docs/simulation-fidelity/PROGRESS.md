@@ -1,8 +1,8 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: pending commit of the spell recapture and body-survival telemetry fix.
-Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on the foundation head `a93547ce` until that PR lands, then it will be rebased onto updated `main`.
+HEAD: pending commit of the other-bucket recapture notes.
+Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
 ## Architecture
@@ -173,9 +173,31 @@ Aligned comparison:
 
 Observed: both native spider recaptures survived. Sim died. Why sim combat hits earlier, and why sim air falls faster on the cave-spider scene, remains inferred.
 
+A sixth targeted recapture covered two historical `other`-bucket scenes:
+
+```sh
+kindred capture-native --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --out /tmp/native-telemetry-other
+kindred replay --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --backend differential --out /tmp/sim-diff-other
+kindred divergence --native /tmp/native-telemetry-other --sim /tmp/sim-diff-other/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `diag-holepit-079bdc2-404-echo-49188` | death / tried to swim in lava to escape Skeleton | pass, alive, fire 300 from t=1, first hurt t=149 health 17.975 delta 2.025, ended health 20 | fail; t=5 health 16.960 burning 295; later repeated fall deaths |
+| `e40a13-fe2ba3b-404-echo-73717` | death / tried to swim in lava | pass, alive, fire 300 from t=1 for 66 ticks, no hurt events, health stayed 20 | fail; t=5 health 16.960 burning 295; first log death `tried to swim in lava`, then repeated falls |
+
+Aligned comparison:
+
+- Both scenes first diverge at t=5 on health: native 20.000 vs sim 16.960. Native was already on fire (`fire` 300) at t=1 with health still 20. Sim applied lava/fire damage and set burning 295 by the first checkpoint.
+- Native holepit later took one 2.025 hit at t=149 and recovered to 20. Native `e40a13` recorded no hurt events. Sim logs show an initial lava death and then repeated `fell from a high place` deaths after respawn.
+
+Observed: both native recaptures survived with fire ticks and little or no health loss. Sim lost health by t=5 and died. Why native fire did not drain health on the same cadence remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Ten scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Twelve scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -204,8 +226,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --out /tmp/native-telemetry-spider
 "$BIN" replay --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --backend differential --out /tmp/sim-diff-spider
 "$BIN" divergence --native /tmp/native-telemetry-spider --sim /tmp/sim-diff-spider/traces
+"$BIN" capture-native --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --out /tmp/native-telemetry-other
+"$BIN" replay --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --backend differential --out /tmp/sim-diff-other
+"$BIN" divergence --native /tmp/native-telemetry-other --sim /tmp/sim-diff-other/traces
 ```
 
 ## Next task
 
-#1272 CI on `a93547ce` passed, including required `build`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture the remaining `other` false-fail scenes and expand beyond two scenes per bucket.
+Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Then expand recapture beyond two scenes per bucket and add burning as a compared field when fire ticks and sim burning disagree in magnitude, not only on/off.
