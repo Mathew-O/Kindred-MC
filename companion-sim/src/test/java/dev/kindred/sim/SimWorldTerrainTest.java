@@ -26,16 +26,24 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) world.set(x + b.ordinal(), 0, z, b);
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
-            boolean open = b == Block.AIR || b == Block.TORCH, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB || b == Block.FIRE || b == Block.SOUL_FIRE || b == Block.LADDER, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST
+                    || b == Block.SOUL_SAND || b == Block.BED || b == Block.COCOA || b == Block.AMETHYST || b == Block.DRIPLEAF
+                    || b == Block.SCULK || b == Block.STAIR || b == Block.TRAPDOOR
+                    || b == Block.SLAB || b == Block.DOOR || b == Block.CANDLE || b == Block.POT;
+            boolean fullCube = !open && !fluid && !nonCube;
+            boolean harms = b == Block.LAVA || b == Block.MAGMA || b == Block.DRIPSTONE || b == Block.COBWEB || b == Block.CACTUS
+                    || b == Block.FIRE || b == Block.SOUL_FIRE;
             assertEquals(open || fluid, world.passThrough(bx, 0, z), b + " passes through");
-            assertEquals(!open && !fluid, world.supports(bx, 0, z), b + " supports");
-            assertEquals(!open && !fluid, world.bears(bx, 0, z), b + " bears");
-            assertEquals(!open && !fluid, world.placeAgainst(bx, 0, z), b + " takes a block against it");
-            assertEquals(b == Block.AIR || fluid, world.replaceable(bx, 0, z), b + " is replaced by a placed block");
-            assertEquals(b == Block.LAVA, world.harms(bx, 0, z), b + " harms");
+            assertEquals(fullCube, world.supports(bx, 0, z), b + " supports");
+            assertEquals(fullCube, world.bears(bx, 0, z), b + " bears");
+            assertEquals(fullCube, world.placeAgainst(bx, 0, z), b + " takes a block against it");
+            assertEquals(b == Block.AIR || fluid || b == Block.FIRE || b == Block.SOUL_FIRE, world.replaceable(bx, 0, z), b + " is replaced by a placed block");
+            assertEquals(harms, world.harms(bx, 0, z), b + " harms");
             assertEquals(b == Block.WATER ? Terrain.Fluid.WATER : b == Block.LAVA ? Terrain.Fluid.LAVA : Terrain.Fluid.NONE,
                     world.fluid(bx, 0, z), b + "'s fluid");
-            assertFalse(world.scorches(bx, 0, z) || world.bottomHalf(bx, 0, z) || world.portal(bx, 0, z), b.toString());
+            assertEquals(b == Block.MAGMA, world.scorches(bx, 0, z), b + " scorches");
+            assertFalse(world.bottomHalf(bx, 0, z) || world.portal(bx, 0, z), b.toString());
         }
         assertEquals(1.5f, world.hardness(x + Block.STONE.ordinal(), 0, z));
         assertEquals(-1f, world.hardness(x + Block.BEDROCK.ordinal(), 0, z));
@@ -43,6 +51,24 @@ class SimWorldTerrainTest {
         assertEquals(3f, world.hardness(x + Block.IRON_ORE.ordinal(), 0, z));
         assertEquals(0.6f, world.hardness(x + Block.GRASS.ordinal(), 0, z));
         assertEquals(0.2f, world.hardness(x + Block.LEAVES.ordinal(), 0, z));
+        assertEquals(0.5f, world.hardness(x + Block.MAGMA.ordinal(), 0, z));
+        assertEquals(1.5f, world.hardness(x + Block.DRIPSTONE.ordinal(), 0, z));
+        assertEquals(0.4f, world.hardness(x + Block.NETHERRACK.ordinal(), 0, z));
+        assertEquals(1.25f, world.hardness(x + Block.BASALT.ordinal(), 0, z));
+        assertEquals(2.0f, world.hardness(x + Block.FENCE.ordinal(), 0, z));
+        assertEquals(5.0f, world.hardness(x + Block.CHAIN.ordinal(), 0, z));
+        assertEquals(1.0f, world.hardness(x + Block.BAMBOO.ordinal(), 0, z));
+        assertEquals(4.0f, world.hardness(x + Block.COBWEB.ordinal(), 0, z));
+        assertEquals(1.0f, world.hardness(x + Block.MELON.ordinal(), 0, z));
+        assertEquals(1.5f, world.hardness(x + Block.BLACKSTONE.ordinal(), 0, z));
+        assertEquals(3.0f, world.hardness(x + Block.QUARTZ_ORE.ordinal(), 0, z));
+        assertEquals(0.5f, world.hardness(x + Block.ICE.ordinal(), 0, z));
+        assertEquals(0.4f, world.hardness(x + Block.CACTUS.ordinal(), 0, z));
+        assertEquals(5.0f, world.hardness(x + Block.SPAWNER.ordinal(), 0, z));
+        assertEquals(2.5f, world.hardness(x + Block.CHEST.ordinal(), 0, z));
+        assertEquals(0.5f, world.hardness(x + Block.SOUL_SAND.ordinal(), 0, z));
+        assertEquals(0.2f, world.hardness(x + Block.BED.ordinal(), 0, z));
+        assertEquals(0f, world.hardness(x + Block.FIRE.ordinal(), 0, z));
     }
 
     @Test
@@ -82,10 +108,14 @@ class SimWorldTerrainTest {
         for (Block b : Block.values()) world.set(x + b.ordinal(), 0, z, b);
         for (Block b : Block.values()) {
             int bx = x + b.ordinal();
-            boolean open = b == Block.AIR || b == Block.TORCH, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean open = b == Block.AIR || b == Block.TORCH || b == Block.COBWEB || b == Block.FIRE || b == Block.SOUL_FIRE || b == Block.LADDER, fluid = b == Block.WATER || b == Block.LAVA;
+            boolean nonCube = b == Block.BAMBOO || b == Block.CHAIN || b == Block.DRIPSTONE || b == Block.FENCE || b == Block.CACTUS || b == Block.CHEST
+                    || b == Block.SOUL_SAND || b == Block.BED || b == Block.COCOA || b == Block.AMETHYST || b == Block.DRIPLEAF
+                    || b == Block.SCULK || b == Block.STAIR || b == Block.TRAPDOOR
+                    || b == Block.SLAB || b == Block.DOOR || b == Block.CANDLE || b == Block.POT;
             assertEquals(b == Block.AIR, world.air(bx, 0, z), b + " is air");
             assertEquals(!fluid, world.fluidEmpty(bx, 0, z), b + " holds no fluid");
-            assertEquals(!open && !fluid && b != Block.LEAVES, world.opaqueFullCube(bx, 0, z), b + " is an opaque full cube");
+            assertEquals(!open && !fluid && b != Block.LEAVES && b != Block.ICE && !nonCube, world.opaqueFullCube(bx, 0, z), b + " is an opaque full cube");
             assertEquals(open || fluid, world.collisionEmpty(bx, 0, z), b + " has no collision box");
         }
         assertEquals(dev.kindred.core.route.Sight.Kind.STONE, world.kind(x + Block.COBBLE.ordinal(), 0, z), "cobblestone is stone to the sweep");

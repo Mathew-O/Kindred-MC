@@ -324,7 +324,7 @@ public final class Digger {
     /** Lava directly under {@code pos}, and no other liquid round it or in it: opened, nothing pours in (F-25c4ac). */
     private static boolean onlyLavaBelow(DigTerrain world, Cell pos) {
         if (fluid(world, pos.down()) != Terrain.Fluid.LAVA || fluid(world, pos) != Terrain.Fluid.NONE) return false;
-        for (Side direction : Side.values()) {
+        for (Side direction : Side.ARRAY) {
             if (direction != Side.DOWN && fluid(world, pos.offset(direction)) != Terrain.Fluid.NONE) return false;
         }
         return true;
@@ -341,7 +341,7 @@ public final class Digger {
      */
     static boolean waterOnly(DigTerrain world, Cell pos) {
         if (fluid(world, pos) == Terrain.Fluid.LAVA) return false;
-        for (Side direction : Side.values()) if (fluid(world, pos.offset(direction)) == Terrain.Fluid.LAVA) return false;
+        for (Side direction : Side.ARRAY) if (fluid(world, pos.offset(direction)) == Terrain.Fluid.LAVA) return false;
         return !liquidOverColumn(world, pos);
     }
 
@@ -360,7 +360,7 @@ public final class Digger {
     }
 
     public static boolean liquidNear(DigTerrain world, Cell pos) {
-        for (Side direction : Side.values()) {
+        for (Side direction : Side.ARRAY) {
             var fluid = fluid(world, pos.offset(direction));
             if (fluid == Terrain.Fluid.LAVA || direction != Side.DOWN && fluid == Terrain.Fluid.WATER) return true;
         }
@@ -375,7 +375,7 @@ public final class Digger {
     private static boolean liquidOverColumn(DigTerrain world, Cell pos) {
         Cell above = pos.up();
         for (int i = 0; i < 16 && falls(world, above); i++, above = above.up()) {
-            for (Side direction : Side.values()) {
+            for (Side direction : Side.ARRAY) {
                 if (direction != Side.DOWN && fluid(world, above.offset(direction)) != Terrain.Fluid.NONE) return true;
             }
         }
@@ -706,7 +706,7 @@ public final class Digger {
     }
 
     private static boolean lavaBeside(DigTerrain world, Cell cell) {
-        for (Side side : Side.values()) if (fluid(world, cell.offset(side)) == Terrain.Fluid.LAVA) return true;
+        for (Side side : Side.ARRAY) if (fluid(world, cell.offset(side)) == Terrain.Fluid.LAVA) return true;
         return false;
     }
 
