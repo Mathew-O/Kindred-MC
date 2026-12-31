@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `ee3e46ef9` remaining-fire comparison and second other-bucket recapture.
+HEAD: pending commit of the second drowning-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -218,9 +218,31 @@ Aligned comparison:
 
 Observed: both native recaptures survived. Sim died. Why native lava fire did not drain health by t=5, and why the native creeper/fall scene took smaller later hits, remains inferred.
 
+An eighth targeted recapture covered two more historical drowning scenes:
+
+```sh
+kindred capture-native --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --out /tmp/native-telemetry-drown2
+kindred replay --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --backend differential --out /tmp/sim-diff-drown2
+kindred divergence --native /tmp/native-telemetry-drown2 --sim /tmp/sim-diff-drown2/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `diag-factions303-079bdc2-303-sol-41778` | drowning escape/air | pass, alive, start air 251, submerged t=2, min air 242, air back to 300 by t=24, no hurts, ended health 14.000 | fail, drowned; air kept falling 5 per checkpoint from 251; still at start cell through rel 300 |
+| `diag-holepit-079bdc2-606-sol-48583` | drowning escape/air | pass, alive, start air -16, min air -19, air back to 300 by t=88, no hurts, ended health 20 | fail, drowned; t=5 health 17.180 air -1; stayed at start cell while air cycled negative |
+
+Aligned comparison:
+
+- Factions drowning: t=5 air agreed at 246. First divergence at t=10 on health and air, native health 9.467 air 246 vs sim health 9.333 air 241. Native then left submerged state and recovered air. Sim air continued down to -9 by rel 300 and later drowned.
+- Holepit drowning: first divergence at t=5 on health and `cellDelta`, native health 18.700 `0 -1 0` vs sim health 17.180 `0 0 0`. Native air at t=5 was -1, matching sim air, but native health had not dropped. Native later recovered air to 300. Sim health kept falling on the negative-air cadence and drowned.
+
+Observed: both native drowning recaptures recovered air and survived with no hurt events. Sim drowned. Why native regained air while sim stayed submerged at the start cell remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Fourteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Sixteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -255,6 +277,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --out /tmp/native-telemetry-other2
 "$BIN" replay --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --backend differential --out /tmp/sim-diff-other2
 "$BIN" divergence --native /tmp/native-telemetry-other2 --sim /tmp/sim-diff-other2/traces
+"$BIN" capture-native --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --out /tmp/native-telemetry-drown2
+"$BIN" replay --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --backend differential --out /tmp/sim-diff-drown2
+"$BIN" divergence --native /tmp/native-telemetry-drown2 --sim /tmp/sim-diff-drown2/traces
 ```
 
 ## Next task
