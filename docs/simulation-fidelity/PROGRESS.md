@@ -2,7 +2,7 @@
 
 Branch: `feat/native-simulation-fidelity`
 HEAD: `c5df94836` last zombie-bucket recapture.
-Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
+Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to `a3b87c329` after merging current `main`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
 ## Architecture
@@ -852,9 +852,31 @@ Aligned comparison:
 
 Observed: the 11.500 recapture survived with no native hurt events. The 2.167 recapture died to a Zombie at t=67; the historical baseline stayed alive. Sim died in both scenes. Why sim combat landed in the first seconds remains inferred.
 
+A thirty-seventh targeted recapture covered two more historical `other`-bucket scenes:
+
+```sh
+kindred capture-native --scene e40a13-fe2ba3b-606-echo-36448 --scene e40a15-dbf4e5c-303-kindred-17203 --out /tmp/native-telemetry-other3
+kindred replay --scene e40a13-fe2ba3b-606-echo-36448 --scene e40a15-dbf4e5c-303-kindred-17203 --backend differential --out /tmp/sim-diff-other3
+kindred divergence --native /tmp/native-telemetry-other3 --sim /tmp/sim-diff-other3/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. The stored baseline for both scenes is a native pass. Gradle `runCorpus` succeeded.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a13-fe2ba3b-606-echo-36448` | death / slain by Zombie | pass, alive, no hurts, regenerated from 1.917 to 18.817 by t=1108 | fail; first `hurt 2.5` by Zombie after relative tick 5; died after relative tick 25; later repeated `fell from a high place` deaths |
+| `e40a15-dbf4e5c-303-kindred-17203` | death / slain by Zombie | pass, alive, health stayed 14.000 for 1200 ticks, no hurts | fail; three Zombie `hurt 2.5` after relative ticks 5, 25, and 45; later `hurt 74.0` fell from a high place after relative tick 680 |
+
+Aligned comparison:
+
+- Echo 1.917: checkpoints through t=5 agreed, including start-cell position and health 1.917. First divergence at t=10 on health: native 1.917 vs sim 0.017. Native recorded no hurt events and later regenerated. Sim first Zombie hit was after relative tick 5 and died after relative tick 25.
+- Kindred 14.000: checkpoints through t=5 agreed, including start-cell position and health 14.000. First divergence at t=10 on health: native 14.000 vs sim 11.500. Native recorded no hurt events. Sim first Zombie hit was after relative tick 5, then fell after relative tick 680.
+
+Observed: both native recaptures survived with no hurt events. Sim died in both scenes. Why sim Zombie hits landed in the first seconds while native health stayed at or above the start value remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Seventy scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, and all twenty-four zombie-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Seventy-two scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, all twenty-four zombie-bucket scenes, and six of seventeen other-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-kindred-90496` died to a Zombie at t=67 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -976,8 +998,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene factions-e40a16seeds-b7b4bec-707-kindred-21883 --scene factions-e40a16seeds-b7b4bec-707-kindred-90496 --out /tmp/native-telemetry-zombie12
 "$BIN" replay --scene factions-e40a16seeds-b7b4bec-707-kindred-21883 --scene factions-e40a16seeds-b7b4bec-707-kindred-90496 --backend differential --out /tmp/sim-diff-zombie12
 "$BIN" divergence --native /tmp/native-telemetry-zombie12 --sim /tmp/sim-diff-zombie12/traces
+"$BIN" capture-native --scene e40a13-fe2ba3b-606-echo-36448 --scene e40a15-dbf4e5c-303-kindred-17203 --out /tmp/native-telemetry-other3
+"$BIN" replay --scene e40a13-fe2ba3b-606-echo-36448 --scene e40a15-dbf4e5c-303-kindred-17203 --backend differential --out /tmp/sim-diff-other3
+"$BIN" divergence --native /tmp/native-telemetry-other3 --sim /tmp/sim-diff-other3/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, spider, skeleton, and zombie-bucket recapture are complete. Continue the remaining other-bucket scenes.
+Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, spider, skeleton, and zombie-bucket recapture are complete. Continue the remaining other-bucket scenes.
