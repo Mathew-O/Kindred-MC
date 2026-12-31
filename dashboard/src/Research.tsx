@@ -1,0 +1,205 @@
+import { ArrowRight } from "lucide-react";
+import { date, fmt, reach, signed, type Data } from "./data";
+import { objective, starters } from "./batches";
+import { Link, Panel, Source, type Props } from "./ui";
+import "./research.css";
+
+const milestones = [
+  ["Portal lit", "portal_lit"],
+  ["Nether entered", "nether_entered"],
+  ["Blaze rods", "blaze_rods"],
+  ["Dragon defeated", "dragon"],
+];
+
+export function Research({ b, data, history }: Props & { data: Data }) {
+  const prior = history[1];
+  const paired = prior && data.reports[prior.id + "-" + b.id]?.stuckMinutes;
+  const eligible =
+    b.kind === "earned" &&
+    !b.archived &&
+    !b.incomplete &&
+    b.worlds.length > 0 &&
+    b.worlds.every(
+      (w) =>
+        w.complete === true && w.ticksRun > 0 && Object.keys(w.players).length,
+    );
+  const entry = reach(b, "nether_entered");
+  return (
+    <>
+      <div className="hero research-intro">
+        <small>Cooperative survival · Minecraft Java Edition</small>
+        <h2>How far can three AI players get starting with nothing?</h2>
+        <p>
+          Kindred, Sol and Echo share a survival world. Their goal is to gather
+          resources, craft tools and defeat the Ender Dragon together. We track
+          which milestones they reach across different worlds and how much time
+          they lose when they get stuck.
+        </p>
+      </div>
+      <div className="split research">
+        <Panel title="Team milestones" action={<Source b={b} />}>
+          <small>
+            {date(b.date)} · {objective(b)} · {starters(b)}
+          </small>
+          {!eligible ? (
+            <p>
+              This chart requires a complete, unarchived evaluation where
+              players earned their progress. Choose another batch to see
+              results.
+            </p>
+          ) : !entry.n ? (
+            <p>Team milestone records are unavailable for this batch.</p>
+          ) : (
+            <>
+              <p>
+                <b>
+                  Nether entry was recorded in {entry.hits} of {entry.n}{" "}
+                  evaluated {entry.n === 1 ? "world" : "worlds"}.
+                </b>{" "}
+                {entry.n < b.worlds.length && (
+                  <>
+                    Worlds excluded for missing player timing records:{" "}
+                    {b.worlds.length - entry.n} of {b.worlds.length}.
+                  </>
+                )}
+              </p>
+              {milestones.map(([label, key]) => {
+                const { hits, n, rate } = reach(b, key);
+                return (
+                  <div className="research-row" key={key}>
+                    <span>{label}</span>
+                    <div className="track" aria-hidden="true">
+                      <div
+                        style={{ width: rate + "%", background: "var(--mint)" }}
+                      />
+                    </div>
+                    <b>
+                      {hits}/{n} · {fmt(rate)}%
+                    </b>
+                  </div>
+                );
+              })}
+              <p>
+                A world counts once if any teammate recorded the milestone. Each
+                row uses direct observations. Later milestones do not fill gaps
+                in earlier records.
+              </p>
+            </>
+          )}
+          <a href="#/dragon-progression">
+            Explore progression <ArrowRight size={15} />
+          </a>
+        </Panel>
+        <Panel title="Time lost to getting stuck">
+          {eligible && paired && paired.n > 0 && prior ? (
+            <>
+              <small>
+                Compared with <Source b={prior} />
+              </small>
+              <strong className="research-delta">
+                {signed(paired.median)} min
+              </strong>
+              <p>
+                Median change in team stuck time across {paired.n} matched
+                worlds. Negative values mean less time stuck.
+              </p>
+              <p>
+                95% bootstrap interval from {fmt(paired.lo, 2)} to{" "}
+                {fmt(paired.hi, 2)} minutes.{" "}
+                {paired.lo <= 0 &&
+                  paired.hi >= 0 &&
+                  "This range includes no change."}
+              </p>
+              <small>
+                {paired.helped} improved · {paired.same} unchanged ·{" "}
+                {paired.hurt} worsened
+              </small>
+            </>
+          ) : (
+            <p>
+              No paired result is available for this selection. We compare
+              completed runs on the same world seeds, with matching scenarios
+              and time budgets.
+            </p>
+          )}
+          <p>
+            Matching worlds reduces differences in terrain. Other changes
+            between builds can still affect the outcome.
+          </p>
+          <a href="#/compare">
+            Compare evaluations <ArrowRight size={15} />
+          </a>
+        </Panel>
+      </div>
+      <Panel
+        title="Experiment notebook"
+        cls="research-case"
+        action={
+          <Link path="blob/3e73303b297083c809dbab75a10a2edb64dbbcb6/docs/rust-acceleration/HANDOFF.md">
+            Original report
+          </Link>
+        }
+      >
+        <small>Historical simulator experiment · Reverted</small>
+        <h3>
+          Would automatic swimming make survival predictions more accurate?
+        </h3>
+        <div className="equal">
+          <p>
+            When a simulated player had fewer than 150 air ticks left, the trial
+            made the player swim upward. This corrected{" "}
+            <b>16 predicted deaths</b> where the player had survived in
+            Minecraft.
+          </p>
+          <p>
+            It also introduced <b>4 incorrect survival predictions</b>. Players
+            with open air overhead sometimes drowned in Minecraft. The team
+            reverted the rule and identified escape decisions as the next
+            question to investigate.
+          </p>
+        </div>
+      </Panel>
+      <div className="equal research">
+        <Panel title="How to read the evidence">
+          <p>
+            <b>Earned runs</b> test what players accomplish from an unaided
+            start. Staged tests isolate specific skills. The chart above
+            excludes staged starts.
+          </p>
+          <p>
+            <b>Replay agreement</b> measures whether Rust reproduces a Java
+            simulation. Both can make the same mistake. Survival predictions
+            need a separate comparison with outcomes in Minecraft.
+          </p>
+          <a href="#/failure-analysis">
+            Inspect recorded failures <ArrowRight size={15} />
+          </a>
+        </Panel>
+        <Panel title="Methods and data">
+          <small>Dashboard snapshot · {date(data.updated)}</small>
+          <p>
+            Use the batch link above for the selected source. The public dataset
+            refreshes over time. Save a copy with the batch ID and scenario to
+            reproduce this view.
+          </p>
+          <p>
+            Batch {b.id} · {b.scenario}
+          </p>
+          <div className="research-links">
+            <a
+              download="kindred-evaluations.json"
+              href={import.meta.env.BASE_URL + "data.json"}
+            >
+              Download JSON
+            </a>
+            <Link path="blob/main/docs/validation.md">Validation</Link>
+            <Link path="blob/main/docs/player-architecture.md">
+              Architecture
+            </Link>
+            <Link path="blob/main/tools/eval/compare.py">Comparison code</Link>
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}
