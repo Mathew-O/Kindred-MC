@@ -2,6 +2,8 @@
 
 **Start here from the main Kindred repository.** Choose the topic that matches the assignment. Every topic includes a prompt you can use directly. The [feature tracker](../feature-spec.md) owns status and claims. Check the current branch, open PRs and evidence before acting on a dated note.
 
+**Before merging** read the [protected main workflow](merge.md). It covers who may merge, the four required checks, branch updates and blocked PRs.
+
 | Continue this work | Open this handoff |
 | --- | --- |
 | Research direction and first unassigned run | [Open-ended play · Codex → Claude](research.md) |
