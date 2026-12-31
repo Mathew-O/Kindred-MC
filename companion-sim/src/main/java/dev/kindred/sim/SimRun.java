@@ -198,6 +198,8 @@ public final class SimRun {
             this.y = y;
             this.z = z;
             this.health = health;
+            // Vanilla bow draw takes 20 ticks before a skeleton releases a full-charge arrow.
+            this.cooldown = "skeleton".equals(kind) ? 20 : 0;
         }
     }
 
@@ -2085,7 +2087,8 @@ public final class SimRun {
                     var walled = cover(hissing);
                     if (walled.state().equals("COMPLETED")) return Outcome.done("native_fight");
                 }
-                guarding = hissing != null ? hissing : shield && (creeper || mob.kind.equals("skeleton")) ? mob : null;
+                // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
+                guarding = hissing != null ? hissing : shield ? mob : null;
                 pass(12, false);
                 if (!mobs.contains(mob)) break;
                 if (distance(mob) > 2.8) approach(mob);
@@ -2366,8 +2369,10 @@ public final class SimRun {
                 case "zombie", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
-                        hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
-                                "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        if (!shielded(mob)) {
+                            hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
+                                    "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        }
                         mob.cooldown = 20;
                     }
                 }
@@ -2558,8 +2563,22 @@ public final class SimRun {
         };
     }
 
+    private long lastHurtTick = -100;
+    private float lastHurtAmount;
+
     private void hurt(float amount, String how) {
-        float reduced = amount * (1 - (chestTier >= 3 ? 0.24f : 0));
+        if (amount <= 0) return;
+        float effective;
+        if (world.tick - lastHurtTick < 10) {
+            if (amount <= lastHurtAmount) return;
+            effective = amount - lastHurtAmount;
+            lastHurtAmount = amount;
+        } else {
+            lastHurtTick = world.tick;
+            lastHurtAmount = amount;
+            effective = amount;
+        }
+        float reduced = effective * (1 - (chestTier >= 3 ? 0.24f : 0));
         health -= reduced;
         exhaustion += 0.1f;
         lastHurtBy = how;
@@ -2603,6 +2622,8 @@ public final class SimRun {
         exhaustion = 0;
         air = 300;
         burning = 0;
+        lastHurtTick = -100;
+        lastHurtAmount = 0;
         x = SimWorld.SIZE / 2;
         z = SimWorld.SIZE / 2;
         y = ground(x, z);
