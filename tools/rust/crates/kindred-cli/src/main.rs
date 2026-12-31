@@ -7,6 +7,7 @@ use kindred_sim::engine::{
     parse_trace_file, run_closed_loop_on, run_trace_replay_on, RustSimResult, RustWorldEngine,
     SimConfig, TraceSummary,
 };
+use kindred_sim::fidelity::{compare_dirs, load_native_dir};
 use kindred_sim::VoxelGrid;
 use sha2::{Digest, Sha256};
 use rayon::prelude::*;
@@ -56,13 +57,17 @@ USAGE:
   kindred corpus import --out <dir> [--root .] [--cache <dir>] [--baseline <path>] [--scene <id>...] [--seed <seed>] [--jobs N]
   kindred replay (--scene <id>... | --seed <seed> | --all) [--backend java|rust|differential] [--root .] [--out <dir>] [--cache <dir>] [--jobs N]
   kindred compare <baseline-report.json> <candidate-report.json>
+  kindred compare --traces --native <dir> --sim <dir> [--json]
+  kindred capture-native (--scene <id>... | --all) --out <dir> [--root .] [--dry-run]
+  kindred divergence --native <dir> --sim <dir> [--json]
+  kindred fidelity-report --native <dir> --sim <dir> [--out <file>] [--json]
   kindred benchmark [--root .] [--iterations N] [--jobs N]
   kindred select [--base origin/main] [--file <path>...]
   kindred check [--quick|--changed|--full] [--feature <id>] [--scene <id>...] [--base origin/main] [--ref <report.json>] [--json]
   kindred capabilities [--json]
   kindred integrate --scene <id> [--stream] [--root .] [--out <dir>]
   kindred screen (--all | --scene <id>) [--seeds N] [--jobs N] [--json] [--out <dir>]
-  kindred diagnose --java-out <dir> [--root .] [--json]"
+  kindred diagnose --java-out <dir> [--root .] [--json] [--deep --native <dir> --sim <dir>]"
     );
 }
 
@@ -490,7 +495,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
             "outDir": out.to_string_lossy(),
             "capabilitiesUsed": capabilities_for_mode("trace_replay"),
             "autonomousAi": false,
-            "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Java die() currently does not reset air/burning/exhaustion; Rust matches that legacy simulator behavior.",
+            "note": "Strict differential replay of Java traces. Standalone closed_loop_env is a different measurement. Both Java SimRun.die() and Rust respawn reset health, food, saturation, exhaustion, air, and burning.",
         });
         println!(
             "{}",
@@ -1324,6 +1329,159 @@ fn standable(grid: &VoxelGrid, cfg: &SimConfig, x: i32, y: i32, z: i32) -> bool 
     !feet.is_solid() && !head.is_solid() && below.is_full_cube()
 }
 
+fn run_capture_native(args: &[String]) -> Result<(), String> {
+    let root = PathBuf::from(flag_val(args, "--root")?.unwrap_or_else(|| ".".into()));
+    let out = PathBuf::from(
+        flag_val(args, "--out")?.ok_or_else(|| "capture-native requires --out <dir>".to_string())?,
+    );
+    let scenes = flag_vals(args, "--scene")?;
+    let all = args.iter().any(|a| a == "--all");
+    if scenes.is_empty() && !all {
+        return Err("capture-native requires --scene <id> or --all".into());
+    }
+    let gradle = root.join("gradlew");
+    let mut cmd = Command::new("bash");
+    cmd.arg(gradle).arg("--no-daemon").arg(":companion-server-adapter:runCorpus");
+    cmd.current_dir(&root);
+    cmd.env("KINDRED_NATIVE_TELEMETRY", &out);
+    if !all {
+        cmd.env("KINDRED_CORPUS_ONLY", scenes.join(","));
+    }
+    if args.iter().any(|a| a == "--dry-run") {
+        println!(
+            "KINDRED_NATIVE_TELEMETRY={} KINDRED_CORPUS_ONLY={} bash ./gradlew --no-daemon :companion-server-adapter:runCorpus",
+            out.display(),
+            if all { "<unset>".into() } else { scenes.join(",") }
+        );
+        return Ok(());
+    }
+    fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let status = cmd.status().map_err(|e| format!("capture-native failed to start: {e}"))?;
+    let captured = load_native_dir(&out).unwrap_or_default();
+    if captured.is_empty() {
+        return Err(format!(
+            "capture-native wrote no observed traces under {} (corpus status {status})",
+            out.display()
+        ));
+    }
+    println!(
+        "kindred capture-native: wrote {} observed scene traces under {}",
+        captured.len(),
+        out.display()
+    );
+    if !status.success() {
+        println!(
+            "kindred capture-native: corpus scenes may fail their pass rule; capture still records the observed replay"
+        );
+    }
+    Ok(())
+}
+
+fn run_divergence(args: &[String]) -> Result<(), String> {
+    let native = PathBuf::from(
+        flag_val(args, "--native")?.ok_or_else(|| "divergence requires --native <dir>".to_string())?,
+    );
+    let sim = PathBuf::from(
+        flag_val(args, "--sim")?.ok_or_else(|| "divergence requires --sim <dir>".to_string())?,
+    );
+    let report = compare_dirs(&native, &sim)?;
+    if args.iter().any(|a| a == "--json") {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "kindred divergence: compared={} agreed={} diverged={} nativeMissing={} simMissing={}",
+            report.compared, report.agreed, report.diverged, report.native_missing, report.sim_missing
+        );
+        for scene in &report.scenes {
+            if let Some(div) = &scene.first_divergence {
+                let fields: Vec<String> = div
+                    .fields
+                    .iter()
+                    .map(|f| format!("{} native={} sim={}", f.field, f.native, f.sim))
+                    .collect();
+                println!(
+                    "  {} t={} {}: {}",
+                    scene.scene,
+                    div.native_t,
+                    div.evidence,
+                    fields.join("; ")
+                );
+            } else if !scene.native_present {
+                println!("  {}: native telemetry unavailable", scene.scene);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn run_fidelity_report(args: &[String]) -> Result<(), String> {
+    let native = PathBuf::from(
+        flag_val(args, "--native")?
+            .ok_or_else(|| "fidelity-report requires --native <dir>".to_string())?,
+    );
+    let sim = PathBuf::from(
+        flag_val(args, "--sim")?.ok_or_else(|| "fidelity-report requires --sim <dir>".to_string())?,
+    );
+    let report = compare_dirs(&native, &sim)?;
+    let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    if let Some(path) = flag_val(args, "--out")? {
+        fs::write(&path, text.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    if args.iter().any(|a| a == "--json") || flag_val(args, "--out")?.is_none() {
+        println!("{text}");
+    } else {
+        println!(
+            "kindred fidelity-report: compared={} agreed={} diverged={} nativeMissing={}",
+            report.compared, report.agreed, report.diverged, report.native_missing
+        );
+    }
+    Ok(())
+}
+
+fn run_diagnose_deep(args: &[String]) -> Result<(), String> {
+    flag_val(args, "--java-out")?.ok_or_else(|| "diagnose --deep requires --java-out <dir>".to_string())?;
+    run_diagnose(args)?;
+    let native = flag_val(args, "--native")?;
+    let sim = flag_val(args, "--sim")?;
+    match (native, sim) {
+        (Some(native), Some(sim)) => {
+            let report = compare_dirs(Path::new(&native), Path::new(&sim))?;
+            println!(
+                "kindred diagnose --deep: observed native traces compared; inferred causes stay labeled separately"
+            );
+            for scene in report.scenes {
+                if let Some(div) = scene.first_divergence {
+                    println!(
+                        "  observed {} first divergence t={} fields={}",
+                        scene.scene,
+                        div.native_t,
+                        div.fields
+                            .iter()
+                            .map(|f| f.field.clone())
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    );
+                } else if !scene.native_present {
+                    println!(
+                        "  inferred-unavailable {}: no newly captured native telemetry",
+                        scene.scene
+                    );
+                }
+            }
+            Ok(())
+        }
+        _ => {
+            println!(
+                "kindred diagnose --deep: native telemetry not supplied. Recapture with kindred capture-native; historical baselines have no tick traces."
+            );
+            Ok(())
+        }
+    }
+}
+
 fn run_diagnose(args: &[String]) -> Result<(), String> {
     let root = PathBuf::from(flag_val(args, "--root")?.unwrap_or_else(|| ".".into()));
     let java_out = PathBuf::from(
@@ -1419,7 +1577,16 @@ fn dispatch() -> Result<(), String> {
         }
         "integrate" => run_integrate(&args[1..])?,
         "screen" => run_screen(&args[1..])?,
-        "diagnose" => run_diagnose(&args[1..])?,
+        "diagnose" => {
+            if args.iter().any(|a| a == "--deep") {
+                run_diagnose_deep(&args[1..])?;
+            } else {
+                run_diagnose(&args[1..])?;
+            }
+        }
+        "capture-native" => run_capture_native(&args[1..])?,
+        "divergence" => run_divergence(&args[1..])?,
+        "fidelity-report" => run_fidelity_report(&args[1..])?,
         "inspect" => {
             let id = args
                 .get(1)
@@ -1485,17 +1652,21 @@ fn dispatch() -> Result<(), String> {
         }
         "replay" => run_replay(&args[1..])?,
         "compare" => {
-            let b = args
-                .get(1)
-                .ok_or_else(|| "compare requires <baseline> <candidate>".to_string())?;
-            let c = args
-                .get(2)
-                .ok_or_else(|| "compare requires <baseline> <candidate>".to_string())?;
-            let diff = compare_reports(Path::new(b), Path::new(c))?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&diff).map_err(|e| e.to_string())?
-            );
+            if args.iter().any(|a| a == "--traces") {
+                run_divergence(&args[1..])?;
+            } else {
+                let b = args
+                    .get(1)
+                    .ok_or_else(|| "compare requires <baseline> <candidate>".to_string())?;
+                let c = args
+                    .get(2)
+                    .ok_or_else(|| "compare requires <baseline> <candidate>".to_string())?;
+                let diff = compare_reports(Path::new(b), Path::new(c))?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&diff).map_err(|e| e.to_string())?
+                );
+            }
         }
         "benchmark" => run_benchmark(&args[1..])?,
         "select" => run_select(&args[1..])?,

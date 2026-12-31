@@ -589,10 +589,8 @@ impl RustWorldEngine {
                 self.hurt(*amount, cause);
             }
             SimAction::Respawn { x, y, z } => {
-                // Match current `SimRun.die()` exactly: health/food/saturation reset, tick += 40.
-                // Air, burning and exhaustion are intentionally left as-is because the Java
-                // simulator does not reset them. Native Minecraft respawn does reset air and
-                // fire; that fidelity gap is documented separately and is not copied here.
+                // Match `SimRun.die()` and vanilla Minecraft 1.21.1 respawn: health, food,
+                // saturation, exhaustion, air, and burning all reset; tick += 40.
                 self.deaths += 1;
                 self.x = *x;
                 self.y = *y;
@@ -600,6 +598,9 @@ impl RustWorldEngine {
                 self.health = 20.0;
                 self.food = 20;
                 self.saturation = 5.0;
+                self.exhaustion = 0.0;
+                self.air = 300;
+                self.burning = 0;
                 // `SimRun.die()` clears inventory then refreshTools(), so armor reduction ends.
                 self.chest_tier = 0;
                 self.tick += 40;
@@ -1202,14 +1203,15 @@ st 5 20.000000 10 1.000000 0.012000 300 0 4 4 4
 eat bread
 st 5 20.000000 15 7.000000 0.012000 300 0 4 4 4
 respawn 4 4 4
-st 45 20.000000 20 5.000000 0.012000 300 0 4 4 4
-end 1 20.000000 20 5.000000 0.012000 300 0 45 45 0.000000 0 0 FAILED 4 4 4
+st 45 20.000000 20 5.000000 0.000000 300 0 4 4 4
+end 1 20.000000 20 5.000000 0.000000 300 0 45 45 0.000000 0 0 FAILED 4 4 4
 ";
         let parsed = parse_trace_file(txt).unwrap();
         assert_eq!(parsed.version, 2);
         assert_eq!(parsed.states.len(), 4);
         let sum = parsed.summary.unwrap();
         assert_eq!(sum.saturation, Some(5.0));
+        assert_eq!(sum.exhaustion, Some(0.0));
         assert_eq!(sum.x, Some(4));
 
         let mut g = VoxelGrid::new(9, 9, 9).unwrap();
@@ -1221,9 +1223,10 @@ end 1 20.000000 20 5.000000 0.012000 300 0 45 45 0.000000 0 0 FAILED 4 4 4
         let (r, div) = run_trace_replay_checked(g, &cfg, &parsed.actions, &parsed.states, 0);
         assert!(div.is_none(), "{div:?}");
         assert_eq!(r.food, 20);
+        assert_eq!(r.exhaustion, 0.0);
+        assert_eq!(r.air, 300);
+        assert_eq!(r.burning, 0);
         assert_eq!(r.deaths, 1);
-        // Java die() does not reset exhaustion; bread eat does not change it either.
-        assert!((r.exhaustion - 0.012).abs() < 1e-5);
     }
 
     #[test]
@@ -1241,10 +1244,10 @@ st 0 20.000000 20 5.000000 0.000000 300 0 4 4 4
 hurt 2.000000 zombie
 chest 0
 respawn 4 4 4
-st 40 20.000000 20 5.000000 0.100000 300 0 4 4 4
+st 40 20.000000 20 5.000000 0.000000 300 0 4 4 4
 hurt 2.000000 zombie
-st 40 18.000000 20 5.000000 0.200000 300 0 4 4 4
-end 1 18.000000 20 5.000000 0.200000 300 0 40 40 0.000000 0 0 FAILED 4 4 4
+st 40 18.000000 20 5.000000 0.100000 300 0 4 4 4
+end 1 18.000000 20 5.000000 0.100000 300 0 40 40 0.000000 0 0 FAILED 4 4 4
 ";
         let parsed = parse_trace_file(txt).unwrap();
         let mut g = VoxelGrid::new(9, 9, 9).unwrap();
