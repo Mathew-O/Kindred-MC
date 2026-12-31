@@ -8,7 +8,11 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,9 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - run: python3 tools/pace/compare.py --disposable-checkout
+      - run: python3 tools/pace/compare.py ${{ matrix.shard }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-pace-reports
-          path: pace-results/*.xml
+          name: native-pace-reports-${{ matrix.shard }}
+          path: pace-results/
+          retention-days: 3

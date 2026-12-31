@@ -1,69 +1,84 @@
-"""Run only in a temporary CI checkout. Compare native GameTest results and report time."""
+"""Disposable CI checkout only. Two fresh worlds per runner, no retries."""
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, 'tools/support-batch-01')
+import support
+
 ROOT = Path('companion-server-adapter')
-MOD = ROOT / 'src/gametest/resources/fabric.mod.json'
+MOD = Path(support.GAMETEST_MOD)
 PACE = ROOT / 'src/gametest/java/dev/kindred/fabric/GameTestPacing.java'
+STORE = Path('companion-persistence/src/main/java/dev/kindred/persistence/SqliteCompanionStore.java')
 REPORT = ROOT / 'build/gametest-results.xml'
-CLASSES = ('NativeFallGameTests', 'NativeEdgeFightGameTests', 'NativeStairGameTests',
-           'NativeBranchMineGameTests', 'NativeCompoundGameTests')
 
 
 def read_report(path):
-    cases = list(ET.parse(path).iter('testcase'))
+    suite, = ET.parse(path).getroot().findall('testsuite')
+    cases = list(suite.iter('testcase'))
     names = Counter(case.attrib['name'] for case in cases)
-    if not names or any(not any(n.lower().startswith(c.lower() + '.') for n in names) for c in CLASSES):
-        raise ValueError('Missing native test classes')
-    if any(any(case.find(tag) is not None for tag in ('failure', 'error', 'skipped')) for case in cases):
-        raise ValueError('Failed or skipped case')
-    return names, sum(float(c.attrib['time']) for c in cases)
+    if not names or max(names.values()) != 1 or any(len(c) for c in cases):
+        raise ValueError('Missing, repeated, skipped or failed tests')
+    return names, float(suite.attrib['time'])
+
+
+def replace(source, old, new):
+    if source.count(old) != 1:
+        raise ValueError('Source changed, review experiment')
+    return source.replace(old, new)
 
 
 def run():
-    if sys.argv[1:] != ['--disposable-checkout'] or (ROOT / 'build/gametest').exists() or REPORT.exists():
-        raise SystemExit('Requires --disposable-checkout in a fresh checkout')
-    original = PACE.read_bytes()
-    manifest = MOD.read_bytes()
-    data = json.loads(manifest)
-    target = ['dev.kindred.fabric.' + c for c in CLASSES]
-    if not set(target).issubset(data['entrypoints']['fabric-gametest']):
-        raise ValueError('Missing registrations')
-    data['entrypoints']['fabric-gametest'] = target
-    needle = b'MIN_TICK_NANOS = 5_000_000L;'
-    if original.count(needle) != 1:
-        raise ValueError('Review pacing implementation before running')
+    if os.getenv('GITHUB_ACTIONS') != 'true' or (ROOT / 'build/gametest').exists() or REPORT.exists():
+        raise SystemExit('Requires a fresh CI checkout')
+    shard = int(sys.argv[1])
+    assert 0 <= shard <= 6
+    originals = {p: p.read_bytes() for p in (MOD, PACE, STORE)}
     out = Path('pace-results')
     out.mkdir()
     results = []
     try:
-        MOD.write_text(json.dumps(data))
-        for i, ms in enumerate((5, 2, 2, 5)):
-            PACE.write_bytes(original.replace(needle, f'MIN_TICK_NANOS = {ms}_000_000L;'.encode()))
-            label = f'{i}-{ms}ms'
-            print('Starting', label, flush=True)
-            proc = subprocess.run(['bash', './gradlew', '--no-daemon', ':companion-server-adapter:runGametest'])
+        if shard:
+            support.shard(Path.cwd(), shard, 6, out / 'classes.json')
+        else:
+            data = json.loads(MOD.read_text())
+            classes = ['dev.kindred.fabric.Native' + name + 'GameTests' for name in ('Fall', 'EdgeFight', 'Stair')]
+            assert set(classes) <= set(data['entrypoints']['fabric-gametest'])
+            data['entrypoints']['fabric-gametest'] = classes
+            MOD.write_text(json.dumps(data))
+            STORE.write_text(replace(STORE.read_text(), 'try { future.complete(work.run()); }',
+                                     'try { Thread.sleep(25L); future.complete(work.run()); }'))
+        source = replace(PACE.read_text(), '        ItemLeaves.register();',
+                         '        ServerLifecycleEvents.SERVER_STOPPING.register(s -> System.out.println("PACE total ticks=" + s.getTicks()));\n        ItemLeaves.register();')
+        for ms in ((2, 5) if shard % 2 else (5, 2)):
+            PACE.write_text(replace(source, 'MIN_TICK_NANOS = 5_000_000L;', f'MIN_TICK_NANOS = {ms}_000_000L;'))
+            label = f'{ms}ms'
+            start = time.monotonic()
+            with (out / (label + '.log')).open('wb') as log:
+                proc = subprocess.run(['bash', './gradlew', '--no-daemon', ':companion-server-adapter:runGametest'],
+                                      stdout=log, stderr=subprocess.STDOUT)
+            seconds = time.monotonic() - start
             report = out / (label + '.xml')
             if REPORT.exists():
                 REPORT.rename(report)
-            proc.check_returncode()
-            names, seconds = read_report(report)
-            if results and names != results[0][0]:
-                raise ValueError('Test inventory changed')
-            results.append((names, seconds))
-            print(label, names.total(), 'cases, summed test seconds', seconds, flush=True)
-            # Each arm starts without the preceding world, logs or player records.
+            print(label, 'Gradle elapsed', seconds, 'exit', proc.returncode, flush=True)
+            results.append((report, proc.returncode))
             (ROOT / 'build/gametest').rename(ROOT / 'build' / ('pace-' + label))
     finally:
-        MOD.write_bytes(manifest)
-        PACE.write_bytes(original)
-    a, b, c, d = (s for _, s in results)
-    print('Paired ratios for summed test seconds:', a / b, d / c)
-    print('Screening only. Passing assertions do not establish gameplay equivalence.')
+        for path, content in originals.items():
+            path.write_bytes(content)
+    if any(code for _, code in results):
+        raise ValueError('Native run failed, see both logs')
+    reports = {p.stem: read_report(p) for p, _ in results}
+    if reports['5ms'][0] != reports['2ms'][0]:
+        raise ValueError('Test inventory changed')
+    for arm, (names, elapsed) in reports.items():
+        print(arm, len(names), 'cases, suite elapsed seconds', elapsed)
 
 
 if __name__ == '__main__':
