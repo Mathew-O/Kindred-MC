@@ -1,0 +1,24 @@
+# Optional lightweight checks for the advisory Rust/Python simulator tools.
+# Native GameTests and the corpus merge gate stay in build.yml and corpus-gate.yml.
+name: Rust tools
+on:
+  pull_request:
+    paths:
+      - "tools/rust/**"
+      - "tools/sim/**"
+      - "companion-sim/**"
+      - ".github/workflows/rust-tools.yml"
+permissions:
+  contents: read
+jobs:
+  rust-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Python scene importer tests
+        run: python3 -m unittest discover -s tools/sim -v
+      - name: Rust workspace tests
+        run: cargo test --manifest-path tools/rust/Cargo.toml
+      - name: Clippy
+        run: cargo clippy --manifest-path tools/rust/Cargo.toml --all-targets -- -D warnings
