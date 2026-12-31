@@ -17,6 +17,7 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 - `039db9e1` — recorded 417-scene coverage and measured replay results.
 - `a2236aea` — recorded the reverted drowning swim-up trial.
 - `3e73303b` — closed-loop screening eats parsed food and can drop one edible item or the iron chestplate.
+- `a93547ce` — recorded `3e73303b` CI and the independent remeasure.
 
 ## Working commands
 
@@ -62,7 +63,7 @@ These measurement classes are **not** equivalent:
 | Rust trace replay vs Java | **417/417 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
 | Standalone Rust `closed_loop_env` | 417 scenes, 48 env deaths; **not** autonomous AI |
 | Closed-loop Java decisions + Rust world | `kindred integrate --stream` applied **747/747** actions while Java ran and matched strictly |
-| Native Minecraft qualification | CI on `3e73303b` passed all 6 GameTest shards, junit, support, rust-tools, dashboard, changes, and required `build` (run `52874486014`). Local GameTests were not re-run. Native remains authoritative. |
+| Native Minecraft qualification | CI on `3e73303b` passed all 6 GameTest shards, junit, support, rust-tools, dashboard, changes, and required `build` (run `52874486014`). Docs-only head `a93547ce` then passed the same required set, including required `build` (run `52879828420`, job `163721796639`). Local GameTests were not re-run. Native remains authoritative. |
 
 Performance (warm cache, jobs=4 unless noted):
 
@@ -122,4 +123,4 @@ Newly loaded comparable false fails:
 
 1. Drowning false fails remain an escape/pathing gap. Do not add a physics swim-up unless a later native trace shows a rule that separates the overlapping start geometries. Do not change `die()` without a paired Java/Rust commit.
 2. Closed-loop still has no walking, combat, or crafting. Those stay in Java.
-3. Native Minecraft qualification remains the release gate. CI GameTests passed on `3e73303b`; this tooling does not replace them. The PR stays draft until required checks and review requirements are satisfied.
+3. Native Minecraft qualification remains the release gate. CI GameTests passed on `3e73303b` and again on docs head `a93547ce`; this tooling does not replace them. Recent merges on this repository, including #1270 and #1271, landed with 0 GitHub reviews.
