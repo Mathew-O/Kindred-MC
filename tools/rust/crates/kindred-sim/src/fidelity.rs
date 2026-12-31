@@ -221,11 +221,18 @@ fn compare_sample(
             sim: sim.air.to_string(),
         });
     }
+    // Native fire ticks of 0 or -20 mean not burning. Sim uses 0.
     let native_burning = native.fire > 0;
     let sim_burning = sim.burning > 0;
     if native_burning != sim_burning {
         fields.push(FieldDelta {
             field: "burning".into(),
+            native: native.fire.to_string(),
+            sim: sim.burning.to_string(),
+        });
+    } else if native_burning && native.fire != sim.burning {
+        fields.push(FieldDelta {
+            field: "fire".into(),
             native: native.fire.to_string(),
             sim: sim.burning.to_string(),
         });
@@ -518,5 +525,25 @@ end 1 0.000000 20 4.200000 0.000000 0 0 105 5 0.0 0 0 fail 1 7 3
             cmp.first_divergence
         );
         assert_eq!(cmp.aligned_samples, 2);
+    }
+
+    #[test]
+    fn reports_remaining_fire_ticks_when_both_burning() {
+        let native = r#"{"schema":"kindred.native.telemetry","version":1,"scene":"demo","run":1,"observed":true}
+{"t":0,"health":20.0,"food":20,"saturation":1.8,"air":300,"fire":-20,"x":16.7,"y":8.0,"z":16.6,"onGround":false,"inWater":false,"submerged":false,"dead":false,"hurtTime":0}
+{"t":5,"health":20.0,"food":20,"saturation":1.8,"air":300,"fire":300,"x":16.7,"y":8.1,"z":16.6,"onGround":false,"inWater":false,"submerged":false,"dead":false,"hurtTime":0}
+{"end":true,"verdict":"pass","alive":true}
+"#;
+        let sim = "# kindred-trace 2
+st 100 20.000000 20 1.800000 0.000000 300 0 64 8 64
+st 105 16.960000 20 1.800000 0.112000 300 295 64 8 64
+end 1 0.000000 20 1.800000 0.000000 0 0 105 5 0.0 0 0 fail 64 8 64
+";
+        let parsed = parse_native_jsonl(native).unwrap();
+        let cmp = compare_scene("demo", Some(&parsed), Some(sim));
+        let div = cmp.first_divergence.expect("health and fire should diverge");
+        assert_eq!(div.native_t, 5);
+        assert!(div.fields.iter().any(|f| f.field == "health"));
+        assert!(div.fields.iter().any(|f| f.field == "fire"));
     }
 }

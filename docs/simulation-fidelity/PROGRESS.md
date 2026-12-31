@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: pending commit of the other-bucket recapture notes.
+HEAD: pending commit of remaining-fire comparison and the second other-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -39,7 +39,8 @@ From PR #1272 / `3e73303b`, independent remeasure:
 - `NativeTelemetry` in the GameTest source set, hooked from `ReplayGameTests.play()`.
 - Rust `kindred_sim::fidelity` parser, aligner, and report.
 - CLI commands listed above.
-- Unit tests for parse, unobserved-header refusal, air/cell divergence, missing-native unavailability, and ignoring native ticks between sim checkpoints.
+- Unit tests for parse, unobserved-header refusal, air/cell divergence, missing-native unavailability, ignoring native ticks between sim checkpoints, and remaining fire ticks when both traces are burning.
+- Comparison reports remaining fire ticks (`fire`) when both traces are burning and the remaining counts differ. Native `fire` of `0` or `-20` is treated as not burning.
 
 ## Experiments
 
@@ -190,14 +191,36 @@ Java differential: 2/2 strict vs Java. Historical survival compare on that repla
 
 Aligned comparison:
 
-- Both scenes first diverge at t=5 on health: native 20.000 vs sim 16.960. Native was already on fire (`fire` 300) at t=1 with health still 20. Sim applied lava/fire damage and set burning 295 by the first checkpoint.
+- Both scenes first diverge at t=5 on health and remaining fire: native health 20.000 fire 300 vs sim health 16.960 burning 295. Native was already on fire (`fire` 300) at t=1 with health still 20. Sim applied lava/fire damage and set burning 295 by the first checkpoint. Re-running `divergence` after the remaining-fire comparison reports both fields at t=5.
 - Native holepit later took one 2.025 hit at t=149 and recovered to 20. Native `e40a13` recorded no hurt events. Sim logs show an initial lava death and then repeated `fell from a high place` deaths after respawn.
 
 Observed: both native recaptures survived with fire ticks and little or no health loss. Sim lost health by t=5 and died. Why native fire did not drain health on the same cadence remains inferred.
 
+A seventh targeted recapture covered two more historical `other`-bucket scenes:
+
+```sh
+kindred capture-native --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --out /tmp/native-telemetry-other2
+kindred replay --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --backend differential --out /tmp/sim-diff-other2
+kindred divergence --native /tmp/native-telemetry-other2 --sim /tmp/sim-diff-other2/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a17-7bc5b42-707-echo-36256` | death / tried to swim in lava to escape Skeleton | pass, alive, fire 300 from t=1, first hurt t=66 health 13.773 delta 2.025, later dropped to 1.163 at t=297, ended health 5.963 | fail; t=5 health 12.758 burning 295; log death `tried to swim in lava` |
+| `e40a16-922f4fd-505-kindred-77615` | death / fell from a high place | pass, alive, first hurt t=198 health 17.500 delta 2.5, later hurts t=221 and t=299, ended health 16.235 | fail; first `hurt 12.637` by Creeper between relative ticks 45 and 50; log death `blown up by Creeper` |
+
+Aligned comparison:
+
+- Lava scene: first divergence at t=5 on health and remaining fire, native health 15.798 fire 300 vs sim health 12.758 burning 295. Native stayed at start health through t=65 with fire already out by t=50. Native later took eight hurts and recovered without dying. Sim burned on the first checkpoint cadence and died.
+- Creeper/fall scene: first divergence at t=5 on `cellDelta` native `0 0 -1` vs sim `0 0 0`. Native health stayed 20 through t=197. Native first hurt at t=198 was 2.5, not a creeper-sized blast. Sim took two creeper blasts by relative tick 55 and later a third.
+
+Observed: both native recaptures survived. Sim died. Why native lava fire did not drain health by t=5, and why the native creeper/fall scene took smaller later hits, remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Twelve scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Fourteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -229,8 +252,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --out /tmp/native-telemetry-other
 "$BIN" replay --scene diag-holepit-079bdc2-404-echo-49188 --scene e40a13-fe2ba3b-404-echo-73717 --backend differential --out /tmp/sim-diff-other
 "$BIN" divergence --native /tmp/native-telemetry-other --sim /tmp/sim-diff-other/traces
+"$BIN" capture-native --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --out /tmp/native-telemetry-other2
+"$BIN" replay --scene e40a17-7bc5b42-707-echo-36256 --scene e40a16-922f4fd-505-kindred-77615 --backend differential --out /tmp/sim-diff-other2
+"$BIN" divergence --native /tmp/native-telemetry-other2 --sim /tmp/sim-diff-other2/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Then expand recapture beyond two scenes per bucket and add burning as a compared field when fire ticks and sim burning disagree in magnitude, not only on/off.
+Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Then continue expanding recapture beyond two scenes per bucket.
