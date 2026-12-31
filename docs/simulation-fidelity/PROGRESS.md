@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `e2df3649f` second spider-bucket recapture.
+HEAD: pending commit of the remaining spell-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -328,9 +328,31 @@ Aligned comparison:
 
 Observed: both native spider recaptures survived. Sim died to earlier Spider hits. Why sim combat landed first remains inferred.
 
+A thirteenth targeted recapture covered the last two historical spell scenes. All six spell-bucket scenes now have newly captured tick traces.
+
+```sh
+kindred capture-native --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --out /tmp/native-telemetry-spell3
+kindred replay --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --backend differential --out /tmp/sim-diff-spell3
+kindred divergence --native /tmp/native-telemetry-spell3 --sim /tmp/sim-diff-spell3/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a20-79a9aad-20261030-kindred-131420` | spell / no progress for 3600 ticks | pass, alive, goal gained something after 666 ticks, stayed at start cell through t=400, health 10.030, food 7, no hurts | fail, fell from a high place; first `hurt 133.0` after relative tick 2255 |
+| `e40a20-79a9aad-8675309-kindred-105140` | spell / no progress for 3600 ticks | pass, alive, out of its 8 blocks for the last 2419 ticks, hurts t=199 delta 2.905 and t=301 delta 2.0, ended health 12.310, air stayed 300 | fail; first Skeleton shot after relative tick 335, then four drown deaths |
+
+Aligned comparison:
+
+- Fall spell: checkpoints through t=110 agreed, including start-cell position. First divergence at t=115 on `cellDelta`, native `0 0 0` vs sim `0 -1 -1`. Native stayed at the start cell through t=400 and passed by goal progress at t=666. Sim later fell 133.
+- Skeleton/drown spell: checkpoints through t=90 agreed. First divergence at t=95 on `cellDelta`, native `1 -1 0` vs sim `0 0 0`. Native later took two hurts and kept air 300. Sim stayed at the start cell through t=200, then took Skeleton shots and drowned.
+
+Observed: both native spell recaptures survived. Sim died. Why sim later fell or drowned after the movement split remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty-four scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty-six scenes now have newly captured tick traces, including all six spell-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -380,8 +402,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a14-80b7150-505-echo-8422 --scene e40a14-80b7150-8675309-kindred-128400 --out /tmp/native-telemetry-spider2
 "$BIN" replay --scene e40a14-80b7150-505-echo-8422 --scene e40a14-80b7150-8675309-kindred-128400 --backend differential --out /tmp/sim-diff-spider2
 "$BIN" divergence --native /tmp/native-telemetry-spider2 --sim /tmp/sim-diff-spider2/traces
+"$BIN" capture-native --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --out /tmp/native-telemetry-spell3
+"$BIN" replay --scene e40a20-79a9aad-20261030-kindred-131420 --scene e40a20-79a9aad-8675309-kindred-105140 --backend differential --out /tmp/sim-diff-spell3
+"$BIN" divergence --native /tmp/native-telemetry-spell3 --sim /tmp/sim-diff-spell3/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Then continue expanding recapture beyond two scenes per bucket.
+Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell-bucket recapture is complete. Continue the remaining drowning, combat, and other scenes.
