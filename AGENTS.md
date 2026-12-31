@@ -1,8 +1,22 @@
 # Kindred MC — autonomous AI players
 
-Build three persistent AI players that earn a cooperative survival playthrough from empty inventory through the Ender Dragon. They have their own goals, needs and team commitments. Humans may cooperate or administer the world. Follow/help/wait are tasks, not the agent's identity. The same players play four core modes (Co-op Survival, Manhunt, Speedrun, Builder) and an optional Factions mode on one runtime; see MODE-01..05 in the contract and M-00..M-06 in the tracker.
+## Research north star
+
+**Can an autonomous player experience Minecraft the way a human would?**
+
+Read the [research direction](docs/research.md) before planning work. Build toward a player that chooses what to do, develops strategies, revises plans as the world changes and forms meaningful relationships. Preserve the same capabilities for every player. Let different histories and circumstances shape choices. Follow, help and wait are tasks. The three-player Ender Dragon run (E-40) measures earned progression. Open-ended play (E-73) asks what one player does without an assigned objective. Keep both tracks distinct across Java, Rust and evaluation work.
+
+For substantial changes, state in the proposal and handoff which research pillar or dependency benefits, what becomes possible beyond the triggering case, how to test it and what result would count against it. Distinguish authored rules, in-play learning and developer fixes. Record failures. Never script an evaluation's desired outcome.
+
+Preserve the shared runtime for Co-op Survival, Manhunt, Speedrun, Builder and optional Factions (MODE-01..05, M-00..M-06).
 
 Read [the player contract](minecraft_player_spec.md), [architecture](docs/player-architecture.md), [canonical tracker](docs/feature-spec.md), [validation](docs/validation.md) and [manifest](release-manifest.json). Current user instructions prevail. The companion product is retired: do not reconstruct its roadmap from old evidence, class names, SQL fields or command aliases.
+
+## Handoffs for Claude and other agents
+
+Start with [shared handoffs](docs/handoffs/README.md) and read the relevant topic before claiming work. Claude, Cursor, Antigravity, Codex and other contributors use the same upstream records. Save reusable prompts and update the topic in the PR when handing off substantial work, pausing or changing the next step. Include current evidence and a concrete restart instruction. A chat, fork or private workspace alone cannot serve as the handoff.
+
+Read the [merge guide](docs/handoffs/merge.md) before merging. Use a PR, the authorized Mathew-O account and checks on the current head. No direct pushes to main.
 
 ## Work protocol
 - Inspect source and working tree; preserve unrelated work. Claim an open feature ID and intended files in Active work before implementation. Keep IDs stable; child slices do not complete their parent.
