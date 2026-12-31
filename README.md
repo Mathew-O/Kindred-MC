@@ -59,6 +59,8 @@ See the [player contract](minecraft_player_spec.md) for the rules of survival an
 
 ## Contribute
 
+**Continuing another agent’s work?** Open [Handoffs for Claude and other agents](docs/handoffs/README.md) for saved prompts, evidence and next steps.
+
 **Playtesters** can help by sharing a run where a player got stuck. [Open an issue](https://github.com/Mathew-O/Kindred-MC/issues/new) with the build or commit, world seed, goal, steps to reproduce and what happened. A short clip or a dashboard link helps. Remove private server details and keys from logs.
 
 **Developers** can start with the [feature tracker](docs/feature-spec.md) and [contribution workflow](AGENTS.md). For a behavior change, include a test that reproduces the problem and explain what changed in your pull request.
