@@ -36,6 +36,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" integrate --scene diag-holepit-079bdc2-8675309-kindred-85640 --stream
 "$BIN" screen --all --seeds 27 --jobs 4
 "$BIN" diagnose --java-out /tmp/java_out
+"$BIN" capture-native --scene diag-holepit-079bdc2-8675309-kindred-85640 --out /tmp/native-telemetry
+"$BIN" divergence --native /tmp/native-telemetry --sim /tmp/sim-diff/traces
+"$BIN" fidelity-report --native /tmp/native-telemetry --sim /tmp/sim-diff/traces
 ```
 
 ## Boundaries
@@ -46,4 +49,7 @@ BIN=tools/rust/target/release/kindred
 - `kindred integrate` keeps Java decisions authoritative and applies the compact action protocol to a resident Rust world. `--stream` applies complete trace lines while Java is still writing them.
 - `kindred screen` runs deterministic environmental variations, including inventory drops, only; it is not autonomous AI validation.
 - `kindred diagnose` classifies survival false fails from a Java replay directory. Capture `cause` is the original scene death, not the native replay outcome.
+- `kindred capture-native` reruns corpus scenes with opt-in `KINDRED_NATIVE_TELEMETRY`. Historical captures are not rewritten into tick traces.
+- `kindred compare --traces`, `kindred divergence`, and `kindred fidelity-report` align newly observed native telemetry to Java sim traces. Missing native files stay unavailable.
+- `kindred compare <baseline> <candidate>` still compares two report JSONs.
 - `kindred check` and `kindred select` are advisory only. An empty or failed change selection is an error, not a pass.
