@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `58aca2d45` fourth drowning-bucket recapture.
+HEAD: pending commit of the fifth drowning-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -394,11 +394,33 @@ Aligned comparison:
 
 Observed: both native recaptures survived. Sim died. The first scene's historical drowning label did not match this recapture, which never submerged. Why sim combat and drowning differed remains inferred.
 
+A sixteenth targeted recapture covered two more historical drowning scenes:
+
+```sh
+kindred capture-native --scene e40a20-79a9aad-202-echo-120527 --scene e40a22-d2389c9-8675309-echo-9103 --out /tmp/native-telemetry-drown5
+kindred replay --scene e40a20-79a9aad-202-echo-120527 --scene e40a22-d2389c9-8675309-echo-9103 --backend differential --out /tmp/sim-diff-drown5
+kindred divergence --native /tmp/native-telemetry-drown5 --sim /tmp/sim-diff-drown5/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a20-79a9aad-202-echo-120527` | death / drowned | pass, alive, start air -12, min air -19, health stayed 20.000, air back to 300 by t=127, no hurts | fail, drowned twice; t=5 air agreed at -17; t=10 health 18.000 while native stayed 20.000 |
+| `e40a22-d2389c9-8675309-echo-9103` | death / shot by Skeleton; historical sim death drowned | fail, died, slain by Zombie at t=290, air stayed 300, never submerged, first hurt t=97 delta 2.5 | fail, drowned; first Zombie `hurt 2.5` after relative tick 10; t=15 health 12.833 |
+
+Aligned comparison:
+
+- Echo drowned scene: t=5 air agreed at -17 and health agreed at 20.000. First divergence at t=10 on health, native 20.000 vs sim 18.000. Native health stayed 20.000 through negative air and recovered. Sim lost health at t=10 and later drowned.
+- Echo skeleton/drown scene: t=5 health and air agreed. First divergence at t=10 on `cellDelta`, native `0 0 1` vs sim `0 0 0`. Native later took six hurts and died to a Zombie at t=290 with air 300. Sim took a Zombie hit after relative tick 10 and later drowned.
+
+Observed: the first native recapture survived negative air. The second native recapture died to a Zombie with air 300. Sim drowned in both scenes. Recapture outcomes can differ from the stored drowning label. Why the second native death was a Zombie while sim drowned remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Thirty scenes now have newly captured tick traces, including all six spell-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Thirty-two scenes now have newly captured tick traces, including all six spell-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
-Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
+Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. Comparison uses the newly observed trace.
 
 ## Reproduction
 
@@ -455,6 +477,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a14-80b7150-8675309-kindred-124229 --scene e40a17-7bc5b42-505-kindred-26778 --out /tmp/native-telemetry-drown4
 "$BIN" replay --scene e40a14-80b7150-8675309-kindred-124229 --scene e40a17-7bc5b42-505-kindred-26778 --backend differential --out /tmp/sim-diff-drown4
 "$BIN" divergence --native /tmp/native-telemetry-drown4 --sim /tmp/sim-diff-drown4/traces
+"$BIN" capture-native --scene e40a20-79a9aad-202-echo-120527 --scene e40a22-d2389c9-8675309-echo-9103 --out /tmp/native-telemetry-drown5
+"$BIN" replay --scene e40a20-79a9aad-202-echo-120527 --scene e40a22-d2389c9-8675309-echo-9103 --backend differential --out /tmp/sim-diff-drown5
+"$BIN" divergence --native /tmp/native-telemetry-drown5 --sim /tmp/sim-diff-drown5/traces
 ```
 
 ## Next task
