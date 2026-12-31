@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: pending commit of the fourth skeleton-bucket recapture.
+HEAD: `59337477d` fourth skeleton-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
