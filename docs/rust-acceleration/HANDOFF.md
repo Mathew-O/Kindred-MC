@@ -16,6 +16,7 @@ Prior Antigravity work through `71c63f50` remains intact. New commits on this br
 - `9faa80fa` — remaining faithful scene blocks; coverage `391 → 417`.
 - `039db9e1` — recorded 417-scene coverage and measured replay results.
 - `a2236aea` — recorded the reverted drowning swim-up trial.
+- `3e73303b` — closed-loop screening eats parsed food and can drop one edible item or the iron chestplate.
 
 ## Working commands
 
@@ -61,13 +62,13 @@ These measurement classes are **not** equivalent:
 | Rust trace replay vs Java | **417/417 strict** on deaths, verdict, health, food, sat, exh, air, burning, endTick, played, outTicks, outNoStep, maxDist, x/y/z |
 | Standalone Rust `closed_loop_env` | 417 scenes, 48 env deaths; **not** autonomous AI |
 | Closed-loop Java decisions + Rust world | `kindred integrate --stream` applied **747/747** actions while Java ran and matched strictly |
-| Native Minecraft qualification | CI GameTests on `a2236aea` passed all 6 shards, junit, support, rust-tools, and required `build`. Local GameTests were not re-run. Native remains authoritative. |
+| Native Minecraft qualification | CI on `3e73303b` passed all 6 GameTest shards, junit, support, rust-tools, dashboard, changes, and required `build` (run `52874486014`). Local GameTests were not re-run. Native remains authoritative. |
 
 Performance (warm cache, jobs=4 unless noted):
 
-- Differential: 417 scenes, Java+trace **11.1 s**, Rust replay wall **416 ms**.
-- Rust `closed_loop_env` warm wall **165 ms**, 48 env deaths. 23 scenes ended with cooked-meat saturation 12.8 after closed-loop eating.
-- `kindred screen --all --seeds 27` = **11,259** environmental cases in **735 ms** (~15.3k cases/s), 1,425 env deaths, 2,913 inventory drops.
+- Differential: 417 scenes, Java+trace **11.1 s**, Rust replay wall **416 ms**. Independent remeasure on `3e73303b`: Java+trace **10770 ms**, Rust replay wall **415 ms**, **417/417 strict**.
+- Rust `closed_loop_env` warm wall **165 ms**, 48 env deaths. Independent remeasure: **97 ms**, 48 env deaths. Report both as measured variance. 23 scenes ended with cooked-meat saturation 12.8 after closed-loop eating.
+- `kindred screen --all --seeds 27` = **11,259** environmental cases in **735 ms** (~15.3k cases/s), 1,425 env deaths, 2,913 inventory drops. Independent remeasure: **776 ms**, 1,425 env deaths.
 - Streaming integrate holepit: Java **384 ms**, Rust apply **1 ms**, 747 streamed actions.
 - Benchmark, 5 iterations, jobs=4: cold import median **509 ms**, warm cached import median **235 ms**, sight sweep **120 µs**.
 
@@ -121,4 +122,4 @@ Newly loaded comparable false fails:
 
 1. Drowning false fails remain an escape/pathing gap. Do not add a physics swim-up unless a later native trace shows a rule that separates the overlapping start geometries. Do not change `die()` without a paired Java/Rust commit.
 2. Closed-loop still has no walking, combat, or crafting. Those stay in Java.
-3. Native Minecraft qualification remains the release gate. CI GameTests passed on `a2236aea`; this tooling does not replace them. The PR stays draft.
+3. Native Minecraft qualification remains the release gate. CI GameTests passed on `3e73303b`; this tooling does not replace them. The PR stays draft until required checks and review requirements are satisfied.
