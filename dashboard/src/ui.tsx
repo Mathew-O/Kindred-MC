@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { ArrowUpRight } from "lucide-react";
 import { type Batch, type Run, fmt, repo } from "./data";
-export const colors = ["#44e3b0", "#76a9ff", "#f4bb67", "#b398ff", "#ff828e"];
+export const colors = ["#51f38d", "#76a9ff", "#f4bb67", "#b398ff", "#ff9482"];
 export function Panel({
   title,
   action,
@@ -182,7 +182,7 @@ export function Chart({
           {!small && (
             <CartesianGrid
               vertical={false}
-              stroke="#253042"
+              stroke="#303230"
               strokeDasharray="4 4"
             />
           )}
@@ -193,7 +193,7 @@ export function Chart({
               axisLine={false}
               tickMargin={10}
               minTickGap={12}
-              tick={{ fill: "#95a3ba", fontSize: 11 }}
+              tick={{ fill: "#adb5af", fontSize: 11 }}
             />
           )}
           <YAxis
@@ -201,13 +201,13 @@ export function Chart({
             domain={small ? ["dataMin", "dataMax"] : [0, "auto"]}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: "#95a3ba", fontSize: 11 }}
+            tick={{ fill: "#adb5af", fontSize: 11 }}
           />
           {!small && (
             <Tooltip
               contentStyle={{
-                background: "#121d2c",
-                border: "1px solid #394657",
+                background: "#181918",
+                border: "1px solid #414642",
                 borderRadius: 8,
               }}
               cursor={{ stroke: "#506076", fill: "#ffffff09" }}
@@ -227,7 +227,7 @@ export function Chart({
               strokeWidth={2}
               stroke={color}
               fill={"url(#" + id + ")"}
-              dot={small ? false : { r: 3, strokeWidth: 2, fill: "#101722" }}
+              dot={small ? false : { r: 3, strokeWidth: 2, fill: "#181918" }}
               isAnimationActive={false}
             />
           )}
@@ -268,99 +268,3 @@ export type Props = {
   choose: (id: string) => void;
   runs: Run[];
 };
-export function Landscape() {
-  const pixels: ReactNode[] = [];
-  for (let i = 0; i < 58; i++)
-    pixels.push(
-      <rect
-        key={i}
-        x={(i * 151) % 480}
-        y={(i * 73) % 106}
-        width={i % 4 ? 1 : 2}
-        height={i % 4 ? 1 : 2}
-        fill="#98ffdf"
-        opacity={0.2 + (i % 6) / 9}
-      />,
-    );
-  for (let layer = 0; layer < 3; layer++)
-    for (let i = 0; i < 62; i++) {
-      const y =
-        8 *
-        Math.round(
-          10 +
-            3 * layer +
-            Math.sin(i * 0.23 + layer * 4) * 2 +
-            Math.cos(i * 0.47 + layer) * 0.9,
-        );
-      pixels.push(
-        <rect
-          key={layer + "-" + i}
-          x={i * 8}
-          y={y}
-          width="8"
-          height="160"
-          fill={["#195257", "#12383e", "#0b232e"][layer]}
-        />,
-      );
-    }
-  return (
-    <svg
-      className="scene"
-      viewBox="0 0 480 168"
-      preserveAspectRatio="xMaxYMax meet"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="sky" x2="0" y2="1">
-          <stop stopColor="#0c1c2c" />
-          <stop offset=".65" stopColor="#21726b" />
-        </linearGradient>
-        <linearGradient id="veil">
-          <stop stopColor="#101c26" />
-          <stop offset=".65" stopColor="#101c26" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path fill="url(#sky)" d="M0 0H480V168H0z" />
-      {pixels}
-      <path fill="#82ffe1" opacity=".12" d="M302 20h48v48h-48z" />
-      <path fill="#afffe6" d="M311 29h30v30h-30z" />
-      <path fill="#75dbc4" d="M315 44h6v7h-6zm14-12h8v6h-8z" />
-      {[128, 180, 222, 407, 440, 478].map((x, i) => (
-        <g
-          transform={
-            "translate(" +
-            x +
-            " " +
-            [74, 94, 79, 61, 26, 50][i] +
-            ") scale(" +
-            [1, 0.7, 0.95, 1.1, 1.5, 1.3][i] +
-            ")"
-          }
-          key={x}
-        >
-          <path
-            fill="#081c27"
-            d="M-4 0h8v10h6v8h6v8h-6v6h10v9h-7v6h12v12h-21v45h-8v-45h-21v-12h12v-6h-7v-9h10v-6h-6v-8h6v-8h6z"
-          />
-        </g>
-      ))}
-      <path fill="#071821" d="M195 168v-14h50v-11h55v-12h45v-10h62v-9h73v56z" />
-      <path
-        fill="#21947b"
-        d="M245 143h55v-12h45v-10h62v-9h73v5h-73v9h-62v10h-45v12h-55z"
-      />
-      {[274, 317, 367].map((x, i) => (
-        <g key={x} transform={"translate(" + x + " " + [109, 97, 87][i] + ")"}>
-          <path
-            fill="#07141e"
-            d="M-7 0H7V13H9V26H5V34H1V26H-1V34H-5V26H-9V13H-7z"
-          />
-          <path fill={colors[i]} d="M-7 0H7V3H-7zM-7 14H7V23H-7z" />
-          <path fill="#ffffff" opacity=".25" d="M-7 3H-4V12H-7z" />
-        </g>
-      ))}
-      <path fill="url(#veil)" d="M0 0h480v168H0z" />
-    </svg>
-  );
-}

@@ -9,6 +9,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
+  BookOpen,
   Eye,
   Activity,
   Users,
@@ -31,8 +32,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-500.css";
-import titleArt from "../../assets/kindred-title.png";
+import titleArt from "../../assets/signal-b/Kindred-MC.png";
 import "./style.css";
+import { BatchPicker, Deaths } from "./Signal";
 import {
   type Data,
   labels,
@@ -56,10 +58,10 @@ import {
   Source,
   Metrics,
   colors,
-  Landscape,
 } from "./ui";
 import { Players, Progress, Failures, Compare } from "./analysis";
 import { Monitor, Compute, Roadmap } from "./operations";
+import { Research } from "./Research";
 import { useLive } from "./live";
 import { Catalog, useCatalog, Watch } from "./view/catalog";
 const Spectator = React.lazy(() => import("./view/View"));
@@ -73,6 +75,7 @@ const nav = [
   ["Compare", GitCompareArrows],
   ["Infrastructure", Cpu],
   ["Engineering", Milestone],
+  ["Research", BookOpen],
 ] as const;
 const slug = (i: number) => "#/" + nav[i][0].toLowerCase().replace(" ", "-");
 const page = () =>
@@ -150,7 +153,6 @@ function Overview({
   return (
     <>
       <section className="hero">
-        <Landscape />
         <div>
           <small>
             <ChartNoAxesCombined size={16} /> Batch summary <span> / </span>{" "}
@@ -185,20 +187,20 @@ function Overview({
           </p>
         </div>
       </section>
-      <Experiment b={b} overview />
+
       <div className="cards">
-        {cards.map(([title, v, Icon, k], i) => {
+        {cards.map(([title, v, Icon, k]) => {
           const d = k !== "worlds" && prev ? s[k] - prev[k] : NaN;
           return (
             <section key={k}>
               <small>
-                <Icon size={16} color={colors[i]} />
+                <Icon size={15} />
                 {title}
               </small>
               <div className="flex items-center justify-between">
                 <strong>{v}</strong>
                 {k !== "worlds" && series.length > 1 && (
-                  <Chart small values={trend(k)} color={colors[i]} />
+                  <Chart small values={trend(k)} color={colors[0]} />
                 )}
               </div>
               <small>
@@ -217,6 +219,8 @@ function Overview({
           );
         })}
       </div>
+      <Deaths b={b} base={history[1]} />
+      <Experiment b={b} overview />
       <div className="split">
         <Panel
           title="Evaluation trends"
@@ -431,6 +435,11 @@ function App({ data }: { data: Data }) {
     data,
     active,
     live: error ? undefined : snap?.runs,
+    probeStatus: error
+      ? "Unavailable"
+      : snap
+        ? "Checked " + date(new Date(snap.time).toISOString())
+        : "Checking…",
   };
   const View = [
     Overview,
@@ -442,32 +451,13 @@ function App({ data }: { data: Data }) {
     Compare,
     Compute,
     Roadmap,
+    Research,
   ][index];
   return (
     <>
       <aside className={open ? "open" : ""}>
         <a className="brand" href={slug(0)}>
-          {/* Frame the cube and wordmark separately from the README banner. */}
-          <svg
-            width="34"
-            height="38"
-            viewBox="104 191 290 324"
-            aria-hidden="true"
-          >
-            <image href={titleArt} width="2172" height="724" />
-          </svg>
-          <div>
-            <svg
-              width="133"
-              height="25.5"
-              viewBox="438 242 1665 234"
-              role="img"
-              aria-label="Kindred MC"
-            >
-              <image href={titleArt} width="2172" height="724" />
-            </svg>
-            <small>Evaluation Intelligence</small>
-          </div>
+          <img src={titleArt} alt="Kindred MC" />
         </a>
         <nav>
           {nav.map(([n, I], i) => (
@@ -511,9 +501,10 @@ function App({ data }: { data: Data }) {
           >
             <Menu size={20} />
           </button>
+          <img className="mobile-brand" src={titleArt} alt="Kindred MC" />
           <span>Kindred-MC</span>
           <ChevronRight size={14} />
-          {nav[index][0]}
+          <span className="current-page">{nav[index][0]}</span>
           <a
             className="status"
             href={slug(1)}
@@ -529,7 +520,9 @@ function App({ data }: { data: Data }) {
               : !snap
                 ? "Checking Actions"
                 : snap.runs.length
-                  ? snap.runs.length + " active runs"
+                  ? snap.runs.length === 1
+                    ? "1 active run"
+                    : snap.runs.length + " active runs"
                   : "No active probes"}
           </a>
         </div>
@@ -543,18 +536,10 @@ function App({ data }: { data: Data }) {
                 angles and nearby blocks.
               </p>
             )}
-            {index < 8 && index !== 3 && (
+            {View !== Roadmap && View !== Spectator && (
               <div className="filters">
                 <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
-                <Select
-                  label="Evaluation batch"
-                  value={b.id}
-                  set={choose}
-                  items={all.map((x) => [
-                    x.id,
-                    x.name + " · " + x.date.slice(5, 10),
-                  ])}
-                />
+                <BatchPicker b={b} all={all} choose={choose} />
               </div>
             )}
           </div>

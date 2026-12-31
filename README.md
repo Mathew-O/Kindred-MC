@@ -1,4 +1,4 @@
-<h1 align="center"><img src="assets/kindred-title.png" width="100%" alt="Kindred MC"></h1>
+<h1 align="center"><img src="assets/signal-b/Signal-readme.png" width="100%" alt="Kindred MC"></h1>
 
 <p align="center"><strong>Autonomous AI players for Minecraft Java Edition</strong></p>
 
