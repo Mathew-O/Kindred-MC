@@ -189,12 +189,16 @@ pub fn parse_native_jsonl(text: &str) -> Result<NativeTrace, String> {
     })
 }
 
-fn last_sim_at_or_before(states: &[TraceState], origin: i64, native_t: i64) -> Option<&TraceState> {
-    let target = origin + native_t;
-    states.iter().rev().find(|s| s.tick <= target)
+fn native_at_or_before(samples: &[NativeSample], native_t: i64) -> Option<&NativeSample> {
+    samples.iter().rev().find(|s| s.t <= native_t)
 }
 
-fn compare_sample(native: &NativeSample, sim: &TraceState) -> Vec<FieldDelta> {
+fn compare_sample(
+    native: &NativeSample,
+    sim: &TraceState,
+    native0: &NativeSample,
+    sim0: &TraceState,
+) -> Vec<FieldDelta> {
     let mut fields = Vec::new();
     if (native.health - sim.health).abs() > 0.05 {
         fields.push(FieldDelta {
@@ -226,14 +230,19 @@ fn compare_sample(native: &NativeSample, sim: &TraceState) -> Vec<FieldDelta> {
             sim: sim.burning.to_string(),
         });
     }
-    let nx = native.x.floor() as i32;
-    let ny = native.y.floor() as i32;
-    let nz = native.z.floor() as i32;
-    if nx != sim.x || ny != sim.y || nz != sim.z {
+    // Native traces are scene-local. Java sim traces add CORNER=48 and a scene Y origin,
+    // so compare displacement from each trace's first sample rather than absolute cells.
+    let ndx = native.x.floor() as i32 - native0.x.floor() as i32;
+    let ndy = native.y.floor() as i32 - native0.y.floor() as i32;
+    let ndz = native.z.floor() as i32 - native0.z.floor() as i32;
+    let sdx = sim.x - sim0.x;
+    let sdy = sim.y - sim0.y;
+    let sdz = sim.z - sim0.z;
+    if ndx != sdx || ndy != sdy || ndz != sdz {
         fields.push(FieldDelta {
-            field: "cell".into(),
-            native: format!("{nx} {ny} {nz}"),
-            sim: format!("{} {} {}", sim.x, sim.y, sim.z),
+            field: "cellDelta".into(),
+            native: format!("{ndx} {ndy} {ndz}"),
+            sim: format!("{sdx} {sdy} {sdz}"),
         });
     }
     fields
@@ -299,13 +308,21 @@ pub fn compare_scene(scene: &str, native: Option<&NativeTrace>, sim_trace: Optio
                     note: "Java sim trace has no st checkpoints.".into(),
                 };
             }
+            // Java sim traces emit `st` every 5 ticks. Native capture is per tick.
+            // Compare at sim checkpoints so a one-tick air step is not reported as
+            // a divergence against a stale sim sample.
             let origin = parsed.states[0].tick;
+            let native0 = native.samples.first();
+            let sim0 = parsed.states.first();
             let mut aligned = 0usize;
             let mut first = None;
-            for sample in &native.samples {
-                if let Some(sim) = last_sim_at_or_before(&parsed.states, origin, sample.t) {
+            for sim in &parsed.states {
+                let rel = sim.tick - origin;
+                if let (Some(sample), Some(n0), Some(s0)) =
+                    (native_at_or_before(&native.samples, rel), native0, sim0)
+                {
                     aligned += 1;
-                    let fields = compare_sample(sample, sim);
+                    let fields = compare_sample(sample, sim, n0, s0);
                     if !fields.is_empty() && first.is_none() {
                         first = Some(Divergence {
                             scene: scene.into(),
@@ -344,7 +361,7 @@ pub fn compare_scene(scene: &str, native: Option<&NativeTrace>, sim_trace: Optio
                 first_divergence: first,
                 native_end: native.end.clone(),
                 sim_alive,
-                note: "Aligned native replay ticks to Java sim st checkpoints by relative time. Causes beyond the first observed field delta remain inferred until separately measured.".into(),
+                note: "Aligned Java sim st checkpoints to native samples at the same relative tick. Causes beyond the first observed field delta remain inferred until separately measured.".into(),
             }
         }
     }
@@ -443,8 +460,8 @@ mod tests {
 "#;
 
     const SIM: &str = "# kindred-trace 2
-st 100 18.000000 20 4.200000 0.000000 300 0 1 8 3
-st 120 18.000000 20 4.200000 0.000000 300 0 1 8 3
+st 100 18.000000 20 4.200000 0.000000 300 0 49 56 51
+st 120 18.000000 20 4.200000 0.000000 300 0 49 56 51
 end 1 0.000000 20 4.200000 0.000000 0 0 120 20 0.0 0 0 fail 1 7 3
 ";
 
@@ -468,7 +485,7 @@ end 1 0.000000 20 4.200000 0.000000 0 0 120 20 0.0 0 0 fail 1 7 3
         let cmp = compare_scene("demo", Some(&native), Some(SIM));
         let div = cmp.first_divergence.expect("air should diverge");
         assert_eq!(div.native_t, 20);
-        assert!(div.fields.iter().any(|f| f.field == "air" || f.field == "cell"));
+        assert!(div.fields.iter().any(|f| f.field == "air" || f.field == "cellDelta"));
         assert_eq!(div.evidence, "observed");
     }
 
@@ -478,5 +495,28 @@ end 1 0.000000 20 4.200000 0.000000 0 0 120 20 0.0 0 0 fail 1 7 3
         assert!(!cmp.native_present);
         assert!(cmp.note.contains("missing"));
         assert!(cmp.first_divergence.is_none());
+    }
+
+    #[test]
+    fn ignores_native_ticks_between_sim_checkpoints() {
+        let native = r#"{"schema":"kindred.native.telemetry","version":1,"scene":"demo","run":1,"observed":true}
+{"t":0,"health":18.0,"food":20,"saturation":4.2,"air":130,"fire":0,"x":16.5,"y":8.1,"z":16.4,"onGround":true,"inWater":false,"submerged":false,"dead":false,"hurtTime":0}
+{"t":1,"health":18.0,"food":20,"saturation":4.2,"air":129,"fire":0,"x":16.5,"y":8.05,"z":16.4,"onGround":false,"inWater":true,"submerged":false,"dead":false,"hurtTime":0}
+{"t":5,"health":18.0,"food":20,"saturation":4.2,"air":125,"fire":0,"x":16.5,"y":8.05,"z":16.4,"onGround":false,"inWater":true,"submerged":true,"dead":false,"hurtTime":0}
+{"end":true,"verdict":"fail","alive":false,"cause":"drowned"}
+"#;
+        let sim = "# kindred-trace 2
+st 100 18.000000 20 4.200000 0.000000 130 0 64 61 64
+st 105 18.000000 20 4.200000 0.000000 125 0 64 61 64
+end 1 0.000000 20 4.200000 0.000000 0 0 105 5 0.0 0 0 fail 1 7 3
+";
+        let parsed = parse_native_jsonl(native).unwrap();
+        let cmp = compare_scene("demo", Some(&parsed), Some(sim));
+        assert!(
+            cmp.first_divergence.is_none(),
+            "checkpoint air should agree: {:?}",
+            cmp.first_divergence
+        );
+        assert_eq!(cmp.aligned_samples, 2);
     }
 }

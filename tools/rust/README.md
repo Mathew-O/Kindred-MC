@@ -50,6 +50,6 @@ BIN=tools/rust/target/release/kindred
 - `kindred screen` runs deterministic environmental variations, including inventory drops, only; it is not autonomous AI validation.
 - `kindred diagnose` classifies survival false fails from a Java replay directory. Capture `cause` is the original scene death, not the native replay outcome.
 - `kindred capture-native` reruns corpus scenes with opt-in `KINDRED_NATIVE_TELEMETRY`. Historical captures are not rewritten into tick traces.
-- `kindred compare --traces`, `kindred divergence`, and `kindred fidelity-report` align newly observed native telemetry to Java sim traces. Missing native files stay unavailable.
+- `kindred compare --traces`, `kindred divergence`, and `kindred fidelity-report` align Java sim `st` checkpoints to newly observed native telemetry at the same relative tick. Position uses displacement from each trace start. Missing native files stay unavailable.
 - `kindred compare <baseline> <candidate>` still compares two report JSONs.
 - `kindred check` and `kindred select` are advisory only. An empty or failed change selection is an error, not a pass.

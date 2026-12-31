@@ -1357,15 +1357,23 @@ fn run_capture_native(args: &[String]) -> Result<(), String> {
     }
     fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let status = cmd.status().map_err(|e| format!("capture-native failed to start: {e}"))?;
-    if !status.success() {
-        return Err(format!("capture-native corpus run failed: {status}"));
-    }
     let captured = load_native_dir(&out).unwrap_or_default();
+    if captured.is_empty() {
+        return Err(format!(
+            "capture-native wrote no observed traces under {} (corpus status {status})",
+            out.display()
+        ));
+    }
     println!(
         "kindred capture-native: wrote {} observed scene traces under {}",
         captured.len(),
         out.display()
     );
+    if !status.success() {
+        println!(
+            "kindred capture-native: corpus scenes may fail their pass rule; capture still records the observed replay"
+        );
+    }
     Ok(())
 }
 

@@ -611,7 +611,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (waking) tellOfItsDeath(runtime, id[0], state, boxOrigin, body.getServerWorld(), server.getTicks(), run, name);
                     from[0] = body.getPos();
                     began[0] = context.getTick();
-                    tel[0] = NativeTelemetry.begin(scene, run, state);
+                    tel[0] = NativeTelemetry.begin(scene, run, state, boxOrigin);
                     tel[0].tick(body, 0);
                 })
                 // Its own step, changing nothing: a timed task that fails is tried again each tick until the test's time.
