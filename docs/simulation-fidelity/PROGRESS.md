@@ -151,9 +151,31 @@ An earlier echo recapture failed the stuck verdict after 3600 ticks and still ke
 
 Observed: native spell recaptures survived. Sim died. Why sim drowns or falls in these stuck scenes remains inferred.
 
+A fifth targeted recapture covered two historical spider-bucket scenes:
+
+```sh
+kindred capture-native --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --out /tmp/native-telemetry-spider
+kindred replay --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --backend differential --out /tmp/sim-diff-spider
+kindred divergence --native /tmp/native-telemetry-spider --sim /tmp/sim-diff-spider/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `diag-holepit-079bdc2-202-sol-91124` | death / slain by Spider | pass, alive, one hurt at t=197 delta 2.0, health 3.633 | fail, slain by Spider; first `hurt 2.0` at relative tick 5 |
+| `e40a13-fe2ba3b-707-sol-48414` | death / slain by Cave Spider | pass, alive, health stayed 10.140, no hurt events | fail, slain by Spider; first `hurt 2.0` at relative tick 30 |
+
+Aligned comparison:
+
+- Holepit spider: first divergence at t=5 on `cellDelta` native `-1 -1 0` vs sim `0 -1 0`. Native health stayed 5.633 through t=10. Native first hurt was t=197.
+- Cave-spider scene: first divergence at t=5 on air, native 298 vs sim 295. Native entered water at t=1, submerged at t=5, min air 293, then recovered to 300 by t=30 with no hurt events. Sim air fell by 5 each checkpoint from the start and later applied spider hits.
+
+Observed: both native spider recaptures survived. Sim died. Why sim combat hits earlier, and why sim air falls faster on the cave-spider scene, remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Eight scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Ten scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -179,8 +201,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --out /tmp/native-telemetry-spell
 "$BIN" replay --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --backend differential --out /tmp/sim-diff-spell
 "$BIN" divergence --native /tmp/native-telemetry-spell --sim /tmp/sim-diff-spell/traces
+"$BIN" capture-native --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --out /tmp/native-telemetry-spider
+"$BIN" replay --scene diag-holepit-079bdc2-202-sol-91124 --scene e40a13-fe2ba3b-707-sol-48414 --backend differential --out /tmp/sim-diff-spider
+"$BIN" divergence --native /tmp/native-telemetry-spider --sim /tmp/sim-diff-spider/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture spider false-fail scenes with the same telemetry path.
+#1272 CI on `a93547ce` passed, including required `build`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture the remaining `other` false-fail scenes and expand beyond two scenes per bucket.
