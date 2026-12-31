@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `aa4e7ed97` second skeleton-bucket recapture.
+HEAD: pending commit of the second spell-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -284,9 +284,31 @@ Aligned comparison:
 
 Observed: both native skeleton recaptures survived with no hurt events. Sim died. Why native movement diverged before combat, and why native combat did not land, remains inferred.
 
+An eleventh targeted recapture covered two more historical spell scenes:
+
+```sh
+kindred capture-native --scene diag-factions303-079bdc2-303-sol-32660 --scene e40a20-79a9aad-202-sol-20940 --out /tmp/native-telemetry-spell2
+kindred replay --scene diag-factions303-079bdc2-303-sol-32660 --scene e40a20-79a9aad-202-sol-20940 --backend differential --out /tmp/sim-diff-spell2
+kindred divergence --native /tmp/native-telemetry-spell2 --sim /tmp/sim-diff-spell2/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `diag-factions303-079bdc2-303-sol-32660` | spell / no progress for 3600 ticks | pass, alive, out of its 8 blocks for the last 3520 ticks, health stayed 20, no hurts, 3600 samples | fail, drowned 4 times; first health drop rel 525 air 0 |
+| `e40a20-79a9aad-202-sol-20940` | spell / no progress for 3600 ticks | pass, alive, goal gained something after 216 ticks, food stayed 16, health stayed 20, no hurts | fail, drowned; ate `cooked_meat` at rel 35 and food went 16 to 20; first health drop rel 2610 |
+
+Aligned comparison:
+
+- Factions spell: first divergence at t=15 on `cellDelta`, native `1 1 0` vs sim `1 2 -1`. Native health and air stayed 20 and 300 through the later sim drowning window. Native min air was 287.
+- Coal/furnace spell: checkpoints through t=30 agreed. First divergence at t=35 on food, native 16 vs sim 20 after the sim eat. Native food stayed 16 through t=216. Native then passed by goal progress. Sim continued and later drowned.
+
+Observed: both native spell recaptures survived. Sim drowned. The t=35 food delta is an observed eat in the simulator that the native recapture did not record. Why sim later drowned remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty-two scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -330,6 +352,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --out /tmp/native-telemetry-skeleton2
 "$BIN" replay --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --backend differential --out /tmp/sim-diff-skeleton2
 "$BIN" divergence --native /tmp/native-telemetry-skeleton2 --sim /tmp/sim-diff-skeleton2/traces
+"$BIN" capture-native --scene diag-factions303-079bdc2-303-sol-32660 --scene e40a20-79a9aad-202-sol-20940 --out /tmp/native-telemetry-spell2
+"$BIN" replay --scene diag-factions303-079bdc2-303-sol-32660 --scene e40a20-79a9aad-202-sol-20940 --backend differential --out /tmp/sim-diff-spell2
+"$BIN" divergence --native /tmp/native-telemetry-spell2 --sim /tmp/sim-diff-spell2/traces
 ```
 
 ## Next task
