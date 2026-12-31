@@ -1284,6 +1284,29 @@ end 1 18.000000 20 5.000000 0.100000 300 0 40 40 0.000000 0 0 FAILED 4 4 4
     }
 
     #[test]
+    fn hurt_iframes_block_equal_and_apply_excess_within_10_ticks() {
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 3, 4, Block::Stone);
+        let cfg = base_cfg("death", 40);
+        let actions = vec![
+            SimAction::Hurt { amount: 2.5, cause: "was slain by Zombie".into() },
+            // Same tick, equal damage -> ignored (0 extra damage).
+            SimAction::Hurt { amount: 2.5, cause: "was slain by Zombie".into() },
+            // Same tick, larger damage -> only excess (4.0 - 2.5 = 1.5) applied.
+            SimAction::Hurt { amount: 4.0, cause: "was shot by Skeleton".into() },
+            SimAction::Step { delta_ticks: 10, without_step: false },
+            // At +10 ticks, immunity window ended -> full 2.5 applied.
+            SimAction::Hurt { amount: 2.5, cause: "was slain by Zombie".into() },
+        ];
+        let mut eng = RustWorldEngine::new(g, &cfg);
+        for a in &actions {
+            eng.apply(a);
+        }
+        // Total damage: 2.5 + 1.5 + 2.5 = 6.5 -> health 13.5.
+        assert!((eng.health - 13.5).abs() < 1e-4, "health={}", eng.health);
+    }
+
+    #[test]
     fn final_move_after_last_mutation_is_traced() {
         let txt = "\
 # kindred-trace 2

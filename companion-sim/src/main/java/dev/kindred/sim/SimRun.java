@@ -198,6 +198,8 @@ public final class SimRun {
             this.y = y;
             this.z = z;
             this.health = health;
+            // Vanilla bow draw takes 20 ticks before a skeleton releases a full-charge arrow.
+            this.cooldown = "skeleton".equals(kind) ? 20 : 0;
         }
     }
 
