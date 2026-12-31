@@ -918,9 +918,31 @@ Aligned comparison:
 
 Observed: the 20.000 recapture died to a Zombie at t=239; the historical baseline stayed alive. The 2.745 recapture survived with no native hurt events. Sim died in both scenes. Why sim combat landed in the first seconds remains inferred.
 
+A fortieth targeted recapture covered two more historical `other`-bucket scenes:
+
+```sh
+kindred capture-native --scene e40a23-3115b1c-101-sol-90411 --scene e40c1-eed2dc5-20261030-kindred-102990 --out /tmp/native-telemetry-other6
+kindred replay --scene e40a23-3115b1c-101-sol-90411 --scene e40c1-eed2dc5-20261030-kindred-102990 --backend differential --out /tmp/sim-diff-other6
+kindred divergence --native /tmp/native-telemetry-other6 --sim /tmp/sim-diff-other6/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. The stored baseline for both scenes is a native pass. Gradle `runCorpus` succeeded.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a23-3115b1c-101-sol-90411` | death / blown up by Creeper | pass, alive, hurts at t=79 delta 2.5, t=191 delta 2.5, t=206 delta 1.0, t=215 delta 1.5, ended health 6.000 | fail; Zombie `hurt 2.5` after relative ticks 100 and 120, then Creeper `hurt 16.261` after relative tick 140 |
+| `e40c1-eed2dc5-20261030-kindred-102990` | death / slain by Spider | pass, alive, health stayed 4.668 and food stayed 0 for 1200 ticks, no hurts | fail; health fell from 4.668 to -0.652 with food 0; respawn after relative tick 530 |
+
+Aligned comparison:
+
+- Sol 13.500: first divergence at t=5 on `cellDelta`, native `-1 0 0` vs sim `0 -1 -1`. Native first hurt was t=79 delta 2.5. Sim first Zombie hit was after relative tick 100 and later died to a Creeper after relative tick 140.
+- Kindred 4.668: first divergence at t=5 on `cellDelta`, native `1 0 0` vs sim `0 0 0`. Native health and food stayed at the start values. Sim starved with food 0 after relative tick 530. The stored corpus cause is Spider; the historical sim death was starvation.
+
+Observed: both native recaptures survived. The creeper-labeled scene took later mixed hits and stayed alive. The spider-labeled scene kept food 0 without starving. Sim died in both scenes. Why native starvation did not drain health on food 0 remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Seventy-six scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, all twenty-four zombie-bucket scenes, and ten of seventeen other-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Seventy-eight scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, all twenty-four zombie-bucket scenes, and twelve of seventeen other-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-kindred-90496` died to a Zombie at t=67 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-kindred-57987` died to a Zombie at t=239 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -1051,6 +1073,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a20-79a9aad-202-kindred-57987 --scene e40a20-79a9aad-20261030-echo-74065 --out /tmp/native-telemetry-other5
 "$BIN" replay --scene e40a20-79a9aad-202-kindred-57987 --scene e40a20-79a9aad-20261030-echo-74065 --backend differential --out /tmp/sim-diff-other5
 "$BIN" divergence --native /tmp/native-telemetry-other5 --sim /tmp/sim-diff-other5/traces
+"$BIN" capture-native --scene e40a23-3115b1c-101-sol-90411 --scene e40c1-eed2dc5-20261030-kindred-102990 --out /tmp/native-telemetry-other6
+"$BIN" replay --scene e40a23-3115b1c-101-sol-90411 --scene e40c1-eed2dc5-20261030-kindred-102990 --backend differential --out /tmp/sim-diff-other6
+"$BIN" divergence --native /tmp/native-telemetry-other6 --sim /tmp/sim-diff-other6/traces
 ```
 
 ## Next task
