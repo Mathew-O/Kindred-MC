@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `0f547185a`
+HEAD: `0c2ab9a59` plus the skeleton recapture notes in this file.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on the foundation head `a93547ce` until that PR lands, then it will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -62,6 +62,16 @@ kindred divergence --native /tmp/native-telemetry-zombie --sim /tmp/sim-diff-zom
 
 Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. Recapture outcomes differed from the stored baseline on both scenes.
 
+A third targeted recapture covered two historical skeleton-bucket scenes:
+
+```sh
+kindred capture-native --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --out /tmp/native-telemetry-skeleton
+kindred replay --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --backend differential --out /tmp/sim-diff-skeleton
+kindred divergence --native /tmp/native-telemetry-skeleton --sim /tmp/sim-diff-skeleton/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
 ## Reverts
 
 The drowning swim-up remains reverted. This branch does not reintroduce it.
@@ -100,9 +110,23 @@ Aligned comparison:
 
 These recaptures show that a stored native baseline and a new native replay of the same start state can disagree. Comparison uses the newly observed trace. Why sim combat hits earlier than native remains inferred.
 
+Skeleton-bucket recapture, newly observed:
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a13-fe2ba3b-606-echo-70238` | death / shot by Skeleton | pass, alive, health stayed 4.5, no hurt events | fail, shot by Skeleton; `hurt 3.0` before relative tick 10 |
+| `e40a16-922f4fd-202-kindred-136005` | death / shot by Skeleton | pass, alive, health stayed 3.417, no hurt events | fail, shot by Skeleton; `hurt 3.0` before relative tick 10 |
+
+Aligned comparison:
+
+- `e40a13-...`: first divergence at t=5 on `cellDelta` native `0 0 0` vs sim `0 -1 0`. Native y settled at 8.00 by t=2. Sim first `st` after the opening checkpoint is already one cell lower.
+- `e40a16-...`: first divergence at t=10 on health, native 3.417 vs sim 1.137. Native recorded no hurt events for the whole 1200-tick replay.
+
+Observed: these two native recaptures took no damage. Sim applied skeleton damage within the first 10 ticks. Why the sim registers hits that native did not is inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Four scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Six scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -122,8 +146,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --out /tmp/native-telemetry-zombie
 "$BIN" replay --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --backend differential --out /tmp/sim-diff-zombie
 "$BIN" divergence --native /tmp/native-telemetry-zombie --sim /tmp/sim-diff-zombie/traces
+"$BIN" capture-native --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --out /tmp/native-telemetry-skeleton
+"$BIN" replay --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --backend differential --out /tmp/sim-diff-skeleton
+"$BIN" divergence --native /tmp/native-telemetry-skeleton --sim /tmp/sim-diff-skeleton/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture skeleton and spell-stuck false-fail scenes with the same telemetry path.
+Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture spell-stuck and spider false-fail scenes with the same telemetry path.
