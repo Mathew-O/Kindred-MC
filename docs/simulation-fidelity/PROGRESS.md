@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `c7a533e6e`
+HEAD: `a745d0e1d` plus the zombie recapture notes in this file.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on the foundation head `a93547ce` until that PR lands, then it will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -52,6 +52,16 @@ kindred divergence --native /tmp/native-telemetry --sim /tmp/sim-diff/traces
 
 Java differential: 2/2 strict vs Java. Survival vs this recapture: 1/2 agree.
 
+A second targeted recapture covered two historical zombie-bucket scenes:
+
+```sh
+kindred capture-native --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --out /tmp/native-telemetry-zombie
+kindred replay --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --backend differential --out /tmp/sim-diff-zombie
+kindred divergence --native /tmp/native-telemetry-zombie --sim /tmp/sim-diff-zombie/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. Recapture outcomes differed from the stored baseline on both scenes.
+
 ## Reverts
 
 The drowning swim-up remains reverted. This branch does not reintroduce it.
@@ -76,11 +86,25 @@ The t=5 sink, air recovery, hurt deltas, and death messages are observed. Callin
 
 An earlier comparison that used absolute cells, or that compared every native tick against the last sim checkpoint, reported false t=0/`cell` and t=1/`air` deltas. Those were alignment bugs.
 
+Zombie-bucket recapture, newly observed:
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a15-dbf4e5c-404-kindred-36022` | native baseline stayed alive; sim died to zombie at 3 HP | fail, slain by Zombie at t=777 | fail, slain by Zombie; first sim `hurt 2.5` before relative tick 10 |
+| `diag-holepit-079bdc2-8675309-sol-16249` | death / shot by Skeleton | pass, alive, health 11.50 after hurts at t=102 (delta 2.5) and t=159 (delta 3.0) | fail, slain by Zombie; first sim `hurt 2.5` before relative tick 15 |
+
+Aligned comparison:
+
+- `e40a15-...`: first divergence at t=10, health native 3.000 vs sim 0.500, and `cellDelta` native `0 1 0` vs sim `0 0 0`. Native stayed at 3 HP until t=487 (delta 2.5). Sim respawned to 20 HP by relative tick 65.
+- `diag-holepit-...-sol-16249`: first divergence at t=5 on `cellDelta` native `0 0 0` vs sim `0 -1 0`. Native y stayed 8.00 at t=5 after falling from 8.25. Health first diverged at t=15: native 17.000 vs sim 14.500. Native first hurt was t=102. Sim respawned to 20 HP by relative tick 145.
+
+These recaptures show that a stored native baseline and a new native replay of the same start state can disagree. Comparison uses the newly observed trace. Why sim combat hits earlier than native remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Only two scenes have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Four scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
-This recapture of `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300. The historical baseline labeled that scene as drowned. Recapture outcomes can differ from the stored baseline; comparison uses the newly observed trace.
+Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
 ## Reproduction
 
@@ -95,8 +119,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" divergence --native /tmp/native-telemetry --sim /tmp/sim-diff/traces
 "$BIN" diagnose --deep --java-out /tmp/sim-diff/sim --native /tmp/native-telemetry --sim /tmp/sim-diff/traces
 "$BIN" fidelity-report --native /tmp/native-telemetry --sim /tmp/sim-diff/traces --out /tmp/fidelity.json
+"$BIN" capture-native --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --out /tmp/native-telemetry-zombie
+"$BIN" replay --scene e40a15-dbf4e5c-404-kindred-36022 --scene diag-holepit-079bdc2-8675309-sol-16249 --backend differential --out /tmp/sim-diff-zombie
+"$BIN" divergence --native /tmp/native-telemetry-zombie --sim /tmp/sim-diff-zombie/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture additional false-fail buckets (zombie, skeleton) with the same telemetry path.
+Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture skeleton and spell-stuck false-fail scenes with the same telemetry path.
