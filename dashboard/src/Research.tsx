@@ -46,9 +46,8 @@ export function Research({
         <small>Autonomous survival · Minecraft Java Edition</small>
         <h2>How far can a Kindred player get starting with nothing?</h2>
         <p>
-          Every Kindred player is designed to have the same abilities. Follow
-          one player from gathering wood and crafting tools to entering the
-          Nether. The long-term goal is to defeat the Ender Dragon.
+          Follow one player from gathering wood and crafting tools to entering
+          the Nether. The long-term goal is to defeat the Ender Dragon.
         </p>
       </div>
       <ProjectUpdates
