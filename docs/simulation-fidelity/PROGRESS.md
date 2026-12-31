@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `5bbcbae52` second drowning-bucket recapture.
+HEAD: pending commit of the second zombie-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -240,9 +240,31 @@ Aligned comparison:
 
 Observed: both native drowning recaptures recovered air and survived with no hurt events. Sim drowned. Why native regained air while sim stayed submerged at the start cell remains inferred.
 
+A ninth targeted recapture covered two more historical zombie scenes:
+
+```sh
+kindred capture-native --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --out /tmp/native-telemetry-zombie2
+kindred replay --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --backend differential --out /tmp/sim-diff-zombie2
+kindred divergence --native /tmp/native-telemetry-zombie2 --sim /tmp/sim-diff-zombie2/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a13-fe2ba3b-101-kindred-21933` | death / slain by Zombie | pass, alive, t=0 health 1.000, no hurts, health stayed 1.000 for 1200 ticks | fail, slain by Zombie; t=0 health 0.530; first `hurt 2.5` after relative tick 5 |
+| `e40a13-fe2ba3b-404-sol-112229` | death / slain by Zombie | pass, alive, health stayed 4.110, no hurts | fail, slain by Zombie; first `hurt 2.5` after relative tick 5; t=10 health 2.210 |
+
+Aligned comparison:
+
+- Kindred zombie: first divergence at t=0 on health, native 1.000 vs sim 0.530. Corpus start health is 0.5300007. `ReplayGameTests` stages `Math.max(1, health)`, so this native recapture started at 1.0. Native recorded no later hurt events. Sim started at the corpus health and died to a Zombie.
+- Sol zombie: t=0 and t=5 health agreed at 4.110. First divergence at t=10 on health, native 4.110 vs sim 2.210 after the sim Zombie hit. Native recorded no hurt events.
+
+Observed: both native zombie recaptures survived with no hurt events. Sim died to Zombie hits. The t=0 health clamp on the Kindred scene is observed staging, not a later combat delta. Why native combat did not land on the Sol scene remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Sixteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Eighteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -280,6 +302,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --out /tmp/native-telemetry-drown2
 "$BIN" replay --scene diag-factions303-079bdc2-303-sol-41778 --scene diag-holepit-079bdc2-606-sol-48583 --backend differential --out /tmp/sim-diff-drown2
 "$BIN" divergence --native /tmp/native-telemetry-drown2 --sim /tmp/sim-diff-drown2/traces
+"$BIN" capture-native --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --out /tmp/native-telemetry-zombie2
+"$BIN" replay --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --backend differential --out /tmp/sim-diff-zombie2
+"$BIN" divergence --native /tmp/native-telemetry-zombie2 --sim /tmp/sim-diff-zombie2/traces
 ```
 
 ## Next task
