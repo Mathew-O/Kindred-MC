@@ -83,3 +83,84 @@ for (const width of [1440, 375]) {
     }
   });
 }
+
+test("Follow one player across worlds and refresh the project feed", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route("**/index.json", (r) => r.fulfill({ json: [] }));
+  await page.route("**/data.json", (r) =>
+    r.fulfill({
+      json: {
+        ...snapshot,
+        batches: [
+          {
+            ...batch,
+            worlds: [
+              {
+                ...world,
+                players: { Sol: world.players.Sol, Echo: { minutesTo: {} } },
+              },
+              {
+                ...world,
+                seed: "2",
+                players: { Echo: world.players.Sol, Sol: world.players.Sol },
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  let checks = 0;
+  await page.route("https://api.github.com/**", (r) => {
+    const url = r.request().url();
+    const json = url.includes("/commits?")
+      ? [
+          {
+            sha: "abcd",
+            commit: {
+              message:
+                ++checks === 1
+                  ? "Improve shelter navigation"
+                  : "Add recovery checks",
+              committer: { date: batch.date },
+            },
+          },
+        ]
+      : url.includes("/jobs?")
+        ? {
+            jobs: [
+              { name: "probe (1)", status: "completed", conclusion: "success" },
+              { name: "probe (2)", status: "in_progress" },
+            ],
+          }
+        : {
+            workflow_runs: [
+              {
+                id: 123,
+                status: "in_progress",
+                name: "E-40 probe",
+                created_at: batch.date,
+              },
+            ],
+          };
+    return r.fulfill({ json });
+  });
+  await page.goto("./#/research");
+  await expect(page.getByText("Improve shelter navigation")).toBeVisible();
+  await expect(page.getByText("1 of 2 jobs finished")).toBeVisible();
+  await expect(
+    page.locator(".research-row").filter({ hasText: "Nether entered" }),
+  ).toContainText("1/2 · 50%");
+  await expect(page.locator("article")).not.toContainText(/\b(Sol|Echo)\b/);
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: process.env.SHOTS + "/updates.png",
+      fullPage: true,
+    });
+  await page.clock.fastForward(301000);
+  await expect(page.getByText("Add recovery checks")).toBeVisible();
+  await page.getByRole("button", { name: "View results" }).click();
+  await expect(page.getByText("Individual milestones")).toBeInViewport();
+});
