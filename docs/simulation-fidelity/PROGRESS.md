@@ -568,11 +568,33 @@ Aligned comparison:
 
 Observed: both native skeleton recaptures survived. Sim died. Why sim combat landed while native health stayed 2.078, and why native later survived at 0.280, remains inferred.
 
+A twenty-fourth targeted recapture covered two more historical skeleton scenes:
+
+```sh
+kindred capture-native --scene factions-110-d5057a4-110-echo-240272 --scene factions-110-d5057a4-110-kindred-118253 --out /tmp/native-telemetry-skeleton5
+kindred replay --scene factions-110-d5057a4-110-echo-240272 --scene factions-110-d5057a4-110-kindred-118253 --backend differential --out /tmp/sim-diff-skeleton5
+kindred divergence --native /tmp/native-telemetry-skeleton5 --sim /tmp/sim-diff-skeleton5/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. The stored baseline for both scenes is a native pass.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `factions-110-d5057a4-110-echo-240272` | death / shot by Skeleton | fail, died, shot by Skeleton at t=87, health stayed 1.667 until that hit | fail, shot by Skeleton; first `hurt 3.0` after relative tick 5; respawned at health 20 |
+| `factions-110-d5057a4-110-kindred-118253` | death / shot by Skeleton | pass, alive, health stayed 1.000 for 1200 ticks, no hurts | fail, shot by Skeleton; first `hurt 3.0` after relative tick 65; started health 0.387 |
+
+Aligned comparison:
+
+- Echo skeleton 1.667: checkpoints through t=5 agreed, including start-cell position and health 1.667. Sim then died to a Skeleton shot after relative tick 5 and respawned. First compared divergence at t=45 on health, food, and `cellDelta`: native health 1.667 food 8 `cellDelta -1 0 0` vs sim health 20.000 food 20 `cellDelta 0 9 0`. Native later died to a Skeleton shot at t=87.
+- Kindred skeleton 0.387: first divergence at t=0 on health, native 1.000 vs sim 0.387. Native corpus replay staged `Math.max(1, scene health)`. Native health stayed 1.000 with no hurt events. Sim first Skeleton hit was after relative tick 65.
+
+Observed: the echo recapture died to a Skeleton shot at t=87; the historical baseline for that scene stayed alive. The kindred recapture survived with no hurt events after the health clamp. Sim died in both scenes. Why sim Skeleton shots landed earlier than the native recapture remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Forty-five scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, and all eight spider-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Forty-seven scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, and ten of thirteen skeleton-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
-Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
+Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
 ## Reproduction
 
@@ -653,8 +675,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a23-3115b1c-101-sol-132003 --scene e40c1-eed2dc5-8675309-echo-173225 --out /tmp/native-telemetry-skeleton4
 "$BIN" replay --scene e40a23-3115b1c-101-sol-132003 --scene e40c1-eed2dc5-8675309-echo-173225 --backend differential --out /tmp/sim-diff-skeleton4
 "$BIN" divergence --native /tmp/native-telemetry-skeleton4 --sim /tmp/sim-diff-skeleton4/traces
+"$BIN" capture-native --scene factions-110-d5057a4-110-echo-240272 --scene factions-110-d5057a4-110-kindred-118253 --out /tmp/native-telemetry-skeleton5
+"$BIN" replay --scene factions-110-d5057a4-110-echo-240272 --scene factions-110-d5057a4-110-kindred-118253 --backend differential --out /tmp/sim-diff-skeleton5
+"$BIN" divergence --native /tmp/native-telemetry-skeleton5 --sim /tmp/sim-diff-skeleton5/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, and spider recapture are complete. Continue the remaining skeleton, zombie, and other scenes.
+Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, and spider recapture are complete. Continue the remaining skeleton, zombie, and other scenes.
