@@ -9,6 +9,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
+  BookOpen,
   Eye,
   Activity,
   Users,
@@ -60,6 +61,7 @@ import {
 } from "./ui";
 import { Players, Progress, Failures, Compare } from "./analysis";
 import { Monitor, Compute, Roadmap } from "./operations";
+import { Research } from "./Research";
 import { useLive } from "./live";
 import { Catalog, useCatalog, Watch } from "./view/catalog";
 const Spectator = React.lazy(() => import("./view/View"));
@@ -73,6 +75,7 @@ const nav = [
   ["Compare", GitCompareArrows],
   ["Infrastructure", Cpu],
   ["Engineering", Milestone],
+  ["Research", BookOpen],
 ] as const;
 const slug = (i: number) => "#/" + nav[i][0].toLowerCase().replace(" ", "-");
 const page = () =>
@@ -443,6 +446,7 @@ function App({ data }: { data: Data }) {
     Compare,
     Compute,
     Roadmap,
+    Research,
   ][index];
   return (
     <>
@@ -525,7 +529,7 @@ function App({ data }: { data: Data }) {
                 angles and nearby blocks.
               </p>
             )}
-            {index < 8 && index !== 3 && (
+            {View !== Roadmap && View !== Spectator && (
               <div className="filters">
                 <Badge value={b.incomplete ? "Partial · " + b.kind : b.kind} />
                 <BatchPicker b={b} all={all} choose={choose} />
