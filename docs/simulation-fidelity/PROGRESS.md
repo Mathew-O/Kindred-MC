@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `46e8d0d35` second zombie-bucket recapture.
+HEAD: pending commit of the second skeleton-bucket recapture.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to docs head `f40b6e39`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -262,9 +262,31 @@ Aligned comparison:
 
 Observed: both native zombie recaptures survived with no hurt events. Sim died to Zombie hits. The t=0 health clamp on the Kindred scene is observed staging, not a later combat delta. Why native combat did not land on the Sol scene remains inferred.
 
+A tenth targeted recapture covered two more historical skeleton scenes:
+
+```sh
+kindred capture-native --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --out /tmp/native-telemetry-skeleton2
+kindred replay --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --backend differential --out /tmp/sim-diff-skeleton2
+kindred divergence --native /tmp/native-telemetry-skeleton2 --sim /tmp/sim-diff-skeleton2/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a17-7bc5b42-303-echo-67647` | death / shot by Skeleton | pass, alive, health stayed 16.293, no hurts | fail, shot by Skeleton; first hurt after relative tick 85 was `2.5` slain by Zombie, later Skeleton shots |
+| `e40a17-7bc5b42-31102026-sol-120486` | death / shot by Skeleton | pass, alive, health stayed 18.500 through t=100, later healed to 20, no hurts | fail, shot by Skeleton; first `hurt 3.0` after relative tick 65 |
+
+Aligned comparison:
+
+- Echo skeleton: first divergence at t=5 on `cellDelta`, native `0 0 -1` vs sim `0 0 0`. Native health stayed 16.293 with no hurt events. Sim later took mixed Zombie and Skeleton hits and died.
+- Sol skeleton: t=5 `cellDelta` agreed at `0 -1 0` from the start sample. First divergence at t=10 on `cellDelta`, native `0 -1 -1` vs sim `0 -1 0`. Native health stayed 18.500 through t=100 and recorded no hurt events. Sim first Skeleton hit was after relative tick 65.
+
+Observed: both native skeleton recaptures survived with no hurt events. Sim died. Why native movement diverged before combat, and why native combat did not land, remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Eighteen scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Twenty scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -305,6 +327,9 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --out /tmp/native-telemetry-zombie2
 "$BIN" replay --scene e40a13-fe2ba3b-101-kindred-21933 --scene e40a13-fe2ba3b-404-sol-112229 --backend differential --out /tmp/sim-diff-zombie2
 "$BIN" divergence --native /tmp/native-telemetry-zombie2 --sim /tmp/sim-diff-zombie2/traces
+"$BIN" capture-native --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --out /tmp/native-telemetry-skeleton2
+"$BIN" replay --scene e40a17-7bc5b42-303-echo-67647 --scene e40a17-7bc5b42-31102026-sol-120486 --backend differential --out /tmp/sim-diff-skeleton2
+"$BIN" divergence --native /tmp/native-telemetry-skeleton2 --sim /tmp/sim-diff-skeleton2/traces
 ```
 
 ## Next task
