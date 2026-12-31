@@ -1193,9 +1193,31 @@ Aligned comparison:
 
 Observed: the 54260 recapture stayed stuck, matching the historical fail. The 46420 recapture passed after leaving the start radius; the historical baseline failed. Sim survived both scenes. Why 46420 left the historical stuck outcome remains inferred.
 
+A fifty-second targeted recapture covered two more historical survival false-pass scenes:
+
+```sh
+kindred capture-native --scene e40a20-79a9aad-8675309-kindred-138100 --scene e40a20-79a9aad-8675309-kindred-79780 --out /tmp/native-telemetry-fp9
+kindred replay --scene e40a20-79a9aad-8675309-kindred-138100 --scene e40a20-79a9aad-8675309-kindred-79780 --backend differential --out /tmp/sim-diff-fp9
+kindred divergence --native /tmp/native-telemetry-fp9 --sim /tmp/sim-diff-fp9/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, fp=2. Both stored baselines are native fails. Kind-aware verdicts were unavailable. Gradle `runCorpus` exited 1 because one recapture failed its native pass rule; capture still wrote both traces.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a20-79a9aad-8675309-kindred-138100` | spell / no progress for 3600 ticks | pass, alive, ran to t=3600, health stayed 12.295, air stayed 300, left the 8-block start radius at t=1377 | survival pass, alive, health stayed 12.295, stayed in the start cell for the budget |
+| `e40a20-79a9aad-8675309-kindred-79780` | spell / no progress for 3600 ticks | fail, alive, still stuck after 3600 ticks, out of its 8 blocks only for the last 229, health stayed 17.215, air stayed 300 | survival pass, alive, health stayed 17.215, air stayed 300 |
+
+Aligned comparison:
+
+- Kindred 138100: checkpoints through t=75 agreed. First divergence at t=80 on `cellDelta`: native `0 1 0` vs sim `0 0 0`. Native first moved at t=1 and left the 8-block start radius at t=1377. Native later passed after running to t=3600. The historical baseline stayed stuck. Sim never left the start cell and still survived.
+- Kindred 79780: checkpoints through t=15 agreed. First divergence at t=20 on `cellDelta`: native `0 0 0` vs sim `0 0 1`. Native first moved at t=3102 and left the 8-block radius at t=3371, which was not long enough for a pass. Native stayed stuck. Sim moved at t=20 and survived.
+
+Observed: the 138100 recapture passed after leaving the start radius; the historical baseline failed. The 79780 recapture stayed stuck, matching the historical fail. Sim survived both scenes. Why 138100 left the historical stuck outcome remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Ninety-nine scenes now have newly captured tick traces, including all 82 historical survival false fails and sixteen of twenty-four historical survival false passes. The extra false-fail-set recapture is native-fail drowning `factions-110-d5057a4-110-kindred-254029`. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. One hundred one scenes now have newly captured tick traces, including all 82 historical survival false fails and eighteen of twenty-four historical survival false passes. The extra false-fail-set recapture is native-fail drowning `factions-110-d5057a4-110-kindred-254029`. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-kindred-90496` died to a Zombie at t=67 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-kindred-57987` died to a Zombie at t=239 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -1365,8 +1387,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a20-79a9aad-404-kindred-54260 --scene e40a20-79a9aad-606-echo-46420 --out /tmp/native-telemetry-fp8
 "$BIN" replay --scene e40a20-79a9aad-404-kindred-54260 --scene e40a20-79a9aad-606-echo-46420 --backend differential --out /tmp/sim-diff-fp8
 "$BIN" divergence --native /tmp/native-telemetry-fp8 --sim /tmp/sim-diff-fp8/traces
+"$BIN" capture-native --scene e40a20-79a9aad-8675309-kindred-138100 --scene e40a20-79a9aad-8675309-kindred-79780 --out /tmp/native-telemetry-fp9
+"$BIN" replay --scene e40a20-79a9aad-8675309-kindred-138100 --scene e40a20-79a9aad-8675309-kindred-79780 --backend differential --out /tmp/sim-diff-fp9
+"$BIN" divergence --native /tmp/native-telemetry-fp9 --sim /tmp/sim-diff-fp9/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Targeted recapture of all 82 historical survival false fails is complete. Continue the remaining eight historical survival false-pass scenes, starting with `e40a20-79a9aad-8675309-kindred-138100`.
+Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Targeted recapture of all 82 historical survival false fails is complete. Continue the remaining six historical survival false-pass scenes, starting with `e40a23-3115b1c-101-sol-113884`.
