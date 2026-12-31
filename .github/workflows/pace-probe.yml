@@ -1,0 +1,26 @@
+name: Native pacing experiment
+on:
+  pull_request:
+    paths: ['tools/pace/compare.py', '.github/workflows/pace-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 tools/pace/compare.py --disposable-checkout
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-pace-reports
+          path: pace-results/*.xml
