@@ -17,8 +17,9 @@ import java.util.Locale;
  * Off unless {@code KINDRED_NATIVE_TELEMETRY} or {@code -Dkindred.native.telemetry} names an output
  * directory. Disabled, {@link #begin} returns a shared no-op session and no files are written.
  * Enabled, samples stay in memory and are flushed once at scene end so the server tick is not
- * blocked on per-tick IO. This records newly observed native replay evidence; it does not invent
- * historical traces for older captures.
+ * blocked on per-tick IO. End {@code alive} is body survival, not the replay pass/fail verdict.
+ * This records newly observed native replay evidence; it does not invent historical traces for
+ * older captures.
  *
  * Schema {@code kindred.native.telemetry} version 1, JSON Lines.
  */
@@ -41,6 +42,11 @@ final class NativeTelemetry {
         return outputDir() != null;
     }
 
+    /** Body survival, independent of the replay pass/fail verdict. */
+    static boolean bodyAlive(ServerPlayerEntity body) {
+        return body != null && body.isAlive() && !body.isDead() && body.getHealth() > 0;
+    }
+
     static Session begin(String scene, int run, JsonObject state) {
         return begin(scene, run, state, BlockPos.ORIGIN);
     }
@@ -59,6 +65,7 @@ final class NativeTelemetry {
         private final StringBuilder buf;
         private final BlockPos origin;
         private boolean ended;
+        private boolean lastAlive = true;
         private float lastHealth = Float.NaN;
         private long lastT = Long.MIN_VALUE;
 
@@ -114,7 +121,9 @@ final class NativeTelemetry {
             row.addProperty("onGround", body.isOnGround());
             row.addProperty("inWater", body.isTouchingWater());
             row.addProperty("submerged", body.isSubmergedInWater());
-            row.addProperty("dead", !body.isAlive() || body.isDead());
+            boolean dead = !bodyAlive(body);
+            lastAlive = !dead;
+            row.addProperty("dead", dead);
             row.addProperty("hurtTime", body.hurtTime);
             buf.append(row).append('\n');
             if (!Float.isNaN(lastHealth) && health < lastHealth - 0.001f) {
@@ -128,13 +137,20 @@ final class NativeTelemetry {
             lastHealth = health;
         }
 
+        void markDead() {
+            lastAlive = false;
+        }
+
         void end(String verdict, String cause, boolean alive) {
             if (buf == null || ended) return;
             ended = true;
+            // runtime.stop() can despawn the body before this write, so survival comes from the
+            // last tick sample. Death paths call markDead() first.
+            if (!alive) lastAlive = false;
             JsonObject end = new JsonObject();
             end.addProperty("end", true);
             end.addProperty("verdict", verdict);
-            end.addProperty("alive", alive);
+            end.addProperty("alive", lastAlive);
             if (cause != null && !cause.isBlank()) end.addProperty("cause", cause);
             buf.append(end).append('\n');
             try {

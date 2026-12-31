@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `0c2ab9a59` plus the skeleton recapture notes in this file.
+HEAD: pending commit of the spell recapture and body-survival telemetry fix.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on the foundation head `a93547ce` until that PR lands, then it will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
@@ -15,6 +15,7 @@ Phase 1 adds:
 - Opt-in capture during corpus/replay GameTests via `KINDRED_NATIVE_TELEMETRY=<dir>` or `-Dkindred.native.telemetry=<dir>`.
 - Disabled capture is a shared no-op session. Enabled capture buffers samples in memory and writes once at scene end.
 - Coordinates are scene-local (`coords: scene-local`). Duplicate `t` samples are skipped.
+- End-record `alive` is body survival from the last tick sample. Replay pass/fail stays in `verdict`. `runtime.stop()` can despawn the body before the write.
 - Alignment of Java sim `st` checkpoints (every 5 ticks) to native samples at the same relative tick.
 - Position comparison uses displacement from each trace's first sample (`cellDelta`), because Java sim traces add `CORNER=48` and a scene Y origin.
 - CLI: `capture-native`, `compare --traces`, `divergence`, `diagnose --deep`, `fidelity-report`. Existing `kindred compare <baseline> <candidate>` is unchanged.
@@ -72,6 +73,16 @@ kindred divergence --native /tmp/native-telemetry-skeleton --sim /tmp/sim-diff-s
 
 Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
 
+A fourth targeted recapture covered two historical spell-stuck scenes. An earlier write recorded `alive` from the pass/fail verdict and, after `runtime.stop()`, from a despawned body. Those files were discarded. The traces below are the recapture after `alive` was taken from the last tick sample.
+
+```sh
+kindred capture-native --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --out /tmp/native-telemetry-spell
+kindred replay --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --backend differential --out /tmp/sim-diff-spell
+kindred divergence --native /tmp/native-telemetry-spell --sim /tmp/sim-diff-spell/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2.
+
 ## Reverts
 
 The drowning swim-up remains reverted. This branch does not reintroduce it.
@@ -124,9 +135,25 @@ Aligned comparison:
 
 Observed: these two native recaptures took no damage. Sim applied skeleton damage within the first 10 ticks. Why the sim registers hits that native did not is inferred.
 
+Spell-stuck recapture, newly observed:
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `diag-factions303-079bdc2-303-echo-27140` | spell / no progress for 3600 ticks | pass, alive, health 20, air 300 at t=1150 and t=3600 | fail, drowned 4 times; first health 0 at relative tick 1150, air 0, cell 48,60,80 |
+| `diag-factions303-079bdc2-303-sol-106640` | spell / no progress for 3600 ticks | pass, alive, health 20, no hurt events, y reached 0.0 | fail, `hurt 140.0 fell from a high place` after sim moved to 48,80,69 |
+
+Aligned comparison:
+
+- Echo spell: first divergence at t=5 on `cellDelta` native `0 0 1` vs sim `0 0 0`. Native stayed at health 20 and air 300 through the sim's first drowning tick.
+- Sol spell: first divergence at t=5 on `cellDelta` native `0 0 -1` vs sim `0 0 0`. Native later descended to y 0 without a recorded hurt. Sim died from a 140-damage fall.
+
+An earlier echo recapture failed the stuck verdict after 3600 ticks and still kept health 20 and air 300. Recapture outcomes can differ. The latest post-fix recapture is the one compared above.
+
+Observed: native spell recaptures survived. Sim died. Why sim drowns or falls in these stuck scenes remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Six scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Eight scenes now have newly captured tick traces. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -149,8 +176,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --out /tmp/native-telemetry-skeleton
 "$BIN" replay --scene e40a13-fe2ba3b-606-echo-70238 --scene e40a16-922f4fd-202-kindred-136005 --backend differential --out /tmp/sim-diff-skeleton
 "$BIN" divergence --native /tmp/native-telemetry-skeleton --sim /tmp/sim-diff-skeleton/traces
+"$BIN" capture-native --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --out /tmp/native-telemetry-spell
+"$BIN" replay --scene diag-factions303-079bdc2-303-echo-27140 --scene diag-factions303-079bdc2-303-sol-106640 --backend differential --out /tmp/sim-diff-spell
+"$BIN" divergence --native /tmp/native-telemetry-spell --sim /tmp/sim-diff-spell/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture spell-stuck and spider false-fail scenes with the same telemetry path.
+Wait for #1272 CI on `a93547ce`. After merge, rebase this branch onto updated `main` and open a draft PR. Then recapture spider false-fail scenes with the same telemetry path.
