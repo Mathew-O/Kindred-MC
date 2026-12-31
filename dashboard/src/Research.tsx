@@ -43,11 +43,17 @@ export function Research({
   return (
     <>
       <div className="hero research-intro">
-        <small>Autonomous survival · Minecraft Java Edition</small>
-        <h2>How far can a Kindred player get starting with nothing?</h2>
+        <small>Open-ended play · Minecraft Java Edition</small>
+        <h2>
+          Can an autonomous player experience Minecraft the way a human would?
+        </h2>
         <p>
-          Follow one player from gathering wood and crafting tools to entering
-          the Nether. The long-term goal is to defeat the Ender Dragon.
+          Kindred explores what it takes to create a player capable of
+          independently setting goals, adapting to unfamiliar situations,
+          developing strategies, and interacting meaningfully with others.
+          From building a home to exploring distant landscapes, the research
+          investigates how autonomy, creativity, and decision-making can emerge
+          within an open-ended world.
         </p>
       </div>
       <ProjectUpdates
@@ -61,6 +67,12 @@ export function Research({
           <small>
             {date(b.date)} · {objective(b)}
           </small>
+          <p>
+            <b>Ender Dragon benchmark</b> · Can a player start with an empty
+            inventory and defeat the Ender Dragon? The milestones below track
+            progress toward that goal. They tell us little about how the player
+            chooses goals, builds creatively, or cooperates with others.
+          </p>
           {!eligible ? (
             <p>
               This chart requires a complete, unarchived evaluation where
