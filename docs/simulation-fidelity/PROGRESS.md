@@ -808,9 +808,31 @@ Aligned comparison:
 
 Observed: both native recaptures survived. The sol scene had no native hurt events. Sim died in both scenes. Why sim combat timing and cause differ from the native recapture remains inferred.
 
+A thirty-fifth targeted recapture covered two more historical zombie-bucket scenes:
+
+```sh
+kindred capture-native --scene factions-e40a16seeds-b7b4bec-303-sol-76362 --scene factions-e40a16seeds-b7b4bec-303-sol-90379 --out /tmp/native-telemetry-zombie11
+kindred replay --scene factions-e40a16seeds-b7b4bec-303-sol-76362 --scene factions-e40a16seeds-b7b4bec-303-sol-90379 --backend differential --out /tmp/sim-diff-zombie11
+kindred divergence --native /tmp/native-telemetry-zombie11 --sim /tmp/sim-diff-zombie11/traces
+```
+
+Java differential: 2/2 strict vs Java. Historical survival compare on that replay: 0/2 agree, ff=2. The stored baseline for both scenes is a native pass.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `factions-e40a16seeds-b7b4bec-303-sol-76362` | death / slain by Zombie | pass, alive, one hurt at t=75 delta 2.025, ended health 0.925 | fail, slain by Zombie; first `hurt 2.5` after relative tick 5; died after relative tick 25 |
+| `factions-e40a16seeds-b7b4bec-303-sol-90379` | death / blown up by Creeper | pass, alive, three hurts from t=117 to t=166, later regenerated to 20.000 | fail, slain by Zombie; first `hurt 2.5` after relative tick 5; died after relative tick 1085 |
+
+Aligned comparison:
+
+- Sol zombie 2.950: first divergence at t=5 on `cellDelta`, native `-1 0 0` vs sim `0 -1 0`. Native first hurt was t=75 delta 2.025 and health stayed 0.925 through the 1200-tick budget. Sim first Zombie hit was after relative tick 5 and died after relative tick 25.
+- Sol 20.000: checkpoints through t=5 agreed on `cellDelta 0 -1 0` and health 20.000. First divergence at t=10 on health and `cellDelta`: native health 20.000 `cellDelta 0 -1 -1` vs sim health 17.500 `cellDelta 0 -1 0`. Native first hurt was t=117 delta 2.5. The stored corpus cause is Creeper. Sim first Zombie hit was after relative tick 5 and later died after relative tick 1085.
+
+Observed: both native recaptures survived. Sim died in both scenes. Why sim Zombie hits landed in the first seconds while native combat started later remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Sixty-six scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, and twenty of twenty-four zombie-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Sixty-eight scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, and twenty-two of twenty-four zombie-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
 Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
@@ -926,8 +948,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene factions-110-d5057a4-110-echo-227579 --scene factions-e40a16seeds-b7b4bec-20261030-sol-120608 --out /tmp/native-telemetry-zombie10
 "$BIN" replay --scene factions-110-d5057a4-110-echo-227579 --scene factions-e40a16seeds-b7b4bec-20261030-sol-120608 --backend differential --out /tmp/sim-diff-zombie10
 "$BIN" divergence --native /tmp/native-telemetry-zombie10 --sim /tmp/sim-diff-zombie10/traces
+"$BIN" capture-native --scene factions-e40a16seeds-b7b4bec-303-sol-76362 --scene factions-e40a16seeds-b7b4bec-303-sol-90379 --out /tmp/native-telemetry-zombie11
+"$BIN" replay --scene factions-e40a16seeds-b7b4bec-303-sol-76362 --scene factions-e40a16seeds-b7b4bec-303-sol-90379 --backend differential --out /tmp/sim-diff-zombie11
+"$BIN" divergence --native /tmp/native-telemetry-zombie11 --sim /tmp/sim-diff-zombie11/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, spider, and skeleton recapture are complete. Continue the remaining four zombie-bucket scenes and the other bucket.
+Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, spider, and skeleton recapture are complete. Continue the remaining two zombie-bucket scenes and the other bucket.
