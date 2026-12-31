@@ -2558,8 +2558,22 @@ public final class SimRun {
         };
     }
 
+    private long lastHurtTick = -100;
+    private float lastHurtAmount;
+
     private void hurt(float amount, String how) {
-        float reduced = amount * (1 - (chestTier >= 3 ? 0.24f : 0));
+        if (amount <= 0) return;
+        float effective;
+        if (world.tick - lastHurtTick < 10) {
+            if (amount <= lastHurtAmount) return;
+            effective = amount - lastHurtAmount;
+            lastHurtAmount = amount;
+        } else {
+            lastHurtTick = world.tick;
+            lastHurtAmount = amount;
+            effective = amount;
+        }
+        float reduced = effective * (1 - (chestTier >= 3 ? 0.24f : 0));
         health -= reduced;
         exhaustion += 0.1f;
         lastHurtBy = how;
@@ -2603,6 +2617,8 @@ public final class SimRun {
         exhaustion = 0;
         air = 300;
         burning = 0;
+        lastHurtTick = -100;
+        lastHurtAmount = 0;
         x = SimWorld.SIZE / 2;
         z = SimWorld.SIZE / 2;
         y = ground(x, z);

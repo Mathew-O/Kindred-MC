@@ -472,6 +472,8 @@ pub struct RustWorldEngine {
     pub deaths: i32,
     pub completed_steps: i32,
     pub last_hurt_by: String,
+    pub last_hurt_tick: i64,
+    pub last_hurt_amount: f32,
     pub out: OutTracker,
     pub world_mutations: usize,
     pub blocked_moves: usize,
@@ -502,6 +504,8 @@ impl RustWorldEngine {
             deaths: 0,
             completed_steps: 0,
             last_hurt_by: String::new(),
+            last_hurt_tick: -100,
+            last_hurt_amount: 0.0,
             out: OutTracker::new(0.0, 0.0, 0.0),
             world_mutations: 0,
             blocked_moves: 0,
@@ -533,6 +537,8 @@ impl RustWorldEngine {
         self.deaths = 0;
         self.completed_steps = 0;
         self.last_hurt_by.clear();
+        self.last_hurt_tick = -100;
+        self.last_hurt_amount = 0.0;
         self.out = OutTracker::new(cfg.track_x, cfg.track_y, cfg.track_z);
         self.world_mutations = 0;
         self.blocked_moves = 0;
@@ -601,6 +607,8 @@ impl RustWorldEngine {
                 self.exhaustion = 0.0;
                 self.air = 300;
                 self.burning = 0;
+                self.last_hurt_tick = -100;
+                self.last_hurt_amount = 0.0;
                 // `SimRun.die()` clears inventory then refreshTools(), so armor reduction ends.
                 self.chest_tier = 0;
                 self.tick += 40;
@@ -805,8 +813,23 @@ impl RustWorldEngine {
     }
 
     fn hurt(&mut self, amount: f32, cause: &str) {
+        if amount <= 0.0 {
+            return;
+        }
+        let effective = if self.tick - self.last_hurt_tick < 10 {
+            if amount <= self.last_hurt_amount {
+                return;
+            }
+            let diff = amount - self.last_hurt_amount;
+            self.last_hurt_amount = amount;
+            diff
+        } else {
+            self.last_hurt_tick = self.tick;
+            self.last_hurt_amount = amount;
+            amount
+        };
         let reduction = if self.chest_tier >= 3 { 0.24 } else { 0.0 };
-        self.health -= amount * (1.0 - reduction);
+        self.health -= effective * (1.0 - reduction);
         self.exhaustion += 0.1;
         self.last_hurt_by = cause.to_string();
     }
