@@ -567,6 +567,10 @@ public final class SimRun {
     private Choice decide() {
         var candidates = new ArrayList<TaskPreferences.Candidate>();
         var choices = new HashMap<UUID, Choice>();
+        // Match native PortalRunCampaign shortOfBreath: submerged with air < maxAir / 2 (150 ticks).
+        if (world.at(x, y + 1, z) == Block.WATER && air < 150) {
+            urgent(candidates, choices, 100, new Choice("breathe", "Swim to open air", null, null));
+        }
         // As the runtime's emergency rule: a creeper whose fuse is lit is backed away from (0b, URGENT 98).
         for (Mob mob : mobs) {
             if (mob.kind.equals("creeper") && mob.fuse >= 0 && distance(mob) <= 6) {
@@ -867,8 +871,33 @@ public final class SimRun {
             case "seal" -> sealIn();
             case "wait" -> waitForDaylight();
             case "drops" -> recover();
+            case "breathe" -> breathe();
             default -> step(choice.step());
         };
+    }
+
+    /**
+     * Local air-seeking swim step when submerged and short of breath (matching PortalRunCampaign's
+     * shortOfBreath threshold: air < 150). Searches only passable water/open cells within 6 steps
+     * (no clipping through solid blocks, no teleporting, no privileged world knowledge). If no air
+     * cell is reachable within local sight, returns blocked and the player legitimately continues
+     * taking drowning risk.
+     */
+    private Outcome breathe() {
+        // Vertical-only ascent test (H6b): climb only if there is a contiguous passable column
+        // leading straight up to open air within 6 blocks (no horizontal BFS under overhangs).
+        final int maxUp = 6;
+        for (int dy = 1; dy <= maxUp; dy++) {
+            int ny = y + dy;
+            if (!world.inside(x, ny, z) || !fits(x, ny, z, true)) break;
+            if (world.at(x, ny + 1, z).open()) {
+                y = y + 1;
+                pass(10, false);
+                return Outcome.done("native_breathe");
+            }
+        }
+        pass(5, false);
+        return Outcome.blocked("native_breathe", "no open air directly above");
     }
 
     private Outcome step(PortalRunPlanner.Step step) {
