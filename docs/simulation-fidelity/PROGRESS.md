@@ -612,11 +612,31 @@ Aligned comparison:
 
 Observed: both native skeleton recaptures survived. Sim died. Why sim combat landed in the first seconds while native either moved or stayed unhurt remains inferred.
 
+A twenty-sixth targeted recapture covered the last historical skeleton scene:
+
+```sh
+kindred capture-native --scene factions-e40a16seeds-b7b4bec-707-sol-72346 --out /tmp/native-telemetry-skeleton7
+kindred replay --scene factions-e40a16seeds-b7b4bec-707-sol-72346 --backend differential --out /tmp/sim-diff-skeleton7
+kindred divergence --native /tmp/native-telemetry-skeleton7 --sim /tmp/sim-diff-skeleton7/traces
+```
+
+Java differential: 1/1 strict vs Java. Historical survival compare on that replay: 0/1 agree, ff=1. The stored baseline for that scene is a native pass.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `factions-e40a16seeds-b7b4bec-707-sol-72346` | death / shot by Skeleton | fail, died, shot by Skeleton at t=710, first hurt t=654 delta 2.5, health stayed 3.500 until that hit | fail, shot by Skeleton; first `hurt 3.0` after relative tick 65; died after relative tick 120 |
+
+Aligned comparison:
+
+- Sol skeleton 3.500: checkpoints through t=5 agreed, including start-cell position and health 3.500. First divergence at t=10 on `cellDelta`, native `1 0 0` vs sim `0 0 0`. Native health stayed 3.500 until t=654. Sim first Skeleton hit was after relative tick 65 and health fell to 0.500 by t=70. Sim later died to a second Skeleton shot after relative tick 120. Native died to a Skeleton shot at t=710.
+
+Observed: this native recapture died to a Skeleton shot at t=710; the historical baseline stayed alive. Sim died earlier. Why the first sim Skeleton shot landed hundreds of ticks before the native recapture remains inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. Forty-nine scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, and twelve of thirteen skeleton-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. Fifty scenes now have newly captured tick traces, including all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, and all thirteen skeleton-bucket scenes. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
-Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
+Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
 
 ## Reproduction
 
@@ -703,8 +723,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene factions-110-d5057a4-110-kindred-190720 --scene factions-e40a16seeds-b7b4bec-707-sol-44222 --out /tmp/native-telemetry-skeleton6
 "$BIN" replay --scene factions-110-d5057a4-110-kindred-190720 --scene factions-e40a16seeds-b7b4bec-707-sol-44222 --backend differential --out /tmp/sim-diff-skeleton6
 "$BIN" divergence --native /tmp/native-telemetry-skeleton6 --sim /tmp/sim-diff-skeleton6/traces
+"$BIN" capture-native --scene factions-e40a16seeds-b7b4bec-707-sol-72346 --out /tmp/native-telemetry-skeleton7
+"$BIN" replay --scene factions-e40a16seeds-b7b4bec-707-sol-72346 --backend differential --out /tmp/sim-diff-skeleton7
+"$BIN" divergence --native /tmp/native-telemetry-skeleton7 --sim /tmp/sim-diff-skeleton7/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, and spider recapture are complete. Continue the remaining skeleton, zombie, and other scenes.
+Wait for #1272 CI on docs head `f40b6e39`. `main` has moved to `82f3f99d` since the PR base `89f1fa47`. After merge, rebase this branch onto updated `main` and open a draft PR. Spell, drowning, spider, and skeleton recapture are complete. Continue the remaining zombie and other scenes.
