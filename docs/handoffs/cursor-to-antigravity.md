@@ -267,3 +267,16 @@ Dashboard and Research-tab work already on `main` (`#1273`, `#1274`, `#1275`) is
 10. Follow `AGENTS.md`: claim tracker work before implementation, keep LIVE EDIT markers off finished docs, and never invent passed release gates.
 11. Preserve unrelated work. If another checkout or worktree is dirty, inspect it before editing.
 12. Report measurements with the class labels used here: load, Rust–Java strict, historical native agreement, recapture agreement, GameTest CI. Do not collapse them into one “simulator accuracy” number.
+
+## Antigravity Takeover Update (2026-12-31)
+
+- Built `tools/rust/target/release/kindred` cleanly (rustc 1.100.0, OpenJDK 21.0.13, Python 3.12.16). `python3 -m unittest discover -s tools/sim -v` passed (3/3).
+- Completed `fp12` differential replay and aligned comparison against the preserved traces under `docs/simulation-fidelity/observed/fp12/` and recorded results in [`docs/simulation-fidelity/PROGRESS.md`](../simulation-fidelity/PROGRESS.md):
+  - **Rust–Java strict:** 2/2 (`rustExecUs=1150`, `rustDiffWallMs=2`).
+  - **Historical native agreement:** 0/2 survival (`fp=2, ff=0`), 0/2 kind-aware (`fp=2, ff=0, unavailable=0`).
+  - **Recapture comparison (`compared=2 agreed=0 diverged=2`):**
+    - `e40a23-3115b1c-101-sol-96652`: first divergence `t=5` (`simTick=10404`) `cellDelta` native `0 0 -1` vs sim `0 0 0`; native died to Zombie at `t=186` (matching historical cause), sim ended ALIVE.
+    - `e40c4-b23acc0-303-kindred-216560`: first divergence `t=0` (`simTick=10290`) `health` native `1.000` vs sim `0.833` (staging clamp); native survived through `t=1200` with no hurts (disagreeing with historical Zombie death), sim ended ALIVE.
+- All **107** targeted recapture scenes (82 historical survival false fails + 1 native-fail drowning + 24 historical survival false passes) are now recorded in `PROGRESS.md`.
+- **PR #1272 CI observed on `a3b87c329` (run `52890387146`):** `gametests (5)` **failed**; `gametests (4)` was still pending; `changes`, `support`, `junit`, `rust-tools`, and `gametests (1, 2, 3, 6)` passed. Logs are unavailable until the run finishes.
+

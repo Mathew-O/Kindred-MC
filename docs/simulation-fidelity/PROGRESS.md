@@ -1,9 +1,9 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `2fbe178f9` false-pass recapture fp11.
+HEAD: `f90c5c4a` preserved fp12 recapture and Cursor handoff (this commit records fp12 comparison).
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to `a3b87c329` after merging current `main`. After #1272 lands, this branch will be rebased onto updated `main`.
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
 ## Architecture
 
@@ -1259,11 +1259,35 @@ Aligned comparison:
 
 Observed: both native recaptures died, matching the historical fail labels and causes. Sim survived both scenes. Why sim combat omitted the later Witch and Zombie hits remains inferred.
 
+A fifty-fifth targeted recapture covered the last two historical survival false-pass scenes. Native traces were captured in Cursor session `native-capture-fp12` and preserved under `docs/simulation-fidelity/observed/fp12/`; differential replay and comparison were completed on takeover:
+
+```sh
+kindred replay --scene e40a23-3115b1c-101-sol-96652 --scene e40c4-b23acc0-303-kindred-216560 --backend differential --out /tmp/sim-diff-fp12
+kindred compare --traces --native docs/simulation-fidelity/observed/fp12 --sim /tmp/sim-diff-fp12/traces
+kindred divergence --native docs/simulation-fidelity/observed/fp12 --sim /tmp/sim-diff-fp12/traces
+kindred diagnose --deep --java-out /tmp/sim-diff-fp12/sim --native docs/simulation-fidelity/observed/fp12 --sim /tmp/sim-diff-fp12/traces
+kindred fidelity-report --native docs/simulation-fidelity/observed/fp12 --sim /tmp/sim-diff-fp12/traces --json
+```
+
+Java differential: 2/2 strict vs Java (`rustExecUs=1150`, `rustDiffWallMs=2`). Historical survival compare on that replay: 0/2 agree, fp=2. Both stored baselines are native fails. Kind-aware verdicts were ALIVE (0/2 agree, fp=2, unavailable=0). Gradle `runCorpus` exited 1 during capture because one recapture failed its native pass rule; capture still wrote both traces.
+
+| Scene | Historical label | This native recapture | Java sim |
+|---|---|---|---|
+| `e40a23-3115b1c-101-sol-96652` | death / slain by Zombie | fail, died, slain by Zombie at t=186 after hurts of 2.5 at t=62, 82, 93 and final hurt of 1.096 from starting health 8.596 | survival pass, alive, ended ALIVE |
+| `e40c4-b23acc0-303-kindred-216560` | death / slain by Zombie | pass, alive through t=1200, food 15 → 14, no hurt events, staged health 1.000 from scene health 0.833 | survival pass, alive, ended ALIVE |
+
+Aligned comparison (`compared=2 agreed=0 diverged=2 nativeMissing=0 simMissing=0`, 242 aligned samples each):
+
+- Sol 8.596: first divergence at t=5 (`simTick=10404`) on `cellDelta`: native `0 0 -1` vs sim `0 0 0`. Native later died to a Zombie at t=186, matching the historical cause. Sim ended ALIVE.
+- Kindred 0.833: first divergence at t=0 (`simTick=10290`) on health: native `1.000` vs sim `0.833`. Native corpus replay stages health with `Math.max(1, scene health)`. Native survived through t=1200 with no hurts, differing from the historical Zombie death baseline. Sim ended ALIVE.
+
+Observed: `e40a23-3115b1c-101-sol-96652` died to a Zombie matching the historical fail label while sim survived; `e40c4-b23acc0-303-kindred-216560` survived native recapture without taking damage, matching sim survival but disagreeing with its historical Zombie death baseline. Why sim combat omitted the Zombie hits on `e40a23-3115b1c-101-sol-96652`, and why native `e40c4-b23acc0-303-kindred-216560` avoided the Zombie on recapture, remain inferred.
+
 ## Remaining discrepancies
 
-Java vs historical native agreement is unchanged for the full 417-scene cohort. One hundred five scenes now have newly captured tick traces, including all 82 historical survival false fails and twenty-two of twenty-four historical survival false passes. The extra false-fail-set recapture is native-fail drowning `factions-110-d5057a4-110-kindred-254029`. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
+Java vs historical native agreement is unchanged for the full 417-scene cohort. One hundred seven scenes now have newly captured tick traces, including all 82 historical survival false fails and all twenty-four historical survival false passes. The extra false-fail-set recapture is native-fail drowning `factions-110-d5057a4-110-kindred-254029`. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
 
-Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-kindred-90496` died to a Zombie at t=67 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-kindred-57987` died to a Zombie at t=239 on this recapture; the historical baseline stayed alive. Comparison uses the newly observed trace.
+Recapture outcomes can differ from the stored baseline. `factions-110-d5057a4-110-kindred-254029` died to a Drowned with air 300 on this recapture; the historical label was drowned. `e40a15-dbf4e5c-404-kindred-36022` died to a Zombie on this recapture; the historical baseline stayed alive. `e40a22-d2389c9-8675309-echo-9103` died to a Zombie with air 300 on this recapture; the historical sim death was drowned. `e40a20-79a9aad-8675309-kindred-34442` died to a Skeleton at t=97 on this recapture; the historical baseline stayed alive. `factions-110-d5057a4-110-echo-240272` died to a Skeleton at t=87 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-sol-72346` died to a Skeleton at t=710 on this recapture; the historical baseline stayed alive. `e40a13-fe2ba3b-707-echo-80901` died to a Zombie at t=158 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-echo-14987` died to a Skeleton at t=362 on this recapture; the historical baseline stayed alive. `factions-e40a16seeds-b7b4bec-707-kindred-90496` died to a Zombie at t=67 on this recapture; the historical baseline stayed alive. `e40a20-79a9aad-202-kindred-57987` died to a Zombie at t=239 on this recapture; the historical baseline stayed alive. `e40c4-b23acc0-303-kindred-216560` survived through t=1200 with no hurts on this recapture; the historical label was slain by Zombie. Comparison uses the newly observed trace.
 
 ## Reproduction
 
@@ -1440,8 +1464,11 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene e40a23-3115b1c-101-sol-133523 --scene e40a23-3115b1c-101-sol-135766 --out /tmp/native-telemetry-fp11
 "$BIN" replay --scene e40a23-3115b1c-101-sol-133523 --scene e40a23-3115b1c-101-sol-135766 --backend differential --out /tmp/sim-diff-fp11
 "$BIN" divergence --native /tmp/native-telemetry-fp11 --sim /tmp/sim-diff-fp11/traces
+"$BIN" capture-native --scene e40a23-3115b1c-101-sol-96652 --scene e40c4-b23acc0-303-kindred-216560 --out /tmp/native-telemetry-fp12
+"$BIN" replay --scene e40a23-3115b1c-101-sol-96652 --scene e40c4-b23acc0-303-kindred-216560 --backend differential --out /tmp/sim-diff-fp12
+"$BIN" divergence --native docs/simulation-fidelity/observed/fp12 --sim /tmp/sim-diff-fp12/traces
 ```
 
 ## Next task
 
-Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Targeted recapture of all 82 historical survival false fails is complete. Continue the remaining two historical survival false-pass scenes, `e40a23-3115b1c-101-sol-96652` and `e40c4-b23acc0-303-kindred-216560`.
+Targeted recapture of all 82 historical survival false fails, 1 native-fail drowning scene, and all 24 historical survival false passes (107 scenes total) is complete. Next: analyze the 107-scene evidence for the highest-leverage diagnosis-driven fidelity fix (starting with `SimRun.die()` / health-staging vs combat/pathing), while tracking PR #1272 CI on `a3b87c329` (where `gametests (5)` failed and `gametests (4)` was still pending). After #1272 merges, rebase this branch onto updated `main` and open a draft PR.
