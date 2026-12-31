@@ -1,7 +1,7 @@
 # Native simulation fidelity — progress
 
 Branch: `feat/native-simulation-fidelity`
-HEAD: `67ec539f0` false-pass recapture fp9.
+HEAD: `2e6e8d264` false-pass recapture fp10.
 Base: pending merge of Rust foundation PR [#1272](https://github.com/Mathew-O/Kindred-MC/pull/1272). This branch currently sits on foundation head `a93547ce`. Foundation later moved to `a3b87c329` after merging current `main`. After #1272 lands, this branch will be rebased onto updated `main`.
 Last updated: 2026-12-30.
 
