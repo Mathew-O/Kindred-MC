@@ -1004,6 +1004,17 @@ Aligned comparison:
 
 Observed: the native recapture survived with no hurt events. Sim starved, then fell after respawn. Why native health stayed 2.000 on food 0 remains inferred.
 
+A combined comparison used the latest newly observed native trace and matching Java sim trace for each of the 83 recaptured scenes:
+
+```sh
+kindred divergence --native /tmp/native-telemetry-all --sim /tmp/sim-diff-all/traces
+kindred fidelity-report --native /tmp/native-telemetry-all --sim /tmp/sim-diff-all/traces --json
+```
+
+Observed: compared=83 agreed=0 diverged=83 nativeMissing=0 simMissing=0. Native end verdicts on this recapture set: 73 pass, 10 fail. Sim `alive` was false on all 83 compared scenes. First divergence native tick: t=0 on 4 scenes, t=5 on 37, t=10 on 27, and later ticks on 15. First-divergence fields: `cellDelta` 53, health 38, food 4, fire 3, air 2. The four t=0 health deltas are the `Math.max(1, scene health)` staging clamp: native 1.000 vs sim 0.530, 0.667, 0.200, and 0.387.
+
+The 10 native recapture fails, newly observed: Zombie on `e40a15-dbf4e5c-404-kindred-36022`, `e40a13-fe2ba3b-707-echo-80901`, `factions-e40a16seeds-b7b4bec-707-kindred-90496`, `e40a22-d2389c9-8675309-echo-9103`, and `e40a20-79a9aad-202-kindred-57987`; Skeleton on `e40a20-79a9aad-8675309-kindred-34442`, `e40a20-79a9aad-202-echo-14987`, `factions-e40a16seeds-b7b4bec-707-sol-72346`, and `factions-110-d5057a4-110-echo-240272`; Drowned on `factions-110-d5057a4-110-kindred-254029`. Comparison uses these newly observed traces. Why the aligned field deltas occur remains inferred.
+
 ## Remaining discrepancies
 
 Java vs historical native agreement is unchanged for the full 417-scene cohort. Eighty-three scenes now have newly captured tick traces, including all 82 historical survival false fails: all six spell-bucket scenes, all fourteen drowning-bucket scenes, all eight spider-bucket scenes, all thirteen skeleton-bucket scenes, all twenty-four zombie-bucket scenes, and all seventeen other-bucket scenes. The extra recapture is native-fail drowning `factions-110-d5057a4-110-kindred-254029`. Known buckets remain combat, drowning escape/pathing, and spell stuck. `SimRun.die()` still does not reset air, burning, or exhaustion. Native corpus replay stages health with `Math.max(1, scene health)`, so scenes below 1 health start differently from the Java simulator.
@@ -1149,8 +1160,10 @@ BIN=tools/rust/target/release/kindred
 "$BIN" capture-native --scene factions-110-d5057a4-110-sol-185342 --out /tmp/native-telemetry-other9
 "$BIN" replay --scene factions-110-d5057a4-110-sol-185342 --backend differential --out /tmp/sim-diff-other9
 "$BIN" divergence --native /tmp/native-telemetry-other9 --sim /tmp/sim-diff-other9/traces
+"$BIN" divergence --native /tmp/native-telemetry-all --sim /tmp/sim-diff-all/traces
+"$BIN" fidelity-report --native /tmp/native-telemetry-all --sim /tmp/sim-diff-all/traces --json
 ```
 
 ## Next task
 
-Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Targeted recapture of all 82 historical survival false fails is complete. Next, assemble a combined fidelity report from the newly observed traces and keep comparison evidence separate from inferred causes.
+Wait for #1272 CI on head `a3b87c329` after merging current `main` `82f3f99d`. After merge, rebase this branch onto updated `main` and open a draft PR. Targeted recapture of all 82 historical survival false fails is complete. Combined comparison of the 83 newly observed traces diverged on every scene. Next, keep inferred causes labeled separately from those observed deltas, then rebase and open the draft PR after the foundation lands.
