@@ -374,6 +374,13 @@
           "description": "Modular capability model, pack certification and extension boundaries for efficient multi-player worlds.",
           "featureIds": ["F-36", "F-37", "F-38"],
           "challengeNote": "Multi-player scaling at 8+ players and capability-model refactoring remain open."
+        },
+        {
+          "id": "TEC-06",
+          "title": "Kindred-50",
+          "description": "Run 50 independent players on one live server for 24 hours at 20 ticks per second without outside help or external model calls.",
+          "featureIds": ["E-74"],
+          "challengeNote": "Compare shared settlements with dispersed exploration. Check that 99% of ticks finish within 50 ms each game day and that individual behavior holds up as the population grows."
         }
       ]
     }
