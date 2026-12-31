@@ -585,6 +585,7 @@ function Theater({
       </small>
       <Panel
         title="Events & highlights"
+        description="Notable moments such as deaths, stuck spells or completed tasks. Select Focus to jump the camera there."
         action={
           <div className="filters">
             {!snapshot && (
@@ -732,19 +733,20 @@ export default function View({ live, data }: { live?: Run[]; data: Data }) {
       )}
       {tab === "Live" && (
         <Panel
-          title="Live spectator"
-          action={
-            <Badge
-              value={
-                !online
-                  ? "Relay not configured"
-                  : error
-                    ? "Disconnected"
-                    : "Relay online"
-              }
-            />
-          }
-        >
+        title="Live spectator"
+        description="Active evaluations streaming telemetry right now. Watching requires a configured live relay."
+        action={
+          <Badge
+            value={
+              !online
+                ? "Relay not configured"
+                : error
+                  ? "Disconnected"
+                  : "Relay online"
+            }
+          />
+        }
+      >
           {active.map((x) => (
             <div className="priority" key={x.id}>
               <a href={url(x)}>{label(x)}</a>
@@ -796,6 +798,7 @@ export default function View({ live, data }: { live?: Run[]; data: Data }) {
       )}
       <Panel
         title="Recording library"
+        description="Completed evaluation replays and single-scene incident snapshots you can open and inspect."
         action={
           <input
             type="search"
@@ -821,7 +824,10 @@ export default function View({ live, data }: { live?: Run[]; data: Data }) {
           ])}
         />
       </Panel>
-      <Panel title="Historical coverage">
+      <Panel
+        title="Historical coverage"
+        description="Which past evaluation batches include replayable scenes, incident snapshots or event logs."
+      >
         <Table
           heads="Batch|Scored worlds|Available evidence"
           rows={data.batches

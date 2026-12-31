@@ -32,6 +32,7 @@ python -m pip install jsonschema==4.25.1
 python -m unittest discover -s tools/dashboard/tests
 python -m unittest discover -s tools/eval
 python -m unittest discover -s tools/view/tests
+python tools/dashboard/goals.py
 python tools/view/publish.py --offline
 cd dashboard
 npm ci
@@ -41,7 +42,14 @@ npm test
 npm run dev
 ```
 
-Set CHROMIUM to a local Chromium executable if required. Set SHOTS to a directory for desktop and mobile captures. The smoke suite uses the production /Kindred-MC/ path and intercepts the live status API and uses isolated playback fixtures. To refresh locally, run python tools/dashboard/collect.py from the root with gh authenticated for Actions read access. Full history needs a non-shallow clone. Private ZIP replay caches stay outside the project.
+Set CHROMIUM to a local Chromium executable if required. Set SHOTS to a directory for desktop and mobile captures, or GOALS_SHOTS for Overview and Goals captures. The smoke suite uses the production /Kindred-MC/ path and intercepts the live status API and uses isolated playback fixtures. To refresh locally, run python tools/dashboard/collect.py from the root with gh authenticated for Actions read access. Full history needs a non-shallow clone. Private ZIP replay caches stay outside the project.
+
+## Goals tab and plain-English presentation
+
+* `tools/dashboard/goals.py` generates `dashboard/public/goals.json` directly from the authoritative checklist (`docs/feature-spec.md`), `release-manifest.json`, verified `docs/evidence/` files and the latest complete earned batch in `dashboard/public/data.json`. `tools/dashboard/goals_map.json` only maps the nine research and engineering categories (`01`–`09`) to canonical feature IDs; it does not duplicate statuses, percentages or achievements.
+* Behavioral research objectives (`01`–`08`) and engineering foundations (`09`) are counted separately. Survival progression benchmarks (`08`) are marked subordinate to open-ended autonomy. Percentages count unique checked checklist items divided by mapped items — never an arbitrary autonomy score. Output is validated against `tools/dashboard/goals.schema.json`.
+* `dashboard-deploy.yml` runs `goals.py` in `collect` and passes `goals.json` via the `normalized` artifact without committing it to `dashboard-data`. `build.yml` runs `goals.py` before PR Playwright checks.
+* Section headings include short plain-English descriptions (`Panel` `description` prop) and accessible `InfoTip` tooltips (hover, keyboard focus, `Escape` and mobile tap) rendered in a viewport-clamped portal so technical terms and identifiers remain understandable without clutter.
 
 ## Recovery and limitations
 

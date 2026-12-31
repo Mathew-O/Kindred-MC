@@ -216,6 +216,7 @@ export function Experiment({
     <Panel
       cls="study"
       title={"Experiment · " + b.name}
+      description="Summary of the hypothesis tested, changes made and measured verdict for this evaluation batch."
       action={<Verdict b={b} />}
     >
       {!overview && (

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { type Batch, fmt, total, sum, names } from "./data";
-import { Panel, type Props } from "./ui";
+import { Panel, InfoTip, type Props } from "./ui";
 import { purpose } from "./batches";
 import kindred from "../../assets/faces/kindred.png";
 import sol from "../../assets/faces/sol.png";
@@ -115,7 +115,16 @@ export function Deaths({ b, base }: { b: Batch; base?: Batch }) {
   return (
     <div className="split">
       <Panel
-        title="Deaths by seed"
+        title={
+          <span className="metric-label">
+            Deaths by seed
+            <InfoTip
+              label="About world seeds"
+              text="A seed is a number that generates a unique starting Minecraft world so runs can be repeated on the same terrain."
+            />
+          </span>
+        }
+        description="Total deaths recorded in each starting world. Shorter bars indicate better survival; lower is better."
         action={
           <small>
             {Number.isFinite(count) ? count + " total" : "Partial data"}
@@ -146,6 +155,7 @@ export function Deaths({ b, base }: { b: Batch; base?: Batch }) {
       </Panel>
       <Panel
         title="Player deaths"
+        description="Combined deaths per player across the batch. Downward arrows mean fewer deaths than the baseline."
         action={base && <small>vs {base.name}</small>}
       >
         {names.map((name) => {

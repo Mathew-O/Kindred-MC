@@ -31,6 +31,7 @@ import {
   Source,
   Bars,
   Badge,
+  InfoTip,
 } from "./ui";
 function breakdown(s?: Stats) {
   return s
@@ -82,6 +83,7 @@ export function Players({ b, stages }: Props) {
     <>
       <Panel
         title="World roster"
+        description="Choose one evaluated starting world and switch between individual players or a side-by-side team summary."
         action={
           <Select
             label="World"
@@ -119,6 +121,7 @@ export function Players({ b, stages }: Props) {
         <div className="split">
           <Panel
             title={name + " · milestone timeline"}
+            description="Game minutes when this player first reached each survival milestone. Earlier times indicate faster progression."
             action={
               <>
                 <Source b={b} />
@@ -133,7 +136,18 @@ export function Players({ b, stages }: Props) {
                 .map(([k, v]) => [v, labels[stages.indexOf(k)]])}
             />
           </Panel>
-          <Panel title="Stuck classifications">
+          <Panel
+            title={
+              <span className="metric-label">
+                Stuck classifications
+                <InfoTip
+                  label="About watchdog stuck classifications"
+                  text="When a player makes no recorded progress for an extended window, the watchdog logs a stuck spell and categorizes what it saw nearby."
+                />
+              </span>
+            }
+            description="Types of stalls observed for this player in the selected world. Lower counts are better."
+          >
             <Bars
               rows={Object.entries(p.stuckKinds ?? {}).filter(([, n]) => n > 0)}
             />
@@ -142,7 +156,11 @@ export function Players({ b, stages }: Props) {
         </div>
       )}
       {compareTeam && (
-        <Panel title="Team comparison" cls="team-compare">
+        <Panel
+          title="Team comparison"
+          description="Side-by-side outcomes and activity counters for all three players in the selected world."
+          cls="team-compare"
+        >
           <Table
             heads="Measurement|Kindred|Sol|Echo"
             rows={measures.map(([k, f]) => [
@@ -158,7 +176,10 @@ export function Players({ b, stages }: Props) {
         </Panel>
       )}
       {!compareTeam && p && (
-        <Panel title={name + " · recorded events"}>
+        <Panel
+          title={name + " · recorded events"}
+          description="Chronological log of deaths, stuck spells and nearby context for diagnosing what happened."
+        >
           <Table heads={eventHeads} rows={eventRows(p)} />
         </Panel>
       )}
@@ -177,6 +198,7 @@ export function Progress({ b, history, stages }: Props) {
     <>
       <Panel
         title="Recorded milestones"
+        description="Share of worlds reaching each step from wooden tools to the Ender Dragon. Select a stage to inspect its trend."
         action={
           <Select
             label="Scope"
@@ -190,7 +212,12 @@ export function Progress({ b, history, stages }: Props) {
           {worst >= 0 && (
             <b className="warn">
               Largest rate drop · {labels[worst]} → {labels[worst + 1]} (
-              {fmt(drops[worst])} pp).{" "}
+              {fmt(drops[worst])} pp{" "}
+              <InfoTip
+                label="About percentage points (pp)"
+                text="Percentage points (pp) measure the simple subtraction between two success rates, such as 80% minus 50% = 30 pp."
+              />
+              ).{" "}
             </b>
           )}
           Team counts any player. Milestones can be skipped or shared. Times use
@@ -218,7 +245,10 @@ export function Progress({ b, history, stages }: Props) {
         />
       </Panel>
       <div className="split">
-        <Panel title={labels[idx] + " · success %"}>
+        <Panel
+          title={labels[idx] + " · success %"}
+          description="Percentage of worlds reaching the selected milestone across recent matching batches. Higher bars are better."
+        >
           <Chart
             values={history
               .slice(0, 15)
@@ -230,7 +260,10 @@ export function Progress({ b, history, stages }: Props) {
             bars
           />
         </Panel>
-        <Panel title="Seed distribution">
+        <Panel
+          title="Seed distribution"
+          description="When the selected milestone was first earned in each starting world. Faster times indicate smoother progression."
+        >
           <Table
             heads="Seed|First game minute|View"
             rows={b.worlds.map((w) => {
@@ -285,6 +318,7 @@ export function Failures({ b, history }: Props) {
     <>
       <Panel
         title="Incident explorer"
+        description="Group recurring stalls, deaths or navigation failures by category and track how their counts shift across batches."
         action={
           <div className="filters">
             <Select
@@ -324,6 +358,10 @@ export function Failures({ b, history }: Props) {
         <div className="split">
           <div>
             <h3>Frequency · cumulative share</h3>
+            <p className="chart-note">
+              Most common issues first, with running share of all filtered
+              incidents. Lower total counts are better.
+            </p>
             <Bars
               rows={q.map((x, i) => [
                 x.reason +
@@ -341,6 +379,10 @@ export function Failures({ b, history }: Props) {
           </div>
           <div>
             <h3>{group} observations · matching batches</h3>
+            <p className="chart-note">
+              Total filtered incidents across recent comparable batches. Downward
+              trends mean fewer problems.
+            </p>
             <Chart
               color={colors[2]}
               values={history
@@ -364,7 +406,10 @@ export function Failures({ b, history }: Props) {
           </div>
         </div>
       </Panel>
-      <Panel title="Engineering queue">
+      <Panel
+        title="Engineering queue"
+        description="Ranked list of recurring failures weighted by severity, lost time and how many worlds they hit."
+      >
         <Table
           heads="Priority|Classification|Count|Worlds|Minutes|Score"
           rows={priority(b).map((x, i) => [
@@ -385,14 +430,24 @@ export function Failures({ b, history }: Props) {
       {r && (
         <>
           <div className="split">
-            <Panel title="Most observations by seed">
+            <Panel
+              title="Most observations by seed"
+              description="Worlds experiencing the highest counts for the selected failure category."
+            >
               <Bars rows={by("seed").slice(0, 6)} />
             </Panel>
-            <Panel title="Affected players">
+            <Panel
+              title="Affected players"
+              description="Breakdown showing which players encountered these incidents most often."
+            >
               <Bars rows={by("player")} />
             </Panel>
           </div>
-          <Panel title="Incident detail" action={<Source b={b} />}>
+          <Panel
+            title="Incident detail"
+            description="Individual event rows for the selected player, world and classification, with links to replay where available."
+            action={<Source b={b} />}
+          >
             <h3>
               {r.player} · seed {r.seed} · {r.reason} × {r.count}
             </h3>
@@ -426,7 +481,10 @@ export function Failures({ b, history }: Props) {
           </Panel>
         </>
       )}
-      <Panel title="Select a player and reason">
+      <Panel
+        title="Select a player and reason"
+        description="Choose any row below to inspect its detailed timeline above."
+      >
         <Table
           heads="Seed|Player|Classification|Count|Minutes"
           rows={rows.map((x, i) => [
@@ -489,6 +547,7 @@ export function Compare({ data, b, history, all }: Props & { data: Data }) {
     <>
       <Panel
         title="Baseline → candidate"
+        description="Compare an earlier reference run against the selected batch to see whether recent changes helped or caused regressions."
         action={
           <Select
             label="Baseline"
@@ -534,7 +593,18 @@ export function Compare({ data, b, history, all }: Props & { data: Data }) {
           Export comparison ↓
         </a>
       </Panel>
-      <Panel title="Paired analysis · F-26c">
+      <Panel
+        title={
+          <span className="metric-label">
+            Paired analysis · F-26c
+            <InfoTip
+              label="About Sign p and F-26c"
+              text="F-26c is our statistical comparison method on identical seeds. Lower Sign p values indicate a change is less likely to be random chance."
+            />
+          </span>
+        }
+        description="Seed-by-seed statistical differences (candidate minus baseline). Lower deaths and stuck time are better; higher stage is better."
+      >
         <Table
           heads="Measure|N|Median Δ|95% interval|Improved|Same|Regressed|Sign p"
           rows={rows.map((x) => [
@@ -555,7 +625,10 @@ export function Compare({ data, b, history, all }: Props & { data: Data }) {
           Inference is withheld for unmatched settings.
         </p>
       </Panel>
-      <Panel title="Batch medians · all scored worlds">
+      <Panel
+        title="Batch medians · all scored worlds"
+        description="High-level midpoint values across each batch as a whole, including whether world ranges overlap."
+      >
         <Table
           heads="Measurement|Baseline|Candidate|Range check"
           rows={(["stage", "deaths", "stuck", "tps"] as const).map((k, i) => {
@@ -591,7 +664,10 @@ export function Compare({ data, b, history, all }: Props & { data: Data }) {
           })}
         />
       </Panel>
-      <Panel title="Per-world differences">
+      <Panel
+        title="Per-world differences"
+        description="Individual seed changes (candidate minus baseline) so single-world regressions are easy to spot."
+      >
         <Table
           heads="Seed|Stage Δ|Deaths/h Δ|Stuck min Δ|Ticks/s Δ"
           rows={[

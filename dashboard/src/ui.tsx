@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   AreaChart,
   Area,
@@ -10,16 +11,132 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Info } from "lucide-react";
 import { type Batch, type Run, fmt, repo } from "./data";
 export const colors = ["#51f38d", "#76a9ff", "#f4bb67", "#b398ff", "#ff9482"];
+
+export function InfoTip({
+  label,
+  text,
+}: {
+  label: string;
+  text: string;
+}) {
+  const id = "tip" + useId().replaceAll(":", "");
+  const btn = useRef<HTMLButtonElement>(null);
+  const justFocused = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 12,
+    width: 260,
+  });
+
+  function place() {
+    const el = btn.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const width = Math.min(280, window.innerWidth - 24);
+    const left = Math.max(
+      12,
+      Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 12),
+    );
+    const below = rect.bottom + 8 + 110 < window.innerHeight;
+    setPos({
+      top: below ? rect.bottom + 8 : Math.max(12, rect.top - 8),
+      left,
+      width,
+    });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (btn.current && !btn.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onMove = () => setOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onClick);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [open]);
+
+  const above =
+    btn.current && btn.current.getBoundingClientRect().bottom + 8 + 110 >= window.innerHeight;
+
+  return (
+    <span className="info-tip-wrap">
+      <button
+        ref={btn}
+        type="button"
+        className="info-tip-btn"
+        aria-label={label}
+        aria-expanded={open}
+        aria-describedby={open ? id : undefined}
+        onMouseEnter={() => {
+          place();
+          setOpen(true);
+        }}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => {
+          place();
+          if (!open) {
+            justFocused.current = true;
+            setOpen(true);
+          }
+        }}
+        onBlur={() => {
+          justFocused.current = false;
+          setOpen(false);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          place();
+          if (justFocused.current) {
+            justFocused.current = false;
+            setOpen(true);
+          } else {
+            setOpen((v) => !v);
+          }
+        }}
+      >
+        <Info size={13} aria-hidden="true" />
+      </button>
+      {open &&
+        createPortal(
+          <span
+            id={id}
+            role="tooltip"
+            className={"info-tip-pop" + (above ? " above" : "")}
+            style={{ top: pos.top, left: pos.left, width: pos.width }}
+          >
+            {text}
+          </span>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
 export function Panel({
   title,
+  description,
   action,
   children,
   cls = "",
 }: {
   title: ReactNode;
+  description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   cls?: string;
@@ -30,6 +147,7 @@ export function Panel({
         <h2>{title}</h2>
         {action}
       </header>
+      {description && <p className="section-note">{description}</p>}
       {children}
     </section>
   );
@@ -110,27 +228,32 @@ export function Link({
   );
 }
 export function Badge({ value }: { value: string }) {
-  return (
-    <span
-      className={
-        "badge " +
-        (/failure|cancelled|regress/.test(value)
-          ? "bad"
-          : /success|earned|Complete/.test(value)
-            ? "good"
-            : "warn")
-      }
-    >
-      {value}
-    </span>
-  );
+  const tone = /failure|cancelled|regress/.test(value)
+    ? "bad"
+    : /success|earned|Complete|Verified/i.test(value)
+      ? "good"
+      : /In Progress|active|running/i.test(value)
+        ? "info"
+        : /Planned/i.test(value)
+          ? "gray"
+          : /Insufficient/i.test(value)
+            ? "neutral"
+            : "warn";
+  return <span className={"badge " + tone}>{value}</span>;
 }
-export function Metrics({ rows }: { rows: [string, ReactNode][] }) {
+export function Metrics({
+  rows,
+}: {
+  rows: [string, ReactNode, string?][];
+}) {
   return (
     <div className="metrics">
-      {rows.map(([k, v]) => (
+      {rows.map(([k, v, tip]) => (
         <div key={k}>
-          <small>{k}</small>
+          <small className="metric-label">
+            {k}
+            {tip && <InfoTip label={"About " + k} text={tip} />}
+          </small>
           <strong>{v ?? "—"}</strong>
         </div>
       ))}

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['dashboard/**', 'tools/dashboard/**', 'tools/view/**', '.github/workflows/dashboard-deploy.yml']
+    paths: ['dashboard/**', 'tools/dashboard/**', 'tools/view/**', 'docs/feature-spec.md', 'release-manifest.json', '.github/workflows/dashboard-deploy.yml']
 permissions: {}
 concurrency:
   group: evaluation-dashboard
@@ -40,6 +40,8 @@ jobs:
       - run: python tools/dashboard/collect.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Generate Goals snapshot from canonical tracker
+        run: python tools/dashboard/goals.py
       - id: sessions
         run: |
           python -c "import json; print(json.dumps([(r['id'],r['attempt'],r['status']) for r in json.load(open('dashboard/public/data.json'))['runs'][:30]]))" > view-runs
@@ -61,7 +63,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: normalized
-          path: dashboard/public/data.json
+          path: |
+            dashboard/public/data.json
+            dashboard/public/goals.json
           retention-days: 2
           if-no-files-found: error
   archive:
