@@ -76,7 +76,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Record frozen capture plan (dry-run guard until maintainer enables live server shards)
+        shell: bash
+        env:
+          TARGET_SCENES: ${{ inputs.target_scenes }}
+          SHARD_COUNT: ${{ inputs.shard_count }}
         run: |
           echo "Seed disjointness passed. Frozen spec: docs/simulation-fidelity/phase4-fresh-cohort-spec.json"
-          echo "Target scenes: ${{ inputs.target_scenes }} across up to ${{ inputs.shard_count }} bounded shards."
+          if ! [[ "$TARGET_SCENES" =~ ^(10[0-9]|11[0-9]|120)$ && "$SHARD_COUNT" =~ ^[1-6]$ ]]; then
+            echo "Expected 100-120 scenes and 1-6 shards." >&2
+            exit 1
+          fi
+          printf 'Target scenes: %s across up to %s bounded shards.\n' "$TARGET_SCENES" "$SHARD_COUNT"
           echo "Live Fabric server shards require explicit maintainer sign-off before adding runner compute."
