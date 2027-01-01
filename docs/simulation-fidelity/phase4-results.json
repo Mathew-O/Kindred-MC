@@ -1,0 +1,75 @@
+{
+  "schema": "kindred.fidelity.phase_results",
+  "version": 1,
+  "phase": 4,
+  "date": "2026-12-31",
+  "branch": "feat/phase4-calibration-and-combat",
+  "base_commit": "12241ce1818a052c327394bbab6ce02fd8ae8fcf",
+  "fresh_cohort_spec": "docs/simulation-fidelity/phase4-fresh-cohort-spec.json",
+  "confidence_report": "docs/simulation-fidelity/phase4-confidence-report.json",
+  "pr_1282_triage": {
+    "run_id": 53047082991,
+    "shard_2_failure": "nativeunreachedfoegametests.oncethecreepercancomeitisfought",
+    "shard_5_failure": "nativeshutopeninggametests.withfewblocksitswimsasever",
+    "classification": "unrelated_pre_existing_flake",
+    "reason": "PR #1282 modifies only companion-sim/.../SimRun.java and docs; zero dependency from companion-server-adapter or companion-core onto companion-sim. Both tests passed on 12241ce18 and 171c6f50."
+  },
+  "experiments": [
+    {
+      "id": "BASE_PHASE1",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 125, "total": 199, "rate": 0.628, "fp": 17, "ff": 57 },
+      "val": { "agree": 53, "total": 85, "rate": 0.624, "fp": 7, "ff": 25 },
+      "survival": { "agree": 178, "total": 284, "rate": 0.627, "fp": 24, "ff": 82 },
+      "kind_aware": { "agree": 132, "total": 225, "rate": 0.587, "fp": 11, "ff": 82, "unavailable": 59 }
+    },
+    {
+      "id": "PHASE3_H6b",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 137, "total": 199, "rate": 0.688, "fp": 19, "ff": 43 },
+      "val": { "agree": 60, "total": 85, "rate": 0.706, "fp": 8, "ff": 17 },
+      "survival": { "agree": 197, "total": 284, "rate": 0.694, "fp": 27, "ff": 60 },
+      "kind_aware": { "agree": 149, "total": 221, "rate": 0.674, "fp": 12, "ff": 60, "unavailable": 63 }
+    },
+    {
+      "id": "PHASE4_H7_first_swing",
+      "description": "Ready weapon on first swing in SimRun.fight() (if (swing > 0) pass(12, false))",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 138, "total": 199, "rate": 0.693, "fp": 20, "ff": 41 },
+      "val": { "agree": 61, "total": 85, "rate": 0.718, "fp": 8, "ff": 16 },
+      "survival": { "agree": 199, "total": 284, "rate": 0.701, "fp": 28, "ff": 57 },
+      "kind_aware": { "agree": 151, "total": 221, "rate": 0.683, "fp": 13, "ff": 57, "unavailable": 63 },
+      "diagnose_ff": { "zombie_combat": 17, "skeleton_combat": 10, "spider_combat": 6, "drowning_escape_or_air": 8, "spell_native_stuck_sim_died": 4, "other": 12 },
+      "fixed_vs_h6b": [
+        "diag-holepit-079bdc2-8675309-sol-16249",
+        "e40a17-7bc5b42-101-echo-5741",
+        "e40a20-79a9aad-202-kindred-57987"
+      ],
+      "regressed_vs_h6b": [
+        "e40c4-b23acc0-303-kindred-218103"
+      ]
+    },
+    {
+      "id": "PHASE4_H9_daylight_burn_reverted",
+      "description": "Revisit vanilla daylight undead burning (1 HP / 20 ticks) on top of H7",
+      "kept": false,
+      "reason_reverted": "Fixed 5 false passes (fp 28->23 survival, 13->8 kind-aware) but regressed 9 passing scenes (5 VAL), dropping VAL 71.8% -> 67.1% because SimRun still lacks combat kiting/retreat.",
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 139, "total": 199, "rate": 0.698, "fp": 16, "ff": 44 },
+      "val": { "agree": 57, "total": 85, "rate": 0.671, "fp": 7, "ff": 21 },
+      "survival": { "agree": 196, "total": 284, "rate": 0.690, "fp": 23, "ff": 65 },
+      "kind_aware": { "agree": 147, "total": 220, "rate": 0.668, "fp": 8, "ff": 65, "unavailable": 64 }
+    }
+  ],
+  "runtime_overhead": {
+    "differential_417_scenes_java_ms": 19693,
+    "differential_417_scenes_rust_wall_ms": 765,
+    "differential_417_scenes_rust_exec_us": 414636,
+    "actions_executed": 217496,
+    "world_mutations": 10435,
+    "confidence_eval_offline_s": "<0.1"
+  }
+}
