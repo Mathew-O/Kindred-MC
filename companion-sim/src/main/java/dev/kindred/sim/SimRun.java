@@ -2118,8 +2118,11 @@ public final class SimRun {
                 }
                 // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
                 guarding = hissing != null ? hissing : shield ? mob : null;
-                pass(12, false);
-                if (!mobs.contains(mob)) break;
+                // Vanilla weapon starts at full attack charge on entry; cooldown wait applies after each swing.
+                if (swing > 0) {
+                    pass(12, false);
+                    if (!mobs.contains(mob)) break;
+                }
                 if (distance(mob) > 2.8) approach(mob);
                 if (distance(mob) <= 2.8 && sees(mob)) {
                     mob.health -= damage;
@@ -2374,7 +2377,9 @@ public final class SimRun {
         for (var it = mobs.iterator(); it.hasNext(); ) {
             Mob mob = it.next();
             int mx = (int) Math.floor(mob.x), my = (int) Math.floor(mob.y), mz = (int) Math.floor(mob.z);
-            boolean burns = !world.night() && world.skyLit(mx, my, mz) && !mob.kind.equals("creeper") && !mob.kind.equals("spider");
+            boolean inWater = world.at(mx, my, mz) == Block.WATER || world.at(mx, my + 1, mz) == Block.WATER;
+            boolean burns = !world.night() && world.skyLit(mx, my, mz)
+                    && !inWater && !mob.kind.equals("creeper") && !mob.kind.equals("spider");
             // Gone as vanilla's go: at once past 128 blocks, and now and then past 32 (a chance in 800 a tick).
             if (burns || distance(mob) > 128 || distance(mob) > 32 && random.nextInt(160) == 0) {
                 it.remove();
@@ -2383,9 +2388,9 @@ public final class SimRun {
             if (sheltered) continue;
             double d = distance(mob);
             double speed = mob.kind.equals("spider") ? 0.75 : 0.5;
-            // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's 35 blocks, the
+            // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's/drowned's 35 blocks, the
             // others' 16) and keeps after it while it stays in range; until then it stays where it is.
-            double range = mob.kind.equals("zombie") ? 35 : 16;
+            double range = mob.kind.equals("zombie") || mob.kind.equals("drowned") ? 35 : 16;
             if (d > range) mob.after = false;
             else if (!mob.after && sees(mob)) mob.after = true;
             if (mob.after && (d > 1.5 && !mob.kind.equals("skeleton") || mob.kind.equals("skeleton") && d > 10)) walk(mob, d, speed);
@@ -2395,12 +2400,16 @@ public final class SimRun {
             boolean seen = d <= 16 && sees(mob);
             if (mob.cooldown > 0) mob.cooldown -= 5;
             switch (mob.kind) {
-                case "zombie", "spider" -> {
+                case "zombie", "drowned", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
                         if (!shielded(mob)) {
-                            hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
-                                    "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                            String mobLabel = switch (mob.kind) {
+                                case "drowned" -> "Drowned";
+                                case "spider" -> "Spider";
+                                default -> "Zombie";
+                            };
+                            hurt(mob.kind.equals("spider") ? spiderDamage() : zombieDamage(), "was slain by " + mobLabel);
                         }
                         mob.cooldown = 20;
                     }

@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const SCENE_FORMAT_VERSION: u32 = 12;
+pub const SCENE_FORMAT_VERSION: u32 = 13;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -338,7 +338,8 @@ pub fn map_item(game_id: &str) -> Option<&'static str> {
 
 fn map_mob(game_id: &str) -> Option<&'static str> {
     Some(match game_id {
-        "zombie" | "husk" | "drowned" | "zombie_villager" => "zombie",
+        "zombie" | "husk" | "zombie_villager" => "zombie",
+        "drowned" => "drowned",
         "skeleton" | "stray" => "skeleton",
         "creeper" => "creeper",
         "spider" | "cave_spider" => "spider",
