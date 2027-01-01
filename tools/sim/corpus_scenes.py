@@ -169,7 +169,7 @@ def block(state):
     return DIRECT.get(name)
 
 
-MOBS = {"zombie": "zombie", "husk": "zombie", "drowned": "zombie", "zombie_villager": "zombie", "skeleton": "skeleton",
+MOBS = {"zombie": "zombie", "husk": "zombie", "drowned": "drowned", "zombie_villager": "zombie", "skeleton": "skeleton",
         "stray": "skeleton", "creeper": "creeper", "spider": "spider", "cave_spider": "spider"}
 ENTITY = re.compile(r'\{blockPos: \[[^\]]*\], pos: \[(-?[\d.E-]+)d, (-?[\d.E-]+)d, (-?[\d.E-]+)d\], nbt: (.*)$')
 
