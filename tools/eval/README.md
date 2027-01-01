@@ -252,3 +252,9 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
    that is a result, not a fault. A stop that saved no world fails its job.
 2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
    seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
+
+## Episode inventory (F-26-index)
+
+Each finalized seed directory includes one episode.jsonl row (kindred.native-eval.v1). Concatenate these files to inventory native evaluations. Deduplicate copied rows by episodeId. Keep retries and staged variants of the same worldSeed in one split. Join the relative evidence paths inside that seed directory and consult the parent build.json for configuration. Status describes execution only. A completed evaluation can include deaths or missed goals. Evidence lists presence only. Combat traces are bounded and do not cover general play.
+
+All rows begin with trainingApproved false. Review consent, trace integrity and benchmark exclusions separately before use. The index omits player names and chat. Raw evidence needs separate privacy review. CI retention still applies. Interrupted jobs and failed finalization may have no row. Check stderr and reconcile against the seed plan.
