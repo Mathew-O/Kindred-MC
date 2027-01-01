@@ -1,0 +1,46 @@
+{
+  "schema": "kindred.fidelity.fresh_cohort_spec",
+  "version": 1,
+  "status": "blocked_pending_live_capture",
+  "created": "2026-12-31",
+  "blocker": "All 498 corpus JSONs (417 ground captures) are already in the repository and previously inspected. Capturing >=100 fresh native-comparable scenes requires multi-seed live Fabric Minecraft server sessions (outside this interactive VM's compute/time budget).",
+  "target_native_comparable_scenes": 120,
+  "minimum_native_comparable_scenes": 100,
+  "split_policy": {
+    "role": "untouched_final_test_cohort",
+    "rule": "Never tune simulator rules, thresholds, or confidence weights against this cohort. Inspect aggregate and per-category metrics only after freezing the candidate simulator commit.",
+    "historical_417_role": "Previously observed development (199) and validation (85) cohorts from docs/simulation-fidelity/phase2-holdout.json.",
+    "seed_disjointness": "All scenes from a given world seed must belong strictly to one split."
+  },
+  "excluded_seeds": {
+    "e40_reserved_gate_seeds_do_not_run": [174715391, 975300345, 1558755810],
+    "existing_eval_seeds_tools_eval_seeds_10": [8675309, 20261030, 31102026, 101, 202, 303, 404, 505, 606, 707],
+    "other_existing_corpus_seeds": "Exclude any seed ID appearing in companion-server-adapter/src/corpus/resources/data/kindred_corpus/gametest/corpus/*.json."
+  },
+  "capture_requirements": {
+    "telemetry_flag": "KINDRED_NATIVE_TELEMETRY=<dir> or -Dkindred.native.telemetry=<dir>",
+    "telemetry_schema": "kindred.native.telemetry v1",
+    "required_diversity": [
+      "zombie_combat",
+      "skeleton_combat",
+      "spider_combat",
+      "drowning_and_aquatic",
+      "daytime_and_nighttime",
+      "open_terrain_and_underground_overhangs",
+      "multi_hostile_encounters",
+      "spell_stuck_and_survival_passes"
+    ]
+  },
+  "frozen_metrics": [
+    "survival_agreement_rate",
+    "kind_aware_agreement_rate",
+    "survival_false_positives",
+    "survival_false_negatives",
+    "kind_aware_false_positives",
+    "kind_aware_false_negatives",
+    "balanced_accuracy",
+    "rust_java_strict_parity",
+    "wilson_95_confidence_intervals",
+    "coverage_vs_error_by_confidence_tier"
+  ]
+}

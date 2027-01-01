@@ -1510,6 +1510,8 @@ fn run_diagnose(args: &[String]) -> Result<(), String> {
         let difficulty = meta.get("difficulty").and_then(|v| v.as_str()).unwrap_or("");
         let bucket = if scene.kind == "spell" && capture_cause.contains("no progress") {
             "spell_native_stuck_sim_died"
+        } else if last_death.contains("Drowned") {
+            "drowned_aquatic_combat"
         } else if last_death.contains("drowned") {
             "drowning_escape_or_air"
         } else if last_death.contains("Zombie") {
