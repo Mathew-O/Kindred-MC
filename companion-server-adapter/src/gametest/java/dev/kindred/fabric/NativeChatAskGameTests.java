@@ -21,6 +21,7 @@ import java.util.function.Consumer;
  * nothing of theirs moves; "let's race" is asked back once and then dropped; and an operator's switch asked by someone who
  * is not one is answered with the command an operator would use.
  *
+ * Chat replies use wall-clock delays. Preserve the original tick floor for this batch.
  * Technical: E-52 through the whole runtime, with no strategist: the local grammar reads each ask and the runtime method
  * its command calls runs it, as the speaker, with the speaker's own command source. The owner is a mock player who created
  * Echo and an operator; the bystander is a mock player who did not, talking with Echo once its owner turns public chat on.
@@ -77,6 +78,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1200)
     public void aGoalByChatStartsAndIsAnswered(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] owner = {null};
@@ -102,6 +104,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1200)
     public void aModeAndATeamChangeByChat(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, false);
         var f = a.t.f;
         ServerPlayerEntity[] owner = {null};
@@ -140,6 +143,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1600)
     public void aRaceByChatRunsOnlyAfterTheirImInAndTheAisYes(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] bystander = {null};
@@ -186,6 +190,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1200)
     public void aBuildByChatGoesUpWhereItsOwnerStands(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] owner = {null};
@@ -217,6 +222,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1600)
     public void aNonControllersAsksAreRefusedAloudAndNothingMoves(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] bystander = {null};
@@ -257,6 +263,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
     /** "Let's race" names nobody: asked back once; an answer that names nobody drops it, and the next "me" is ordinary talk. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1600)
     public void anAmbiguousMatchAskIsAskedBackOnceThenDropped(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] owner = {null};
@@ -287,6 +294,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
     /** A bystander who is no operator asks Echo to allow the dragon fight: told, in character, the command an operator would use; it stays off. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1200)
     public void anOperatorOnlyAskFromANonOperatorIsRefusedInCharacter(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, true);
         var f = a.t.f;
         ServerPlayerEntity[] bystander = {null};
@@ -316,6 +324,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "chatAsks", tickLimit = 1600)
     public void nothingMovesOnAnAskTheCommandWouldRefuse(TestContext context) {
+        GameTestPacing.baseline(context);
         var a = new Ask(context, false);
         var f = a.t.f;
         ServerPlayerEntity[] owner = {null};
