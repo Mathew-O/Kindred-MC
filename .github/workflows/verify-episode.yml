@@ -1,0 +1,40 @@
+name: Verify native episode inventory
+on:
+  push:
+    branches: [verify/episode-1287]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          bash gradlew --no-daemon -q :companion-server-adapter:remapJar
+          jar=$(ls companion-server-adapter/build/libs/kindred-mc-*.jar | grep -v -e -sources.jar -e -dev.jar)
+          python3 tools/eval/run.py --jar "$jar" --name verify --seeds 918273 --scenario 'starters=Kindred; goal=dragon; edits=on; ticks=2400; sprint=on; strategist=off; voice=off; keep=none'
+          python3 - "$jar" <<'PY'
+          import json,sys,hashlib,pathlib
+          folder=pathlib.Path('run/eval/verify/918273')
+          e,r,a,b=[json.loads((folder/f).read_text()) for f in ('episode.jsonl','run.json','eval-result.json','../build.json')]
+          print(e)
+          assert e['jarSha256']==hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
+          assert e['worldSeed']==folder.name and e['scenario']==b['scenario']
+          assert e['ticks']==r['ticksRun']==a['ticksRun'] and e['ticks']>=2400
+          assert e['status']=='complete' and a['complete'] and not e['trainingApproved']
+          assert e['playerCount']==len(a['players'])==1 and all((folder/p).exists() for p in e['evidence'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode-verification
+          path: run/eval/verify
+          retention-days: 7
