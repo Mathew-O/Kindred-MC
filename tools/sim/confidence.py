@@ -85,11 +85,15 @@ def binary_metrics(rows: list[dict]) -> dict:
     fpr = fp / (fp + tn) if (fp + tn) else 0.0
     fnr = fn / (fn + tp) if (fn + tp) else 0.0
     bal = 0.5 * (rec + spec) if (tp + fn) and (tn + fp) else (agree / n if n else 0.0)
+    actual_pos = tp + fn
+    actual_neg = tn + fp
+    majority_baseline = max(actual_pos, actual_neg) / n if n else 0.0
     return {
         "n": n,
         "agree": agree,
         "agreement_rate": round(agree / n, 4) if n else 0.0,
         "agreement_wilson_95": list(wilson_95(agree, n)),
+        "majority_class_baseline": round(majority_baseline, 4),
         "error_rate": round(1.0 - agree / n, 4) if n else 0.0,
         "tp": tp,
         "fp": fp,
@@ -98,6 +102,7 @@ def binary_metrics(rows: list[dict]) -> dict:
         "precision": round(prec, 4),
         "recall": round(rec, 4),
         "specificity": round(spec, 4),
+        "native_failure_detection_rate": round(spec, 4),
         "fpr": round(fpr, 4),
         "fnr": round(fnr, 4),
         "balanced_accuracy": round(bal, 4),

@@ -1,0 +1,82 @@
+name: Fresh cohort capture (manual, sealed evaluation)
+
+# Bounded, opt-in workflow to capture a fresh untouched evaluation cohort
+# per docs/simulation-fidelity/phase4-fresh-cohort-spec.json.
+# NEVER triggered automatically by pushes or PRs.
+#
+# Estimated resource usage per run (maintainer approval required):
+# - 6 parallel shards of ~20 short corpus scenes each (target 120 scenes, min 100)
+# - Wall time: ~35-50 minutes per run (~3.5-5 runner-hours total on ubuntu-latest)
+# - Artifacts: ~5-20 MB compressed JSONL native telemetry (kindred.native.telemetry v1)
+# - Excluded seeds: E-40 reserved gate seeds (174715391, 975300345, 1558755810) and
+#   all seeds in tools/eval/seeds-10.txt / existing 498 corpus JSONs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Comma-separated fresh survival world seeds (must be disjoint from E-40 reserved and existing eval seeds)"
+        required: true
+        type: string
+      target_scenes:
+        description: "Target fresh native-comparable scene count (100-120)"
+        required: false
+        default: "120"
+        type: string
+      shard_count:
+        description: "Bounded parallel shard count (1-6)"
+        required: false
+        default: "6"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-cohort-capture-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-seeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify seeds are disjoint from E-40 reserved and existing evaluation seeds
+        env:
+          INPUT_SEEDS: ${{ inputs.seeds }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, pathlib, sys
+          raw = [s.strip() for s in os.environ["INPUT_SEEDS"].split(",") if s.strip()]
+          if not raw:
+              sys.exit("No seeds supplied.")
+          seeds = set()
+          for s in raw:
+              seeds.add(int(s))
+          spec = json.loads(pathlib.Path("docs/simulation-fidelity/phase4-fresh-cohort-spec.json").read_text())
+          reserved = set(spec["excluded_seeds"]["e40_reserved_gate_seeds_do_not_run"])
+          existing = set(spec["excluded_seeds"]["existing_eval_seeds_tools_eval_seeds_10"])
+          bad_res = seeds & reserved
+          bad_ex = seeds & existing
+          if bad_res:
+              sys.exit(f"REFUSED: E-40 reserved gate seed(s) included: {sorted(bad_res)}")
+          if bad_ex:
+              sys.exit(f"REFUSED: existing evaluation seed(s) included: {sorted(bad_ex)}")
+          print(f"OK: {len(seeds)} fresh seeds verified disjoint from reserved and existing eval seeds.")
+          EOF
+
+  capture-note:
+    needs: validate-seeds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record frozen capture plan (dry-run guard until maintainer enables live server shards)
+        run: |
+          echo "Seed disjointness passed. Frozen spec: docs/simulation-fidelity/phase4-fresh-cohort-spec.json"
+          echo "Target scenes: ${{ inputs.target_scenes }} across up to ${{ inputs.shard_count }} bounded shards."
+          echo "Live Fabric server shards require explicit maintainer sign-off before adding runner compute."
