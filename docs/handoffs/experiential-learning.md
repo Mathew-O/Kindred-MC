@@ -11,3 +11,9 @@ Read the [initiative proposal](../proposals/experiential-learning.md), [research
 > The managed-player hypothesis is separate and optional. Current native bodies run in-process within a Fabric server; a remote network-client adapter is neither implemented nor authorized and would require contract direction approval, new qualification, exact server consent and rights-holder/platform/account/commercial review. First consider a noncommercial opt-in partner Fabric pilot only when separately authorized. No account acquisition, contact, server joins, paid infrastructure, licensing commitments, or product entitlements without explicit approval. Preserve local operation and server authority. Update this handoff with actual observed measurements and constraints, not claimed progress.
 
 Next dependency: the unmodified E-73 baseline and evidence/measurement audit. No new tracker ID, checklist completion, code, runtime test or spending is claimed by this proposal.
+
+## F-26-index · 2027-01-01
+
+Native evaluation inventory supports later research on strategy changes across worlds. No gameplay or learning changes. Synthetic checks covered complete, incomplete, missing and nonzero exit outcomes. Restart prompt for the next agent
+
+> Download a fresh evaluation seed artifact and compare episode.jsonl against run.json, eval-result.json and build.json. Check staged replicas against their source seed. Reject the inventory if rows are missing, labels differ or replicated worlds cross dataset splits. Plan a durable privacy-reviewed archive before artifacts expire. Keep held-out benchmarks excluded. See the [inventory format](../../tools/eval/README.md#episode-inventory-f-26-index).
