@@ -739,7 +739,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if outcome:
                 note_stage(folder, outcome, reached.get(seed))
             try:
-                index_episode(folder, seed, args.scenario, args.jar_sha, stage_batch is not None,
+                index_episode(folder, seed, args.scenario, args.jar_sha, bool(args.stop_on or args.from_stage),
                               args.stages.get(seed, (None, None))[1])
             except (OSError, ValueError, KeyError, TypeError) as error:
                 print("WARNING: seed %s episode index failed: %s" % (seed, error), file=sys.stderr)
