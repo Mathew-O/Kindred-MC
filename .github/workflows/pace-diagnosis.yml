@@ -1,0 +1,30 @@
+name: Isolated combat pacing diagnosis
+on:
+  push:
+    branches: [experiment/adaptive-pacing-diagnosis]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [104729, 130364, 155921, 196614]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 tools/pace/diagnose.py ${{ matrix.seed }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacing-diagnosis-${{ matrix.seed }}
+          path: pace-diagnostic/
+          retention-days: 7

@@ -28,12 +28,17 @@ import java.util.Optional;
 @Mixin(TestStructurePlacer.class)
 abstract class TestStructurePlacerMixin {
     @Shadow @Final private BlockPos.Mutable mutablePos;
+    @org.spongepowered.asm.mixin.Unique private static boolean kindred$diagnosticPlaced;
 
     /** The reach of the test being placed, while its placing runs, for the plot box the placer steps by. */
     private static final ThreadLocal<int[]> PLACING = new ThreadLocal<>();
 
     @WrapMethod(method = "spawnStructure")
     private Optional<GameTestState> kindred$withItsReach(GameTestState state, Operation<Optional<GameTestState>> original) {
+        if (!kindred$diagnosticPlaced) {
+            mutablePos.set(160000, mutablePos.getY(), 160000);
+            kindred$diagnosticPlaced = true;
+        }
         int[] reach = FixtureReach.reservation(state.getTemplatePath());
         // Its west reach left free behind it in the row, and its plot stood its north reach into the row.
         mutablePos.move(reach[0], 0, reach[2]);

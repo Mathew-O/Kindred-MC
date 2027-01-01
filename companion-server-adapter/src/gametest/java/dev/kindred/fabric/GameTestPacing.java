@@ -42,6 +42,7 @@ public final class GameTestPacing implements ModInitializer {
     /** The tests that asked for a live server's pace, while they run. */
     private static final Set<TestContext> LIVE = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private long started;
+    private long fastTicks, baselineTicks, liveTicks;
     /**
      * A live server's simulation distance, its default in {@code server.properties}. The test server sets none, and with
      * its player manager's 0 only the chunks next to a player tick. Sand dug two chunks from it hung in the air, and a
@@ -66,6 +67,7 @@ public final class GameTestPacing implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> KindredMod.LOGGER.info("PACE mode fast={} ticks2={} ticks5={} ticks50={}", Boolean.getBoolean("kindredTestFast"), fastTicks, baselineTicks, liveTicks));
         ItemLeaves.register(); // F-22c84's diagnostic: chunks under a bring test's ground loading and unloading.
         FixtureBounds.install();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -80,6 +82,7 @@ public final class GameTestPacing implements ModInitializer {
             if (!(server instanceof TestServer)) return;
             long remaining, least = !LIVE.isEmpty() ? LIVE_TICK_NANOS
                     : BASELINE.isEmpty() ? MIN_TICK_NANOS : BASELINE_NANOS;
+            if (least == 2_000_000L) fastTicks++; else if (least == 5_000_000L) baselineTicks++; else liveTicks++;
             if (!LIVE.isEmpty()) server.runTasks(() -> System.nanoTime() - started >= LIVE_TICK_NANOS || Thread.currentThread().isInterrupted());
             while ((remaining = started + least - System.nanoTime()) > 0 && !Thread.currentThread().isInterrupted()) {
                 LockSupport.parkNanos(remaining);

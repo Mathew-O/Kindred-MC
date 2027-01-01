@@ -78,6 +78,8 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
+        StringBuilder trace = new StringBuilder();
+        FixtureGround.whenDone(context, () -> KindredMod.LOGGER.info("PACE TRACE {}\n{}", name, trace));
         long[] offAt = {-1}, arrived = {-1}, set = {-1}, at = {-1}, stillSince = {-1}, waitBegan = {-1};
         Vec3d[] stood = {null};
         String[] verdict = {null}, was = {""};
@@ -150,6 +152,10 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     mob.setPersistent();
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player); // STAGED: set on the player.
+                    long seed = Long.getLong("kindred.paceSeed", 1L);
+                    mob.getRandom().setSeed(seed);
+                    player.getRandom().setSeed(seed + 1L);
+                    trace.append("seed=").append(seed).append(" world=").append(nether.getSeed()).append(" origin=").append(c[0]).append('\n');
                     blaze[0] = mob;
                     lines.clear();
                     set[0] = context.getTick();
@@ -214,6 +220,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     next.setPersistent();
                     context.assertTrue(player.getServerWorld().spawnEntity(next), "Blaze set again");
                     next.setTarget(player);
+                    next.getRandom().setSeed(Long.getLong("kindred.paceSeed", 1L) + 2L);
                     blaze[0] = next;
                     for (BlockPos cell : BlockPos.iterateOutwards(player.getBlockPos(), 5, 3, 5))
                         if (player.getServerWorld().getBlockState(cell).getCollisionShape(player.getServerWorld(), cell).isEmpty()) open.add(cell.toImmutable());
@@ -229,6 +236,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     if (verdict[0] == null) {
                         long t = context.getTick() - at[0];
                         boolean died = dead(player, lines, name);
+                        trace.append(t).append(' ').append(player.getPos()).append(' ').append(mob.getPos()).append(" hp=").append(player.getHealth()).append(" sight=").append(player.getServerWorld() == mob.getWorld() && seen(mob, player)).append(" io=").append(dev.kindred.persistence.SqliteCompanionStore.workInFlight()).append(' ').append(progress(f)).append('\n');
                         String progress = progress(f);
                         if (!died && mob.isAlive() && player.getServerWorld() == mob.getWorld()) {
                             near[0] = Math.min(near[0], player.distanceTo(mob));

@@ -56,13 +56,15 @@ public final class NativeCoverMiddleGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, double east) {
         // Preserve the original timing of both cover fixtures after divergent survival in #1283.
-        GameTestPacing.baseline(context);
+        // Diagnostic only: compare both actual tick floors without the candidate exception.
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         long[] since = {-1};
+        StringBuilder trace = new StringBuilder();
+        FixtureGround.whenDone(context, () -> KindredMod.LOGGER.info("PACE TRACE {}\n{}", name, trace));
         StringBuilder steps = new StringBuilder();
         String[] last = {""}, verdict = {null};
         boolean[] died = {false};
@@ -116,6 +118,10 @@ public final class NativeCoverMiddleGameTests implements FabricGameTest {
                     s.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
                     s.setPersistent();
                     s.setTarget(player);
+                    long seed = Long.getLong("kindred.paceSeed", 1L);
+                    s.getRandom().setSeed(seed);
+                    player.getRandom().setSeed(seed + 1L);
+                    trace.append("seed=").append(seed).append(" world=").append(context.getWorld().getSeed()).append(" origin=").append(context.getAbsolutePos(new BlockPos(MID, 2, MID))).append('\n');
                     archer[0] = s;
                     placed.clear();
                     refused.clear();
@@ -131,6 +137,7 @@ public final class NativeCoverMiddleGameTests implements FabricGameTest {
                         last[0] = progress;
                         steps.append(" @").append(t).append(' ').append(progress).append(';');
                     }
+                    trace.append(t).append(' ').append(player.getPos()).append(' ').append(archer[0].getPos()).append(" hp=").append(player.getHealth()).append(" sight=").append(archer[0].canSee(player)).append(" placed=").append(placed.size()).append(" hurt=").append(player.hurtTime).append(" io=").append(dev.kindred.persistence.SqliteCompanionStore.workInFlight()).append(' ').append(progress).append('\n');
                     if (player.isDead() || player.getHealth() <= 0) died[0] = true;
                     var source = player.getRecentDamageSource();
                     if (player.hurtTime > 0 && player.hurtTime == player.maxHurtTime && source != null && source.getSource() instanceof net.minecraft.entity.projectile.PersistentProjectileEntity) struck[0]++;
