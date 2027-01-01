@@ -198,6 +198,8 @@ public final class SimRun {
             this.y = y;
             this.z = z;
             this.health = health;
+            // Vanilla bow draw takes 20 ticks before a skeleton releases a full-charge arrow.
+            this.cooldown = "skeleton".equals(kind) ? 20 : 0;
         }
     }
 
@@ -565,6 +567,10 @@ public final class SimRun {
     private Choice decide() {
         var candidates = new ArrayList<TaskPreferences.Candidate>();
         var choices = new HashMap<UUID, Choice>();
+        // Match native PortalRunCampaign shortOfBreath: submerged with air < maxAir / 2 (150 ticks).
+        if (world.at(x, y + 1, z) == Block.WATER && air < 150) {
+            urgent(candidates, choices, 100, new Choice("breathe", "Swim to open air", null, null));
+        }
         // As the runtime's emergency rule: a creeper whose fuse is lit is backed away from (0b, URGENT 98).
         for (Mob mob : mobs) {
             if (mob.kind.equals("creeper") && mob.fuse >= 0 && distance(mob) <= 6) {
@@ -865,8 +871,33 @@ public final class SimRun {
             case "seal" -> sealIn();
             case "wait" -> waitForDaylight();
             case "drops" -> recover();
+            case "breathe" -> breathe();
             default -> step(choice.step());
         };
+    }
+
+    /**
+     * Local air-seeking swim step when submerged and short of breath (matching PortalRunCampaign's
+     * shortOfBreath threshold: air < 150). Searches only passable water/open cells within 6 steps
+     * (no clipping through solid blocks, no teleporting, no privileged world knowledge). If no air
+     * cell is reachable within local sight, returns blocked and the player legitimately continues
+     * taking drowning risk.
+     */
+    private Outcome breathe() {
+        // Vertical-only ascent test (H6b): climb only if there is a contiguous passable column
+        // leading straight up to open air within 6 blocks (no horizontal BFS under overhangs).
+        final int maxUp = 6;
+        for (int dy = 1; dy <= maxUp; dy++) {
+            int ny = y + dy;
+            if (!world.inside(x, ny, z) || !fits(x, ny, z, true)) break;
+            if (world.at(x, ny + 1, z).open()) {
+                y = y + 1;
+                pass(10, false);
+                return Outcome.done("native_breathe");
+            }
+        }
+        pass(5, false);
+        return Outcome.blocked("native_breathe", "no open air directly above");
     }
 
     private Outcome step(PortalRunPlanner.Step step) {
@@ -2085,7 +2116,8 @@ public final class SimRun {
                     var walled = cover(hissing);
                     if (walled.state().equals("COMPLETED")) return Outcome.done("native_fight");
                 }
-                guarding = hissing != null ? hissing : shield && (creeper || mob.kind.equals("skeleton")) ? mob : null;
+                // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
+                guarding = hissing != null ? hissing : shield ? mob : null;
                 pass(12, false);
                 if (!mobs.contains(mob)) break;
                 if (distance(mob) > 2.8) approach(mob);
@@ -2366,8 +2398,10 @@ public final class SimRun {
                 case "zombie", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
-                        hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
-                                "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        if (!shielded(mob)) {
+                            hurt(mob.kind.equals("zombie") ? zombieDamage() : spiderDamage(),
+                                    "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        }
                         mob.cooldown = 20;
                     }
                 }
@@ -2558,8 +2592,22 @@ public final class SimRun {
         };
     }
 
+    private long lastHurtTick = -100;
+    private float lastHurtAmount;
+
     private void hurt(float amount, String how) {
-        float reduced = amount * (1 - (chestTier >= 3 ? 0.24f : 0));
+        if (amount <= 0) return;
+        float effective;
+        if (world.tick - lastHurtTick < 10) {
+            if (amount <= lastHurtAmount) return;
+            effective = amount - lastHurtAmount;
+            lastHurtAmount = amount;
+        } else {
+            lastHurtTick = world.tick;
+            lastHurtAmount = amount;
+            effective = amount;
+        }
+        float reduced = effective * (1 - (chestTier >= 3 ? 0.24f : 0));
         health -= reduced;
         exhaustion += 0.1f;
         lastHurtBy = how;
@@ -2600,6 +2648,11 @@ public final class SimRun {
         health = 20;
         food = 20;
         saturation = 5;
+        exhaustion = 0;
+        air = 300;
+        burning = 0;
+        lastHurtTick = -100;
+        lastHurtAmount = 0;
         x = SimWorld.SIZE / 2;
         z = SimWorld.SIZE / 2;
         y = ground(x, z);

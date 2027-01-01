@@ -1,5 +1,6 @@
 pub mod capability;
 pub mod engine;
+pub mod fidelity;
 
 use serde::{Deserialize, Serialize};
 

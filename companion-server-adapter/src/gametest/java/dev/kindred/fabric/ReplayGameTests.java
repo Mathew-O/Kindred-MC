@@ -502,6 +502,7 @@ public final class ReplayGameTests implements FabricGameTest {
         String[] ownSaid = {null};
         String[] by = {null};
         long[] began = {-1};
+        NativeTelemetry.Session[] tel = { NativeTelemetry.DISABLED };
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
         // leaving the 8 blocks round where it was caught and staying out for half the budget, to its end, ticks with no step at
@@ -610,6 +611,8 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (waking) tellOfItsDeath(runtime, id[0], state, boxOrigin, body.getServerWorld(), server.getTicks(), run, name);
                     from[0] = body.getPos();
                     began[0] = context.getTick();
+                    tel[0] = NativeTelemetry.begin(scene, run, state, boxOrigin);
+                    tel[0].tick(body, 0);
                 })
                 // Its own step, changing nothing: a timed task that fails is tried again each tick until the test's time.
                 .createAndAdd(() -> context.assertFalse(MUST_RESTORE.contains(state.get("player").getAsString()), "Its scene's memory put back"))
@@ -620,11 +623,14 @@ public final class ReplayGameTests implements FabricGameTest {
                     // A fixture's own case already decided keeps its own words when its step is tried again (F-25c6p14).
                     if (own != null && ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                     if (body != null) sayMobsNear(body, held, mobsSaid, boxOrigin, name, context.getTick() - began[0]);
+                    if (tel[0].active() && body != null && began[0] >= 0) tel[0].tick(body, context.getTick() - began[0]);
                     if (died[0] || body == null) {
                         if (!stopped[0]) {
                             stopped[0] = true;
                             runtime.stop();
                         }
+                        tel[0].markDead();
+                        tel[0].end("fail", by[0], false);
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
                         // The test ends with it (F-27a22): it stays dead, and was asked again each tick until the test's time was up.
                         failNow(context, "Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
@@ -640,6 +646,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         }
                         if (verdict == null) ownSaid[0] = "Replay " + run + ": undecided after " + ticks + " ticks";
                         else if (!verdict.isEmpty()) ownSaid[0] = "Replay " + run + ": " + verdict;
+                        tel[0].end(ownSaid[0] == null ? "pass" : "fail", ownSaid[0], true);
                         if (ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                         return;
                     }
@@ -685,6 +692,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         ok = ok && again == 0;
                         KindredMod.LOGGER.info("Own shelter {} {} of {}: {}; {}", wanted, run, name, ok ? "ok" : "wrong", told);
                         runtime.stop();
+                        tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
                         if (!ok) throw new net.minecraft.test.GameTestException("Its own shelter, " + wanted + ": " + told);
                         return;
                     }
@@ -709,6 +717,7 @@ public final class ReplayGameTests implements FabricGameTest {
                             String told = "held for " + heldFor + " (last " + lastHold[0] + "), " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
                             KindredMod.LOGGER.info("No step guard {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
                             runtime.stop();
+                            tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
                             if (!ok) throw new net.minecraft.test.GameTestException("Wanted held for " + state.get("hold").getAsString() + ": " + told);
                             return;
                         }
@@ -726,6 +735,7 @@ public final class ReplayGameTests implements FabricGameTest {
                             String told = (counted ? "its spell counted" : "no spell counted") + " after " + in + " ticks, of " + bound + ", " + campaign.noStepForTest().moves() + " early moves; " + progress;
                             KindredMod.LOGGER.info("No step clock {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
                             runtime.stop();
+                            tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
                             if (!ok) throw new net.minecraft.test.GameTestException(told);
                             return;
                         }
@@ -734,6 +744,7 @@ public final class ReplayGameTests implements FabricGameTest {
                                     in, body.getPos().distanceTo(from[0]), progress);
                             KindredMod.LOGGER.info("No step replay {} of {}: {}; {}", run, name, back[0] != null ? "ok" : stood[0] ? "wrong" : "NOT TESTED, it never stood", told);
                             runtime.stop();
+                            tel[0].end(back[0] != null ? "pass" : "fail", back[0] == null ? told : null, true);
                             if (back[0] == null) {
                                 by[0] = null;
                                 throw new net.minecraft.test.GameTestException((stood[0] ? "Still standing: " : "NOT TESTED, it never stood: ") + told);
@@ -762,6 +773,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         };
                         KindredMod.LOGGER.info("Replay {} of {}: {}", run, name, how);
                         runtime.stop();
+                        tel[0].end(verdict == Verdict.FAILED ? "fail" : "pass", verdict == Verdict.FAILED ? how : null, true);
                         if (fixture != null) fixture.judged(verdict, since);
                         else if (verdict == Verdict.FAILED) failNow(context, "Replay " + run + ": " + how);
                         return;
@@ -779,6 +791,7 @@ public final class ReplayGameTests implements FabricGameTest {
                                 worn > 0 ? "yes" : "no", worn);
                     }
                     runtime.stop();
+                    tel[0].end("pass", null, true);
                 })
                 .createAndAdd(() -> context.assertTrue(runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
