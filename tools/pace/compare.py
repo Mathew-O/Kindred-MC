@@ -56,7 +56,7 @@ def run():
         source = replace(PACE.read_text(), '        ItemLeaves.register();',
                          '        ServerLifecycleEvents.SERVER_STOPPING.register(s -> System.out.println("PACE total ticks=" + s.getTicks()));\n        ItemLeaves.register();')
         PACE.write_text(source)
-        for ms in ((5, 2) if shard % 2 else (2, 5)):
+        for ms in ((2, 5) if shard % 2 else (5, 2)):
             flags = ['-PbaselinePacing'] if ms == 5 else []
             label = f'{ms}ms'
             start = time.monotonic()
