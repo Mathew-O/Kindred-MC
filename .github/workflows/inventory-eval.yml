@@ -1,0 +1,20 @@
+name: Inventory retained eval artifacts
+on:
+  push:
+    branches: [verify/episode-1287]
+    paths: [.github/workflows/inventory-eval.yml]
+permissions:
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate 'repos/Mathew-O/Kindred-MC/actions/artifacts?per_page=100' --jq '.artifacts[] | select(.expired==false and (.name|startswith("e40-"))) | [.id,.name,.size_in_bytes,.workflow_run.id,.expires_at,.digest] | @tsv' > inventory.tsv
+          cut -f2 inventory.tsv | cut -d- -f2 | sort | uniq -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory
+          path: inventory.tsv
