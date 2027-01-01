@@ -2118,8 +2118,11 @@ public final class SimRun {
                 }
                 // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
                 guarding = hissing != null ? hissing : shield ? mob : null;
-                pass(12, false);
-                if (!mobs.contains(mob)) break;
+                // Vanilla weapon starts at full attack charge on entry; cooldown wait applies after each swing.
+                if (swing > 0) {
+                    pass(12, false);
+                    if (!mobs.contains(mob)) break;
+                }
                 if (distance(mob) > 2.8) approach(mob);
                 if (distance(mob) <= 2.8 && sees(mob)) {
                     mob.health -= damage;
