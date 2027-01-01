@@ -19,6 +19,10 @@ Consider a player who repeatedly crosses a river to reach a farm. It might move 
 
 Give every player the same capabilities. Let differences arise from observations, preferences, relationships and history. Random variation alone establishes little. A fix an engineer writes after reviewing a run is engineering progress. Reserve claims of learning for changes attributable to the player's own experience.
 
+## Experiential learning initiative
+
+The [experiential learning and hosted-player feasibility proposal](proposals/experiential-learning.md) explores a bounded, local-first experience-to-decision feedback loop, measurement and cost budgets, and optional managed deployment. It is a roadmap for review, not a release commitment or permission to start implementation. Preserve the unmodified E-73 baseline and existing E-40 and simulation-fidelity work; a remote client or commercial service requires independent authorization and qualification.
+
 ## Two complementary experiments
 
 **E-40 — Earned progression.** Preserve the [three-player qualification protocol](evidence/E-40.md), including reserved seeds and failure reporting. It tests whether players can carry out a demanding long-term objective together. Keep survival, navigation, combat, crafting and recovery useful across many goals.
