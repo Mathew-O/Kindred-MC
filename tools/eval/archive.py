@@ -186,6 +186,10 @@ class Builds:
         return self.known[run]
 
 
+class Differs(Exception):
+    """A rewrite that may only add would change something: the whole pass stops, nothing of it excused as one bad row."""
+
+
 def with_commit(rows, build):
     """Each row with the commit it played, told only where its own jar is the one that commit made; else null."""
     return [r if r.get("commit") else {**r, "commit": build[0] if build and r["jarSha256"] == build[1] else None} for r in rows]
@@ -199,7 +203,11 @@ def checked(catalog, raw, build):
     with zipfile.ZipFile(raw) as z:
         rows = [r if "handOvers" in r else with_hand_overs(z, PurePosixPath(r["sourceKey"][len(source["key"]) + 1:]), r)
                 for r in catalog["episodes"]]
-    return {**catalog, "episodes": with_commit(rows, build)}
+    rows = with_commit(rows, build)
+    for old, new in zip(catalog["episodes"], rows, strict=True):
+        if {k: v for k, v in new.items() if k in old} != old:
+            raise Differs("a field already archived would change")
+    return {**catalog, "episodes": rows}
 
 
 def package(raw, bundle, catalog_file, source, build=None):

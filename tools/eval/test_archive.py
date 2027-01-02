@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 from archive import (package, digest, artifact_source, remote_base, local_raw, Hub, is_candidate, relabelled,
-                     ROW_SCHEMA, relabel, checked, built)
+                     ROW_SCHEMA, relabel, checked, built, Differs)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -138,6 +138,13 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(checked(before, self.raw, None), data)
         with self.assertRaisesRegex(ValueError, "digest"):
             checked(dict(before, source=dict(self.source, sourceSha256="0" * 64)), self.raw, None)
+
+    def test_checking_only_adds(self):
+        self.write({"1/run.json": {"exit": 0}})
+        self.source["sourceSha256"] = digest(self.raw)
+        data = self.pack()
+        with patch("archive.with_commit", lambda rows, build: [dict(r, kind="other") for r in rows]), self.assertRaises(Differs):
+            checked(data, self.raw, None)
 
     def test_a_commit_is_told_only_for_its_own_jar(self):
         jar = hashlib.sha256(b"mod").hexdigest()
