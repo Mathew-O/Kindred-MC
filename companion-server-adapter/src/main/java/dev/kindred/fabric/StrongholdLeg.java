@@ -4077,7 +4077,7 @@ final class StrongholdLeg {
         if (!nether(player)) return Optional.empty();
         Optional<PortalRunCampaign.Task> made = pickaxeFirst(body, policy);
         if (pickaxeUses(player) > 0) {
-            if (stemWait.on()) KindredMod.LOGGER.info("F-25c4io: {} has its pickaxe, {} ticks after it went for a stem", player.getName().getString(), stemWait.spent());
+            if (stemWait.on()) KindredMod.LOGGER.info("F-25c4io: {} has its pickaxe, {} ticks after it went for a stem; its clock stood still for {} more", player.getName().getString(), stemWait.spent(), stemStood());
             stemOver();
             return made;
         }
@@ -4107,11 +4107,12 @@ final class StrongholdLeg {
             return made;
         }
         long now = campaign.lastTick();
+        if (!stemWait.on()) stemBegan = now;
         switch (stemWait.pass(now, step.isPresent(), need.worth())) {
             case BEGINS -> KindredMod.LOGGER.info("F-25c4io: {} goes for a stem for its pickaxe in the Nether: none held, {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
                     player.getName().getString(), need.stone(), need.sticks(), need.planks(), need.logs(), need.full() ? ", its pack full," : "", player.getBlockPos().toShortString(), step.get().label(), now);
-            case OVER -> KindredMod.LOGGER.info("F-25c4io: {} goes on without a pickaxe: {} in {} ticks at {} (tick {})", player.getName().getString(),
-                    step.isPresent() ? "nothing gained" : "nothing in reach", stemWait.spent(), player.getBlockPos().toShortString(), now);
+            case OVER -> KindredMod.LOGGER.info("F-25c4io: {} goes on without a pickaxe: {} in {} ticks at {} (tick {}); its clock stood still for {} more", player.getName().getString(),
+                    step.isPresent() ? "nothing gained" : "nothing in reach", stemWait.spent(), player.getBlockPos().toShortString(), now, stemStood());
             default -> { }
         }
         if (!stemWait.on()) return Optional.empty();
@@ -4125,6 +4126,11 @@ final class StrongholdLeg {
     private final dev.kindred.core.survival.PickaxeWait stemWait = new dev.kindred.core.survival.PickaxeWait();
     /** Where it first lacked its wood there, null while it has not. */
     private BlockPos stemFrom;
+
+    /** When it went for a stem; and how long of the time since its wait did not count, its way going on or a hoglin minded: log only. */
+    private long stemBegan;
+
+    private long stemStood() { return Math.max(0, campaign.lastTick() - stemBegan - stemWait.spent()); }
 
     private void stemOver() {
         stemWait.reset();
