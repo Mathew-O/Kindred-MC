@@ -182,6 +182,46 @@ public final class NativeExperienceGameTests implements FabricGameTest {
         return decision.getAsJsonArray("candidates").asList().stream().map(c -> c.getAsJsonObject().get("action").getAsString()).toList();
     }
 
+    /** A goal's step for logs, then the logs given: the record says what the step was for and that the plan went on from it (F-26e2). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experiencePurpose", tickLimit = 600)
+    public void aGoalStepIsRecordedByItsPurposeAndHowItEnded(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 590);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        String[] first = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Fetcher"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    tap[0] = record(f, "staged_purpose");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> {
+                    String work = f.runtime.nativeActivityStatus(Actor.console(), f.id).work();
+                    context.assertTrue(work.contains("native_"), "A step under way or over: " + work);
+                    first[0] = work;
+                    f.player().getInventory().setStack(9, new ItemStack(Items.OAK_LOG, 32));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getInventory().count(Items.OAK_LOG) < 32, "It goes on to use the logs: "
+                        + f.runtime.nativeActivityStatus(Actor.console(), f.id).work()))
+                .createAndAdd(() -> {
+                    var events = readBack(context, f, tap[0], "Fetcher");
+                    var starts = events.stream().filter(e -> e.get("kind").getAsString().equals("decision") && e.get("privileged").isJsonObject()
+                            && e.getAsJsonObject("privileged").has("choice") && e.get("intention").getAsString().equals("goal:step")).toList();
+                    context.assertTrue(starts.size() >= 2 && starts.stream().allMatch(e -> e.getAsJsonObject("privileged").getAsJsonObject("choice").has("purpose")),
+                            "A start for each purpose: " + starts);
+                    long one = starts.get(0).get("sequence").getAsLong();
+                    context.assertTrue(events.stream().anyMatch(e -> e.get("kind").getAsString().equals("outcome") && !e.get("outcomeOf").isJsonNull()
+                            && e.get("outcomeOf").getAsLong() == one && !e.get("result").isJsonNull() && e.get("result").getAsString().equals("completed")),
+                            "The first purpose ended completed: " + events);
+                    KindredMod.LOGGER.info("F-26e2 purposes: {}", starts.stream().map(e -> e.getAsJsonObject("privileged").getAsJsonObject("choice").get("purpose").getAsString()).toList());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** The same shut-in player with and without a recording; the two step lines in the log are compared outside the game (F-26e1). */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceStepsOff", tickLimit = 900)
     public void shutInItsCellUnrecordedItsStepsAreThese(TestContext context) {

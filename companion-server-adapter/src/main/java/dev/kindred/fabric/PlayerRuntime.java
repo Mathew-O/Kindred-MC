@@ -19760,7 +19760,9 @@ final class PlayerRuntime {
             case "project:ranch", "project:seeds", "project:stable", "project:plot", "project:field" -> null;
             default -> false;
         };
-        return new ExperienceTap.Standing(from, asked, open);
+        var campaign = entry.campaign;
+        return new ExperienceTap.Standing(from, asked, open, campaign == null ? null : campaign.givenPurpose(),
+                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose));
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
