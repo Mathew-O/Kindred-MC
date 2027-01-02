@@ -77,7 +77,7 @@ A fresh cohort is spent once. None is spent on a simulator that has no verdict o
 3. `fresh-cohort-capture.yml` made to capture, its estimate with the games that make the scenes in it, and rehearsed on known scenes.
 4. The lead's go, then the capture, then one score.
 
-The seeds are taken in order. If both kinds are captured at once, all 54 games serve both: the spells come with the deaths at no more cost. If spells are captured alone, it is the first 20, and deaths later go on from the 21st.
+The seeds are taken in order. If both kinds are captured at once, all 54 games serve both: the spells come with the deaths at no more cost. If spells are captured alone, it is the first 20, and deaths later go on from the 21st. **Which of the two applies is written under "After sealing" before the capture starts,** never chosen after a result.
 
 ## After sealing
 
