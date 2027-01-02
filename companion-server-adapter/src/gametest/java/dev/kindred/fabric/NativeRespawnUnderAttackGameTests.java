@@ -109,8 +109,9 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         double sx = play % 5 * 0.7, sz = play / 5 % 4 * 0.6, off = OFF + play % 4 * 0.5;
         int later = play * 7 % 20;
         int floor = scene == Scene.LEDGE ? 2 + LEDGE_UP : 2;
-        // Shut in, its start stays within its walls.
-        double inX = scene.house() ? (play % 5 - 2) * 0.5 : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
+        // Shut in, its start stays within its walls. The second twenty plays there begin elsewhere than the first.
+        boolean second = play % 40 >= 20;
+        double inX = scene.house() ? (play % 5 - 2) * 0.5 + (second ? 0.25 : 0) : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
         boolean standsMid = scene == Scene.LEDGE || scene.shut();
         ServerPlayerEntity[] body = {null};
         List<MobEntity> mobs = new ArrayList<>();
@@ -161,8 +162,9 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                         case QUIET, UNTOUCHED -> { }
                         case HOUSE, HOUSE_OPEN, HIDEOUT -> {
                             var side = SIDES[play % 4];
-                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8;
-                            var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far, 2, MID + 0.5 + side.getOffsetZ() * far));
+                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + (second ? 0.4 : 0), aside = second ? 1 : 0;
+                            var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far + side.getOffsetZ() * aside, 2,
+                                    MID + 0.5 + side.getOffsetZ() * far + side.getOffsetX() * aside));
                             zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
                             mobs.add(zombie);
                         }

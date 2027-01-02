@@ -4037,25 +4037,47 @@ final class PlayerRuntime {
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
 
-    /** Whether, with no goal, a mob it sees is after it; not one in the air, which a walk doesn't shake off. */
-    private boolean huntedWithNoGoal(Entry entry, ServerPlayerEntity player) {
-        if (goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || entry.lastTacticalObservation == null) return false;
+    /** The mobs it sees that are after it; not one in the air, which a walk doesn't shake off. */
+    private static List<net.minecraft.entity.mob.MobEntity> huntersSeen(Entry entry, ServerPlayerEntity player) {
+        var out = new java.util.ArrayList<net.minecraft.entity.mob.MobEntity>();
         for (var seen : entry.lastTacticalObservation.observedMobs()) {
             if (player.getServerWorld().getEntity(seen.entityId()) instanceof net.minecraft.entity.mob.MobEntity mob && mob.isAlive()
-                    && mob.getTarget() == player && !Threats.airborne(mob)) return true;
+                    && mob.getTarget() == player && !Threats.airborne(mob)) out.add(mob);
         }
-        return false;
+        return out;
     }
 
     /**
+     * Whether {@code mob} can get at the player from where it is: it shoots, or its own path ends at the player. Not one outside
+     * a shut door or a wall: walked off from, it drew the player out of its house, through the door, 20 times in 20 (F-25c4ik).
+     * A drowned with no trident in hand doesn't shoot.
+     */
+    private static boolean canGetAt(net.minecraft.entity.mob.MobEntity mob, ServerPlayerEntity player) {
+        if (Threats.ranged(mob) && !(mob instanceof net.minecraft.entity.mob.DrownedEntity && !mob.isHolding(net.minecraft.item.Items.TRIDENT))) return true;
+        var path = mob.getNavigation().findPathTo(player, 1);
+        return path != null && path.reachesTarget();
+    }
+
+    /** With a mob after it that has no way to it, how long until its way is looked for again, in ticks: each look is a path search. */
+    private static final int WAY_IN_ASKED = 10;
+
+    /**
      * With no goal and nothing carried to fight with (F-25c4ik), the walk off a goal's player takes from what is after it. None
-     * when none is seen, none is to be had, or the last was refused within {@link #TACTICAL_RETREAT_HOLD_TICKS}: then the step back.
+     * when none seen can get at it, no walk is to be had, or the last was refused within {@link #TACTICAL_RETREAT_HOLD_TICKS}: then
+     * the step back. A run of its own gives the walk, never {@code entry.campaign}: one of those begun here would go on to keep its
+     * dry ground, its meals and what it takes from a chest for a player that never had a goal.
      */
     private java.util.Optional<NativeTaskCandidate> wayOffCandidate(Entry entry, NativePlayerBody body) {
-        if (server.getTicks() < entry.wayOffHeldUntil || !huntedWithNoGoal(entry, body.entity())
-                || !entry.lastTacticalObservation.availableWeapons().isEmpty()) return java.util.Optional.empty();
-        if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
-        return entry.campaign.wayOffWithNoGoal(body).map(task -> {
+        if (server.getTicks() < entry.wayOffHeldUntil || goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE
+                || entry.lastTacticalObservation == null || !entry.lastTacticalObservation.availableWeapons().isEmpty()) return java.util.Optional.empty();
+        var hunters = huntersSeen(entry, body.entity());
+        if (hunters.isEmpty()) return java.util.Optional.empty();
+        if (hunters.stream().noneMatch(mob -> canGetAt(mob, body.entity()))) {
+            entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
+            return java.util.Optional.empty();
+        }
+        if (entry.wayOff == null) entry.wayOff = new PortalRunCampaign();
+        return entry.wayOff.wayOffWithNoGoal(body).map(task -> {
             UUID taskId = UUID.nameUUIDFromBytes(("way_off:" + entry.data.id() + ":" + task.args()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             entry.wayOffTaskId = taskId;
             return new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
@@ -23262,8 +23284,9 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
-        /** Its walk off with no goal, and until when none is offered, the last having been refused (F-25c4ik). */
+        /** Its walk off with no goal, what gives it, and until when none is offered: the last refused, or nothing after it with a way to it (F-25c4ik). */
         private UUID wayOffTaskId;
+        private PortalRunCampaign wayOff;
         private long wayOffHeldUntil = Long.MIN_VALUE / 2;
         /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
         private UUID mealTaskId;

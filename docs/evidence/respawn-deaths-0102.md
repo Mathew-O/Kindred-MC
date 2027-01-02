@@ -132,6 +132,8 @@ No play is left out or repeated. Plays are local.
 - **AFTER**: 20 plays; once the mob is gone it does what main's player does with none about (UNTOUCHED, 20 on main): nothing, or, hungry with raw beef, a furnace and coal, it eats.
 - If a shelter guard fails, the walk off is taken only from a mob with a way to the player, and every scene and guard is counted again on the final code, with the bars as they stand: NORTH 40, each other 20.
 
+**What the third round showed, and the recount, written before its plays.** On `77e5be9d` HOUSE, HIDEOUT and AFTER each passed 20 of 20, as on main. **HOUSE_OPEN failed 20 of 20: it opened its door and walked out to the zombie's side of it, 12 to 374 ticks on. Main stayed in 20 of 20.** So the walk off is now taken only from a mob that shoots or whose own path ends at the player, and it is given by a run of its own, not by `entry.campaign`. Everything is counted again on that code: NORTH 40; SOUTH, BOTH, each earlier guard and AFTER 20; HOUSE, HOUSE_OPEN and HIDEOUT 40, the second 20 from other starts (the lead's word: 20 clean plays leave room for a fault in one of seven). Same bars; a shelter guard is 40 of 40. Every failure is read.
+
 ### What the counts showed
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.
