@@ -129,3 +129,8 @@ Run 52282290253, `83d68f7ab` against main `a7ef2cc3d`:
 
 **So the mark is asked again over the next ten full games,** leaving out spells of that kind until F-25c6i38 is in (the lead, 2026-12-28).
 
+## Note, 2027-01-02: the three seconds after joining
+
+The game lets nothing hurt a player for 60 ticks after it joins ([the join shield](../simulation-fidelity/join-shield.md)). KEPT, CARPET and SOUL begin over lava or on magma, and each judges the health the player keeps. The shield could have spared it the first three seconds of that. The side without the change had it too, and was red 20 of 20 in each: standing on, not stepping off, for far longer than the shield lasts. From reading the source, not from runs. Every figure above stands as it was.
+
+**KEPT was then counted again with those ticks waited out: 40 of 40, unhurt, and red 20 of 20 with the change taken out** ([run 53278499044](https://github.com/Mathew-O/Kindred-MC/actions/runs/53278499044)). Both bars met: it never rested on them. CARPET and SOUL weren't recounted.

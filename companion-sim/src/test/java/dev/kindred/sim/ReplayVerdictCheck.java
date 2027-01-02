@@ -104,6 +104,10 @@ public final class ReplayVerdictCheck {
         escaped.tick(12, 64, 0, 2000, false);
         eq(ReplayVerdict.evaluate("spell", 1, 2000, 3600, 3600, escaped, false, false, 0), Verdict.FAILED, "death fails spell");
         eq(ReplayVerdict.evaluate("spell", 0, 2000, 3600, 3600, escaped, false, false, 0), Verdict.OUT, "spell out passes");
+        eq(ReplayVerdict.evaluate("spell", 0, 3600, 3600, 3600, staying, false, true, 5), Verdict.FAILED, "spell neither out nor gained fails");
+        eq(ReplayVerdict.evaluate("spell", 0, 3605, 3605, 3600, staying, true, true, 0), Verdict.GAINED, "a gain in time passes, its last step running over");
+        eq(ReplayVerdict.evaluate("spell", 1, 3600, 3600, 3600, staying, true, true, 0), Verdict.GAINED, "a gain before a death ends the replay there");
+        eq(ReplayVerdict.evaluate("death", 1, 1200, 1200, 1200, staying, true, true, 0), Verdict.FAILED, "a gain is nothing to a death's scene");
         eq(ReplayVerdict.evaluate("spell", 0, 3600, 3600, 3600, staying, false, false, 5), Verdict.UNAVAILABLE, "completed steps must NOT turn spell into pass");
 
         // Legacy stuck kind stays distinct.
