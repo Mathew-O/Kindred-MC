@@ -18,7 +18,7 @@ worst games would then be dropped. So each is named with how it ended: its exit,
 nothing is read until --replays-agreed says how many were looked at and agreed to.
 
 Nothing is printed of how the games went until every one is there: so no half is read before the other. A game still missing after its second
-try is let through only by --missing with its name (world/player/play; --missing-other for the other build's), and is said. Every game must have run one and the same jar.
+try is let through only by --missing with its name (world/player/play; --missing-other for the other build's), and is said. Every game must have run one and the same jar, with the choice record on.
 """
 import collections
 import json
@@ -71,7 +71,10 @@ def collect(folder, plays, missing=(), agreed=0):
                 found[key] = (run, result)
                 if named[3]:
                     again.add(label)
-                jars[json.loads((run / "run.json").read_text(encoding="utf-8")).get("jarSha256")] += 1
+                about_run = json.loads((run / "run.json").read_text(encoding="utf-8"))
+                jars[about_run.get("jarSha256")] += 1
+                if not (about_run.get("experience") or {}).get("kept"):
+                    wrong.append("%s has no record of its player's choices: the reference is play with the record on" % label)
     gone = [label for label, key in planned.items() if key not in found]
     if sorted(gone) != sorted(missing):
         wrong.append("%d games planned, %d finished. Missing: %s" % (len(planned), len(found), ", ".join(gone) or "none, but some were said to be"))

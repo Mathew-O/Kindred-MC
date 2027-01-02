@@ -2,6 +2,8 @@
 
 **Status:** plan, written before any run. **Changed 2027-01-02: one player a game, not three**, decided by Engineering after the owner set the direction, one player first and teamwork later. Engineering runs it. No result yet.
 
+**The reference is play with the choice record on** (F-26e), and so is every build compared with it. Decided by Engineering, 2027-01-02. It is a setting of the run, not a default of the game: the probe's `experience` box, `run.py --experience`. See [what that means](#the-choice-record-is-on).
+
 **Why.** e40c22's median is 6.5 deaths a game, interval 5 to 9. A target inside that can be met by luck, and a real gain of that size can be missed.
 
 ## The plan: one player a game
@@ -89,6 +91,14 @@ All six ran their 288,000 ticks. None was run again.
 - **No game ends early by doing well.** Each runs its 288,000 ticks whatever happens, the dragon's death included.
 - **A game played again could hide a bad one,** if it was the play that brought the server down. So each that didn't finish is named with how it ended, and the result says how many there were. With three or more, nothing is read until Engineering has looked at them.
 
+### The choice record is on
+
+- **The six pilot games ran with it off.** They sized the run and are not used again, so nothing is compared across that.
+- **`one_player.py` refuses a set in which any game lacks its record.**
+- **Where it goes:** an artifact of its own for three days, then our private archive; never the site. It is not private in those days, as the repository is public. It names nobody, and is left out if a person was in the game ([all of it](../handoffs/experience-recorder.md#where-a-record-goes)).
+- **Does it change play? Not shown, and not ruled out.** A shut-in player's steps were the same off and on in 40 of 40 fixture runs, which is not a whole game. An earlier comparison of 40 games, 20 a side, saw no difference in deaths, stuck spells or the first iron pickaxe; it was too small to see a modest one, and the record then held fights and recoveries only ([result](../handoffs/experience-recorder.md#the-offon-comparison-result)).
+- **Its cost then:** 9.18 ms a tick off, 9.59 on, so **+0.41 ms, or 4.5%**, with three players. The record has grown since. It is measured again before the first game, with one player; over 5% and nothing is played until Engineering has decided.
+
 ## A "before" beside the reference: sixty games on the build before today's repairs
 
 Asked for by Design, accepted in part by Engineering, 2027-01-02. **Written before any game of either build.** Played after the 120, when runners are free, and before the [memory pilot](F-26h-pilot.md).
@@ -100,6 +110,7 @@ Asked for by Design, accepted in part by Engineering, 2027-01-02. **Written befo
 | Statistic | The mean over the ten worlds of this build's deaths a game less the reference's in the same world |
 | Claim | Only if its 95% interval lies wholly on one side of zero. Otherwise "not shown", and never "no change" |
 | Also shown | Minutes stuck by the official clock, with no claim. That build has none of the lines the other readers need |
+| The record | On, as far as that build has one: fights and recoveries. It lacks the choice lines. If the record turns out to change play, the two builds differ by that as well |
 | Looks | One, when all sixty are in |
 
 **Prediction (Engineering's, and mine): no difference is shown.**

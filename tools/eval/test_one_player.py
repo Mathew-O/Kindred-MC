@@ -26,7 +26,7 @@ class OnePlayerTest(unittest.TestCase):
                         continue
                     (batch / world).mkdir(parents=True)
                     (batch / "build.json").write_text(json.dumps({"build": batch.name}))
-                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar, "exit": 1, "seconds": 600}))
+                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar, "exit": 1, "seconds": 600, "experience": {"kept": True}}))
                     if label in skip and not again:
                         (batch / world / "console.txt").write_text("one\nSol died\nout of memory\n\n")
                         continue
@@ -74,6 +74,13 @@ class OnePlayerTest(unittest.TestCase):
         folder = self.games("a", 1, lambda *_: 1, skip=("101/Sol/1",))
         self.games("a", 1, lambda *_: 1, skip=("101/Sol/1",), jar="b", again="-again")
         with self.assertRaisesRegex(SystemExit, "not one jar"):
+            O.collect(folder, 1)
+
+    def test_every_game_has_its_record(self):
+        folder = self.games("a", 1, lambda *_: 1)
+        about = folder / "x-echo-p1" / "303" / "run.json"
+        about.write_text(json.dumps({"jarSha256": "a", "experience": {"kept": False}}))
+        with self.assertRaisesRegex(SystemExit, "303/Echo/1 has no record"):
             O.collect(folder, 1)
 
     def test_another_build_is_compared_world_by_world(self):
