@@ -56,3 +56,13 @@ The record does not mark an option that came from something the player could not
 | 5 | Not run | open |
 
 All 20 starts are one staged case, and the chosen one is always the armour: the `assigned` half of the fixture's check was never exercised in the world, only in unit tests. The share of starts in earned play with two or more kinds is not yet known.
+
+## Bar 5 left open
+
+Engineering, 2027-01-02: overhead is not needed until someone wants the recorder on by default, which is the owner's decision. It is off by default, and forty plays would answer a question nobody is asking yet.
+
+## Five earned plays: the guess, written before they run
+
+Recorder on, `goal=dragon`, Kindred, Sol and Echo, 72,000 ticks, five fresh seeds (neither E-40's reserved seeds nor E-73's held-out ones). Read: the share of starts with two or more kinds on offer; and for each pair of kinds, how often each was chosen. A pair that only ever goes one way is counted apart, as a fixed order that both happened to reach.
+
+**Guess:** between 30% and 50% of starts will have two kinds; nearly all of those will be the goal's step against armour to put on, won by the armour every time; no pair will go both ways.
