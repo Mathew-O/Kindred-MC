@@ -1,6 +1,6 @@
-# Throwaway (Intelligence): F-25c4iq's six scenes, starts 40 to 79 with the rule, twenty of them without, and the neighbors three times. Never merged.
+# Throwaway (Intelligence): F-25c4iq's eight scenes, starts 40 to 79 with the rule, twenty of them without, the bare field twenty a side, and the neighbors three times. Never merged.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: Back for its armor, forty starts (F-25c4iq)
+name: Back for its armor, forty starts, from zero (F-25c4iq)
 on:
   push:
     branches: [claude/intel-kit-count-0102]
@@ -16,7 +16,7 @@ jobs:
         part: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: c99c2210a3cb324fb5a180dd673d142be468d247}
+        with: {ref: a1bbf92dc4666d603f73587e31e618738307358a}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -40,7 +40,7 @@ jobs:
             grep -a 'KIT WAY' out/$t.log | cut -c1-700 | tee -a out/lines.txt; gzip -f out/$t.log
           }
           for i in $(seq 0 $((8 - 1))); do
-            s=$((PART * 8 + i)); s=$((s + 40)); KINDRED_TEST_KIT_START=$s play on-$s KitWay; [ $((s / 4 % 2)) = 0 ] && KINDRED_TEST_KIT_START=$s KINDRED_TEST_KIT_WALKS=off play off-$s KitWay; [ $i = 0 ] && [ $PART -lt 3 ] && play near-$PART KitBeforeNight ArmFirst HandOverCorner TeamShare FoodStock
+            s=$((PART * 8 + i)); s=$((s + 40)); export KINDRED_TEST_KIT_START=$s; play on-$s KitWay; if [ $((s / 4 % 2)) = 0 ]; then KINDRED_TEST_KIT_WALKS=off play off-$s KitWay; KINDRED_TEST_KIT_BARE=on play bareon-$s KitWay; KINDRED_TEST_KIT_BARE=on KINDRED_TEST_KIT_WALKS=off play bareoff-$s KitWay; fi; [ $i = 0 ] && [ $PART -lt 3 ] && play near-$PART KitBeforeNight ArmFirst HandOverCorner TeamShare FoodStock
           done; true
       - if: always()
         uses: actions/upload-artifact@v4
