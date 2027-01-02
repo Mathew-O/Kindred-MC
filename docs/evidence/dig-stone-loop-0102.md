@@ -65,3 +65,16 @@ The blocks round Sol were not read, so a staged shaft is a guess at the place, a
 | 5 | Under the three wall cells, every case | nothing taken |
 
 These replace the table above. Which block is mined off the site varies from run to run, so bar 3's cells are compared as the union over each side's plays, and a cell outside main's union is reported with what it was.
+
+## The counted bar
+
+2027-01-02, Engineering's change to save runner time, committed before any counted play: the twelve shafts are one cause twelve times. It replaces rows 1 to 4 above; row 5 stands.
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| 1 | Each shaft on main, 10 plays | fails at least 7; any that does not is named |
+| 2 | The shafts with the repair, 20 plays each | at least 19 of 20 in each and 236 of 240 in all; every failure read and explained |
+| 3 | Both hollows, main and repair, 20 each | as row 3 above |
+| 4 | `NativeBuildGameTests` and `NativeBaseGameTests`, 10 runs a side | no case fails more with the repair |
+
+Main's hollows are brought to 20 by ten further runs of a copy of the class holding only the two hollow cases.
