@@ -92,3 +92,7 @@ The run artifacts expire 30 days after the runs.
 ## Next action
 
 The off/on comparison is recorded above. Next, deaths and respawns as `outcome` events, reason codes for blocked skills, and the scenario and staged flags from `EvalScenario`. Blocked on nothing. The recorder stays off by default.
+
+## The choice record (F-26e1), added 2027-01-02 by World & Social
+
+With the recorder on, a player's starts are written too: what it began, the other options that reached the scorer, whose idea it was (`label_rule` v1) and whether it was cut short. Bookkeeping in `ChoiceBook`, the hook in `ExperienceTap.choice`, a second reader in `tools/eval/choice_labels.py`. Results and limits: [evidence](../evidence/choice-record-0102.md). Open: overhead (bar 5); finished and abandoned outcomes for anything but a build; the team hand-over's producer is not in the table, so it reads `unknown`; options a scorer never saw are not listed.
