@@ -11,6 +11,8 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+/// Ticks from a native replay's start in which nothing hurts its player, as `SimCorpus.JOIN_SHIELD`.
+pub const JOIN_SHIELD: i64 = 59;
 pub const SCENE_FORMAT_VERSION: u32 = 13;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
@@ -1259,6 +1261,7 @@ impl ParsedEngineScene {
             chest_tier: self.chest_tier,
             start_tick: self.start_tick,
             budget: self.budget,
+            join_shield: JOIN_SHIELD,
             items: self.items.clone(),
         }
     }

@@ -26,6 +26,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Historical baseline {@code 9dfe82cf} predates F-27a21/F-27a22 and is tagged accordingly.
  */
 public final class SimCorpus {
+    /**
+     * The ticks from a replay's start in which nothing hurts its player. The native replay makes its player a tick or two before the scene begins, and
+     * the game lets nothing hurt a player for 60 ticks after it joins ({@code ServerPlayerEntity}'s joinInvulnerabilityTicks): 58 or 59 were left as
+     * the scene began (docs/simulation-fidelity/join-shield.md). The replay's, not the game's at large: the player as it was recorded had no such shield.
+     */
+    static final int JOIN_SHIELD = 59;
+
     static final int CORNER = 48;
 
     record Played(
@@ -263,6 +270,7 @@ public final class SimCorpus {
             var run = new SimRun(new SimRun.Config("corpus", id.hashCode(), ticks, SimRun.Start.FRESH, fields.get("name")), priors, world, feet, items);
             run.body(Float.parseFloat(fields.get("health")), Integer.parseInt(fields.get("food")), Float.parseFloat(fields.get("saturation")));
             run.trackOut(sx, sy, sz);
+            run.joinShield(JOIN_SHIELD);
             if (fields.containsKey("air")) run.air(Integer.parseInt(fields.get("air")));
             run.difficulty(fields.getOrDefault("difficulty", "easy"));
             for (String[] mob : mobs) {

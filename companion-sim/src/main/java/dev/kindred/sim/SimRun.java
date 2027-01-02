@@ -2620,8 +2620,17 @@ public final class SimRun {
     private long lastHurtTick = -100;
     private float lastHurtAmount;
 
+    /**
+     * Ticks from its start in which nothing hurts it: 0 for a run of its own, the game's shield over a player just joined for a kept scene
+     * ({@link SimCorpus#JOIN_SHIELD}).
+     */
+    private int joinShield;
+
+    void joinShield(int ticks) { joinShield = ticks; }
+
     private void hurt(float amount, String how) {
         if (amount <= 0) return;
+        if (world.tick - start < joinShield) return;
         float effective;
         if (world.tick - lastHurtTick < 10) {
             if (amount <= lastHurtAmount) return;

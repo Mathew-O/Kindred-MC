@@ -417,6 +417,9 @@ pub struct SimConfig {
     pub chest_tier: i32,
     pub start_tick: i64,
     pub budget: i64,
+    /// Ticks from the start in which nothing hurts the player: a native replay's just joined, `SimCorpus.JOIN_SHIELD`.
+    #[serde(default)]
+    pub join_shield: i64,
     /// Parsed scene inventory. Closed-loop may consume edible items; trace replay ignores this list.
     #[serde(default)]
     pub items: Vec<(String, i32)>,
@@ -476,6 +479,7 @@ pub struct RustWorldEngine {
     pub tick: i64,
     pub start_tick: i64,
     pub budget: i64,
+    pub join_shield: i64,
     pub deaths: i32,
     pub completed_steps: i32,
     pub gained: bool,
@@ -509,6 +513,7 @@ impl RustWorldEngine {
             tick: 0,
             start_tick: 0,
             budget: 0,
+            join_shield: 0,
             deaths: 0,
             completed_steps: 0,
             gained: false,
@@ -543,6 +548,7 @@ impl RustWorldEngine {
         self.tick = cfg.start_tick;
         self.start_tick = cfg.start_tick;
         self.budget = cfg.budget;
+        self.join_shield = cfg.join_shield;
         self.deaths = 0;
         self.completed_steps = 0;
         self.gained = false;
@@ -826,7 +832,7 @@ impl RustWorldEngine {
     }
 
     fn hurt(&mut self, amount: f32, cause: &str) {
-        if amount <= 0.0 {
+        if amount <= 0.0 || self.tick - self.start_tick < self.join_shield {
             return;
         }
         let effective = if self.tick - self.last_hurt_tick < 10 {
@@ -1129,6 +1135,7 @@ mod tests {
             chest_tier: 0,
             start_tick: 0,
             budget,
+            join_shield: 0,
             items: Vec::new(),
         }
     }
@@ -1366,5 +1373,25 @@ end 0 20.000000 20 5.000000 0.000000 300 0 0 0 0.000000 0 0 RUNNING 4 4 4
         assert_eq!(judge("spell", 0, false, false), Verdict::Unavailable);
         assert_eq!(judge("death", 1, true, true), Verdict::Failed);
         assert_eq!(parse_trace("gain\n").unwrap(), vec![SimAction::Gained]);
+    }
+
+    #[test]
+    fn a_player_just_joined_is_hurt_by_nothing_till_its_shield_is_over() {
+        let mut g = VoxelGrid::new(9, 9, 9).unwrap();
+        g.set(4, 3, 4, Block::Stone);
+        let mut cfg = base_cfg("death", 100);
+        cfg.join_shield = 59;
+        let hit = || SimAction::Hurt { amount: 2.5, cause: "was slain by Zombie".into() };
+        let step = |t| SimAction::Step { delta_ticks: t, without_step: false };
+        let mut eng = RustWorldEngine::new(g, &cfg);
+        let full = eng.health;
+        for action in [hit(), step(55), hit()] {
+            eng.apply(&action);
+        }
+        assert_eq!(eng.health, full);
+        for action in [step(5), hit()] {
+            eng.apply(&action);
+        }
+        assert_eq!(eng.health, full - 2.5);
     }
 }
