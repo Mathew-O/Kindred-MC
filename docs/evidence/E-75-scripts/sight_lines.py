@@ -6,6 +6,7 @@ import sys
 
 PATTERNS = {
     "used out of sight (control)": re.compile(r"E-75a control: (\S+) used out of sight: (.+?) at "),
+    "used in sight (control)": re.compile(r"E-75a control: (\S+) used in sight: (.+?) at "),
     "walked to see it": re.compile(r"E-75a: (\S+) walks to see "),
     "given up for sight": re.compile(r"E-75a: (\S+) gives up .* for sight: (.+)$"),
 }

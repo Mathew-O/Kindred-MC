@@ -1,12 +1,12 @@
 diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativePlayerBody.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativePlayerBody.java
-index c7f42110d..4d9c992c7 100644
+index c7f42110d..85c7ed7bc 100644
 --- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativePlayerBody.java
 +++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativePlayerBody.java
 @@ -1826,6 +1826,7 @@ final class NativePlayerBody implements BodyAdapter {
                          plan.furnacePos().getY() + 0.5, plan.furnacePos().getZ() + 0.5) > 20.25) {
              return false;
          }
-+        sayUnseen(plan.furnacePos(), "furnace");
++        sayUse(plan.furnacePos(), "furnace");
          return execute(lease, Intent.SMELT, plan.furnacePos(), () -> {
              var entity = world.getBlockEntity(plan.furnacePos());
              if (!(entity instanceof AbstractFurnaceBlockEntity furnace)) return;
@@ -14,19 +14,27 @@ index c7f42110d..4d9c992c7 100644
          if (count <= 0 || !world.isChunkLoaded(chest) || !(world.getBlockEntity(chest) instanceof Inventory container)) return 0;
          if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5) return 0;
          int[] moved = {0};
-+        sayUnseen(chest, "take");
++        sayUse(chest, "take");
          boolean done = execute(lease, Intent.TAKE, chest, () -> {
              for (int slot = 0; slot < container.size() && moved[0] < count; slot++) {
                  ItemStack stack = container.getStack(slot);
-@@ -2984,6 +2986,7 @@ final class NativePlayerBody implements BodyAdapter {
+@@ -2315,6 +2317,7 @@ final class NativePlayerBody implements BodyAdapter {
+                 || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5) {
+             return null;
+         }
++        if (cart == null) sayUse(chest, "open");
+         Looted[] looted = {null};
+         BlockPos at = vehicle != null ? vehicle.getBlockPos() : chest;
+         boolean done = execute(lease, Intent.TAKE, at, () -> {
+@@ -2984,6 +2987,7 @@ final class NativePlayerBody implements BodyAdapter {
          if (!world.isChunkLoaded(chestPos)) return false;
          BlockEntity entity = world.getBlockEntity(chestPos);
          if (!(entity instanceof Inventory container)) return false;
-+        sayUnseen(chestPos, "chest sort");
++        sayUse(chestPos, "chest sort");
          int from = move.fromSlot();
          int to = move.toSlot();
          if (from < 0 || from >= container.size() || to < 0 || to >= container.size() || from == to) return false;
-@@ -3139,6 +3142,66 @@ final class NativePlayerBody implements BodyAdapter {
+@@ -3139,6 +3143,66 @@ final class NativePlayerBody implements BodyAdapter {
          return hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(target) ? hit.getBlockPos().toImmutable() : null;
      }
  
@@ -84,10 +92,10 @@ index c7f42110d..4d9c992c7 100644
 +        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(target);
 +    }
 +
-+    /** E-75a's control: nothing is refused; a use out of sight is only said. */
-+    private void sayUnseen(BlockPos target, String use) {
-+        if (!seesBlock(target)) dev.kindred.fabric.KindredMod.LOGGER.info("E-75a control: {} used out of sight: {} at {}",
-+                player.getGameProfile().getName(), use, target.toShortString());
++    /** E-75a's control: nothing is refused; every use of a chest or furnace is said, in sight or out of it. */
++    private void sayUse(BlockPos target, String use) {
++        KindredMod.LOGGER.info("E-75a control: {} used {} sight: {} at {}", player.getGameProfile().getName(),
++                seesBlock(target) ? "in" : "out of", use, target.toShortString());
 +    }
 +
      private boolean canMine(BlockPos target) {

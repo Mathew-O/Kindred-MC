@@ -85,10 +85,12 @@ final class SightWalk {
         ended = stand != null;
     }
 
-    /** As {@link #ended()}, for a walk that has these arguments: any other walk is not this one. */
-    void ended(Map<String, String> args) {
-        if (stand != null && String.valueOf(stand.getX()).equals(args.get("x")) && String.valueOf(stand.getY()).equals(args.get("y"))
-                && String.valueOf(stand.getZ()).equals(args.get("z"))) ended = true;
+    /** As {@link #ended()}, for a walk that has these arguments: any other walk is not this one. Whether it was. */
+    boolean ended(Map<String, String> args) {
+        if (stand == null || !String.valueOf(stand.getX()).equals(args.get("x")) || !String.valueOf(stand.getY()).equals(args.get("y"))
+                || !String.valueOf(stand.getZ()).equals(args.get("z"))) return false;
+        ended = true;
+        return true;
     }
 
     /** It sees the block: nothing is sought. */
