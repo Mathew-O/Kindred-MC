@@ -116,7 +116,7 @@ Engineering, 2027-01-02, after the four scenes. **The planner searching loaded g
 3. To where its way in began, or to the place itself if it died under the open sky: by the planner, in walks of 128 blocks at most.
 4. Down its own way, by the steps it remembers, a leg at a time.
 5. In sight of the place it looks. What goes in is F-25c4ir's; until that is built, as on main.
-6. **It ends for good,** with the reason said: the pieces had; none seen there; a leg of the way not walked in three tries; a second death on the walk or within sight of the kit; or 12,000 ticks since the death.
+6. **It ends for good,** with the reason said: the pieces had; none seen there; a leg of the way not walked in three tries, the climb out of a hole first if it is down one; a second death on the walk or within sight of the kit; or 12,000 ticks since the death.
 
 **What only the server knows:** the planner's ground in step 3, as in all walking. Nothing else: no drop, no loaded ground, no drop's age.
 
@@ -132,9 +132,14 @@ STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day u
 | EMPTY, a guard: the pieces gone | told | 40: looked once, let go, not walked to again |
 | AGAIN, a guard: killed a second time on the walk | told | 40: no walk back after that, in 1,200 |
 | NIGHT, a guard: waking unarmed at night, the night held | told | 40: dug in, and no step of the walk in 1,200 |
+| MORNING: as NIGHT, and day comes 1,200 ticks after it wakes | 2 or fewer | 38 or more: no step by night, out of its hole and its chestplate back within 1,500 of daybreak |
+| HOLE: as FAR, but waking six down a hole one block wide, a stone pickaxe and sword in hand, as one that dug for stone to arm itself | 2 or fewer | 38 or more, within 1,500 |
+| BARE, **told and not judged:** FAR on the bare field, no tree, 3,000 ticks | 20 | 20 |
 
 - **Two things in the scenes were changed after trials, before any counted play.** With no tree on the field main went all over it looking for logs, and had its chestplate back in FAR by chance, after 699 and 1,433 ticks in two trials. So four bare trunks now stand by the place it wakes, as trees would by a home, and the times, 3,000 before, are 1,000 and 1,500. Going back for it took 412 to 444 ticks in FAR and 646 to 679 in MINE. With the trunks main was still 131 to 137 blocks off after 1,000 ticks, in four trials of four.
 - **The forty starts are 40 to 79.** The trials used some of 0 to 39, where the waking place shifts along the other side. So no start that served for mending judges.
+- **MORNING and HOLE came later, with a mend, and the count began again from zero** (2027-01-02, before any play of the new one was counted). A trial for F-25c4ir had a player four down the hole it had dug for stone. From there it found "no walkable route" three times in nine ticks, and let its armor go for good. Now a walk over the ground that brought it no nearer, asked again from down a hole, is a climb out first. The first count had begun on the rule without this and is told as that.
+- **The bare field stays, as a told case, 20 a side** (Engineering): main gets its armor back there by chance, and a rule shown only where the scene keeps main from it would be half an answer.
 - Every failure is read before anything is merged. A walk over 160 blocks isn't staged, as no fixture's field is that wide: a unit test shows its legs.
 - `NativeKitBeforeNight`, `NativeArmFirst`, the hand-over and the food classes, three times each.
 - **Deaths on the walk are told in every case.**
