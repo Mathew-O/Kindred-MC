@@ -9449,6 +9449,7 @@ final class PlayerRuntime {
         entry.lastTacticalObservation = null;
         entry.blocker = "Respawned after dying.";
         KindredMod.LOGGER.info("{} respawned at {}", entry.data.displayName(), body.entity().getBlockPos().toShortString());
+        if (entry.campaign != null) entry.campaign.tellWayToDeath(body.entity(), server.getTicks());
         wokeAtLeftBed(entry, body.entity());
         captureWaking(entry, body);
         persistNativeSaveReceipt(entry);
