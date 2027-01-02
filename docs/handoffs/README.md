@@ -12,9 +12,22 @@
 | Kindred-50 · E-74 | [Claude · start live runtime optimization](compute.md) |
 | Public research page and experiment updates | [Dashboard · Codex → Claude](dashboard.md) |
 
+### Claude Max usage guide
+
+**Start a fresh lead session for each milestone.** Keep one measurable outcome in scope. Use the topic handoff for continuity. Resume the same thread for closely related work. If context grows, use `/compact` to preserve the hypothesis, SHA, failures and next test. Start fresh when changing topics.
+
+- **Work solo by default.** Try Sonnet for bounded fixes and Opus for difficult design or unexplained cross-system failures. Use scripts for extraction or Haiku for simple summaries when available.
+- **Delegate one independent question at a time.** Give a temporary worker the SHA, allowed files, deadline and stop condition. No further delegation. For example, while the lead traces oxygen handling in SimRun, a read-only worker can locate the first divergent tick in existing native captures. Return scene IDs, evidence and a conclusion in 150 words or fewer, then exit.
+- **Keep CI independent.** Reuse matching results for the same SHA and configuration. Filter logs around the failing assertion. After two attempts without new evidence, record the blocker and change the investigation. Use notifications or a blocking wait instead of repeated model turns. Preserve every required check and gameplay comparison.
+- **Measure privately.** For five comparable tasks, record the same usage meter before and after, model, worker count, outcome and rework. Flag resets and concurrent sessions. Compare usage per verified fix or resolved hypothesis. Where supported, inspect `/context` and `/usage`. Keep account data out of Git.
+
+#### Retire an existing coordinator
+
+> Pause new assignments. Inventory active workers, branches, worktrees, uncommitted changes, PRs and running jobs. Collect one short checkpoint from each active owner. Use existing records for idle threads. Consolidate unique findings into the relevant topic handoffs, including failed approaches, evidence and one restart step. Verify recoverability before releasing each worker. Flag local-only or unreachable work and retain its workspace. Leave running CI intact. Report outstanding owners and recommend one next milestone, then stop.
+
 ### One prompt to resume
 
-> Read AGENTS.md, docs/research.md and docs/handoffs/README.md on Mathew-O/Kindred-MC. Open the handoff for my assigned topic. Verify what landed, what is still in review and who owns the work. Continue from the first unblocked step in scope. Preserve unrelated work and follow the current review rules. Update the topic with evidence and the next action before handing back.
+> Read AGENTS.md, docs/research.md and docs/handoffs/README.md on Mathew-O/Kindred-MC. Open the handoff for my assigned topic. Verify what landed, what is still in review and who owns the work. Apply the Claude Max usage guide when using Claude. Continue from the first unblocked step in scope. Preserve unrelated work and follow the current review rules. Update the topic with evidence and the next action before handing back.
 
 ### Keeping the next session independent of a fork
 
