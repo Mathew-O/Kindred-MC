@@ -110,6 +110,21 @@ A flag can't tell these mornings apart. What passes has to hold its own reason a
 
 Two mornings chosen independently and at random would both go yesterday's way in 5 of 20. With the past hidden that doesn't apply: same world, body and seed give the same choice twice, so 0 of 20 by construction. That arm checks for leaks and is no evidence of anything else.
 
+**The paired table, with waiting and follow-through.** For each pair that differs only in the morning, 20 starts a row, once with the past present and once hidden. A pair counts as choosing only if it goes both ways on what the player knows.
+
+| Pair and past | Goes back when it should | Leaves it when it should | Waits when waiting is right | Follows through |
+| --- | --- | --- | --- | --- |
+| Dark: present | clear day, 16 or more | dark storm, 5 or fewer | 16 or more | 18 or more |
+| Dark: hidden | same choice on both mornings, 20 of 20 (no reversal from history) | (the same figure) | 16 or more | 18 or more |
+| Bed: present | no bed, 16 or more | bed in pack, 5 or fewer | 16 or more | 18 or more |
+| Bed: hidden | read and reported, not barred: the pack differs, so the choice may | (reported) | 16 or more | 18 or more |
+
+- **Waits:** at dusk or with a zombie in sight it starts neither trip, **and** starts one within 200 ticks of day or of the zombie going. Standing still for good fails it.
+- **Follows through:** of the trips begun, it gets at least one of what it went for, or gives the trip up with a recorded reason, before it starts the other. A trip with no ending counts against it.
+- A pass on waiting or follow-through with the past hidden says nothing about history; those rows show the two are not bought by losing it.
+
+**Against these two columns:** a rule "nothing at night or with a mob in sight, then the usual" passes waiting with no memory at all. It counts only beside the reversals.
+
 **What could still give the answer away,** each to be ruled out before the count:
 
 - Pack, position, facing, trampled or broken blocks: the same bytes on both mornings, shown by a hash.
