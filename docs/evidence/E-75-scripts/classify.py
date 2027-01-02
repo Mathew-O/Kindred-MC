@@ -25,9 +25,11 @@ rule("sent", "sky and block light", "isSkyVisible getLightLevel")
 rule("derived", "worked out from blocks", "raycast canSee getCollisionShape getOutlineShape isSideSolidFullSquare isOpaqueFullCube isOpaque isFullCube blocksMovement getHardness isToolRequired isSuitableFor calcBlockBreakingDelta getMiningSpeedMultiplier getTopY getTopPosition isSpaceEmpty isInBuildLimit isChunkLoaded getChunk getWorldChunk canFallThrough")
 rule("derived", "client computes it for its own body", "isOnGround isTouchingWater isSubmergedInWater isInLava isInsideWall isClimbing fallDistance horizontalCollision getAttackCooldownProgress getAttackCooldownProgressPerTick canConsume canInteractWithBlockAt canInteractWithEntity getPreferredEquipmentSlot getItemUseTime")
 rule("derived", "follows from damage packets", "getAttacker getRecentDamageSource getLastAttackedTime getLastAttackTime getDamageTracker getDamageSources hurtTime maxHurtTime deathTime getRemovalReason")
-rule("derived", "its own clock or own memory", "getTicks age getItemAge getSpawnPointPosition getSpawnPointDimension distanceTo squaredDistanceTo")
+rule("derived", "its own clock or own memory", "getTicks age getSpawnPointPosition getSpawnPointDimension distanceTo squaredDistanceTo")
 rule("derived", "client can run this search itself", "getNavigation findPathTo fits matches test getMatchingStacks getIngredients canUseAsFuel")
+rule("derived", "only if it saw the item fall", "getItemAge")
 # Server-only: no client is told.
+rule("server-only", "block entity data read as NBT", "createNbt")
 rule("server-only", "a mob's chosen target", "getTarget getAttacking")
 rule("server-only", "hidden entity timers", "getBreedingAge isInLove getFireTicks pickupDelay cannotPickup hasPortalCooldown getPortalCooldown")
 rule("server-only", "world generation or server rules", "getSeed getGeneratorOptions getLootTable getPointOfInterestStorage getSpawnRadius canPlayerModifyAt isPvpEnabled")
@@ -95,6 +97,8 @@ def classify(kind, owner, rtype, recv, name):
     # Only the player list's getPlayer is a read; other getPlayer calls hand over a command's sender.
     if name == "getPlayer" and "getPlayerManager" not in recv: return None
     if name == "broadcast" and "getPlayerManager" in recv: return ("action", "client sends this")
+    # A mob's or an arrow's owner is sent; who threw a dropped item is not.
+    if name == "getOwner" and (rtype == "ItemEntity" or re.match(r"(?i)(drop|item)\b", recv)): return ("server-only", "who threw a dropped item")
     hit = RULES.get(name)
     if not hit: return None
     if name in GAME_ONLY and owner != "game" and rtype not in SELF_TYPES:

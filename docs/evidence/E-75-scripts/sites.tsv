@@ -1841,7 +1841,7 @@ NativeBreakAction.java	471	settleFromEvidence	getBlockState	world	sent	decision	
 NativeBreakAction.java	492	noteUncollected	getEntity	world	unknown	decision	entity by id: sent only inside tracking range
 NativeBreakAction.java	492	noteUncollected	isAlive	drop	sent	decision	entity state the server tracks to clients
 NativeBreakAction.java	495	noteUncollected	getVelocity	drop	sent	decision	position of self or of a tracked entity
-NativeBreakAction.java	496	noteUncollected	getItemAge	drop	derived	decision	its own clock or own memory
+NativeBreakAction.java	496	noteUncollected	getItemAge	drop	derived	log	only if it saw the item fall
 NativeBreakAction.java	496	noteUncollected	getX	drop	sent	decision	position of self or of a tracked entity
 NativeBreakAction.java	496	noteUncollected	getY	drop	sent	decision	position of self or of a tracked entity
 NativeBreakAction.java	496	noteUncollected	getZ	drop	sent	decision	position of self or of a tracked entity
@@ -2493,7 +2493,7 @@ NativeFightAction.java	1371	creditEating	getInventory	body.entity()	sent	decisio
 NativeFightAction.java	1384	watchIdle	getBoundingBox	player	sent	decision	position of self or of a tracked entity
 NativeFightAction.java	1385	watchIdle	distanceTo	player	derived	decision	its own clock or own memory
 NativeFightAction.java	1385	watchIdle	getEntitiesByClass	player.getServerWorld()	sent	decision	entities near it (inside tracking range)
-NativeFightAction.java	1385	watchIdle	getTarget	mob	server-only	decision	a mob's chosen target
+NativeFightAction.java	1385	watchIdle	getTarget	mob	server-only	log	a mob's chosen target
 NativeFightAction.java	1385	watchIdle	isAlive	mob	sent	decision	entity state the server tracks to clients
 NativeFightAction.java	1399	watchIdle	getType	target	sent	log	entity state the server tracks to clients
 NativeFightAction.java	1400	watchIdle	isOnGround	player	derived	log	client computes it for its own body
@@ -3827,6 +3827,7 @@ NativePlayerBody.java	2572	useStand	onSlotClick	handler	action	decision	client s
 NativePlayerBody.java	2576	useStand	getStack	handler.getSlot(i)	sent	decision	slot of an open screen or own inventory
 NativePlayerBody.java	2577	useStand	closeHandledScreen	player	action	decision	client sends this
 NativePlayerBody.java	2579	useStand	getBlockEntity	world	sent	decision	that a block entity is there (contents are counted at the read)
+NativePlayerBody.java	2580	useStand	createNbt	entity	sent	decision	brewing screen it just had open
 NativePlayerBody.java	2580	useStand	getRegistryManager	world	sent	decision	time, weather, border, biome, recipes, permissions
 NativePlayerBody.java	2602	smith	getCursorStack	player.playerScreenHandler	sent	decision	own inventory, hunger or screen
 NativePlayerBody.java	2602	smith	isEmpty	player.playerScreenHandler.getCursorStack()	sent	decision	own inventory
@@ -4158,6 +4159,7 @@ NativePlayerBody.java	3509	damage	getAttacker	source	derived	decision	follows fr
 NativePlayerBody.java	3509	damage	isDead		sent	decision	entity state the server tracks to clients
 NativePlayerBody.java	3510	damage	getAbsorptionAmount		sent	decision	entity state the server tracks to clients
 NativePlayerBody.java	3510	damage	getHealth		sent	decision	entity state the server tracks to clients
+NativePlayerBody.java	3518	triggerItemPickedUpByEntityCriteria	getOwner	item	server-only	decision	who threw a dropped item
 NativePlayerBody.java	3518	triggerItemPickedUpByEntityCriteria	getStack	item	sent	decision	dropped item's stack
 NativePlayerBody.java	3533	kindred$respawned	getGameProfile		sent	decision	entity state the server tracks to clients
 NativePlayerBody.java	3552	consumeItem	consumeItem	super	action	decision	client sends this
@@ -5489,8 +5491,8 @@ PlayerRuntime.java	4786	mobReachingToEat	getTarget	m	server-only	decision	a mob'
 PlayerRuntime.java	4786	mobReachingToEat	isAlive	m	sent	decision	entity state the server tracks to clients
 PlayerRuntime.java	4787	mobReachingToEat	squaredDistanceTo	player	derived	decision	its own clock or own memory
 PlayerRuntime.java	4790	mobReachingToEat	canSee	mob	derived	decision	worked out from blocks
-PlayerRuntime.java	4793	mobReachingToEat	findPathTo	mob.getNavigation()	derived	decision	client can run this search itself
-PlayerRuntime.java	4793	mobReachingToEat	getNavigation	mob	derived	decision	client can run this search itself
+PlayerRuntime.java	4793	mobReachingToEat	findPathTo	mob.getNavigation()	server-only	decision	a mob's own pathfinder
+PlayerRuntime.java	4793	mobReachingToEat	getNavigation	mob	server-only	decision	a mob's own pathfinder
 PlayerRuntime.java	4837	weaponBackForTest	getInventory	entry.nativeBody.entity()	sent	setup	own inventory, hunger or screen
 PlayerRuntime.java	4837	weaponBackForTest	selectedSlot	entry.nativeBody.entity().getInventory()	sent	setup	own inventory, hunger or screen
 PlayerRuntime.java	4839	weaponBackForTest	getInventory	entry.nativeBody.entity()	sent	setup	own inventory, hunger or screen
@@ -7466,6 +7468,7 @@ PlayerRuntime.java	18262	brewCandidates	getBlockState	world	sent	decision	block 
 PlayerRuntime.java	18262	brewCandidates	isChunkLoaded	world	derived	decision	worked out from blocks
 PlayerRuntime.java	18262	brewCandidates	isOf	world.getBlockState(entry.brewStand)	sent	decision	block in a loaded chunk
 PlayerRuntime.java	18266	brewCandidates	getBlockEntity	world	sent	decision	that a block entity is there (contents are counted at the read)
+PlayerRuntime.java	18267	brewCandidates	createNbt	entity	server-only	decision	brewing stand timers read with no screen open
 PlayerRuntime.java	18267	brewCandidates	getRegistryManager	world	sent	decision	time, weather, border, biome, recipes, permissions
 PlayerRuntime.java	18269	brewCandidates	getStack	entity	sent	decision	dropped item's stack
 PlayerRuntime.java	18273	brewCandidates	getBlockPos	player	sent	decision	position of self or of a tracked entity
@@ -7489,6 +7492,7 @@ PlayerRuntime.java	18345	brewCandidates	squaredDistanceTo	player.getEyePos()	der
 PlayerRuntime.java	18346	brewCandidates	getBlockPos	player	sent	decision	position of self or of a tracked entity
 PlayerRuntime.java	18356	brewCandidates	getStack	inventory	sent	decision	slot of an open screen or own inventory
 PlayerRuntime.java	18360	brewCandidates	getBlockEntity	world	sent	decision	that a block entity is there (contents are counted at the read)
+PlayerRuntime.java	18361	brewCandidates	createNbt	entity	server-only	decision	brewing stand timers read with no screen open
 PlayerRuntime.java	18361	brewCandidates	getRegistryManager	world	sent	decision	time, weather, border, biome, recipes, permissions
 PlayerRuntime.java	18383	ownEnchantingTable	getRegistryKey	world	sent	decision	time, weather, border, biome, recipes, permissions
 PlayerRuntime.java	18389	ownEnchantingTable	getBlockState	world	sent	decision	block in a loaded chunk
@@ -8982,7 +8986,7 @@ PortalRunCampaign.java	7066	kitBeforeNight	getEntitiesByClass	world	sent	decisio
 PortalRunCampaign.java	7066	kitBeforeNight	getStack	drop	sent	decision	dropped item's stack
 PortalRunCampaign.java	7068	kitBeforeNight	squaredDistanceTo	player	derived	decision	its own clock or own memory
 PortalRunCampaign.java	7069	kitBeforeNight	squaredDistanceTo	player	derived	decision	its own clock or own memory
-PortalRunCampaign.java	7071	kitBeforeNight	getItemAge	nearest	derived	decision	its own clock or own memory
+PortalRunCampaign.java	7071	kitBeforeNight	getItemAge	nearest	derived	decision	only if it saw the item fall
 PortalRunCampaign.java	7072	kitBeforeNight	getBoundingBox	nearest	sent	decision	position of self or of a tracked entity
 PortalRunCampaign.java	7072	kitBeforeNight	getBoundingBox	player	sent	decision	position of self or of a tracked entity
 PortalRunCampaign.java	7073	kitBeforeNight	canSee	mob	derived	decision	worked out from blocks
@@ -10235,7 +10239,7 @@ PortalRunCampaign.java	15660	sayBacksOutOfItsDig	getName	player	sent	log	entity 
 PortalRunCampaign.java	15661	sayBacksOutOfItsDig	getHealth	player	sent	log	entity state the server tracks to clients
 PortalRunCampaign.java	15678	sayNotFromItsDig	getBlockPos	player	sent	decision	position of self or of a tracked entity
 PortalRunCampaign.java	15680	sayNotFromItsDig	getBoundingBox	player	sent	decision	position of self or of a tracked entity
-PortalRunCampaign.java	15680	sayNotFromItsDig	getTarget	mob	server-only	decision	a mob's chosen target
+PortalRunCampaign.java	15680	sayNotFromItsDig	getTarget	mob	server-only	log	a mob's chosen target
 PortalRunCampaign.java	15680	sayNotFromItsDig	isAlive	mob	sent	decision	entity state the server tracks to clients
 PortalRunCampaign.java	15681	sayNotFromItsDig	squaredDistanceTo	player	derived	decision	its own clock or own memory
 PortalRunCampaign.java	15687	sayNotFromItsDig	getName	player	sent	log	entity state the server tracks to clients
@@ -10454,7 +10458,7 @@ PortalRunCampaign.java	16806	hunters	getBoundingBox	player	sent	decision	positio
 PortalRunCampaign.java	16807	hunters	getTarget	mob	server-only	decision	a mob's chosen target
 PortalRunCampaign.java	16807	hunters	isAlive	mob	sent	decision	entity state the server tracks to clients
 PortalRunCampaign.java	16812	trailBackFromHunters	getBoundingBox	player	sent	decision	position of self or of a tracked entity
-PortalRunCampaign.java	16813	trailBackFromHunters	getTarget	mob	server-only	decision	a mob's chosen target
+PortalRunCampaign.java	16813	trailBackFromHunters	getTarget	mob	server-only	log	a mob's chosen target
 PortalRunCampaign.java	16813	trailBackFromHunters	isAlive	mob	sent	decision	entity state the server tracks to clients
 PortalRunCampaign.java	16823	backOff	getBoundingBox	player	sent	decision	position of self or of a tracked entity
 PortalRunCampaign.java	16824	backOff	getTarget	mob	server-only	decision	a mob's chosen target
@@ -11159,7 +11163,7 @@ PortalRunCampaign.java	20803	finishable	isAlive	mob	sent	decision	entity state t
 PortalRunCampaign.java	20804	finishable	canSee	player	derived	decision	worked out from blocks
 PortalRunCampaign.java	20805	finishable	squaredDistanceTo	player	derived	decision	its own clock or own memory
 PortalRunCampaign.java	20815	cubeTooFar	squaredDistanceTo	player	derived	decision	its own clock or own memory
-PortalRunCampaign.java	20816	cubeTooFar	getTarget	cube	server-only	decision	a mob's chosen target
+PortalRunCampaign.java	20816	cubeTooFar	getTarget	cube	server-only	log	a mob's chosen target
 PortalRunCampaign.java	20818	cubeTooFar	getName	player	sent	log	entity state the server tracks to clients
 PortalRunCampaign.java	20819	cubeTooFar	distanceTo	player	derived	log	its own clock or own memory
 PortalRunCampaign.java	20819	cubeTooFar	getHealth	player	sent	log	entity state the server tracks to clients
@@ -11280,7 +11284,7 @@ PortalRunCampaign.java	21121	leftBehind	getX	player	sent	log	position of self or
 PortalRunCampaign.java	21121	leftBehind	getY	player	sent	log	position of self or of a tracked entity
 PortalRunCampaign.java	21121	leftBehind	getZ	player	sent	log	position of self or of a tracked entity
 PortalRunCampaign.java	21167	lootWanted	getInventory	player	sent	decision	own inventory, hunger or screen
-PortalRunCampaign.java	21178	worthTheWay	getOwner	drop	sent	decision	entity state the server tracks to clients
+PortalRunCampaign.java	21178	worthTheWay	getOwner	drop	server-only	decision	who threw a dropped item
 PortalRunCampaign.java	21179	worthTheWay	getStack	drop	sent	decision	dropped item's stack
 PortalRunCampaign.java	21179	worthTheWay	squaredDistanceTo	player	derived	decision	its own clock or own memory
 PortalRunCampaign.java	21190	lootNearby	getBlockPos	player	sent	decision	position of self or of a tracked entity

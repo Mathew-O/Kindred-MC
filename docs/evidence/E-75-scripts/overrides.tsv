@@ -131,3 +131,13 @@ RoamingEdits.java	274	isEmpty	server-only	-	container read with no screen open
 Valuables.java	116	getLootTable	server-only	decision	whether anyone has opened the chest
 Valuables.java	121	getLootTable	server-only	decision	whether anyone has opened the chest
 WheatRunner.java	175	getStack	sent	-	dropped item's stack
+PlayerRuntime.java	4793	getNavigation	server-only	-	a mob's own pathfinder
+PlayerRuntime.java	4793	findPathTo	server-only	-	a mob's own pathfinder
+PlayerRuntime.java	18267	createNbt	server-only	decision	brewing stand timers read with no screen open
+PlayerRuntime.java	18361	createNbt	server-only	decision	brewing stand timers read with no screen open
+NativePlayerBody.java	2580	createNbt	sent	-	brewing screen it just had open
+NativeBreakAction.java	496	getItemAge	derived	log	only if it saw the item fall
+NativeFightAction.java	1385	getTarget	server-only	log	a mob's chosen target
+PortalRunCampaign.java	15680	getTarget	server-only	log	a mob's chosen target
+PortalRunCampaign.java	16813	getTarget	server-only	log	a mob's chosen target
+PortalRunCampaign.java	20816	getTarget	server-only	log	a mob's chosen target

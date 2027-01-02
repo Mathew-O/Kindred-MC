@@ -5,10 +5,10 @@ Handoff: `docs/handoffs/client-body.md`. Separate list: [E-75-server-only.md](E-
 
 ## Answer
 
-- **Most of what a player's decisions read, a client has.** Of 10,392 places in decision code, 8,019 are sent (77%) and 1,838 derived (18%).
-- **150 read what no client is told** (1.4%). 123 more are not settled (1.2%). The other 262 are actions and direct writes.
-- **The server-only places are few but some matter.** Which mob is after the player (48). Furnace and chest contents with no screen open (80 rows). The fire time left.
-- **The bigger cost is not knowledge.** The decision code reads live server objects directly. The two classes `ServerPlayerEntity` and `ServerWorld` are named 1,720 times in 96 files.
+- **Most of what a player's decisions read, a client has.** Of 10,391 places in decision code, 8,019 are sent (77%) and 1,835 derived (18%).
+- **152 read what no client is told** (1.5%). 123 more are not settled (1.2%). The other 262 are actions and direct writes.
+- **The server-only places are few but some matter.** Which mob is after the player (44). Furnace and chest contents with no screen open (80 rows). The fire time left.
+- **The bigger cost is not knowledge.** The decision code reads live server objects directly. The two classes `ServerPlayerEntity` and `ServerWorld` are named 1,760 times in 110 files.
 - **A client body must also move itself.** Today the server computes the body's movement, swimming and collisions. A client computes its own.
 - **Not examined:** whether a library with a fitting license speaks 1.21.1. That is not a reading of our code.
 
@@ -26,12 +26,12 @@ A place is one call, method reference or game field read in the source. One line
 | Class | Decision | Log | Test or setup | Server feature | Old mob body | All |
 | --- | --- | --- | --- | --- | --- | --- |
 | Sent | 8,019 | 972 | 121 | 693 | 66 | 9,871 |
-| Derived | 1,838 | 83 | 18 | 96 | 24 | 2,059 |
-| Server-only | 150 | 15 | 7 | 15 | 0 | 187 |
+| Derived | 1,835 | 84 | 18 | 96 | 24 | 2,057 |
+| Server-only | 152 | 19 | 7 | 15 | 0 | 193 |
 | Unknown | 123 | 1 | 7 | 30 | 8 | 169 |
 | Action | 204 | 0 | 0 | 29 | 13 | 246 |
 | Direct write | 58 | 0 | 2 | 83 | 8 | 151 |
-| All | 10,392 | 1,071 | 155 | 946 | 119 | 12,683 |
+| All | 10,391 | 1,076 | 155 | 946 | 119 | 12,687 |
 
 - **Server feature:** code for matches, builder mode, menus, commands, factions and the client mod's screens. It is not the player choosing.
 - **Decision** is the default. It includes checks of whether an action worked.
@@ -84,8 +84,8 @@ Direct writes a client cannot do: the container moves above, the aimed toss, and
 
 The handoff names three. Here is where the map leaves each.
 
-1. **"Most decisions in survival and combat rest on server-only facts."** No. It is 1.4% of places. A count of places is not a count of decisions: one `getTarget` filter can gate a whole behavior. Combat and shelter lean on it. A client has clues (an angry or attacking pose, a drawn bow, a creeper's fuse, damage taken), not the fact. Fights would likely get worse. How much is not known without a trial.
-2. **"The port can't be drawn without rewriting the runtime."** Not settled, and this is the real risk. 10,392 decision places sit on server objects. Three files hold 60% of them: `PlayerRuntime`, `PortalRunCampaign`, `NativePlayerBody`. A small port of data snapshots means changing most of these places. A cheaper way may exist: many calls are on types that a client's world and player share with the server's. Reading did not settle how many.
+1. **"Most decisions in survival and combat rest on server-only facts."** No. It is 1.5% of places. A count of places is not a count of decisions: one `getTarget` filter can gate a whole behavior. Combat and shelter lean on it. A client has clues (an angry or attacking pose, a drawn bow, a creeper's fuse, damage taken), not the fact. Fights would likely get worse. How much is not known without a trial.
+2. **"The port can't be drawn without rewriting the runtime."** Not settled, and this is the real risk. 10,391 decision places sit on server objects. Three files hold 60% of them: `PlayerRuntime`, `PortalRunCampaign`, `NativePlayerBody`. A small port of data snapshots means changing most of these places. A cheaper way may exist: many calls are on types that a client's world and player share with the server's. Reading did not settle how many.
 3. **"No library with a fitting license speaks 1.21.1."** Not examined.
 
 **A suggestion for step 2.** Compare two bodies before drawing a port: a protocol library, and the ordinary Minecraft client running our code. A protocol library may leave us to write physics and digging times, which SYS-01 rules out. The real client already has them. Its license terms need the owner.
@@ -96,9 +96,11 @@ The handoff names three. Here is where the map leaves each.
 - `classify.py` keeps calls on game objects and sorts them by method name. `overrides.tsv` holds the places settled by reading. `sites.tsv` is the full table.
 - Run: `java Calls.java <repo> > calls.tsv`, then `python3 classify.py calls.tsv overrides.tsv sites.tsv`.
 
+**Corrected after review.** A mob's own pathfinder (`PlayerRuntime:4793`) and who threw a dropped item are server-only, not derived or sent. A drop's age is derived only if the client saw it fall. Four `getTarget` places only write a line.
+
 **Limits.** Names are sorted by one rule each. A receiver with no declared type is judged by its name. A server object reached only through our own helper is counted at the helper. Block reads count as sent even if the chunk is beyond a client's view distance. "Decision" or "server feature" is judged from file and method names.
 
-**Check of the sorting** (`sample.py sites.tsv <seed>`, each place read again by hand):
+**Check of the sorting** (`sample.py sites.tsv <seed>` on the table of commit `690917a2`, each place read again by hand):
 
 | Draw | Seed | Wrong | What was wrong |
 | --- | --- | --- | --- |
