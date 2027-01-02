@@ -106,6 +106,10 @@ Nothing is written on the item, no owner set.
 
 **What it doesn't show.** Plain ground, by day, a teammate held still. No play has the teammate busy with work of its own, as it mostly is in a game.
 
+Two faults found by Engineering in reading it, not mended here, as that would void the count; each is its own small change, once teamwork is taken up:
+- **A toss at less than 0.001 blocks** returns before the gift is noted. The step then reads the last gift, which may be an old one, taken long ago.
+- **A giver that dies while its gift lies there** forgets it. The piece picked up afterwards isn't counted, and is made a second time.
+
 ## Joined with F-25c4ih
 
 Both repairs change the same lines of `PlayerRuntime`, so this branch carries F-25c4ih (#1305, `e99691a07`) merged in, and main. Both rules stand as they were counted; only test hooks of the same name were made one.
@@ -127,5 +131,7 @@ Commit `3f823b6a9`. With the rule TEAM, GONE and FOUND held 23 of 23; without it
 HUSK's mark was 60 ticks in that count and is 30 now, and before the first strike (Engineering).
 
 Trial plays before this, single ones while the scenes were made, count for nothing. In them main's rule had TEAM wrong in 5 of 5. A guard for what it dropped itself was asked for and is left out: main leaves lying what a player threw down itself (`PortalRunCampaign`, a drop that has an owner), so there is nothing to keep.
+
+**Read when teamwork is taken up** (owner, 2027-01-02: one player first). The next full games have one player each and can't show it. Then:
 
 **What would count against it,** ten full games: a hand-over recorded that the teammate did not pick up, 1 or more; pieces left lying at a game's end, more than 2.
