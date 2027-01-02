@@ -77,7 +77,8 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
         Vec3d there = mid.toBottomCenterPos(), here = there.add(Math.cos(angle) * off, 0, Math.sin(angle) * off);
         UUID[] other = new UUID[2];
         long[] since = {-1}, tossed = {-1};
-        int[] waited = {0}, tosses = {0}, letGo = {-1};
+        int[] waited = {0}, tosses = {0};
+        long[] letGo = {-1};
         GiftsLeft.Gift[] seen = {null};
         long[] husk = {-1};
         String[] turned = {""};
