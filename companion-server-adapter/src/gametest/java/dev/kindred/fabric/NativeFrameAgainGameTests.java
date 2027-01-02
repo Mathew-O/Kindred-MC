@@ -29,7 +29,7 @@ import java.util.List;
  * in one frame it has held, whichever, none of the eight lost, within {@value #WATCHED} ticks. ONCE: nine cast and no moulds, so that no stand can pour the tenth, put in as let go; taken up again once, let go for good, and not again to
  * {@value #LONG} ticks. FEWER: the frame let go has six, the one it works on beside it seven: passes as the eighth is cast in that. NO_ROOM: shut in bedrock behind the
  * frame, the only site the one across its moulds: they are given free and it holds a site within {@value #LONG}. FAR_ROUND: a bedrock wall between, the frame six off
- * and forty steps round: passes as it casts in a frame of its own, the old one not taken up.
+ * and over thirty steps round, by a second wall across its end (F-22c280: with the one it was about 25, one over the limit, and a player a block nearer after picking up its table took it up): passes as it casts in a frame of its own, the old one not taken up.
  */
 public final class NativeFrameAgainGameTests implements FabricGameTest {
     static final int SOON = 300, WATCHED = 1200, LONG = 2400;
@@ -148,7 +148,10 @@ public final class NativeFrameAgainGameTests implements FabricGameTest {
                     lay(context, site, before, kind != Case.ONCE);
                     if (kind == Case.FEWER) lay(context, other, 7, true);
                     if (kind == Case.NO_ROOM) for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) world.setBlockState(site.at(across, up), Blocks.BEDROCK.getDefaultState());
-                    if (kind == Case.FAR_ROUND) for (int x = -12; x <= 10; x++) for (int y = 0; y <= 11; y++) world.setBlockState(o.add(x, y, 4), Blocks.BEDROCK.getDefaultState());
+                    if (kind == Case.FAR_ROUND) for (int y = 0; y <= 11; y++) {
+                        for (int x = -12; x <= 10; x++) world.setBlockState(o.add(x, y, 4), Blocks.BEDROCK.getDefaultState());
+                        for (int z = -5; z <= 3; z++) world.setBlockState(o.add(10, y, z), Blocks.BEDROCK.getDefaultState());
+                    }
                     if (kind != Case.NO_ROOM) for (int x : new int[]{-11, 11}) for (int z : new int[]{-11, 11}) world.setBlockState(o.add(x, 0, z), Blocks.GLOWSTONE.getDefaultState());
                     var player = f.player();
                     player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, kind == Case.NO_ROOM ? 0 : 180, 0);

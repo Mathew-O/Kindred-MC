@@ -96,7 +96,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
      * set itself (the head's alone), so at its end there was "nothing of its own to open" at its feet, and it stood shut in
      * some 3,450 ticks. STAGED as SEAL; and once, as its look out begins ("Hole up from the hoglin: a look out"), a second
      * adult hoglin after it (the first taken away), at the farthest spot the player sees from inside its half-open seal and
-     * at least {@value #AGAIN_OFF} off across, its AI held there (said so: a free one closed in before it was seen). Judged as SEAL, {@value #AGAIN_JUDGED} ticks after the second hoglin at the
+     * at least {@value #AGAIN_OFF} off across, its AI held there (said so: a free one closed in before it was seen). The blaze is held where it is from the first seal till the second hoglin stands (F-22c280: free, it killed the player before that in 1 of 60). Judged as SEAL, {@value #AGAIN_JUDGED} ticks after the second hoglin at the
      * soonest: no death inside a closed seal, and alive, out within {@value #OUT} ticks after the hoglins are taken away.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverAgain", tickLimit = 7000)
@@ -229,6 +229,11 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                             hog.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
                             hoglin[0] = hog;
                         }
+                    }
+                    // AGAIN, STAGED: the blaze held from the first seal till the second hoglin stands, then let go (F-22c280).
+                    if (kase == Case.AGAIN && blaze[0].isAlive()) {
+                        boolean hold = againAt[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: ") && l.contains("seals itself in"));
+                        if (blaze[0].isAiDisabled() != hold) blaze[0].setAiDisabled(hold);
                     }
                     // AGAIN (F-25c6p16), STAGED: once, as its look out begins, a second hoglin after it.
                     if (kase == Case.AGAIN && againAt[0] < 0 && !died[0] && progress.contains("a look out")) {
