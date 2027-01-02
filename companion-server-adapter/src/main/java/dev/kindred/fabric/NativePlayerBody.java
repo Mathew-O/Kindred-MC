@@ -1823,7 +1823,8 @@ final class NativePlayerBody implements BodyAdapter {
         if (!world.isChunkLoaded(plan.furnacePos())
                 || !world.getBlockState(plan.furnacePos()).isOf(Blocks.FURNACE)
                 || player.getEyePos().squaredDistanceTo(plan.furnacePos().getX() + 0.5,
-                        plan.furnacePos().getY() + 0.5, plan.furnacePos().getZ() + 0.5) > 20.25) {
+                        plan.furnacePos().getY() + 0.5, plan.furnacePos().getZ() + 0.5) > 20.25
+            || !seesBlock(plan.furnacePos())) {
             return false;
         }
         return execute(lease, Intent.SMELT, plan.furnacePos(), () -> {
@@ -2262,7 +2263,7 @@ final class NativePlayerBody implements BodyAdapter {
         requireThread();
         var world = player.getServerWorld();
         if (count <= 0 || !world.isChunkLoaded(chest) || !(world.getBlockEntity(chest) instanceof Inventory container)) return 0;
-        if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5) return 0;
+        if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5 || !seesBlock(chest)) return 0;
         int[] moved = {0};
         boolean done = execute(lease, Intent.TAKE, chest, () -> {
             for (int slot = 0; slot < container.size() && moved[0] < count; slot++) {
@@ -2983,7 +2984,7 @@ final class NativePlayerBody implements BodyAdapter {
         var world = player.getServerWorld();
         if (!world.isChunkLoaded(chestPos)) return false;
         BlockEntity entity = world.getBlockEntity(chestPos);
-        if (!(entity instanceof Inventory container)) return false;
+        if (!(entity instanceof Inventory container) || !seesBlock(chestPos)) return false;
         int from = move.fromSlot();
         int to = move.toSlot();
         if (from < 0 || from >= container.size() || to < 0 || to >= container.size() || from == to) return false;
@@ -3137,6 +3138,15 @@ final class NativePlayerBody implements BodyAdapter {
         BlockHitResult hit = world.raycast(new RaycastContext(player.getEyePos(), Vec3d.ofCenter(target), RaycastContext.ShapeType.OUTLINE,
                 RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(target) ? hit.getBlockPos().toImmutable() : null;
+    }
+
+    /**
+     * Whether the eyes have a line to some part of the block, as mining asks of it ({@code canMine}'s sight): a furnace
+     * or a chest behind a wall is not used, however close (E-75a).
+     */
+    boolean seesBlock(BlockPos target) {
+        requireThread();
+        return player.getServerWorld().isChunkLoaded(target) && aimPoint(target) != null;
     }
 
     private boolean canMine(BlockPos target) {
