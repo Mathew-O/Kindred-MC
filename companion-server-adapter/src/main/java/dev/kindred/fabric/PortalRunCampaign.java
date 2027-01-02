@@ -1301,6 +1301,8 @@ final class PortalRunCampaign {
         waterWalkEnded(task, completed, why, tick); // F-25c4ey3
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
+        if (task != null && completed && task.label().equals("Place a crafting table")) tableUsed = false;
+        else if (task != null && completed && "native_craft".equals(task.skill())) tableUsed = true; // F-25c6n49.
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -7634,6 +7636,9 @@ final class PortalRunCampaign {
     private long tableForUntil;
     /** What it was set down for has been made there since (F-25c6k24d). */
     private boolean tableForMade;
+    /** Whether anything was crafted since it last set a table down (F-25c6n49): one put down and not yet used is not done with. */
+    private boolean tableUsed;
+    boolean tableUsed() { return tableUsed; }
     private static final long TABLE_FOR_TICKS = 400;
 
     /** Whether its table is still down for a craft it can make there now. */

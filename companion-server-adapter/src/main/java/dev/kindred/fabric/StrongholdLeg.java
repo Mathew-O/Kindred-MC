@@ -4115,13 +4115,15 @@ final class StrongholdLeg {
     }
 
     /**
-     * In the Nether its own table, its craft made, back in its pack before its trip goes on (F-25c6n49): in reach of where it stands, never walked back for. Not with a mob
+     * In the Nether its own table, something made at it since it was set down and no pickaxe still to be, back in its pack before its trip goes on (F-25c6n49): in reach of where it stands, never walked back for. Not with a mob
      * after it, a hoglin about, or lava by the table or on the way to it. Only after a pickaxe did it ask for it before: of 37 tables set down there for gold in forty games
      * 26 were left standing, and of 25 players whose lack of a pickaxe there ended badly 17 wanted a table alone.
      */
     private Optional<PortalRunCampaign.Task> tableAlong(NativePlayerBody body) {
         var player = body.entity();
-        if (!nether(player) || !player.isOnGround()) return Optional.empty();
+        if (!nether(player) || !player.isOnGround() || !campaign.tableUsed()) return Optional.empty();
+        // Nor one a pickaxe is still to be made at: its makings held, its table was taken up as often as it was set down, and no pickaxe made.
+        if (pickaxeUses(player) <= 0 && campaign.pickaxeNeed(body, PICKAXE_TABLE_WITHIN).makes()) return Optional.empty();
         Optional<PortalRunCampaign.Task> back = campaign.tableBack(body);
         if (back.isEmpty() || PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR) || hoglinAbout(player)) return Optional.empty();
         BlockPos table = PortalRunCampaign.position(back.get().args()), feet = player.getBlockPos();
