@@ -126,6 +126,12 @@ No play is left out or repeated. Plays are local.
 
 **Second round, written after the first was read and before any of its plays.** In the first, A alone kept nobody alive and B met the bar, which leaves open whether B needs A. So one more arm, **B without A** (the walk off; the one-block step as on main), plays every scene and guard under the same bar: NORTH 40, each other 20. If it meets the bar with every guard 20 of 20, and isn't hurt in more LEDGE or SKELETON plays than B, A is left out. Read beside it, with no bar: what each hit was, how far it walked, and how much of the time.
 
+**Third round, written after the lead's review of the change and before any of its plays.** Two things the frozen list had left out.
+
+- **HOUSE**: in a closed room with a shut door and glass windows, a zombie outside after it. **HIDEOUT**: shut in one cell, a gap at eye height. By the code, glass stops its sight (`canSee`), so HOUSE may pass for want of a mob seen; so also **HOUSE_OPEN**, the same room with no glass, where it can see out and the door opens to it. 20 plays each on main and on the change. Guard: alive and never out of its shelter, 20 of 20, or no worse than main if main goes out.
+- **AFTER**: 20 plays; once the mob is gone it does what main's player does with none about (UNTOUCHED, 20 on main): nothing, or, hungry with raw beef, a furnace and coal, it eats.
+- If a shelter guard fails, the walk off is taken only from a mob with a way to the player, and every scene and guard is counted again on the final code, with the bars as they stand: NORTH 40, each other 20.
+
 ### What the counts showed
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.

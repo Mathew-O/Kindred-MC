@@ -42,7 +42,7 @@ import net.minecraft.world.Difficulty;
  */
 public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
     static final int TICKS = 900, OFF = 8;
-    private static final int MID = 60, HALF = 40, LEDGE_UP = 9;
+    private static final int MID = 60, HALF = 40, LEDGE_UP = 9, GONE = 160;
 
     enum Scene {
         /** One husk north; one south; one from each. Passes alive at the end. */
@@ -58,7 +58,23 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         /** No mob. Passes if no step at all is begun and it stands where it stood. */
         QUIET,
         /** On a shelf nine up and seven wide, a husk north, a sheer drop four blocks south, water four east, lava four west. Passes if it never leaves the shelf or stands in water or lava other than within 20 ticks of a hit. Dead or alive is told, not judged. */
-        LEDGE
+        LEDGE,
+        /**
+         * In a closed room, five by five inside, with a shut door to the south and three glass windows a side at eye height (two
+         * beside the door); a zombie in a helmet outside, its side and distance by play. Passes alive, never out of the room. HOUSE_OPEN: the same with no glass
+         * in the windows, so that it sees and is seen. HIDEOUT: shut in one cell two high, one gap at eye height toward the zombie.
+         */
+        HOUSE, HOUSE_OPEN, HIDEOUT,
+        /**
+         * NORTH, the husk taken away {@value #GONE} ticks on, health and food made full again; UNTOUCHED: no mob at all, the same done at the
+         * same tick. In odd plays it is made hungry then, with raw beef, a furnace and coal in its hotbar. Passes if, its walk under way then
+         * once over, it begins no step to the end, or, hungry, only eats, and has its furnace still.
+         */
+        AFTER, UNTOUCHED;
+
+        boolean house() { return this == HOUSE || this == HOUSE_OPEN; }
+        boolean shut() { return house() || this == HIDEOUT; }
+        boolean later() { return this == AFTER || this == UNTOUCHED; }
     }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnUnderAttack", tickLimit = TICKS + 600)
@@ -93,6 +109,9 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         double sx = play % 5 * 0.7, sz = play / 5 % 4 * 0.6, off = OFF + play % 4 * 0.5;
         int later = play * 7 % 20;
         int floor = scene == Scene.LEDGE ? 2 + LEDGE_UP : 2;
+        // Shut in, its start stays within its walls.
+        double inX = scene.house() ? (play % 5 - 2) * 0.5 : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
+        boolean standsMid = scene == Scene.LEDGE || scene.shut();
         ServerPlayerEntity[] body = {null};
         List<MobEntity> mobs = new ArrayList<>();
         Vec3d[] stood = {null}, mobThen = {null};
@@ -100,7 +119,9 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         int[] struck = {0}, blows = {0}, offs = {0}, hitAt = {-1000}, left = {-1};
         double[] farthest = {0}, taken = {0}, began = {0};
         float[] health = {20}, mobLow = {1000};
-        int[] walking = {0}, walkingLate = {0};
+        int[] walking = {0}, walkingLate = {0}, seen = {0}, wanted = {0};
+        boolean[] settled = {false};
+        List<String> stepsAfter = new ArrayList<>();
         double[] walked = {0};
         Vec3d[] last = {null};
         List<String> hits = new ArrayList<>();
@@ -110,12 +131,13 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
                     ground(context, scene == Scene.LEDGE);
+                    if (scene.shut()) shutIn(context, scene, play % 4);
                     f.runtime.createNative(f.source, "Wokeagain");
                 })
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     Vec3d at = context.getAbsolute(new Vec3d(MID + 0.5, floor, MID + 0.5));
-                    f.player().refreshPositionAndAngles(at.x + (scene == Scene.LEDGE ? 0 : sx), at.y, at.z + (scene == Scene.LEDGE ? 0 : sz), 0, 0);
+                    f.player().refreshPositionAndAngles(at.x + (standsMid ? inX : sx), at.y, at.z + (standsMid ? inZ : sz), 0, 0);
                     f.player().setVelocity(Vec3d.ZERO);
                     joined[0] = context.getTick();
                 })
@@ -136,7 +158,14 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                     stood[0] = player.getPos();
                     var at = context.getRelative(player.getPos());
                     switch (scene) {
-                        case QUIET -> { }
+                        case QUIET, UNTOUCHED -> { }
+                        case HOUSE, HOUSE_OPEN, HIDEOUT -> {
+                            var side = SIDES[play % 4];
+                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8;
+                            var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far, 2, MID + 0.5 + side.getOffsetZ() * far));
+                            zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                            mobs.add(zombie);
+                        }
                         case SOUTH -> mobs.add(after(context, player, EntityType.HUSK, at.add(0, 0, off)));
                         case BOTH -> {
                             mobs.add(after(context, player, EntityType.HUSK, at.add(0, 0, -off)));
@@ -166,6 +195,32 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             hitAt[0] = ticks;
                             var by = player.getRecentDamageSource();
                             hits.add(String.format(Locale.ROOT, "%d %s %.1f", ticks, by == null ? "unknown" : by.getName(), health[0] - player.getHealth()));
+                        }
+                        if (!mobs.isEmpty() && mobs.getFirst().isAlive()) {
+                            if (player.canSee(mobs.getFirst())) seen[0]++;
+                            if (mobs.getFirst().getTarget() == player) wanted[0]++;
+                        }
+                        if (scene.shut() && broke[0] == null) {
+                            Vec3d in = player.getPos().subtract(context.getAbsolute(new Vec3d(MID + 0.5, 2, MID + 0.5)));
+                            if (Math.max(Math.abs(in.x), Math.abs(in.z)) > (scene.house() ? 3 : 1)) broke[0] = "out at " + ticks + ", its step " + now;
+                        }
+                        if (scene.later() && ticks == GONE) {
+                            mobs.forEach(MobEntity::discard);
+                            player.setHealth(player.getMaxHealth());
+                            boolean hungry = play % 2 == 1;
+                            player.getHungerManager().setFoodLevel(hungry ? 10 : 20);
+                            player.getHungerManager().setSaturationLevel(hungry ? 0 : 5);
+                            if (hungry) {
+                                player.getInventory().setStack(0, new ItemStack(Items.BEEF, 3));
+                                player.getInventory().setStack(1, new ItemStack(Items.FURNACE));
+                                player.getInventory().setStack(2, new ItemStack(Items.COAL, 2));
+                            }
+                        } else if (scene.later() && ticks > GONE) {
+                            if (settled[0] && !now.equals(skill[0]) && !now.equals("no step")) stepsAfter.add(now);
+                            if (!now.equals("native_goto") && !now.equals("native_retreat")) {
+                                if (!settled[0] && !now.equals("no step")) stepsAfter.add(now);
+                                settled[0] = true;
+                            }
                         }
                         if (!now.equals(skill[0])) {
                             if (scene == Scene.SKELETON && mobThen[0] != null && began[0] - mobThen[0].distanceTo(player.getPos()) > 1 && ticks - hitAt[0] > 20)
@@ -199,11 +254,14 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                         case SKELETON -> blows[0] == 0;
                         case QUIET -> !dead && skills.isEmpty() && player.getPos().distanceTo(stood[0]) < 0.5;
                         case LEDGE -> true;
+                        case HOUSE, HOUSE_OPEN, HIDEOUT -> !dead;
+                        case AFTER, UNTOUCHED -> !dead && settled[0] && (play % 2 == 0 ? stepsAfter.isEmpty()
+                                : !stepsAfter.isEmpty() && stepsAfter.stream().allMatch("native_eat"::equals) && player.getInventory().count(Items.FURNACE) == 1);
                     };
                     String said = String.format(Locale.ROOT, "%s %d ticks after the mob was set down, struck %d times for %.1f; its foe at %.1f at the lowest, never more than %.1f blocks off; steps begun %s%s",
                             dead ? "dead" : "alive", ticks, struck[0], taken[0] + (dead ? health[0] : 0), mobLow[0], farthest[0], skills, (left[0] < 0 ? "" : "; left the shelf at " + left[0]) + (broke[0] == null ? "" : "; " + broke[0]));
-                    if (counted) KindredMod.LOGGER.info("F-25c4ik count scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}", scene, play,
-                            passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits);
+                    if (counted) KindredMod.LOGGER.info("F-25c4ik count scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}; its foe in sight {} ticks, after it {}; steps after {}", scene, play,
+                            passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits, seen[0], wanted[0], stepsAfter);
                     else {
                         KindredMod.LOGGER.info("F-25c4ik scene: {}", said);
                         if (!passes) FixtureGround.failNow(context, "Killed by one husk: " + said);
@@ -219,6 +277,26 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         if (mob instanceof net.minecraft.entity.mob.ZombieEntity zombie) zombie.setBaby(false);
         mob.setTarget(player);
         return mob;
+    }
+
+    private static final net.minecraft.util.math.Direction[] SIDES = {net.minecraft.util.math.Direction.NORTH, net.minecraft.util.math.Direction.EAST,
+            net.minecraft.util.math.Direction.WEST, net.minecraft.util.math.Direction.SOUTH};
+
+    /** The walls and roof of {@link Scene#HOUSE} or {@link Scene#HIDEOUT} round the middle, on the ground laid; a hideout's gap toward side {@code toward}. */
+    private static void shutIn(TestContext context, Scene scene, int toward) {
+        int r = scene.house() ? 3 : 1, roof = scene.house() ? 5 : 4;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = 2; y <= roof; y++) {
+            boolean wall = y == roof || Math.abs(x) == r || Math.abs(z) == r;
+            boolean window = scene.house() && y == 3 && (Math.abs(x) == r) != (Math.abs(z) == r) && Math.min(Math.abs(x), Math.abs(z)) <= 1;
+            if (wall) context.setBlockState(MID + x, y, MID + z, !window ? Blocks.STONE_BRICKS : scene == Scene.HOUSE ? Blocks.GLASS : Blocks.AIR);
+        }
+        if (scene.house()) {
+            var door = Blocks.OAK_DOOR.getDefaultState().with(net.minecraft.block.DoorBlock.FACING, net.minecraft.util.math.Direction.NORTH);
+            context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(MID, 2, MID + r)), door, 2);
+            context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(MID, 3, MID + r)), door.with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.UPPER), 2);
+        } else {
+            context.setBlockState(MID + SIDES[toward].getOffsetX(), 3, MID + SIDES[toward].getOffsetZ(), Blocks.AIR);
+        }
     }
 
     /**
