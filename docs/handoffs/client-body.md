@@ -51,6 +51,14 @@ Nothing in the contract or the manifest has been changed.
 
 Each is a finding to report, not a reason to work around it.
 
+## Step 1, done 2027-01-02
+
+The map is on `claude/client-body-0102` (`docs/evidence/E-75-map.md`, `E-75-server-only.md`); Engineering re-ran its script, got the same table, and asked for four small corrections.
+
+- Of 10,392 places in decision code, 95% read something a client is sent or can work out, and 1.4% (150) something no client is told. Places are not decisions: one read can steer a whole behavior.
+- The real cost is the code, not the knowledge. Decisions read live server objects directly, and the server moves the body; a client moves its own.
+- For today's player: which mob is after it is read from the server, in places through walls. Filed as F-22c135l, counted before any repair.
+
 ## Next action
 
-Step 1, by the `Client body` session.
+Step 2, by the `Client body` session: a design page comparing a protocol library with the ordinary client running our code. Then Engineering's review.
