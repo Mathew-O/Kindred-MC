@@ -389,6 +389,7 @@
       "dev.kindred.fabric.NativeRecipeGuardGameTests",
       "dev.kindred.fabric.ReplayWorldStateGameTests",
       "dev.kindred.fabric.NativeStuckSpellReplayGameTests",
+      "dev.kindred.fabric.NativeStuckOptionsGameTests",
       "dev.kindred.fabric.NativeReplayOutGameTests",
       "dev.kindred.fabric.NativeBuildNeedsGameTests",
       "dev.kindred.fabric.NativeBuildObstructedGameTests",

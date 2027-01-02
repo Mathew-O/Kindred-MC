@@ -1,0 +1,161 @@
+{
+ "e40": {
+  "commit": "4f8f7c9a204d2f9cddd5ac7cf84d9da80d1be538",
+  "date": "2026-12-28",
+  "run": "52355177573",
+  "seeds": [
+   {
+    "deaths": 5,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 18.25,
+    "players": 3,
+    "portal": 76.65,
+    "seed": "101",
+    "stuckMinutes": 78.98
+   },
+   {
+    "deaths": 6,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 29.1,
+    "players": 3,
+    "portal": 117.11,
+    "seed": "202",
+    "stuckMinutes": 131.15
+   },
+   {
+    "deaths": 8,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 20.17,
+    "players": 3,
+    "portal": 29.8,
+    "seed": "303",
+    "stuckMinutes": 25.6
+   },
+   {
+    "deaths": 7,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 27.88,
+    "players": 3,
+    "portal": 65.36,
+    "seed": "404",
+    "stuckMinutes": 57.0
+   },
+   {
+    "deaths": 9,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 14.93,
+    "players": 3,
+    "portal": 46.74,
+    "seed": "505",
+    "stuckMinutes": 63.28
+   },
+   {
+    "deaths": 5,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 22.43,
+    "players": 3,
+    "portal": 52.33,
+    "seed": "606",
+    "stuckMinutes": 96.35
+   },
+   {
+    "deaths": 8,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 21.7,
+    "players": 3,
+    "portal": 44.0,
+    "seed": "707",
+    "stuckMinutes": 31.2
+   },
+   {
+    "deaths": 11,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 19.12,
+    "players": 3,
+    "portal": 58.71,
+    "seed": "8675309",
+    "stuckMinutes": 46.4
+   },
+   {
+    "deaths": 6,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 27.17,
+    "players": 3,
+    "portal": 75.38,
+    "seed": "20261030",
+    "stuckMinutes": 186.83
+   },
+   {
+    "deaths": 3,
+    "dragon": null,
+    "hours": 4.0,
+    "ironPickaxe": 18.63,
+    "players": 3,
+    "portal": 36.33,
+    "seed": "31102026",
+    "stuckMinutes": 55.64
+   }
+  ]
+ },
+ "e73": {
+  "commit": "110e5c7b3e1284e00e7386fb05177787b8de3e06",
+  "date": "2027-01-02",
+  "run": "53249737292",
+  "seeds": [
+   {
+    "deaths": 46,
+    "distinctSteps": 4,
+    "hours": 4.0,
+    "players": 1,
+    "projectNotes": 0,
+    "seed": "191539772",
+    "skillPercent": 3.17
+   },
+   {
+    "deaths": 266,
+    "distinctSteps": 4,
+    "hours": 4.0,
+    "players": 1,
+    "projectNotes": 0,
+    "seed": "454770730",
+    "skillPercent": 15.12
+   },
+   {
+    "deaths": 4,
+    "distinctSteps": 3,
+    "hours": 4.0,
+    "players": 1,
+    "projectNotes": 0,
+    "seed": "1227042752",
+    "skillPercent": 0.36
+   },
+   {
+    "deaths": 128,
+    "distinctSteps": 2,
+    "hours": 4.0,
+    "players": 1,
+    "projectNotes": 0,
+    "seed": "1276493056",
+    "skillPercent": 7.4
+   },
+   {
+    "deaths": 21,
+    "distinctSteps": 3,
+    "hours": 4.0,
+    "players": 1,
+    "projectNotes": 0,
+    "seed": "1499433365",
+    "skillPercent": 1.99
+   }
+  ]
+ }
+}

@@ -30,7 +30,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeShutInGameTests implements FabricGameTest {
     /** Ticks it has to be this far from the nearest of them, blocks. */
     static final int WITHIN = 9_000, AWAY = 16;
-    private static final int REACHES = 30, SEEN_FOR = 1_000, WAITS = 1_200;
+    private static final int REACHES = 30, SEEN_FOR = 1_000, WAITS = 1_200, SEEN_LEAST = 20, UNSEEN = 60, REOPENS = 8;
 
     /** The crowd outside: alive and {@value #AWAY} from the nearest of them within {@value #WITHIN} ticks. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "shutInCrowd", tickLimit = WITHIN + 2_500)
@@ -42,7 +42,7 @@ public final class NativeShutInGameTests implements FabricGameTest {
 
     /**
      * The guard: once it waits no longer, its wall on the far side is broken open and one of them stands down that way (STAGED, both then; that end runs
-     * ten back). While it sees one of them it begins no step of its plan, it defends itself as before; and it lives. With a pickaxe it digs away as before: {@link NativeFightsFromDigGameTests#onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft}.
+     * ten back). Shut in again with too little seen, that side is broken open again, {@value #REOPENS} times at most (F-22c280). While it sees one of them it begins no step of its plan, it defends itself as before; and it lives. With a pickaxe it digs away as before: {@link NativeFightsFromDigGameTests#onceItDigsAwayItDoesNotStepBackIntoTheDigItLeft}.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "shutInSeen", tickLimit = WITHIN + 2_500)
     public void withOneOfThemInSightItsPlanWaits(TestContext context) { run(context, "Seer", true); }
@@ -93,7 +93,7 @@ public final class NativeShutInGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         String[] doing = {""};
         List<MobEntity> mobs = new ArrayList<>();
-        int[] joined = {0}, ticks = {-1}, shut = {-1}, away = {-1}, died = {-1}, open = {-1}, began = {0}, seen = {0}, inSight = {0}, noted = {0};
+        int[] joined = {0}, ticks = {-1}, shut = {-1}, away = {-1}, died = {-1}, open = {-1}, began = {0}, seen = {0}, inSight = {0}, noted = {0}, unseen = {0}, reopened = {0};
         double[] nearest = {0};
         float[] lowest = {20};
         boolean[] told = {false};
@@ -170,6 +170,13 @@ public final class NativeShutInGameTests implements FabricGameTest {
                         }
                         inSight[0] = sees ? inSight[0] + 1 : 0;
                         if (open[0] >= 0 && sees) seen[0]++;
+                        // STAGED: shut in again before it had seen one long enough to be asked about, the same side broken open once more (F-22c280).
+                        unseen[0] = open[0] < 0 || sees ? 0 : unseen[0] + 1;
+                        if (unseen[0] >= UNSEEN && seen[0] <= SEEN_LEAST && reopened[0] < REOPENS) {
+                            unseen[0] = 0;
+                            reopened[0]++;
+                            for (BlockPos cell : BlockPos.iterate(player.getBlockPos().west(), origin[0].add(-10, 1, 0))) world.setBlockState(cell, Blocks.AIR.getDefaultState());
+                        }
                         // Five ticks on: it looks once in a few.
                         if (open[0] >= 0 && inSight[0] > 5 && progress.contains("Gather logs") && !progress.equals(doing[0])) began[0]++;
                         doing[0] = progress;
@@ -180,8 +187,8 @@ public final class NativeShutInGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     if (!told[0]) {
                         told[0] = true;
-                        KindredMod.LOGGER.info("SHUTIN {}: shut at {}, away {} ticks after, died at {}, nearest {} at the end, {} alive, lowest health {}, opened at {}, one in sight for {} ticks, {} steps of its plan begun then, at {} from its start after {} ticks | {}",
-                                name, shut[0], away[0], died[0], String.format("%.1f", nearest[0]), mobs.stream().filter(MobEntity::isAlive).count(), lowest[0], open[0], seen[0], began[0],
+                        KindredMod.LOGGER.info("SHUTIN {}: shut at {}, away {} ticks after, died at {}, nearest {} at the end, {} alive, lowest health {}, opened at {} and again {} times, one in sight for {} ticks, {} steps of its plan begun then, at {} from its start after {} ticks | {}",
+                                name, shut[0], away[0], died[0], String.format("%.1f", nearest[0]), mobs.stream().filter(MobEntity::isAlive).count(), lowest[0], open[0], reopened[0], seen[0], began[0],
                                 f.player() == null ? "-" : f.player().getBlockPos().subtract(origin[0]).toShortString(), ticks[0], f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     }
                     mobs.forEach(MobEntity::discard);
@@ -192,7 +199,7 @@ public final class NativeShutInGameTests implements FabricGameTest {
                     context.assertTrue(shut[0] >= 0, name + ": STAGING: it never shut itself in");
                     context.assertTrue(died[0] < 0, name + ": died at " + died[0] + ", shut in at " + shut[0]);
                     if (opened) {
-                        context.assertTrue(open[0] >= 0 && seen[0] > 20, name + ": STAGING: opened at " + open[0] + ", one in sight for " + seen[0] + " ticks");
+                        context.assertTrue(open[0] >= 0 && seen[0] > SEEN_LEAST, name + ": STAGING: opened at " + open[0] + ", one in sight for " + seen[0] + " ticks");
                         context.assertTrue(began[0] == 0, name + ": " + began[0] + " steps of its plan begun with one of them in sight");
                     }
                     else context.assertTrue(away[0] >= 0, name + ": the nearest " + String.format("%.1f", nearest[0]) + " off " + (ticks[0] - shut[0]) + " ticks after it shut itself in");

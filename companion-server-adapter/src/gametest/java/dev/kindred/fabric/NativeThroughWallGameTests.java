@@ -27,29 +27,31 @@ import java.util.function.Consumer;
 public final class NativeThroughWallGameTests implements FabricGameTest {
     private static final BlockPos TARGET = new BlockPos(6, 2, 3);
     private static final int SETTLE = 60;
+    /** How long a case is watched on after it first holds: well past the player's next decisions. */
+    static final int WATCH = 200;
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aFurnaceBehindAWallIsNotUsed(TestContext context) { furnace(context, true, "WallSmelt"); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aFurnaceInSightIsUsed(TestContext context) { furnace(context, false, "SeenSmelt"); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aChestBehindAWallIsNotTakenFrom(TestContext context) { take(context, true, "WallTake"); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aChestInSightIsTakenFrom(TestContext context) { take(context, false, "SeenTake"); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aChestBehindAWallIsNotSorted(TestContext context) { sort(context, true, "WallSort"); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aChestInSightIsSorted(TestContext context) { sort(context, false, "SeenSort"); }
 
     // The campaign's way to its furnace (E-75a): what it asks for is asked of the body, as its goal would.
 
     /** A wall one block this side of the furnace, open past its end: it goes round and uses it. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1100)
     public void behindAWallWithAWayRoundItGoesRound(TestContext context) {
         atFurnace(context, "Rounder", () -> {
             for (int z = 2; z <= 4; z++) for (int y = 2; y <= 5; y++) context.setBlockState(5, y, z, Blocks.STONE);
@@ -60,7 +62,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** Walled in on every side: no walk is asked, nothing is taken, and the furnace is set aside. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 800)
     public void walledInOnEverySideItIsSetAside(TestContext context) {
         atFurnace(context, "Giver", () -> {
             BlockPos at = context.getAbsolutePos(TARGET);
@@ -74,7 +76,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** In view and in reach it asks for the use at once, and for nothing else. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 800)
     public void inViewItIsUsedAtOnce(TestContext context) {
         atFurnace(context, "Viewer", () -> { }, (f, asked) -> {
             context.assertTrue(f.player().getInventory().count(Items.IRON_INGOT) == 1, "Not yet: " + asked);
@@ -83,7 +85,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** A block on the floor before the chest hides its middle, its top's far edge still in view: a person opens it, and so does it. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aChestWithItsMiddleCoveredIsTakenFrom(TestContext context) {
         takeAt(context, "EdgeTake", f -> { }, at -> {
             context.getWorld().setBlockState(at, Blocks.CHEST.getDefaultState());
@@ -92,7 +94,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** A double chest whose asked half is behind a wall and whose other half is in view: one click opens both. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 750)
     public void aDoubleChestSeenByItsOtherHalfIsTakenFrom(TestContext context) {
         // It stands to the south, where the wall hides the asked half and not the other.
         takeAt(context, "HalfTake", f -> {
@@ -122,7 +124,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** Left to its own choices, it does not ask again and again for a furnace it cannot see. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
     public void leftToItselfItDoesNotAskForAFurnaceBehindAWall(TestContext context) {
         int[] refused = {0};
         String[] last = {""};
@@ -144,13 +146,13 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     }
 
     /** Hungry, its store's bread behind a wall in reach: it does not stand asking for it. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
     public void hungryItDoesNotAskForBreadBehindAWall(TestContext context) {
         hungry(context, true, "OwnBread");
     }
 
     /** The control: the same store in view, and it takes its bread, so the case above does reach the fetch. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
     public void hungryItTakesBreadInView(TestContext context) {
         hungry(context, false, "OwnBreadSeen");
     }
@@ -240,7 +242,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
 
     // Each asker (E-75a): the block round a corner, it walks and uses it; walled in, it gives up and is never refused.
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1100)
     public void itsOwnChoiceOfFurnaceRoundACorner(TestContext context) {
         left(context, "OwnCorner", false, (world, at) -> {
             furnaceWithIngot(world, at);
@@ -248,7 +250,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         }, f -> { }, f -> f.player().getInventory().count(Items.IRON_INGOT) == 1, false);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1100)
     public void itsOwnChoiceOfFurnaceWalledIn(TestContext context) {
         left(context, "OwnShut", false, (world, at) -> {
             furnaceWithIngot(world, at);
@@ -256,7 +258,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         }, f -> { }, f -> f.player().getInventory().count(Items.IRON_INGOT) == 0, true);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1100)
     public void hungryItWalksRoundToItsBread(TestContext context) {
         left(context, "OwnRound", true, (world, at) -> {
             stockedChest(world, at, new ItemStack(Items.BREAD, 8));
@@ -264,21 +266,24 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         }, f -> hungryPlayer(context, f), f -> chestAt(context).getStack(0).getCount() < 8, false);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1100)
     public void hungryItsBreadWalledIn(TestContext context) {
+        boolean[] said = {false};
         left(context, "OwnStarve", true, (world, at) -> {
             stockedChest(world, at, new ItemStack(Items.BREAD, 8));
             walledIn(world, at);
-        }, f -> hungryPlayer(context, f),
-                f -> chestAt(context).getStack(0).getCount() == 8 && f.runtime.lifeNote(f.id).contains("cannot see into my store"), false);
+        }, f -> {
+            hungryPlayer(context, f);
+            context.forEachRemainingTick(() -> said[0] |= f.runtime.lifeNote(f.id).contains("cannot see into my store"));
+        }, f -> chestAt(context).getStack(0).getCount() == 8 && said[0], false);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
     public void aBuildWalksRoundToItsStorage(TestContext context) {
         build(context, "OwnMason", () -> corner(context), false);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
     public void aBuildWithItsStorageWalledIn(TestContext context) {
         build(context, "OwnBlind", () -> walledIn(context.getWorld(), context.getAbsolutePos(TARGET)), true);
     }
@@ -299,7 +304,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
 
     // A step to a sight refused as it is sent out, every time: the block is set aside within the helper's six tries.
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
     public void itsStepToAFurnaceRefusedItGivesItUp(TestContext context) {
         refused(context, "OwnRefusedFire", false, (world, at) -> {
             furnaceWithIngot(world, at);
@@ -307,7 +312,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         }, f -> { }, f -> true);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
     public void itsStepToItsBreadRefusedItSaysSoAndGoesOn(TestContext context) {
         boolean[] said = {false};
         refused(context, "OwnRefusedBread", true, (world, at) -> {
@@ -322,7 +327,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
     public void aBuildsStepToItsStorageRefusedItGoesWithoutIt(TestContext context) {
         var pad = new dev.kindred.core.construction.Blueprint("sight pad", "E-75a fixture", "Kindred", "CC0-1.0",
                 java.util.List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
@@ -362,8 +367,28 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         ((AbstractFurnaceBlockEntity) world.getBlockEntity(at)).setStack(2, new ItemStack(Items.IRON_INGOT, 1));
     }
 
+    /**
+     * Once {@code check} first holds, watched on for {@value #WATCH} ticks: it must hold at every one. No case ends at its
+     * first good sign.
+     */
+    static net.minecraft.test.TimedTaskRunner watched(TestContext context, net.minecraft.test.TimedTaskRunner steps, Runnable check) {
+        long[] since = {-1};
+        String[] broke = {null};
+        return steps.createAndAdd(check)
+                .createAndAdd(() -> {
+                    if (since[0] < 0) since[0] = context.getTick();
+                    try {
+                        check.run();
+                    } catch (RuntimeException e) {
+                        if (broke[0] == null) broke[0] = e.getMessage();
+                    }
+                    context.assertTrue(context.getTick() - since[0] >= WATCH, "Watching on");
+                })
+                .createAndAdd(() -> context.assertTrue(broke[0] == null, "Broke while watched: " + broke[0]));
+    }
+
     /** A dig swings the arm and keeps the attack's charge down while it lasts; a placement swings it too. */
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 800)
     public void miningAndPlacingSwingTheArm(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var min = context.getAbsolutePos(new BlockPos(0, 0, 0));
@@ -371,7 +396,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         BlockPos stone = context.getAbsolutePos(new BlockPos(5, 2, 3));
         BlockPos floor = context.getAbsolutePos(new BlockPos(3, 1, 5));
         boolean[] swung = {false, false};
-        context.createTimedTaskRunner()
+        var steps = context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Swinger"))
                 .createAndAdd(() -> f.established(context))
@@ -400,7 +425,9 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                     swung[1] |= f.player().handSwinging;
                     context.assertTrue(context.getWorld().getBlockState(floor.up()).isOf(Blocks.DIRT), "Placing / " + f.runtime.nativeLastResult(f.id));
                 })
-                .createAndAdd(() -> context.assertTrue(swung[1], "Placed with no swing of the arm"))
+                .createAndAdd(() -> context.assertTrue(swung[1], "Placed with no swing of the arm"));
+        watched(context, steps, () -> context.assertTrue(context.getWorld().getBlockState(stone).isAir()
+                        && context.getWorld().getBlockState(floor.up()).isOf(Blocks.DIRT), "The dig or the placement undone"))
                 .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
@@ -416,7 +443,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         BlockPos at = context.getAbsolutePos(TARGET);
         boolean[] going = {false};
         long[] askedAt = {-100}; // A task asked shows in its phase only some ticks on: none asked again at once.
-        context.createTimedTaskRunner()
+        var steps = context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
@@ -432,8 +459,8 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                     // Its own choices held off: only what the campaign asks is done.
                     f.runtime.holdAutonomyForTest(f.id, 2000);
                     going[0] = true;
-                })
-                .createAndAdd(() -> {
+                });
+        watched(context, steps, () -> {
                     var furnace = (AbstractFurnaceBlockEntity) context.getWorld().getBlockEntity(at);
                     if (going[0] && !furnace.getStack(2).isEmpty() && context.getTick() - askedAt[0] >= 20
                             && java.util.Set.of("IDLE", "UNLOADED").contains(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase())) {
@@ -446,8 +473,8 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                         });
                     }
                     check.accept(f, asked);
-                    f.runtime.stop();
                 })
+                .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
@@ -534,18 +561,16 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             steps.createAndAdd(() -> context.assertTrue(f.runtime.nativeStorage(f.source, f.id, context.getAbsolutePos(TARGET)) == 1, "Storage given"))
                     .createAndAdd(() -> context.assertTrue(!f.runtime.nativeSetupStatus(Actor.console(), f.id).pending(), "Storage acknowledged"));
         }
-        steps.createAndAdd(() -> {
+        steps = steps.createAndAdd(() -> {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                     ask.accept(f);
                     // But for the case that watches its own choices, only what is asked here is done.
                     if (!name.startsWith("Own")) f.runtime.holdAutonomyForTest(f.id, 2000);
                     asked[0] = context.getTick();
                 })
-                .createAndAdd(() -> context.assertTrue(context.getTick() - asked[0] >= SETTLE, "Settling"))
-                .createAndAdd(() -> {
-                    check.accept(f);
-                    f.runtime.stop();
-                })
+                .createAndAdd(() -> context.assertTrue(context.getTick() - asked[0] >= SETTLE, "Settling"));
+        watched(context, steps, () -> check.accept(f))
+                .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
