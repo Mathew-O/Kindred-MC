@@ -84,7 +84,8 @@ class ArchiveTests(unittest.TestCase):
         row = {k: v for k, v in current["episodes"][0].items() if k != "reportedKind"}
         row.update(schema="kindred.archive.episode.v1", kind="earned", jarSha256=None)
         old = dict(current, episodes=[row])
-        self.assertEqual(relabelled(old, self.bundle), current)
+        corrected = dict(current["episodes"][0], kindV1="earned", jarSha256V1=None)
+        self.assertEqual(relabelled(old, self.bundle), dict(current, episodes=[corrected]))
         with self.assertRaisesRegex(ValueError, "beyond its labels"):
             relabelled(dict(old, episodes=[dict(row, worldSeed="1")]), self.bundle)
         with self.assertRaisesRegex(ValueError, "does not match"):
@@ -101,6 +102,7 @@ class ArchiveTests(unittest.TestCase):
         written = {}
 
         class Fake:
+            head = "before"
             files = {path: len(data) for path, data in remote.items()}
 
             def fetch(self, path, folder):
@@ -110,12 +112,15 @@ class ArchiveTests(unittest.TestCase):
 
             def replace(self, batch):
                 written.update({path: json.loads(local.read_text()) for path, local in batch})
+                self.head = "after"
                 return len(batch)
 
         with patch("builtins.print"):
             stats = relabel(Fake(), self.root)
-        self.assertEqual(stats, {"relabelled": 1, "alreadyCurrent": 1, "rows": 1, "failed": 1})
-        self.assertEqual(written, {"github/0/1-a.json": current})
+        self.assertEqual(stats, {"relabelled": 1, "alreadyCurrent": 1, "rows": 1, "failed": 1, "kindChanged": 0,
+                                 "jarSha256Changed": 1, "revisionBefore": "before", "revisionAfter": "after"})
+        self.assertEqual(written, {"github/0/1-a.json": dict(current, episodes=[dict(current["episodes"][0],
+                                                                                   jarSha256V1=None)])})
 
     def test_current_id_and_missing_result(self):
         self.write({"build.json": {"scenario": "test"}, "101/run.json": {"exit": 0},

@@ -28,6 +28,8 @@ DEFAULT_CAP = 80_000_000_000
 ROW_SCHEMA = "kindred.archive.episode.v2"
 # What v2 changed. A relabel may alter these and nothing else in a row.
 RELABELLED = {"schema", "kind", "reportedKind", "jarSha256"}
+# Kept in a relabelled row beside the value that replaced it.
+CORRECTED = ("kind", "jarSha256")
 
 
 def digest(path):
@@ -215,6 +217,7 @@ def relabelled(catalog, bundle):
             new = episode_row(view, root, source, keep)
             if {k: v for k, v in new.items() if k not in RELABELLED} != {k: v for k, v in row.items() if k not in RELABELLED}:
                 raise ValueError("rebuilt row differs beyond its labels")
+            new.update({f + "V1": row.get(f) for f in CORRECTED if row.get(f) != new[f]})
             rows.append(new)
     return {**catalog, "episodes": rows}
 
@@ -384,7 +387,8 @@ class Hub:
 
 def relabel(hub, work):
     """Brings every archived catalog to the current row schema, reading only its own bundle."""
-    stats = {"relabelled": 0, "alreadyCurrent": 0, "rows": 0, "failed": 0}
+    stats = {"relabelled": 0, "alreadyCurrent": 0, "rows": 0, "failed": 0,
+             **{f + "Changed": 0 for f in CORRECTED}, "revisionBefore": hub.head}
     batch = []
 
     def flush():
@@ -406,12 +410,15 @@ def relabel(hub, work):
             local.write_text(json.dumps(new, sort_keys=True, indent=2) + "\n", encoding="utf-8")
             batch.append((path, local))
             stats["rows"] += len(new["episodes"])
+            for f in CORRECTED:
+                stats[f + "Changed"] += sum(f + "V1" in r for r in new["episodes"])
         except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile) as exc:
             print(f"Could not relabel {path}: {type(exc).__name__}", flush=True)
             stats["failed"] += 1
         if len(batch) >= 100:
             flush()
     flush()
+    stats["revisionAfter"] = hub.head
     return stats
 
 
