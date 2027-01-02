@@ -19,7 +19,7 @@ import zipfile
 import hand_overs
 
 REPO = "Mathew-O/Kindred-MC"
-PREFIXES = ("e40-seed-", "e40-trial-", "e40-summary-", "kindred-eval-")
+PREFIXES = ("e40-seed-", "e40-record-", "e40-trial-", "e40-summary-", "kindred-eval-")
 EXACT = {"e40-plan", "episode-verification"}
 FILES = {"build.json", "run.json", "episode.jsonl", "eval-result.json",
          "encounters.tar.gz", "rescue-recipes.json", "stage.json", "plan.json",
@@ -325,7 +325,7 @@ def artifact_source(a):
         "createdAt": a.get("created_at"),
         "expiresAt": a.get("expires_at"),
         "sourceSha256": sha[7:],
-        "expectsEpisodes": not (a["name"] == "e40-plan" or a["name"].startswith("e40-summary-")),
+        "expectsEpisodes": not (a["name"] == "e40-plan" or a["name"].startswith(("e40-summary-", "e40-record-"))),
     }
 
 

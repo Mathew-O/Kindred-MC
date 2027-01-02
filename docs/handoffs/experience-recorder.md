@@ -90,6 +90,15 @@ No difference reached the bar. With it on, the first iron pickaxe came 1.9 minut
 
 The run artifacts expire 30 days after the runs.
 
+## Where a record goes
+
+From the workflow, a record is an artifact of its own, `e40-record-<seed>-<attempt>`, kept **3 days**. The private archive takes it within minutes of a batch's end, and each morning takes what it missed. `run.json` says whether it was kept, and its sha256.
+
+- **Only from a game with no person in it.** `probe.py record` reads who logged in and whom the server knew. An account that is not an AI player, or a log it can't read, and the record is left out with a warning. The seed's own artifact leaves `experience/` out whatever that step did.
+- **Not private while it is there.** The repository is public, so anyone signed in to GitHub can download it in those three days. It never goes on the site.
+- **It names nobody:** players are `a1`, `a2`, `a3`. It does hold the world's seed.
+- **It holds more than the public console does:** which options a player had with their scores, its health and food at each choice, and what the server knew of a mob (`privileged`). Fights tick by tick are public already, in `encounters.tar.gz`.
+
 ## The archive's record of changes
 
 Every change to records already in the private archive is listed here. Game bundles are never rewritten.

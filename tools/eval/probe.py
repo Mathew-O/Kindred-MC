@@ -5,6 +5,7 @@ taken, and a seed that did not run its whole scenario failed rather than scored 
 Python 3 standard library only. Usage:
   tools/eval/probe.py plan --seeds 101,202 --scenario "goal=dragon; ticks=288000" [--ticks N]   (JSON: seeds, scenario, ticks)
   tools/eval/probe.py host run/eval/<build>/<seed> [--jar FILE]     (adds the runner, its pace and the jar's sha256 to run.json)
+  tools/eval/probe.py record run/eval/<build>/<seed> --to recorded  (its players' record set apart; left out if a person joined)
   tools/eval/probe.py check run/eval/<build>/<seed> --ticks N       (exit 1 unless it ran N)
   tools/eval/probe.py gather got run/eval/<build> --plan plan.json  (the seeds' artifacts put together; missing.txt)
   tools/eval/probe.py note run/eval/<build>                         (writes hosts.md and puts it at the top of summary.md)
@@ -117,6 +118,52 @@ def host(folder, jar=None):
     return info
 
 
+AI_IN = re.compile(r": (\w{1,16})\[Kindred native player\] logged in with entity id ")
+ANY_IN = re.compile(r": (.{1,64}?)(?:\[[^\]]*\])? (?:logged in with entity id |joined the game)")
+
+
+def people(folder):
+    """Why a game can't be said to have had AI players alone, or None if it had. No name is given: a person's would be in the log."""
+    folder = Path(folder)
+    try:
+        lines = (folder / "console.txt").read_text(encoding="utf-8", errors="replace").splitlines()
+        cached = {entry["name"] for entry in json.loads((folder / "usercache.json").read_text(encoding="utf-8"))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return "its console or its list of accounts can't be read"
+    players = {m[1] for line in lines if (m := AI_IN.search(line))}
+    if not players:
+        return "no AI player is seen to join"
+    if any(m[1] not in players for line in lines if (m := ANY_IN.search(line))):
+        return "an account that is not an AI player joined"
+    if any("logged in with entity id" in line and not AI_IN.search(line) for line in lines):
+        return "an account that is not an AI player joined"
+    return None if cached <= players else "the server knew an account that is not an AI player"
+
+
+def record(folder, to):
+    """Takes a run's experience/ (F-26e) out of its folder: into to/<run>/experience if AI players alone were in the game, else into
+    left-out/, which nothing uploads. run.json says which. Returns the line to print."""
+    folder = Path(folder)
+    source, name = folder / "experience", folder.name
+    shards = sorted(p for p in source.glob("*.jsonl*") if p.is_file()) if source.is_dir() else []
+    why = people(folder) if shards else "none was written"
+    if shards:
+        target = (Path(to) if why is None else Path("left-out")) / name / "experience"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(source), str(target))
+    try:
+        info = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        info = None
+    if info is not None:
+        info["experience"] = {"kept": why is None, **({"why": why} if why else {"files": {
+            p.name: hashlib.sha256((target / p.name).read_bytes()).hexdigest() for p in shards}})}
+        (folder / "run.json").write_text(json.dumps(info) + "\n", encoding="utf-8")
+    if why:
+        return "::warning::%s: NO RECORD KEPT of its players: %s" % (name, why)
+    return "%s: its players' record set apart, %d bytes" % (name, sum((target / p.name).stat().st_size for p in shards))
+
+
 def note(build):
     """hosts.md, and the same at the top of the batch's summary: each seed's host and pace, whether every seed ran one jar,
     and what a fast host changes (what is counted in real time), said in the summary itself so that no reader misses it."""
@@ -207,6 +254,9 @@ def main(argv=None):
     g.add_argument("got")
     g.add_argument("build_dir")
     g.add_argument("--plan", required=True)
+    r = sub.add_parser("record")
+    r.add_argument("folder")
+    r.add_argument("--to", required=True)
     c = sub.add_parser("check")
     c.add_argument("folder")
     h = sub.add_parser("host")
@@ -228,6 +278,9 @@ def main(argv=None):
     if args.command == "host":
         info = host(args.folder, args.jar)
         print("%s ticks in %s s, %s a second; %s" % (info.get("ticksRun"), info.get("seconds"), info["ticksASecond"], json.dumps(info["host"])))
+        return 0
+    if args.command == "record":
+        print(record(args.folder, args.to))
         return 0
     if args.command == "note":
         print(note(args.build_dir) or "no runs")
