@@ -18,6 +18,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import memory_arms  # noqa: E402
+
 ALLOWANCE = 7200  # seconds: the product's default daily activity cap
 KEPT_APART = "stage-world-apart.txt"  # in a seed's folder once its kept world is an artifact of its own
 MOST_SEEDS = 20  # GitHub runs about this many jobs at once for the account: more would hold every other run back
@@ -55,7 +58,7 @@ def plan(seeds, scenario, ticks=None):
     return {"seeds": listed, "scenario": scenario, "ticks": int(found[0])}
 
 
-def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run="", other_build=False):
+def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run="", other_build=False, arms=""):
     """A stage batch's inputs (E-40s) added to the plan, ValueError for a wrong one: `stopOn` and `stopWait`, or `stageRun`
     with `repeat`; `runs`, the folders each seed's job leaves; `staged`. With none of them given the plan is an ordinary batch's."""
     stop_on, stage_run, wait, times = stop_on, stage_run.strip(), stop_wait.strip(), repeat.strip()
@@ -81,8 +84,15 @@ def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run=""
     if times not in ("", "1") and (not stage_run or not re.fullmatch(r"[1-9]\d?", times)):
         raise ValueError("repeat is 1 to 99, and only with stage_run")
     times = int(times or 1)
-    runs = {seed: ["%s-r%d" % (seed, i) for i in range(1, times + 1)] if stage_run else [seed] for seed in planned["seeds"]}
-    return {**planned, "stopOn": stop_on, "stopWait": wait, "stageRun": stage_run, "repeat": times, "otherBuild": other_build, "runs": runs, "staged": bool(stop_on or stage_run)}
+    memory = memory_arms.parse([a.strip() for a in arms.split(",") if a.strip()])
+    if memory and not stage_run:
+        raise ValueError("memory_arms is only with stage_run")
+    if any(not re.match(r"(?:own|empty):", what) for what in memory.values()):
+        raise ValueError("memory_arms here are own: or empty: only; a named set is for run.py itself")
+    if memory and (barred := (memory_arms.RESERVED | memory_arms.HELD_OUT) & set(planned["seeds"])):
+        raise ValueError("reserved or held out: %s" % ", ".join(sorted(barred)))
+    runs = {seed: list(memory_arms.runs(seed, times, memory)) if stage_run else [seed] for seed in planned["seeds"]}
+    return {**planned, "stopOn": stop_on, "stopWait": wait, "stageRun": stage_run, "repeat": times, "otherBuild": other_build, "memoryArms": ["%s=%s" % arm for arm in memory.items()], "runs": runs, "staged": bool(stop_on or stage_run)}
 
 
 def host(folder, jar=None):
@@ -190,7 +200,7 @@ def main(argv=None):
     p.add_argument("--seeds", required=True)
     p.add_argument("--scenario", required=True)
     p.add_argument("--ticks", default="")
-    for name in ("--stop-on", "--stop-wait", "--stage-run", "--repeat", "--jar-run"):
+    for name in ("--stop-on", "--stop-wait", "--stage-run", "--repeat", "--jar-run", "--memory-arms"):
         p.add_argument(name, default="")
     p.add_argument("--other-build", action="store_true", help="the kept worlds are run on another jar than their own, to compare two builds (E-40s)")
     g = sub.add_parser("gather")
@@ -210,7 +220,7 @@ def main(argv=None):
     if args.command == "plan":
         try:
             planned = plan(args.seeds, args.scenario, args.ticks.strip() or None)
-            print(json.dumps(stage(planned, args.stop_on, args.stop_wait, args.stage_run, args.repeat, args.jar_run, args.other_build)))
+            print(json.dumps(stage(planned, args.stop_on, args.stop_wait, args.stage_run, args.repeat, args.jar_run, args.other_build, args.memory_arms)))
         except ValueError as refused:
             print("Refused: %s" % refused, file=sys.stderr)
             return 2

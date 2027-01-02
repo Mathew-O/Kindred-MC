@@ -43,6 +43,11 @@ final class SeedRunner {
 
     String outcome() { return outcome; }
 
+    /** How it ended, for the record (F-26e1): {@code done} or why it was given up. */
+    String ending() {
+        return outcome.equals("Seeds enough for the chickens") ? "done" : outcome.startsWith("No grass") ? "no_grass" : outcome.isEmpty() ? null : "not_enough_seeds";
+    }
+
     String progress(ServerPlayerEntity player) {
         return "Seeds from the grass: " + player.getInventory().count(Items.WHEAT_SEEDS) + " of " + wanted;
     }

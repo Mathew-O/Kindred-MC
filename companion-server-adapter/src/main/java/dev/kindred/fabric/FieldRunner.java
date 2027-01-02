@@ -55,6 +55,11 @@ final class FieldRunner {
     /** How it ended, in words, once done. */
     String outcome() { return outcome; }
 
+    /** How it ended, for the record (F-26e1): {@code done} with a cell sown, why it was given up, or null. */
+    String ending() { return ending; }
+
+    private String ending;
+
     /** The next thing to do for the field, or nothing once it is done. */
     Optional<PortalRunCampaign.Task> next(NativePlayerBody body) {
         if (done) return Optional.empty();
@@ -91,6 +96,7 @@ final class FieldRunner {
             }
             case FieldWork.Step.Done d -> {
                 done = true;
+                ending = d.sown() > 0 ? "done" : "nothing_sown";
                 outcome = d.outcome();
                 progress = d.outcome();
                 yield Optional.empty();
@@ -161,6 +167,7 @@ final class FieldRunner {
             }
         }
         done = true;
+        ending = "nothing_at_hand";
         outcome = "Nothing at hand for it: " + why.toLowerCase(java.util.Locale.ROOT);
         progress = outcome;
         return Optional.empty();
