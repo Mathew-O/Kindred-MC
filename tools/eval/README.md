@@ -306,7 +306,7 @@ All rows begin with trainingApproved false. Review consent, trace integrity and 
 
 ## Scoreboard (F-26f)
 
-`scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. Only aggregates and each world's figures are kept.
+`scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. It is told how many worlds were started, and refuses a batch with fewer results. The readers of consoles (`stuck_options.py`, `way_to_death.py`, `docs/evidence/marks-0102/read.py`) take `--started N` and name each game without its closing line as FAILED (`ended.py`). Only aggregates and each world's figures are kept.
 
 ## Private evidence archive (F-26-index)
 
