@@ -5842,6 +5842,8 @@ final class PlayerRuntime {
         if (night != null) return night;
 
         // 0. Team project task candidates (TEAM-01, TEAM-02)
+        // What was offered of a hand-over and never begun is over unless it is offered again just below (F-25c4ih). Kept, it held the early move back for good.
+        if (forgetsUnrunHandOver && !handOverStepUnderWay(entry)) entry.handOverStepId = null;
         java.util.Optional<SharedTask> currentSharedTask = teamCoordinator.getPlayerCurrentTask(entry.data.id());
         if (currentSharedTask.isPresent() && HandOvers.Piece.of(currentSharedTask.get()) != null) {
             // A piece it promised from a find of its own: made, carried over and handed across, one step at a time.
@@ -6976,6 +6978,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (build.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:build", build.complete() ? "done" : "blocks_left", true, server.getTicks());
                 if (build == entry.baseBuild) baseBuilt(entry, build);
                 if (build == entry.hallBuild) hallBuilt(entry, build);
                 entry.build = null;
@@ -7007,6 +7010,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), seeding.progress(player));
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:seeds", seeding.ending(), false, server.getTicks());
             entry.seeding = null;
             entry.buildTasks.clear();
             entry.ranchNote = seeding.outcome();
@@ -7074,6 +7078,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} horse: {}", entry.data.displayName(), stable.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:stable", null, false, server.getTicks());
             entry.stable = null;
             entry.buildTasks.clear();
             entry.ranchNote = stable.outcome();
@@ -7175,6 +7180,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (ranch.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:ranch", ranch.ending(), false, server.getTicks());
                 entry.ranch = null;
                 entry.buildTasks.clear();
                 // Its own ranch has run its course (M-01a): kept so it is not begun twice.
@@ -7206,6 +7212,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (field.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:field", field.ending(), false, server.getTicks());
                 entry.field = null;
                 entry.buildTasks.clear();
                 keepWork(entry, null);
@@ -7788,6 +7795,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), growing.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:plot", null, false, server.getTicks());
             entry.growing = null;
             entry.buildTasks.clear();
             entry.ranchNote = growing.outcome();
@@ -9373,6 +9381,7 @@ final class PlayerRuntime {
      * again every tick and never respawn.
      */
     private void deathOf(Entry entry, NativePlayerBody body) {
+        if (experience != null) experience.died(entry.data.id(), server.getTicks());
         if (!catchArmed()) {
             onNativeDeath(entry, body);
             return;
@@ -10007,6 +10016,8 @@ final class PlayerRuntime {
                 NativeTaskCandidate candidateToDispatch = match.get();
                 if (experience != null) experience.decided(entry.data.id(), entry.data.displayName(), entry.lastTacticalObservation, taskCandidates,
                         candidateToDispatch, goalOf(entry), entry.goal, entry.goalChosen, server.getTicks());
+                if (experience != null) experience.choice(entry.data.id(), entry.data.displayName(), entry.lastTacticalObservation, taskCandidates,
+                        candidateToDispatch, goalOf(entry), standing(entry, candidateToDispatch), server.getTicks());
                 bindBodyBlockScanBudget(body);
                 if (!validateCandidateStillExecutable(entry, body, candidateToDispatch)) {
                     netheriteUnsent(entry, taskCandidates, "no longer executable");
@@ -12484,6 +12495,15 @@ final class PlayerRuntime {
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 78.0,
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return java.util.Optional.of(new NativeTaskCandidate(candidate, step.skill(), step.args()));
+    }
+
+    /** F-25c4ih; turned off only by a fixture, for its control. */
+    static volatile boolean forgetsUnrunHandOver = true;
+
+    /** Its hand-over's last step is the one chosen, and sent out, running, or ended and not yet seen to be (F-25c4ih). */
+    private static boolean handOverStepUnderWay(Entry entry) {
+        return entry.handOverStepId != null && entry.handOverStepId.equals(entry.currentTaskId)
+                && (entry.nativeWorkPending || entry.runner != null && (runnerBusy(entry) || entry.runner.state() != entry.lastRunnerState));
     }
 
     /** A hand-over's step ended: the toss done is the hand-over done; a failed step counts against it (E-40a). */
@@ -19807,6 +19827,30 @@ final class PlayerRuntime {
         runObserver = observer == null ? RunObserver.NONE : observer;
     }
 
+    /** What the record of a choice is told besides the candidates (F-26e1). Read only for the record. */
+    private ExperienceTap.Standing standing(Entry entry, NativeTaskCandidate chosen) {
+        var goal = goalOf(entry);
+        var from = entry.goal != goal ? dev.kindred.core.experience.ExperienceEvent.GoalOrigin.DEFAULT
+                : entry.goalChosen ? dev.kindred.core.experience.ExperienceEvent.GoalOrigin.ASSIGNED
+                : dev.kindred.core.experience.ExperienceEvent.GoalOrigin.UNKNOWN;
+        var open = new java.util.HashSet<String>();
+        if (entry.build != null) open.add("project:build");
+        if (entry.ranch != null) open.add("project:ranch");
+        if (entry.seeding != null) open.add("project:seeds");
+        if (entry.stable != null) open.add("project:stable");
+        if (entry.growing != null) open.add("project:plot");
+        if (entry.field != null) open.add("project:field");
+        if (goal != dev.kindred.core.survival.SurvivalGoal.NONE) open.add("goal:step");
+        String kind = ExperienceTap.startKind(chosen);
+        // A build of its own base or hall is its own; any other was asked for. Whether a ranch or a field was is not held.
+        Boolean asked = kind == null ? null : switch (kind) {
+            case "project:build" -> entry.build != entry.baseBuild && entry.build != entry.hallBuild;
+            case "project:ranch", "project:seeds", "project:stable", "project:plot", "project:field" -> null;
+            default -> false;
+        };
+        return new ExperienceTap.Standing(from, asked, open);
+    }
+
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
     void recordExperience(ExperienceTap tap) {
         requireThread();
@@ -19863,6 +19907,37 @@ final class PlayerRuntime {
         requireThread();
         Entry entry = entries.get(id);
         return entry == null || entry.campaign == null ? 0 : entry.campaign.lastGain();
+    }
+
+    /** For a fixture: a hand-over's step offered to its mind and never run, as {@link #handOverStep} leaves it behind. */
+    void handOverOfferedForTest(UUID id) {
+        requireThread();
+        entries.get(id).handOverStepId = UUID.nameUUIDFromBytes("handover: offered, never run".getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** For a fixture: an iron sword {@code giver} promises {@code to}, as a share-out's grant is saved and taken up. */
+    void promiseForTest(UUID giver, UUID to) {
+        requireThread();
+        var grants = List.of(new ShareOut.Grant(to, entries.get(to).data.displayName(), ShareOut.Slot.SWORD, ShareOut.Material.IRON, 2));
+        createSharedProject(HandOvers.project(new ProjectId("share:staged:" + server.getTicks()), giver, ShareOut.Material.IRON, 2, grants)).thenAccept(saved -> {
+            // The iron it was made of, held for it as at a find: a promise is taken up only with its material.
+            teamCoordinator.stockLedger().registerStock(HandOvers.held(giver, HandOvers.materialItem(ShareOut.Material.IRON)), 2);
+            for (var task : saved.tasks().values()) teamCoordinator.claimTask(task.id(), giver, server.getTicks(), HAND_OVER_LEASE);
+            entries.get(giver).cachedRoutineCandidates = List.of();
+            entries.get(giver).routineRefreshPending = true;
+        });
+    }
+
+    /** For a fixture: its promise was kept, its toss done. */
+    boolean handedOverForTest(UUID giver) {
+        requireThread();
+        return teamCoordinator.listProjects().stream().flatMap(p -> p.tasks().values().stream()).anyMatch(t -> HandOvers.givenBy(t, giver) && t.state() == SharedTask.TaskState.COMPLETED);
+    }
+
+    /** For a fixture: the piece it has promised is still its to hand over. */
+    boolean promisesForTest(UUID giver) {
+        requireThread();
+        return teamCoordinator.getPlayerCurrentTask(giver).filter(t -> HandOvers.Piece.of(t) != null).isPresent();
     }
 
     /** Its native body, for a fixture to ask its campaign's steps as they would be asked; null without one. */
