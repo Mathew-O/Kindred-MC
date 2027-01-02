@@ -1,0 +1,46 @@
+# The simulator's play, mended by its largest class
+
+2027-01-02 · Simulation · branch `claude/sim-explore-heading-0102`, on top of #1311 and the join shield
+Status: the water mended, the obsidian tried and not; deaths next. At the Engineering lead's order. **Old scenes, not held out.** Rust–Java 417 of 417 strict at every step.
+
+Each step was scored by itself, by both label sets: `baseline.json` of 22 December and `labels-main-a7ef2cc3d.json` of 28 December. Failures caught, then passes called pass, then balanced accuracy.
+
+| Step | Spells, 22 Dec | Spells, 28 Dec | Deaths, 22 Dec | Deaths, 28 Dec |
+| --- | --- | --- | --- | --- |
+| The verdict alone (#1311) | 9/19, 46/67, 0.580 | 5/10, 55/74, 0.622 | 25/35, 108/161, 0.693 | 20/31, 121/174, 0.670 |
+| 1. The [join shield](join-shield.md) | 8/19, 46/67, 0.554 | 5/10, 55/74, 0.622 | 22/35, 112/161, 0.662 | 19/31, 128/174, 0.674 |
+| 2. It explores one way at a time | 7/19, 46/67, 0.527 | 5/10, 56/74, 0.628 | 22/35, 115/161, 0.671 | 17/31, 131/174, 0.651 |
+| 3. A look refused isn't its whole step set aside | 7/19, 47/67, 0.535 | 5/10, 57/74, 0.635 | 22/35, 114/161, 0.668 | 18/31, 131/174, 0.667 |
+| 4. Ground under the scene | 6/19, 50/67, 0.531 | 4/10, **62/74**, 0.619 | 22/35, 115/161, 0.671 | 17/31, 131/174, 0.651 |
+
+**What it says so far: the simulated player now does more of what the native one does, and the score hasn't moved.** By the 28 December labels it gets out of 62 of the 74 spells the native player gets out of, where it was 55. It also gets out of one more of the ten it should not. With ten failures that one scene is five points of balanced accuracy.
+
+## The water
+
+Of the eight spells where the native player got out and the simulated one stayed, fetching water, five get out now. What was wrong:
+
+- **It wandered.** Looking for water it walked to a place at random within 20 blocks, and as often as not back to where it began. The campaign keeps to one heading, 28 blocks at a time, and turns only where there is no way on. Step 2.
+- **It stood.** One walk refused, and the whole step was set aside for 30 seconds; the campaign gives up that place alone and looks another way at once. Step 3.
+- **Its scenes stood on nothing.** The native replay puts stone under an Overworld scene (F-27a10). The simulator had air to the bottom of the world. In three of the eight the native player got out not by water but by a log for spare sticks, from a tree whose foot the box cuts off: with no ground under it that was no tree. Step 4 puts four layers of stone and one of bedrock under every Overworld scene, as the test world has. The depth of four is mine, from the flat test world, not measured.
+
+The three left are climbs toward the surface from deep down, still under way at the end.
+
+## The obsidian: tried, and taken out again
+
+Four of the spells the simulator wrongly gets out of are casts for the portal frame. It cast wherever it stood; the campaign chooses a site four wide, five high and with room to stand before it, and clears it first. Built so, a block a step: **nothing moved** (spells 6/19, 50/67 and 4/10, 62/74; deaths 22/35, 114/161 and 17/31, 130/174). Clearing costs some hundreds of ticks of the 3,600. Taken out again.
+
+The four are not one fault. From the native runs' own lines:
+
+| Scene | What holds the native player |
+| --- | --- |
+| `diag-holepit-079bdc2-8675309-kindred-85640` | Looks for room for the frame, and then has no step at all |
+| `e40a20-79a9aad-404-kindred-108100` | Clears its site, over and over, and digs in for the night |
+| `e40a20-79a9aad-606-echo-70440` | Finds no way to the lava, and mines for other lava, hurt and hungry |
+| `e40a20-79a9aad-404-kindred-54260` | Fishes, and drops surplus from a full pack |
+
+The simulator has no full pack, no fishing and no such hunger for the work's sake. To copy each would be to fit four scenes one at a time.
+
+## Left
+
+- Deaths: 57 of 205 by the 28 December labels are wrong: 43 native passes die, 14 native deaths live. See [the join shield's page](join-shield.md).
+- With ten failures in the newer labels, no mend for spells can be told from chance. What would help most is more native failures: more old scenes, or labels by the share of runs passed and not only where all six agree.

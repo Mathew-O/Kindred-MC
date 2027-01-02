@@ -125,6 +125,20 @@ def pass_rule(data):
     return "other"
 
 
+# The layers of stone the native replay stands an Overworld scene on, bedrock under them.
+GROUND_LAYERS = 4
+
+
+def ground(data, width, depth):
+    """The ground the native replay puts under an Overworld scene: stone in the gap the test framework leaves (F-27a10), and the
+    test world's own below it. Without it a scene stood on nothing: a log whose foot was cut off by the box was no tree's, and
+    a player digging down fell out of the world."""
+    if data.get("dimension", "minecraft:overworld") != "minecraft:overworld":
+        return []
+    return ["block %d %d %d %s" % (x, -down, z, "BEDROCK" if down > GROUND_LAYERS else "STONE")
+            for down in range(1, GROUND_LAYERS + 2) for x in range(width) for z in range(depth)]
+
+
 def baseline_rule_version(sha):
     """Tag historical baseline replay-rule era explicitly so comparisons stay version-aware."""
     if sha in ("9dfe82cf", "8eed834e"):
@@ -308,6 +322,7 @@ def convert(root, out, baseline_path=None, only=None):
         dropped_items_total += dropped
         lines.append("dropped %d" % dropped)
         lines.extend(mobs(text))
+        cells.extend(ground(data, int(size.group(1)), int(size.group(3))))
         (out / (sid + ".scene")).write_text("\n".join(lines + cells) + "\n", encoding="utf-8")
         loaded.append(sid)
 

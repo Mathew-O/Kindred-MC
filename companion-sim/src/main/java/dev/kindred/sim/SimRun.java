@@ -323,6 +323,7 @@ public final class SimRun {
             }
             long before = world.tick;
             currentWithoutStep = false;
+            lookRefused = false;
             var outcome = act(choice);
             if (trace != null) {
                 traceMoveIfNeeded();
@@ -333,7 +334,8 @@ public final class SimRun {
                 if (trace != null) emitTrace("done\n");
             }
             // A task that did not go is let be a while, as the campaign sets its own aside, not given out again at once.
-            if (outcome.state().equals("BLOCKED")) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
+            // A look that found no way is not: its place is given up on, and the next look, at once, goes another way.
+            if (outcome.state().equals("BLOCKED") && !lookRefused) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
             carryAlong();
             // A task that goes nowhere still takes the server a tick or more to give out and end.
             if (world.tick == before) pass(5, false);
@@ -1027,12 +1029,46 @@ public final class SimRun {
             default -> null;
         };
         if (dig != null) return dig.isPresent() ? carry(dig.get()) : Outcome.blocked(skill, "Waiting for a feasible step");
-        int nx = Math.clamp(x + random.nextInt(-20, 21), 2, SimWorld.SIZE - 3), nz = Math.clamp(z + random.nextInt(-20, 21), 2, SimWorld.SIZE - 3);
-        // Gravel below ground: a straight tunnel toward the height it is likeliest at; over the ground, the campaign's
-        // explore, a walk as far toward the place as the way goes.
-        var walked = below ? tunnelTo(nx, Math.max(SimWorld.MIN_Y + 6, target(source)), nz, "native_goto")
-                : walkTo(nx, ground(nx, nz), nz, "native_goto", WALK, Way.PARTIAL, 3);
-        return walked != null ? walked : Outcome.done("native_goto");
+        // Gravel below ground: a straight tunnel toward the height it is likeliest at.
+        if (below) {
+            int nx = Math.clamp(x + random.nextInt(-20, 21), 2, SimWorld.SIZE - 3), nz = Math.clamp(z + random.nextInt(-20, 21), 2, SimWorld.SIZE - 3);
+            var walked = tunnelTo(nx, Math.max(SimWorld.MIN_Y + 6, target(source)), nz, "native_goto");
+            return walked != null ? walked : Outcome.done("native_goto");
+        }
+        return exploreOn(skill);
+    }
+
+    /** The way it explores, kept from one look to the next: north, east, south, west; -1 till it first does. */
+    private int exploreHeading = -1;
+    /** Its last step was a look that went nowhere, its place given up on: another way is open to the next. */
+    private boolean lookRefused;
+    private static final int[][] HEADINGS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+
+    /**
+     * The campaign's {@code explore}: on the way it is on, 28 blocks ahead, or 12 where the ground ends; a place it has given up on, the next way
+     * round, then back, then the last. A walk as far toward it as the way goes. It goes on in one direction and doesn't wander back where it began.
+     */
+    private Outcome exploreOn(String skill) {
+        if (exploreHeading < 0) exploreHeading = random.nextInt(4);
+        for (int turn : new int[] {0, 1, 2, 3}) {
+            int way = (exploreHeading + turn) % 4;
+            for (int ahead : new int[] {28, 12}) {
+                int nx = x + HEADINGS[way][0] * ahead, nz = z + HEADINGS[way][1] * ahead;
+                if (nx < 2 || nz < 2 || nx > SimWorld.SIZE - 3 || nz > SimWorld.SIZE - 3) continue;
+                int top = ground(nx, nz), ny = y > top - 8 && top > SimWorld.MIN_Y + 1 && y - top < 64 ? top : y;
+                if (givenUp(nx, ny, nz)) break;
+                exploreHeading = way;
+                int fromX = x, fromZ = z;
+                var walked = walkTo(nx, ny, nz, "native_goto", WALK, Way.PARTIAL, 3);
+                // No way, or none any further: given up on, and the next look goes another way.
+                if (walked != null && walked.state().equals("BLOCKED") || Math.abs(x - fromX) + Math.abs(z - fromZ) < 2) {
+                    cellsAside.avoid(new Cell(nx, ny, nz), true, false, world.tick, new Cell(x, y, z));
+                    lookRefused = true;
+                }
+                return walked != null ? walked : Outcome.done("native_goto");
+            }
+        }
+        return Outcome.blocked(skill, "no way left to explore");
     }
 
     /** The campaign's depths for an ore not in view: where its staircases dig to, and the top a branch mine starts below. */

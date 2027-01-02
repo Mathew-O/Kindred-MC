@@ -13,7 +13,9 @@ use std::time::Instant;
 
 /// Ticks from a native replay's start in which nothing hurts its player, as `SimCorpus.JOIN_SHIELD`.
 pub const JOIN_SHIELD: i64 = 59;
-pub const SCENE_FORMAT_VERSION: u32 = 13;
+pub const SCENE_FORMAT_VERSION: u32 = 14;
+/// The layers of stone the native replay stands an Overworld scene on, bedrock under them (`corpus_scenes.GROUND_LAYERS`).
+pub const GROUND_LAYERS: i32 = 4;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_JSON_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -351,6 +353,8 @@ fn map_mob(game_id: &str) -> Option<&'static str> {
 
 #[derive(Debug, Clone, Deserialize)]
 struct SceneJson {
+    #[serde(default)]
+    dimension: Option<String>,
     #[serde(default)]
     fixture: Option<serde_json::Value>,
     player: String,
@@ -744,6 +748,17 @@ fn format_scene(
     }
     for b in blocks {
         let _ = writeln!(out, "block {} {} {} {}", b.x, b.y, b.z, b.sim_name);
+    }
+    // The ground the native replay puts under an Overworld scene (F-27a10), and the test world's own below it.
+    if data.dimension.as_deref().unwrap_or("minecraft:overworld") == "minecraft:overworld" {
+        for down in 1..=GROUND_LAYERS + 1 {
+            let under = if down > GROUND_LAYERS { "BEDROCK" } else { "STONE" };
+            for x in 0..header.size[0] {
+                for z in 0..header.size[2] {
+                    let _ = writeln!(out, "block {x} {} {z} {under}", -down);
+                }
+            }
+        }
     }
     (out, dropped)
 }

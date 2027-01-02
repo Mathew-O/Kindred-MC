@@ -140,5 +140,14 @@ class CorpusScenesTest(unittest.TestCase):
             self.assertEqual(single["skipReasons"], {"no_ground": 1})
 
 
+class GroundTest(unittest.TestCase):
+    def test_an_overworld_scene_stands_on_four_layers_of_stone_and_one_of_bedrock(self):
+        lines = cs.ground({"dimension": "minecraft:overworld"}, 2, 3)
+        self.assertEqual(5 * 2 * 3, len(lines))
+        self.assertEqual({"STONE": 24, "BEDROCK": 6}, {b: sum(l.endswith(b) for l in lines) for b in ("STONE", "BEDROCK")})
+        self.assertIn("block 1 -5 2 BEDROCK", lines)
+        self.assertEqual([], cs.ground({"dimension": "minecraft:the_nether"}, 2, 3))
+
+
 if __name__ == "__main__":
     unittest.main()
