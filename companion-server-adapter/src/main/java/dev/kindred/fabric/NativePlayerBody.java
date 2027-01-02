@@ -1951,10 +1951,7 @@ final class NativePlayerBody implements BodyAdapter {
             var hitResult = new BlockHitResult(hitVec, clickedSide, clickedPos, false);
             player.setSneaking(true);
             try {
-                // The arm swings when the click is taken, as a client's does. The server is told CONSUME where a client
-                // reckons SUCCESS. On the server a swing also begins the attack's charge again (E-75a).
-                if (player.interactionManager.interactBlock(player, world, player.getMainHandStack(), Hand.MAIN_HAND, hitResult)
-                        .isAccepted()) player.swingHand(Hand.MAIN_HAND);
+                player.interactionManager.interactBlock(player, world, player.getMainHandStack(), Hand.MAIN_HAND, hitResult);
             } finally {
                 player.setSneaking(sneak);
             }
@@ -2150,7 +2147,6 @@ final class NativePlayerBody implements BodyAdapter {
             miningProgress = miningState.calcBlockBreakingDelta(player, player.getWorld(), target);
             player.interactionManager.processBlockBreakingAction(target, Action.START_DESTROY_BLOCK,
                     Direction.UP, player.getWorld().getTopY(), 0);
-            player.swingHand(Hand.MAIN_HAND);
             if (player.getWorld().getBlockState(target) != miningState) abortMining();
         });
     }
@@ -3303,8 +3299,6 @@ final class NativePlayerBody implements BodyAdapter {
         // Vanilla client-equivalent progress; the server interaction manager verifies the break/tool/drop.
         if (player.getWorld().getBlockState(target) != miningState) { abortMining(); return; }
         miningProgress += miningState.calcBlockBreakingDelta(player, player.getWorld(), target);
-        // A client swings on every tick it digs (E-75a), which also keeps the attack's charge down while it does.
-        player.swingHand(Hand.MAIN_HAND);
         if (miningProgress >= 1 && canMine(target)) {
             execute(controls, Intent.MINE, target, () -> player.interactionManager.processBlockBreakingAction(
                     target, Action.STOP_DESTROY_BLOCK, Direction.UP, player.getWorld().getTopY(), 0));
