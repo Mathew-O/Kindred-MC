@@ -4033,6 +4033,43 @@ final class PlayerRuntime {
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
 
+    /**
+     * What a player with no goal does about a mob after it with nothing to fight with (F-25c4ik), each with all before it: 0 as
+     * before; its step back is from the nearest mob it sees; it walks off as a goal's player does; its hand counts as a weapon;
+     * it doesn't wait its injury out while one is after it. A switch, so that each was counted from one build.
+     */
+    static final int STEP_FROM_THREAT = 1, WALKS_OFF = 2, HAND_COUNTS = 3, NO_WAIT_HUNTED = 4;
+    int unarmedArm = Integer.getInteger("kindred.unarmedArm", 0);
+    /** Below this health its bare hand is not raised: it walks off or steps back. The health the run's own fights break off below. */
+    private static final float HAND_HEALTH = 6;
+
+    /** Whether a mob it sees is after it, one it isn't struck by from the air; only ever so with no goal. */
+    private boolean huntedWithNoGoal(Entry entry, ServerPlayerEntity player) {
+        if (goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || entry.lastTacticalObservation == null) return false;
+        for (var seen : entry.lastTacticalObservation.observedMobs()) {
+            if (player.getServerWorld().getEntity(seen.entityId()) instanceof net.minecraft.entity.mob.MobEntity mob && mob.isAlive()
+                    && mob.getTarget() == player && !Threats.airborne(mob)) return true;
+        }
+        return false;
+    }
+
+    private static UUID injuredWaitId(Entry entry) {
+        return UUID.nameUUIDFromBytes(("wait:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Its walk off from what is after it, nothing in its hands to fight with, or none: none seen, none to take, or the last one refused within {@link #TACTICAL_RETREAT_HOLD_TICKS}. */
+    private java.util.Optional<NativeTaskCandidate> wayOffCandidate(Entry entry, NativePlayerBody body) {
+        if (unarmedArm < WALKS_OFF || server.getTicks() < entry.wayOffHeldUntil || !huntedWithNoGoal(entry, body.entity())
+                || !entry.lastTacticalObservation.availableWeapons().stream().allMatch(NativeTacticalObserver::isHand)) return java.util.Optional.empty();
+        if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        return entry.campaign.wayOffWithNoGoal(body).map(task -> {
+            UUID taskId = UUID.nameUUIDFromBytes(("way_off:" + entry.data.id() + ":" + task.args()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            entry.wayOffTaskId = taskId;
+            return new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true)), task.skill(), task.args());
+        });
+    }
+
     /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
     static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
     /** How long the side a step back got nowhere on, and its opposite, are set aside while it stays there (F-25c4dh9). */
@@ -4287,6 +4324,7 @@ final class PlayerRuntime {
         int held = player.getInventory().selectedSlot;
         if (fp != entry.cachedWeaponFingerprint || held != entry.cachedWeaponHeldSlot) {
             entry.cachedWeapons = NativeTacticalObserver.scanWeaponProfiles(player);
+            if (unarmedArm >= HAND_COUNTS && entry.cachedWeapons.isEmpty()) entry.cachedWeapons = List.of(NativeTacticalObserver.hand(player));
             entry.cachedWeaponFingerprint = fp;
             entry.cachedWeaponHeldSlot = held;
         }
@@ -5328,8 +5366,15 @@ final class PlayerRuntime {
                 var seq = option.sequence();
                 UUID targetId = seq.targetEntityId();
                 var weapon = seq.weapon();
+                // Its bare hand (F-25c4ik) only on a mob on foot that is after it and in reach, never a creeper, and not at low health.
+                boolean hand = NativeTacticalObserver.isHand(weapon);
+                boolean handHeld = hand && !(player.getHealth() >= HAND_HEALTH && world.getEntity(targetId) instanceof net.minecraft.entity.mob.MobEntity at
+                        && !(at instanceof net.minecraft.entity.mob.CreeperEntity) && at.getTarget() == player && player.canInteractWithEntity(at, 0));
+                var wayOff = goalOwnsCombat ? java.util.Optional.<NativeTaskCandidate>empty() : wayOffCandidate(entry, body);
 
-                if (seq.containsStep(dev.kindred.core.tactics.ActionStep.PREPARE_WEAPON) && weapon != null && weapon.slot() >= 9) {
+                if (wayOff.isPresent()) {
+                    candidates.add(wayOff.get());
+                } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.PREPARE_WEAPON) && weapon != null && weapon.slot() >= 9) {
                     int targetHotbar = 0;
                     for (int h = 0; h < 9; h++) {
                         if (player.getInventory().getStack(h).isEmpty()) {
@@ -5345,8 +5390,8 @@ final class PlayerRuntime {
                             "target", String.valueOf(targetHotbar))));
                 } else if (goalOwnsCombat) {
                     // The goal's own fight, back-off or cover is under way or about to be chosen.
-                } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.NORMAL_STRIKE)
-                        || seq.containsStep(dev.kindred.core.tactics.ActionStep.CRITICAL_STRIKE)) {
+                } else if (!handHeld && (seq.containsStep(dev.kindred.core.tactics.ActionStep.NORMAL_STRIKE)
+                        || seq.containsStep(dev.kindred.core.tactics.ActionStep.CRITICAL_STRIKE))) {
                     // Only a strike that can land now: an out-of-reach strike fails dispatch and, being urgent, would win
                     // again every tick and starve every other task, including closing the distance.
                     // A hoglin is never struck first, nor one that is after it from a distance: left alone it does no
@@ -5368,11 +5413,13 @@ final class PlayerRuntime {
                                 "target", targetId.toString(),
                                 "slot", String.valueOf(weaponSlot))));
                     }
-                } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.RETREAT_TO_SAFE_CORRIDOR)) {
+                } else if (handHeld || seq.containsStep(dev.kindred.core.tactics.ActionStep.RETREAT_TO_SAFE_CORRIDOR)) {
                     // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
                     boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
                             && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
-                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
+                    // From the nearest mob it sees (F-25c4ik): asked with no threat, the first free side from the north was taken, often toward it.
+                    var nearest = unarmedArm >= STEP_FROM_THREAT ? world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId()) : null;
+                    String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
@@ -6533,7 +6580,7 @@ final class PlayerRuntime {
 
         // 4. Bounded wait when injured and hunger full (ROUTINE)
         if (player.getHealth() < player.getMaxHealth() && !player.canConsume(false)) {
-            UUID taskId = UUID.nameUUIDFromBytes(("wait:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            UUID taskId = injuredWaitId(entry);
             double need = Math.min(100.0, (player.getMaxHealth() - player.getHealth()) * 10.0 + 30.0);
             var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.ROUTINE, need,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
@@ -9684,6 +9731,17 @@ final class PlayerRuntime {
             busy = runnerBusy(entry);
         }
 
+        // Waiting out an injury with a mob after it (F-25c4ik): the wait gives way.
+        if (unarmedArm >= NO_WAIT_HUNTED && usable && busy && "native_wait".equals(entry.skillId) && injuredWaitId(entry).equals(entry.currentTaskId)
+                && huntedWithNoGoal(entry, body.entity())) {
+            entry.runner.lease().ifPresent(entry.arbiter::cancel);
+            entry.runner.abort("A mob is after it");
+            body.stopInputs();
+            observeRunner(entry);
+            if (entry.runner == null) return;
+            busy = runnerBusy(entry);
+        }
+
         // Someone not on its side seen at a store of its own (E-43): a walk is given up to go and look.
         if (usable && busy && entry.sightingInterrupt && "native_goto".equals(entry.skillId)) {
             entry.sightingInterrupt = false;
@@ -9844,6 +9902,10 @@ final class PlayerRuntime {
 
         // 2. Scheduled routine candidates (cached from scheduler slices)
         List<NativeTaskCandidate> routineCandidates = autonomyAdmitted ? entry.cachedRoutineCandidates : List.of();
+        if (unarmedArm >= NO_WAIT_HUNTED && !routineCandidates.isEmpty() && huntedWithNoGoal(entry, body.entity())) {
+            UUID wait = injuredWaitId(entry);
+            routineCandidates = routineCandidates.stream().filter(c -> !c.candidate().id().equals(wait)).toList();
+        }
 
         // Not admitted to its work, its reflexes are all it has to choose from.
         List<NativeTaskCandidate> taskCandidates;
@@ -10697,6 +10759,8 @@ final class PlayerRuntime {
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
         }
+        if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.wayOffTaskId))
+            entry.wayOffHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS; // No walk off from here (F-25c4ik): its hand or a step back instead.
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
                 && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
@@ -23216,6 +23280,9 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
+        /** Its walk off with no goal, and until when none is offered, the last having been refused (F-25c4ik). */
+        private UUID wayOffTaskId;
+        private long wayOffHeldUntil = Long.MIN_VALUE / 2;
         /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
         private UUID mealTaskId;
         private boolean waitMealOffered, waitMeal;

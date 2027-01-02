@@ -2,7 +2,9 @@
 
 Date: 2027-01-02
 Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102`, from main `f5673670`
-Status: in progress. A diagnosis and a STAGED case that fails on main. **No repair.**
+Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in four arms ([below](#the-repair-in-four-arms)).
+
+**First: this is the fault of a player with no goal and nothing to fight with.** 0 of e40c22's 41 later lives ended within 600 ticks of the last death, against 374 of 460 in E-73. A player with a goal is not helped by any of this.
 
 ## Question
 
@@ -10,7 +12,7 @@ Why does a player die again within 600 ticks of a death? Research dependency: su
 Written before reading: the same pattern missing from the E-40 consoles, or a staged case that passes on main, would count against the finding.
 
 **Answer.** In E-73 a player with nothing in its hands has no blow to choose, and its only answer is a step of one block that doesn't ask where the mob is. Otherwise it waits two seconds at a time or stands. One husk is enough.
-**The first of those two tests went against a shared cause:** in e40c22 no later death came within 600 ticks. A player with a goal is steered by other code. This is a fault of play with no goal, not one fault in both tracks.
+**The first of those two tests went against a shared cause,** as said above: a player with a goal is steered by other code.
 
 ## Material
 
@@ -93,7 +95,7 @@ Run here on Java 21 with `./gradlew --offline :companion-server-adapter:runGamet
 
 So the scene can be lived through by code already there, and the two things that differ are the ones named above. The southern case shows that aiming the step is not enough by itself.
 
-## Proposed repair, in words
+## Proposed repair, in words (as written before the arms)
 
 **An unarmed player with no goal answers a mob on foot as one with a goal does:** it walks off from everything after it, by where they are and some ten blocks at a time, and strikes with its hand what has closed in. The hand counts as a weapon where weapons are listed. The injured wait is not offered, and gives way, while a mob on foot that can reach it is after it. Reuse the goal's way off; no second controller.
 
@@ -102,6 +104,23 @@ It should also help a player whose only tools broke, one with a goal stopped or 
 **Bar, before any count:** the case red on main at least 18 of 20 (20 of 20 here), the change alive at least 38 of 40, the southern scene the same. Guards, each at least 19 of 20 and as on main: a wooden sword, the portal goal, a creeper hissing beside it, lava or a drop on the far side (no walk into it), an enderman or zombified piglin not after it (not struck), a cow (not struck), hurt with no mob about (it waits as before), walled in with a zombie outside (it stays).
 
 **What would count against it:** later deaths within 600 ticks not down by half on fresh E-73 worlds (not the held-out ones); deaths moved to falls, water or lava by the walk; or a player that only walks away for days. The goal's control did that for its 900 ticks, and the husk lived. Living on is needed for a first log, and isn't one.
+
+## The repair, in four arms
+
+Written before any play of a count, 2027-01-02. One commit, a switch (`kindred.unarmedArm`) for the arm, each with all before it. All need no goal.
+
+| Arm | What it adds |
+| --- | --- |
+| A | The step back is from the nearest mob it sees |
+| B | Nothing carried to fight with and a mob it sees after it: the goal's own walk off (`backOff`), first. After one is refused, none for 100 ticks |
+| C | The hand counts as a weapon: struck with only where no walk off is on offer, at a mob after it and in reach, never a creeper, not under 6 health |
+| D | No injured wait while a mob it sees is after it, and one under way is cut |
+
+**Scenes** ([the case's class](../../companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeRespawnUnderAttackGameTests.java), frozen here; starts, distances and moments shifted by play, the same for every arm). NORTH as committed, SOUTH, and BOTH (a husk from each). Alive at 900 ticks passes.
+**Bar.** Main dead in at least 18 of 20 in NORTH. Each arm: NORTH 40, SOUTH 20, BOTH 20, given with 95% Wilson intervals. Recommended: the smallest arm with at least 38 of 40 in NORTH; SOUTH and BOTH are told beside it.
+**Guards**, each 20 of 20 on the recommended arm, main beside it: SWORD and GOAL (alive); CREEPER (alive, no blow, steps off); SKELETON (no blow, no step of its own nearer it); HURT (five health: alive, no blow, steps off); QUIET (no step at all); LEDGE (never off a shelf, into water or into lava but by a hit).
+**Against it:** a red guard; or plays of C and D that end with more harm taken than the same play of B.
+No play is left out or repeated. Plays are local.
 
 ## Limits
 
