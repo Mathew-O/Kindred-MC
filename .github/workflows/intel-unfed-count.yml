@@ -1,0 +1,47 @@
+# Throwaway (Intelligence): F-25c4iu, starts 40 to 79 with the rule, the twenty even ones without, neighbors three times. Never merged.
+# Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
+name: F-25c4iu count
+on:
+  push:
+    branches: [claude/intel-hurt-unfed-count-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 2b54f21f5dd76aa5b41950916e97308c5aa5951b}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Rounds
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'UNFED \|F-25c4iu' out/$t.log | cut -c1-700 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          for i in $(seq 0 $((4 - 1))); do
+            s=$((PART * 4 + i)); s=$((s + 40)); export KINDRED_TEST_UNFED_START=$s; play on-$s HurtUnfed; if [ $((i % 2)) = 0 ]; then KINDRED_TEST_UNFED=off play off-$s HurtUnfed; fi; if [ $i = 3 ] && [ $PART -lt 3 ]; then play near-$PART FoodFloor FoodLookEnd FoodStock FallenFoodClock FallingFood FishingFamished FullPackFood HealedHunt HuntCompass HuntCorner HuntDrop LastResortFood LifeFirst ArmFirst OwnRanch Ranch; fi
+          done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'ho-${{ matrix.part }}', path: out/, retention-days: 14}
