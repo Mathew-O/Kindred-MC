@@ -110,12 +110,59 @@ From zero, on the twice mended code: eleven cases, 40 rounds with it and 20 with
 - **The table's mend met nothing by itself:** in the 40 rounds with it, no table was refused for the player's own body. STOOD IN alone shows it at work.
 - **Three counts were played, and only this one is claimed.** The cases that had failed are 40 of 40 in it, but they were mended for, one after the other.
 
-## The table's cell: a change to every crafting table
+## The table's cell: a change outside the Nether too
 
-- **What it changes:** a cell refused for a crafting table because the player's own body was in it is passed over for 20 ticks instead of 2,400. In the Overworld as in the Nether, for any goal. A refusal for any other reason, and every other block, is as before.
-- **Classes that set a table down and stayed green with it,** once each: `CarriedTable`, `CastTable`, `NetherWayHome` (seven cases), `PickaxeBeforePortal` (two), `PickaxeFirst`, `RodFirst` (two), `ShieldWood` (three), `TableAlong` (two), `TableLoop` (three), and in the Nether `NetherStem` and `NetherTable`. Each set a table down in those plays.
-- **None of them met the refusal:** not one table was refused in those plays. **So STOOD IN is this change's only cover there.** In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
-- **Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
+**What it changes:** a cell refused for a crafting table because the player's own body was in it is passed over for 20 ticks instead of 2,400. Any other refusal, and every other block, is as before.
+
+**Where it acts, by the code. Narrower than I had said:** not every crafting table, but every one set down by a player's own goal, from its first day to the End. That path alone hands the reason for a refusal on.
+
+| Who asks for a table's cell | The change acts | Its classes, three rounds each |
+| --- | --- | --- |
+| **The first day and the tools,** by the goal's plan | yes | `PrepareMakings`, `ToolsFirst`, `WoodTrip`, `PortalCampaign`, `TableLoop`, `TableAlong`, `RoomForDrop`, `CornersInHand`, `TripKit` |
+| **By a furnace** | yes | `Smelter`, `FurnaceTaken`, `FurnaceWait` |
+| **In a shelter or under cover** | yes | `SealsOnce`, `LifeLook`, `Bunker` |
+| **What it makes on the way:** shield, armor, sword, bucket, rod, gold | yes | `ShieldWood`, `FollowUp`, `PlateFirst`, `ArmFirst`, `Bucket`, `Fish`, `FishingErrand`, `OverworldGold` |
+| **Before the portal and after,** and the End leg | yes | `CastTable`, `PickaxeBeforePortal`, `PickaxeFirst`, `RodFirst`, `EyesInVine`, `CarriedTable` |
+| **Manhunt and factions,** by the same plan | yes | `Manhunt`, `FactionPlay`, `FactionBase` |
+| **A build, a base, and what a build needs** | **no:** the reason isn't handed on, so the cell is set aside for 2,400 ticks or, for the build's own, by the build's rules, as on main | `Build`, `BuildNeeds`, `Base`, `BaseRepair`, `TradingHall`; some of these set one down by the goal's plan as well |
+| **Iron fetched for a teammate** | **no,** the same | none of these |
+| **A ranch, a wheat plot** | **no:** the goal isn't told at all | `OwnRanch`, `Ranch`, `PlotGrass` |
+| **Netherite** | **no,** the same as a ranch | **no case sets a table down for it** |
+
+**Three rounds of those forty classes with the change, all on one server each, 2027-01-02: 272 of 272, 272 of 272, 272 of 272.** Tables set down in them: 92, 89 and 91. Refused for the player's own body: twice.
+
+| Round | Case | What came of it |
+| --- | --- | --- |
+| 2 | `base-repair`, a builder's table | set down elsewhere, the case passed. The build's own table, where the change doesn't act |
+| 3 | `followUps`, a table for arrows and a bow | set down again at once, both made, the case passed. **Here the change acts** |
+
+**STOOD IN is the change's only sure cover.** `followUps` met the refusal where the change acts once in three rounds, by chance, and its table was then taken up by nobody: it shows no harm, not the gain. In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
+
+**Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
+
+## Its measure against the reference games, written before any of them was read
+
+The reference is the 120 one-player games on the ten worlds, without this change. The same worlds are to be played with it. Both are read by [nether_roof.py](../../tools/eval/nether_roof.py): minutes in the Nether, without a pickaxe there, and of those at Y 116 or higher; how each lack of a pickaxe ended; each trip for a stem.
+
+**The reader against the 391 minutes:** those were stuck minutes, 316 in e40c21 and 75 in e40c22. On ten games of e40c22 the reader gives **72.6,** all Echo's in 202, in one stay, and no other player any. e40c21's consoles are not at hand, so its 316 is not read again.
+
+| | With the change I expect | Against it |
+| --- | --- | --- |
+| **Lacks of a pickaxe in the Nether that end made** | a greater share than the reference's. In forty games before, 167 of 212 | the share no greater, over 20 lacks or more on each side |
+| **Minutes without a pickaxe, a player-hour in the Nether** | fewer, by a third or more | as many or more |
+| **Minutes under the roof, a game** | half or fewer: it acts before the climb, and only where a stem is near. The rest is F-25c4ip's | as many or more. Long stays are rare (3 in 60 player-games before), so this one alone decides nothing |
+| **Trips for a stem** | two in three or more end with a pickaxe | more than one in three end without, or a wait on 6,000 ticks after it began |
+| **No trip at all** in games where a player lacked wood alone | | the change doesn't reach what it was made for |
+
+**What it could cost: deaths it makes itself.** It walks up to 16 blocks to a stem and stands there some seconds cutting, making and picking up, hurt by what it did not see: a hoglin or a piglin behind the trunks, a blaze or ghast from above, a fall or lava by the way.
+- **Counted:** every death from a trip's beginning to 600 ticks after its end.
+- **Against it:** more than one trip in ten ends so; or two deaths by a mob the console shows it was not fighting or fleeing when it set out; or the deaths a player-hour in the Nether higher than the reference's at one-sided p under 0.10.
+- **Each such death is read by hand,** whatever the count.
+
+## Open, neither blocking
+
+- **ENDERMAN red in 3 of 20 with the change out:** main's own fault, now [F-25c6n53](F-25c6n53.md). First look: the head's pitch against the enderman's eyes, tick by tick, on "step down".
+- **PASSING red once in 20 with the three mends out:** the first count's fault, at the same spot, 18 on and 11 aside from where it began. With the mend for it in, 80 of 80 in the second and third counts. First look, if it ever comes back with them in: whether its last three refused walks were all within three blocks of where it then stood.
 
 ## To watch in the next games
 
