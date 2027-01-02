@@ -106,6 +106,14 @@ Nothing is written on the item, no owner set.
 
 **What it doesn't show.** Plain ground, by day, a teammate held still. No play has the teammate busy with work of its own, as it mostly is in a game.
 
+## Joined with F-25c4ih
+
+Both repairs change the same lines of `PlayerRuntime`, so this branch carries F-25c4ih (#1305, `e99691a07`) merged in, and main. Both rules stand as they were counted; only test hooks of the same name were made one.
+
+**One case of F-25c4ih had to follow the new meaning.** `aHandOverUnderWayIsDoneBeforeAnyMove` asked for the record in the very tick its teammate had the sword, which was right while the toss was the record. Now the record comes on the giver's next pass after the pickup. Played on the joined version as it was, it was red, 1 of 1, with the sword in its teammate's pack and no early move. It now gives the record 20 ticks, and asks for both: the piece with its teammate, and the record. Before, a toss recorded and never picked up passed.
+
+**Played on the joined version:** this row's class, `NativeHandOverCorner` and `NativeTeamShare` once each, 12 of 12. `NativeNoStep` with the case as it now is, three times, 10 of 10 each.
+
 ## The first count, stopped at 35 of 60 plays and not added to
 
 Commit `3f823b6a9`. With the rule TEAM, GONE and FOUND held 23 of 23; without it TEAM was wrong in 12 of 12. But four plays with the rule failed, all at odd starts, which were told and not judged, and they showed faults of the repair. So it was stopped, mended, and is counted from zero:

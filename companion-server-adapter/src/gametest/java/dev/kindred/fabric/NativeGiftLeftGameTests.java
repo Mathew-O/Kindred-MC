@@ -120,7 +120,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                                 new ItemStack(Items.IRON_INGOT, 3));
                         loose.setVelocity(Vec3d.ZERO);
                         context.getWorld().spawnEntity(loose);
-                    } else f.runtime.swordPromisedForTest(f.id, other[0]);
+                    } else f.runtime.promiseForTest(f.id, other[0]);
                     since[0] = context.getTick();
                     context.runAtEveryTick(() -> {
                         var t = body(context, other[1]);
@@ -156,7 +156,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                     String step = f.runtime.nativeStatuses(Actor.console()).stream().filter(s -> s.id().equals(f.id)).findFirst().isEmpty() ? "" : String.valueOf(f.runtime.nativeActivityStatus(Actor.console(), f.id).work());
                     if (husk[0] >= 0 && turned[0].isEmpty() && (step.contains("native_fight") || step.contains("native_retreat") || step.contains("native_shoot"))) turned[0] = step + " after " + (in - husk[0]);
                     int has = giver.getInventory().count(given), had = taker == null ? 0 : taker.getInventory().count(given) ;
-                    var promises = f.runtime.promisesForTest(f.id);
+                    var promises = f.runtime.promiseStatesForTest(f.id);
                     boolean kept = promises.contains(SharedTask.TaskState.COMPLETED);
                     String told = String.format(Locale.ROOT, "%d ticks, first toss at %d, %d toss(es), giver has %d, the other %d, lying %d, promises %s, giver %.1f from the other", in, tossed[0], tosses[0], has, had,
                             lying(context, mid, given), promises, giver.getPos().distanceTo(there)) + (kind == Kind.HUSK ? ", turned to it: " + turned[0] + ", at " + step + ", health " + giver.getHealth() : "");
