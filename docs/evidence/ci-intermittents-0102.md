@@ -111,6 +111,14 @@ Sightings count every attempt, re-runs too. *Runs by change:* no game code / gam
 
 **Not in the table:** #1315's run 53281170038, still going as this was read. It changes no game code and went red in three shards by three cases: `NativeCoverMiddle.nearItsBlocksEdge…` (in the table), and two seen for the first time, [F-22c282](F-22c282.md) and [F-22c283](F-22c283.md).
 
+## Week by week
+
+**The figure to follow is the one with no game code changed,** first read at 25 of 52: it doesn't depend on who wrote the change. [`green_rate.py`](../../tools/support-batch-01/green_rate.py) counts it, and `corpus-weekly.yml` runs that each Sunday for the seven whole days before, its result in the run's summary. At some 50 such runs a week the figure is known to about 13 points either way, so one week's small move means nothing. Nothing is loosened, skipped or re-run because of it.
+
+```sh
+python3 tools/support-batch-01/green_rate.py --since 2026-12-28 --until 2027-01-02
+```
+
 ## Limits
 
 - Only files the build keeps for 14 days were read. 96 of the 275 runs were cancelled, most before their results were written.
