@@ -12466,7 +12466,7 @@ final class PlayerRuntime {
                 entry.handOverFailures = 0;
                 entry.handOverLastDistance = Double.MAX_VALUE;
                 teamCoordinator.revokeTask(task.id(), "Its teammate did not pick it up, six times");
-                letGo(entry, task);
+                letGo(entry, task, true);
                 KindredMod.LOGGER.info("{} lets go of handing over {}: {} did not pick it up, six times", name, task.title(), to);
                 entry.handOversWaitUntil = server.getTicks() + 1200;
                 return java.util.Optional.empty();
@@ -12569,13 +12569,16 @@ final class PlayerRuntime {
      * grants that teammate no piece like it: in step 8, 505 on Echo let go of an iron sword it had made for Sol 24 times,
      * each new find of iron enough to promise it again and walk for Sol again, six blocked walks at a time.
      */
-    private record LetGo(UUID to, String piece, double distance, Map<ShareOut.Slot, ShareOut.Material> kit, int held) { }
+    private record LetGo(UUID to, String piece, double distance, Map<ShareOut.Slot, ShareOut.Material> kit, int held, boolean untaken) { }
 
     /** How many blocks nearer its teammate must come than when it let go, if not back in the team's range or within reach. */
     static final double LET_GO_NEARER = 8;
 
     /** Records what stood as it let {@code task} go itself. */
-    private void letGo(Entry entry, SharedTask task) {
+    private void letGo(Entry entry, SharedTask task) { letGo(entry, task, false); }
+
+    /** As above; {@code untaken} when its teammate, within reach each time, did not pick it up (F-25c4ij). */
+    private void letGo(Entry entry, SharedTask task, boolean untaken) {
         var piece = HandOvers.Piece.of(task);
         var self = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
         if (piece == null || self == null) return;
@@ -12583,7 +12586,7 @@ final class PlayerRuntime {
         double away = mate != null && mate.getWorld() == self.getWorld() ? self.distanceTo(mate) : Double.MAX_VALUE;
         var kit = mate != null ? member(piece.to(), piece.to().toString(), mate).kit() : Map.<ShareOut.Slot, ShareOut.Material>of();
         int held = self.getInventory().count(Registries.ITEM.get(net.minecraft.util.Identifier.of(piece.material())));
-        entry.handOversLetGo.put(task.id(), new LetGo(piece.to(), piece.piece(), away, kit, held));
+        entry.handOversLetGo.put(task.id(), new LetGo(piece.to(), piece.piece(), away, kit, held, untaken));
     }
 
     /** The body in the world of the player {@code id}, connected and alive, or null. */
@@ -12601,7 +12604,8 @@ final class PlayerRuntime {
     /**
      * Whether a hand-over it let go itself still waits (E-40a1a). It is taken up again once its teammate comes nearer
      * (back in the team's range, {@value #LET_GO_NEARER} blocks nearer, or within reach and in sight), once the teammate's
-     * kit changes, or, the piece not yet made, once it holds more of the material; the record is then dropped.
+     * kit changes, or, the piece not yet made, once it holds more of the material; the record is then dropped. Being within reach is no change for one that
+     * was not picked up there (F-25c4ij): it was taken up again at once, and tossed six times more a minute later, for as long as they stood together.
      */
     private boolean stillLetGo(Entry entry, SharedTask task, ServerPlayerEntity self) {
         var was = entry.handOversLetGo.get(task.id());
@@ -12614,7 +12618,7 @@ final class PlayerRuntime {
         if (self.getInventory().count(made) == 0 && held > was.held()) why = "it holds more " + piece.material();
         if (why == null && mate != null && mate.getWorld() == self.getWorld()) {
             double away = self.distanceTo(mate);
-            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || handsOver(self, mate))) {
+            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || !was.untaken() && handsOver(self, mate))) {
                 why = "its teammate " + Math.round(away) + " blocks off, " + (was.distance() == Double.MAX_VALUE ? "out of its world" : Math.round(was.distance()))
                         + " when it let go";
             } else if (!member(was.to(), was.to().toString(), mate).kit().equals(was.kit())) {

@@ -110,6 +110,16 @@ Two faults found by Engineering in reading it, not mended here, as that would vo
 - **A toss at less than 0.001 blocks** returns before the gift is noted. The step then reads the last gift, which may be an old one, taken long ago.
 - **A giver that dies while its gift lies there** forgets it. The piece picked up afterwards isn't counted, and is made a second time.
 
+## Counted on Actions on the joined code: one red in 240, and a fault of the repair
+
+2027-01-02, run [53288807282](https://github.com/Mathew-O/Kindred-MC/actions/runs/53288807282), `1b53dbbac`, 40 rounds, rule on. `NativeNoStep` 10 of 10 in all 40, the two neighbours 6 of 6 in all ten. This row's cases 40 of 40, **but FULL 39 of 40: start 26 tossed a seventh time.** The jobs read green as they only say that the rounds ran.
+
+**It was no chance.** After six tosses nobody picked up, the promise is let go. What is let go is taken up again "once its teammate is within reach" (E-40a1a), written for a teammate that couldn't be reached. One with no room is within reach all along. So it was taken up at once, and a minute later tossed six times more, and so on for as long as the two stood together. In the other 39 plays, and in all 40 of the second count, the case ended in the tick or two before that and read as held. **So FULL's "let go" in the counts above says less than it seems.**
+
+**Mended:** let go because it was not picked up, a promise isn't taken up again for being within reach, only once its teammate's kit changes or they come back from out of the team's range. **The case now watches on for 1,600 ticks** after the promise is let go, past the minute's wait. That makes it stricter; its other marks are as they were. Everything is counted again from zero, 40 rounds on Actions, and the case as it is now three times on the rule before the mend.
+
+COUNTRESULT
+
 ## Joined with F-25c4ih
 
 Both repairs change the same lines of `PlayerRuntime`, so this branch carries F-25c4ih (#1305, `e99691a07`) merged in, and main. Both rules stand as they were counted; only test hooks of the same name were made one.
