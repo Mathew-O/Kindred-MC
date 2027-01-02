@@ -16,7 +16,7 @@ jobs:
         part: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 75f97971beacc45d72eb42b333175e447b3c42cf}
+        with: {ref: 780b4937497a573410d541b0936dd9e87c831440}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
