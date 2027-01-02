@@ -1,0 +1,1392 @@
+{
+ "schema": "kindred.ops-report.v1",
+ "repository": "Mathew-O/Kindred-MC",
+ "window": {
+  "since": "2026-12-19T05:19:56+00:00",
+  "until": "2027-01-02T05:19:56+00:00",
+  "days": 14.0
+ },
+ "coverage": {
+  "pullRequestsRead": 800,
+  "runs": 2411,
+  "buildRuns": 1505,
+  "buildRunsWithJobs": 1505,
+  "runsWithJobs": 1505,
+  "buildRunsOverJobCap": 0,
+  "pullRequestRunsWithoutPr": 0
+ },
+ "pullRequests": {
+  "opened": 747,
+  "merged": 704,
+  "closedUnmerged": 37,
+  "hoursToMerge": {
+   "n": 704,
+   "median": 3.31,
+   "p90": 8.81,
+   "max": 98.28
+  },
+  "mergedPerDay": 50.29
+ },
+ "buildAndTest": {
+  "runs": 1505,
+  "byEventAndConclusion": {
+   "pull_request": {
+    "cancelled": 470,
+    "failure": 155,
+    "success": 746,
+    "unfinished": 1
+   },
+   "push": {
+    "cancelled": 16,
+    "failure": 41,
+    "success": 75,
+    "unfinished": 1
+   }
+  },
+  "wallMinutes": {
+   "n": 1017,
+   "median": 39.12,
+   "p90": 81.13,
+   "max": 117.35
+  },
+  "wallMinutesWithNativeSuite": {
+   "n": 1004,
+   "median": 39.29,
+   "p90": 81.28,
+   "max": 117.35
+  },
+  "queueSeconds": {
+   "n": 1454,
+   "median": 30.5,
+   "p90": 491.1,
+   "max": 5973.0
+  },
+  "nativeVerdicts": {
+   "runs": 1005,
+   "failed": 195,
+   "failedShare": 0.194
+  },
+  "runsPerPrHeadSha": {
+   "n": 1370,
+   "median": 1.0,
+   "p90": 1.0,
+   "max": 3
+  },
+  "runsPerMergedPr": {
+   "n": 701,
+   "median": 1,
+   "p90": 3.0,
+   "max": 22
+  },
+  "nativeSuiteRunsPerMergedPr": {
+   "n": 701,
+   "median": 1,
+   "p90": 3.0,
+   "max": 19,
+   "total": 1243
+  },
+  "cancelled": {
+   "runs": 486,
+   "of": 1503,
+   "share": 0.3234
+  },
+  "reruns": {
+   "runs": 248,
+   "of": 1505,
+   "share": 0.1648,
+   "extraAttempts": 251,
+   "endedSuccess": 185
+  }
+ },
+ "shards": {
+  "shards": {
+   "1": {
+    "n": 1023,
+    "medianMinutes": 26.48
+   },
+   "2": {
+    "n": 1049,
+    "medianMinutes": 27.88
+   },
+   "3": {
+    "n": 1031,
+    "medianMinutes": 24.57
+   },
+   "4": {
+    "n": 1013,
+    "medianMinutes": 24.27
+   },
+   "5": {
+    "n": 1012,
+    "medianMinutes": 24.38
+   },
+   "6": {
+    "n": 121,
+    "medianMinutes": 34.15
+   }
+  },
+  "slowestOverFastest": 1.407,
+  "setupSteps": {
+   "checkout": {
+    "n": 5249,
+    "medianSeconds": 3.0
+   },
+   "jdk": {
+    "n": 5249,
+    "medianSeconds": 0.0
+   },
+   "gradleSetup": {
+    "n": 5249,
+    "medianSeconds": 6.0
+   },
+   "junitBuildAndTests": {
+    "n": 1012,
+    "medianSeconds": 1099.5
+   },
+   "shardGradleBuild": "not available"
+  }
+ },
+ "runnerMinutes": {
+  "byWorkflow": {
+   "build.yml": {
+    "runs": 1505,
+    "runsWithJobs": 1505,
+    "jobMinutes": 190394.2,
+    "runsElapsedOnly": 0,
+    "elapsedMinutes": 0.0
+   },
+   "corpus-gate.yml": {
+    "runs": 314,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 314,
+    "elapsedMinutes": 39963.1
+   },
+   "e40-probe.yml": {
+    "runs": 45,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 45,
+    "elapsedMinutes": 3325.8
+   },
+   "reps.yml": {
+    "runs": 83,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 83,
+    "elapsedMinutes": 2931.5
+   },
+   "reps-foodstock.yml": {
+    "runs": 73,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 73,
+    "elapsedMinutes": 2482.5
+   },
+   "reps-water4.yml": {
+    "runs": 28,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 28,
+    "elapsedMinutes": 1268.5
+   },
+   "reps-f25c6q.yml": {
+    "runs": 43,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 43,
+    "elapsedMinutes": 324.7
+   },
+   "reps-acct.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 232.6
+   },
+   "pace-probe.yml": {
+    "runs": 4,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 4,
+    "elapsedMinutes": 227.2
+   },
+   "e40c11r-push.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 179.7
+   },
+   "e40c13-push.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 178.2
+   },
+   "count-dig.yml": {
+    "runs": 10,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 10,
+    "elapsedMinutes": 165.7
+   },
+   "reps-wall.yml": {
+    "runs": 4,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 4,
+    "elapsedMinutes": 162.5
+   },
+   "reps-blaze.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 155.7
+   },
+   "s1-fortress-push.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 149.0
+   },
+   "no-step-reps.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 145.3
+   },
+   "reps-k20.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 140.1
+   },
+   "reps-shard.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 135.3
+   },
+   "reps-bed.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 127.4
+   },
+   "e40c12r-push.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 127.0
+   },
+   "lost-daylight-reps.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 127.0
+   },
+   "reps-shelter.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 126.6
+   },
+   "reps-classes.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 121.0
+   },
+   "way-back-reps3.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 120.4
+   },
+   "reps-k6a.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 115.9
+   },
+   "reps-wand.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 112.0
+   },
+   "stop-hunt.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 111.0
+   },
+   "count-hunt.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 104.7
+   },
+   "night-climb-reps.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 100.8
+   },
+   "loops-cook-first-count.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 96.2
+   },
+   "reps-k6.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 91.9
+   },
+   "count-along.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 91.9
+   },
+   "reps-kg.yml": {
+    "runs": 4,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 4,
+    "elapsedMinutes": 88.0
+   },
+   "count-shape.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 86.1
+   },
+   "reps-k24.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 79.4
+   },
+   "one-cache-trial.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 72.7
+   },
+   "dashboard-deploy.yml": {
+    "runs": 29,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 29,
+    "elapsedMinutes": 71.7
+   },
+   "measure-losing.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 70.9
+   },
+   "reps-unarmedheld.yml": {
+    "runs": 5,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 5,
+    "elapsedMinutes": 70.5
+   },
+   "reps-level.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 70.5
+   },
+   "way-back-reps2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 70.0
+   },
+   "reps-low.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 66.3
+   },
+   "scene-112700.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 65.6
+   },
+   "count-k36.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 64.9
+   },
+   "count-food.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 64.8
+   },
+   "reps-way.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 63.2
+   },
+   "count-seal.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 62.0
+   },
+   "reps-noeffect.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 60.0
+   },
+   "reps-fall.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 59.1
+   },
+   "night-mobs.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 57.8
+   },
+   "probe-1071.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 57.7
+   },
+   "reps-k18.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 57.0
+   },
+   "reps-kept.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 56.5
+   },
+   "reps-f22c151a.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 55.1
+   },
+   "reps-foe.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 54.6
+   },
+   "way-back-reps.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 54.3
+   },
+   "reps-k21.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 54.2
+   },
+   "reps-k4.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 53.7
+   },
+   "way-back-reps4.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 52.2
+   },
+   "reps-k3f.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 51.6
+   },
+   "reps-k5.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 49.6
+   },
+   "count-blaze.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 46.2
+   },
+   "reps-f22c159-mix.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 45.3
+   },
+   "held-feet-reps.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 44.4
+   },
+   "reps-j7cls.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 44.1
+   },
+   "way-back-reps6.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 44.0
+   },
+   "reps-dn1.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 43.6
+   },
+   "count-ghast.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 43.5
+   },
+   "reps-replay.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 42.3
+   },
+   "reps-f170.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 42.1
+   },
+   "reps-k3a1.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 42.0
+   },
+   "reps-k15a.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 39.9
+   },
+   "measure-6y.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 39.7
+   },
+   "way-back-reps5.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 39.3
+   },
+   "reps-k3a1br.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 38.9
+   },
+   "reps-stepout.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 36.9
+   },
+   "reps-bubbles.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 36.9
+   },
+   "reps-k3k.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 35.2
+   },
+   "reps-gap.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 33.7
+   },
+   "reps-f171.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 33.7
+   },
+   "stage-trial.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 33.6
+   },
+   "e40-trial.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 33.5
+   },
+   "reps-k4b.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 32.2
+   },
+   "loops-one-case.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 32.1
+   },
+   "reps-k3lclsfinal.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 31.9
+   },
+   "reps-air.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 31.8
+   },
+   "reps-20a.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 31.6
+   },
+   "reps-dh12clsd.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 30.8
+   },
+   "reps-lin.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 29.4
+   },
+   "reps-blazewall-x40.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 29.2
+   },
+   "reps-f22c159.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 29.0
+   },
+   "reps-l5edge.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 28.9
+   },
+   "way-back-scenes.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 28.6
+   },
+   "reps-e07e2.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 27.9
+   },
+   "reps-dh12b20e.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 27.6
+   },
+   "reps-k2main.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 27.6
+   },
+   "reps-water.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 27.1
+   },
+   "bucket-reps.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 26.2
+   },
+   "reps-k3lmclasses.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 25.0
+   },
+   "classes-f25c4ec.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 24.9
+   },
+   "reps-k3e.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 24.8
+   },
+   "hotbar-reps.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 24.6
+   },
+   "count-roof.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 24.3
+   },
+   "reps-inreach2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 24.1
+   },
+   "count-climb.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 24.1
+   },
+   "reps-k3e1.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 23.8
+   },
+   "reps-cornered.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 23.1
+   },
+   "reps-dh12clsc.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.9
+   },
+   "reps-k3jclasses.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.7
+   },
+   "reps-j7b20c.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.5
+   },
+   "reps-k3lclasses.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.4
+   },
+   "reps-24d.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.4
+   },
+   "reps-cove.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.4
+   },
+   "reps-inreach.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 21.3
+   },
+   "reps-dh12cls.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 20.9
+   },
+   "reps-dh12clsb.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 20.6
+   },
+   "reps-k3jfix.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 19.9
+   },
+   "count-lower.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 19.3
+   },
+   "reps-l5.yml": {
+    "runs": 4,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 4,
+    "elapsedMinutes": 18.6
+   },
+   "reps-hoglinstop.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 18.5
+   },
+   "reps-dh12main.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 18.5
+   },
+   "reps-dh12b20c.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 18.1
+   },
+   "training-archive.yml": {
+    "runs": 11,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 11,
+    "elapsedMinutes": 17.8
+   },
+   "reps-j7b20d.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 17.4
+   },
+   "reps-j5b20.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 17.4
+   },
+   "reps-headway.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 17.2
+   },
+   "reps-j7main.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 16.7
+   },
+   "reps-walkstop.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 15.6
+   },
+   "reps-quarrymain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 15.6
+   },
+   "count-back.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 15.6
+   },
+   "reps-j7b20b.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 15.5
+   },
+   "reps-k3jsplinter.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 14.4
+   },
+   "reps-ccbranch.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 13.8
+   },
+   "reps-f22c151a-clear.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 13.7
+   },
+   "reps-dh12b20.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 13.3
+   },
+   "reps-j7b20.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 12.7
+   },
+   "reps-k3i3.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 12.0
+   },
+   "rust-tools.yml": {
+    "runs": 16,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 16,
+    "elapsedMinutes": 11.5
+   },
+   "reps-6x.yml": {
+    "runs": 2,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 2,
+    "elapsedMinutes": 11.4
+   },
+   "reps-k3i2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 11.2
+   },
+   "reps-k3lmerged.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 10.7
+   },
+   "reps-j5c20.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 10.5
+   },
+   "reps-6x2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 10.3
+   },
+   "reps-j5biron.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.7
+   },
+   "reps-6y5.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.7
+   },
+   "reps-6y4.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.7
+   },
+   "reps-k3jmerged.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.2
+   },
+   "reps-k3iconf.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.1
+   },
+   "reps-dh12b20d.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 9.1
+   },
+   "reps-j5b20b.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 8.8
+   },
+   "verify-episode.yml": {
+    "runs": 3,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 3,
+    "elapsedMinutes": 8.8
+   },
+   "reps-dh12b20b.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 8.6
+   },
+   "reps-k3ibr.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 8.3
+   },
+   "reps-k3ibr2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 8.2
+   },
+   "reps-k3jmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 7.7
+   },
+   "diag-6y.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 7.5
+   },
+   "reps-f27a9.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 7.4
+   },
+   "reps-j5bdirtmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 7.1
+   },
+   "reps-k3lfinal.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 7.1
+   },
+   "reps-j5cmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 6.5
+   },
+   "reps-j5cmain2.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 6.2
+   },
+   "reps-6y3.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 6.0
+   },
+   "reps-j5bmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 6.0
+   },
+   "reps-j5bdiag.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 5.1
+   },
+   "reps-k3lmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 4.6
+   },
+   "reps-k3lbranch.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 4.5
+   },
+   "reps-k3i.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 4.3
+   },
+   "reps-k3jbranch.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 4.3
+   },
+   "scene-rate.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 4.0
+   },
+   "reps-ccmain.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 3.9
+   },
+   "pace-diagnosis.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 3.8
+   },
+   "rerun-proof.yml": {
+    "runs": 6,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 6,
+    "elapsedMinutes": 3.6
+   },
+   "corpus-weekly.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 0.8
+   },
+   "inventory-eval.yml": {
+    "runs": 1,
+    "runsWithJobs": 0,
+    "jobMinutes": 0.0,
+    "runsElapsedOnly": 1,
+    "elapsedMinutes": 0.8
+   }
+  },
+  "wasted": {
+   "definition": "Job minutes of \"Build and test\" runs that (a) concluded cancelled, or (b) were pull_request runs of a pull request since merged, on a head SHA other than the one it merged with. A run matching both counts once, under (a). Runs of open or closed-unmerged pull requests count only if cancelled.",
+   "buildAndTestMinutes": 190394.2,
+   "cancelledRuns": 486,
+   "cancelledMinutes": 27301.1,
+   "supersededRuns": 266,
+   "supersededMinutes": 42575.1,
+   "wastedMinutes": 69876.2,
+   "wastedShare": 0.367
+  }
+ },
+ "docsOnly": {
+  "prsClassified": 715,
+  "docsOnlyPrs": 130,
+  "docsOnlyShare": 0.1818,
+  "docsOnlyPrsThatRanNative": 130,
+  "docsOnlyRuns": 228,
+  "docsOnlyNativeSuiteRuns": 222,
+  "nativeSuiteRunsOfClassifiedPrs": 1319,
+  "docsOnlyRunnerMinutes": 20357.0,
+  "docsOnlyShardMinutes": 17433.2
+ }
+}
