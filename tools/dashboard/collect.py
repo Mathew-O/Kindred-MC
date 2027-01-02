@@ -11,6 +11,7 @@ import jsonschema
 REPO = "Mathew-O/Kindred-MC"
 CACHE = os.getenv("REPLAY")
 OUT = ROOT / "dashboard/public/data.json"
+SETS = Path(__file__).with_name("sets.json")
 
 
 def api(key, path, binary=False):
@@ -68,10 +69,32 @@ def pages(i, key):
             break
 
 
+def named(r):
+    return safe(r["name"].removeprefix("E-40 probe ").split(":")[0])
+
+
+def held(rows, sets):
+    """{batch name: its set} for the planned sets that aren't whole: their figures are not collected at all.
+
+    A set is whole when each of its batches has a run that succeeded, or one played again that ended either way. Taking
+    a set out of sets.json publishes what there is of it.
+    """
+    out = {}
+    for planned in sets:
+        names = {n: o for o in planned["batches"] for n in (o, o + "-again")}
+        mine = [(named(r), r["conclusion"]) for r in rows if named(r) in names]
+        done = {
+            names[n] for n, end in mine if end == "success" or end and n != names[n]
+        }
+        if done != set(planned["batches"]) or not all(end for _, end in mine):
+            out.update(dict.fromkeys(names, planned["set"]))
+    return out
+
+
 def getrun(r):
     run = workflow(r)
     i = r["id"]
-    run["name"] = safe(r["name"].removeprefix("E-40 probe ").split(":")[0])
+    run["name"] = named(r)
     run["jobs"] = []
     for j in pages(i, "jobs"):
         m = re.fullmatch(r"probe \((-?\d+(?:-r\d+)?)\)", j["name"])
@@ -276,46 +299,57 @@ def main():
         batches[b["id"]] = b
     for b in archived(batches):
         batches[b["id"]] = b
+    listed = []
     for page in range(1, 101):
         rows = api(
             "runs" + str(page),
             f"actions/workflows/e40-probe.yml/runs?per_page=100&page={page}",
         )["workflow_runs"]
-        for r in rows:
-            i = r["id"]
-            prev = runs.get(i, {})
-            if (
-                prev.get("attempt") == r["run_attempt"]
-                and prev["status"] == r["conclusion"]
-                and (CACHE or prev.get("enriched", True))
-                and prev.get("name") != "Rejected evidence"
-            ):
-                continue
-            try:
-                run, b = getrun(r)
-            except (
-                ValueError,
-                KeyError,
-                TypeError,
-                AttributeError,
-                IndexError,
-                zipfile.BadZipFile,
-                jsonschema.ValidationError,
-            ) as exc:
-                print("Rejected artifact", i, type(exc).__name__)
-                if str(i) in batches:
-                    raise
-                run, b = workflow(r), None
-                run.update(name="Rejected evidence", jobs=[])
-            runs[i] = run
-            if b:
-                batches[str(i)] = b
-            elif r["conclusion"] and str(i) in batches:
-                # Retain the prior scored attempt if its replacement has no evidence.
-                runs[i]["priorAttempt"] = prev.get("priorAttempt", prev.get("attempt"))
-                batches[str(i)]["incomplete"] = True
+        listed += rows
         if len(rows) < 100:
             break
+    waiting = held(listed, json.loads(SETS.read_text()))
+    for r in listed:
+        i = r["id"]
+        prev = runs.get(i, {})
+        if named(r) in waiting:
+            # Nothing of it is read: no artifact is opened, and with no buildSha its recordings stay out too.
+            runs[i] = dict(
+                workflow(r), name=named(r), jobs=[], held=waiting[named(r)]
+            )
+            batches.pop(str(i), None)
+            continue
+        if (
+            prev.get("attempt") == r["run_attempt"]
+            and prev["status"] == r["conclusion"]
+            and (CACHE or prev.get("enriched", True))
+            and prev.get("name") != "Rejected evidence"
+            and not prev.get("held")
+        ):
+            continue
+        try:
+            run, b = getrun(r)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            IndexError,
+            zipfile.BadZipFile,
+            jsonschema.ValidationError,
+        ) as exc:
+            print("Rejected artifact", i, type(exc).__name__)
+            if str(i) in batches:
+                raise
+            run, b = workflow(r), None
+            run.update(name="Rejected evidence", jobs=[])
+        runs[i] = run
+        if b:
+            batches[str(i)] = b
+        elif r["conclusion"] and str(i) in batches:
+            # Retain the prior scored attempt if its replacement has no evidence.
+            runs[i]["priorAttempt"] = prev.get("priorAttempt", prev.get("attempt"))
+            batches[str(i)]["incomplete"] = True
     recent = api("ci", "actions/runs?per_page=100")["workflow_runs"]
     ci = [
         workflow(r)
