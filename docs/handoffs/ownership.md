@@ -67,6 +67,14 @@ Rows follow their subject, not the session that started them. Heads and next ste
 
 Its [owner decisions](lead-transition.md#decisions-waiting-for-the-owner) and [do-not-repeat list](lead-transition.md#do-not-repeat) bind every role.
 
+## Who decides
+
+The owner's standing instruction of 2027-01-02: he is seldom available, Engineering runs around the clock, and Engineering answers the other sessions' questions at its discretion. **Only a decision that changes how players behave is left to the owner.**
+
+- **Engineering decides:** test scenes and their counting, evaluation and CI tooling, batches and runner time, documentation, archive and dashboard work, the order of work, and whether a change is ready for review.
+- **The owner decides:** merging any change to what a player chooses or does in play (decision, survival, combat, navigation, social and mode rules), model training or training approval, spending, privacy, and anything irreversible. Engineering prepares these with the evidence, the bar written before the run, and a recommendation, and lists them under "Decisions waiting for the owner" on the [lead page](lead.md).
+- A default-off switch that changes no existing run is tooling. Turning it on by default is a behavior change.
+
 ## Rules
 
 - At most three permanent engineering specialists. A permanent role need not be running.
