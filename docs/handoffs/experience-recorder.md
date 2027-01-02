@@ -99,6 +99,9 @@ The run artifacts expire 30 days after the runs.
 - **For 3 days,** as an artifact of its own, `e40-record-<seed>-<attempt>`. The private archive opens it within minutes of a batch's end, and each morning takes what it missed. It is there kept as it was written. What anyone can see is that a file exists, its size, and in `run.json` its sha256.
 - **Never on the site.** It names nobody (`a1`, `a2`, `a3`), but holds the world's seed.
 
+- **Until there is a key, nobody runs the probe with its `experience` box ticked, from any branch.** A branch cut before this change still publishes the record. Checked 2027-01-02: no workflow starts the probe; it is only ever started by hand.
+- **The one new dependency** is PyNaCl 1.5.0, in the workflows alone: a sealed box can't be opened by whoever made it.
+
 **The private key** is made from a long random password, `RECORD_KEY`, in the `kindred-archive` environment beside `HF_TOKEN`; only main's archive job reads it. **The owner makes it and keeps a copy. No agent makes it, asks for it in a chat, or holds it.**
 
 1. In your phone's password manager, make a new random password of 40 characters or more. Save it there as "Kindred record key".
