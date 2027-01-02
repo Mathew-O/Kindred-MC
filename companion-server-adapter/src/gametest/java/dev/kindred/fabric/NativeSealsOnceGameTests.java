@@ -63,7 +63,7 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         List<MobEntity> mobs = new ArrayList<>();
-        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0}, behind = {0};
+        int[] joined = {0}, ticks = {-1}, died = {-1}, killed = {0}, waited = {0}, seals = {0}, opened = {-1}, blocks = {0}, iron = {-1}, shutIn = {0}, shutAt = {0}, behind = {0}, left = {0};
         boolean[] shut = {false}, told = {false}, back = {false};
         float[] lowest = {20};
         context.createTimedTaskRunner()
@@ -78,7 +78,9 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    // Always the same place in its chunk (F-22c267): the player looks through one chunk section after another, and with the hall in the
+                    // next one it saw it 4 ticks later, now and then only after its seal was in; then it knew of no hall and dug another way.
+                    BlockPos above = f.player().getBlockPos().up(105), o = origin[0] = above.add(6 - (above.getX() & 15), 0, 8 - (above.getZ() & 15)).toImmutable();
                     int r = 20;
                     FixtureGround.keep(context, o.add(-r - 1, -5, -r - 1), o.add(r + 1, 11, r + 1));
                     for (BlockPos cell : BlockPos.iterate(o.add(-r, -4, -r), o.add(r, 10, r))) {
@@ -136,8 +138,12 @@ public final class NativeSealsOnceGameTests implements FabricGameTest {
                         if (shut[0] && now < blocks[0]) {
                             shut[0] = false;
                             if (opened[0] < 0) opened[0] = ticks[0];
+                            left[0] = now;
                         }
-                        if (!shut[0] && progress.contains("wait behind the seal") && world.getBlockState(origin[0].up()).isOf(Blocks.COBBLESTONE)) { // Its block in, not the last tick's word.
+                        left[0] = Math.min(left[0], now);
+                        // The guards' second seal may stand anywhere in its tunnel (F-22c259): a block more than its opened one left there.
+                        boolean elsewhere = again && opened[0] > 0 && now > left[0];
+                        if (!shut[0] && progress.contains("wait behind the seal") && (elsewhere || world.getBlockState(origin[0].up()).isOf(Blocks.COBBLESTONE))) { // Its block in, not the last tick's word.
                             shut[0] = true;
                             shutAt[0] = ticks[0];
                             seals[0]++;

@@ -23,6 +23,12 @@ import dev.kindred.core.survival.PortalRunSnapshot;
 import dev.kindred.core.survival.WorldFacts;
 import dev.kindred.sim.SimWorld.Block;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -89,6 +95,15 @@ public final class SimRun {
     private boolean portalFramed, portalLit;
     private String lastHurtBy = "";
     private long lastHurt = Long.MIN_VALUE;
+    private ReplayVerdict.Out outTracker;
+    private boolean currentWithoutStep;
+    private int completedSteps;
+    private StringBuilder trace;
+    private Writer traceOut;
+    private int traceX = Integer.MIN_VALUE, traceY = Integer.MIN_VALUE, traceZ = Integer.MIN_VALUE;
+    private int traceChest = Integer.MIN_VALUE;
+    /** Corpus scenes set Easy/Normal/Hard. Empty keeps the previous generated-world combat numbers. */
+    private String difficulty = "";
     /** The mob it faces behind a raised shield in a fight, whose blast or arrows the shield stops; null when none. */
     private Mob guarding;
     /** Until when a run from a creeper is not tried again, as the campaign's after one found no way out. */
@@ -183,6 +198,8 @@ public final class SimRun {
             this.y = y;
             this.z = z;
             this.health = health;
+            // Vanilla bow draw takes 20 ticks before a skeleton releases a full-charge arrow.
+            this.cooldown = "skeleton".equals(kind) ? 20 : 0;
         }
     }
 
@@ -296,12 +313,23 @@ public final class SimRun {
             if (choice == null) {
                 // Nothing to set about: dug in for the night that is the campaign's wait for daylight, and no time stuck;
                 // otherwise a plan with nothing in it, which is.
+                currentWithoutStep = !sheltered;
                 watch(!sheltered);
                 pass(20, false);
+                currentWithoutStep = false;
                 continue;
             }
             long before = world.tick;
+            currentWithoutStep = false;
             var outcome = act(choice);
+            if (trace != null) {
+                traceMoveIfNeeded();
+                traceChestIfNeeded();
+            }
+            if (outcome.state().equals("COMPLETED")) {
+                completedSteps++;
+                if (trace != null) emitTrace("done\n");
+            }
             // A task that did not go is let be a while, as the campaign sets its own aside, not given out again at once.
             if (outcome.state().equals("BLOCKED")) setAside.put(choice.kind() + ":" + choice.label(), world.tick + 600);
             carryAlong();
@@ -312,6 +340,11 @@ public final class SimRun {
             // The runtime's own tasks (eating, its retreat from a hissing creeper) are not the campaign's: they leave its clock be.
             if (!choice.kind().equals("eat") && !choice.kind().equals("retreat")) watch(active(choice));
             if (health <= 0) die();
+        }
+        if (trace != null) {
+            traceMoveIfNeeded();
+            traceChestIfNeeded();
+            appendTraceState();
         }
         look();
         // Iron left in a furnace it is no longer near: smelted or not, the planner no longer counts it.
@@ -333,6 +366,114 @@ public final class SimRun {
 
     /** How many of {@code item} it holds now. */
     int holding(String item) { return count(item); }
+
+    /** Read-only observer mirroring {@code ReplayGameTests.Out}. */
+    void trackOut(double sx, double sy, double sz) { this.outTracker = new ReplayVerdict.Out(sx, sy, sz); }
+
+    ReplayVerdict.Out outTracker() { return outTracker; }
+
+    int completedSteps() { return completedSteps; }
+
+    long endTick() { return world.tick; }
+
+    long playedTicks() { return world.tick - start; }
+
+    float health() { return health; }
+
+    int food() { return food; }
+
+    int airTicks() { return air; }
+
+    int burningTicks() { return burning; }
+
+    int chestTier() { return chestTier; }
+
+    void enableTrace() {
+        enableTrace(null);
+    }
+
+    /** Writes the compact trace as the decision loop produces it, so a consumer can apply actions before the run ends. */
+    void enableTrace(Path file) {
+        this.trace = new StringBuilder(4096);
+        if (file != null) {
+            try {
+                Files.createDirectories(file.getParent());
+                this.traceOut = Files.newBufferedWriter(file, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        emitTrace("# kindred-trace " + TRACE_FORMAT_VERSION + "\n");
+        this.traceX = x;
+        this.traceY = y;
+        this.traceZ = z;
+        this.world.onSet = (bx, by, bz, block) ->
+                emitTrace("set " + bx + " " + by + " " + bz + " " + block.name() + "\n");
+        traceChest = chestTier;
+        emitTrace("chest " + chestTier + "\n");
+        appendTraceState();
+    }
+
+    void closeTrace() {
+        if (traceOut == null) return;
+        try {
+            traceOut.flush();
+            traceOut.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            traceOut = null;
+        }
+    }
+
+    private void emitTrace(String line) {
+        if (trace == null) return;
+        trace.append(line);
+        if (traceOut != null) {
+            try {
+                traceOut.write(line);
+                traceOut.flush();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    private void traceMoveIfNeeded() {
+        if (trace == null) return;
+        if (x != traceX || y != traceY || z != traceZ) {
+            emitTrace("move " + x + " " + y + " " + z + "\n");
+            traceX = x; traceY = y; traceZ = z;
+        }
+    }
+
+    private void traceChestIfNeeded() {
+        if (trace == null) return;
+        if (chestTier != traceChest) {
+            emitTrace("chest " + chestTier + "\n");
+            traceChest = chestTier;
+        }
+    }
+
+    String traceText() { return trace == null ? "" : trace.toString(); }
+
+    /** Compact differential trace schema. Version 2 adds eat ops, per-step state, and a wider end summary. */
+    static final int TRACE_FORMAT_VERSION = 2;
+
+    float saturation() { return saturation; }
+
+    float exhaustion() { return exhaustion; }
+
+    private void appendTraceState() {
+        if (trace == null) return;
+        emitTrace("st " + world.tick + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", health) + " "
+                + food + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", saturation) + " "
+                + String.format(java.util.Locale.ROOT, "%.6f", exhaustion) + " "
+                + air + " " + burning + " "
+                + x + " " + y + " " + z + "\n");
+    }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
     void mob(String kind, double mx, double my, double mz, float mobHealth) {
@@ -426,6 +567,10 @@ public final class SimRun {
     private Choice decide() {
         var candidates = new ArrayList<TaskPreferences.Candidate>();
         var choices = new HashMap<UUID, Choice>();
+        // Match native PortalRunCampaign shortOfBreath: submerged with air < maxAir / 2 (150 ticks).
+        if (world.at(x, y + 1, z) == Block.WATER && air < 150) {
+            urgent(candidates, choices, 100, new Choice("breathe", "Swim to open air", null, null));
+        }
         // As the runtime's emergency rule: a creeper whose fuse is lit is backed away from (0b, URGENT 98).
         for (Mob mob : mobs) {
             if (mob.kind.equals("creeper") && mob.fuse >= 0 && distance(mob) <= 6) {
@@ -726,8 +871,33 @@ public final class SimRun {
             case "seal" -> sealIn();
             case "wait" -> waitForDaylight();
             case "drops" -> recover();
+            case "breathe" -> breathe();
             default -> step(choice.step());
         };
+    }
+
+    /**
+     * Local air-seeking swim step when submerged and short of breath (matching PortalRunCampaign's
+     * shortOfBreath threshold: air < 150). Searches only passable water/open cells within 6 steps
+     * (no clipping through solid blocks, no teleporting, no privileged world knowledge). If no air
+     * cell is reachable within local sight, returns blocked and the player legitimately continues
+     * taking drowning risk.
+     */
+    private Outcome breathe() {
+        // Vertical-only ascent test (H6b): climb only if there is a contiguous passable column
+        // leading straight up to open air within 6 blocks (no horizontal BFS under overhangs).
+        final int maxUp = 6;
+        for (int dy = 1; dy <= maxUp; dy++) {
+            int ny = y + dy;
+            if (!world.inside(x, ny, z) || !fits(x, ny, z, true)) break;
+            if (world.at(x, ny + 1, z).open()) {
+                y = y + 1;
+                pass(10, false);
+                return Outcome.done("native_breathe");
+            }
+        }
+        pass(5, false);
+        return Outcome.blocked("native_breathe", "no open air directly above");
     }
 
     private Outcome step(PortalRunPlanner.Step step) {
@@ -1212,7 +1382,7 @@ public final class SimRun {
     /** A block its tools can harvest, as the adapter's {@code bestTool} finds one: a pickaxe of the tier it takes for rock and ore. */
     private boolean harvestable(Block b) {
         int tier = switch (b) {
-            case STONE, COBBLE, COAL_ORE, FURNACE -> 1;
+            case STONE, COBBLE, COAL_ORE, FURNACE, SPAWNER -> 1;
             case IRON_ORE -> 2;
             case DIAMOND_ORE -> 3;
             case OBSIDIAN -> 4;
@@ -1432,9 +1602,19 @@ public final class SimRun {
             case DIRT, GRASS, SAND -> 0.5;
             case GRAVEL -> 0.6;
             case LEAVES -> 0.2;
+            case CACTUS -> 0.4;
+            case SPAWNER -> 5;
+            case CHEST -> 2.5;
+            case SOUL_SAND -> 0.5;
+            case BED, COCOA, DRIPLEAF, SCULK -> 0.2;
+            case AMETHYST -> 1.5;
+            case STAIR, TRAPDOOR, SLAB, DOOR -> 2;
+            case FIRE, SOUL_FIRE -> 0;
+            case LADDER -> 0.4;
+            case CANDLE -> 0.1;
             default -> 1;
         };
-        boolean pick = b == Block.STONE || b == Block.COBBLE || b == Block.COAL_ORE || b == Block.IRON_ORE || b == Block.DIAMOND_ORE || b == Block.OBSIDIAN;
+        boolean pick = b == Block.STONE || b == Block.COBBLE || b == Block.COAL_ORE || b == Block.IRON_ORE || b == Block.DIAMOND_ORE || b == Block.OBSIDIAN || b == Block.SPAWNER;
         boolean axe = b == Block.LOG || b == Block.PLANKS;
         int tier = pick ? pickaxeTier : axe ? axeTier : 0;
         double speed = switch (tier) { case 1 -> 2; case 2 -> 4; case 3 -> 6; case 4 -> 8; default -> 1; };
@@ -1466,6 +1646,7 @@ public final class SimRun {
         swordTier = count("iron_sword") > 0 ? 3 : count("stone_sword") > 0 ? 2 : count("wooden_sword") > 0 ? 1 : 0;
         axeTier = count("stone_axe") > 0 ? 2 : count("wooden_axe") > 0 ? 1 : 0;
         chestTier = count("iron_chestplate") > 0 ? 3 : 0;
+        traceChestIfNeeded();
     }
 
     /** A recipe: what it takes, how many it makes, and whether it wants a crafting table. */
@@ -1813,6 +1994,11 @@ public final class SimRun {
         take(what, 1);
         food = Math.min(20, food + switch (what) { case "cooked_meat" -> 8; case "bread" -> 5; default -> 3; });
         saturation = Math.min(food, saturation + switch (what) { case "cooked_meat" -> 12.8f; case "bread" -> 6f; default -> 1.8f; });
+        // Eating is applied after the 32-tick use animation, matching vanilla's consume-then-feed order in this simulator.
+        if (trace != null) {
+            emitTrace("eat " + what + "\n");
+            appendTraceState();
+        }
         return Outcome.done("native_eat");
     }
 
@@ -1930,9 +2116,13 @@ public final class SimRun {
                     var walled = cover(hissing);
                     if (walled.state().equals("COMPLETED")) return Outcome.done("native_fight");
                 }
-                guarding = hissing != null ? hissing : shield && (creeper || mob.kind.equals("skeleton")) ? mob : null;
-                pass(12, false);
-                if (!mobs.contains(mob)) break;
+                // Match NativeFightAction (F-25c4db): with a shield, guard while the swing recovers against any hostile mob.
+                guarding = hissing != null ? hissing : shield ? mob : null;
+                // Vanilla weapon starts at full attack charge on entry; cooldown wait applies after each swing.
+                if (swing > 0) {
+                    pass(12, false);
+                    if (!mobs.contains(mob)) break;
+                }
                 if (distance(mob) > 2.8) approach(mob);
                 if (distance(mob) <= 2.8 && sees(mob)) {
                     mob.health -= damage;
@@ -2151,6 +2341,11 @@ public final class SimRun {
             passed += 5;
             if (along != null) along.at(Math.min(1, (double) passed / ticks));
             furnaceTick();
+            if (trace != null) {
+                traceMoveIfNeeded();
+                traceChestIfNeeded();
+                emitTrace("step 5 " + (currentWithoutStep ? '1' : '0') + "\n");
+            }
             exhaustion += 0.012f;
             if (exhaustion >= 4) {
                 exhaustion -= 4;
@@ -2164,6 +2359,10 @@ public final class SimRun {
                 if (food == 0) hurt(1, "starved to death");
             }
             surroundings();
+            if (outTracker != null) {
+                for (int i = 4; i >= 0; i--) outTracker.tick(x, y, z, world.tick - i, currentWithoutStep);
+            }
+            if (trace != null) appendTraceState();
             mobs(passed);
             if (interruptible && health < before - 0.5f && health > 0) break;
             // As the runtime stops whatever is running for a creeper that starts to hiss close by (0b).
@@ -2178,7 +2377,9 @@ public final class SimRun {
         for (var it = mobs.iterator(); it.hasNext(); ) {
             Mob mob = it.next();
             int mx = (int) Math.floor(mob.x), my = (int) Math.floor(mob.y), mz = (int) Math.floor(mob.z);
-            boolean burns = !world.night() && world.skyLit(mx, my, mz) && !mob.kind.equals("creeper") && !mob.kind.equals("spider");
+            boolean inWater = world.at(mx, my, mz) == Block.WATER || world.at(mx, my + 1, mz) == Block.WATER;
+            boolean burns = !world.night() && world.skyLit(mx, my, mz)
+                    && !inWater && !mob.kind.equals("creeper") && !mob.kind.equals("spider");
             // Gone as vanilla's go: at once past 128 blocks, and now and then past 32 (a chance in 800 a tick).
             if (burns || distance(mob) > 128 || distance(mob) > 32 && random.nextInt(160) == 0) {
                 it.remove();
@@ -2187,9 +2388,9 @@ public final class SimRun {
             if (sheltered) continue;
             double d = distance(mob);
             double speed = mob.kind.equals("spider") ? 0.75 : 0.5;
-            // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's 35 blocks, the
+            // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's/drowned's 35 blocks, the
             // others' 16) and keeps after it while it stays in range; until then it stays where it is.
-            double range = mob.kind.equals("zombie") ? 35 : 16;
+            double range = mob.kind.equals("zombie") || mob.kind.equals("drowned") ? 35 : 16;
             if (d > range) mob.after = false;
             else if (!mob.after && sees(mob)) mob.after = true;
             if (mob.after && (d > 1.5 && !mob.kind.equals("skeleton") || mob.kind.equals("skeleton") && d > 10)) walk(mob, d, speed);
@@ -2199,17 +2400,24 @@ public final class SimRun {
             boolean seen = d <= 16 && sees(mob);
             if (mob.cooldown > 0) mob.cooldown -= 5;
             switch (mob.kind) {
-                case "zombie", "spider" -> {
+                case "zombie", "drowned", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
                     if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
-                        hurt(mob.kind.equals("zombie") ? 3 : 2, "was slain by " + (mob.kind.equals("zombie") ? "Zombie" : "Spider"));
+                        if (!shielded(mob)) {
+                            String mobLabel = switch (mob.kind) {
+                                case "drowned" -> "Drowned";
+                                case "spider" -> "Spider";
+                                default -> "Zombie";
+                            };
+                            hurt(mob.kind.equals("spider") ? spiderDamage() : zombieDamage(), "was slain by " + mobLabel);
+                        }
                         mob.cooldown = 20;
                     }
                 }
                 case "skeleton" -> {
                     if (d <= 15 && seen && mob.cooldown <= 0) {
-                        if (random.nextInt(10) < 6 && !shielded(mob)) hurt(2 + random.nextInt(3), "was shot by Skeleton");
-                        mob.cooldown = 40;
+                        if (random.nextInt(10) < 6 && !shielded(mob)) hurt(skeletonDamage(), "was shot by Skeleton");
+                        mob.cooldown = skeletonCooldown();
                     }
                 }
                 case "creeper" -> {
@@ -2326,21 +2534,98 @@ public final class SimRun {
         } else if (feet == Block.WATER || head == Block.WATER) {
             burning = 0;
         }
+        if (world.at(x, y - 1, z) == Block.MAGMA && world.tick / 5 % 4 == 0) {
+            hurt(1, "discovered the floor was lava");
+        }
+        // Vanilla cactus: 1 damage every half second while touching it, including a neighbour cell.
+        if (world.tick / 5 % 2 == 0 && touchingCactus()) {
+            hurt(1, "was pricked to death");
+        }
+        boolean inFire = feet == Block.FIRE || head == Block.FIRE;
+        boolean inSoulFire = feet == Block.SOUL_FIRE || head == Block.SOUL_FIRE;
+        if (inFire || inSoulFire) {
+            burning = Math.max(burning, 160);
+            if (world.tick / 5 % 2 == 0) hurt(inSoulFire ? 2 : 1, "burned to death");
+        }
         if (burning > 0) {
             burning -= 5;
-            if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA) hurt(1, "burned to death");
+            if (world.tick / 5 % 4 == 0 && feet != Block.LAVA && head != Block.LAVA && !inFire && !inSoulFire) {
+                hurt(1, "burned to death");
+            }
         }
     }
 
     /** A staged scene's breath as it was (F-35f's corpus scenes). */
     void air(int ticks) { air = ticks; }
 
+    void difficulty(String value) {
+        if (value != null && !value.isBlank()) difficulty = value;
+    }
+
+    private boolean touchingCactus() {
+        if (world.at(x, y, z) == Block.CACTUS || world.at(x, y + 1, z) == Block.CACTUS) return true;
+        return world.at(x + 1, y, z) == Block.CACTUS || world.at(x - 1, y, z) == Block.CACTUS
+                || world.at(x, y, z + 1) == Block.CACTUS || world.at(x, y, z - 1) == Block.CACTUS
+                || world.at(x + 1, y + 1, z) == Block.CACTUS || world.at(x - 1, y + 1, z) == Block.CACTUS
+                || world.at(x, y + 1, z + 1) == Block.CACTUS || world.at(x, y + 1, z - 1) == Block.CACTUS;
+    }
+
+    /** Vanilla 1.21.1 zombie melee: Easy 2.5, Normal 3, Hard 4.5. Unset generated runs keep Normal 3. */
+    private float zombieDamage() {
+        return switch (difficulty) {
+            case "easy" -> 2.5f;
+            case "hard" -> 4.5f;
+            default -> 3f;
+        };
+    }
+
+    /** Vanilla spider melee: Easy/Normal 2, Hard 3. */
+    private float spiderDamage() {
+        return "hard".equals(difficulty) ? 3f : 2f;
+    }
+
+    /** Vanilla skeleton arrows: Easy 2–4, Normal 3–5, Hard 4–8. Unset generated runs keep the previous 2–4. */
+    private float skeletonDamage() {
+        return switch (difficulty) {
+            case "hard" -> 4 + random.nextInt(5);
+            case "normal" -> 3 + random.nextInt(3);
+            default -> 2 + random.nextInt(3);
+        };
+    }
+
+    /** Vanilla skeleton fire rate: Easy/Normal 3 s (60 ticks), Hard 2 s (40 ticks). Unset generated runs keep 40. */
+    private int skeletonCooldown() {
+        return switch (difficulty) {
+            case "easy", "normal" -> 60;
+            default -> 40;
+        };
+    }
+
+    private long lastHurtTick = -100;
+    private float lastHurtAmount;
+
     private void hurt(float amount, String how) {
-        float reduced = amount * (1 - (chestTier >= 3 ? 0.24f : 0));
+        if (amount <= 0) return;
+        float effective;
+        if (world.tick - lastHurtTick < 10) {
+            if (amount <= lastHurtAmount) return;
+            effective = amount - lastHurtAmount;
+            lastHurtAmount = amount;
+        } else {
+            lastHurtTick = world.tick;
+            lastHurtAmount = amount;
+            effective = amount;
+        }
+        float reduced = effective * (1 - (chestTier >= 3 ? 0.24f : 0));
         health -= reduced;
         exhaustion += 0.1f;
         lastHurtBy = how;
         lastHurt = world.tick;
+        if (trace != null && !how.equals("drowned") && !how.equals("tried to swim in lava")
+                && !how.equals("burned to death") && !how.equals("discovered the floor was lava")
+                && !how.equals("starved to death") && !how.equals("was pricked to death")) {
+            emitTrace("hurt " + amount + " " + how + "\n");
+        }
     }
 
     /** Its death, as the game records it, and back at the spawn with its things where it fell for five minutes. */
@@ -2372,6 +2657,11 @@ public final class SimRun {
         health = 20;
         food = 20;
         saturation = 5;
+        exhaustion = 0;
+        air = 300;
+        burning = 0;
+        lastHurtTick = -100;
+        lastHurtAmount = 0;
         x = SimWorld.SIZE / 2;
         z = SimWorld.SIZE / 2;
         y = ground(x, z);
@@ -2380,6 +2670,11 @@ public final class SimRun {
         keptZ = z;
         refreshTools();
         world.tick += 40;
+        if (trace != null) {
+            emitTrace("respawn " + x + " " + y + " " + z + "\n");
+            traceX = x; traceY = y; traceZ = z;
+            appendTraceState();
+        }
     }
 
     // ------------------------------------------------------------------ helpers

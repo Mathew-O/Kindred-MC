@@ -1,4 +1,4 @@
-# On every pull request, and on every push to main, GitHub builds the mod, runs all the tests (unit
+# Dashboard-only changes skip mod validation. Other PRs and main pushes run all tests (unit
 # tests, the self-check demo and every GameTest in a real Minecraft test world), and keeps the mod jar
 # as a download on the run's page. A push to any other branch runs nothing on its own: its pull request
 # runs the suite once a push, where before the push and the pull request each ran it, an hour a run.
@@ -16,7 +16,63 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      dashboard: ${{ steps.paths.outputs.dashboard }}
+      check_ui: ${{ steps.paths.outputs.check_ui }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: paths
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git diff --no-renames --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/files"
+          if grep -qE '^(dashboard/|tools/dashboard/|tools/view/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
+            echo check_ui=true >> "$GITHUB_OUTPUT"
+          fi
+          if ! grep -qvE '^(dashboard/|tools/dashboard/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
+            echo dashboard=true >> "$GITHUB_OUTPUT"
+          fi
+  dashboard:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.check_ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dashboard-data
+          path: dashboard-history
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          mkdir -p dashboard/public
+          cp dashboard-history/data.json dashboard/public/
+          pip install jsonschema==4.25.1
+          python -m unittest discover -s tools/dashboard/tests
+          python -m unittest discover -s tools/view/tests
+          python tools/dashboard/goals.py
+          python tools/view/publish.py --offline
+          cd dashboard
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npm test
   support:
+    needs: changes
+    if: needs.changes.outputs.dashboard != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,11 +96,13 @@ jobs:
         run: python3 tools/support-batch-01/support.py entrypoints
       - name: Check the fixture reach table names only GameTests that exist (F-22c151)
         run: python3 tools/support-batch-01/support.py reach-check
-  # F-22c69: the build is three jobs. `junit` builds the mod and runs the JUnit tests and the demo; five `gametests`
-  # shards run the native suite beside it, each a fifth of the GameTest classes by time (support.py shard); and `build`,
+  # F-22c69: the build is three jobs. `junit` builds the mod and runs the JUnit tests and the demo; six `gametests`
+  # shards run the native suite beside it, each a sixth of the GameTest classes by time (support.py shard); and `build`,
   # the required check, passes only when both did, every class ran in exactly one shard and every test passed. On
   # 20 December the one-job build took 89 minutes, 71 of them the GameTests run one after another in one server.
   junit:
+    needs: changes
+    if: needs.changes.outputs.dashboard != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -81,15 +139,17 @@ jobs:
           path: companion-server-adapter/build/libs/kindred-mc-*.jar
           if-no-files-found: error
   gametests:
+    needs: changes
+    if: needs.changes.outputs.dashboard != 'true'
     runs-on: ubuntu-latest
-    # This is the job's wall-clock limit, not a game-side timeout: a shard takes about a fifth of the suite (about 15
+    # This is the job's wall-clock limit, not a game-side timeout: a shard takes about a sixth of the suite (about 33
     # minutes of tests), so a hung shard fails in an hour rather than two.
     timeout-minutes: 60
     strategy:
       # Every shard runs to its end, so one failure never hides another shard's results.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -100,8 +160,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Narrow this checkout's GameTest list to shard ${{ matrix.shard }} of 5
-        run: python3 tools/support-batch-01/support.py shard ${{ matrix.shard }} 5 build/ci-shard/classes.json
+      - name: Narrow this checkout's GameTest list to shard ${{ matrix.shard }} of 6
+        run: python3 tools/support-batch-01/support.py shard ${{ matrix.shard }} 6 build/ci-shard/classes.json
       - name: Run native GameTests
         run: |
           set -o pipefail
@@ -120,8 +180,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
   build:
-    needs: [junit, gametests]
-    if: always()
+    needs: [changes, junit, gametests]
+    if: always() && needs.changes.outputs.dashboard != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -150,7 +210,7 @@ jobs:
           ls -R build/gametest-shards || true
       - name: Check every GameTest class ran in exactly one shard
         id: shards
-        run: python3 tools/support-batch-01/support.py shards-check 5 build/gametest-shards
+        run: python3 tools/support-batch-01/support.py shards-check 6 build/gametest-shards
       - name: Summarize this run, including missing or failed tests
         if: always()
         env:
@@ -164,13 +224,13 @@ jobs:
           native=$NATIVE_RESULT; [ "$native" = "skipped" ] && native=not_run
           python3 tools/support-batch-01/ci_report.py \
             --build-outcome "$build" --testkit-outcome "$testkit" --native-outcome "$native" \
-            $(for i in 1 2 3 4 5; do printf -- '--native-report build/gametest-shards/%s/gametest-results.xml ' "$i"; done)
+            $(for i in 1 2 3 4 5 6; do printf -- '--native-report build/gametest-shards/%s/gametest-results.xml ' "$i"; done)
       - name: List the fixtures' outside-the-plot lines from every shard
         if: always()
         run: |
           mkdir -p build/ci-evidence
           out=build/ci-evidence/outside-plot.txt; : > "$out"
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4 5 6; do
             f=build/gametest-shards/$i/outside-plot.txt
             [ -f "$f" ] && sed "s/^/shard $i: /" "$f" >> "$out"
           done

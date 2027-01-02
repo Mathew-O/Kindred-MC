@@ -1,0 +1,388 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "decision-making",
+      "code": "01",
+      "title": "Independent Decision-Making",
+      "icon": "compass",
+      "domain": "behavioral",
+      "summary": "Choose worthwhile goals, weigh competing needs and revise plans without step-by-step human instructions.",
+      "objectives": [
+        {
+          "id": "DEC-01",
+          "title": "Form goals without human instructions",
+          "description": "Generate and pursue self-directed objectives from the player's state and world rather than scripted commands.",
+          "featureIds": ["F-25c", "F-25c2", "E-12"],
+          "challengeNote": "Autonomous goal selection runs in bounded survival tests; open-ended goal formation across varied situations is not yet qualified.",
+          "requireLiveForVerification": true
+        },
+        {
+          "id": "DEC-02",
+          "title": "Prioritize competing needs",
+          "description": "Weigh hunger, safety, shelter, equipment and long-term aims using bounded personality preferences.",
+          "featureIds": ["FND-08", "F-17", "F-25c9"],
+          "challengeNote": "Personality-weighted native selection across competing daily needs still lacks full live qualification."
+        },
+        {
+          "id": "DEC-03",
+          "title": "Reconsider goals when circumstances change",
+          "description": "Interrupt active work for immediate danger, changing priorities or unexpected obstacles and resume safely.",
+          "featureIds": ["F-25c3", "E-33"],
+          "challengeNote": "Notice-and-return attention pauses and adaptive reconsideration remain partially tested."
+        },
+        {
+          "id": "DEC-04",
+          "title": "Develop independent long-term plans",
+          "description": "Break multi-step ambitions into ordered prerequisites and optional strategic advice.",
+          "featureIds": ["F-19", "F-19a", "F-19b", "F-19c", "F-19d", "F-19e", "F-25c7"],
+          "challengeNote": "Optional strategist integration is disabled by default and requires operator API keys; follow-up queues remain unqualified."
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "code": "02",
+      "title": "Survival & Self-Sufficiency",
+      "icon": "shield",
+      "domain": "behavioral",
+      "summary": "Gather materials, manage food and gear, recognize danger and recover from setbacks under ordinary survival rules.",
+      "objectives": [
+        {
+          "id": "SUR-01",
+          "title": "Gather resources independently",
+          "description": "Collect logs, crops, exposed minerals, fish and supplies using owned tools and verified drops.",
+          "featureIds": ["F-08", "F-09", "E-01", "E-02", "E-03", "E-05"],
+          "challengeNote": "General supply fetching, crop harvesting, mining patches and fishing remain in progress under roaming-edit controls."
+        },
+        {
+          "id": "SUR-02",
+          "title": "Maintain food, equipment and shelter",
+          "description": "Craft tools, smelt ores, wear appropriate gear, light work areas and maintain a basic home and farm.",
+          "featureIds": ["F-07", "E-04", "E-06", "E-13", "E-16"],
+          "challengeNote": "Equipment transfer verification (F-07) was reopened and late-game netherite upgrades remain open."
+        },
+        {
+          "id": "SUR-03",
+          "title": "Recognize and respond to danger",
+          "description": "Eat, retreat, shelter at night, handle environmental hazards and defend against hostile mobs.",
+          "featureIds": ["E-07", "E-07a", "E-07b", "E-07c", "E-07d", "E-07e"],
+          "challengeNote": "Water-bucket clutches and Nether mob avoidance fixtures exist, but full survival qualification remains open."
+        },
+        {
+          "id": "SUR-04",
+          "title": "Recover from death and unexpected setbacks",
+          "description": "Respawn cleanly using vanilla mechanics, preserve native state and recover safely after losing items or dying.",
+          "featureIds": ["F-25b", "F-25b4"],
+          "challengeNote": "Restarting while dead and full native body qualification remain open."
+        }
+      ]
+    },
+    {
+      "id": "exploration",
+      "code": "03",
+      "title": "Exploration & World Understanding",
+      "icon": "map",
+      "domain": "behavioral",
+      "summary": "Move through unfamiliar terrain, perceive nearby blocks honestly and remember useful places across worlds.",
+      "objectives": [
+        {
+          "id": "EXP-01",
+          "title": "Navigate unfamiliar environments",
+          "description": "Walk, climb, bridge, boat and adapt routes dynamically across complex 3D terrain without teleporting.",
+          "featureIds": ["F-10", "F-10a", "F-10b", "F-10c", "F-10d", "F-10e", "F-10f", "F-10g", "F-10h", "F-35"],
+          "challengeNote": "Dynamic rerouting, boats, pillaring and gap-jumping remain under evaluation across diverse seeds."
+        },
+        {
+          "id": "EXP-02",
+          "title": "Remember meaningful locations",
+          "description": "Build a bounded spatial atlas of explored chunks, sightings, frontiers and hazard zones.",
+          "featureIds": ["F-24", "F-30", "F-39", "F-40"],
+          "challengeNote": "Horizon sight and unobserved travel rules remain open proposals beyond the local atlas."
+        },
+        {
+          "id": "EXP-03",
+          "title": "Discover useful resources and structures",
+          "description": "Plan bounded expeditions, locate ores or landmarks and cross dimensions safely to return home.",
+          "featureIds": ["E-14", "E-15"],
+          "challengeNote": "Cross-dimension Nether travel and resource return trips remain pending full live qualification."
+        },
+        {
+          "id": "EXP-04",
+          "title": "Adapt to different world seeds and terrain",
+          "description": "Maintain reliable movement and decision quality across varied biomes, oceans, caves and generated layouts.",
+          "featureIds": ["F-35a", "F-35b", "F-35c", "F-35g", "F-35h", "F-35i", "F-35j", "F-35k", "F-35l"],
+          "challengeNote": "Open-water exits, cavern ledges and thin-floor mining still produce stuck spells on some seeds.",
+          "insufficientEvidence": true
+        }
+      ]
+    },
+    {
+      "id": "creativity",
+      "code": "04",
+      "title": "Creativity & Construction",
+      "icon": "hammer",
+      "domain": "behavioral",
+      "summary": "Construct useful, varied structures from earned materials and develop distinct architectural choices.",
+      "objectives": [
+        {
+          "id": "CRE-01",
+          "title": "Independently decide what to build",
+          "description": "Choose build designs, personal hobbies and expressive decorations without fixed single blueprints.",
+          "featureIds": ["E-28", "E-29", "E-59"],
+          "challengeNote": "Architectural taste, hobbies and expressive decoration remain open and lack live demonstration.",
+          "insufficientEvidence": true
+        },
+        {
+          "id": "CRE-02",
+          "title": "Select appropriate locations and materials",
+          "description": "Plan bills of materials, fetch shortfalls and preserve distinct design reservations per world.",
+          "featureIds": ["E-08c", "E-30", "M-05"],
+          "challengeNote": "Blueprint needs queues and semantic design uniqueness remain in progress."
+        },
+        {
+          "id": "CRE-03",
+          "title": "Construct functional and varied structures",
+          "description": "Place exact block states from owned inventory, avoid trapping scaffolding and support creative build battles.",
+          "featureIds": ["E-08", "E-08a", "E-08b", "E-08d", "E-08e", "E-08f", "E-08g", "M-04"],
+          "challengeNote": "Creative Builder mode (M-04) passed fixture checks; live survival building qualification remains open."
+        },
+        {
+          "id": "CRE-04",
+          "title": "Adapt designs to environmental constraints",
+          "description": "Repair damaged structures, adjust layouts to local terrain and recover cleanly when interrupted.",
+          "featureIds": ["E-31"],
+          "challengeNote": "Distinct-build construction and roof/terrain repair edge cases remain open."
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "code": "05",
+      "title": "Social Intelligence",
+      "icon": "users",
+      "domain": "behavioral",
+      "summary": "Communicate with people honestly, cooperate on shared goals, respect preferences and track peer-specific context.",
+      "objectives": [
+        {
+          "id": "SOC-01",
+          "title": "Communicate meaningfully with human players",
+          "description": "Converse within audience consent rules, respond to preferences and accept authorized chat asks.",
+          "featureIds": ["F-02", "F-18", "E-18", "E-19", "E-20", "E-52", "E-53"],
+          "challengeNote": "Optional voice phrasing depends on operator API keys; live social qualification remains open."
+        },
+        {
+          "id": "SOC-02",
+          "title": "Cooperate toward shared objectives",
+          "description": "Coordinate shared projects, share surplus discoveries, converse with peers and walk together.",
+          "featureIds": ["E-11", "E-21", "E-22", "E-23", "E-51", "E-54", "F-34"],
+          "challengeNote": "Shared project assignments (E-11) were reopened; gift/discovery qualification and walking together remain open."
+        },
+        {
+          "id": "SOC-03",
+          "title": "Remember previous interactions",
+          "description": "Track inspectable, correctable social memory, peer knowledge and shared outing participation.",
+          "featureIds": ["F-20", "E-27", "E-50"],
+          "challengeNote": "Correctable memory commands exist and remain testable, pending live qualification."
+        },
+        {
+          "id": "SOC-04",
+          "title": "Develop relationships and respond to social context",
+          "description": "Maintain peer-specific rapport, trust, griefing wariness, subtle tone drift and small social habits.",
+          "featureIds": ["E-24", "E-25", "E-26", "E-34", "E-35", "E-49", "E-55"],
+          "challengeNote": "Rapport never grants control or justifies revenge; native relationship qualification remains open."
+        }
+      ]
+    },
+    {
+      "id": "learning",
+      "code": "06",
+      "title": "Learning & Adaptation",
+      "icon": "brain",
+      "domain": "behavioral",
+      "summary": "Recognize recurring failures, learn bounded lessons from play and improve strategy across encounters.",
+      "objectives": [
+        {
+          "id": "LRN-01",
+          "title": "Recognize repeated failures",
+          "description": "Detect stuck spells, repeated hazards and combat losses through local rules and world records.",
+          "featureIds": ["E-46", "F-32"],
+          "challengeNote": "Local lesson capture is implemented; broader structured knowledge relations remain open."
+        },
+        {
+          "id": "LRN-02",
+          "title": "Change unsuccessful strategies",
+          "description": "Generate bounded rescue plans when stuck and adapt combat tactics to observed opponent tendencies.",
+          "featureIds": ["F-29", "E-41"],
+          "challengeNote": "Rescue plans passed fixtures; adaptive combat and PvP qualification remain open."
+        },
+        {
+          "id": "LRN-03",
+          "title": "Retain useful experience across sessions",
+          "description": "Persist consented server customs, nightly world chronicles and efficiency habits across restarts.",
+          "featureIds": ["E-47", "F-33", "E-70"],
+          "challengeNote": "Nightly chronicle compaction and thrifty habit tracking remain open."
+        },
+        {
+          "id": "LRN-04",
+          "title": "Generalize successful behavior to unfamiliar situations",
+          "description": "Transfer learned veteran mechanics and verified habits to unseen seeds without overfitting.",
+          "featureIds": ["E-71"],
+          "challengeNote": "Cross-seed generalization has not yet been demonstrated across independent live worlds.",
+          "insufficientEvidence": true
+        }
+      ]
+    },
+    {
+      "id": "autonomy",
+      "code": "07",
+      "title": "Long-Term Autonomy",
+      "icon": "clock",
+      "domain": "behavioral",
+      "summary": "Sustain safe, self-directed play across extended sessions, restarts and changing objectives with minimal oversight.",
+      "objectives": [
+        {
+          "id": "AUT-01",
+          "title": "Sustain independent play over extended periods",
+          "description": "Enforce daily activity allowances, fair scheduling and multi-hour uninterrupted survival evaluations.",
+          "featureIds": ["F-11", "F-12", "F-15", "E-40"],
+          "challengeNote": "Zero-human recovery and full multi-hour playthrough qualification remain open."
+        },
+        {
+          "id": "AUT-02",
+          "title": "Maintain continuity across sessions",
+          "description": "Persist identities, action ledgers, world events, journals and safe recovery across restarts and crashes.",
+          "featureIds": ["F-01", "F-03", "F-04", "F-05", "F-13", "F-14", "F-21", "F-31"],
+          "challengeNote": "Restart/death reconciliation and full client/identity qualification remain open."
+        },
+        {
+          "id": "AUT-03",
+          "title": "Pursue multiple evolving objectives",
+          "description": "Transition smoothly across survival, home upkeep, exploration and long-range goals inside one runtime.",
+          "featureIds": ["F-25", "E-17"],
+          "challengeNote": "Integrated personal progression and recovery qualification remain open."
+        },
+        {
+          "id": "AUT-04",
+          "title": "Demonstrate diverse, self-directed gameplay",
+          "description": "Exhibit varied, human-recognizable choices over long unscripted runs without repetitive loops.",
+          "featureIds": ["E-40"],
+          "challengeNote": "No objective acceptance rubric or multi-run live dataset currently verifies open-ended diversity.",
+          "insufficientEvidence": true
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "code": "08",
+      "title": "Survival Progression Benchmarks",
+      "icon": "flame",
+      "domain": "behavioral",
+      "summary": "Subordinate milestone benchmarks tracking how far Kindred earns progress from an empty inventory toward the Ender Dragon.",
+      "subordinateNote": "These milestones measure survival benchmark reach only — not open-ended autonomy, creativity or social intelligence.",
+      "objectives": [
+        {
+          "id": "PRG-01",
+          "title": "Establish early-game survival",
+          "description": "Gather wood, craft initial tools and survive initial hazards from an empty inventory.",
+          "featureIds": ["F-08", "E-04"],
+          "dataStage": "wooden_tool"
+        },
+        {
+          "id": "PRG-02",
+          "title": "Acquire iron equipment",
+          "description": "Mine iron ore, smelt ingots and craft an iron pickaxe through earned recipes.",
+          "featureIds": ["E-04", "E-16"],
+          "dataStage": "iron_pickaxe"
+        },
+        {
+          "id": "PRG-03",
+          "title": "Reach the Nether",
+          "description": "Acquire obsidian, construct and ignite a portal and cross into the Nether dimension.",
+          "featureIds": ["E-15"],
+          "dataStage": "nether_entered"
+        },
+        {
+          "id": "PRG-04",
+          "title": "Acquire blaze rods and ender pearls",
+          "description": "Locate a fortress, survive Nether combat and gather progression drops.",
+          "featureIds": ["E-39"],
+          "dataStage": "blaze_rods",
+          "challengeNote": "Ender pearl tracking is not broken out separately in the primary stage reach array; blaze rod reach is shown from earned batches."
+        },
+        {
+          "id": "PRG-05",
+          "title": "Locate and enter the End",
+          "description": "Craft Eyes of Ender, locate a stronghold, fill the portal frame and enter the End.",
+          "featureIds": ["E-39a", "E-39f", "E-39g"],
+          "dataStage": "end_entered"
+        },
+        {
+          "id": "PRG-06",
+          "title": "Defeat the Ender Dragon through earned progression",
+          "description": "Clear End crystals, fight the dragon under survival rules and complete late-game objectives.",
+          "featureIds": ["E-39b", "E-39c", "E-39d", "E-39e", "E-39h", "E-39i", "M-03", "E-58"],
+          "dataStage": "dragon",
+          "challengeNote": "No earned evaluation has defeated the Ender Dragon yet; dragon fights remain disabled by default policy."
+        }
+      ]
+    },
+    {
+      "id": "foundations",
+      "code": "09",
+      "title": "Technical Foundations",
+      "icon": "cpu",
+      "domain": "engineering",
+      "summary": "Core engineering infrastructure supporting reliable Minecraft integration, fast simulation and reproducible evaluation.",
+      "objectives": [
+        {
+          "id": "TEC-01",
+          "title": "Rust simulation implementation",
+          "description": "Optional Rust corpus CLI and accelerated replay backend for faster engineering feedback.",
+          "featureIds": [],
+          "externalRef": {
+            "label": "PR #1272 (feat/rust-acceleration, unmerged)",
+            "path": "pull/1272",
+            "statusNote": "Active development on branch feat/rust-acceleration; not yet merged into main."
+          },
+          "challengeNote": "Not yet present on main; PR #1272 tracks optional Rust corpus loading and replay work separately."
+        },
+        {
+          "id": "TEC-02",
+          "title": "Java / Fabric integration",
+          "description": "Manifest-pinned Minecraft 1.21.1 Fabric mod, leases, SQLite persistence and release packaging.",
+          "featureIds": ["FND-01", "FND-02", "FND-03", "FND-09", "F-22", "F-23"],
+          "challengeNote": "Ordinary-client matrix, native qualification and final release packaging remain open."
+        },
+        {
+          "id": "TEC-03",
+          "title": "Simulation fidelity and behavioral parity",
+          "description": "Headless simulator aligned with real Minecraft routes, perception and failure replay semantics.",
+          "featureIds": ["F-28", "F-35d", "F-35e", "F-35f"],
+          "challengeNote": "Simulator route/perception ports remain under differential validation against native GameTests."
+        },
+        {
+          "id": "TEC-04",
+          "title": "Evaluation infrastructure",
+          "description": "Automated multi-seed evaluations, failure replay corpus, spectator view and staged diagnostics.",
+          "featureIds": ["F-26", "F-27", "E-40p", "E-40s", "E-48"],
+          "challengeNote": "Run-wide runner qualification and longer-duration spectator telemetry overhead remain under study."
+        },
+        {
+          "id": "TEC-05",
+          "title": "Performance and scalability",
+          "description": "Modular capability model, pack certification and extension boundaries for efficient multi-player worlds.",
+          "featureIds": ["F-36", "F-37", "F-38"],
+          "challengeNote": "Multi-player scaling at 8+ players and capability-model refactoring remain open."
+        },
+        {
+          "id": "TEC-06",
+          "title": "Kindred-50",
+          "description": "Run 50 independent players on one live server for 24 hours at 20 ticks per second without outside help or external model calls.",
+          "featureIds": ["E-74"],
+          "challengeNote": "Compare shared settlements with dispersed exploration. Check that 99% of ticks finish within 50 ms each game day and that individual behavior holds up as the population grows."
+        }
+      ]
+    }
+  ]
+}

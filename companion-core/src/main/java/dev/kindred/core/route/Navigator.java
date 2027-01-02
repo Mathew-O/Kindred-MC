@@ -65,7 +65,7 @@ public final class Navigator {
      * times over. A navigator lives for one search or one tick, so nothing here goes stale.
      */
     private int shores;
-    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo();
+    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo(), drops = new CellMemo();
     private final int maxDrop;
     private List<Danger> dangers = List.of();
     /** An extra cost for each block of the route at a place, as its atlas weighs a night's danger there (F-30); none by default. */
@@ -168,6 +168,33 @@ public final class Navigator {
         return this;
     }
 
+    /** What a step within one block of an open drop costs over its own length in the Nether, and one within two (F-25c6n45): no way gets longer than one and a half times by it. */
+    public static final double BY_DROP = 0.5, NEAR_DROP = 0.25;
+    private boolean dropsPriced;
+    /** What each block of the last {@link #moves} costs more for a drop beside where they begin; the search adds it. */
+    private double dropPrice;
+
+    /**
+     * Routes that keep two blocks off an open drop where that is little longer (F-25c6n45). On a fortress's deck, five wide over the lava sea, the way went along the
+     * outermost row, and a blow there was the player's death.
+     */
+    public Navigator pricingDrops() {
+        dropsPriced = true;
+        return this;
+    }
+
+    /** How near a body standing at {@code feet} is to an open drop deeper than a safe one, or to lava as far down: 1 within one block, 2 within two, 0 not within two. A wall between is no harm. */
+    public int dropBeside(Cell feet) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if ((dx != 0 || dz != 0) && harmUnder(feet.add(dx, 0, dz))) return 1;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && clear(feet.add(dx / 2, 0, dz / 2)) && harmUnder(feet.add(dx, 0, dz))) return 2;
+        }
+        return 0;
+    }
+
+    /** Whether {@code cell}, at a stander's feet, is open over a drop deeper than a safe one, or over lava as far down (F-25c6n45). */
+    public boolean openDrop(Cell cell) { return harmUnder(cell); }
+
     /** The same navigator, ending an unfinished route only where {@code where} allows. */
     public Navigator endingOnly(Predicate<Cell> where) {
         endable = where;
@@ -209,6 +236,7 @@ public final class Navigator {
         passables.clear();
         standables.clear();
         leaves.clear();
+        drops.clear();
     }
 
     /**
@@ -271,6 +299,7 @@ public final class Navigator {
                 if (Math.abs(move.to().x() - start.x()) > maxHorizontalRadius
                         || Math.abs(move.to().z() - start.z()) > maxHorizontalRadius) continue;
                 double g = current.g() + move.cost();
+                if (dropPrice > 0) g += dropPrice * Math.max(Math.abs(move.to().x() - current.pos().x()), Math.abs(move.to().z() - current.pos().z()));
                 if (g < best.getOrDefault(move.to(), Double.MAX_VALUE)) {
                     best.put(move.to(), g);
                     parent.put(move.to(), current.pos());
@@ -373,6 +402,7 @@ public final class Navigator {
     public List<Move> moves(Cell from) {
         var moves = new ArrayList<Move>(12);
         boolean inWater = swimmable(from);
+        double price = 0; // For the steps off this cell, by what is beside it (F-25c6n45): what the look for steps finds anyway, and one look more on each open side.
         int stands = 0; // Which of its four sides are stands, by x + 1 or z + 4 (F-25c6n27): the straight steps come first and have asked.
         for (int[] d : HORIZONTAL) {
             boolean diagonal = d[0] != 0 && d[1] != 0;
@@ -387,6 +417,10 @@ public final class Navigator {
             double base = diagonal ? 1.414 : 1.0;
             boolean clear = clear(flat), stand = clear && standable(flat);
             if (stand && !diagonal) stands |= 1 << (d[0] != 0 ? d[0] + 1 : d[1] + 4);
+            if (dropsPriced && price < BY_DROP && clear) {
+                if (!stand && droppedOff(flat)) price = BY_DROP;
+                else if (stand && !diagonal && price == 0 && open(flat.x() + d[0], flat.y() - 1, flat.z() + d[1]) && droppedOff(flat.add(d[0], 0, d[1]))) price = NEAR_DROP;
+            }
             if (stand || clear && swimmable(flat)) {
                 // A side that is a stand has no floor that burns, and needs no second look: every search asks this of every slant.
                 boolean pastFire = diagonal && !overHotFloor && ((stands & 1 << d[0] + 1) == 0 && burningFloor(from.add(d[0], 0, 0))
@@ -440,6 +474,7 @@ public final class Navigator {
             Cell down = from.down();
             if (loaded(down) && swimmable(down) && clear(down)) moves.add(new Move(down, 6.0));
         }
+        dropPrice = price;
         return moves;
     }
 
@@ -524,6 +559,150 @@ public final class Navigator {
         return true;
     }
 
+    /**
+     * How far along {@code yawDegrees} the first lava is that a push that way would carry a body at x, y, z into, up to
+     * {@code reach}, or infinite: in the cells it goes through, under them, or under an open drop no deeper than a safe one. A wall
+     * ends the push (E-07e4). Sampled as {@link #safeKnockback} is.
+     */
+    public double lavaAlong(double x, double y, double z, double yawDegrees, double reach) {
+        return lavaAlong(x, y, z, yawDegrees, reach, false);
+    }
+
+    /**
+     * As {@link #lavaAlong(double, double, double, double, double)}; with {@code drops}, an open drop deeper than a safe one counts as lava too (F-25c6n32). In
+     * the Nether that is what mostly lies under one, and what is down there can't be seen from beside its edge.
+     */
+    public double lavaAlong(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
+        double radians = Math.toRadians(yawDegrees);
+        double sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
+            Cell cell = new Cell((int) Math.floor(x + sx * r), fy, (int) Math.floor(z + sz * r));
+            if (lava(cell)) return r;
+            if (!clear(cell)) return Double.POSITIVE_INFINITY;
+            boolean open = true;
+            for (int k = 1; open && k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                open = passable(cell.down(k));
+            }
+            if (drops && open && loaded(cell.down(MAX_SAFE_DROP + 1))) return r;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * As {@link #lavaAlong(double, double, double, double, double, boolean)}, for a body thrown that way (F-25c6n32): a wall it comes against stops it across the
+     * wall and not along it. On a ledge with walls at its sides a blow at a slant took the player along one and off the open end. After its half blocks it looks once more at
+     * {@code reach} itself (F-25c6n42): a jump's blow carries 3.3, the last half block is at 3.1, and between the two a player jumped and was thrown off.
+     */
+    public double lavaThrown(double x, double y, double z, double yawDegrees, double reach, boolean drops) {
+        double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0, step = 0.6; r + 0.01 < reach; step = 0.5) {
+            step = Math.min(step, reach - r);
+            r += step;
+            double nx = x + sx * step, nz = z + sz * step;
+            if (!thrownInto(nx, fy, nz)) {
+                boolean alongX = thrownInto(nx, fy, z), alongZ = thrownInto(x, fy, nz);
+                if (!alongX && !alongZ) return Double.POSITIVE_INFINITY;
+                if (alongX) nz = z;
+                else nx = x;
+            }
+            x = nx;
+            z = nz;
+            Cell cell = new Cell((int) Math.floor(x), fy, (int) Math.floor(z));
+            if (lava(cell)) return r;
+            boolean open = true;
+            for (int k = 1; open && k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                open = passable(cell.down(k));
+            }
+            if (drops && open && loaded(cell.down(MAX_SAFE_DROP + 1))) return r;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * Whether a hop along {@code yawDegrees} from x, y, z, carrying a body {@code width} wide up to {@code reach}, comes down with no lava and no drop deeper than a
+     * safe one under any side of it (F-25c6n40): looked along as {@link #lavaThrown} is, a wall stopping it across and not along, on its own level and on the one a hop gets it up to; from there a drop of three
+     * is one of four, and taken as deep.
+     */
+    public boolean hopLandsSafe(double x, double y, double z, double yawDegrees, double width, double reach) {
+        double half = width / 2 - 0.02, near = width / 2 + HOP_DRIFT; // Pressed to a wall, its side is on the wall's face and not in it.
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+            if (harmUnder(new Cell((int) Math.floor(x + a * near), (int) Math.floor(y + 0.2), (int) Math.floor(z + b * near)))) return false;
+            for (int up = 0; up <= 1; up++) {
+                if (lavaThrown(x + a * half, y + up, z + b * half, yawDegrees, reach, true) < Double.POSITIVE_INFINITY) return false;
+            }
+        }
+        return true;
+    }
+
+    /** How far to its side a body drifts in a hop straight at a wall: 0.1 to 0.3 in the recorded fights (F-25c6n40). */
+    private static final double HOP_DRIFT = 0.3;
+
+    /** {@link #harmUnder}, kept for the search: the stands round a drop each ask it of the same cells (F-25c6n45). */
+    private boolean droppedOff(Cell cell) {
+        long key = cell.asLong();
+        double known = drops.get(key, 0);
+        if (known == 0) drops.put(key, known = harmUnder(cell) ? 1 : 2);
+        return known == 1;
+    }
+
+    /** Lava in {@code cell} or under it no deeper than a safe drop, or an open drop deeper than that; a wall is no harm. */
+    private boolean harmUnder(Cell cell) {
+        if (lava(cell)) return true;
+        if (!clear(cell)) return false;
+        for (int k = 1; k <= MAX_SAFE_DROP + 1; k++) {
+            if (lava(cell.down(k))) return true;
+            if (!passable(cell.down(k))) return false;
+        }
+        return loaded(cell.down(MAX_SAFE_DROP + 1));
+    }
+
+    private boolean thrownInto(double x, int y, double z) {
+        Cell cell = new Cell((int) Math.floor(x), y, (int) Math.floor(z));
+        return lava(cell) || clear(cell);
+    }
+
+    /**
+     * Whether a body {@code width} wide at x, y, z, moved by {@code step} along {@code yawDegrees}, would touch lava at its feet or its head that it does not
+     * touch now (F-25c6n32): along each axis by itself too, as a body pressed to a wall slides along it. {@link #safeToEnter} asks for its middle's cell only.
+     */
+    public boolean wades(double x, double y, double z, double yawDegrees, double width, double step) {
+        double radians = Math.toRadians(yawDegrees), sx = -Math.sin(radians) * step, sz = Math.cos(radians) * step;
+        return touches(x + sx, y, z + sz, width, x, z) || touches(x + sx, y, z, width, x, z) || touches(x, y, z + sz, width, x, z);
+    }
+
+    private boolean touches(double x, double y, double z, double width, double nowX, double nowZ) {
+        double half = width / 2;
+        int fy = (int) Math.floor(y + 0.01);
+        for (int cx = (int) Math.floor(x - half); cx <= (int) Math.floor(x + half); cx++) for (int cz = (int) Math.floor(z - half); cz <= (int) Math.floor(z + half); cz++) {
+            boolean now = cx + 1 > nowX - half && cx < nowX + half && cz + 1 > nowZ - half && cz < nowZ + half;
+            if (!now && (lava(new Cell(cx, fy, cz)) || lava(new Cell(cx, fy + 1, cz)))) return true;
+        }
+        return false;
+    }
+
+    private boolean lava(Cell cell) {
+        return loaded(cell) && terrain.fluid(cell.x(), cell.y(), cell.z()) == Terrain.Fluid.LAVA;
+    }
+
+    /**
+     * Whether a body on the ground at x, y, z stands by its toes only (F-25c6n46): the cell its middle is in has no floor, but lava or a drop deeper than a safe one. A body is wider than
+     * a point and stands so up to 0.3 past a block's edge. Water to fall in, a floor within a safe drop and a floor that burns are none of it. Nor is
+     * lava it is in already: on the floor of a shallow pool it is to walk out by whatever way it finds.
+     */
+    public boolean byItsToes(double x, double y, double z) {
+        Cell feet = new Cell((int) Math.floor(x), (int) Math.floor(y + 0.2), (int) Math.floor(z));
+        return !lava(feet) && harmUnder(feet) && !standable(feet) && !safeToEnter(feet);
+    }
+
+    /** Whether {@code ahead} is where a body that stands {@link #byItsToes by its toes} at x, z may step: another cell than the one its middle is in, with a floor to stand on (F-25c6n46). */
+    public boolean offItsToes(double x, double z, Cell ahead) {
+        return (ahead.x() != (int) Math.floor(x) || ahead.z() != (int) Math.floor(z)) && standable(ahead);
+    }
+
     public boolean safeToEnter(Cell ahead) {
         if (hazard(ahead) || hazard(ahead.down())) return false;
         if (standable(ahead) || swimmable(ahead)) return true;
@@ -566,6 +745,12 @@ public final class Navigator {
     /** Feet and head positions are both free of collision and hazards. */
     public boolean clear(Cell feet) {
         return passable(feet) && passable(feet.up());
+    }
+
+    /** {@link #passable} of a cell most likely asked before, without a cell made for it: every step of a search asks. */
+    private boolean open(int x, int y, int z) {
+        double known = passables.get(Cell.asLong(x, y, z), 0);
+        return known == 0 ? passable(new Cell(x, y, z)) : known == 1;
     }
 
     /** No collision box (or only a thin one like a carpet) and nothing that hurts or traps. */
@@ -681,13 +866,13 @@ public final class Navigator {
         // Swimming costs more than walking, and swimming with the head under far more: a route across water keeps to
         // the surface, where there is air, rather than the bottom (the staged End run drowned crossing an ocean bed).
         double cost = !swimmable(feet) ? 1.0 : terrain.fluid(feet.x(), feet.y() + 1, feet.z()) == Terrain.Fluid.WATER ? 9.0 : 3.0;
-        for (Side direction : Side.values()) {
-            Cell near = feet.offset(direction);
-            if (lavaAt(near)) cost += 20;
-            Cell nearHead = feet.up().offset(direction);
-            if (direction.horizontal() && lavaAt(nearHead)) cost += 20;
+        for (Side direction : Side.ARRAY) {
+            if (lavaAt(feet.offset(direction))) cost += 20;
+            int hx = feet.x() + direction.dx, hy = feet.y() + 1, hz = feet.z() + direction.dz;
+            if (direction.horizontal() && terrain.loaded(hx, hy, hz) && terrain.fluid(hx, hy, hz) == Terrain.Fluid.LAVA) cost += 20;
         }
-        if (lavaAt(feet.down(2))) cost += 10;
+        int bx = feet.x(), by = feet.y() - 2, bz = feet.z();
+        if (terrain.loaded(bx, by, bz) && terrain.fluid(bx, by, bz) == Terrain.Fluid.LAVA) cost += 10;
         // Through a portal only to go through it: a walk to it still ends there, and every other walk goes round (a
         // fixture's player, digging stone beside its lit portal, walked over the frame and on into the Nether).
         if (portal(feet) && !entering.contains(feet)) cost += PORTAL_COST;

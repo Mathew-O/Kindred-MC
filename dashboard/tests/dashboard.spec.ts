@@ -1,0 +1,104 @@
+import { test, expect } from "@playwright/test";
+const titles = [
+  "Overview",
+  "Evaluations",
+  "Players",
+  "View Mode",
+  "Dragon progression",
+  "Failure analysis",
+  "Compare",
+  "Infrastructure",
+  "Engineering",
+  "Research",
+  "Goals",
+];
+for (const width of [1440, 390]) {
+  test("Production Pages navigation at " + width, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 980 });
+    await page.route("https://api.github.com/**", (r) => r.abort());
+    await page.goto("./");
+    for (const [i, name] of titles.entries()) {
+      if (width === 390) await page.getByLabel("Navigation").click();
+      await page
+        .getByRole("navigation")
+        .getByText(name, { exact: true })
+        .click();
+      const heading = name === "Goals" ? "Project Goals" : name;
+      await expect(
+        page.getByRole("heading", { name: heading, exact: true, level: 1 }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await page.evaluate(() => document.fonts.ready);
+      if (process.env.SHOTS) {
+        await page.waitForTimeout(300);
+        await page.screenshot({
+          path: process.env.SHOTS + "/" + width + "-" + i + ".png",
+          fullPage: true,
+        });
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+test("components and comparison export", async ({ page }) => {
+  await page.route("https://api.github.com/**", (r) =>
+    r.fulfill({ json: { workflow_runs: [] } }),
+  );
+  await page.goto("./");
+  await expect(page.getByText("No active probes")).toBeVisible();
+  await page.getByLabel("Trend metric").selectOption("deaths");
+  await page.goto("./#/players");
+  await page.getByRole("button", { name: /Sol/ }).click();
+  await expect(page.getByText("Sol · milestone timeline")).toBeVisible();
+  await page.goto("./#/failure-analysis");
+  await page.getByLabel("Search incidents").fill("NoMatchingIncident");
+  await expect(page.getByText("No classified observations")).toBeVisible();
+  await page.goto("./#/compare");
+  const download = page.waitForEvent("download");
+  await page.getByText("Export comparison ↓").click();
+  expect((await download).suggestedFilename()).toBe("kindred-comparison.json");
+  await page.goto("./#/infrastructure");
+  await page.getByLabel("Seeds", { exact: true }).fill("0");
+  await expect(page.getByText(/Enter positive integers/)).toBeVisible();
+});
+test("live jobs and completed evidence remain separate", async ({ page }) => {
+  await page.route("https://api.github.com/**", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("/jobs?")
+        ? { jobs: [{ name: "probe (9876543)", status: "queued" }] }
+        : {
+            workflow_runs: [
+              {
+                id: 10,
+                name: "E-40 probe unit: 9876543",
+                head_branch: "main",
+                head_sha: "aaaaaaa",
+                created_at: "2026-01-01T00:00:00Z",
+                status: "in_progress",
+              },
+            ],
+          },
+    }),
+  );
+  await page.goto("./#/evaluations");
+  await expect(page.getByText("1 active run", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "9876543" }),
+  ).toContainText("queued");
+  await expect(page.getByText(/Snapshot ·/)).toBeVisible();
+});
+test("rate limit leaves the stored snapshot readable", async ({ page }) => {
+  let n = 0;
+  await page.route("https://api.github.com/**", (r) => {
+    n++;
+    return r.fulfill({ status: 429 });
+  });
+  await page.goto("./");
+  await expect(page.getByText("Status unavailable")).toBeVisible();
+  await expect(page.getByText("Batch summary", { exact: false })).toBeVisible();
+  expect(n).toBe(1);
+});

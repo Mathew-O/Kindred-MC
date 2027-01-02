@@ -1,0 +1,116 @@
+{
+  "schema": "kindred.fidelity.phase_results",
+  "version": 1,
+  "date": "2026-12-31",
+  "branch": "feat/phase3-escape-fidelity",
+  "base_commit": "171c6f509a66ddcfe9745dd56d18f3b5e00acca3",
+  "holdout_file": "docs/simulation-fidelity/phase2-holdout.json",
+  "holdout_note": "Deterministic SHA-256 stratified 70/30 split of the 284 survival-comparable scenes (199 dev / 85 holdout). Treated as previously observed validation data going forward; a fresh untouched native evaluation cohort is still pending.",
+  "corpus": {
+    "total_inputs": 498,
+    "loaded_ground_scenes": 417,
+    "errored": 0,
+    "baseline_rule": "pre_f27a21_f27a22"
+  },
+  "experiments": [
+    {
+      "id": "BASE",
+      "description": "Phase 1 merged baseline (PR #1278 / 171c6f50)",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 125, "total": 199, "rate": 0.628, "fp": 17, "ff": 57 },
+      "holdout": { "agree": 53, "total": 85, "rate": 0.624, "fp": 7, "ff": 25 },
+      "survival": { "agree": 178, "total": 284, "rate": 0.627, "fp": 24, "ff": 82 },
+      "kind_aware": { "agree": 132, "total": 225, "rate": 0.587, "fp": 11, "ff": 82, "unavailable": 59 },
+      "diagnose_ff": { "zombie_combat": 24, "skeleton_combat": 13, "spider_combat": 8, "drowning_escape_or_air": 14, "spell_native_stuck_sim_died": 6, "other": 17 }
+    },
+    {
+      "id": "H1",
+      "description": "Vanilla 10-tick hurt invulnerability window (paired Java SimRun + Rust engine)",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 126, "total": 199, "rate": 0.633, "fp": 17, "ff": 56 },
+      "holdout": { "agree": 56, "total": 85, "rate": 0.659, "fp": 7, "ff": 22 },
+      "survival": { "agree": 182, "total": 284, "rate": 0.641, "fp": 24, "ff": 78 },
+      "kind_aware": { "agree": 136, "total": 225, "rate": 0.604, "fp": 11, "ff": 78, "unavailable": 59 },
+      "diagnose_ff": { "zombie_combat": 21, "skeleton_combat": 13, "spider_combat": 7, "drowning_escape_or_air": 14, "spell_native_stuck_sim_died": 7, "other": 16 }
+    },
+    {
+      "id": "H1+H2",
+      "description": "Align SimRun.fight() shielding with native NativeFightAction (F-25c4db) for all hostiles",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 129, "total": 199, "rate": 0.648, "fp": 17, "ff": 53 },
+      "holdout": { "agree": 58, "total": 85, "rate": 0.682, "fp": 7, "ff": 20 },
+      "survival": { "agree": 187, "total": 284, "rate": 0.658, "fp": 24, "ff": 73 },
+      "kind_aware": { "agree": 141, "total": 225, "rate": 0.627, "fp": 11, "ff": 73, "unavailable": 59 },
+      "diagnose_ff": { "zombie_combat": 17, "skeleton_combat": 14, "spider_combat": 6, "drowning_escape_or_air": 14, "spell_native_stuck_sim_died": 6, "other": 16 }
+    },
+    {
+      "id": "H1+H2+H3",
+      "description": "Vanilla 20-tick skeleton bow draw cooldown on Mob construction",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 131, "total": 199, "rate": 0.658, "fp": 17, "ff": 51 },
+      "holdout": { "agree": 59, "total": 85, "rate": 0.694, "fp": 7, "ff": 19 },
+      "survival": { "agree": 190, "total": 284, "rate": 0.669, "fp": 24, "ff": 70 },
+      "kind_aware": { "agree": 144, "total": 225, "rate": 0.640, "fp": 11, "ff": 70, "unavailable": 59 },
+      "diagnose_ff": { "zombie_combat": 18, "skeleton_combat": 10, "spider_combat": 6, "drowning_escape_or_air": 16, "spell_native_stuck_sim_died": 6, "other": 14 }
+    },
+    {
+      "id": "H5_reverted",
+      "description": "Vanilla daylight undead burning (1 HP / 20 ticks instead of instant deletion)",
+      "kept": false,
+      "reason_reverted": "Fixed 5 false passes (fp 24->19 survival, 11->6 kind-aware) but regressed 11 passing scenes (5 holdout) because SimRun lacks kiting/retreat against burning undead.",
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 131, "total": 199, "rate": 0.658, "fp": 13, "ff": 55 },
+      "holdout": { "agree": 55, "total": 85, "rate": 0.647, "fp": 6, "ff": 24 },
+      "survival": { "agree": 186, "total": 284, "rate": 0.655, "fp": 19, "ff": 79 },
+      "kind_aware": { "agree": 138, "total": 223, "rate": 0.619, "fp": 6, "ff": 79, "unavailable": 61 },
+      "diagnose_ff": { "zombie_combat": 26, "skeleton_combat": 14, "spider_combat": 6, "drowning_escape_or_air": 14, "spell_native_stuck_sim_died": 5, "other": 14 }
+    },
+    {
+      "id": "H6_superseded",
+      "description": "Oxygen-aware air-seeking in SimRun.decide() with depth-6 3D BFS around overhangs",
+      "kept": false,
+      "reason_reverted": "Superseded by H6b: horizontal BFS let sim escape overhangs that native Kindred players drowned under, adding 5 survival false positives (fp 24->29).",
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 134, "total": 199, "rate": 0.673, "fp": 20, "ff": 45 },
+      "holdout": { "agree": 60, "total": 85, "rate": 0.706, "fp": 9, "ff": 16 },
+      "survival": { "agree": 194, "total": 284, "rate": 0.683, "fp": 29, "ff": 61 },
+      "kind_aware": { "agree": 147, "total": 223, "rate": 0.659, "fp": 15, "ff": 61, "unavailable": 61 },
+      "diagnose_ff": { "zombie_combat": 18, "skeleton_combat": 10, "spider_combat": 6, "drowning_escape_or_air": 4, "spell_native_stuck_sim_died": 5, "other": 18 }
+    },
+    {
+      "id": "H1+H2+H3+H6b",
+      "description": "Oxygen-aware vertical-only air-seeking in SimRun.decide() (shortOfBreath: submerged && air < 150)",
+      "kept": true,
+      "rust_java_strict": "417/417",
+      "dev": { "agree": 137, "total": 199, "rate": 0.688, "fp": 19, "ff": 43 },
+      "holdout": { "agree": 60, "total": 85, "rate": 0.706, "fp": 8, "ff": 17 },
+      "survival": { "agree": 197, "total": 284, "rate": 0.694, "fp": 27, "ff": 60 },
+      "kind_aware": { "agree": 149, "total": 221, "rate": 0.674, "fp": 12, "ff": 60, "unavailable": 63 },
+      "diagnose_ff": { "zombie_combat": 18, "skeleton_combat": 10, "spider_combat": 6, "drowning_escape_or_air": 8, "spell_native_stuck_sim_died": 4, "other": 14 }
+    }
+  ],
+  "h6b_regressions_vs_h3": [
+    {
+      "scene": "factions-110-d5057a4-110-kindred-254029",
+      "split": "DEV",
+      "historical_game": "fail",
+      "note": "Historical label drowned, but Phase 1 native recapture swam up to air=300 and died to a Drowned at t=699. Missing mechanic is Drowned mob AI, not swimming."
+    },
+    {
+      "scene": "e40a20-79a9aad-202-echo-116900",
+      "split": "DEV",
+      "historical_game": "fail",
+      "note": "Start air=300, historical cause 'no progress for 3600 ticks' (non-drowning timeout)."
+    },
+    {
+      "scene": "e40a20-79a9aad-31102026-echo-106260",
+      "split": "HOLDOUT",
+      "historical_game": "fail",
+      "note": "Genuine holdout false positive under vertical-only air-seeking."
+    }
+  ]
+}

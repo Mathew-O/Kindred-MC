@@ -1,0 +1,49 @@
+batch,seed,player,went_in,minutes,ended,killer,ready,food_points_in,food_held,furthest,fortress_known,on_it,blaze_seen,blaze_fought,blaze_down,rod,asked_home,food_then,health_then
+c16a,101,Kindred,189140,67.1,died,was slain by Magma Cube,no,6,2 porkchop,seen,5.3,,,,,,20.5,17,20.0
+c16a,101,Sol,188691,8.1,died,was slain by Wither Skeleton,yes,36,"2 cooked mutton, 4 cooked chicken",blaze fought,1.9,3.6,4.7,4.8,,,,,
+c16a,101,Echo,58972,12.9,died,was fireballed by Blaze,yes,28,"5 mutton, 6 porkchop",blaze hit,5.5,6.1,8.2,8.2,,,12.7,17,14.1
+c16a,101,Echo,114572,0.9,died,was slain by Magma Cube,no,9,3 beef,seen,0.1,,,,,,,,
+c16a,101,Echo,208859,5.5,home,,no,3,1 porkchop,seen,0.1,,,,,,4.4,17,20.0
+c16a,101,Echo,279806,6.0,died,was shot by Skeleton,no,9,3 porkchop,blaze down,3.8,4.5,5.8,5.9,5.9,,,,
+c16a,202,Kindred,282711,4.4,run's end,,no,68,"2 salmon, 4 cooked chicken, 3 cooked beef, 2 cooked mutton, 1 golden apple",on it,0.1,0.8,,,,,,,
+c16a,202,Sol,135612,11.0,died,was slain by Wither Skeleton,yes,38,"1 mutton, 4 porkchop, 8 beef",blaze fought,0.9,3.4,10.7,10.7,,,,,
+c16a,202,Sol,214227,12.0,died,was slain by Hoglin,no,0,none,on it,0.1,1.0,,,,,10.2,17,10.6
+c16a,202,Sol,279611,6.5,died,was slain by Piglin,no,6,2 beef,on it,0.1,2.4,,,,,5.6,17,11.8
+c16a,303,Kindred,119675,3.6,died,tried to swim in lava to escape Ghast,yes,30,"1 cooked chicken, 3 cooked beef",on it,2.5,3.4,,,,,,,
+c16a,303,Kindred,167813,8.8,died,tried to swim in lava to escape Blaze,no,15,"1 beef, 4 porkchop",blaze hit,0.1,5.6,6.5,6.5,,,7.7,17,20.0
+c16a,303,Sol,161260,5.4,died,was fireballed by Blaze,yes,18,"1 cooked beef, 5 mutton",blaze fought,0.9,1.6,3.4,3.7,,,5.0,17,6.7
+c16a,303,Sol,219397,7.9,home,,no,9,3 porkchop,blaze down,0.0,0.9,5.6,5.8,6.0,,5.7,17,20.0
+c16a,303,Sol,247715,2.3,died,was burned to a crisp while fighting Blaze,no,0,none,blaze seen,0.1,1.5,2.3,,,,2.1,3,9.0
+c16a,303,Echo,156140,2.6,home,,yes,22,"1 cooked mutton, 2 cooked beef",seen,0.2,,,,,,2.2,17,5.0
+c16a,303,Echo,176272,8.7,home,,yes,12,4 beef,blaze hit,0.1,2.0,2.0,7.8,,,7.5,17,20.0
+c16a,303,Echo,194020,7.2,home,,yes,30,10 beef,blaze fought,0.0,0.7,4.6,4.6,,,5.0,17,13.8
+c16a,303,Echo,251552,2.7,died,was slain by Wither Skeleton,yes,18,"1 porkchop, 3 beef, 2 rabbit",blaze seen,0.1,,2.6,,,,,,
+c16a,31102026,Kindred,73854,5.2,died,tried to swim in lava to escape Blaze,no,5,1 cooked rabbit,blaze seen,3.0,4.2,5.2,,,,,,
+c16b,101,Kindred,182840,11.7,died,was slain by Magma Cube,yes,14,"2 porkchop, 1 cooked beef",on it,3.2,4.6,,,,,10.5,17,20.0
+c16b,101,Echo,94486,10.2,home,,yes,12,"3 beef, 1 porkchop",seen,2.7,,,,,,9.2,17,20.0
+c16b,101,Echo,144476,4.2,home,,no,3,1 beef,seen,0.1,,,,,,3.3,17,20.0
+c16b,101,Echo,164972,7.3,home,,yes,10,"2 mutton, 2 porkchop",seen,0.1,,,,,,6.3,17,20.0
+c16b,202,Kindred,234248,44.9,run's end,,yes,28,"5 cod, 1 cooked beef, 1 apple, 3 salmon",on it,8.7,11.3,,,,,,,
+c16b,202,Echo,77562,0.7,died,was shot by Piglin,yes,26,"1 mutton, 3 cooked chicken, 2 porkchop",seen,0.2,,,,,,,,
+c16b,202,Echo,195271,9.1,died,withered away while fighting Wither Skeleton,no,0,none,on it,0.1,2.5,,,,,0.7,17,3.0
+c16b,303,Kindred,68422,21.4,home,,yes,57,"3 porkchop, 8 beef, 3 cooked porkchop",blaze fought,0.3,1.7,3.8,3.8,,,18.3,17,13.9
+c16b,303,Kindred,112101,7.2,died,was burned to a crisp while fighting Blaze,yes,35,"1 mutton, 2 rabbit, 4 beef, 5 porkchop",blaze fought,0.1,1.3,1.0,4.1,,,7.0,17,6.7
+c16b,303,Sol,150023,5.8,home,,yes,12,4 beef,on it,0.3,3.2,,,,,4.3,16,16.0
+c16b,303,Sol,182815,8.6,died,tried to swim in lava to escape Ghast,yes,9,3 beef,on it,0.1,0.8,,,,,7.1,17,20.0
+c16b,303,Echo,215106,8.2,died,was fireballed by Blaze,yes,8,4 mutton,blaze hit,0.3,5.0,6.0,6.0,,,7.0,17,11.8
+c16b,31102026,Kindred,72147,22.0,home,,yes,15,3 cooked rabbit,on it,12.8,15.0,,,,,18.5,17,9.3
+c16b,31102026,Kindred,101259,7.0,home,,no,0,none,seen,0.1,,,,,,5.2,6,20.0
+c16b,606,Kindred,74277,4.8,died,tried to swim in lava,yes,29,"5 porkchop, 7 mutton",on it,3.7,4.7,,,,,,,
+c16b,606,Kindred,178394,0.2,home,,no,0,none,seen,0.1,,,,,,0.1,5,14.8
+c16b,606,Kindred,205967,2.1,died,was shot by Piglin,no,0,none,seen,0.1,,,,,,1.7,11,6.0
+c17,101,Sol,199118,24.7,died,was doomed to fall by Skeleton,no,0,none,blaze hit,8.4,9.0,24.1,24.1,,,13.8,6,18.0
+c17,101,Echo,121791,8.5,died,tried to swim in lava to escape Piglin,yes,13,"2 mutton, 3 porkchop",rod in the bag,3.1,3.9,6.1,7.4,7.5,7.6,,,
+c17,202,Kindred,65001,16.1,died,was slain by Hoglin,yes,27,"5 porkchop, 3 salmon, 3 cod",rod in the bag,4.5,6.5,8.2,8.3,8.4,8.4,12.9,17,12.7
+c17,202,Sol,263525,13.1,died,was slain by Wither Skeleton,yes,32,4 cooked beef,rod lying,0.3,5.5,6.2,6.2,6.4,,12.4,17,7.2
+c17,202,Echo,72479,18.4,home,,yes,12,"2 beef, 1 rabbit, 1 porkchop",on it,0.3,10.5,,,,,15.6,17,5.6
+c17,303,Kindred,49781,11.2,died,was burned to a crisp while fighting Blaze,no,12,2 cooked mutton,blaze down,0.4,5.7,9.4,10.2,10.3,,,,
+c17,303,Sol,42922,1.6,died,tried to swim in lava to escape Ghast,yes,8,1 cooked beef,on it,0.4,1.1,,,,,,,
+c17,303,Echo,107706,6.5,died,was slain by Magma Cube,yes,12,4 beef,blaze seen,0.1,1.9,6.0,,,,6.4,16,7.3
+c17,404,Sol,61475,5.5,died,tried to swim in lava to escape Ghast,yes,32,4 cooked porkchop,seen,5.2,,,,,,,,
+c17,505,Kindred,122955,28.2,died,tried to swim in lava to escape Skeleton,yes,33,"7 beef, 4 porkchop",blaze fought,22.2,22.9,22.8,23.4,,,23.8,17,17.9
+c17,505,Sol,42585,135.5,died,was slain by Magma Cube,yes,40,5 cooked porkchop,rod in the bag,110.0,110.0,117.2,117.3,117.4,117.4,135.1,17,20.0

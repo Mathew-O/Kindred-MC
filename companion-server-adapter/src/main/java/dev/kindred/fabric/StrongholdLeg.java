@@ -61,6 +61,11 @@ final class StrongholdLeg {
      * got there, and its saved memory is read after that first look. A guess never stands against a remembered portal.
      */
     private boolean netherPortalGuessed;
+    /**
+     * It has seen a lit portal at its place in the Nether (F-25c6k45): only such a one can be seen to have gone out. Not so where it took the
+     * place from its own feet as it came through, nor from a save that does not say.
+     */
+    private boolean netherPortalSeen;
 
     /**
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
@@ -227,6 +232,10 @@ final class StrongholdLeg {
     boolean active(ServerPlayerEntity player) {
         // Back from the End with nothing: the run's own early stages make a pickaxe again before the leg goes on.
         if (endFight.restocking() && !pickaxe(player)) return false;
+        // Its portal here forgotten for one that is out, and the Nether still ahead (F-25c6k45): the run's own stages make another. Having been
+        // through before, it would else stay on the leg, whose steps make none.
+        if (portalLost && overworldPortal == null && overworld(player) && (stage == StrongholdRunPlanner.Stage.NETHER || stage == StrongholdRunPlanner.Stage.PREPARE)
+                && campaign.litPortal(player).isEmpty() && seenPortal(player).isEmpty()) return false;
         return overworldPortal != null || netherPortal != null || player.getServerWorld().getRegistryKey() != World.OVERWORLD
                 || campaign.litPortal(player).isPresent() || seenPortal(player).isPresent();
     }
@@ -331,6 +340,7 @@ final class StrongholdLeg {
         if (overworld(player)) {
             if (overworldPortal == null) overworldPortal = campaign.litPortal(player).or(() -> seenPortal(player)).orElse(null);
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
+            if (overworldPortal != null) portalLost = false;
         } else if (nether(player)) {
             // Stood in a portal, that is its way home. Come through one with none about it, its feet, as before. On a first look
             // with none about it, its feet only when it remembers no other, and only as a guess (F-31k).
@@ -339,6 +349,7 @@ final class StrongholdLeg {
                 if (stoodIn.isPresent() || !firstLook || netherPortal == null) {
                     netherPortal = stoodIn.orElse(feet.toImmutable());
                     netherPortalGuessed = firstLook && stoodIn.isEmpty();
+                    netherPortalSeen = stoodIn.isPresent();
                 }
             }
             if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
@@ -396,6 +407,8 @@ final class StrongholdLeg {
         into.dragonKilled = endFight.dragonKilled();
         into.overworldPortal = place("minecraft:overworld", overworldPortal);
         into.netherPortal = place("minecraft:the_nether", netherPortal);
+        into.portalLost = portalLost;
+        into.netherPortalSeen = netherPortalSeen;
         into.fortress = place("minecraft:the_nether", fortress);
         into.endPortal = place("minecraft:overworld", endPortal);
         into.flights = new ArrayList<>(flights.stream().map(f -> new PlayerMemoryStore.Flight(f.x(), f.z(), f.dx(), f.dz())).toList());
@@ -409,12 +422,14 @@ final class StrongholdLeg {
     void recall(PlayerMemoryStore.Memory memory) {
         endFight.dragonKilled(memory.dragonKilled);
         if (overworldPortal == null) overworldPortal = pos(memory.overworldPortal);
+        if (overworldPortal == null) portalLost |= memory.portalLost;
         if ((netherPortal == null || netherPortalGuessed) && memory.netherPortal != null) {
             if (netherPortal != null) {
                 KindredMod.LOGGER.info("F-31k: its way home in the Nether is the portal it remembers, {}, not {} where it woke", pos(memory.netherPortal), netherPortal);
             }
             netherPortal = pos(memory.netherPortal);
             netherPortalGuessed = false;
+            netherPortalSeen = memory.netherPortalSeen;
         }
         if (fortress == null) fortress = pos(memory.fortress);
         if (endPortal == null) endPortal = pos(memory.endPortal);
@@ -829,12 +844,14 @@ final class StrongholdLeg {
             if (set.isPresent()) return set;
         }
         // Not for a shield it has not the makings of (F-25c4gy): its table put down by the trees stayed there as it went for the iron, and
-        // the next one took four of the shield's planks.
-        boolean keeps = item.equals(KitHold.SHIELD) && !campaign.hasMakings(body, item);
+        // the next one took four of the shield's planks. Nor for a chestplate it has not the makings of (F-25c4gz): in arm B its table went
+        // down for the chestplate past its first iron, "not the makings", and was climbed back for.
+        boolean keeps = (item.equals(KitHold.SHIELD) || item.equals(KitHold.CHESTPLATE)) && !campaign.hasMakings(body, item);
         if (keeps && tableKeptIn != campaign.deaths() && campaign.setsTableDown(body)) {
             tableKeptIn = campaign.deaths();
-            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the shield's makings yet (tick {})", body.entity().getName().getString(),
-                    body.entity().getBlockPos().toShortString(), body.entity().getServerWorld().getServer().getTicks());
+            KindredMod.LOGGER.info("F-25c4gy: {} at {} keeps its table: not the {}'s makings yet (tick {})", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), item.equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                    body.entity().getServerWorld().getServer().getTicks());
         }
         Optional<PortalRunCampaign.Task> q3 = keeps ? Optional.empty() : campaign.craftOrPlaceTable(body, item);
         if (q3.isPresent()) return q3;
@@ -851,7 +868,7 @@ final class StrongholdLeg {
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
-        int weapon = 0;
+        int weapon = 0, slots = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -867,7 +884,10 @@ final class StrongholdLeg {
             else if (stack.isOf(Items.ENDER_EYE)) eyes += n;
             else if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.NETHERRACK)) blocks += n;
             if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.BLACKSTONE)) pickaxeStone += n;
-            else if (armorPiece(stack)) armor++; // Worn (the inventory's armor slots) or carried.
+            else if (armorPiece(stack)) {
+                armor++; // Worn (the inventory's armor slots) or carried.
+                slots |= armorSlot(stack); // And the place it fills (F-25c4he).
+            }
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
@@ -903,7 +923,7 @@ final class StrongholdLeg {
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
                 Math.max(weapon, p.swordTier()), p.foodPoints(),
-                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning));
+                rodsHome(player, campaign.hurtSpell(player), p.edibleFood() == 0), PearlHunt.may(player.getHealth(), huntRunning), slots);
     }
 
     /**
@@ -950,6 +970,13 @@ final class StrongholdLeg {
     /** In a boat now: it has one, on the water. */
     private static boolean inBoat(ServerPlayerEntity player) {
         return player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity;
+    }
+
+    /** The place an armour piece fills, as {@link StrongholdRunSnapshot#armorSlots} counts them (F-25c4he). */
+    private static int armorSlot(ItemStack stack) {
+        String id = Registries.ITEM.getId(stack.getItem()).getPath();
+        return id.endsWith("_helmet") ? StrongholdRunSnapshot.HEAD : id.endsWith("_chestplate") ? StrongholdRunSnapshot.CHEST
+                : id.endsWith("_leggings") ? StrongholdRunSnapshot.LEGS : StrongholdRunSnapshot.FEET;
     }
 
     private static boolean armorPiece(ItemStack stack) {
@@ -1043,6 +1070,22 @@ final class StrongholdLeg {
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions, hungryHome(player, s));
+        // Once a life each (F-25c4he), what main would have asked for and this rule does not, by name: held back for its
+        // chestplate, or a place it already has a piece for. The gate and RUNNER 2 read by these lines.
+        // Only while Prepare is planning its crafts.
+        var withheld = steps.stream().anyMatch(step -> step.stage() == StrongholdRunPlanner.Stage.PREPARE)
+                ? StrongholdRunPlanner.withheld(s, provisions) : new StrongholdRunPlanner.Withheld(List.of(), List.of());
+        if (!withheld.forChestplate().isEmpty() && ironHeldSaidIn != campaign.deaths()) {
+            ironHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} holds {} iron for its chestplate{}: no {} from it first ({} iron held, tick {})", player.getName().getString(),
+                    Math.min(s.ironIngots(), StrongholdRunPlanner.ironKept(provisions)), provisions.kit().contains(KitHold.SHIELD) ? " and its shield" : "",
+                    String.join(", ", withheld.forChestplate()), s.ironIngots(), campaign.lastTick());
+        }
+        if (!withheld.placeHeld().isEmpty() && placeHeldSaidIn != campaign.deaths()) {
+            placeHeldSaidIn = campaign.deaths();
+            KindredMod.LOGGER.info("F-25c4he: {} makes no {}: a place it already has a piece for ({} iron held, tick {})", player.getName().getString(),
+                    String.join(", ", withheld.placeHeld()), s.ironIngots(), campaign.lastTick());
+        }
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
         if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
                 && campaign.lastTick() - hurtEndermanToldAt >= 20) {
@@ -1095,6 +1138,21 @@ final class StrongholdLeg {
                 continue;
             }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            // A fight it has failed at three times running is set aside (F-25c6i34): passed over, and the plan's next step asked for. Given all the same, the campaign dropped the
+            // whole plan for it, and the player stood without a step in the blaze's sight: in e40c16 303 Sol from 17.2 health to 8.6 in 490 ticks, the fight before it unhurt.
+            // Nor the walk up to that same foe, asked for once it is farther than a fight reaches: it led the player straight back to it.
+            // The fight's clock (F-25c6k3) runs on while its foe is in sight and passed over, unless the next step has one of its own: stopped, that foe was given up for good after twice
+            // the time, NativeFightForDropGameTests.
+            if (task.isPresent() && (step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE || step.action() == StrongholdRunPlanner.Action.FIGHT_ENDERMAN)
+                    && passesOver(task.get())) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): set aside");
+                if (campaign.lastTick() - fightPassedAt >= 200) {
+                    KindredMod.LOGGER.info("F-25c6i34: {} passes over \"{}\", set aside, for the plan's next step ({} health, tick {})", player.getName().getString(), task.get().label(),
+                            String.format(Locale.ROOT, "%.1f", player.getHealth()), campaign.lastTick());
+                }
+                fightPassedAt = campaign.lastTick();
+                continue;
+            }
             if (task.isPresent() && stage == StrongholdRunPlanner.Stage.NETHER && PortalRunCampaign.floorStep(step.why())) ownLook(player, s, p, task.get());
             boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
             if (spare) {
@@ -1175,7 +1233,7 @@ final class StrongholdLeg {
             if (way == null) keptWay.cutShort();
             else keptWay.started(way);
         }
-        huntRunning = task != null && "native_fight".equals(task.skill()) && "true".equals(task.args().get("pearl"));
+        huntRunning = task != null && "native_fight".equals(task.skill()) && "true".equals(task.args().get("pearl")) && !"true".equals(task.args().get("roof")); // Not from under a roof (F-25c6i17a).
     }
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
@@ -1202,9 +1260,37 @@ final class StrongholdLeg {
         if (way != null) keptWay.ended(way, completed);
     }
 
+    /** The ways it knows down to its portals (F-25c6k50). */
+    private KnownWayDown knownWay;
+
+    KnownWayDown knownWay() {
+        if (knownWay == null) knownWay = new KnownWayDown(campaign);
+        return knownWay;
+    }
+
+    /** For fixtures only: how often it took a way it knew, and found one cut. */
+    int knownWaysTakenForTest() { return knownWay().taken(); }
+    int knownWaysDroppedForTest() { return knownWay().dropped(); }
+
+    /** Each pass of the campaign's plan (F-25c6k50). */
+    void notesItsWay(ServerPlayerEntity player) {
+        if (overworld(player)) knownWay().note(player, overworldPortal != null ? overworldPortal : campaign.litPortal(player).orElse(null), campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
+    /** Where its dig down to {@code portal} would begin: down a way it knows instead (F-25c6k50). */
+    private Optional<PortalRunCampaign.Task> byItsOwnWay(NativePlayerBody body, BlockPos portal, int below) {
+        var player = body.entity();
+        if (!overworld(player) || below < PORTAL_FAR_BELOW || waitsForDanger(portal)) return Optional.empty();
+        return knownWay().offered(body, portal, campaign.wayInHere(player), campaign.wayFootingHere(player));
+    }
+
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() {
+        knownWay().leaves();
         ownLook.reset(); // A new life has a look of its own (F-25c4ea3).
+        // And a hold of its own (F-25c4ea1): given up in the life before, it went through at food 6 and an empty bag without being held (20261030 Sol, 245018).
+        if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
+        crossingHoldOver = healingHoldOver = false;
         pickaxeWait.reset(); // F-25c6n31.
         keptWay.reset();
         keptClimb.reset();
@@ -1305,6 +1391,24 @@ final class StrongholdLeg {
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
     private final StringBuilder refused = new StringBuilder();
+    /** When it last passed over a fight set aside, so that its line is said once a spell (F-25c6i34). */
+    private long fightPassedAt = Long.MIN_VALUE / 2;
+    /** The foe of the fight it last passed over, and the tick that fight's setting aside ends at (F-25c6i34). */
+    private String passedFoe = "";
+    private long passedTill = Long.MIN_VALUE;
+
+    /** Whether a step to fight is passed over (F-25c6i34): its fight is set aside, or it is the walk up to the foe whose fight is. */
+    private boolean passesOver(PortalRunCampaign.Task task) {
+        String target = task.args().get("target");
+        if (campaign.setAside(task)) {
+            if (target != null) {
+                passedFoe = target;
+                passedTill = campaign.setAsideUntil(task);
+            }
+            return true;
+        }
+        return target == null && closingOn != null && passedFoe.equals(closingOn.toString()) && campaign.lastTick() < passedTill;
+    }
 
     String refusedSteps() { return (prepareGate == null ? "" : prepareGate.text() + "; ") + (refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."); }
     /** In Prepare, the gate's terms as last read (F-25c6k3j1); null in any other stage. */
@@ -1385,27 +1489,28 @@ final class StrongholdLeg {
             var wood = woodBeforeIron(body, policy);
             if (wood.isPresent()) return wood;
         }
+        // Off for the kit's iron, or the coal that smelts it, with the shield or chestplate still wanted (F-25c4gz): its own table, set
+        // down near here for whatever, taken along first, every time it goes by day (not by night: see tableAlong).
+        if (step.item().equals(KitHold.SHIELD) || step.item().equals(KitHold.CHESTPLATE)) {
+            var off = campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action)
+                    .filter(lacks -> lacks == PortalRunPlanner.Action.MINE_IRON || lacks == PortalRunPlanner.Action.MINE_COAL);
+            var along = off.isPresent() ? campaign.tableAlong(body) : Optional.<PortalRunCampaign.Task>empty();
+            if (along.isPresent()) {
+                if (tableAlongSaidIn != campaign.deaths()) {
+                    tableAlongSaidIn = campaign.deaths();
+                    KindredMod.LOGGER.info("F-25c4gz: {} at {} takes its table along: off for the {}'s {} (tick {})", player.getName().getString(),
+                            player.getBlockPos().toShortString(), step.item().equals(KitHold.SHIELD) ? "shield" : "chestplate",
+                            off.get() == PortalRunPlanner.Action.MINE_IRON ? "iron" : "coal", player.getServerWorld().getServer().getTicks());
+                }
+                return along;
+            }
+        }
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
-        // Passed over once tonight, it stays so while it lacks the same (F-25c4gg), and no task of its own is made: a search for coal
-        // that waits by the way out and goes on again farther in had it walk between its iron and the way out.
-        boolean mayPass = plateMay(step, player);
-        boolean passed = mayPass && player.getServerWorld().getTimeOfDay() / 24_000 == plateSaidDay
-                && campaign.stepToward(body, step.item()).map(PortalRunPlanner.Step::action).filter(lacks -> lacks == plateFor).isPresent();
-        if (passed) {
-            var plate = chestplateMeanwhile(step, plateFor, body, policy);
-            if (plate.isPresent()) return plate;
-        }
         var makings = campaign.makingsFor(body, policy, step.item(), spare,
                 () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
         if (makings.isEmpty()) return Optional.empty();
-        var lacks = makings.get().getKey().action();
-        if (mayPass && !passed && (lacks == PortalRunPlanner.Action.MINE_COAL && campaign.ironBeforeCoal(player)
-                || campaign.waitsForDay(player, makings.get().getKey(), makings.get().getValue()))) {
-            var plate = chestplateMeanwhile(step, lacks, body, policy);
-            if (plate.isPresent()) return plate;
-        }
         var toward = makings.get().getKey();
         String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";
         long now = player.getServerWorld().getTime();
@@ -1419,10 +1524,17 @@ final class StrongholdLeg {
         return Optional.of(makings.get().getValue());
     }
 
+    /** The count of deaths in which it last said that it holds iron for its chestplate (F-25c4he): once a life. */
+    private int ironHeldSaidIn = -1;
+    /** The count of deaths in which it last said that it makes no piece for a place it has one for (F-25c4he): once a life. */
+    private int placeHeldSaidIn = -1;
+
     private final ShieldWood shieldWood = new ShieldWood();
     private BlockPos shieldWoodFrom;
     /** The count of deaths in which it last said that it keeps its table (F-25c4gy): once a life. */
     private int tableKeptIn = -1;
+    /** The count of deaths in which it last said that it takes its table along for the kit's iron (F-25c4gz): once a life. */
+    private int tableAlongSaidIn = -1;
     private long shieldWoodAgainAt;
     /** The last task given for that wood: its refusals count toward the end of it (F-25c4gy). */
     private PortalRunCampaign.Task shieldLogs;
@@ -1469,74 +1581,6 @@ final class StrongholdLeg {
         }
         shieldLogs = logs.orElse(null);
         return logs;
-    }
-
-    /** Under this health it stays in by night, as before (F-25c4gg). */
-    private static final float PLATE_HEALTH = 10;
-    /** The world's day in whose night its line for the shield passed over was last said (F-25c4gg). */
-    private long plateSaidDay = -1;
-    /** What the item passed over that night lacks: the action of its next step (F-25c4gg). */
-    private PortalRunPlanner.Action plateFor;
-    /** Its chestplate's step waited for day too: not asked again before this tick (F-25c4gg). */
-    private long plateAgainAt;
-    private final Set<String> plateRefusedSaid = new HashSet<>();
-    private long plateRefusedDay = -1;
-
-    /**
-     * In plain terms: by night, with its shield or its iron sword waiting for wood or fuel that only day brings, the player goes on with
-     * its iron chestplate instead of sitting till morning.
-     *
-     * Technical: F-25c4gg. Only where the next step of the shield, or of the iron sword Prepare asks for before it, waits for day ({@link
-     * PortalRunCampaign#waitsForDay}), the chestplate is still wanted, and its own next step does not wait. While the shield is wanted
-     * one ingot stays by for it; by day it comes first again, and its clock stands meanwhile ({@link KitHold#passOver}). The iron sword's
-     * two are not kept. With nine raw iron, coal, a table and a furnace in its pack a player took two ingots out and waited 5,258 ticks.
-     */
-    private Optional<PortalRunCampaign.Task> chestplateMeanwhile(StrongholdRunPlanner.Step step, PortalRunPlanner.Action lacks, NativePlayerBody body,
-                                                                 EditPolicy.ServerPolicy policy) {
-        var player = body.entity();
-        long now = player.getServerWorld().getServer().getTicks();
-        if (now < plateAgainAt) return Optional.empty();
-        boolean shield = campaign.followUps().provisions().kit().contains(KitHold.SHIELD);
-        // Its iron out of the furnace first, as for any other craft of Prepare's (F-25c6k7b).
-        var plate = campaign.ironFinishedNear(player) ? campaign.smeltedFor(body, policy, KitHold.CHESTPLATE) : Optional.<Map.Entry<PortalRunPlanner.Step, PortalRunCampaign.Task>>empty();
-        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) plate = campaign.chestplateMakings(body, policy, shield ? 1 : 0);
-        if (plate.isEmpty() || campaign.setAside(plate.get().getValue())) {
-            plateRefused(player, plate.isEmpty() ? "no step" : "set aside: " + plate.get().getValue().label());
-            return Optional.empty();
-        }
-        // The same lack: nothing is passed over, and the step is the first item's own, as before (its iron in the bag, both want the coal).
-        if (plate.get().getKey().action() == lacks) return Optional.empty();
-        if (campaign.waitsForDay(player, plate.get().getKey(), plate.get().getValue())) {
-            // Not asked again beside the first item's own walk each pass: the night's hold keeps one walk's answer.
-            plateAgainAt = now + PortalRunCampaign.WAY_ASKED_FOR;
-            plateRefused(player, "waits for day too: " + plate.get().getValue().label());
-            return Optional.empty();
-        }
-        if (shield) campaign.followUps().shieldPassedOver();
-        long day = player.getServerWorld().getTimeOfDay() / 24_000;
-        plateFor = lacks;
-        if (day != plateSaidDay) {
-            plateSaidDay = day;
-            KindredMod.LOGGER.info("F-25c4gg: {} at {} passes its {} over till day, its next step {}, for its iron chestplate: {} (tick {})", player.getName().getString(),
-                    player.getBlockPos().toShortString(), step.item(), lacks, plate.get().getValue().label(), now);
-        }
-        return Optional.of(plate.get().getValue());
-    }
-
-    /** Said once a night for each reason (F-25c4gg): its chestplate has nothing to do either. */
-    private void plateRefused(ServerPlayerEntity player, String why) {
-        long day = player.getServerWorld().getTimeOfDay() / 24_000;
-        if (day != plateRefusedDay) plateRefusedSaid.clear();
-        plateRefusedDay = day;
-        String said = why.replaceAll("-?\\d+", "#");
-        if (!plateRefusedSaid.add(said)) return;
-        KindredMod.LOGGER.info("F-25c4gg: {} at {} has nothing for its iron chestplate by night: {}", player.getName().getString(), player.getBlockPos().toShortString(), why);
-    }
-
-    /** Whether its chestplate may have {@code step}'s turn by night (F-25c4gg): the shield's or the iron sword's, its health 10 or more, and still wanted. */
-    private boolean plateMay(StrongholdRunPlanner.Step step, ServerPlayerEntity player) {
-        return (step.item().equals(KitHold.SHIELD) || step.item().equals("iron_sword")) && player.getHealth() >= PLATE_HEALTH && campaign.nightNow(player)
-                && campaign.followUps().provisions().kit().contains(KitHold.CHESTPLATE);
     }
 
     /**
@@ -1658,6 +1702,19 @@ final class StrongholdLeg {
 
     CrossingHold crossingHoldForFixtures() { return crossingHold; }
 
+    /** Whose hold it is, for the lines said without a player at hand, and what it last said it keeps. */
+    private String holdWho = "", keptMealSaid = "";
+
+    /** Whether its meal is kept for the way through ({@link CrossingHold#keepsMeal}), said once for each thing it keeps in a hold (F-25c4ea1). */
+    boolean keepsMeal(ServerPlayerEntity player) {
+        if (!overworld(player) || !crossingHold.keepsMeal(player.getHungerManager().getFoodLevel(), player.getHealth() < player.getMaxHealth())) return false;
+        String held = PortalRunCampaign.foodHeld(player);
+        if (!held.equals(keptMealSaid)) KindredMod.LOGGER.info("F-25c4ea1: {} keeps its {} for the way through, food {}, {} ticks held", player.getName().getString(), held,
+                player.getHungerManager().getFoodLevel(), crossingHold.ticks());
+        keptMealSaid = held;
+        return true;
+    }
+
     /**
      * Once a pass (F-25c4ea1). In the Nether with nothing to eat and too little food to heal: home for food, at whatever health
      * ({@link HungryTrip}); a blaze fight under way is finished first. Its hold's end, once out of the Overworld.
@@ -1669,6 +1726,7 @@ final class StrongholdLeg {
             heldAte += (heldAte.isEmpty() ? "" : ", ") + heldToEat + " (food " + heldFood + " to " + s.foodLevel() + ")";
         }
         heldFood = s.foodLevel();
+        holdWho = player.getName().getString();
         if (s.edibleFood() > 0) heldToEat = PortalRunCampaign.foodHeld(player);
         if (overworld(player)) {
             letInHungry = false;
@@ -1706,7 +1764,7 @@ final class StrongholdLeg {
         if (!crossingHold.held()) return;
         KindredMod.LOGGER.info("{} crossing held {} ticks, {} by day, {} with no task; ended: {}; food {}, {} to eat, ate {} (F-25c4ea1)", player.getName().getString(), crossingHold.ticks(),
                 crossingHold.lit(), crossingHold.idled(), how, s.foodLevel(), s.edibleFood(), heldAte.isEmpty() ? "nothing" : heldAte);
-        heldAte = "";
+        heldAte = keptMealSaid = "";
         heldLook = runningLook = null;
         crossingHold.reset();
         ownLook.reset();
@@ -1829,6 +1887,8 @@ final class StrongholdLeg {
 
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */
     private static final int PORTAL_NEAR = 6;
+    /** How near its lit portal it cooks its raw meat before it goes through (F-25c4ea2). */
+    private static final int COOKS_WITHIN = 16;
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
     static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
@@ -2055,6 +2115,28 @@ final class StrongholdLeg {
     /** A way into its portal once begun is kept to this far off, its own first step up out of a stair's foot with it (F-25c6k18). */
     private static final int WAY_INTO_KEPT = 8;
     private boolean madeWayIntoLogged;
+
+    /** When that way last gave a step, for how long after it still counts as under way, and whether flint left on it was said (F-25c6k24e). */
+    private long wayIntoAt = Long.MIN_VALUE / 2;
+    static final int WAY_INTO_GOES_ON = 100;
+    private boolean flintLeftSaid;
+
+    /**
+     * In plain terms: a player digging its way into its lit portal does not turn aside for flint that fell out of the gravel.
+     *
+     * Technical: F-25c6k24e. In CI's four red plays of {@code NativeWayInGameTests} two to five steps for flint on this way put it past its time:
+     * waits for it to fall, walks refused, walks done. It lay in the way's own cells, where it is picked up in passing. Lit as far as the player
+     * knows: not one it sees is out. Whether {@code drop} is left.
+     */
+    boolean leavesFlint(ServerPlayerEntity player, BlockPos drop) {
+        BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null, feet = player.getBlockPos();
+        if (portal == null || campaign.lastTick() - wayIntoAt > WAY_INTO_GOES_ON || !portal.isWithinDistance(feet, WAY_INTO_KEPT)
+                || PortalRunCampaign.portalSeenGone(player, portal)) return false;
+        if (!flintLeftSaid) KindredMod.LOGGER.info("F-25c6k24e: {} leaves the flint at {} lying: it makes its way into its portal at {}", player.getName().getString(),
+                drop.toShortString(), portal.toShortString());
+        flintLeftSaid = true;
+        return true;
+    }
 
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
@@ -2421,6 +2503,86 @@ final class StrongholdLeg {
         return clear;
     }
 
+    /** Whether the walk in found its way when last looked for, from where, into which portal, and when (F-25c6k45). */
+    private boolean walksIn;
+    /** The walk to a stand by its portal let go as no way leads there, and the portal its line was last said for (F-25c6k52). */
+    private PortalRunCampaign.Task standLetGo;
+    private BlockPos standLetGoFor;
+    private BlockPos walksInFrom, walksInto, walksInTold;
+    private long walksInAt = Long.MIN_VALUE / 2;
+
+    /**
+     * In plain terms: a portal open on one side is walked into by that side, whatever hangs over the other.
+     *
+     * Technical: F-25c6k45. {@link #stepUpInto} looks only at the stands with a block over them. e40c16's 202 Echo stood by the open side of
+     * its portal and was sent to the stand behind it, under rock and cut off by the portal itself, for 34 minutes. Asked of the walk's own
+     * search ({@link NativeGoToSkill#walkIntoPortalFinds}), once a second from one place; a walk in that was refused is not asked for again.
+     */
+    private boolean walksIn(ServerPlayerEntity player, BlockPos portal, BlockPos feet, PortalRunCampaign.Task walkIn) {
+        if (campaign.setAside(walkIn)) return false;
+        if (!feet.equals(walksInFrom) || !portal.equals(walksInto) || campaign.lastTick() - walksInAt >= 20) {
+            walksInFrom = feet.toImmutable();
+            walksInto = portal.toImmutable();
+            walksInAt = campaign.lastTick();
+            walksIn = NativeGoToSkill.walkIntoPortalFinds(player, portal);
+        }
+        if (walksIn && !portal.equals(walksInTold)) {
+            walksInTold = portal.toImmutable();
+            KindredMod.LOGGER.info("F-25c6k45: {} walks into its portal at {} by its open side, from {}", player.getName().getString(), portal.toShortString(), feet.toShortString());
+        }
+        return walksIn;
+    }
+
+    /**
+     * How near the place it remembers a lit portal it knows is that very portal (F-25c6k45): as far as the game itself looks round for one to
+     * come out by in the Nether, so that two apart are hardly ever nearer.
+     */
+    static final int PORTAL_BESIDE = 16;
+    /** The label of the steps that light a portal of its own that went out (F-25c6k45). */
+    static final String LIGHT_AGAIN = "Light its portal again";
+    /** Its portal in the Overworld was forgotten, seen out and not to be lit again, and no other is known since (F-25c6k45). Outlasts a restart. */
+    private boolean portalLost;
+
+    /**
+     * The portal it sees is out lit again (F-25c6k45), with flint and steel on it: back to within reach first, and only there is its frame
+     * judged, whole or not, by the game's own look at one. None where it is not whole, or where a step of it was refused of late.
+     */
+    private Optional<PortalRunCampaign.Task> lightAgain(NativePlayerBody body, BlockPos portal) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        int slot = PortalRunCampaign.hotbarSlot(body, Items.FLINT_AND_STEEL), anywhere = PortalRunCampaign.slotOf(body, Items.FLINT_AND_STEEL);
+        if (anywhere < 0) return Optional.empty();
+        boolean far = player.getEyePos().squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(portal)) > 4.5 * 4.5;
+        if (!far && net.minecraft.world.dimension.NetherPortal.getNewPortal(world, portal, Direction.Axis.X).isEmpty()) return Optional.empty();
+        PortalRunCampaign.Task step = far
+                ? PortalRunCampaign.go(portal, 2, false, LIGHT_AGAIN + ": back to it")
+                : slot < 0 ? campaign.swapToHotbar(body, anywhere, LIGHT_AGAIN + ": ready flint and steel")
+                : new PortalRunCampaign.Task("native_ignite_portal", Map.of("x", String.valueOf(portal.getX()), "y", String.valueOf(portal.getY()),
+                        "z", String.valueOf(portal.getZ()), "slot", String.valueOf(slot)), LIGHT_AGAIN);
+        if (campaign.setAside(step)) return Optional.empty();
+        if (!far && !portal.equals(lightTold)) {
+            lightTold = portal.toImmutable();
+            KindredMod.LOGGER.info("F-25c6k45: {} lights its portal at {} again, its frame whole", player.getName().getString(), portal.toShortString());
+        }
+        return Optional.of(step);
+    }
+
+    private BlockPos lightTold, guessTold;
+
+    /** A portal it sees is out, and can't light again, is no way through (F-25c6k45): forgotten, in this dimension only. */
+    private void forgetPortal(ServerPlayerEntity player, BlockPos portal) {
+        if (overworld(player)) {
+            overworldPortal = null;
+            portalLost = true;
+        } else {
+            netherPortal = null;
+            netherPortalGuessed = netherPortalSeen = false;
+        }
+        memoryRevision++;
+        KindredMod.LOGGER.info("F-25c6k45: {} forgets its portal at {} in {}: out, and not to be lit again", player.getName().getString(),
+                portal.toShortString(), player.getServerWorld().getRegistryKey().getValue().getPath());
+    }
+
     /** A hunt's own fight is running, by the task dispatched (F-25c6i17): its health is asked only as one begins. */
     private boolean huntRunning;
     /** The meetings with an enderman it wants, for their lines (F-25c6i17). */
@@ -2442,6 +2604,16 @@ final class StrongholdLeg {
                     default -> "pearl hunt never begun, the meeting over";
                 }, String.format(Locale.ROOT, "%.1f", player.getHealth()), s.foodLevel(), s.edibleFood(), inSight, stage,
                 told == PearlHunt.Told.HELD ? "; instead: " + (steps.isEmpty() ? "nothing" : steps.getFirst().why()) : "", campaign.lastTick());
+    }
+
+    /**
+     * The enderman in sight whose pearl it is looking for and is too hurt to hunt (F-25c6i17b): met from under a low roof, not
+     * left for another. Only in the stage of looking for pearls, as on the last plan; null otherwise.
+     */
+    EndermanEntity pearlFromUnderARoof(ServerPlayerEntity player) {
+        if (stage != StrongholdRunPlanner.Stage.PEARLS || lastSnapshot == null || !StrongholdRunPlanner.armed(lastSnapshot) || player.getHealth() >= PearlHunt.BEGIN
+                || lastSnapshot.goesHomeWithRods() || player.getInventory().count(Items.ENDER_PEARL) + lastSnapshot.eyes() >= StrongholdRunPlanner.PEARLS_TARGET) return null;
+        return inSight(player, EndermanEntity.class, LowRoofStand.DRAWN);
     }
 
     /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */
@@ -2942,6 +3114,12 @@ final class StrongholdLeg {
         // No way through without a pickaxe it could soon have (F-25c6n31): before the portal, the walk to it and the way down.
         Optional<PortalRunCampaign.Task> first = pickaxeBeforeThePortal(body, policy, feet);
         if (first.isPresent()) return first;
+        // Its raw meat cooked by its lit portal before it goes in (F-25c4ea2).
+        if (overworld(player) && overworldPortal != null && feet.getSquaredDistance(overworldPortal) <= COOKS_WITHIN * COOKS_WITHIN
+                && !world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL) && world.getBlockState(overworldPortal).isOf(Blocks.NETHER_PORTAL)) {
+            Optional<PortalRunCampaign.Task> cooks = campaign.cooksBeforeCrossing(body);
+            if (cooks.isPresent()) return cooks;
+        }
         if (world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
             // What it takes across, once an entry (F-25c6j): its food and saturation and the food it holds. In E-40's
             // consoles a crossing's food was never logged; three of seven crossings began at food 6 or less or saturation
@@ -2955,6 +3133,7 @@ final class StrongholdLeg {
                         String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), PortalRunCampaign.crossingKit(player));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
+            if (overworld(player)) caveNote.forget(); // There by whatever way (F-25c6k24c).
             farAcross = null; // Across (F-25c6k24).
             netherDown = null;
             netherDownFor = null;
@@ -2981,6 +3160,46 @@ final class StrongholdLeg {
         outShut.clear();
         outSpentAt = -1;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
+        // A lit portal it knows by the place it remembers is its portal (F-25c6k45): one that came through and stood in none as it first looked
+        // remembers its feet. The place is put right; taken for a portal that is out, its way home was forgotten with the portal in sight.
+        if (portal != null && world.isChunkLoaded(portal) && !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
+            BlockPos place = portal;
+            BlockPos beside = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, portal, b -> b.isWithinDistance(place, PORTAL_BESIDE)
+                    && world.isChunkLoaded(b) && world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(null);
+            if (beside != null) {
+                portal = beside.toImmutable();
+                if (overworld(player)) overworldPortal = portal;
+                else {
+                    netherPortal = portal;
+                    netherPortalGuessed = false;
+                    netherPortalSeen = true;
+                }
+                memoryRevision++;
+            }
+        }
+        if (nether(player) && !netherPortalSeen && portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)) {
+            // Lit there by its own look: a portal it has kept by sight at that very cell.
+            BlockPos place = portal;
+            if (world.getBlockState(place).isOf(Blocks.NETHER_PORTAL)
+                    && campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, place, place::equals).isPresent()) {
+                netherPortalSeen = true;
+                memoryRevision++;
+            }
+        }
+        // Its own portal, seen to be out (F-25c6k45): lit again, or no way through any more. By its own look only. A place it only guessed at
+        // (F-31k), or took from its own feet as it came through, stays what it is, but seen empty it is nothing to walk into, or to make a way to.
+        if (portal != null && portal.isWithinDistance(feet, PORTAL_LOOK) && world.isChunkLoaded(portal)
+                && !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL) && PortalRunCampaign.portalSeenGone(player, portal)) {
+            if (!(nether(player) && (netherPortalGuessed || !netherPortalSeen))) {
+                Optional<PortalRunCampaign.Task> light = lightAgain(body, portal);
+                if (light.isPresent()) return light;
+                forgetPortal(player, portal);
+            } else if (!portal.equals(guessTold)) {
+                guessTold = portal.toImmutable();
+                KindredMod.LOGGER.info("F-25c6k45: {} sees no portal at {}, where it took its way home to be", player.getName().getString(), portal.toShortString());
+            }
+            portal = null;
+        }
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
         }
@@ -3117,6 +3336,11 @@ final class StrongholdLeg {
                 descentRefused(player, portal, feet, why, far);
             }
         }
+        // On a way it knows, to its end (F-25c6k50).
+        if (overworld(player)) {
+            Optional<PortalRunCampaign.Task> own = knownWay().next(body, portal);
+            if (own.isPresent()) return own;
+        }
         // Digging down to it in the Nether: step on step, near or far (F-25c6n24).
         if (netherDown != null) {
             Optional<PortalRunCampaign.Task> down = netherDownOn(body, portal, feet, below, across);
@@ -3149,7 +3373,7 @@ final class StrongholdLeg {
                 refusedWaysInto++;
                 makingWayInto = true;
                 wayIntoStep = null;
-                wayHeldSaid = false;
+                wayHeldSaid = flintLeftSaid = false;
                 refusedWalkIn = true;
                 dugToPortalWalkFrom = 0;
                 KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
@@ -3172,6 +3396,7 @@ final class StrongholdLeg {
                     if (step.isPresent()) {
                         step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                         wayIntoStep = step.get();
+                        wayIntoAt = campaign.lastTick();
                         return step;
                     }
                     makingWayInto = false;
@@ -3181,6 +3406,8 @@ final class StrongholdLeg {
                         refusedWalkIn = false;
                         dugToPortalWalkFrom = -1;
                         campaign.takeUpAgain(walkIn);
+                        if (standLetGo != null) campaign.takeUpAgain(standLetGo); // The way made may lead to its stand now (F-25c6k52).
+                        standLetGo = null;
                     }
                     Optional<PortalRunCampaign.Task> down = beginNetherDown(body, portal, feet, below, across);
                     if (down.isPresent()) return down;
@@ -3192,7 +3419,7 @@ final class StrongholdLeg {
                     } else if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
                         wayIntoStep = null;
-                        wayHeldSaid = false;
+                        wayHeldSaid = flintLeftSaid = false;
                         makingWayInto = true;
                         dugToPortalWalkFrom = 0;
                         // Its own line, apart from the descent's (F-25c6k): a second way it acts, counted on its own, once a descent.
@@ -3205,6 +3432,7 @@ final class StrongholdLeg {
                         if (step.isPresent()) {
                             step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                             wayIntoStep = step.get();
+                            wayIntoAt = campaign.lastTick();
                             return step;
                         }
                         makingWayInto = false;
@@ -3219,7 +3447,18 @@ final class StrongholdLeg {
             }
             // Its interior's foot a step up from its stand with no head room over the stand for the jump: to the stand, and
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
+            // Not where the walk in finds its way as things stand, by a side with nothing over it (F-25c6k45).
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
+            // Nor to a stand no way leads to (F-25c6k52): refused, it is let go, and the walk in asked, whose refusal has the way in made. e40c19's
+            // 606 Sol, six from its portal with rock between, was sent to such a stand for 17 minutes, a climb each time that walk was set aside.
+            if (stepUp.isPresent() && campaign.setAside(stepUp.get())) {
+                if (!portal.equals(standLetGoFor)) KindredMod.LOGGER.info("F-25c6k52: {} lets its stand by the portal at {} go, no way to it from {}, {} off",
+                        player.getName().getString(), portal.toShortString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                standLetGoFor = portal.toImmutable();
+                standLetGo = stepUp.get();
+                stepUp = Optional.empty();
+            }
+            if (stepUp.isPresent() && walksIn(player, portal, feet, walkIn)) return Optional.of(walkIn);
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
         }
@@ -3243,8 +3482,11 @@ final class StrongholdLeg {
             farAgain = farTop != null && portal.equals(farPortal);
             farDue |= farAgain;
         }
+        caveLater(player, portal, below);
         // Its dig down broke into water: from well clear of it instead (F-25c6k24).
         if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
             if (far.isPresent()) return far;
         }
@@ -3277,6 +3519,10 @@ final class StrongholdLeg {
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
         // Afloat over it, far above and inside the dig's own ring: no walk or made way goes down through the water's floor, so it goes back
         // to dry ground to dig from at once, not when the walk has ended (F-35c2). Kept to its walk it swam on to the portal's column, and out again.
+        if (digsFromDry(player, portal, feet, below, across)) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (digsFromDry(player, portal, feet, below, across) && chooseDryStart(player, portal, feet)) {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
@@ -3353,6 +3599,10 @@ final class StrongholdLeg {
                 return on;
             }
         }
+        if (wayFutile) {
+            Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+            if (own.isPresent()) return own;
+        }
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && (!descentGivenUp || lastPlace(portal, player, feet)) && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
@@ -3392,7 +3642,7 @@ final class StrongholdLeg {
         if (made.isEmpty() && portal.equals(farAcross) && player.isTouchingWater()) {
             farAcross = null;
             backUpFirst(farTop);
-            waterMet(player, portal, feet, true);
+            waterMet(player, portal, feet, true, false);
         }
         return made;
     }
@@ -3409,6 +3659,9 @@ final class StrongholdLeg {
     /** Its dig down to {@code portal} begun where it stands, or the wood for it, by the tests a made way that gained nothing is followed by (F-25c6k); else empty. */
     private Optional<PortalRunCampaign.Task> digsFromHere(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
+        // A way it knows needs no portal under it (F-25c6k50): 31102026 Echo, 17 across, climbed on by hand.
+        Optional<PortalRunCampaign.Task> own = byItsOwnWay(body, portal, below);
+        if (own.isPresent()) return own;
         if (!overworld(player) || below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS || waitsForDanger(portal)) return Optional.empty();
         // With no farther start left, here too, once a place (F-25c6k25): kept from it for the marks, it climbed on to the top.
         boolean last = lastPlace(portal, player, feet);
@@ -3838,6 +4091,14 @@ final class StrongholdLeg {
         return pickaxeWait.on() && overworld(player) && pickaxeUses(player) <= 0 && !PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR);
     }
 
+    /** Whether {@code step}, the plan's, is one toward that pickaxe, and not a moment waited for one: a move elsewhere ends for it (F-25c6n31). */
+    boolean pickaxeGoesFirst(PortalRunCampaign.Task step) {
+        return pickaxeWait.on() && step != null && step.equals(pickaxeStep) && !"native_wait".equals(step.skill());
+    }
+
+    /** Whether a dig or walk of a move elsewhere under way is stopped for it: there is such a step now. */
+    boolean pickaxeBeforeMove(ServerPlayerEntity player) { return pickaxeGoesFirst(pickaxeStep) && pickaxeBeforePortal(player); }
+
     /** The step toward that pickaxe last given out: any other task begun is not its time (F-25c6n31). */
     private PortalRunCampaign.Task pickaxeStep;
 
@@ -3874,7 +4135,9 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> step = Optional.empty();
         String lacks = "";
         if (need.makes()) {
-            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN));
+            step = pickaxeFirst(body, policy).or(() -> campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN))
+                    // Its table refused where it stood, its own body in the way: a few blocks on, not a wait for its time to run out.
+                    .or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue).filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
             lacks = need.full() ? "room in its pack" : step.isPresent() && "native_goto".equals(step.get().skill()) ? "its table at hand" : "only the making";
         } else if (need.stone() >= 3 && day) {
             if (pickaxeWoodFrom == null) pickaxeWoodFrom = feet.toImmutable();
@@ -4434,12 +4697,16 @@ final class StrongholdLeg {
                 && campaign.waterMarks().lastPlace(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet), lastTried);
     }
 
-    /** A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24): marked, and the next start due, unless they are all spent. */
-    private void waterMet(ServerPlayerEntity player, BlockPos portal, BlockPos feet, boolean far) {
+    /**
+     * A dig down to {@code portal} broke into water at {@code feet} (F-25c6k24), or stands over an open {@code cave} there (F-25c6k24c): marked, and the
+     * next start due, unless they are all spent.
+     */
+    private void waterMet(ServerPlayerEntity player, BlockPos portal, BlockPos feet, boolean far, boolean cave) {
         var marks = campaign.waterMarks();
         String who = player.getName().getString();
         if (marks.note(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet))) {
-            KindredMod.LOGGER.info("{} water met by its dig down to the portal: marked at {}, {} marks (F-25c6k24)", who, feet.toShortString(), marks.size());
+            if (cave) KindredMod.LOGGER.info("{} an open cave under its dig down to the portal: marked at {}, {} marks (F-25c6k24c)", who, feet.toShortString(), marks.size());
+            else KindredMod.LOGGER.info("{} water met by its dig down to the portal: marked at {}, {} marks (F-25c6k24)", who, feet.toShortString(), marks.size());
         }
         farStartsFor(portal);
         if (far) farFailed++;
@@ -4636,14 +4903,20 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
-    /** As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is farther off (F-25c6k24). */
+    /**
+     * As {@link #descentRefused(ServerPlayerEntity, BlockPos)}, for {@code why} at {@code feet}: for water, that place is marked and the next start is
+     * farther off (F-25c6k24).
+     * Over an open cave, a drop on all four sides, that is noted for the giving-up; marked at once only where a farther start for one ended so
+     * (F-25c6k24c).
+     */
     private void descentRefused(ServerPlayerEntity player, BlockPos portal, BlockPos feet, String why, boolean far) {
         // Only here is a place tried in vain, by where its dig began (F-25c6k25; the lead's review): not for a danger that lapses, a night, an errand, or want
         // of a pickaxe.
         if (lastFrom != null && pickaxeUses(player) > 0) lastTried.add(NativeNavigator.cell(lastFrom));
         lastFrom = null;
-        if (overworld(player) && dev.kindred.core.route.WaterMarks.forWater(why)) {
-            waterMet(player, portal, feet, far);
+        boolean overACave = overworld(player) && dev.kindred.core.route.WaterMarks.overACave(why), cave = overACave && far && portal.equals(caveStartsFor);
+        if (overworld(player) && (cave || dev.kindred.core.route.WaterMarks.forWater(why))) {
+            waterMet(player, portal, feet, far, cave);
             return;
         }
         if (far) {
@@ -4651,7 +4924,40 @@ final class StrongholdLeg {
             farDue = farFailed < dev.kindred.core.route.WaterMarks.STARTS;
             if (farDue) return;
         }
+        refusedOver = overACave ? NativeNavigator.cell(feet) : null;
         descentRefused(player, portal);
+        refusedOver = null;
+    }
+
+    /** Where its dig was given up over an open cave, and since when; kept past every reset of the leg (F-25c6k24c). */
+    private final dev.kindred.core.route.CaveNote caveNote = new dev.kindred.core.route.CaveNote();
+    /** The place of the refusal now judged, if it was for an open cave; and the portal whose farther starts are for one. */
+    private dev.kindred.core.route.Cell refusedOver;
+    private BlockPos caveStartsFor;
+
+    /**
+     * In plain terms: a player that gave up its dig down to its portal over an open cave, and is still not there a good while later, goes back and
+     * digs from farther off, as it does for water.
+     *
+     * Technical: F-25c6k24c. {@value dev.kindred.core.route.CaveNote#LATER} ticks after the giving-up, all else having had its turn: the place is
+     * marked, the giving-up taken back and the next farther start due, three in all. e40c16's 505 Kindred gave its dig up seven times on a ledge 24
+     * over its portal and was not through an hour later; of the seven players in thirty games that met four drops, four got through without this.
+     */
+    private void caveLater(ServerPlayerEntity player, BlockPos portal, int below) {
+        if (!overworld(player)) return;
+        long now = campaign.lastTick();
+        var at = caveNote.due(portal, now);
+        if (at.isEmpty() || !descentGivenUp || descentPortal != null || dryStart != null || below < PORTAL_FAR_BELOW) return;
+        farStartsFor(portal);
+        if (farFailed >= dev.kindred.core.route.WaterMarks.STARTS) return;
+        KindredMod.LOGGER.info("{} not at its portal at {} {} ticks after its dig down to it was given up over an open cave: marked at {}, a farther start due (F-25c6k24c)",
+                player.getName().getString(), portal.toShortString(), caveNote.ago(now), NativeNavigator.pos(at.get()).toShortString());
+        campaign.waterMarks().note(player.getServerWorld().getRegistryKey(), at.get());
+        caveNote.forget();
+        caveStartsFor = portal;
+        descentGivenUp = false;
+        descentRefusals = 0;
+        farDue = true;
     }
 
     /** A dig down to {@code portal} refused (F-25c6k): after {@link #MAX_DESCENT_REFUSALS} it is given up for that portal. */
@@ -4665,6 +4971,7 @@ final class StrongholdLeg {
             descentGivenUp = true;
             KindredMod.LOGGER.info("{} dig down to the portal: given up for the portal at {} after {} refusals (F-25c6k)",
                     player.getName().getString(), portal.toShortString(), descentRefusals);
+            if (refusedOver != null) caveNote.gaveUp(portal, refusedOver, campaign.lastTick());
         }
     }
 
@@ -5075,6 +5382,7 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
                         alongTo.toShortString(), tick - alongSince);
                 visited.add(cell(alongTo));
+                if (alongPicked != null) visited.add(cell(alongPicked));
                 // Refused from beside or under it: up onto it first, and no other brick walked to till then. To that same brick:
                 // it saw room over it as it picked it, and from under the fortress it sees room over none.
                 if (noWalk && upSince < 0 && !onFortress(player)) {
@@ -5111,8 +5419,9 @@ final class StrongholdLeg {
                     b -> alongCost(b, feet),
                     b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && keep.test(b)
                             && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused, null).ifPresent(b -> {
-                                alongTo = b.toImmutable();
-                                deckKnown(b);
+                                alongPicked = b.toImmutable();
+                                alongTo = offTheSide(player, alongPicked);
+                                deckKnown(alongTo);
                                 alongSince = tick;
                                 alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
                                 KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
@@ -5230,6 +5539,34 @@ final class StrongholdLeg {
                 knowledge.remember(WorldKnowledge.Kind.NETHER_BRICK, at);
             }
         }
+    }
+
+    /** The brick {@link #alongTo} was picked for, before a row further from the side was taken (F-25c6n45). */
+    private BlockPos alongPicked;
+
+    /**
+     * F-25c6n45: {@code picked}, or a brick near it that is not at the side of the deck ({@link dev.kindred.core.route.InnerBrick}). Of 105 bricks picked beside an open side in twenty
+     * games 95 lay in the outermost row, over the lava sea. Another brick is asked all the pick asks: the pick's {@code keep} leaves out those it doesn't see open over, and that is
+     * looked at here itself. A side counts as open only as seen: a sight line to where a floor's top would be there meets none.
+     */
+    private BlockPos offTheSide(ServerPlayerEntity player, BlockPos picked) {
+        var world = player.getServerWorld();
+        var knowledge = campaign.knowledge();
+        var navigator = new NativeNavigator(world);
+        var eye = player.getEyePos();
+        BlockPos inner = NativeNavigator.pos(dev.kindred.core.route.InnerBrick.inward(NativeNavigator.cell(picked), at -> {
+            BlockPos b = NativeNavigator.pos(at);
+            return knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && !visited.contains(cell(b))
+                    && !campaign.blocked(b) && !campaign.unreachable(b) && navigator.standable(b.up()) && looksOver(player, b.up()) && metToward(player, b.up()) == null;
+        }, at -> {
+            BlockPos side = NativeNavigator.pos(at);
+            if (!world.isChunkLoaded(side) || !navigator.core().openDrop(at.up())) return false;
+            var top = new net.minecraft.util.math.Vec3d(side.getX() + 0.5, side.getY() + 0.99, side.getZ() + 0.5);
+            return looksOver(player, side.up()) && world.raycast(new net.minecraft.world.RaycastContext(eye, top, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        }));
+        if (!inner.equals(picked)) KindredMod.LOGGER.info("F-25c6n45: {} takes the brick at {}, not {} at the deck's side", player.getName().getString(), inner.toShortString(), picked.toShortString());
+        return inner.toImmutable();
     }
 
     /** The walk to {@link #alongTo}; set aside by the campaign once it has failed, and the brick then given up (F-25c6n8). */
@@ -6308,10 +6645,26 @@ final class StrongholdLeg {
         memoryRevision++;
     }
 
+    /** The portal it knows in the Overworld, or null, for the fixtures (F-25c6k45). */
+    BlockPos ownPortalForTest() { return overworldPortal; }
+
+    /** Whether it gave up its portal in the Overworld, for the fixtures (F-25c6k45). */
+    boolean portalLostForTest() { return portalLost; }
+
+    /** A fixture's place in the Nether as an older save gives it (F-25c6k45), STAGED: known, and not said to be seen lit. */
+    void netherPortalUnsaidForTest() { netherPortalSeen = false; }
+
+    /** Whether it has seen a lit portal at its place in the Nether, for the fixtures (F-25c6k45). */
+    boolean netherPortalSeenForTest() { return netherPortalSeen; }
+
+    /** The portal it knows in the Nether, or null, for the fixtures (F-25c6k45). */
+    BlockPos netherPortalForTest() { return netherPortal; }
+
     /** A fixture's own Nether portal (F-25c4eo2), STAGED: as {@link #ownPortalForTest}, for the one it came out by. */
     void ownNetherPortalForTest(BlockPos cell) {
         netherPortal = cell.toImmutable();
         netherPortalGuessed = false;
+        netherPortalSeen = true;
         dimension = "minecraft:the_nether";
         memoryRevision++;
     }

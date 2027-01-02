@@ -45,6 +45,7 @@ operator guide.
 | `founders` | with `mode=factions`, how many of the players (the starters first, in order) are set to found a faction and invite, the others to wait to be asked | 0 |
 | `sleep` | `on`, `off` (E-70a's nights: home by dusk, the bed it carries, a bed as a standing want; `off` keeps the nights as they were before it, for a clean comparison) | `on` |
 | `cap` | 1 to 24: each player's daily activity cap in whole hours (E-40c12a), set once the players are in the world through the operator's own path (`PlayerRuntime.nativeSetCap`, the control panel's daily cap; the store's ordered writer). The eval's operator policy, set openly; not a change to the product's default | not set: the product's default, 2 h a UTC day |
+| `resume` | `on`, `off`: each player resumed once it is in the world, before any goal, by the operator's own `resume` (`PlayerRuntime.nativeLifecycle`; E-73). A new player only looks on until an operator's act sets it to play; this is that act, with no goal in it. The eval's operator policy, set openly. `eval-result.json` says `resume` and each player's `playstyles` as its run began | `off` |
 
 - **The daily activity cap (E-40c12a).** A player's charged activity is capped each UTC day (the product's default is
   2 h); a run that outlasts it has its players blocked for the rest of the run, as e40c11's seed 202 was from 2 h 13 min
@@ -89,6 +90,9 @@ operator guide.
   under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
 - **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
   change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
+- **What an unassigned player spent its run on (E-73).** `open_play.py <seed folder> [--view <view folder>]` prints the ticks with a skill running and without, by skill, from a
+  recording (`--view events` is enough), and from the console the distinct steps completed, the refused ones repeated and the runtime's own notes of why it began
+  something. It reads only; what it cannot say is in its head and on [the E-73 page](../../docs/evidence/E-73.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
@@ -252,3 +256,21 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
    that is a result, not a fault. A stop that saved no world fails its job.
 2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
    seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
+
+## Episode inventory (F-26-index)
+
+Each finalized seed directory includes one episode.jsonl row (kindred.native-eval.v1). Concatenate these files to inventory native evaluations. Deduplicate copied rows by episodeId. Keep retries and staged variants of the same worldSeed in one split. Join the relative evidence paths inside that seed directory and consult the parent build.json for configuration. Status describes execution only. A completed evaluation can include deaths or missed goals. Evidence lists presence only. Combat traces are bounded and do not cover general play.
+
+All rows begin with trainingApproved false. Review consent, trace integrity and benchmark exclusions separately before use. The index omits player names and chat. Raw evidence needs separate privacy review. CI retention still applies. Interrupted jobs and failed finalization may have no row. Check stderr and reconcile against the seed plan.
+
+## Private evidence archive (F-26-index)
+
+The [private Kindred dataset](https://huggingface.co/datasets/Mathew-K/Kindred-MC-experience) stores reviewed-for-access evidence, pending separate training approval. The Actions workflow `Archive training evidence` runs after E-40 probe completion (including failed runs), once daily for catch-up, and on manual dispatch. It scans the repository's retained artifacts with names `e40-seed-*`, `e40-trial-*`, `e40-summary-*`, `e40-plan`, `episode-verification` and `kindred-eval-*` from this repository, oldest expiry first. Other evaluation workflows must publish a `kindred-eval-*` artifact containing the finalized build/seed directory structure. Do not send gameplay recordings to the archive job via shell interpolation. The collector reads data only.
+
+- GitHub `kindred-archive` environment must permit only `main`, with a fine-grained Hugging Face write token limited to that private dataset in its `HF_TOKEN` environment secret. The optional `HF_DATASET_REPO` environment variable overrides the default dataset. Never add tokens to source, world files, mod environment, dashboard output or PR logs.
+- The collector writes an immutable pair `github/<artifact-id-group>/<artifact-id>-<source-sha256>.zip` and `.json` (catalog) in one commit. It verifies the source artifact SHA-256, refuses public destinations, skips existing pairs, verifies remote file digests and stops before 80 GB of current repository files. This is a conservative repository cap, not account-wide billing enforcement. Check available account storage before growing the corpus.
+- Each catalog holds source workflow identity, episode rows, split-relevant world/stage lineage, evidence member SHA-256 and size, and archive digest. Paths within the ZIP begin with `evidence/`. IDs preserve native episode IDs when available; historical rows use `gh-<artifact-id>-<run>`. Use `sourceKey` to distinguish provenance, deduplicate copied episodes by episodeId and group source worlds across train, validation and test. All rows default to trainingApproved false.
+- Structured evidence includes run/build/result records, plan and summary JSON, bounded combat archives, replays, rescue recipes and future experience JSONL/Parquet shards. Console/log files, raw worlds, stage world binaries, player caches, videos and jars are excluded. Keep those separately for diagnostics. A failed or interrupted run with no final metadata is an issue in the source catalog. Reconcile with seed plans; archive success does not imply gameplay success or complete telemetry.
+- Invoke `python tools/eval/archive.py --inventory-only` with read access to GitHub to inspect eligibility. For standalone runs on a trusted workstation, after finalization run `python tools/eval/archive.py --local-build run/eval/<build>` with the Hub destination and scoped token configured only in the collector process. Install `huggingface_hub==1.10.0` in that process's Python environment. Local workers must publish automatically to a matching CI artifact or schedule their own collector after completion; they are not observed by repository-wide Actions.
+- Restore by downloading a catalog and ZIP from the private Hub, checking bundleSha256 and each evidenceFiles digest, then opening the ZIP as data. Do not execute archive content. Compare the catalog inventory to GitHub plan/seed artifacts and the prior private Library snapshot. Review provenance, censorship/truncation, consent, and held-out split membership before any derived training export.
+

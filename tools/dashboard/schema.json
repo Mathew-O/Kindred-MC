@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mathew-o.github.io/Kindred-MC/batch-v1.json",
+  "type": "object",
+  "required": ["name", "kind", "format", "scenario", "worlds", "incomplete"],
+  "properties": {
+    "name": { "type": "string", "maxLength": 80 },
+    "kind": { "enum": ["earned", "staged", "unknown"] },
+    "format": { "enum": ["JSON", "Markdown", "records"] },
+    "scenario": { "type": "string", "maxLength": 1500 },
+    "incomplete": { "type": "boolean" },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": { "type": "string", "maxLength": 600 },
+        "change": { "type": "string", "maxLength": 600 },
+        "verdict": { "type": "string", "maxLength": 600 },
+        "result": { "type": "string", "maxLength": 600 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "report": { "type": "string", "maxLength": 600 },
+        "checker": { "type": "string", "maxLength": 600 },
+        "cardRef": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "card": { "type": "string", "maxLength": 600 },
+        "marks": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "string", "maxLength": 225 }
+          }
+        },
+        "commits": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string", "maxLength": 225 }
+          }
+        }
+      }
+    },
+    "worlds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": [
+          "seed",
+          "ticksRun",
+          "players",
+          "teamFurthestIndex",
+          "teamDeathsPerHour",
+          "complete"
+        ],
+        "properties": {
+          "seed": { "type": "string", "pattern": "^-?[0-9]{1,20}(-r[0-9]+)?$" },
+          "ticksRun": { "type": "integer", "minimum": 1 },
+          "complete": { "type": ["boolean", "null"] },
+          "teamFurthestIndex": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 12
+          },
+          "teamDeathsPerHour": { "type": "number", "minimum": 0 },
+          "players": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "enum": ["Kindred", "Sol", "Echo"] },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "furthestIndex": {
+                  "type": "integer",
+                  "minimum": -1,
+                  "maximum": 12
+                },
+                "events": {
+                  "type": "array",
+                  "items": { "type": "object", "required": ["tick", "kind"] }
+                }
+              },
+              "additionalProperties": {
+                "oneOf": [
+                  { "type": "number", "minimum": 0 },
+                  {
+                    "type": "object",
+                    "additionalProperties": { "type": "number", "minimum": 0 }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

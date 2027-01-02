@@ -81,7 +81,15 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
         return way;
     }
 
+    /** For a count: which of the forty starts DEEP has, and "off" for main's rule in the same build. As it stands in CI: the first start, the rule on. */
+    private static final int START = System.getenv("KINDRED_TEST_NIGHT_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_NIGHT_START").trim());
+    private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_NIGHT_CLIMB"));
+
     private static void run(TestContext context, String name, Kind kind) {
+        PortalRunCampaign.heldNightClimb = !OFF;
+        FixtureGround.whenDone(context, () -> PortalRunCampaign.heldNightClimb = true);
+        int place = kind == Kind.DEEP ? START % 20 : 0, sx = 6 - place % 5, sz = 7 - place / 5;
+        float yaw = kind == Kind.DEEP && START >= 20 ? 270 : 90;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, CLIMB + SHUT + HELD + OUT + 590);
         var world = context.getWorld();
         int depth = kind == Kind.NEARSKY ? SHALLOW : DEPTH;
@@ -90,7 +98,7 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
         int[] on = {0}, near = {-1}, shut = {-1}, top = {Integer.MIN_VALUE};
         String[] verdict = {null}, last = {""};
         StringBuilder trail = new StringBuilder();
-        BlockPos start = at(context, 6, 2, 7);
+        BlockPos start = at(context, sx, 2, sz);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -120,14 +128,15 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
                     player.setHealth(kind == Kind.ZOMBIE ? 10 : 20);
                     player.getHungerManager().setFoodLevel(4);
                     player.getHungerManager().setSaturationLevel(0);
-                    player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 90, 0);
+                    player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, yaw, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
                     var campaign = f.runtime.campaignForTest(f.id);
                     if (kind != Kind.UNKNOWN) {
                         List<BlockPos> way = new ArrayList<>(stair.reversed());
-                        way.add(at(context, 7, 2, 7));
-                        way.add(start);
+                        // Along the chamber's floor to where it stands, a cell at a time.
+                        for (int x = 7; x >= sx; x--) way.add(at(context, x, 2, 7));
+                        for (int z = 6; z >= sz; z--) way.add(at(context, sx, 2, z));
                         campaign.wayInForTest(start, way);
                     }
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
@@ -181,7 +190,7 @@ public final class NativeHeldNightClimbGameTests implements FabricGameTest {
                             + ", health " + (player == null ? 0 : player.getHealth()) + "; its steps:" + trail;
                     context.assertTrue(wrong != null, "Going on: " + said);
                     verdict[0] = wrong.isEmpty() ? "" : wrong + ": " + said;
-                    KindredMod.LOGGER.info("Held night fixture {}: {}: {}", kind, wrong.isEmpty() ? "held" : "FAILED (" + wrong + ")", said);
+                    KindredMod.LOGGER.info("Held night fixture {} (start " + START + ", rule " + (OFF ? "off" : "on") + "): {}: {}", kind, wrong.isEmpty() ? "held" : "FAILED (" + wrong + ")", said);
                     context.assertTrue(wrong.isEmpty(), verdict[0]);
                 })
                 .createAndAdd(() -> f.runtime.stop())

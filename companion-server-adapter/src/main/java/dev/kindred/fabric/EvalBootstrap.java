@@ -38,6 +38,7 @@ final class EvalBootstrap implements RunObserver {
     /** How far round its own spot a starter's ground is looked for, in blocks. */
     private static final int SPAWN_SEARCH = 16;
 
+    private ViewRecorder view;
     private final EvalScenario scenario;
     private final EvalRecord record;
     private final Path out;
@@ -180,6 +181,19 @@ final class EvalBootstrap implements RunObserver {
                         }
                     }
                 }
+                // Each player resumed as its operator would (E-73): the resume command's own path, which takes a new player out
+                // of idle observing into the playstyle the runtime gives it, and sets no goal. Not asked for, none is resumed.
+                if (scenario.resume()) {
+                    for (var status : here) {
+                        if (scenario.everyone().stream().noneMatch(n -> n.equalsIgnoreCase(status.name()))) continue;
+                        if (runtime.nativeLifecycle(server.getCommandSource(), "resume", status.id()) == 1) {
+                            KindredMod.LOGGER.info("Evaluation run: resumed {} (the eval's operator policy); playstyle {}", status.name(), runtime.playstyleOf(status.id()));
+                        } else {
+                            KindredMod.LOGGER.warn("Evaluation run: resume refused for {}", status.name());
+                            note += (note.isEmpty() ? "" : "; ") + "resume refused for " + status.name();
+                        }
+                    }
+                }
                 if (scenario.goal() != EvalScenario.Goal.NONE) {
                     var goal = switch (scenario.goal()) {
                         case NETHER -> dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL;
@@ -201,7 +215,14 @@ final class EvalBootstrap implements RunObserver {
                 if ((scenario.strategist() || scenario.voice()) && System.getenv("KINDRED_STRATEGIST") == null) {
                     note += (note.isEmpty() ? "" : "; ") + (scenario.strategist() ? "strategist" : "voice") + " asked for, the strategist not configured";
                 }
+                var playstyles = new java.util.TreeMap<String, String>();
+                for (var status : here) {
+                    if (scenario.everyone().stream().anyMatch(n -> n.equalsIgnoreCase(status.name()))) playstyles.put(status.name(), runtime.playstyleOf(status.id()));
+                }
+                record.playstyles(playstyles);
                 startTick = lastTick;
+                if (worldRules) view = ViewRecorder.open(scenario);
+                if (view != null) view.capture(server, runtime, 0, false);
                 attentionBefore = runtime.schedulerDiagnostics();
                 startDayTime = server.getOverworld().getTimeOfDay();
                 if (scenario.sprint()) command(server, "tick sprint " + scenario.ticks());
@@ -214,6 +235,7 @@ final class EvalBootstrap implements RunObserver {
                     measure(server);
                     chunks(server);
                 }
+                if (view != null) view.capture(server, runtime, run, run >= scenario.ticks());
                 if (run % ATTENTION_REPORT == 0 || run >= scenario.ticks()) attention(runtime, run);
                 if (run == Math.min(CAPS_READ_AT, scenario.ticks() / 2)) readCaps(server, runtime);
                 if (run >= scenario.ticks()) {
@@ -366,29 +388,35 @@ final class EvalBootstrap implements RunObserver {
         server.getCommandManager().executeWithPrefix(server.getCommandSource(), line);
     }
 
+    private void reached(String name, String stage, long tick) {
+        record.reached(name, stage, tick);
+        if (view != null) view.milestone(name, stage, tick);
+    }
+
     private void look(MinecraftServer server, PlayerRuntime runtime) {
         for (String name : scenario.everyone()) {
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(name);
             if (player == null || !player.isAlive()) continue;
             var inventory = player.getInventory();
             long at = runTick(lastTick);
-            if (holds(inventory, WOODEN)) record.reached(name, "wooden_tool", at);
-            if (holds(inventory, STONE)) record.reached(name, "stone_tools", at);
-            if (holds(inventory, IRON)) record.reached(name, "iron_ingot", at);
-            if (holds(inventory, Set.of(Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE))) record.reached(name, "iron_pickaxe", at);
-            if (holds(inventory, Set.of(Items.DIAMOND, Items.DIAMOND_PICKAXE, Items.DIAMOND_SWORD, Items.DIAMOND_AXE))) record.reached(name, "diamond", at);
-            if (holds(inventory, Set.of(Items.OBSIDIAN))) record.reached(name, "obsidian", at);
-            if (holds(inventory, Set.of(Items.BLAZE_ROD, Items.BLAZE_POWDER))) record.reached(name, "blaze_rods", at);
-            if (holds(inventory, Set.of(Items.ENDER_EYE))) record.reached(name, "eyes", at);
+            if (holds(inventory, WOODEN)) reached(name, "wooden_tool", at);
+            if (holds(inventory, STONE)) reached(name, "stone_tools", at);
+            if (holds(inventory, IRON)) reached(name, "iron_ingot", at);
+            if (holds(inventory, Set.of(Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE))) reached(name, "iron_pickaxe", at);
+            if (holds(inventory, Set.of(Items.DIAMOND, Items.DIAMOND_PICKAXE, Items.DIAMOND_SWORD, Items.DIAMOND_AXE))) reached(name, "diamond", at);
+            if (holds(inventory, Set.of(Items.OBSIDIAN))) reached(name, "obsidian", at);
+            if (holds(inventory, Set.of(Items.BLAZE_ROD, Items.BLAZE_POWDER))) reached(name, "blaze_rods", at);
+            if (holds(inventory, Set.of(Items.ENDER_EYE))) reached(name, "eyes", at);
             var dimension = player.getWorld().getRegistryKey();
-            if (dimension == World.NETHER) record.reached(name, "nether_entered", at);
-            if (dimension == World.END) record.reached(name, "end", at);
+            if (dimension == World.NETHER) reached(name, "nether_entered", at);
+            if (dimension == World.END) reached(name, "end", at);
             if (dimension == World.END && server.getWorld(World.END) != null && server.getWorld(World.END).getEnderDragonFight() != null
-                    && server.getWorld(World.END).getEnderDragonFight().hasPreviouslyKilled()) record.reached(name, "dragon", at);
+                    && server.getWorld(World.END).getEnderDragonFight().hasPreviouslyKilled()) reached(name, "dragon", at);
             runtime.runState(name).ifPresent(state -> {
                 int seen = stuckSeen.getOrDefault(name, 0);
                 if (state.stuckSpells() > seen) {
                     for (int i = seen; i < state.stuckSpells(); i++) {
+                        if (view != null) view.event(name, "stuck", at);
                         record.stuck(name, new EvalRecord.Stuck(at, state.at().getX(), state.at().getY(), state.at().getZ(), state.stuckLevel()));
                     }
                     stuckSeen.put(name, state.stuckSpells());
@@ -397,8 +425,9 @@ final class EvalBootstrap implements RunObserver {
                 int known = rescuesSeen.getOrDefault(name, 0), held = state.rescues().size();
                 if (held < known) known = 0; // A new goal: its rescues start again.
                 for (int i = known; i < held; i++) record.rescued(name, new EvalRecord.Rescue(at, state.rescues().get(i)));
+                if (view != null && held > known) view.event(name, "rescue", at);
                 rescuesSeen.put(name, held);
-                if (STRONGHOLD_FOUND.contains(state.endStage())) record.reached(name, "stronghold", at);
+                if (STRONGHOLD_FOUND.contains(state.endStage())) reached(name, "stronghold", at);
                 record.tokens(name, state.modelTokens());
                 record.latched(name, state.legLatchedTicks());
             });
@@ -423,6 +452,7 @@ final class EvalBootstrap implements RunObserver {
     public void died(String player, ServerPlayerEntity body, String cause, String stage, String stance, String habits, String task) {
         var world = body.getServerWorld();
         var at = body.getBlockPos();
+        if (view != null) view.event(player, "death", runTick(world.getServer().getTicks()));
         record.died(player, new EvalRecord.Death(runTick(world.getServer().getTicks()), cause, at.getX(), at.getY(), at.getZ(), world.getLightLevel(at),
                 world.getTimeOfDay() % 24_000, world.getRegistryKey().getValue().toString(), body.getHungerManager().getFoodLevel(),
                 world.isSkyVisible(at.up()), stage, stance, habits, task));
@@ -430,10 +460,13 @@ final class EvalBootstrap implements RunObserver {
 
     @Override
     public void ended(String player, String skill, String state, String label) {
+        if (view != null && ("BLOCKED".equals(state) || "COMPLETED".equals(state))) {
+            view.event(player, "BLOCKED".equals(state) ? "blocked" : "task_complete", runTick(lastTick));
+        }
         if (!"COMPLETED".equals(state)) return;
         // A frame's obsidian is cast where it stands and never held.
-        if ("native_cast".equals(skill)) record.reached(player, "obsidian", runTick(lastTick));
-        if ("native_ignite_portal".equals(skill)) record.reached(player, "portal_lit", runTick(lastTick));
+        if ("native_cast".equals(skill)) reached(player, "obsidian", runTick(lastTick));
+        if ("native_ignite_portal".equals(skill)) reached(player, "portal_lit", runTick(lastTick));
     }
 
     @Override
@@ -480,6 +513,7 @@ final class EvalBootstrap implements RunObserver {
     }
 
     private void end(MinecraftServer server, boolean complete) {
+        if (view != null) view.close(complete);
         finished = true;
         if (startDayTime >= 0) record.days((server.getOverworld().getTimeOfDay() - startDayTime) / 24_000.0);
         if (measured > 0) record.server(tickNanosSum / measured / 1e6, worstTickNanos / 1e6, worstTickAt, over50, over200, heapMax / (1024 * 1024), measured);

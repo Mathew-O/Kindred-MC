@@ -101,6 +101,9 @@ public final class NativeBedTakeUpGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 10);
                     player.setVelocity(Vec3d.ZERO);
                     context.getWorld().setTimeOfDay(14_000);
+                })
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
                     // The portal goal, as the iteration's players had: its morning chore is the campaign's own step.

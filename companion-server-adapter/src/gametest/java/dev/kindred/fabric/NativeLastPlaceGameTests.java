@@ -77,6 +77,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     for (int slot : new int[] {1, 2, 20}) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(CIRCLE.add(shift[0])), "Where it circled"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, PORTAL.add(shift[0]), java.util.List.of(MARK.add(shift[0]), OTHER.add(shift[0])));
@@ -102,11 +103,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
         var world = context.getWorld();
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
         BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = min.add(NX - 1, NY - 1, NZ - 1);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         try (var names = NativeLastPlaceGameTests.class.getResourceAsStream(GROUND + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativeLastPlaceGameTests.class.getResourceAsStream(GROUND + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeDeepWalkGameTests::state).toArray(net.minecraft.block.BlockState[]::new);
@@ -143,11 +140,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     BlockPos o = at[0] = new BlockPos((p.getX() >> 4 << 4) + 4008, 40, (p.getZ() >> 4 << 4) + 8);
                     int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
                     BlockPos low = ends[0] = o.add(-OUT, -UNDER - 4, -OUT), top = ends[1] = o.add(OUT, 20, OUT);
-                    for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-                    FixtureGround.whenDone(context, () -> {
-                        for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-                    });
+                    FixtureGround.farGround(context, low, top); // What ran out of it goes with it (F-22c232).
                     for (BlockPos cell : BlockPos.iterate(low, top)) {
                         BlockPos d = cell.subtract(o);
                         boolean pocket = Math.abs(d.getX()) <= 1 && Math.abs(d.getZ()) <= 1 && d.getY() >= 0 && d.getY() <= 2;
@@ -166,6 +159,7 @@ public final class NativeLastPlaceGameTests implements FabricGameTest {
                     water[0] = wetCells(world, low, top);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "In its pocket"))
+                .createAndAdd(() -> FixtureGround.lightSettled(context, f.player().getBlockPos()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().farStartsSpentForTest(World.OVERWORLD, foot[0], java.util.List.of(at[0].add(-7, 5, 0), at[0].add(23, 5, 14)));

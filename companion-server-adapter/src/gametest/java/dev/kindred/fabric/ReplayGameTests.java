@@ -318,6 +318,11 @@ public final class ReplayGameTests implements FabricGameTest {
         return cause.matches(".*\\b(slain|shot|blown up|killed|fireballed|stung|impaled|squashed|frozen to death) by [A-Z].*");
     }
 
+    /** How long on end a no-step replay's player must have stood before its return is judged (F-25c4fp): the rule's own time. */
+    static final int STOOD = 190;
+    /** The watchdog's move, by its steps' words: none of them is a step of the plan. */
+    private static final java.util.regex.Pattern MOVE = java.util.regex.Pattern.compile("^(try elsewhere|dig toward elsewhere|make a way elsewhere|climb away from here|Ready a block)");
+
     /** The scene box's size along {@code axis} as recorded, or the recorder's own when the scene has none. */
     private static int sizeOf(JsonObject state, int axis, int otherwise) {
         return state.has("size") && state.get("size").isJsonArray() && state.getAsJsonArray("size").size() > axis
@@ -418,7 +423,18 @@ public final class ReplayGameTests implements FabricGameTest {
 
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
-        play(context, replay, scene, run, ticks, null, null);
+        play(context, replay, scene, run, ticks, BlockPos.ORIGIN, null, null);
+    }
+
+    /** As above, the scene's box standing {@code inset} from its plot's corner: for one laid into wider ground by its fixture. */
+    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks, BlockPos inset) {
+        play(context, replay, scene, run, ticks, inset, null, null);
+    }
+
+    /** As below, the box where the replay's own stands. */
+    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks,
+                     java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
+        play(context, replay, scene, run, ticks, BlockPos.ORIGIN, staged, own);
     }
 
     /**
@@ -427,8 +443,8 @@ public final class ReplayGameTests implements FabricGameTest {
      * body each tick, replaces the replay's own pass: null while undecided, "" once passed, else what is wrong; still
      * undecided at the replay's budget, it fails.
      */
-    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks,
-                     java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
+    private static void play(TestContext context, JsonObject replay, String scene, int run, int ticks, BlockPos inset,
+                             java.util.function.Consumer<ServerPlayerEntity> staged, java.util.function.Function<ServerPlayerEntity, String> own) {
         var testWorld = context.getWorld();
         var server = testWorld.getServer();
         JsonObject state = replay;
@@ -437,7 +453,7 @@ public final class ReplayGameTests implements FabricGameTest {
         int begun = server.getTicks();
         int[] settleTries = {0};
         // A test's own position is its structure block's, one below the structure, so the structure's corner is (0, 1, 0).
-        BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable();
+        BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(inset).toImmutable();
         // Played in the dimension it was recorded in (F-27a2): a Nether scene in the Nether, with its heat, its water that
         // boils away and its own mobs, not on Overworld ground.
         var recorded = recordedWorld(server, state, testWorld);
@@ -475,16 +491,18 @@ public final class ReplayGameTests implements FabricGameTest {
         // run, and the player's first choice (fight this one, back off from that one) differed with them.
         var held = new java.util.concurrent.CopyOnWriteArrayList<net.minecraft.entity.mob.MobEntity>();
         HELD.put(runtime, held);
+        var mobsSaid = new java.util.HashSet<UUID>();
         // A name of its own for each replay and run: with one name for every replay of a player, the next batch's clashed
         // with a player a failed run had left in the world.
         String name = replayName(scene, state.get("player").getAsString(), state.get("tick").getAsLong(), run);
         UUID[] id = new UUID[2];
         Vec3d[] from = new Vec3d[1];
-        int[] completed = {0};
+        int[] completed = {0}, dry = {-1};
         boolean[] died = {false}, stopped = {false};
         String[] ownSaid = {null};
         String[] by = {null};
         long[] began = {-1};
+        NativeTelemetry.Session[] tel = { NativeTelemetry.DISABLED };
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
         // leaving the 8 blocks round where it was caught and staying out for half the budget, to its end, ticks with no step at
@@ -494,6 +512,21 @@ public final class ReplayGameTests implements FabricGameTest {
         // A waking kept as it respawned (F-27a4): it passes as a death's scene does, alive at its budget's end; whether its
         // armour is back on by then is reported beside the pass, not part of it.
         boolean waking = "respawn".equals(state.get("kind").getAsString());
+        // A stand with no step in its plan (F-25c4fp): having stood so for STOOD ticks on end, it passes once a step of its
+        // plan ends completed, not a step of the watchdog's move. Before it has stood so, nothing is judged.
+        boolean noStep = "noStep".equals(state.get("kind").getAsString());
+        // Walled in by itself (F-25c4ft): its wall's cells, the pocket behind it, the first cell it left that into.
+        var wall = new java.util.LinkedHashSet<BlockPos>();
+        if (state.has("shelter")) for (var cell : state.getAsJsonObject("memory").getAsJsonArray("wall")) {
+            var c = cell.getAsJsonArray();
+            wall.add(boxOrigin.add(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()));
+        }
+        var pocket = new java.util.HashSet<BlockPos>();
+        long[] standing = {-1};
+        boolean[] stood = {false};
+        String[] back = {null};
+        int[] spells = {-1};
+        String[] lastHold = {null};
         Out[] spellOut = new Out[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
@@ -527,6 +560,9 @@ public final class ReplayGameTests implements FabricGameTest {
                             "Established: " + statuses + "; made from " + made[0].getPosition() + ", " + creationCells(testWorld, made[0].getPosition()));
                     id[0] = statuses.getFirst().id();
                     id[1] = statuses.getFirst().nativeId();
+                    // "dryTicks", a fixture's own (F-25c6n36): that long beside the scene first, as nothing hurts a player for 60 ticks after it is made. None for a replay as kept.
+                    if (dry[0] < 0) dry[0] = server.getTicks();
+                    context.assertTrue(server.getTicks() - dry[0] >= (state.has("dryTicks") ? state.get("dryTicks").getAsInt() : 0), "Past the ticks in which nothing hurts it");
                 })
                 .createAndAdd(() -> {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
@@ -553,10 +589,13 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (staged != null) staged.accept(body);
                     runtime.observeRun(new RunObserver() {
                         @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
-                        @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
+                        @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++;
+                            if ("COMPLETED".equals(result) && stood[0] && back[0] == null && label != null && !MOVE.matcher(label).find()) back[0] = label; }
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
                     if (goal != SurvivalGoal.NONE) context.assertTrue(runtime.startGoal(made[0], id[0], goal) == 1, "Its goal, " + goal + ", accepted");
+                    // The sea's top where its box stands here: a player knows that level (F-25c4eo6).
+                    if (goal != SurvivalGoal.NONE && state.has("origin")) runtime.campaignForTest(id[0]).seaTopForTest(boxOrigin.getY() + SeaWayOut.SEA_TOP - state.getAsJsonArray("origin").get(1).getAsInt());
                     // Its goal's own memory of the box, as the recorder kept it (F-27a): what it had set aside, given up and
                     // known. Put back into this replay's own goal, nothing else; what does not fit is dropped and logged.
                     if (state.has("memory") && state.get("memory").isJsonObject()) {
@@ -572,6 +611,8 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (waking) tellOfItsDeath(runtime, id[0], state, boxOrigin, body.getServerWorld(), server.getTicks(), run, name);
                     from[0] = body.getPos();
                     began[0] = context.getTick();
+                    tel[0] = NativeTelemetry.begin(scene, run, state, boxOrigin);
+                    tel[0].tick(body, 0);
                 })
                 // Its own step, changing nothing: a timed task that fails is tried again each tick until the test's time.
                 .createAndAdd(() -> context.assertFalse(MUST_RESTORE.contains(state.get("player").getAsString()), "Its scene's memory put back"))
@@ -581,11 +622,15 @@ public final class ReplayGameTests implements FabricGameTest {
                     ServerPlayerEntity body = server.getPlayerManager().getPlayer(id[1]);
                     // A fixture's own case already decided keeps its own words when its step is tried again (F-25c6p14).
                     if (own != null && ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
+                    if (body != null) sayMobsNear(body, held, mobsSaid, boxOrigin, name, context.getTick() - began[0]);
+                    if (tel[0].active() && body != null && began[0] >= 0) tel[0].tick(body, context.getTick() - began[0]);
                     if (died[0] || body == null) {
                         if (!stopped[0]) {
                             stopped[0] = true;
                             runtime.stop();
                         }
+                        tel[0].markDead();
+                        tel[0].end("fail", by[0], false);
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
                         // The test ends with it (F-27a22): it stays dead, and was asked again each tick until the test's time was up.
                         failNow(context, "Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
@@ -601,8 +646,112 @@ public final class ReplayGameTests implements FabricGameTest {
                         }
                         if (verdict == null) ownSaid[0] = "Replay " + run + ": undecided after " + ticks + " ticks";
                         else if (!verdict.isEmpty()) ownSaid[0] = "Replay " + run + ": " + verdict;
+                        tel[0].end(ownSaid[0] == null ? "pass" : "fail", ownSaid[0], true);
                         if (ownSaid[0] != null) throw new net.minecraft.test.GameTestException(ownSaid[0]);
                         return;
+                    }
+                    if (state.has("shelter")) {
+                        long in = context.getTick() - began[0];
+                        BlockPos feet = body.getBlockPos();
+                        java.util.function.Predicate<BlockPos> open = cell -> world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
+                        if (pocket.isEmpty()) {
+                            pocket.add(feet);
+                            var next = new java.util.ArrayDeque<>(pocket);
+                            while (!next.isEmpty()) {
+                                BlockPos cell = next.removeFirst();
+                                for (var side : net.minecraft.util.math.Direction.values()) if (open.test(cell.offset(side)) && pocket.add(cell.offset(side))) next.add(cell.offset(side));
+                                if (pocket.size() > 12) throw new IllegalStateException("NOT TESTED: its pocket is open");
+                            }
+                            KindredMod.LOGGER.info("Own shelter {} of {}: a pocket of {} cells behind {} of its own", run, name, pocket.size(), wall.size());
+                        }
+                        String progress = runtime.panelBots(Actor.console()).stream().findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
+                        long dug = wall.stream().filter(open).count();
+                        String told = String.format(java.util.Locale.ROOT, "%d of its wall's %d dug after %d ticks, health %.1f, dirt %d, at %s; %s", dug, wall.size(), in,
+                                body.getHealth(), body.getInventory().count(net.minecraft.item.Items.DIRT), feet.toShortString(), progress);
+                        String wanted = state.get("shelter").getAsString();
+                        Boolean ok = switch (wanted) {
+                            // Out, the first cell it leaves its pocket into one of its wall's, and by no move elsewhere.
+                            case "out" -> !pocket.contains(feet) ? Boolean.valueOf(wall.contains(feet) && !progress.contains("no progress here")) : in >= ticks ? Boolean.FALSE : null;
+                            // The one cell set aside again stands to the end, and it opened its wall elsewhere.
+                            case "other" -> {
+                                BlockPos kept = wall.iterator().next();
+                                yield open.test(kept) ? Boolean.FALSE : in >= ticks ? Boolean.valueOf(dug > 0) : null;
+                            }
+                            // Never out on the side it opened, over the lava there; the player's death fails it before this.
+                            case "lava" -> feet.getY() <= wall.iterator().next().getY() - 1 && wall.contains(new BlockPos(feet.getX(), wall.iterator().next().getY() - 1, feet.getZ()))
+                                    ? Boolean.FALSE : in >= ticks ? Boolean.valueOf(dug > 0) : null;
+                            // Its wall stands until it is well.
+                            case "healing" -> body.getHealth() >= 18 ? Boolean.valueOf(dug == 0) : dug > 0 || in >= ticks ? Boolean.FALSE : null;
+                            // Its wall stands to the end.
+                            default -> dug > 0 ? Boolean.FALSE : in >= ticks ? Boolean.TRUE : null;
+                        };
+                        if (ok == null) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                        // Nor its wall opened twice within 1,200 ticks and 8 blocks.
+                        int again = runtime.campaignForTest(id[0]).wallOpenedAgainForTest();
+                        told = "opened again " + again + "; " + told;
+                        ok = ok && again == 0;
+                        KindredMod.LOGGER.info("Own shelter {} {} of {}: {}; {}", wanted, run, name, ok ? "ok" : "wrong", told);
+                        runtime.stop();
+                        tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
+                        if (!ok) throw new net.minecraft.test.GameTestException("Its own shelter, " + wanted + ": " + told);
+                        return;
+                    }
+                    if (noStep) {
+                        String progress = runtime.panelBots(Actor.console()).stream().findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
+                        if (!progress.contains("waiting for a feasible step")) standing[0] = -1;
+                        else if (standing[0] < 0) standing[0] = context.getTick();
+                        else if (!stood[0] && context.getTick() - standing[0] >= STOOD) {
+                            stood[0] = true;
+                            KindredMod.LOGGER.info("No step replay {} of {}: has stood {} ticks with no step, {} ticks in", run, name, STOOD, context.getTick() - began[0]);
+                        }
+                        long in = context.getTick() - began[0];
+                        // A guard (F-25c4fp): held where it stands by the purpose named, no early move made, for the whole time.
+                        if (state.has("hold")) {
+                            var stand = runtime.campaignForTest(id[0]).noStepForTest();
+                            if (stand.moves() == 0 && stand.held() != null) lastHold[0] = stand.held().name();
+                            if (stand.moves() == 0 && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                            String heldFor = String.valueOf(stand.held());
+                            // One that heals moves on once it is well, and not before (untilWell).
+                            boolean well = state.has("untilWell") && body.getHealth() >= body.getMaxHealth() - 1 && state.get("hold").getAsString().equals(lastHold[0]);
+                            boolean ok = well || stand.moves() == 0 && heldFor.equals(state.get("hold").getAsString());
+                            String told = "held for " + heldFor + " (last " + lastHold[0] + "), " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
+                            KindredMod.LOGGER.info("No step guard {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
+                            runtime.stop();
+                            tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
+                            if (!ok) throw new net.minecraft.test.GameTestException("Wanted held for " + state.get("hold").getAsString() + ": " + told);
+                            return;
+                        }
+                        // The watchdog's clock through an early move (F-25c4fp): its spell counted when its time is up, no later.
+                        if (state.has("clock")) {
+                            var campaign = runtime.campaignForTest(id[0]);
+                            int bound = state.get("clock").getAsInt();
+                            if (spells[0] < 0) {
+                                spells[0] = campaign.stuckSpells();
+                                runtime.stuckTicksForFixtures(id[0], bound);
+                            }
+                            boolean counted = campaign.stuckSpells() > spells[0];
+                            if (!counted && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                            boolean ok = counted && in >= bound - 20 && in <= bound + 100 && campaign.noStepForTest().moves() == 1;
+                            String told = (counted ? "its spell counted" : "no spell counted") + " after " + in + " ticks, of " + bound + ", " + campaign.noStepForTest().moves() + " early moves; " + progress;
+                            KindredMod.LOGGER.info("No step clock {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
+                            runtime.stop();
+                            tel[0].end(ok ? "pass" : "fail", ok ? null : told, true);
+                            if (!ok) throw new net.minecraft.test.GameTestException(told);
+                            return;
+                        }
+                        if (back[0] != null || in >= ticks) {
+                            String told = String.format(java.util.Locale.ROOT, "%s after %d ticks, %.1f from where it stood; %s", back[0] == null ? "no step of its plan done" : "\"" + back[0] + "\" done",
+                                    in, body.getPos().distanceTo(from[0]), progress);
+                            KindredMod.LOGGER.info("No step replay {} of {}: {}; {}", run, name, back[0] != null ? "ok" : stood[0] ? "wrong" : "NOT TESTED, it never stood", told);
+                            runtime.stop();
+                            tel[0].end(back[0] != null ? "pass" : "fail", back[0] == null ? told : null, true);
+                            if (back[0] == null) {
+                                by[0] = null;
+                                throw new net.minecraft.test.GameTestException((stood[0] ? "Still standing: " : "NOT TESTED, it never stood: ") + told);
+                            }
+                            return;
+                        }
+                        throw new net.minecraft.test.GameTestException("Watching: " + in);
                     }
                     if (spell) {
                         if (spellOut[0] == null) spellOut[0] = new Out(from[0]);
@@ -624,6 +773,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         };
                         KindredMod.LOGGER.info("Replay {} of {}: {}", run, name, how);
                         runtime.stop();
+                        tel[0].end(verdict == Verdict.FAILED ? "fail" : "pass", verdict == Verdict.FAILED ? how : null, true);
                         if (fixture != null) fixture.judged(verdict, since);
                         else if (verdict == Verdict.FAILED) failNow(context, "Replay " + run + ": " + how);
                         return;
@@ -641,9 +791,25 @@ public final class ReplayGameTests implements FabricGameTest {
                                 worn > 0 ? "yes" : "no", worn);
                     }
                     runtime.stop();
+                    tel[0].end("pass", null, true);
                 })
                 .createAndAdd(() -> context.assertTrue(runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * Each hostile mob that comes within 16 blocks of a replay's player, said once (F-22c266, log only): its kind, its place in the kept box, and whether it is the
+     * kept moment's own, one of {@code own}, those there as the moment was laid. One that isn't came from elsewhere: another scene's, or spawned.
+     */
+    private static void sayMobsNear(ServerPlayerEntity body, java.util.List<net.minecraft.entity.mob.MobEntity> own, java.util.Set<UUID> said, BlockPos box, String name, long tick) {
+        if (tick % 10 != 0) return;
+        for (var mob : body.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, body.getBoundingBox().expand(16),
+                m -> m instanceof net.minecraft.entity.mob.Monster && m.isAlive() && m.distanceTo(body) <= 16)) {
+            if (!said.add(mob.getUuid())) continue;
+            BlockPos at = mob.getBlockPos().subtract(box);
+            KindredMod.LOGGER.info("Replay mob (F-22c266): a {} {} within 16 of {} at tick {}, at {} of its box, {} off", net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath(),
+                    own.contains(mob) ? "of the kept moment" : "NOT of the kept moment", name, tick, at.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", mob.distanceTo(body)));
+        }
     }
 
     /**

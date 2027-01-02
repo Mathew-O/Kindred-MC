@@ -29,6 +29,14 @@ Claude (REFACTOR), 2026-12-26, at the lead's word. Read from the consoles and re
 
 **main-t74:** 93.2 minutes a game in all four columns. [Every spell of three minutes or more, what reaches it and what does not](main-t74-spells.md).
 
+**e40c17:** 67.9 minutes a game in the same columns; 30.1 if every row in hand works wholly, and still 2 games of 10 under the bar. [Every window, what reaches it and what does not](e40c17-spells.md).
+
+**Thirty games, e40c16's two arms and e40c17:** 81.3 minutes a game; 25.4 and 17 of 30 under the bar if every row in hand works wholly. [Every window by cause, and three proposals](thirty-games.md).
+
+**e40c18:** 57.4 minutes a game; 32.8 and 2 of 10 under the bar if every row in hand works wholly. [By row, and why the nights held for food are three times as many](e40c18-rows.md).
+
+**e40c19:** 69.5 minutes a game; 23.8 and 7 of 10 under the bar if every row named works wholly, most of them not built. [By row, with the stays the clock does not count](e40c19-rows.md).
+
 ## The conditions
 
 | Change | Its condition | Minutes it covers | Of them, no other change does |

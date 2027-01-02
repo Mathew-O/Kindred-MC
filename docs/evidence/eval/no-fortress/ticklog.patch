@@ -1,0 +1,131 @@
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java
+new file mode 100644
+index 000000000..1177c7f0c
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V3PaceGameTests.java
+@@ -0,0 +1,32 @@
++package dev.kindred.fabric;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++/** THROWAWAY: a search on the Nether's own ground, each tick logged. */
++public class V3PaceGameTests implements FabricGameTest {
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace0", tickLimit = 9000)
++    public void pace0(TestContext context) { run(context, "Vara"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace1", tickLimit = 9000)
++    public void pace1(TestContext context) { run(context, "Vero"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace2", tickLimit = 9000)
++    public void pace2(TestContext context) { run(context, "Vidar"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace3", tickLimit = 9000)
++    public void pace3(TestContext context) { run(context, "Vilma"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace4", tickLimit = 9000)
++    public void pace4(TestContext context) { run(context, "Vonn"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace5", tickLimit = 9000)
++    public void pace5(TestContext context) { run(context, "Vala"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace6", tickLimit = 9000)
++    public void pace6(TestContext context) { run(context, "Vesk"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v3pace7", tickLimit = 9000)
++    public void pace7(TestContext context) { run(context, "Vim"); }
++    private static void run(TestContext context, String name) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8900);
++        long[] set = {-1};
++        NativeNetherCoverageGameTests.crossed(context, f, name, stand -> { }, stand -> { set[0] = context.getTick(); }, () -> {
++            boolean dead = f.player() == null || !f.player().isAlive() || f.player().getServerWorld().getRegistryKey() != net.minecraft.world.World.NETHER;
++            if (!dead && context.getTick() - set[0] < 6000) throw new net.minecraft.test.GameTestException("Searching");
++            f.runtime.stop();
++        });
++    }
++}
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
+index 3c927431a..67155dc7f 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeBreakAction.java
+@@ -38,6 +38,7 @@ import java.util.function.Supplier;
+ final class NativeBreakAction extends NativeRecordedAction {
+     private static final int COLLECT_TICKS = 70;
+ 
++    static final java.util.Map<java.util.UUID, String> V3 = new java.util.HashMap<>(); // THROWAWAY
+     private enum Phase { PREPARING, SWAPPING, MINING, COLLECTING, DONE }
+ 
+     private final NativePlayerBody body;
+@@ -293,6 +294,7 @@ final class NativeBreakAction extends NativeRecordedAction {
+     @Override
+     public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
+         if (halted || checkpoint.isPresent()) return Step.blocked("A recorded break never replays a saved attempt", true);
++        V3.put(body.entity().getUuid(), result != null ? "BREAK_SETTLE" : "BREAK_" + phase);
+         if (admission == null) {
+             issuedLease = lease.get();
+             claim = claims.acquire(issuedLease.taskId(), issuedLease.sessionEpoch(), List.of(claimKey), System.currentTimeMillis(), 20_000).orElse(null);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+index 040359cf4..8501df521 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+@@ -4394,6 +4394,12 @@ final class PlayerRuntime {
+                     entry.shareFaults--;
+                     throw new IllegalStateException("F-31m staged fault in " + entry.data.displayName() + "'s share of the shared tick");
+                 }
++                if (entry.nativeBody.entity() != null) { // THROWAWAY
++                    var v3p = entry.nativeBody.entity(); boolean busy = entry.runner != null && runnerBusy(entry);
++                    String act = !busy ? "IDLE" : "native_break".equals(entry.skillId) ? NativeBreakAction.V3.getOrDefault(v3p.getUuid(), "BREAK_NEW") : entry.skillId;
++                    KindredMod.LOGGER.info("V3|{}|{}|{}|{}|{}|{}|{}|{}|{}", entry.data.displayName(), tick, System.nanoTime() / 1000, act, String.format(java.util.Locale.ROOT, "%.3f", v3p.getX()), String.format(java.util.Locale.ROOT, "%.3f", v3p.getY()), String.format(java.util.Locale.ROOT, "%.3f", v3p.getZ()), v3p.isOnGround(), entry.goalProgress.replaceAll(".* - ", ""));
++                    NativeBreakAction.V3.remove(v3p.getUuid());
++                }
+                 if (replays != null && tick % 20 == 0) replays.note(entry.data.displayName(), entry.nativeBody.entity(), tick);
+                 if (replays != null && tick % 20 == 0) captureSpell(entry);
+                 if (atlasOn) keepAtlas(entry, entry.nativeBody.entity(), tick);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index ddfb74a64..8df70d2bb 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -11687,10 +11687,11 @@ final class PortalRunCampaign {
+      * a walk up to the first change it makes, or that change. {@code needEdit} refuses a way that only walks, for a
+      * caller whose walk there has just failed.
+      */
++    static String V4 = ""; // THROWAWAY
+     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
+         standing(body);
+         var player = body.entity();
+-        if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
++        V4 = ""; if (inTheAir(player)) { V4 = "in the air"; return Optional.empty(); } // Mid-jump: plan on landing.
+         var world = player.getServerWorld();
+         BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a).
+         var inventory = player.getInventory();
+@@ -11713,7 +11714,7 @@ final class PortalRunCampaign {
+                     wayCells.clear();
+                     wayCells.addAll(way);
+                 }
+-                return served;
++                V4 = "memo of a hopeless plan"; return served;
+             }
+         }
+         // Nothing it depends on changed since its last plan, and the step that plan gave not over: the same answer, unplanned.
+@@ -11724,7 +11725,7 @@ final class PortalRunCampaign {
+             wayCells.clear();
+             wayCells.addAll(held.way);
+             if (held.edits) lastRouteEdit = held.task.orElse(null); // As planning it again would: its failure sets its cell aside.
+-            return held.task;
++            V4 = "held plan"; return held.task;
+         }
+         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
+         long started = System.nanoTime();
+@@ -11742,7 +11743,7 @@ final class PortalRunCampaign {
+         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
+         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
+                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
+-        var task = routeTask(body, route, needEdit, label);
++        var task = routeTask(body, route, needEdit, label); V4 = "planned: " + (route.steps().isEmpty() ? "no step" : route.firstEdit() < 0 ? "walks only" + (needEdit ? ", an edit wanted" : "") : route.firstEdit() > 0 ? "walks first" : "edit first " + route.steps().getFirst().kind()) + (route.complete() ? ", whole" : ", part");
+         var judged = judgePlan(player, world, feet, target, needEdit, label, inputs, route);
+         if (judged != null) {
+             judged.tasks.put(feet.asLong(), task);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index a40df2148..3d86b0eff 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -5914,6 +5914,7 @@ final class StrongholdLeg {
+         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
+         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
+         // led toward the lava sea (staged End run 7).
++        if (covering) KindredMod.LOGGER.info("V4|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", player.getName().getString(), campaign.lastTick(), turns, heading.asString(), player.isOnGround(), turns == 0 ? PortalRunCampaign.V4 : "not asked", editOnlyPasses, makePasses, campaign.digRefusal(), feet.toShortString()); // THROWAWAY
+         if (turns == 0) tried.add(heading.getOpposite());
+         tried.add(heading);
+         exploreFrom = null;

@@ -225,9 +225,6 @@ final class FollowUps {
         return provisions;
     }
 
-    /** Its shield waits for day, its chestplate having the turn (F-25c4gg): the shield's own clock stands meanwhile. */
-    void shieldPassedOver() { clocks.kit.passOver(); }
-
     /** The task at this gate has begun, or its gathering is given up: what it still lacks goes unmet. */
     void end(Objective objective, ServerPlayerEntity player, String why) {
         Gate gate = gates.computeIfAbsent(objective, key -> new Gate());
@@ -560,12 +557,20 @@ final class FollowUps {
             KindredMod.LOGGER.info("{} F-25c6p8: no more waiting at its furnace for its gold: {}; on", player.getName().getString(),
                     lit ? "waited " + GOLD_WAIT + " ticks" : "the furnace has gone cold");
         }
-        int raw = inventory.count(Items.RAW_GOLD);
-        if (raw > 0 && (goldWorth(player) >= BOOTS_GOLD || inventory.count(Items.RAW_IRON) > 0)) return new OverworldGold("smelt", null);
+        if (goldToSmelt(player) && !campaign.goldSmeltingRests() && campaign.holdsFuelFor(player, Items.RAW_GOLD)) return new OverworldGold("smelt", null);
         if (!ironPickaxe(player) || goldWorth(player) >= BOOTS_GOLD) return null;
         var ore = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GOLD_ORE, feet,
                 b -> b.getSquaredDistance(feet) <= GOLD_ON_THE_WAY * GOLD_ON_THE_WAY && isGoldOre(world, b));
         return ore.map(b -> new OverworldGold("mine", b)).orElse(null);
+    }
+
+    static final String SMELT_GOLD = "Smelt raw gold";
+
+    /** Raw gold it would smelt at its furnace now: beside raw iron, or all four ingots' worth, with no golden piece held (F-25c6p8). */
+    static boolean goldToSmelt(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        return player.getWorld().getRegistryKey() == World.OVERWORLD && inventory.count(Items.RAW_GOLD) > 0 && !goldPiece(player)
+                && (goldWorth(player) >= BOOTS_GOLD || inventory.count(Items.RAW_IRON) > 0);
     }
 
     private static boolean isGoldOre(net.minecraft.server.world.ServerWorld world, BlockPos b) {
@@ -589,7 +594,7 @@ final class FollowUps {
         Optional<PortalRunCampaign.Task> task = switch (step.what()) {
             case "take" -> campaign.takeSmelted(body, Items.GOLD_INGOT);
             case "wait" -> Optional.of(new PortalRunCampaign.Task("native_wait", java.util.Map.of("seconds", "1"), "Wait by the furnace for its gold"));
-            case "smelt" -> campaign.smeltItem(body, Items.RAW_GOLD, player.getInventory().count(Items.RAW_GOLD), "Smelt raw gold");
+            case "smelt" -> campaign.smeltItem(body, Items.RAW_GOLD, player.getInventory().count(Items.RAW_GOLD), SMELT_GOLD);
             default -> campaign.gather(body, WorldKnowledge.Kind.GOLD_ORE, GOLD_ON_THE_WAY, "gold ore on its way", b -> isGoldOre(world, b));
         };
         // Its lines only for an act given (the lead's review): gather skips ore it set aside, cannot reach or finds dangerous.

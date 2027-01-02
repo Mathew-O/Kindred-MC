@@ -1,7 +1,11 @@
 # Kindred MC AI-player product contract
 Version 2.0 · 15 October 2026
 
-Three persistent autonomous AI players must earn a cooperative survival playthrough from empty inventory through the Ender Dragon. Humans can join, request help or administer the server. The same players take part in the four game modes below. This replaces the companion product. Completion lives exclusively in [the tracker](docs/feature-spec.md).
+**Can an autonomous player experience Minecraft the way a human would?**
+
+[Open-ended play](docs/research.md) is the primary research objective. Study how a player chooses goals, adapts strategies, creates and cooperates over time. Give players equal capabilities and allow their experiences to shape different decisions. Humans can join, request help or administer the server. The same players participate across modes. Completion lives exclusively in [the tracker](docs/feature-spec.md).
+
+Evaluate unassigned play separately from the required three-player survival benchmark (QUAL-03). Progress on either track cannot qualify the other.
 
 ## Product
 PLY-01 AI identity, personality, observations, personal goals and team commitments are independent of administrative creator/controller access. Follow/help/wait are tasks; no Companion/Independent product selector.

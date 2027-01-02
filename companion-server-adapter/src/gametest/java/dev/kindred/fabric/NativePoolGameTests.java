@@ -95,6 +95,10 @@ public final class NativePoolGameTests implements FabricGameTest {
                     BlockPos p = f.player().getBlockPos();
                     shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
                     lay(context, ground, shift[0]);
+                })
+                // Under rock: its light worked out before it is set down there and starts (F-22c248).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, shift[0].up(40)))
+                .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(6000);
                     var player = f.player();
                     var bag = player.getInventory();
@@ -166,6 +170,10 @@ public final class NativePoolGameTests implements FabricGameTest {
                     world.setBlockState(high.up(2), Blocks.WATER.getDefaultState());
                     for (BlockPos at : BlockPos.iterate(o.up(2), o.up(3))) world.setBlockState(at, Blocks.AIR.getDefaultState());
                     for (BlockPos at : BlockPos.iterate(o.add(10, 2, -1), o.add(20, 8, 1))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+                })
+                // Under rock: its light worked out before it is set down there and starts (F-22c248).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, o))
+                .createAndAdd(() -> {
                     var player = f.player();
                     var bag = player.getInventory();
                     bag.clear();
@@ -239,6 +247,10 @@ public final class NativePoolGameTests implements FabricGameTest {
                     BlockPos p = f.player().getBlockPos();
                     shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
                     lay(context, ground, shift[0]);
+                })
+                // Under rock: its light worked out before it is set down there and starts (F-22c248).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, pocket.add(shift[0])))
+                .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(6000);
                     var player = f.player();
                     var bag = player.getInventory();
@@ -293,6 +305,10 @@ public final class NativePoolGameTests implements FabricGameTest {
                     BlockPos p = f.player().getBlockPos();
                     shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
                     lay(context, ground, shift[0]);
+                })
+                // Under rock: its light worked out before it is set down there and starts (F-22c248).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, at.add(shift[0])))
+                .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(6000);
                     var player = f.player();
                     var inventory = player.getInventory();
@@ -352,6 +368,10 @@ public final class NativePoolGameTests implements FabricGameTest {
                     // Far off the test grid, the run's own heights kept.
                     shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - POOLS.x0(), 0, (p.getZ() >> 4 << 4) - POOLS.z0());
                     lay(context, POOLS, shift[0]);
+                })
+                // Under rock: its light worked out before it is set down there and starts (F-22c248).
+                .createAndAdd(() -> FixtureGround.lightSettled(context, way.getFirst().add(shift[0])))
+                .createAndAdd(() -> {
                     BlockPos frame = FRAME.add(shift[0]);
                     NativeSealedPortalGameTests.stage(context, f, way.getFirst().add(shift[0]),
                             new PortalRunCampaign.PortalSite(frame, Direction.EAST, Direction.NORTH, frame.east().south()));
@@ -408,12 +428,7 @@ public final class NativePoolGameTests implements FabricGameTest {
     static void lay(TestContext context, Ground ground, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(ground.x0(), ground.y0(), ground.z0()).add(shift), max = new BlockPos(ground.x0() + ground.nx() - 1, ground.y0() + ground.ny() - 1, ground.z0() + ground.nz() - 1).add(shift);
-        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-        FixtureGround.whenDone(context, () -> {
-            var air = Blocks.AIR.getDefaultState();
-            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
-            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-        });
+        FixtureGround.farGround(context, min, max); // What ran out of it goes with it (F-22c232).
         try (var names = NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".txt");
              var cells = new java.util.zip.InflaterInputStream(NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativePoolGameTests::state).toArray(BlockState[]::new);

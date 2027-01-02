@@ -28,6 +28,7 @@ import sys
 import tarfile
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -207,7 +208,7 @@ def environment(scenario):
     key and settings, and the voice's and the Chronicle's named daily caps (MODEL_CAPS), only when the scenario says
     strategist=on or voice=on (the voice speaks through the strategist's connection). With voice=on and strategist=off
     the server asks no stance, question or rescue of the model (E-20d): the key is passed for the voice's lines alone."""
-    env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and not k.startswith("KINDRED_")}
+    env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and k != "VIEW_MASTER" and not k.startswith("KINDRED_")}
     wants_model = any(part.replace(" ", "").lower() in ("strategist=on", "voice=on") for part in scenario.split(";"))
     if wants_model:
         for name, value in os.environ.items():
@@ -535,11 +536,35 @@ def stop_servers(running, why, wait=None):
         console.close()
 
 
+def index_episode(folder, seed, scenario, jar_sha, staged, source=None):
+    """Inventory evidence after finalization. Completion is not a reward."""
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    result = json.loads((folder / "eval-result.json").read_text(encoding="utf-8")) if run["result"] else {}
+    status = ("process_error" if run["exit"] != 0 else "missing_result" if not run["result"]
+              else "complete" if result.get("complete") is True else "incomplete")
+    row = {
+        "schema": "kindred.native-eval.v1", "episodeId": str(uuid.uuid4()),
+        "build": folder.parent.name, "jarSha256": jar_sha, "run": folder.name,
+        "workflowRun": os.getenv("GITHUB_RUN_ID"), "attempt": os.getenv("GITHUB_RUN_ATTEMPT"),
+        "worldSeed": str(source["seed"] if source else seed),
+        "stageBatch": staged, "sourceWorldSha256": source["sha256"] if source else None,
+        "scenario": scenario, "kind": result.get("kind"), "status": status,
+        "exit": run["exit"], "ticks": run["ticksRun"], "complete": result.get("complete"),
+        "playerCount": len(result["players"]) if isinstance(result.get("players"), dict) else None,
+        "evidence": [p for p in ("run.json", "eval-result.json", FIGHTS, "replays", "rescue-recipes.json")
+                     if (folder / p).exists()],
+        "trainingApproved": False,
+    }
+    (folder / "episode.jsonl").write_text(json.dumps(row, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--ref", help="a git ref to build first, in a worktree of its own")
     source.add_argument("--jar", help="a built jar (companion-server-adapter/build/libs/kindred-mc-*.jar)")
+    parser.add_argument("--view", choices=["off", "events", "light", "standard", "diagnostic"], default="off",
+                        help="optional E-48 spectator sampling, written to each seed's view/ folder")
     parser.add_argument("--name", help="the build's name for its folder (default: the ref's short hash or the jar's hash)")
     seeds = parser.add_mutually_exclusive_group(required=True)
     seeds.add_argument("--seeds", help="comma-separated seeds")
@@ -646,7 +671,10 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if stage:
                 start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
-            process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
+            env = environment(args.scenario)
+            if getattr(args, "view", "off") != "off":
+                env["KINDRED_VIEW"] = args.view
+            process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=env,
                                        stdin=subprocess.PIPE if args.stop_on else subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
             running.append((seed, folder, process, console, time.time()))
             stalls[seed] = [None, False, None]
@@ -710,6 +738,11 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                 note_stall(folder, stalls[seed][2])
             if outcome:
                 note_stage(folder, outcome, reached.get(seed))
+            try:
+                index_episode(folder, seed, args.scenario, args.jar_sha, bool(args.stop_on or args.from_stage),
+                              args.stages.get(seed, (None, None))[1])
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                print("WARNING: seed %s episode index failed: %s" % (seed, error), file=sys.stderr)
             print("seed %s ended: exit %s, result %s, ticks run %s, %d s" % (seed, process.returncode, "kept" if ok else "MISSING", ticks,
                                                                              time.time() - started), flush=True)
             running.remove(item)

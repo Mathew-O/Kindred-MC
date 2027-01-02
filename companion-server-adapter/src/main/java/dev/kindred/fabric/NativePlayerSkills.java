@@ -58,7 +58,7 @@ final class NativePlayerSkills {
             case "native_retreat" -> new SkillDescriptor(id, Set.of("direction", "blocks"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
             // Rising through lava is slow, a block in a second and a half or so; a lake's depth and width take a while.
-            case "native_lava_escape" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of(), Set.of(), Set.of(),
+            case "native_lava_escape" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("onto"), Set.of(), Set.of(),
                     Duration.ofSeconds(40), Duration.ofSeconds(4), 0);
             case "native_equip" -> new SkillDescriptor(id, Set.of("slot"), Set.of("swap"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -136,13 +136,13 @@ final class NativePlayerSkills {
             case "native_faction" -> new SkillDescriptor(id, Set.of("kind"), Set.of("target", "amount"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_goto" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("range", "partial", "nodes", "sprint", "drop", "avoid", "engage", "centre",
-                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air"), Set.of("move"), Set.of(),
+                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "off_hot_floor", "for_air", WaterOpening.ARGUMENT), Set.of("move"), Set.of(),
                     Duration.ofSeconds(60), Duration.ofSeconds(10), 0);
-            case "native_break" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("collect", "guarded", "underfoot", "over_lava", "carried_bed"), Set.of("break", "pickup"),
+            case "native_break" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("collect", "guarded", "underfoot", "over_lava", "carried_bed", "any_tool"), Set.of("break", "pickup"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);
             case "native_discard" -> new SkillDescriptor(id, Set.of("slot", "count"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
-            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style", "pearl", "by", "waited"), Set.of("move"), Set.of(),
+            case "native_fight" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot", "tactics", "style", "pearl", "roof", "draw", "push", "by", "waited"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(25), Duration.ofSeconds(10), 0);
             case "native_bucket" -> new SkillDescriptor(id, Set.of("x", "y", "z", "mode"), Set.of(), Set.of("bucket"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.PLACE), Duration.ofSeconds(8), Duration.ofSeconds(8), 0);
@@ -224,6 +224,7 @@ final class NativePlayerSkills {
             if (Boolean.parseBoolean(arguments.getOrDefault("enter", "false"))) go.entering();
             if (Boolean.parseBoolean(arguments.getOrDefault("off_hot_floor", "false"))) go.offHotFloor();
             if (Boolean.parseBoolean(arguments.getOrDefault("for_air", "false"))) go.forAir();
+            if (Boolean.parseBoolean(arguments.getOrDefault(WaterOpening.ARGUMENT, "false"))) go.shutsTheOpening();
             SkillBody walk = arguments.containsKey("centre_within") ? go.centredWithin(Double.parseDouble(arguments.get("centre_within")))
                     : Boolean.parseBoolean(arguments.getOrDefault("centre", "false")) ? go.centred() : go;
             // A far walk ridden on its own horse (M-01a), the walk itself kept for the last blocks and any fall-back.
@@ -271,7 +272,7 @@ final class NativePlayerSkills {
         if (id.equals("native_retreat")) return new Retreat(body, lease, arguments.get("direction"), Integer.parseInt(arguments.get("blocks")));
         if (id.equals("native_lava_escape")) {
             return new LavaEscape(body, lease, new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")),
-                    Integer.parseInt(arguments.get("z"))));
+                    Integer.parseInt(arguments.get("z"))), Boolean.parseBoolean(arguments.get("onto")));
         }
         if (id.equals("native_swap")) {
             int source = Integer.parseInt(arguments.get("source"));
@@ -883,13 +884,42 @@ final class NativePlayerSkills {
             // straight block on from where it stands, off the middle of its own cell, can overlap the wall beside that cell,
             // and the retreat was refused each time it was asked for (F-25c4am: in the live pair on c432fba Echo, at a lava
             // pool's edge, its block over the lava, was held there twenty-seven minutes, its goal's work stopped as a hazard).
-            BlockPos to = body.entity().getBlockPos().add((int) heading.x * blocks, 0, (int) heading.z * blocks);
-            goal = new Vec3d(to.getX() + 0.5, start.y, to.getZ() + 0.5);
-            if (!safeGoal()) throw new IllegalArgumentException("Retreat needs a clear, supported, loaded non-hazardous goal");
+            BlockPos from = body.entity().getBlockPos();
+            cell = from.add((int) heading.x * blocks, 0, (int) heading.z * blocks);
+            // The goal's height is its cell's own floor (F-25c4ia): it moves only the level band and the line.
+            goal = new Vec3d(cell.getX() + 0.5, PlayerRuntime.retreatFloor(body.entity(), cell), cell.getZ() + 0.5);
+            // One test for the cell, the one that chose it (F-25c4ia): e40c20's 404 Echo, on the carpet of the cell beside its own
+            // over lava, was refused its free side every tick for 102 minutes, the old test reading the ground at its own height
+            // less 0.05, on a carpet that side's own air. A corner's way past is asked once, here, from the feet it began at.
+            int corner = PlayerRuntime.cornerIndex(direction);
+            String refused = corner >= 0 && blocks == 1 ? PlayerRuntime.cornerRefusal(body.entity(), from, corner) : PlayerRuntime.retreatRefusal(body.entity(), cell);
+            if (refused != null) throw new IllegalArgumentException("Retreat needs a clear, supported, loaded non-hazardous goal");
+            if (!oldSafeGoal()) {
+                var player = body.entity();
+                KindredMod.LOGGER.info("{} F-25c4ia: retreat {} allowed on its floor at {} ({}), the old test read {} at {}; a step of {} {}",
+                        player.getName().getString(), direction, cell.toShortString(), blockName(player.getServerWorld().getBlockState(cell.down())),
+                        blockName(player.getServerWorld().getBlockState(BlockPos.ofFloored(goal.x, start.y - 0.05, goal.z))),
+                        BlockPos.ofFloored(goal.x, start.y - 0.05, goal.z).toShortString(),
+                        String.format(java.util.Locale.ROOT, "%.2f", Math.abs(goal.y - start.y)), goal.y > start.y ? "up" : "down");
+            }
         }
 
+        /** Its goal's cell (F-25c4ia). */
+        final BlockPos cell;
+
+        /** The tick's test (F-25c4ia): the goal cell alone, by the test that chose it. */
         boolean safeGoal() {
+            return PlayerRuntime.retreatRefusal(body.entity(), cell) == null;
+        }
+
+        private static String blockName(net.minecraft.block.BlockState state) {
+            return net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).getPath();
+        }
+
+        /** The test before F-25c4ia, kept only to say where it would have refused: the ground at the start's height less 0.05. */
+        boolean oldSafeGoal() {
             var player = body.entity();
+            Vec3d goal = new Vec3d(this.goal.x, start.y, this.goal.z);
             var world = player.getServerWorld();
             BlockPos goalFeet = BlockPos.ofFloored(goal.x, goal.y, goal.z);
             BlockPos goalGround = BlockPos.ofFloored(goal.x, goal.y - 0.05, goal.z);
@@ -959,8 +989,11 @@ final class NativePlayerSkills {
                 return Step.blocked("Retreat " + why, true);
             }
             float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+            // In lava on soul sand it wades a block in 50 to 75 ticks, 20 health: it swims, the jump held (F-25c6n36).
+            boolean swims = player.isInLava() && (player.getServerWorld().getBlockState(player.getBlockPos()).isOf(Blocks.SOUL_SAND)
+                    || player.getServerWorld().getBlockState(player.getBlockPos().down()).isOf(Blocks.SOUL_SAND));
             // Move with sprint to clear hazard rapidly
-            if (!body.move(lease.get(), distance < 0.5 ? 0.4f : 1.0f, 0, false, true, yaw)) {
+            if (!body.move(lease.get(), distance < 0.5 && !swims ? 0.4f : 1.0f, 0, swims, true, yaw)) {
                 return Step.blocked("Movement authority denied", true);
             }
             return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), sinceNearer == 0);
@@ -983,9 +1016,12 @@ final class NativePlayerSkills {
         final Supplier<ActionLease> lease;
         final BlockPos goalFeet;
         final Vec3d goal;
+        /** Onto its goal's own block and no other, to its middle: one block with lava round it, off which the way it came carried it (F-25c6n36). */
+        final boolean onto;
         double best = Double.MAX_VALUE;
 
-        LavaEscape(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos goalFeet) {
+        LavaEscape(NativePlayerBody body, Supplier<ActionLease> lease, BlockPos goalFeet, boolean onto) {
+            this.onto = onto;
             this.body = body;
             this.lease = lease;
             this.goalFeet = goalFeet;
@@ -1013,7 +1049,8 @@ final class NativePlayerSkills {
             if (checkpoint.isPresent()) return Step.blocked("Lava escape cannot replay a saved route", true);
             var player = body.entity();
             Vec3d delta = goal.subtract(player.getPos());
-            if (!player.isInLava() && player.isOnGround()) {
+            boolean out = !player.isInLava() && player.isOnGround();
+            if (out && (!onto || delta.horizontalLength() < 0.25)) {
                 body.stopInputs();
                 return Step.completed(Map.of("out", "true", "remainingMillimeters", String.valueOf(Math.round(delta.length() * 1000))));
             }
@@ -1023,7 +1060,7 @@ final class NativePlayerSkills {
             if (closer) best = distance;
             float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
             // Across while rising: the jump swims it up, and at the bank's wall the fluid's own edge hop lifts it over.
-            if (!body.move(lease.get(), delta.horizontalLength() < 0.2 ? 0 : 1.0f, 0, true, true, yaw)) {
+            if (!body.move(lease.get(), delta.horizontalLength() < 0.2 ? 0 : out ? 0.4f : 1.0f, 0, !out, !out, yaw)) {
                 return Step.blocked("Movement authority denied", true);
             }
             return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), closer);

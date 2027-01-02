@@ -1,0 +1,54 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      VIEW_MASTER: ${VIEW_MASTER:?Set a random 32-byte secret}
+      VIEW_MAX_BYTES: ${VIEW_MAX_BYTES:-2000000000}
+      VIEW_RETENTION_HOURS: ${VIEW_RETENTION_HOURS:-72}
+    volumes: [recordings:/data]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 128
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/healthz', timeout=3).read()",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      relay:
+        condition: service_healthy
+    environment:
+      VIEW_DOMAIN: ${VIEW_DOMAIN:?Set relay hostname}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+      - caddy_config:/config
+    ports: ["443:443", "80:80"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  recordings:
+  certs:
+  caddy_config:

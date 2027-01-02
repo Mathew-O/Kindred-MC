@@ -1,0 +1,1165 @@
+{
+ "kind": "spell",
+ "player": "Kindred",
+ "tick": 110000,
+ "dimension": "minecraft:overworld",
+ "origin": [
+  234,
+  47,
+  219
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.263595467497282,
+  8.0,
+  16.581285118165965
+ ],
+ "yaw": -87.162704,
+ "pitch": 17.827944,
+ "health": 2.6399987,
+ "food": 15,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:flint_and_steel",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 1
+    }
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 39
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 10
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 9
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:dirt",
+    "count": 44
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:torch",
+    "count": 2
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 18
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 18
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 27
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 21
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 4
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 3
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:furnace",
+    "count": 1
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 28,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 1
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 15
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:shield",
+    "count": 1
+   }
+  }
+ ],
+ "selected": 7,
+ "timeOfDay": 13999,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Prepare: no progress here for a while - try elsewhere, toward 226, 55, 235",
+ "task": "try elsewhere, toward 226, 55, 235",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "no progress for 3600 ticks",
+ "ticks": 3600,
+ "pass": "out within 3600 ticks: its goal gains something, or it leaves the 8 blocks round where it was caught and stays out for the last 1800 ticks",
+ "memory": {
+  "version": 1,
+  "blocked": [
+   {
+    "at": [
+     18,
+     8,
+     15
+    ],
+    "left": 1082,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     18,
+     8,
+     16
+    ],
+    "left": 1056,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     15,
+     7,
+     15
+    ],
+    "left": 1272,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     15,
+     7,
+     14
+    ],
+    "left": 1266,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     15,
+     8,
+     16
+    ],
+    "left": 1286,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     15,
+     8,
+     14
+    ],
+    "left": 1102,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     15,
+     8,
+     15
+    ],
+    "left": 1276
+   },
+   {
+    "at": [
+     16,
+     8,
+     15
+    ],
+    "left": 1091,
+    "leftBehind": true
+   },
+   {
+    "at": [
+     17,
+     8,
+     15
+    ],
+    "left": 1086,
+    "leftBehind": true
+   }
+  ],
+  "failures": [],
+  "approaches": [],
+  "unreachable": [],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [
+   [
+    15,
+    9,
+    14
+   ],
+   [
+    15,
+    9,
+    15
+   ],
+   [
+    15,
+    9,
+    16
+   ],
+   [
+    15,
+    9,
+    17
+   ],
+   [
+    15,
+    7,
+    14
+   ],
+   [
+    15,
+    7,
+    15
+   ],
+   [
+    15,
+    8,
+    14
+   ],
+   [
+    15,
+    8,
+    15
+   ],
+   [
+    15,
+    8,
+    16
+   ],
+   [
+    15,
+    8,
+    17
+   ],
+   [
+    16,
+    9,
+    17
+   ],
+   [
+    16,
+    9,
+    18
+   ],
+   [
+    16,
+    9,
+    20
+   ],
+   [
+    16,
+    9,
+    19
+   ],
+   [
+    16,
+    9,
+    16
+   ],
+   [
+    16,
+    9,
+    15
+   ],
+   [
+    16,
+    7,
+    14
+   ],
+   [
+    16,
+    8,
+    14
+   ],
+   [
+    16,
+    8,
+    17
+   ],
+   [
+    16,
+    8,
+    18
+   ],
+   [
+    16,
+    8,
+    20
+   ],
+   [
+    16,
+    8,
+    19
+   ],
+   [
+    16,
+    8,
+    16
+   ],
+   [
+    16,
+    8,
+    15
+   ],
+   [
+    16,
+    6,
+    14
+   ],
+   [
+    17,
+    9,
+    17
+   ],
+   [
+    17,
+    9,
+    18
+   ],
+   [
+    17,
+    9,
+    16
+   ],
+   [
+    17,
+    9,
+    15
+   ],
+   [
+    17,
+    9,
+    19
+   ],
+   [
+    17,
+    9,
+    20
+   ],
+   [
+    17,
+    7,
+    14
+   ],
+   [
+    17,
+    8,
+    17
+   ],
+   [
+    17,
+    8,
+    18
+   ],
+   [
+    17,
+    8,
+    16
+   ],
+   [
+    17,
+    8,
+    15
+   ],
+   [
+    17,
+    8,
+    19
+   ],
+   [
+    17,
+    8,
+    20
+   ],
+   [
+    17,
+    5,
+    12
+   ],
+   [
+    17,
+    5,
+    13
+   ],
+   [
+    17,
+    5,
+    14
+   ],
+   [
+    17,
+    6,
+    13
+   ],
+   [
+    17,
+    6,
+    14
+   ],
+   [
+    17,
+    3,
+    12
+   ],
+   [
+    17,
+    4,
+    12
+   ],
+   [
+    17,
+    4,
+    13
+   ],
+   [
+    18,
+    9,
+    17
+   ],
+   [
+    18,
+    9,
+    18
+   ],
+   [
+    18,
+    9,
+    16
+   ],
+   [
+    18,
+    9,
+    19
+   ],
+   [
+    18,
+    9,
+    15
+   ],
+   [
+    18,
+    10,
+    17
+   ],
+   [
+    18,
+    10,
+    18
+   ],
+   [
+    18,
+    7,
+    17
+   ],
+   [
+    18,
+    7,
+    18
+   ],
+   [
+    18,
+    8,
+    17
+   ],
+   [
+    18,
+    8,
+    18
+   ],
+   [
+    18,
+    8,
+    19
+   ],
+   [
+    18,
+    8,
+    15
+   ],
+   [
+    18,
+    8,
+    16
+   ],
+   [
+    18,
+    3,
+    11
+   ],
+   [
+    18,
+    3,
+    12
+   ],
+   [
+    18,
+    4,
+    12
+   ],
+   [
+    18,
+    1,
+    11
+   ],
+   [
+    18,
+    2,
+    11
+   ],
+   [
+    18,
+    2,
+    12
+   ],
+   [
+    19,
+    0,
+    9
+   ],
+   [
+    19,
+    0,
+    10
+   ],
+   [
+    19,
+    0,
+    11
+   ],
+   [
+    19,
+    9,
+    17
+   ],
+   [
+    19,
+    9,
+    18
+   ],
+   [
+    19,
+    8,
+    18
+   ],
+   [
+    19,
+    8,
+    17
+   ],
+   [
+    19,
+    1,
+    10
+   ],
+   [
+    19,
+    1,
+    11
+   ],
+   [
+    19,
+    2,
+    11
+   ]
+  ],
+  "tunnelled": [],
+  "visitedCaves": [
+   [
+    14,
+    5,
+    13
+   ],
+   [
+    14,
+    5,
+    17
+   ],
+   [
+    14,
+    1,
+    9
+   ],
+   [
+    14,
+    1,
+    13
+   ],
+   [
+    18,
+    9,
+    17
+   ],
+   [
+    18,
+    5,
+    17
+   ],
+   [
+    18,
+    5,
+    13
+   ],
+   [
+    18,
+    1,
+    9
+   ]
+  ],
+  "setAside": [],
+  "known": {
+   "STONE": [
+    [
+     15,
+     6,
+     14
+    ],
+    [
+     15,
+     6,
+     15
+    ],
+    [
+     16,
+     5,
+     12
+    ],
+    [
+     16,
+     5,
+     13
+    ],
+    [
+     16,
+     5,
+     14
+    ],
+    [
+     16,
+     6,
+     13
+    ],
+    [
+     16,
+     3,
+     12
+    ],
+    [
+     16,
+     4,
+     12
+    ],
+    [
+     16,
+     4,
+     13
+    ],
+    [
+     17,
+     5,
+     11
+    ],
+    [
+     17,
+     5,
+     15
+    ],
+    [
+     17,
+     6,
+     12
+    ],
+    [
+     17,
+     3,
+     11
+    ],
+    [
+     17,
+     3,
+     13
+    ],
+    [
+     17,
+     4,
+     11
+    ],
+    [
+     17,
+     4,
+     14
+    ],
+    [
+     17,
+     1,
+     11
+    ],
+    [
+     17,
+     2,
+     11
+    ],
+    [
+     17,
+     2,
+     12
+    ],
+    [
+     18,
+     0,
+     9
+    ],
+    [
+     18,
+     0,
+     10
+    ],
+    [
+     18,
+     0,
+     11
+    ],
+    [
+     18,
+     5,
+     12
+    ],
+    [
+     18,
+     5,
+     13
+    ],
+    [
+     18,
+     5,
+     14
+    ],
+    [
+     18,
+     6,
+     13
+    ],
+    [
+     18,
+     3,
+     10
+    ],
+    [
+     18,
+     3,
+     13
+    ],
+    [
+     18,
+     4,
+     11
+    ],
+    [
+     18,
+     4,
+     13
+    ],
+    [
+     18,
+     1,
+     10
+    ],
+    [
+     18,
+     1,
+     12
+    ],
+    [
+     18,
+     2,
+     10
+    ],
+    [
+     18,
+     2,
+     13
+    ],
+    [
+     19,
+     0,
+     8
+    ],
+    [
+     19,
+     0,
+     12
+    ],
+    [
+     19,
+     3,
+     11
+    ],
+    [
+     19,
+     3,
+     12
+    ],
+    [
+     19,
+     4,
+     12
+    ],
+    [
+     19,
+     1,
+     9
+    ],
+    [
+     19,
+     1,
+     12
+    ],
+    [
+     19,
+     2,
+     10
+    ],
+    [
+     19,
+     2,
+     12
+    ],
+    [
+     20,
+     0,
+     9
+    ],
+    [
+     20,
+     0,
+     10
+    ],
+    [
+     20,
+     0,
+     11
+    ],
+    [
+     20,
+     1,
+     10
+    ],
+    [
+     20,
+     1,
+     11
+    ],
+    [
+     20,
+     2,
+     11
+    ]
+   ],
+   "GRAVEL": [
+    [
+     17,
+     9,
+     14
+    ]
+   ],
+   "OBSIDIAN": [
+    [
+     10,
+     13,
+     23
+    ],
+    [
+     10,
+     12,
+     23
+    ],
+    [
+     10,
+     12,
+     26
+    ],
+    [
+     10,
+     11,
+     23
+    ],
+    [
+     10,
+     10,
+     23
+    ],
+    [
+     10,
+     10,
+     24
+    ],
+    [
+     10,
+     10,
+     25
+    ],
+    [
+     12,
+     9,
+     25
+    ],
+    [
+     13,
+     8,
+     27
+    ]
+   ],
+   "CAVE": [
+    [
+     17,
+     5,
+     14
+    ],
+    [
+     17,
+     3,
+     12
+    ],
+    [
+     17,
+     4,
+     13
+    ],
+    [
+     18,
+     1,
+     11
+    ]
+   ]
+  },
+  "strandedAt": [
+   15,
+   8,
+   17
+  ],
+  "strandedWalks": 1,
+  "strandedAgo": 5291,
+  "exploreStalls": 9,
+  "exploreFailures": 3,
+  "stuckSpells": 2,
+  "legLatchedTicks": 1,
+  "stuckLevel": 2,
+  "leg": {
+   "dimension": "minecraft:overworld",
+   "overworldPortal": [
+    18,
+    -97,
+    1
+   ],
+   "netherPortal": [
+    46,
+    51,
+    19
+   ]
+  },
+  "leftOut": 5990
+ }
+}

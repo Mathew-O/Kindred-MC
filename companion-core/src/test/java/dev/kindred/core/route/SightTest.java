@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * reading of each rule.
  */
 class SightTest {
-    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS, PORTAL }
+    enum Block { AIR, STONE, IRON, LOG, LEAVES, WATER, LAVA, PLANKS, PORTAL, GRAVEL, OBSIDIAN }
 
     /** Stone below Y 0 in a 64 square, air above it, but where a block is set; the square's chunks loaded. */
     static class Scene implements SightWorld {
@@ -50,6 +50,8 @@ class SightTest {
                 case WATER -> Sight.Kind.WATER;
                 case LAVA -> Sight.Kind.LAVA;
                 case PORTAL -> Sight.Kind.PORTAL;
+                case GRAVEL -> Sight.Kind.GRAVEL;
+                case OBSIDIAN -> Sight.Kind.OBSIDIAN;
                 default -> null;
             };
         }
@@ -100,15 +102,17 @@ class SightTest {
     }
 
     @Test
-    void oreIsSeenInASightLineAndNotThroughRockAndLogsByTheirFacesAlone() {
+    void oreAndLogsAreSeenInASightLineAndNotThroughRock() {
         var sight = new Sight();
         var scene = scene();
         sweep(sight, scene, new Cell(0, -10, 0));
         assertTrue(sight.all(Sight.Kind.IRON_ORE).contains(new Cell(5, -10, 0)), "the ore in the room's wall");
         assertFalse(sight.all(Sight.Kind.IRON_ORE).contains(new Cell(6, -9, 0)), "the ore behind the wall: no face to the air");
-        assertTrue(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 2, -10)), "a log's face to the air, needing no sight line");
+        assertEquals(0, sight.count(Sight.Kind.LOG), "the tree on the ground above, through the rock (F-22c215)");
         assertFalse(sight.all(Sight.Kind.WATER).contains(new Cell(10, -1, 10)), "the pond, through the rock: no sight line");
         assertFalse(sight.all(Sight.Kind.CAVE).isEmpty(), "the room's floor is a cave floor");
+        sweep(sight, scene, new Cell(0, 0, 0));
+        assertTrue(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 2, -10)), "up there, the tree");
     }
 
     /** How many rows of a lake of {@code fluid} are seen from its shore, lines meeting each block of it up to {@code shape} high. */
@@ -156,6 +160,193 @@ class SightTest {
         var sight = new Sight();
         sweep(sight, scene, new Cell(0, -10, 0));
         assertEquals(java.util.Set.of(new Cell(4, -10, 2)), java.util.Set.copyOf(sight.all(Sight.Kind.PORTAL)));
+    }
+
+    /** Scans till the sweep under way has been read to its end. */
+    private static int scans(Sight sight, Scene scene, Cell feet) {
+        double[] eye = {feet.x() + 0.5, feet.y() + 1.62, feet.z() + 0.5};
+        for (int i = 1; i < 5000; i++) {
+            sight.scan(scene, eye, feet);
+            if (sight.swept()) return i;
+        }
+        return 5000;
+    }
+
+    @Test
+    void gravelIsKnownByAnOpenFaceInItsSightAndNotThroughRock() {
+        var scene = scene(); // The room two high at -10, its own walls the rock.
+        scene.set(20, -1, 0, Block.GRAVEL); // In the open ground, twenty off: a line to its middle meets the ground before it.
+        scene.set(-20, 2, 0, Block.GRAVEL).set(-20, 1, 0, Block.STONE).set(-20, 0, 0, Block.STONE); // In a wall's face.
+        scene.set(4, -11, 4, Block.GRAVEL).set(4, -11, -4, Block.OBSIDIAN); // In the room's floor, under the rock.
+        var above = new Sight();
+        sweep(above, scene, new Cell(0, 0, 0));
+        assertFalse(Sight.visible(scene, new double[] {0.5, 1.62, 0.5}, new Cell(20, -1, 0)), "the other kinds' line, to its middle, misses it");
+        assertEquals(java.util.Set.of(new Cell(20, -1, 0), new Cell(-20, 2, 0)), java.util.Set.copyOf(above.all(Sight.Kind.GRAVEL)), "in plain view, and none through the rock");
+        assertEquals(0, above.count(Sight.Kind.OBSIDIAN));
+        var below = new Sight();
+        sweep(below, scene, new Cell(0, -10, 0));
+        assertEquals(java.util.List.of(new Cell(4, -11, 4)), below.all(Sight.Kind.GRAVEL), "in the room, the room's own");
+        assertEquals(java.util.List.of(new Cell(4, -11, -4)), below.all(Sight.Kind.OBSIDIAN));
+        sweep(below, scene, new Cell(0, 0, 0));
+        assertTrue(below.knows(Sight.Kind.GRAVEL, new Cell(4, -11, 4)), "seen once and left, still known");
+    }
+
+    @Test
+    void whatItLaidBareOrPlacedItselfItHasSeen() {
+        var scene = new Scene();
+        scene.set(3, -5, 0, Block.AIR).set(4, -5, 0, Block.GRAVEL).set(3, -6, 0, Block.OBSIDIAN);
+        var sight = new Sight();
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)), "beside the cell it opened");
+        assertTrue(sight.knows(Sight.Kind.OBSIDIAN, new Cell(3, -6, 0)));
+    }
+
+    @Test
+    void aBlockSetBesideGravelTurnedAwayShowsItNothing() {
+        var scene = new Scene();
+        scene.set(4, -5, 0, Block.GRAVEL).set(5, -5, 0, Block.AIR).set(3, -5, 0, Block.PLANKS); // Its one open face is on the far side.
+        var sight = new Sight();
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+        scene.set(3, -5, 0, Block.GRAVEL).set(3, -4, 0, Block.AIR); // Gravel set down itself.
+        sight.edited(scene, new Cell(3, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(3, -5, 0)));
+        assertFalse(sight.knows(Sight.Kind.GRAVEL, new Cell(4, -5, 0)));
+    }
+
+    @Test
+    void aBeachHoldsUpNoSweep() {
+        var bare = new Scene();
+        int without = scans(new Sight(), bare, new Cell(0, 0, 0));
+        var beach = new Scene();
+        for (int x = -32; x < 32; x++) for (int z = -32; z < 32; z++) beach.set(x, -1, z, Block.GRAVEL);
+        var sight = new Sight();
+        int with = scans(sight, beach, new Cell(0, 0, 0));
+        assertTrue(with <= without, with + " scans to a sweep with a beach, " + without + " without");
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(x, -1, z)), "near by, in its first sweep: " + x + ", " + z);
+    }
+
+    /** The scene, and how many of the lines asked of it ended at a block. */
+    private static final class Counted extends Scene {
+        final Map<Cell, Integer> at = new HashMap<>();
+        int rays;
+
+        @Override
+        public Cell ray(double x, double y, double z, double tx, double ty, double tz, boolean fluids) {
+            rays++;
+            at.merge(new Cell((int) Math.floor(tx), (int) Math.floor(ty), (int) Math.floor(tz)), 1, Integer::sum);
+            return super.ray(x, y, z, tx, ty, tz, fluids);
+        }
+    }
+
+    @Test
+    void stoneIsKnownByAnOpenFaceInItsSightAndNotThroughRock() {
+        var scene = scene(); // The room two high at -10, ten under the ground it stands on.
+        var above = new Sight();
+        sweep(above, scene, new Cell(0, 0, 0));
+        assertTrue(above.knows(Sight.Kind.STONE, new Cell(3, -1, 3)), "the ground it stands on");
+        assertTrue(above.all(Sight.Kind.STONE).stream().allMatch(c -> c.y() == -1), "nothing of the room under it");
+        var below = new Sight();
+        sweep(below, scene, new Cell(0, -10, 0));
+        assertTrue(below.knows(Sight.Kind.STONE, new Cell(3, -11, 3)), "in the room, the room's own");
+        assertTrue(below.all(Sight.Kind.STONE).stream().allMatch(c -> c.y() < -1), "and not the ground over it");
+    }
+
+    @Test
+    void stoneNotSeenRestsTillTheEyesHaveMovedFour() {
+        var scene = new Counted();
+        for (int y = 0; y <= 2; y++) for (int z = -4; z <= 4; z++) scene.set(9, y, z, Block.PLANKS); // A screen of planks,
+        Cell behind = new Cell(12, 0, 0); // and stone standing behind it.
+        scene.set(12, 0, 0, Block.STONE);
+        var sight = new Sight();
+        scans(sight, scene, new Cell(0, 0, 0));
+        for (int i = 0; i < 60; i++) sight.scan(scene, new double[] {0.5, 1.62, 0.5}, new Cell(0, 0, 0));
+        int asked = scene.at.getOrDefault(behind, 0);
+        assertTrue(asked > 0 && asked <= 15, "asked once: " + asked + " lines");
+        for (int i = 0; i < 120; i++) sight.scan(scene, new double[] {3.5, 1.62, 0.5}, new Cell(3, 0, 0));
+        assertEquals(asked, scene.at.get(behind), "three blocks on, not again");
+        for (int i = 0; i < 120; i++) sight.scan(scene, new double[] {0.5, 1.62, 4.7}, new Cell(0, 0, 4));
+        assertTrue(scene.at.get(behind) > asked, "past four, again");
+        assertFalse(sight.knows(Sight.Kind.STONE, behind));
+        for (int i = 0; i < 120; i++) sight.scan(scene, new double[] {0.5, 1.62, 20.5}, new Cell(0, 0, 20));
+        assertTrue(sight.knows(Sight.Kind.STONE, behind), "round the screen, seen");
+    }
+
+    @Test
+    void stoneNearItsEyesIsAskedAtEachPass() {
+        var scene = new Scene();
+        for (int y = 0; y <= 2; y++) for (int z = -4; z <= 4; z++) scene.set(2, y, z, Block.PLANKS);
+        Cell behind = new Cell(4, 0, 0);
+        scene.set(4, 0, 0, Block.STONE);
+        var sight = new Sight();
+        scans(sight, scene, new Cell(0, 0, 0));
+        assertFalse(sight.knows(Sight.Kind.STONE, behind));
+        for (int y = 0; y <= 2; y++) for (int z = -4; z <= 4; z++) scene.set(2, y, z, Block.AIR); // Another takes the screen away.
+        for (int i = 0; i < 120; i++) sight.scan(scene, new double[] {0.5, 1.62, 0.5}, new Cell(0, 0, 0));
+        assertTrue(sight.knows(Sight.Kind.STONE, behind), "seen without a step");
+    }
+
+    @Test
+    void stoneItsDiggingLaidBareIsKnownAtOnceThoughItRested() {
+        var scene = new Scene();
+        var sight = new Sight();
+        scene.set(9, -5, 0, Block.AIR); // A pocket in the rock it had asked of and not seen.
+        scans(sight, scene, new Cell(0, 0, 0));
+        assertFalse(sight.knows(Sight.Kind.STONE, new Cell(10, -5, 0)));
+        scene.set(8, -5, 0, Block.AIR);
+        sight.edited(scene, new Cell(9, -5, 0));
+        assertTrue(sight.knows(Sight.Kind.STONE, new Cell(10, -5, 0)));
+    }
+
+    @Test
+    void aLogIsKnownWhenAnyOfItsTreeIsSeen() {
+        var scene = new Scene();
+        for (int y = 0; y <= 4; y++) for (int z = -6; z <= 6; z++) scene.set(8, y, z, Block.PLANKS); // A wall five high.
+        for (int y = 0; y <= 7; y++) scene.set(14, y, 0, Block.LOG); // A trunk behind it, its top over the wall,
+        for (int y = 0; y <= 1; y++) scene.set(14, y, 5, Block.LOG); // and a stump that is not.
+        var sight = new Sight();
+        for (int i = 0; i < 3; i++) scans(sight, scene, new Cell(0, 0, 0));
+        for (int y = 0; y <= 7; y++) assertTrue(sight.knows(Sight.Kind.LOG, new Cell(14, y, 0)), "of the tree, at " + y);
+        assertFalse(sight.knows(Sight.Kind.LOG, new Cell(14, 0, 5)));
+        assertFalse(sight.knows(Sight.Kind.LOG, new Cell(14, 1, 5)));
+    }
+
+    @Test
+    void aTrunkUnderACrownInItsSightIsKnown() {
+        var scene = new Scene();
+        for (int y = 0; y <= 4; y++) for (int z = -6; z <= 6; z++) scene.set(8, y, z, Block.PLANKS);
+        for (int y = 0; y <= 3; y++) scene.set(14, y, 0, Block.LOG); // All its logs behind the wall,
+        for (int y = 4; y <= 8; y++) scene.set(14, y, 0, Block.LEAVES); // and its leaves over it.
+        var sight = new Sight();
+        for (int i = 0; i < 3; i++) scans(sight, scene, new Cell(0, 0, 0));
+        for (int y = 0; y <= 3; y++) assertTrue(sight.knows(Sight.Kind.LOG, new Cell(14, y, 0)), "at " + y);
+    }
+
+    @Test
+    void aCloseLookFindsNoStoneThroughRock() {
+        var scene = new Scene();
+        scene.set(3, -4, 0, Block.AIR); // A pocket under the ground it stands on.
+        double[] eye = {0.5, 1.62, 0.5};
+        for (Block block : new Block[] {Block.STONE, Block.LOG, Block.GRAVEL, Block.OBSIDIAN}) {
+            scene.set(4, -4, 0, block).set(3, 0, 1, block); // One in the pocket's side, one in the open.
+            var sight = new Sight();
+            Sight.Kind kind = scene.kind(3, 0, 1);
+            sight.look(scene, eye, new Cell(3, -2, 0), 3, 3, kind);
+            assertFalse(sight.knows(kind, new Cell(4, -4, 0)), kind + " in the pocket");
+            assertTrue(sight.knows(kind, new Cell(3, 0, 1)), kind + " in the open");
+        }
+    }
+
+    @Test
+    void stoneHoldsUpNoSweepAndNoOtherKind() {
+        var scene = new Scene();
+        scene.set(20, -1, 0, Block.GRAVEL);
+        for (int x = -32; x < 32; x++) for (int z = -32; z < 32; z++) for (int y = -20; y < -2; y += 3) if ((x + z & 1) == 0) scene.set(x, y, z, Block.AIR); // Rock full of holes.
+        var sight = new Sight();
+        int with = scans(sight, scene, new Cell(0, 0, 0));
+        assertTrue(with <= 40, with + " scans to a sweep");
+        assertTrue(sight.knows(Sight.Kind.GRAVEL, new Cell(20, -1, 0)), "gravel has lines of its own");
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) assertTrue(sight.knows(Sight.Kind.STONE, new Cell(x, -1, z)), "near by, in its first sweep: " + x + ", " + z);
     }
 
     @Test

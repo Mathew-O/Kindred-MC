@@ -57,16 +57,31 @@ final class NativePlaceAction extends NativeRecordedAction {
     /** What was in the cell as vanilla refused it: the player's own body, another's and its kind, or neither (F-25c6i12). */
     private String inTheWay(net.minecraft.world.World world, BlockPos cell) {
         var box = new net.minecraft.util.math.Box(cell);
-        if (box.intersects(body.entity().getBoundingBox())) return " (in the way: its own body)";
+        if (box.intersects(body.entity().getBoundingBox())) return OWN_BODY;
         return world.getOtherEntities(body.entity(), box, e -> e.isAlive() && !e.isSpectator() && e.intersectionChecked).stream().findFirst()
-                .map(e -> " (in the way: " + Registries.ENTITY_TYPE.getId(e.getType()).getPath() + ")").orElse(" (in the way: neither its own body nor another's)");
+                .map(e -> IN_THE_WAY + Registries.ENTITY_TYPE.getId(e.getType()).getPath() + ")").orElse(IN_THE_WAY + "neither its own body nor another's)");
     }
+
+    /** How such a refusal names what was in the cell, and its own body there ({@link FramePlaceTaken} matches them). */
+    static final String IN_THE_WAY = " (in the way: ", OWN_BODY = IN_THE_WAY + "its own body)";
 
     /** The reason a placement that left the cell as it was is refused with. */
     static final String NO_EFFECT = "Block placement produced no effect or was obstructed";
 
     /** The cell the block goes into, once the placement has worked it out; null before. */
     BlockPos placedCell() { return placedPos; }
+
+    /**
+     * Whether this placement is a step of a build it is building (F-22c230): settled as it is sent out and kept with it,
+     * never asked again as it ends, when the build may already have seen its block standing and been let go.
+     */
+    private boolean forBuild;
+
+    /** This placement is a build's step (F-22c230). */
+    void forBuild() { forBuild = true; }
+
+    /** Whether it was sent out as a build's step (F-22c230). */
+    boolean isForBuild() { return forBuild; }
     private BlockItem blockItem;
     private boolean targetWasReplaceable;
     private String dimensionKey;

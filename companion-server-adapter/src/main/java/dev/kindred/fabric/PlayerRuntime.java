@@ -2704,11 +2704,13 @@ final class PlayerRuntime {
                         new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
                         Direction.byName(arguments.get("facing")), Integer.parseInt(arguments.get("slot")));
             } else if (skill.equals("native_place")) {
-                task = new NativePlaceAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> entry.setup, () -> edits,
+                var place = new NativePlaceAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> entry.setup, () -> edits,
                         claims, nativeActionWriter(), this::handBack,
                         new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))),
                         Direction.byName(arguments.getOrDefault("side", "up")), Integer.parseInt(arguments.get("slot")),
                         BuildRunner.aim(entry.nativeBody.entity(), arguments));
+                if (entry.dispatchingForBuild) place.forBuild(); // A build's step, settled now and kept with it (F-22c230).
+                task = place;
             } else if (skill.equals("native_smelt")) {
                 BlockPos targetPos = null;
                 if (arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")) {
@@ -2743,6 +2745,7 @@ final class PlayerRuntime {
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
                         .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")))
+                        .underRoof("true".equals(arguments.get("roof")), "true".equals(arguments.get("draw")), "true".equals(arguments.get("push")))
                         .fromItsDig(PortalRunCampaign.cellOf(arguments.get("by")), Integer.parseInt(arguments.getOrDefault("waited", "0")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
@@ -2790,7 +2793,8 @@ final class PlayerRuntime {
                         Boolean.parseBoolean(arguments.getOrDefault("guarded", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("underfoot", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("over_lava", "false")),
-                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")));
+                        Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")),
+                        Boolean.parseBoolean(arguments.getOrDefault("any_tool", "false")));
             } else if (skill.equals("native_bucket")) {
                 task = new NativeBucketAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims,
                         nativeActionWriter(), this::handBack,
@@ -3317,6 +3321,169 @@ final class PlayerRuntime {
 
     /** The search past its own cell, for {@link #lavaBank(ServerPlayerEntity, BlockPos, java.util.function.Consumer)}. */
     private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
+        // In lava, one it can climb before any other (F-25c6n36): from lava one deep its hop ends 1.8 to 1.9 up, and at a bank two up beside it, taken for the nearest, it hopped until it was dead.
+        if (player.getServerWorld().getFluidState(feetPos).isIn(FluidTags.LAVA)) {
+            var climbed = lavaBankBeyond(player, feetPos, refused, bank -> climbsOutTo(player, feetPos, bank));
+            if (climbed.isPresent()) return climbed;
+        }
+        return lavaBankBeyond(player, feetPos, refused, bank -> true);
+    }
+
+    /**
+     * Whether it climbs out of the lava onto {@code bank} (F-25c6n36): its feet there at most one over the top cell of the lava it leaves, the last of it on the straight way there. The top of that lava, not
+     * its own feet: it may be deep down.
+     */
+    static boolean climbsOutTo(ServerPlayerEntity player, BlockPos feetPos, BlockPos bank) {
+        var world = player.getServerWorld();
+        Vec3d from = player.getPos(), to = Vec3d.ofBottomCenter(bank);
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.25)), top = lavaTop(world, feetPos);
+        for (int i = steps; i >= 0; i--) {
+            double t = (double) i / steps;
+            BlockPos column = BlockPos.ofFloored(from.x + (to.x - from.x) * t, feetPos.getY(), from.z + (to.z - from.z) * t);
+            if (column.getX() == bank.getX() && column.getZ() == bank.getZ() || !world.getFluidState(column).isIn(FluidTags.LAVA)) continue;
+            top = lavaTop(world, column);
+            break;
+        }
+        return bank.getY() <= top + 1;
+    }
+
+    /** The highest cell of the lava that stands at {@code at}. */
+    private static int lavaTop(net.minecraft.world.World world, BlockPos at) {
+        BlockPos up = at;
+        while (up.getY() < at.getY() + 16 && world.getFluidState(up.up()).isIn(FluidTags.LAVA)) up = up.up();
+        return up.getY();
+    }
+
+    /** Blocks it sets into lava to climb out on (F-25c6n36): what it makes its ways of, and the Nether's own stone. None that burns. */
+    private static final java.util.Set<net.minecraft.item.Item> LAVA_STEP = java.util.stream.Stream.concat(PortalRunCampaign.SEALING.stream(),
+            java.util.stream.Stream.of(Items.BLACKSTONE, Items.BASALT, Items.SMOOTH_BASALT)).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    /** A block for a step out of lava: the cell it goes into and the hotbar slot it is in (F-25c6n36). */
+    record LavaBlock(BlockPos cell, int slot) { }
+
+    /**
+     * In lava one deep, a block of its own to climb out on, as a person sets one (F-25c6n36): into the lava of the cell beside it, over a solid floor, the space over it open and its own body clear of it. The
+     * nearest such cell; null with a bank beside it that it climbs, with no block for it in its hotbar, or in deeper lava, where there is nothing to set it on. Beside it and not under it: with no wall to push
+     * against its swim ends 0.9 up, under the top of a block at its feet.
+     */
+    static LavaBlock lavaBlock(ServerPlayerEntity player, BlockPos feetPos) {
+        var world = player.getServerWorld();
+        if (!world.getFluidState(feetPos).isIn(FluidTags.LAVA) || world.getFluidState(feetPos.up()).isIn(FluidTags.LAVA)
+                || !world.getBlockState(feetPos.down()).isSideSolidFullSquare(world, feetPos.down(), net.minecraft.util.math.Direction.UP)) return null;
+        int slot = lavaStepSlot(player);
+        if (slot < 0) return null;
+        var navigator = new NativeNavigator(world);
+        BlockPos best = null;
+        double nearest = Double.MAX_VALUE;
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos cell = feetPos.offset(side);
+            for (BlockPos bank : new BlockPos[] {cell, cell.up()}) if (navigator.standable(bank) && world.getFluidState(bank).isEmpty() && world.getFluidState(bank.down()).isEmpty()) return null;
+            if (!takesLavaBlock(player, cell)) continue;
+            double off = Vec3d.ofBottomCenter(cell).squaredDistanceTo(player.getX(), cell.getY(), player.getZ());
+            if (off < nearest) {
+                nearest = off;
+                best = cell;
+            }
+        }
+        return best == null ? null : new LavaBlock(best.toImmutable(), slot);
+    }
+
+    private static boolean openOver(net.minecraft.world.World world, BlockPos cell) {
+        var state = world.getBlockState(cell);
+        return world.getFluidState(cell).isEmpty() && !state.isIn(BlockTags.FIRE) && state.getCollisionShape(world, cell).isEmpty();
+    }
+
+    /** The cell of lava its feet are in: its own, or over the soul sand it stands on (F-25c6n36). */
+    private static BlockPos feetInLava(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos(), over = SupportLevel.standsIn(player);
+        return player.getServerWorld().getFluidState(over).isIn(FluidTags.LAVA) ? over : feet;
+    }
+
+    /** A step of its way out of lava by its own block, done or refused (F-25c6n36): said, and one refused is not offered again from that block. */
+    private void lavaBlockFinished(Entry entry, UUID task, boolean done) {
+        boolean set = task.equals(entry.lavaBlockTaskId), onto = task.equals(entry.ontoLavaBlockTaskId);
+        if (done && (set || onto)) KindredMod.LOGGER.info("F-25c6n36: {} {} {}, {} health", entry.data.displayName(), set ? "has set a block into the lava at" : "stands on its block in the lava at",
+                entry.lavaBlockCell == null ? "?" : entry.lavaBlockCell.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", entry.nativeBody.entity().getHealth()));
+        if (!done && (task.equals(entry.offLavaBlockTaskId) || set && entry.lavaBlockFirst != null)) entry.lavaBlockRefused = true;
+    }
+
+    /** Whether a block for the lava is still to be offered: two seconds from the first offer, and anew once none was for five. */
+    private boolean lavaBlockInTime(Entry entry) {
+        return server.getTicks() - entry.lavaBlockToldAt > 100 || server.getTicks() - entry.lavaBlockSince <= 40;
+    }
+
+    /** On a block it set into the lava, within ten seconds of the last (F-25c6n36). */
+    private static BlockPos onLavaBlock(Entry entry, ServerPlayerEntity player) {
+        if (player == null || entry.lavaBlockRefused || player.getServer().getTicks() - entry.lavaBlockToldAt > 200 || !player.isOnGround()) return null;
+        BlockPos on = supportOf(player);
+        return on.equals(entry.lavaBlockCell) || on.equals(entry.lavaBlockFirst) ? on.toImmutable() : null;
+    }
+
+    /**
+     * On a block it set into the lava, the dry ground beside that to go on to, or else the next such block (F-25c6n36): on the one block a mob's blow, or its own step in the fight, puts it back into the
+     * lava. Null off its blocks, or with neither.
+     */
+    private static BlockPos onFromLavaBlock(Entry entry, ServerPlayerEntity player) {
+        BlockPos on = onLavaBlock(entry, player);
+        if (on == null) return null;
+        BlockPos dry = dryBeside(player, on, entry);
+        if (dry != null) return dry;
+        BlockPos next = entry.lavaBlockCell;
+        return !on.equals(next) && next.getManhattanDistance(on) == 1 && player.getServerWorld().getBlockState(next).isSideSolidFullSquare(player.getServerWorld(), next, net.minecraft.util.math.Direction.UP)
+                && openOver(player.getServerWorld(), next.up()) && openOver(player.getServerWorld(), next.up(2)) ? next.up() : null;
+    }
+
+    /** The dry ground beside the top of {@code block}, level with it or one up, over neither lava nor a block of its own; or null. */
+    private static BlockPos dryBeside(ServerPlayerEntity player, BlockPos block, Entry entry) {
+        var world = player.getServerWorld();
+        var navigator = new NativeNavigator(world);
+        for (int up = 1; up <= 2; up++) for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos at = block.up(up).offset(side);
+            if (navigator.standable(at) && world.getFluidState(at.down()).isEmpty() && !at.down().equals(entry.lavaBlockCell) && !at.down().equals(entry.lavaBlockFirst)
+                    && (up == 1 || openOver(world, block.up(3)))) return at.toImmutable();
+        }
+        return null;
+    }
+
+    /** On its first block with no dry ground beside it, the lava beside that where a second leads to some (F-25c6n36); or null. */
+    private static LavaBlock secondLavaBlock(Entry entry, ServerPlayerEntity player) {
+        BlockPos on = onLavaBlock(entry, player);
+        int slot = on == null ? -1 : lavaStepSlot(player);
+        if (slot < 0) return null;
+        // The second being set, till it is.
+        if (on.equals(entry.lavaBlockFirst)) return entry.lavaBlockCell.getManhattanDistance(on) == 1 && takesLavaBlock(player, entry.lavaBlockCell) ? new LavaBlock(entry.lavaBlockCell, slot) : null;
+        if (entry.lavaBlockFirst != null) return null;
+        for (var side : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            BlockPos cell = on.offset(side);
+            if (takesLavaBlock(player, cell) && dryBeside(player, cell, entry) != null) return new LavaBlock(cell.toImmutable(), slot);
+        }
+        return null;
+    }
+
+    private static int lavaStepSlot(ServerPlayerEntity player) {
+        for (int s = 0; s < 9; s++) if (LAVA_STEP.contains(player.getInventory().getStack(s).getItem())) return s;
+        return -1;
+    }
+
+    /** Lava one deep over a solid floor, open over it, nobody in it. */
+    private static boolean takesLavaBlock(ServerPlayerEntity player, BlockPos cell) {
+        var world = player.getServerWorld();
+        return world.getFluidState(cell).isIn(FluidTags.LAVA) && world.getBlockState(cell).isReplaceable()
+                && world.getBlockState(cell.down()).isSideSolidFullSquare(world, cell.down(), net.minecraft.util.math.Direction.UP)
+                && openOver(world, cell.up()) && openOver(world, cell.up(2)) && PortalRunCampaign.mayWork(player, cell)
+                && world.getOtherEntities(null, new net.minecraft.util.math.Box(cell), e -> e.isAlive() && !e.isSpectator() && e.intersectionChecked).isEmpty();
+    }
+
+    /** The block it set into the lava, while it still stands there to be climbed (F-25c6n36). */
+    private static BlockPos lavaBlockSet(Entry entry, ServerPlayerEntity player, BlockPos feetPos) {
+        BlockPos cell = entry.lavaBlockCell;
+        var world = player.getServerWorld();
+        return cell != null && cell.getY() == feetPos.getY() && cell.getSquaredDistance(feetPos) <= 2 && world.getBlockState(cell).isSideSolidFullSquare(world, cell, net.minecraft.util.math.Direction.UP)
+                && openOver(world, cell.up()) && openOver(world, cell.up(2)) ? cell : null;
+    }
+
+    /** The search past its own cell for a bank that {@code takes} allows. */
+    private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused, java.util.function.Predicate<BlockPos> takes) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         Vec3d eye = player.getEyePos();
@@ -3336,7 +3503,7 @@ final class PlayerRuntime {
                                 || !world.getFluidState(feet).isEmpty() || !world.getFluidState(feet.down()).isEmpty()) continue;
                         var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(feet),
                                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-                        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
+                        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS || !takes.test(feet)) continue;
                         if (distance < anyDistance) {
                             any = feet;
                             anyDistance = distance;
@@ -3465,6 +3632,41 @@ final class PlayerRuntime {
         if (best == null) return null;
         return fireOutTask(entry, "fire_water:" + best.asLong() + ":" + now / 40, 99.5, "native_goto",
                 Map.of("x", String.valueOf(best.getX()), "y", String.valueOf(best.getY()), "z", String.valueOf(best.getZ()), "range", "0.5", "partial", "true"));
+    }
+
+    /** Whether there is water to put its fire out with, as {@link #fireOutCandidate} would give it: asked only, nothing of it begun or noted (F-25c6i28). */
+    private boolean fireOutOffered(Entry entry, ServerPlayerEntity player, boolean mayEdit) {
+        BlockPos poured = entry.firePoured;
+        long until = entry.firePouredUntil;
+        UUID task = entry.fireOutTaskId;
+        boolean offered = fireOutCandidate(entry, player, mayEdit) != null;
+        entry.firePoured = poured;
+        entry.firePouredUntil = until;
+        entry.fireOutTaskId = task;
+        return offered;
+    }
+
+    /** Whether its health will not outlast the fire left: one a second, {@link #ALIGHT_MARGIN} to spare (F-25c6n5). */
+    private static boolean outlastedByFire(ServerPlayerEntity player) {
+        return player.getHealth() <= (player.getFireTicks() + 19) / 20 + ALIGHT_MARGIN;
+    }
+
+    /** The hotbar slot of a meal it can eat to outlast its fire (F-25c6n5), or -1. */
+    private static int alightMeal(ServerPlayerEntity player) {
+        boolean canEat = player.canConsume(false);
+        for (int slot = 0; slot < 9; slot++) if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) return slot;
+        return -1;
+    }
+
+    /**
+     * Whether, alight and nothing more, it goes on with its step (F-25c6i28): there is no water to put the fire out with, and no meal due that would outlast it. Cut, it was
+     * given nothing in its place (F-25c6n5: a step aside puts out nothing), and stood before the blaze that lit it until it was dead: in twenty full games six players in
+     * fourteen such spells. In lava, in a fire's cell or its edge, on a hot floor or short of air it is more than alight, and its step is cut as before.
+     */
+    private boolean goesOnAlight(Entry entry, ServerPlayerEntity player) {
+        if (!alightOnly(player)) return false;
+        if (fireOutOffered(entry, player, edits.autonomousEditsEnabled() && edits.protectionCompatibilityKnown())) return false;
+        return !outlastedByFire(player) || alightMeal(player) < 0 || mobReachingToEat(player, 6.0) != null;
     }
 
     private NativeTaskCandidate fireOutTask(Entry entry, String key, double score, String skill, Map<String, String> arguments) {
@@ -3640,6 +3842,12 @@ final class PlayerRuntime {
         double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
         if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
                 && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            // Soul sand at the bottom of a pool: the lava stands on it (F-25c6n36).
+            if (world.getFluidState(targetFeet.up()).isIn(FluidTags.LAVA)) return "lava over " + blockName(partial);
+            // The retreat never jumps (F-25c4ia): a top more than 0.6 over its feet is pushed against, not stepped onto, and
+            // offered again for good; the next free side is taken instead.
+            double up = targetFeet.getY() + partialTop - player.getY();
+            if (up > RETREAT_STEP_UP) return String.format(java.util.Locale.ROOT, "a step of %.1f up onto %s", up, blockName(partial));
             var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
             return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
         }
@@ -3654,6 +3862,25 @@ final class PlayerRuntime {
         var box = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).subtract(player.getPos()));
         if (!world.isSpaceEmpty(player, box)) return "no room (" + blockName(targetFeetState) + ", " + blockName(world.getBlockState(targetFeet.up())) + " above)";
         return null;
+    }
+
+    /** The most a retreat's cell's floor may stand over the body's feet: it never jumps (F-25c4ia). */
+    static final double RETREAT_STEP_UP = 0.6;
+
+    /**
+     * The floor a retreat stands on in {@code targetFeet} (F-25c4ia): a partial block's top there (soul sand, a bottom
+     * slab), as {@link #retreatRefusal} stands it on, else the cell's bottom, whatever low thing lies in it.
+     */
+    static double retreatFloor(ServerPlayerEntity player, BlockPos targetFeet) {
+        var world = player.getServerWorld();
+        double top = world.getBlockState(targetFeet).getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        return targetFeet.getY() + (SupportLevel.partialStand(top) ? top : 0);
+    }
+
+    /** The corner's index in {@link #CORNERS} for a retreat's direction, or -1 for a side (F-25c4ia). */
+    static int cornerIndex(String direction) {
+        for (int c = 0; c < CORNERS.length; c++) if (CORNERS[c].equals(direction)) return c;
+        return -1;
     }
 
     /** The four corners' cells, in the order the hazard retreat tries them after the four sides (F-25c6d). */
@@ -4698,7 +4925,10 @@ final class PlayerRuntime {
         }
         // 0. Hit hard by a player (E-41g): defended against, or got away from, before anything but a fall.
         var aggression = aggressionCandidates(entry, body);
-        if (aggression != null) return new java.util.ArrayList<>(aggression);
+        // But in lava, or over it, with a way out: out of it first (F-25c6n34); its answer to them was cut for the hazard each tick as any fight.
+        String outOfLava = aggression != null && !aggression.isEmpty() ? wayOutOfLava(entry, player) : null;
+        if (outOfLava != null && !entry.inspecting) tellLavaFirst(entry, "its answer to who struck it", outOfLava);
+        if (aggression != null && outOfLava == null) return new java.util.ArrayList<>(aggression);
 
         // 0. Environmental hazard detection and evasive retreat (URGENT)
         BlockPos feetPos = player.getBlockPos();
@@ -4715,17 +4945,11 @@ final class PlayerRuntime {
         if (!alightAlone) entry.alightSpellLine = 0;
         // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
         // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
-        int fireLeft = (player.getFireTicks() + 19) / 20;
-        boolean outlasted = alightAlone && player.getHealth() <= fireLeft + ALIGHT_MARGIN;
+        boolean outlasted = alightAlone && outlastedByFire(player);
         int alightMeal = -1;
         // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
         var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
-        if (outlasted && alightMob == null) {
-            boolean canEat = player.canConsume(false);
-            for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
-                if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
-            }
-        }
+        if (outlasted && alightMob == null) alightMeal = alightMeal(player);
         // Once a spell, and once more if its health falls short of the fire later in it.
         if (alightAlone && entry.alightSpellLine < (outlasted ? 2 : 1)) {
             entry.alightSpellLine = outlasted ? 2 : 1;
@@ -4741,6 +4965,29 @@ final class PlayerRuntime {
             var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
             candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
+            return candidates;
+        }
+        BlockPos onward = onFromLavaBlock(entry, player);
+        if (onward != null) {
+            UUID taskId = UUID.nameUUIDFromBytes(("off_lava_block:" + entry.data.id() + ":" + onward.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            if (!entry.inspecting) entry.offLavaBlockTaskId = taskId;
+            candidates.add(new NativeTaskCandidate(candidate, "native_goto", Map.of("x", String.valueOf(onward.getX()), "y", String.valueOf(onward.getY()), "z", String.valueOf(onward.getZ()), "range", "0.5")));
+            return candidates;
+        }
+        LavaBlock second = mayEdit ? secondLavaBlock(entry, player) : null;
+        if (second != null) {
+            UUID taskId = UUID.nameUUIDFromBytes(("lava_block:" + entry.data.id() + ":" + second.cell().asLong() + ":2").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            if (!entry.inspecting) {
+                if (entry.lavaBlockFirst == null) entry.lavaBlockFirst = entry.lavaBlockCell;
+                entry.lavaBlockCell = second.cell();
+                entry.lavaBlockTaskId = taskId;
+            }
+            candidates.add(new NativeTaskCandidate(candidate, "native_place", Map.of("x", String.valueOf(second.cell().getX()), "y", String.valueOf(second.cell().getY()), "z", String.valueOf(second.cell().getZ()),
+                    "side", "up", "slot", String.valueOf(second.slot()))));
             return candidates;
         }
         if (isHazardousSituation(player) && !alightAlone) {
@@ -4799,8 +5046,42 @@ final class PlayerRuntime {
             // In lava with lava on every side (F-25c6a): no cell beside it to step to, so it makes for the nearest dry
             // ground it can see, up and across, rather than giving up every task it begins as a hazard with nothing in
             // their place (E-40c3: seed 303 Kindred at the bottom of the Nether's lava sea for some 105,000 ticks).
+            // First, in lava one deep, a block of its own set beside it and climbed (F-25c6n36).
+            BlockPos lavaFeet = feetInLava(player);
+            BlockPos blockSet = candidates.isEmpty() ? lavaBlockSet(entry, player, lavaFeet) : null;
+            LavaBlock block = candidates.isEmpty() && blockSet == null && mayEdit ? lavaBlock(player, lavaFeet) : null;
+            // Not set within two seconds, it won't be: to a bank, as without it.
+            boolean anew = server.getTicks() - entry.lavaBlockToldAt > 100;
+            if (block != null && !lavaBlockInTime(entry)) block = null;
+            if (block != null) {
+                // The one being set is kept to, whichever cell is nearest by now.
+                boolean setting = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId) && runnerBusy(entry);
+                BlockPos cell = setting ? entry.lavaBlockCell : block.cell();
+                UUID taskId = setting ? entry.lavaBlockTaskId : UUID.nameUUIDFromBytes(("lava_block:" + entry.data.id() + ":" + cell.asLong() + ":" + server.getTicks()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                        dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                if (!entry.inspecting) {
+                    entry.lavaBlockTaskId = taskId;
+                    entry.lavaBlockCell = cell;
+                    entry.lavaBlockFirst = null;
+                    entry.lavaBlockRefused = false;
+                    if (anew) entry.lavaBlockSince = server.getTicks();
+                    if (anew) KindredMod.LOGGER.info("F-25c6n36: {} in lava one deep at {}, {} health, no bank beside it: {} is to go into it at {}, to climb out on", entry.data.displayName(),
+                            lavaFeet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), Registries.ITEM.getId(player.getInventory().getStack(block.slot()).getItem()).getPath(), cell.toShortString());
+                    entry.lavaBlockToldAt = server.getTicks();
+                }
+                candidates.add(new NativeTaskCandidate(candidate, "native_place", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()), "z", String.valueOf(cell.getZ()),
+                        "side", "up", "slot", String.valueOf(block.slot()))));
+            } else if (blockSet != null) {
+                BlockPos on = blockSet.up();
+                UUID taskId = UUID.nameUUIDFromBytes(("lava_escape:" + entry.data.id() + ":" + on.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                        dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                if (!entry.inspecting) entry.ontoLavaBlockTaskId = taskId;
+                candidates.add(new NativeTaskCandidate(candidate, "native_lava_escape", Map.of("x", String.valueOf(on.getX()), "y", String.valueOf(on.getY()), "z", String.valueOf(on.getZ()), "onto", "true")));
+            }
             if (candidates.isEmpty() && (player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA))) {
-                var bank = lavaBank(player, feetPos, why -> {
+                var bank = lavaBank(player, lavaFeet, why -> {
                     if (server.getTicks() - entry.lavaRefusedLoggedTick >= 200) {
                         entry.lavaRefusedLoggedTick = server.getTicks();
                         KindredMod.LOGGER.info("{} lava escape: {} (F-25c6l4)", entry.data.displayName(), why);
@@ -4873,6 +5154,7 @@ final class PlayerRuntime {
         }
 
         // 1. Hunger and health recovery eating (URGENT)
+        entry.mealTaskId = null;
         float currentHealth = player.getHealth();
         float maxHealth = player.getMaxHealth();
         int foodLevel = player.getHungerManager().getFoodLevel();
@@ -4908,7 +5190,23 @@ final class PlayerRuntime {
                 Registries.ENTITY_TYPE.getId(pressing.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(pressing))),
                 fightState(player));
         entry.mealHeldBack = heldBack;
-        if ((canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat) {
+        // Held at its crossing for food, near full and unhurt, it keeps what it caught and goes through with it (F-25c4ea1).
+        boolean kept = canEatVanilla && !outOfBreath && !pressedToEat && entry.campaign != null && holdsEligibleFood(player, canEatVanilla, needsHealth, worth)
+                && entry.campaign.stronghold().keepsMeal(player);
+        boolean eats = (canEatVanilla || needsHealth) && !outOfBreath && !pressedToEat && !kept;
+        // About to eat raw meat with a furnace and fuel at hand and nothing after it: cooked first (F-25c4ea2).
+        if (eats && entry.campaign != null) {
+            boolean raw = false, other = false;
+            for (int slot = 0; slot < 36; slot++) {
+                var stack = player.getInventory().getStack(slot);
+                if (eligible.test(stack)) {
+                    if (PortalRunCampaign.rawMeat(stack)) raw = true;
+                    else other = true;
+                }
+            }
+            if (raw && entry.campaign.mealCooks(body, other, server.getTicks())) eats = false;
+        }
+        if (eats) {
             int foodSlot = -1;
             double bestFoodScore = Double.NEGATIVE_INFINITY;
             for (int slot = 0; slot < 9; slot++) {
@@ -4966,6 +5264,7 @@ final class PlayerRuntime {
                         }
                         double need = dev.kindred.core.SurvivalPolicy.eatingNeed(currentHealth, maxHealth, foodLevel);
                         UUID taskId = UUID.nameUUIDFromBytes(("swap_food:" + entry.data.id() + ":" + slot + ":" + targetH).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        entry.mealTaskId = taskId;
                         var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, need,
                                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                         candidates.add(new NativeTaskCandidate(candidate, "native_swap", Map.of(
@@ -4976,6 +5275,7 @@ final class PlayerRuntime {
             } else {
                 double need = dev.kindred.core.SurvivalPolicy.eatingNeed(currentHealth, maxHealth, foodLevel);
                 UUID taskId = UUID.nameUUIDFromBytes(("eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                entry.mealTaskId = taskId;
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, need,
                                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
                 candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(foodSlot))));
@@ -6351,6 +6651,7 @@ final class PlayerRuntime {
         entry.campaign.customs(customs);
         entry.campaign.pursue(goalOf(entry));
         entry.campaign.dragonAllowed(dragonFight);
+        entry.campaign.handingOver(entry.handOverStepId != null);
         entry.campaign.huntersKit(gearingHunter(body));
         entry.campaign.pace(entry.runtimeSettings.playstyleProfile() == PlaystyleProfile.SPEEDRUN_ANY_PERCENT
                 ? dev.kindred.core.guide.Playbook.Mode.SPEEDRUN : dev.kindred.core.guide.Playbook.Mode.NORMAL);
@@ -6403,6 +6704,12 @@ final class PlayerRuntime {
             entry.loggedGoalProgress = entry.goalProgress;
             var at = body.entity().getBlockPos();
             KindredMod.LOGGER.info("{} goal at {} {} {}: {}", entry.data.displayName(), at.getX(), at.getY(), at.getZ(), entry.goalProgress);
+            // What it is about, "Iron" or "End: Nether", without the step (F-22c215, log only).
+            String[] about = entry.goalProgress.split(" - ", 2)[0].split(": ");
+            String isAbout = about[0].equals("End") && about.length > 1 ? about[0] + ": " + about[1] : about[0];
+            entry.campaign.knowledge().watchSums(isAbout)
+                    .ifPresent(sums -> KindredMod.LOGGER.info("F-22c215: {} so far: {} (tick {})", entry.data.displayName(), sums, server.getTicks()));
+            entry.campaign.seenFaceSums(isAbout).ifPresent(sums -> KindredMod.LOGGER.info("F-22c242: {} so far: {} (tick {})", entry.data.displayName(), sums, server.getTicks()));
             if (watch != null) entry.decided(server.getTicks(), "goal at " + at.getX() + " " + at.getY() + " " + at.getZ() + ": " + entry.goalProgress);
         }
         if (tripHeld.isPresent()) return List.of();
@@ -6410,6 +6717,40 @@ final class PlayerRuntime {
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
         return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /**
+     * Shut in and only waiting, with a meal offered: the meal in the wait's place, at its very rank, so that everything else stands to it as it does to the wait
+     * (F-25c4ho). The waits rank with the sealing, over any meal: hurt, with its bar under what heals, a player waited to get well with food in its bag. Not with a
+     * creeper hissing: a wait isn't cut short for that, and a meal is.
+     */
+    private static List<NativeTaskCandidate> mealForItsWait(Entry entry, List<NativeTaskCandidate> offered, boolean creeper) {
+        entry.waitMealOffered = false;
+        if (entry.mealTaskId == null || creeper) return offered;
+        NativeTaskCandidate wait = null, meal = null;
+        for (var one : offered) {
+            if (one.candidate().id().equals(entry.mealTaskId)) meal = one;
+            else if (PortalRunCampaign.shutInWait(entry.campaignTasks.get(one.candidate().id()))) wait = one;
+        }
+        if (wait == null || meal == null) return offered;
+        var first = new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(meal.candidate().id(), wait.candidate().priority(), wait.candidate().needScore(),
+                wait.candidate().affinities(), meal.candidate().eligibility()), meal.skill(), meal.arguments(), meal.source());
+        var kept = new ArrayList<NativeTaskCandidate>(offered);
+        kept.remove(wait);
+        kept.set(kept.indexOf(meal), first);
+        entry.waitMealOffered = true;
+        return kept;
+    }
+
+    /** Its line, once a wait, when it has really eaten there. */
+    private void ateInItsWait(Entry entry, SkillRunner.State state) {
+        if (state != SkillRunner.State.COMPLETED || !entry.waitMeal || !"native_eat".equals(entry.skillId) || entry.campaign == null || entry.nativeBody == null) return;
+        long since = entry.campaign.shutInSince();
+        if (since < 0 || since == entry.waitMealSaid) return;
+        entry.waitMealSaid = since;
+        var player = entry.nativeBody.entity();
+        KindredMod.LOGGER.info("F-25c4ho: {} eats in its wait at {}, {} ticks shut in: {} health, food {} after it", entry.data.displayName(), player.getBlockPos().toShortString(),
+                server.getTicks() - since, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel());
     }
 
     /**
@@ -6434,10 +6775,43 @@ final class PlayerRuntime {
         // A flame at its feet and a cell beside it to step to: out of it first, and then the fight (F-25c6i20). Ranked alike, the fight cut for the flame was kept as the task
         // at hand, given and cut again every other tick, and the player stood in the fire until it was dead, all eight cells round it free.
         boolean flame = PortalRunCampaign.combatTask(t) && entry.nativeBody != null && flameAtFeetOnly(entry.nativeBody.entity()) && retreatDirection(entry.nativeBody.entity()) != null;
+        // In lava, or over it, with a way out: the same, the way out first (F-25c6n34). In e40c16's twenty games seven players were given their fight and had it cut 8 to 16 times in a spell, a step from dry ground,
+        // until they were dead; none lived through a spell of lava with a fight in it.
+        String out = PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? wayOutOfLava(entry, entry.nativeBody.entity()) : null;
+        BlockPos onward = out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null ? onFromLavaBlock(entry, entry.nativeBody.entity()) : null;
+        if (onward != null) out = "off its block to " + onward.toShortString();
+        else if (out == null && PortalRunCampaign.combatTask(t) && entry.nativeBody != null && secondLavaBlock(entry, entry.nativeBody.entity()) != null) out = "a second block to go on by";
+        if (out != null && record) tellLavaFirst(entry, t.label(), out);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
-                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame ? 90.0 : urgent ? 99.0 : 70.0,
+                urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, flame || out != null ? 90.0 : urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
+    }
+
+    /**
+     * In lava, or with lava for its floor, the way out there is as its hazard step offers it: the cell beside it, or in lava the nearest dry ground; null with neither, or by no lava
+     * (F-25c6n34).
+     */
+    private String wayOutOfLava(Entry entry, ServerPlayerEntity player) {
+        if (player == null) return null;
+        BlockPos feet = player.getBlockPos();
+        boolean in = player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA);
+        if (!in && !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.LAVA)) return null;
+        String cell = retreatDirection(player);
+        if (cell != null) return "a step " + cell;
+        feet = feetInLava(player);
+        // Only a block it is offered: with edits off, or one that could not be set, this gave way each tick for nothing (F-25c6n36).
+        var block = edits.autonomousEditsEnabled() && edits.protectionCompatibilityKnown() && lavaBlockInTime(entry) ? lavaBlock(player, feet) : null;
+        if (block != null) return "a block of its own at " + block.cell().toShortString();
+        return in ? lavaBank(player, feet).map(bank -> "the dry ground at " + bank.toShortString()).orElse(null) : null;
+    }
+
+    /** Said as a fight first gives way to the way out of lava, once a spell: no more until it has not done so for two seconds (F-25c6n34). */
+    private void tellLavaFirst(Entry entry, String fight, String out) {
+        long now = server.getTicks();
+        if (now - entry.lavaFirstAt > 40) KindredMod.LOGGER.info("F-25c6n34: {} in lava or over it at {}, {} health: out of it first, {}, then \"{}\"", entry.data.displayName(),
+                entry.nativeBody.entity().getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", entry.nativeBody.entity().getHealth()), out, fight);
+        entry.lavaFirstAt = now;
     }
 
     /**
@@ -8989,6 +9363,7 @@ final class PlayerRuntime {
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
+        if (entry.nativeBody != null && entry.nativeBody.entity() != null) entry.nativeBody.footing.tick(entry.nativeBody.entity()); // Log only (F-25c6n37).
         KindredMod.LOGGER.info("{} died at {}: {} ({})", entry.data.displayName(), deathPos.toShortString(),
                 player.getDamageTracker().getDeathMessage().getString(), circumstances);
         var doing = entry.activeCampaignTask != null ? entry.activeCampaignTask.label() : entry.activeBuildTask != null ? entry.activeBuildTask.label() : "nothing";
@@ -9344,6 +9719,11 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor the walk off a hot floor that has no cell beside it to step to, crouched; nor, with no way off it, whatever it does there (F-25c6n15).
         boolean offHotFloor = (entry.hotFloorNoWay || entry.hotFloorTaskId != null && entry.hotFloorTaskId.equals(entry.currentTaskId)) && hotFloorHeld(body.entity());
+        // Nor the block it sets into the lava to climb out on (F-25c6n36).
+        boolean settingLavaBlock = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId);
+        boolean settingInLava = settingLavaBlock
+                // Nor its walk from that block to the ground beside it.
+                || entry.offLavaBlockTaskId != null && entry.offLavaBlockTaskId.equals(entry.currentTaskId) && "native_goto".equals(entry.skillId) && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
         // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
@@ -9361,6 +9741,18 @@ final class PlayerRuntime {
                 && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat
                 // Nor the dig of its feet under water while that has its turn (F-25c4fv): cancelled for drowning each time, it never got through.
                 || entry.campaign != null && entry.campaign.digsFeetUnder(body.entity(), entry.activeCampaignTask, server.getTicks()) && !body.entity().isInLava() && !creeperThreat;
+        // Nor any step while alight and nothing more, with nothing on offer to put the fire out or outlast it (F-25c6i28): no better one would come.
+        boolean onAlight = usable && busy && body.entity().isOnFire() && !eatingAlight && !coveringAlight && !burningInFight && !puttingOut && goesOnAlight(entry, body.entity());
+        if (!body.entity().isOnFire()) entry.alightGoesOnTold = false;
+        // Told only where the step would have been called off: not in an escape, which the interrupt lets through, nor where a creeper or a fall calls it off all the same.
+        if (onAlight && !entry.alightGoesOnTold && !diggingOut && !offHotFloor && !(creeperThreat && !handlingCreeper) && !breakFall && !escapingWater
+                && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)) {
+            entry.alightGoesOnTold = true;
+            KindredMod.LOGGER.info("F-25c6i28: {} alight and nothing more ({} fire ticks, {} health): goes on with \"{}\", nothing at hand to put it out or outlast it", entry.data.displayName(),
+                    body.entity().getFireTicks(), String.format(java.util.Locale.ROOT, "%.1f", body.entity().getHealth()),
+                    entry.activeCampaignTask == null ? entry.skillId : entry.activeCampaignTask.label());
+        }
+        body.footing.tick(body.entity());
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
@@ -9371,10 +9763,14 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut && !offHotFloor
+        // A step back from a mob is no way out of lava (F-25c6n34): it doesn't jump. Begun a tick before the player was in, it pressed at the bank, one up, until the player was dead (303 Echo's moment, played again).
+        String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(entry, body.entity()) : null;
+        if (usable && busy && outOfLava != null) tellLavaFirst(entry, "its step back from a mob", outOfLava);
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor && !settingInLava
                 || creeperThreat && !handlingCreeper || breakFall)
-                && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
-                && !escapingWater) {
+                && (!"native_retreat".equals(entry.skillId) || outOfLava != null) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
+                // Out of the lava first, a creeper hissing by it or not (F-25c6n34): cut for one each tick, the block was given and never set, and 505 Echo burned there (F-25c6n36).
+                && !settingLavaBlock && !escapingWater) {
             if (!entry.hazardSpellLogged) {
                 entry.hazardSpellLogged = true;
                 logHazardSpell(entry, body.entity(), creeperThreat && !handlingCreeper, breakFall);
@@ -9468,6 +9864,8 @@ final class PlayerRuntime {
             taskCandidates.addAll(routineCandidates);
         }
 
+        taskCandidates = mealForItsWait(entry, taskCandidates, creeperThreat);
+
         List<dev.kindred.core.TaskPreferences.Candidate> candidates = taskCandidates.stream().map(NativeTaskCandidate::candidate).toList();
         if (watch != null && !taskCandidates.isEmpty()) entry.weighed = List.copyOf(taskCandidates);
 
@@ -9505,6 +9903,7 @@ final class PlayerRuntime {
             var selection = decision.proposal().orElseThrow();
             var chosen = selection.candidate();
             entry.currentTaskId = chosen.id();
+            entry.waitMeal = entry.waitMealOffered && chosen.id().equals(entry.mealTaskId);
             var match = taskCandidates.stream().filter(tc -> tc.candidate().id().equals(chosen.id())).findFirst();
             if (!chosen.id().equals(entry.netheriteTaskId)) netheriteUnsent(entry, taskCandidates,
                     match.map(other -> "chose " + other.skill() + " " + other.arguments() + " instead").orElse("the choice matched no candidate"));
@@ -9536,7 +9935,15 @@ final class PlayerRuntime {
                         }
                     }
                     entry.pendingSource = candidateToDispatch.source();
-                    int res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                    // A step of the build it is building, settled as it is sent out (F-22c230): by the same test the
+                    // build's task is kept by just below, not asked again as the step ends.
+                    entry.dispatchingForBuild = entry.build != null && entry.buildTasks.containsKey(chosen.id());
+                    int res;
+                    try {
+                        res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                    } finally {
+                        entry.dispatchingForBuild = false;
+                    }
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
@@ -10255,15 +10662,6 @@ final class PlayerRuntime {
     /** Report state changes once, persist checkpoints on pause, and release the lease on every terminal state. */
     private void observeRunner(Entry entry) {
         if (entry.runner == null) return;
-        // An outcome its goal could not settle for itself, its ceiling opened under the water and the fill or the reseal not
-        // gone as planned: blocked for reconciliation, as an uncertain action is, and never tried again (F-35g).
-        if (entry.nativeState != null && entry.campaign != null && !entry.reconciliationBlocked) {
-            var unsettled = entry.campaign.reconciliation();
-            if (unsettled.isPresent()) {
-                nativeFailure(server.getCommandSource(), entry, "Goal outcome requires reconciliation", new IllegalStateException(unsettled.get()));
-                return;
-            }
-        }
         SkillRunner.State state = entry.runner.state();
         if (state == entry.lastRunnerState) return;
         entry.lastRunnerState = state;
@@ -10273,6 +10671,7 @@ final class PlayerRuntime {
             return;
         }
         UUID finishedTaskId = entry.currentTaskId;
+        ateInItsWait(entry, state);
         // Its life task's label, read before the life task is let go below.
         String lifeLabel = finishedTaskId != null && finishedTaskId.equals(entry.lifeTaskId) && entry.lifeTask != null ? entry.lifeTask.label() : null;
         if (state == SkillRunner.State.CANCELLED && entry.runner.reason().filter(r -> r.startsWith("authority lost")).isPresent()) {
@@ -10335,7 +10734,7 @@ final class PlayerRuntime {
                 }
             } else if (state == SkillRunner.State.COMPLETED) {
                 entry.placeRefusals.remove(cell);
-                chestPlaced(entry, place.placedCell());
+                chestPlaced(entry, place.placedCell(), place.isForBuild());
             }
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.netheriteTaskId)) {
@@ -10417,6 +10816,7 @@ final class PlayerRuntime {
             entry.patchDropWalk = -1;
             entry.routineRefreshPending = true;
         }
+        if (finishedTaskId != null && entry.nativeBody != null && state != SkillRunner.State.CANCELLED) lavaBlockFinished(entry, finishedTaskId, state == SkillRunner.State.COMPLETED);
         if (finishedTaskId != null && finishedTaskId.equals(entry.replantTaskId) && state == SkillRunner.State.COMPLETED && "native_place".equals(entry.skillId)) {
             String wood = entry.setup == null || entry.setup.patch() == null ? "a" : entry.setup.patch().resourceId().replace("minecraft:", "").replace("_log", "").replace('_', ' ');
             say(entry, "I planted " + (wood.startsWith("a") || wood.startsWith("o") ? "an " : "a ") + wood + " sapling where the tree stood.", "");
@@ -13262,6 +13662,7 @@ final class PlayerRuntime {
     private void harmed(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
         if (taken > 0 && running && entry.campaign != null && entry.nativeBody != null && entries.get(entry.data.id()) == entry) {
             entry.campaign.errandLookout().struck(entry.nativeBody.entity(), source, server.getTicks()); // Log only (F-25c4ey1).
+            entry.campaign.harmed(source, server.getTicks()); // No meal is cooked so soon after (F-25c4ea2).
         }
         if (taken > 0 && running && entries.get(entry.data.id()) == entry) hurtFast(entry, source, taken);
         if (entry.cameTo == null || taken <= 0 || !running || entries.get(entry.data.id()) != entry) return;
@@ -13685,6 +14086,8 @@ final class PlayerRuntime {
         int cartPickWalks;
         /** Walks to the broken cart's item blocked, by the item and not by the cell it lies in or in a row (F-22c157). */
         int cartItemBlocked;
+        /** Walks onto the cart's item itself, once near it (F-22c237). */
+        int cartItemOnto;
         /**
          * Given up, the held boat or the cart it could not walk to, let be where it is (F-22c103), and said as the bring ends.
          * One out of reach ended the whole take-back, and the hall's door was left out.
@@ -14960,7 +15363,7 @@ final class PlayerRuntime {
                     // Its own count of walks to the cart's item (F-22c98b): counted on the door's tries, a few walks here left
                     // DOOR_BACK past its three before it tried once, and the hall's door was left out.
                     if (!lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (!lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                     b.phase = Bring.Phase.TIDY;
                     return bringCandidates(entry, body);
                 }
@@ -14989,7 +15392,7 @@ final class PlayerRuntime {
                     var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, player.getBoundingBox().expand(8),
                             item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
                     if (cart == null && !lying.isEmpty() && cartItemLetBe(entry, b, lying.getFirst())) return bringCandidates(entry, body);
-                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(ontoCartItem(entry, b, player, lying.getFirst()));
                 }
                 // Its rails taken up again, nearest first: all of them, when it gave up; else those the cell does not keep.
                 BlockPos nearest = null;
@@ -16243,6 +16646,23 @@ final class PlayerRuntime {
                 "z", String.valueOf(at.getZ()), "range", "2.5", "partial", "true"));
     }
 
+    /**
+     * In plain terms: an AI player taking its cart back walks right up to where it lies, not just near it.
+     *
+     * <p>Technical (F-22c237): an item is picked up from a block away at most, and {@link #goNear}'s walk is done at 2.5. With the cart's item
+     * between the two, each of the forty walks was done where it began, and the cart was left. Near first, then onto its cell, and once a walk
+     * there was blocked to within 1.2 of it, as what it took up is fetched; two blocked and it is let be (F-22c157).
+     */
+    private static NativeTaskCandidate ontoCartItem(Entry entry, Bring b, ServerPlayerEntity player, net.minecraft.entity.ItemEntity item) {
+        var at = item.getBlockPos();
+        var task = bringTask(entry, "pick up cart");
+        if (player.squaredDistanceTo(item) > 3.5 * 3.5) return goNear(task, at);
+        if (b.cartItemOnto++ == 0) KindredMod.LOGGER.info("{} bringing: onto its cart's item at {}, {} off (F-22c237)", entry.data.displayName(), at.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(item)));
+        return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
+                "z", String.valueOf(at.getZ()), "range", b.cartItemBlocked > 0 ? "1.2" : "0.5", "partial", "true"));
+    }
+
     private static int slotOf(ServerPlayerEntity player, Item item) {
         var inventory = player.getInventory();
         for (int slot = 0; slot < 36; slot++) if (inventory.getStack(slot).isOf(item)) return slot;
@@ -16588,7 +17008,7 @@ final class PlayerRuntime {
      * Its own finished, verified placement of a chest (F-25c6i10a): marked and kept as a chest of its own, if it stands
      * single and clear of any other chest. Beside another, it would join it, or could be joined: never its own.
      */
-    private void chestPlaced(Entry entry, BlockPos pos) {
+    private void chestPlaced(Entry entry, BlockPos pos, boolean forBuild) {
         var player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
         if (player == null) return;
         var world = player.getServerWorld();
@@ -16599,8 +17019,10 @@ final class PlayerRuntime {
         }
         if (ownStore(entry, player, pos) != null) return; // Already a store of its own by another rule: that rule alone.
         // Set by a build it is building (a base, a hall, an ordered house, a build battle's): the build's, never marked. A
-        // base's chests become its stores by the base rule, once the base is built.
-        if (entry.build != null && entry.activeBuildTask != null) {
+        // base's chests become its stores by the base rule, once the base is built. Whether it was the build's is the
+        // placement's own, settled as it was sent out (F-22c230): the build, seeing its last chest stand, may be let go
+        // before the placement ends.
+        if (forBuild) {
             KindredMod.LOGGER.info("F-25c6i10a: {} set a chest at {} for its build: not marked as one it placed itself", entry.data.displayName(), pos.toShortString());
             return;
         }
@@ -19288,6 +19710,31 @@ final class PlayerRuntime {
      */
     record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues,
                     long legLatchedTicks) { }
+
+    // E-48-view: a detached observation only. Never request a plan or advance the runner.
+    ViewRecorder.Intent viewIntent(String name) {
+        requireThread();
+        for (Entry entry : entries.values()) {
+            if (!entry.data.displayName().equalsIgnoreCase(name)) continue;
+            var campaign = entry.campaign;
+            String stage = campaign == null ? "none" : campaign.stage().name();
+            if (campaign != null && "DONE".equals(stage) && campaign.endGoal()) {
+                stage = campaign.stronghold().stage().name();
+                if ("DONE".equals(stage)) stage = campaign.stronghold().endFight().stage().name();
+            }
+            boolean active = entry.runner != null && runnerBusy(entry) && entry.skillId != null;
+            int[] target = null;
+            if (active && entry.skillArgs != null && entry.skillArgs.keySet().containsAll(List.of("x", "y", "z"))) {
+                try {
+                    target = new int[]{Integer.parseInt(entry.skillArgs.get("x")), Integer.parseInt(entry.skillArgs.get("y")),
+                            Integer.parseInt(entry.skillArgs.get("z"))};
+                } catch (NumberFormatException ignored) { /* Not a block position. */ }
+            }
+            return new ViewRecorder.Intent(stage.toLowerCase(java.util.Locale.ROOT),
+                    active ? entry.skillId : "idle", target, campaign == null ? 0 : campaign.stuckSpells());
+        }
+        return null;
+    }
 
     Optional<RunState> runState(String name) {
         requireThread();
@@ -22493,6 +22940,12 @@ final class PlayerRuntime {
         private BlockPos fireAtFeetCell;
         /** F-25c6n15's walk off a hot floor, which the hazard interrupt lets run; whether its last look found no way off; when its line was last said. */
         private UUID hotFloorTaskId;
+        /** The block being set into the lava to climb out on: its task, its cell, when that was last offered, and since when (F-25c6n36). */
+        private UUID lavaBlockTaskId, offLavaBlockTaskId, ontoLavaBlockTaskId;
+        private BlockPos lavaBlockCell, lavaBlockFirst;
+        /** A walk from the block, or the second block, refused: neither is offered again from there. */
+        private boolean lavaBlockRefused;
+        private long lavaBlockToldAt = Long.MIN_VALUE / 2, lavaBlockSince = Long.MIN_VALUE / 2;
         private boolean hotFloorNoWay;
         private long hotFloorToldAt = Long.MIN_VALUE / 2;
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */
@@ -22506,6 +22959,8 @@ final class PlayerRuntime {
         /** Water it poured at its feet to put out a fire, and until when it means to take it back up (F-25c6b). */
         private BlockPos firePoured;
         private long firePouredUntil;
+        /** Whether this burn's going on with its step has been told (F-25c6i28). */
+        private boolean alightGoesOnTold;
         /** Walks of its own that found no way, since it came into play: a measure of how often it sets out in vain. */
         private int walksFailed;
         /** When its last fight broke off or lost its target, for a hunter that must make its own way to a runner (M-02a). */
@@ -22744,6 +23199,10 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
+        /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
+        private UUID mealTaskId;
+        private boolean waitMealOffered, waitMeal;
+        private long waitMealSaid = -1;
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
         /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
         private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;
@@ -22794,6 +23253,8 @@ final class PlayerRuntime {
         /** Whether what last cut its task short was a flame at its feet and nothing else (F-25c6i20). */
         private boolean cutByFlame;
         private long flameCutToldAt = Long.MIN_VALUE / 2;
+        /** When a fight last gave way to the way out of lava (F-25c6n34). */
+        private long lavaFirstAt = Long.MIN_VALUE / 2;
         /** The last tick it had a skill running or no goal, whether its stall since was reported, and when a dispatch it was
          * given was last dropped unrun and said so (F-25c4m). */
         private long lastBusyTick = -1;
@@ -22934,6 +23395,8 @@ final class PlayerRuntime {
         /** How much of each shared task's output it held when it took the task up (E-11). */
         final Map<TaskId, Integer> teamBaselines = new HashMap<>();
         PortalRunCampaign.Task activeBuildTask;
+        /** Set only while a step chosen from its build is being sent out (F-22c230). */
+        boolean dispatchingForBuild;
         /** A ranch in progress (M-01a): the pen, the pair led in and bred. Its build and its steps run as the build's do. */
         RanchRunner ranch;
         /** A field being watered, tilled and sown (M-06a's farm ward). Its steps run as the build's do. */
@@ -24123,6 +24586,13 @@ final class PlayerRuntime {
             }));
         }));
         return 1;
+    }
+
+    /** The name of the playstyle a player has now, for an evaluation's record (E-73); "unknown" for no such player. */
+    String playstyleOf(UUID id) {
+        requireThread();
+        Entry entry = id != null ? entries.get(id) : null;
+        return entry == null ? "unknown" : entry.runtimeSettings.playstyleProfile().name();
     }
 
     /** Current daily caps in milliseconds, read off-thread; missing entries mean the read failed. */
