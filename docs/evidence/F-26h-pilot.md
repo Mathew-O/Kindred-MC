@@ -1,6 +1,6 @@
 # F-26h pilot: does remembering where ore was help a player get it?
 
-2027-01-02 · Research Data · **A plan. Nothing here has been played, and nothing may be until Engineering says so.** It runs after the 120 reference games.
+2027-01-02 · Research Data · **A plan; nothing here has been played.** Engineering agreed to it on 2027-01-02 with four conditions, all written in below. It runs after the 120 reference games have been read.
 
 Code lines are of `a6f234fbe`, in `PortalRunCampaign.java` unless said otherwise.
 
@@ -33,7 +33,7 @@ This asks a narrow question: *when memory is called on, does it help?* It doesn'
 - **Besides these, at least 12 short games to make the worlds.** They are not among the 24.
 - **Worlds, in this order:** 1559583850, 847653011, 12548507, 165412225, 670473125, 156974840, 1492309313, 491914646, 426205595, 1433523390, 2104454256, 1320346546, 111109320, 1000024551, 1707518795, 2037914112, 209169935, 1872549650, 2142828345, 482342915. None is reserved, held out or used before in this repository.
 - **A world is taken only if** it reached the line within 72,000 ticks and the ore is 24 blocks or more from the saved body. That is looked at before either arm is played. One passed over is named with its reason, and the next in the list takes its place and its player. If the list runs out, the plan stops and says so.
-- **One build and one jar for all,** its hash recorded. `strategist=off; voice=off; lessons=on; atlas=on; cap=24`.
+- **The reference build's jar for all,** the worlds and the plays, its hash recorded. Not on a build with F-32b2, until the record is emptied too (see the last section). `strategist=off; voice=off; lessons=on; atlas=on; cap=24`.
 - **No half is read before all 24 are done.**
 
 ## The measure
@@ -55,7 +55,21 @@ This asks a narrow question: *when memory is called on, does it help?* It doesn'
 
 **First, was memory used at all?** The kept copy should say "Back to where it saw" within 1,200 ticks and the emptied one should not name that place before it has seen it again. If fewer than 10 of the 12 kept copies do, the pilot has tested nothing and says that, whatever the table gives.
 
-Also written down, without a claim: deaths, and how far off the ore was.
+## Harms, beside the measure
+
+Given for both arms, world by world, whatever the measure says:
+
+- **Deaths.**
+- **Stuck ticks,** as the scoreboard counts them.
+- **A walk for nothing:** the kept copy came within 6 blocks of the place it remembered and mined no such ore within 8 blocks of it. The game has no line for "it was gone", so this is read from where it stood and what it mined, and an ore hidden from view counts too.
+
+How far off the ore was is written down as well, without a claim.
+
+## To be said with the result
+
+- **This is memory's best case, not its average.** Every world is kept at a moment when a memory is being called on, and the memory was right when it was formed.
+- **Nothing about learning.** It tests whether a memory, kept, is used to effect.
+- Games started against games read, for the worlds and for the plays.
 
 ## What stays in both arms
 
