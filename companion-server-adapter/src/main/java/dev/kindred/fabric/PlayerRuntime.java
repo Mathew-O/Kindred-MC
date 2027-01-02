@@ -9201,6 +9201,13 @@ final class PlayerRuntime {
         return entry == null || entry.build == null ? -1 : entry.build.trips();
     }
 
+    /** Its build's give-ups on a sight of its storage, none without a build (fixtures). */
+    int storageGaveUp(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.build == null ? 0 : entry.build.storageGaveUp();
+    }
+
     Optional<String> buildStatus(UUID id) {
         requireThread();
         Entry entry = id != null ? entries.get(id) : null;

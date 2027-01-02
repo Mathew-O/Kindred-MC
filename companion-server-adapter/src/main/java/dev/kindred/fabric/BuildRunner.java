@@ -1532,6 +1532,11 @@ final class BuildRunner {
     }
 
     /** Within a few blocks of {@code target}, wherever the navigator finds to stand. */
+    /** How often it has given up on a sight of its storage since it last had one (fixtures). */
+    int storageGaveUp() {
+        return storageWalk.gaveUp();
+    }
+
     /** A walk ended, with these arguments: if it was the step to a sight of its storage, the next ask judges it (E-75a). */
     boolean walkEnded(Map<String, String> args) {
         return storageWalk.ended(args);

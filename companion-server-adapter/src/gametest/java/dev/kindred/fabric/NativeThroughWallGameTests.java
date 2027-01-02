@@ -327,8 +327,8 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         long[] from = {-1};
         boolean[] opened = {false};
         String[] last = {""};
-        int[] tries = {0}; // Times it came to say it cannot see into its storage.
-        boolean[] cannot = {false}, said = {false};
+        int[] tries = {0}; // The most give-ups on a sight of its storage.
+        boolean[] said = {false};
         int[] waited = {0, 0}; // Ticks it waited on the set-aside, and of those with no task running.
         var did = new java.util.LinkedHashSet<String>();
         boolean[] told = {false};
@@ -340,9 +340,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, first, 0) == 1, "Build started");
             context.forEachRemainingTick(() -> {
                 String status = f.runtime.buildStatus(f.id).orElse("");
-                boolean now = status.contains("cannot see into its storage");
-                if (now && !cannot[0]) tries[0]++;
-                cannot[0] = now;
+                tries[0] = Math.max(tries[0], f.runtime.storageGaveUp(f.id));
                 String line = f.runtime.lastSaid(f.id);
                 said[0] |= line != null && line.contains("built but for 1 cobblestone");
                 if (status.contains("waiting to see into its storage")) {
@@ -352,7 +350,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                     else did.add(activity.work());
                 } else if (waited[0] > 0 && !told[0]) {
                     told[0] = true;
-                    KindredMod.LOGGER.info("{} WAITED {} ticks, {} of them with no task; else: {}", name, waited[0], waited[1], did);
+                    KindredMod.LOGGER.info("{} WAITED {} ticks, {} of them with no task; else: {}; then: {}", name, waited[0], waited[1], did, status);
                 }
             });
         }, f -> {
