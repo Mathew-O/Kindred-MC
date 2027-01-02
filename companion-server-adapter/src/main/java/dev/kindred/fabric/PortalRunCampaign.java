@@ -2286,8 +2286,9 @@ final class PortalRunCampaign {
         coverHides = cell.toImmutable();
         String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
         if (lastTick - coverFirstAt > BRUSH_SPELL) {
-            KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]", body.entity().getName().getString(),
-                    body.entity().getBlockPos().toShortString(), what, cover.toShortString(), cell.toShortString(), task.label());
+            KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]{}", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), what, cover.toShortString(), cell.toShortString(), task.label(),
+                    body.entity().isClimbing() ? " (F-25c4ig: it stands in a vine itself)" : "");
         }
         coverFirstAt = lastTick;
         return clearAt(cover, task.label() + BRUSH_OFF + what + " at " + cover.toShortString());
