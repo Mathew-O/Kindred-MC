@@ -266,6 +266,8 @@ It is read from two lines, log only, which no rule reads: `F-25c4ir: ... stays i
 
 **On the code it lands with,** #1331's head `8ffc7a7ad` with the rule and its two lines: run [53310159306](https://github.com/Mathew-O/Kindred-MC/actions/runs/53310159306), `780b49374`, 83 servers started and 83 judged. STANDS, TURNS and the three cases of `NativeKitBeforeNight` 40 of 40 each; `NativeArmFirst` and `NativeKitWay` all passed in three rounds. Rule on only; main's side stays as counted above.
 
+**Read by Engineering, 2027-01-02,** from the result files of both runs, one build in each. On `c16730406`: the rule on, 40 servers, 80 plays, none failed; the rule off, 40 servers, 10 failed, all of them STANDS; the night class 40 servers, 120 plays, none failed. On `780b49374`: 80 and 120 plays, none failed; the neighbors 42 plays in three rounds, none failed. **The side called main is the same build with `kitByEyes` off,** which by reading takes main's branches in `watched`, `recoverDrops` and `kitBeforeNight`; it was not played on main's own jar. The second log line reads `mob.canSee`, which only the server knows: it is reached only once the player is already kept in, and the method returns with no task whatever it finds, so no decision reads it.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
