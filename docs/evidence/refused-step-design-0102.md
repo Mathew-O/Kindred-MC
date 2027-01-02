@@ -22,12 +22,14 @@
 
 **What happens now** (`BuildRunner`, read at `c8967efe`): a placement refused three times with a mob in the cell sets the block aside. When the rest is built it is tried again for five rounds (`OBSTRUCTED_ROUNDS`), each after a two-second wait, and then the build ends without it. An animal that stays about ten seconds costs the pen its gate or a post for good.
 
-**Proposed:** a round is spent only when the cell is free. While a mob stands in it the build waits, for at most a set time (two minutes proposed), then ends unfinished and says what stood there. A pen is not complete without its gate.
+**Proposed** (Engineering's shape, 2027-01-02): the block is tried again once the cell is free, with other work meanwhile, up to a time limit (two minutes proposed). The pen is not given up for it, and is not complete without its gate. At the limit it says what stood there.
 
 | Against it | |
 | --- | --- |
-| The player stands up to two minutes beside an animal that will not move | Doing other work meanwhile, or shooing it, would be better; both are larger changes |
-| A base or a hall waits the same way | The change is in `BuildRunner`, so every build takes it |
+| Other work can carry the player far off, and the walk back costs more than the wait would have | To be measured in the staged case |
+| A base or a hall is retried the same way | The change is in `BuildRunner`, so every build takes it |
+
+It starts after E-08c1's count. The shared rule is kept as an idea, to be looked at again if a third case turns up.
 
 **Staged first:** an animal held in a fence post's cell for 30 seconds, and another in the gate's, then let go. Main should end without the block; the repair should place it. A third case with the animal never let go must end, and say so, within the limit.
 
