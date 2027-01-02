@@ -134,6 +134,19 @@ No play is left out or repeated. Plays are local.
 
 **What the third round showed, and the recount, written before its plays.** On `77e5be9d` HOUSE, HIDEOUT and AFTER each passed 20 of 20, as on main. **HOUSE_OPEN failed 20 of 20: it opened its door and walked out to the zombie's side of it, 12 to 374 ticks on. Main stayed in 20 of 20.** So the walk off is now taken only from a mob that shoots or whose own path ends at the player, and it is given by a run of its own, not by `entry.campaign`. Everything is counted again on that code: NORTH 40; SOUTH, BOTH, each earlier guard and AFTER 20; HOUSE, HOUSE_OPEN and HIDEOUT 40, the second 20 from other starts (the lead's word: 20 clean plays leave room for a fault in one of seven). Same bars; a shelter guard is 40 of 40. Every failure is read.
 
+**That recount, on `a237deb80`: stopped by two red guards, not added to any other.** 357 of 360 passed.
+
+| Fault, read from its plays | Mended by |
+| --- | --- |
+| SKELETON 18 of 20: twice its one-block step, always tried north first, took it nearer the skeleton | **A, back in.** The second round's rule left A out only while every guard held without it |
+| HOUSE_OPEN 39 of 40: one walked out at 757 ticks. A zombie of the kind that can break doors has a path through a shut one, though it may not break it on Easy. Staged as HOUSE_BREAKER, 8 of 10 went out | A way through a shut door is no way |
+| No red, but LEDGE hurt in 20 of 20 (9.5) and CREEPER in 10 of 20: each play began with a step back before the walk. A mob in the air, as one just set down, has no path, so it was held harmless for 10 ticks. Read from the code and the steps, not staged alone | One in the air is asked about again at once |
+
+**Fourth round, written before its plays.** On the code so mended with main `e198b0a7f` or later merged in, all from zero and from starts no mend was made from (plays numbered from 40): NORTH 40, SOUTH 20, BOTH 20; the guards against death or being drawn out 40 each (HOUSE, HOUSE_OPEN, HOUSE_BREAKER, HIDEOUT, HURT, LEDGE, CREEPER); SKELETON, SWORD, GOAL, QUIET, AFTER 20 each, and **RETURN** 20.
+RETURN: does it go back to what it was doing? Hungry with food in hand, its hunter taken away in half the plays and put out of range for good in the others, it must begin to eat within **60 ticks**. Main with no hunter at all began 3 ticks on in 20 of 20; the rest is for the walk under way to end.
+Bars as they stood: NORTH at least 38 of 40; every guard all of its plays. Starts come round after 80 plays. Those of the first two rounds came round after 20, so NORTH's 40 there were 20 starts twice.
+The two cases that join the suite, `withNothingInHandAndNoGoalItOutlivesOneHusk` (NORTH) and `shutInItsHouseItStaysInFromAZombieOutside` (HOUSE_BREAKER), need 40 of 40 each on Actions.
+
 ### What the counts showed
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.

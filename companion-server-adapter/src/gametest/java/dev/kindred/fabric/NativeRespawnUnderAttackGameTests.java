@@ -42,7 +42,7 @@ import net.minecraft.world.Difficulty;
  */
 public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
     static final int TICKS = 900, OFF = 8;
-    private static final int MID = 60, HALF = 40, LEDGE_UP = 9, GONE = 160, BACK_TO_IT = 0;
+    private static final int MID = 60, HALF = 40, LEDGE_UP = 9, GONE = 160, BACK_TO_IT = 60;
 
     enum Scene {
         /** One husk north; one south; one from each. Passes alive at the end. */
@@ -83,6 +83,12 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnUnderAttack", tickLimit = TICKS + 600)
     public void withNothingInHandAndNoGoalItOutlivesOneHusk(TestContext context) {
         run(context, Scene.NORTH, 0, false);
+    }
+
+    /** In its house, a zombie outside at the open window: it stays in. The first repair walked off from any mob that saw it, out through its own door, 20 times in 20. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnShutIn", tickLimit = TICKS + 600)
+    public void shutInItsHouseItStaysInFromAZombieOutside(TestContext context) {
+        run(context, Scene.HOUSE_BREAKER, 0, false);
     }
 
     /** {@code kindred.respawnCount}: {@code SCENE:PLAYS} or {@code SCENE:PLAYS:FROM}, the plays numbered from there (a start comes round after eighty), several parted by commas, played in that order. Nothing when not asked. */
@@ -277,7 +283,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits, seen[0], wanted[0], stepsAfter, ended[0], eats[0]);
                     else {
                         KindredMod.LOGGER.info("F-25c4ik scene: {}", said);
-                        if (!passes) FixtureGround.failNow(context, "Killed by one husk: " + said);
+                        if (!passes) FixtureGround.failNow(context, (scene == Scene.NORTH ? "Killed by one husk: " : "Out of its house, or dead: ") + said);
                     }
                     f.runtime.stop();
                 })

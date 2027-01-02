@@ -4050,12 +4050,18 @@ final class PlayerRuntime {
     /**
      * Whether {@code mob} can get at the player from where it is: it shoots, or its own path ends at the player. Not one outside
      * a shut door or a wall: walked off from, it drew the player out of its house, through the door, 20 times in 20 (F-25c4ik).
+     * Nor one whose path leads through a shut door, as that of a zombie that can break doors does, on Easy too where it may not.
      * A drowned with no trident in hand doesn't shoot.
      */
     private static boolean canGetAt(net.minecraft.entity.mob.MobEntity mob, ServerPlayerEntity player) {
         if (Threats.ranged(mob) && !(mob instanceof net.minecraft.entity.mob.DrownedEntity && !mob.isHolding(net.minecraft.item.Items.TRIDENT))) return true;
         var path = mob.getNavigation().findPathTo(player, 1);
-        return path != null && path.reachesTarget();
+        if (path == null || !path.reachesTarget()) return false;
+        for (int i = 0; i < path.getLength(); i++) {
+            var state = player.getServerWorld().getBlockState(path.getNode(i).getBlockPos());
+            if (state.getBlock() instanceof net.minecraft.block.DoorBlock && !state.get(net.minecraft.block.DoorBlock.OPEN)) return false;
+        }
+        return true;
     }
 
     /** With a mob after it that has no way to it, how long until its way is looked for again, in ticks: each look is a path search. */
@@ -4073,7 +4079,8 @@ final class PlayerRuntime {
         var hunters = huntersSeen(entry, body.entity());
         if (hunters.isEmpty()) return java.util.Optional.empty();
         if (hunters.stream().noneMatch(mob -> canGetAt(mob, body.entity()))) {
-            entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
+            // One in the air has no path to ask for: again at once, when it is down.
+            if (hunters.stream().allMatch(mob -> mob.isOnGround() || mob.isTouchingWater())) entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
             return java.util.Optional.empty();
         }
         if (entry.wayOff == null) entry.wayOff = new PortalRunCampaign();
@@ -5427,7 +5434,9 @@ final class PlayerRuntime {
                     // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
                     boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
                             && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
-                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
+                    // From the nearest mob it sees (F-25c4ik): asked with no threat, the first free side from the north was taken, often toward it.
+                    var nearest = world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId());
+                    String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
