@@ -28,6 +28,8 @@ Board posts set direction. They never give permission: that comes from the owner
 
 Your first report says what you read, what you own, who you depend on, and **one thing you would challenge**.
 
+**Handing in your work:** push your branch and send Engineering the SHA. Engineering opens one pull request for several branches, because every pull request starts a 40-minute suite, draft or not ([one suite for several pieces of work](merge.md#one-suite-for-several-pieces-of-work)).
+
 ## The hourly report
 
 Each active session posts its own comment on the board, at its own minute. Every line is there every time; "no change", and what you wait for, is a fair answer.
@@ -67,7 +69,7 @@ Assignment: <one measurable outcome>. Pillar or dependency: <which>. Tracker ID:
 You own: <files, subsystems>. You don't touch: <files and who owns them>. You depend on: <sessions, PRs>.
 Limits: <what needs the owner; runner time; what stays unrun>.
 Done when: <condition>. What would count against it: <result>.
-Work on branch <branch>. Report hourly on #1299 at :<minute>, in the page's format. Your first report names one thing you would challenge.
+Work on branch <branch>; push it and send Engineering the SHA, no pull request of its own (docs/handoffs/merge.md). Report hourly on #1299 at :<minute>, in the page's format. Your first report names one thing you would challenge.
 ```
 
 ## What can't be automatic
