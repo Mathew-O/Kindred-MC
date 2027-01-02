@@ -60,8 +60,8 @@ final class KnownWayDown {
 
     int taken() { return taken; }
     int dropped() { return dropped; }
-    /** On a way it knows, or on its walk to one. */
-    boolean going() { return on != null; }
+    /** On a way it knows, or on its walk to one, and asked for its next step there just now: with another errand or the night in its place its clock does not run, and this one is to. */
+    boolean going() { return on != null && walk.asked(campaign.lastTick()); }
     /** It has been by its portal and not under the sky since. */
     boolean leaving() { return out.on(); }
 
@@ -119,12 +119,12 @@ final class KnownWayDown {
             var walked = out.soFar(wayIn, feet, campaign.lastTick());
             if (!walked.isEmpty()) keep(player, KnownWays.End.LEFT, walked, footing);
         }
-        var way = ways.nearest(to, feet, w -> free(w) && Math.sqrt(w.cells().get(KnownWays.nearestCell(w.cells(), feet)).squaredDistance(feet)) <= 1.5);
-        if (way.isPresent() && barred(player, way.get(), KnownWays.nearestCell(way.get().cells(), feet))) return Optional.empty();
+        var way = ways.nearest(to, feet, w -> free(w) && Math.sqrt(w.cells().get(KnownWays.nearestCell(w.cells(), feet)).squaredDistance(feet)) <= 1.5
+                && !barred(player, w, KnownWays.nearestCell(w.cells(), feet)));
         var walked = way.isPresent() || !rest.mayAsk(feet, campaign.lastTick()) ? null : lookedFor(player, portal, ways.around(to, feet, this::free));
         if (way.isEmpty() && walked == null) return Optional.empty();
         if (walked != null && barred(player, walked.way(), walked.entry())) {
-            aside.put(walked.way(), campaign.lastTick() + FOR_DANGER); // Not looked for again at each pass.
+            aside.put(walked.way(), campaign.lastTick() + FOR_DANGER); // Not looked for again at each pass; the other way is, at the next.
             return Optional.empty();
         }
         on = way.orElseGet(() -> walked.way());
@@ -273,6 +273,7 @@ final class KnownWayDown {
     /** Dead or in another world: the way it was on is over; what it knows stays. */
     void leaves() {
         on = null;
+        rest.over(); // It stands elsewhere: what it found from there says nothing here.
         out.ends();
         here = false;
         looked = null;

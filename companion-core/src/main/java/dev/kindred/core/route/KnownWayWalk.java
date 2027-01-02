@@ -38,6 +38,9 @@ public final class KnownWayWalk {
         return idle < STALL;
     }
 
+    /** Whether it was asked for just before {@code tick} (F-25c6k53): while it is not, nothing here runs. */
+    public boolean asked(long tick) { return tick - asked <= GAP; }
+
     /** A walk on it found no way: whether the way is cut there. */
     public boolean cut() { return ++tries >= TRIES; }
 
