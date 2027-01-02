@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
-Status: **change 1 missed a bar in its first count (PASSING, 37 of 40), is mended, and is counted again from zero. Change 2 is built on its own page, F-25c4ir.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
+Status: **change 1 missed a bar in its first count (PASSING, 37 of 40), is mended, and is counted again from zero. Change 2 is built on its own page, F-25c4ip.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
 
 ## What it is for
 
@@ -58,9 +58,11 @@ Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBe
 
 **PASSING's three failures are one fault.** All three stood at the hall's east wall, fifteen blocks from the stem, when the hoglin was no longer minded. Three walks of its trip had just been refused there, and a player in such a place sets out for no tree until it is more than three blocks off (`stranded`). That was taken for "no stem in reach": it stood still for its 100 ticks, and gave the pickaxe up for good.
 
-**Mended:** where it is stranded so, its trip goes on and the wait's clock stands still; once off that spot it is asked again. **CORNER** is the new case that always meets it: with the mend it has its pickaxe, with the mend alone taken out it has none (one play each).
+**Mended:** where it is stranded so, its trip goes on and the wait's clock stands still; once off that spot it is asked again. **CORNER** is the new case that always meets it: with the mend it has its pickaxe, with the mend alone taken out it has none (one play each). **It was written after the first count, to meet what failed it,** so the second count's side without the change says nothing of the mend, and it has a control of its own, set before its first counted play: 20 rounds with everything in but the mend, CORNER red in 14 or more. They are played after the second count, on the same commit.
 
-**ENDERMAN's other side says something of main, not of this change:** without it the trip's own walks angered the enderman in 4 of 20, as the player looks about 1,200 ticks there. So it can't serve as a bar for "nothing else changed", and is only told from here on. Set before the second count's first play.
+**ENDERMAN's other side says something of main, not of this change:** without it the trip's own walks angered the enderman in 4 of 20, as the player looks about 1,200 ticks there. So it can't serve as a bar for "nothing else changed", and is only told from here on, as the Engineering lead agreed. The 16 of 20 against a bar of 18 stays a miss of the first count, and the side with the change keeps its 40.
+
+**Found beside it: on main, a player's walks about a hall with an enderman in it can anger it,** 4 of 20 here. Looked for once in ten earned games of e40c22: a player fought back at an enderman 8 times, each within six seconds of the log after its own hunt for that pearl, and no player was killed by one. So no case of a walk angering one was seen, and no row is opened. The console doesn't say why an enderman is angry, and one fled from rather than fought would be missed.
 
 **The second count starts from zero** on the mended code, nine cases, 40 and 20 as before. The first is not added to it.
 
