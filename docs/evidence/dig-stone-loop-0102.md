@@ -1,0 +1,34 @@
+# Why Sol's walk to dig for stone was refused 39,031 times
+
+2027-01-02. A read of the code (`c8967efe3`) and of run 53258313310's world 101 log (build `7bb93b7e`; `BuildRunner.java` is the same in both). Nothing was changed or run. The count is from [E-74](https://github.com/Mathew-O/Kindred-MC/blob/claude/e74-instant-loops-0102/docs/evidence/E-74-instant-loops.md).
+
+## What happened
+
+Sol stood at -456, 59, -294, four blocks under the floor of the cabin it had just begun at height 63. It had been mining and crafting there a second earlier. The cabin needed cobblestone.
+
+- `BuildRunner.fetch` counts a player within four blocks of the site, up to four below its floor, as `nearSite`, and walks it to a spot off the site before it digs (`BuildRunner.java:893`).
+- The walk could not start: `expanded 1, standing true; the goal standable true, on grass_block`. The navigator found no first step from where Sol stood. It walks; it neither digs nor pillars.
+- The target was not the fault. `offSite` does aim at `box[1]`, not the floor, but here the two are the same height and the spot was standable.
+- The way up that can dig and pillar (`backUp`) is not asked: before the branch it is skipped on a trip and near the site (`BuildRunner.java:546`).
+
+## Why it was offered again every other tick
+
+A step the build needs is not counted as its failure (`BuildRunner.finished`, lines 1103 to 1108). The runtime tells the campaign (`PlayerRuntime.buildTaskFinished`), which sets a step aside after three failures, but `BuildRunner` never asks what is set aside. So the next call builds the same walk from the same cell.
+
+## What would repair it
+
+**First, the means** (the real cause): a player below the floor that needs stone climbs out by `backUp` before it is sent on a walk, or digs its stone where it is if that is clear of the build. Which of the two is not chosen here.
+
+**Then the general rule**, for walks that fail for other reasons: a project step that the campaign has set aside from this cell is not offered from it again, for a minute, and the runner is told, so that it tries another way or says it is blocked.
+
+| Harm | When |
+| --- | --- |
+| Up to a minute lost | A mob, a player or the player's own fall blocked it for a moment |
+| A player stands idle | The project has only one step it can offer |
+| Builds that end early | If these failures are counted instead: eight end a build |
+
+The rule would also cover Echo's refused pillar in the same game. It would not cover the walk to fallen food, which ends as completed.
+
+## Not shown
+
+Why no first step existed (the blocks round Sol were not read), and how often either fault happens outside this game. Nothing is to be built before Simulation's e40c22 figures are in.
