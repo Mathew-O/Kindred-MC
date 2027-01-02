@@ -25,6 +25,8 @@ The [experiential learning and hosted-player feasibility proposal](proposals/exp
 
 ## Two complementary experiments
 
+The newest figures of both are on the [scoreboard](scoreboard.md).
+
 **E-40 — Earned progression.** Preserve the [three-player qualification protocol](evidence/E-40.md), including reserved seeds and failure reporting. It tests whether players can carry out a demanding long-term objective together. Keep survival, navigation, combat, crafting and recovery useful across many goals.
 
 **E-73 — Open-ended play.** Start by observing the current build. Before changing behavior, map each pillar to existing code, tests, live evidence, missing observations and dependencies. Use the [tracker](feature-spec.md) for work and the [evidence template](evidence/README.md) for results. This protocol describes planned research.
