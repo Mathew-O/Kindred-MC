@@ -314,7 +314,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     /** Never opened: after its one more look the build ends saying what it wants, and does not wait for ever. */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 4500)
     public void aBuildWhoseStorageStaysWalledInEnds(TestContext context) {
-        keptOpen(context, "OwnShut", false);
+        keptOpen(context, "OwnImmured", false);
     }
 
     private void keptOpen(TestContext context, String name, boolean opens) {
@@ -328,6 +328,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         boolean[] opened = {false};
         String[] last = {""};
         int[] tries = {0}; // The most give-ups on a sight of its storage.
+        java.util.function.IntSupplier[] counter = {null}; // Read after the build ends too: the last give-up and the end can fall together.
         boolean[] said = {false};
         int[] waited = {0, 0}; // Ticks it waited on the set-aside, and of those with no task running.
         var did = new java.util.LinkedHashSet<String>();
@@ -340,7 +341,8 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, first, 0) == 1, "Build started");
             context.forEachRemainingTick(() -> {
                 String status = f.runtime.buildStatus(f.id).orElse("");
-                tries[0] = Math.max(tries[0], f.runtime.storageGaveUp(f.id));
+                if (counter[0] == null) counter[0] = f.runtime.storageGiveUps(f.id).orElse(null);
+                if (counter[0] != null) tries[0] = Math.max(tries[0], counter[0].getAsInt());
                 String line = f.runtime.lastSaid(f.id);
                 said[0] |= line != null && line.contains("built but for 1 cobblestone");
                 if (status.contains("waiting to see into its storage")) {
