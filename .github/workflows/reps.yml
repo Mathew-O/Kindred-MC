@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: choice-1, ref: 0c69710b6eb22a7131f859be714cf276db358773, cls: NativeExperienceGameTests, runs: 10}
-          - {name: choice-2, ref: 0c69710b6eb22a7131f859be714cf276db358773, cls: NativeExperienceGameTests, runs: 10}
+          - {name: choice-1, ref: 570ac3ae8eff2723a4f8c75d6b0adf140a46ae4b, cls: NativeExperienceGameTests, runs: 10}
+          - {name: choice-2, ref: 570ac3ae8eff2723a4f8c75d6b0adf140a46ae4b, cls: NativeExperienceGameTests, runs: 10}
     steps:
       - uses: actions/checkout@v4
         with:
