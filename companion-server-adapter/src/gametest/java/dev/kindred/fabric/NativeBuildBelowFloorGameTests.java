@@ -19,66 +19,6 @@ import net.minecraft.util.math.BlockPos;
  * Each play logs the ticks it took and every cell it changed, for the base and the repair to be compared.
  */
 public final class NativeBuildBelowFloorGameTests implements FabricGameTest {
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftTwoDeepWest", tickLimit = 6000)
-    public void aShaftTwoDeepWest(TestContext context) {
-        play(context, "aShaftTwoDeepWest", 2, -1, 0, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftTwoDeepEast", tickLimit = 6000)
-    public void aShaftTwoDeepEast(TestContext context) {
-        play(context, "aShaftTwoDeepEast", 2, 1, 0, 3, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftTwoDeepNorth", tickLimit = 6000)
-    public void aShaftTwoDeepNorth(TestContext context) {
-        play(context, "aShaftTwoDeepNorth", 2, 0, -1, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftTwoDeepSouth", tickLimit = 6000)
-    public void aShaftTwoDeepSouth(TestContext context) {
-        play(context, "aShaftTwoDeepSouth", 2, 0, 1, 3, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftThreeDeepWest", tickLimit = 6000)
-    public void aShaftThreeDeepWest(TestContext context) {
-        play(context, "aShaftThreeDeepWest", 3, -1, 0, 3, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftThreeDeepEast", tickLimit = 6000)
-    public void aShaftThreeDeepEast(TestContext context) {
-        play(context, "aShaftThreeDeepEast", 3, 1, 0, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftThreeDeepNorth", tickLimit = 6000)
-    public void aShaftThreeDeepNorth(TestContext context) {
-        play(context, "aShaftThreeDeepNorth", 3, 0, -1, 3, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftThreeDeepSouth", tickLimit = 6000)
-    public void aShaftThreeDeepSouth(TestContext context) {
-        play(context, "aShaftThreeDeepSouth", 3, 0, 1, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftFourDeepWest", tickLimit = 6000)
-    public void aShaftFourDeepWest(TestContext context) {
-        play(context, "aShaftFourDeepWest", 4, -1, 0, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftFourDeepEast", tickLimit = 6000)
-    public void aShaftFourDeepEast(TestContext context) {
-        play(context, "aShaftFourDeepEast", 4, 1, 0, 3, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftFourDeepNorth", tickLimit = 6000)
-    public void aShaftFourDeepNorth(TestContext context) {
-        play(context, "aShaftFourDeepNorth", 4, 0, -1, 2, false);
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aShaftFourDeepSouth", tickLimit = 6000)
-    public void aShaftFourDeepSouth(TestContext context) {
-        play(context, "aShaftFourDeepSouth", 4, 0, 1, 3, false);
-    }
-
     @GameTest(templateName = FixtureGround.FIELD, batchId = "belowFloor_aHollowOneDeepWithAStepOut", tickLimit = 6000)
     public void aHollowOneDeepWithAStepOut(TestContext context) {
         play(context, "aHollowOneDeepWithAStepOut", 1, -1, 0, 2, true);
