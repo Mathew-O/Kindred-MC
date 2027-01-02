@@ -128,7 +128,15 @@ Run [53292872165](https://github.com/Mathew-O/Kindred-MC/actions/runs/5329287216
 
 (A run, [53295979590](https://github.com/Mathew-O/Kindred-MC/actions/runs/53295979590), was started before the bar for F-25c4ij1 below was written and before this count had its place. It was cancelled within two minutes; no play in it had ended.)
 
-COUNTRESULT
+**The third count, from zero: every bar met.** Run [53299841589](https://github.com/Mathew-O/Kindred-MC/actions/runs/53299841589), `2718ad83b`, which is main `5d47c98a7` with this; 98 servers started and 98 judged, read from the result files.
+
+| | Rounds | Held |
+|---|---|---|
+| TEAM, GONE, FULL, STACK, FOUND, HUSK | 40 each | **40 each** |
+| `NativeNoStep`, ten cases | 40 each | 40 each |
+| `NativeHandOverCorner`, `NativeTeamShare`, six cases | 10 each | 10 each |
+
+FULL in all 40: no toss after the promise was let go, through the 1,600 ticks watched on. The counts before this one, 240 plays each, are not added to it.
 
 ## F-25c4ij1: a toss that ended and was never booked
 
@@ -147,6 +155,17 @@ A fault of its own, in main before this row and before F-25c4ih.
 | The same code with the mend alone taken out | 60 | red in 3 or more. At 7 in 54 that comes about 99 times in 100; with fewer the check doesn't show the fault and judges nothing |
 | With the mend | 60 | red in none. Without a repair that would come about once in 4,000 |
 | With the mend, F-25c4ih's rule on and off | 60 a side, two servers of thirty | told, not judged: the half of the question left open above |
+
+**The result, the same run** (artifacts `ho-before`, `ho-with`, `ho-on`, `ho-off`):
+
+| Arm | Red |
+|---|---|
+| The same code with the mend alone taken out | **21 of 60**: bar 3 or more, met |
+| With the mend | **0 of 60**: bar none, met |
+| With the mend, F-25c4ih's rule on | 0 of 60, told |
+| With the mend, F-25c4ih's rule off | 0 of 60, told |
+
+So with its end booked, F-25c4ih's rule on or off makes no difference here. Whether it made the fault rarer or commoner before the mend these don't say. The fault came more often than I had written, 35% on Actions against 13% on my machine; why isn't known.
 
 ## Joined with F-25c4ih
 
