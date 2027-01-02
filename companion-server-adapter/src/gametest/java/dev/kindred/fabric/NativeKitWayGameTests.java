@@ -71,6 +71,10 @@ public final class NativeKitWayGameTests implements FabricGameTest {
     public void fromDownAHoleItGoesBackForItsArmour(TestContext context) { run(context, Kind.HOLE); }
 
     private static void run(TestContext context, Kind kind) {
+        if (BARE && kind != Kind.FAR) { // Asked for FAR alone: nothing is played here, and nothing here is counted.
+            context.complete();
+            return;
+        }
         PortalRunCampaign.kitWalks = !OFF;
         FixtureGround.whenDone(context, () -> PortalRunCampaign.kitWalks = true);
         String name = "Kit" + kind.name().toLowerCase(Locale.ROOT);
