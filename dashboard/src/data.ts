@@ -132,6 +132,14 @@ export type Data = {
 };
 export const repo = "https://github.com/Mathew-O/Kindred-MC";
 export const names = ["Kindred", "Sol", "Echo"];
+/** Who played in these worlds: the usual three first, in their order, then anyone else. A game may have one player. */
+export function roster(worlds: World[]) {
+  const played = new Set(worlds.flatMap((w) => Object.keys(w.players)));
+  return [
+    ...names.filter((n) => played.has(n)),
+    ...[...played].filter((n) => !names.includes(n)),
+  ];
+}
 export const labels = [
   "Wooden tools",
   "Stone tools",

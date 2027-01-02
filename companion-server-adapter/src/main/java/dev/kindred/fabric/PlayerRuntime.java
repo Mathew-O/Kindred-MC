@@ -4197,7 +4197,7 @@ final class PlayerRuntime {
             entry.cachedCraftingTablePos = workstationInReach(world, eye, Blocks.CRAFTING_TABLE, 4.5);
         }
         if (entry.cachedFurnacePos == null) {
-            entry.cachedFurnacePos = workstationInReach(world, eye, Blocks.FURNACE, 4.5);
+            entry.cachedFurnacePos = workstationInReach(world, eye, Blocks.FURNACE, 4.5, body::seesBlock); // In sight (E-75a).
         }
     }
 
@@ -4209,6 +4209,12 @@ final class PlayerRuntime {
      * nearer (CI on #261: a golden helmet never made from five ingots).
      */
     static BlockPos workstationInReach(ServerWorld world, Vec3d eye, net.minecraft.block.Block block, double reach) {
+        return workstationInReach(world, eye, block, reach, pos -> true);
+    }
+
+    /** As above, of those {@code usable} says it may use: a furnace only in sight (E-75a). */
+    static BlockPos workstationInReach(ServerWorld world, Vec3d eye, net.minecraft.block.Block block, double reach,
+            java.util.function.Predicate<BlockPos> usable) {
         BlockPos center = BlockPos.ofFloored(eye);
         int radius = (int) Math.ceil(reach);
         int vertical = Math.min(radius, 3) + 1;
@@ -4221,7 +4227,7 @@ final class PlayerRuntime {
                     double distSq = eye.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                     if (distSq > bestDistSq) continue;
                     if (!world.isChunkLoaded(pos)) continue;
-                    if (world.getBlockState(pos).isOf(block)) {
+                    if (world.getBlockState(pos).isOf(block) && usable.test(pos)) {
                         bestDistSq = distSq;
                         best = pos.toImmutable();
                     }
@@ -4606,13 +4612,14 @@ final class PlayerRuntime {
         if (entry.cachedFurnacePos != null) {
             if (!world.isChunkLoaded(entry.cachedFurnacePos)
                     || !world.getBlockState(entry.cachedFurnacePos).isOf(Blocks.FURNACE)
-                    || player.getEyePos().squaredDistanceTo(entry.cachedFurnacePos.getX() + 0.5, entry.cachedFurnacePos.getY() + 0.5, entry.cachedFurnacePos.getZ() + 0.5) > 20.25) {
+                    || player.getEyePos().squaredDistanceTo(entry.cachedFurnacePos.getX() + 0.5, entry.cachedFurnacePos.getY() + 0.5, entry.cachedFurnacePos.getZ() + 0.5) > 20.25
+                    || !body.seesBlock(entry.cachedFurnacePos)) {
                 entry.cachedFurnacePos = null;
                 attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
             }
         }
         if (entry.cachedFurnacePos == null) {
-            var found = body.findNearbyBlock(Blocks.FURNACE, 4.5);
+            var found = java.util.Optional.ofNullable(workstationInReach(world, player.getEyePos(), Blocks.FURNACE, 4.5, body::seesBlock));
             if (found.isPresent()) {
                 entry.cachedFurnacePos = found.get();
                 attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
@@ -5609,11 +5616,27 @@ final class PlayerRuntime {
         boolean hasPlacedFurnace = false;
         if (furnacePos != null) {
             if (world.isChunkLoaded(furnacePos) && world.getBlockState(furnacePos).isOf(Blocks.FURNACE)
-                    && player.getEyePos().squaredDistanceTo(furnacePos.getX() + 0.5, furnacePos.getY() + 0.5, furnacePos.getZ() + 0.5) <= 20.25) {
+                    && player.getEyePos().squaredDistanceTo(furnacePos.getX() + 0.5, furnacePos.getY() + 0.5, furnacePos.getZ() + 0.5) <= 20.25
+                    && body.seesBlock(furnacePos)) {
+                entry.furnaceWalk.seen(furnacePos);
                 hasPlacedFurnace = true;
             } else {
                 entry.cachedFurnacePos = null;
                 furnacePos = null;
+            }
+        }
+
+        // One in reach and out of sight it can step to see counts as its own still, and the step comes first (E-75a).
+        entry.hiddenFurnace = null;
+        if (!hasPlacedFurnace) {
+            BlockPos hidden = workstationInReach(world, player.getEyePos(), Blocks.FURNACE, 4.5);
+            if (hidden != null && !body.seesBlock(hidden)) {
+                var stand = entry.furnaceWalk.next(player, hidden, server.getTicks());
+                if (stand.isPresent()) {
+                    entry.hiddenFurnace = furnacePos = hidden;
+                    entry.furnaceStand = stand.get();
+                    hasPlacedFurnace = true;
+                }
             }
         }
 
@@ -6344,6 +6367,12 @@ final class PlayerRuntime {
                 }
                 case "native_smelt" -> {
                     BlockPos furnacePos = entry.cachedFurnacePos;
+                    if (furnacePos == null && entry.hiddenFurnace != null) {
+                        UUID taskId = UUID.nameUUIDFromBytes(("see_furnace:" + entry.data.id() + ":" + entry.furnaceStand.asLong()).getBytes(StandardCharsets.UTF_8));
+                        var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, rec.priority(), rec.need(),
+                                rec.affinities(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                        candidates.add(new NativeTaskCandidate(candidate, "native_goto", SightWalk.to(entry.furnaceStand)));
+                    }
                     if (furnacePos != null) {
                         String action = rec.arguments().get("action");
                         UUID taskId = UUID.nameUUIDFromBytes((action + "_smelt:" + entry.data.id() + ":" + furnacePos.asLong()).getBytes(StandardCharsets.UTF_8));
@@ -8376,6 +8405,16 @@ final class PlayerRuntime {
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(storage)) > 4.2 * 4.2) {
             return java.util.Optional.of(PortalRunCampaign.go(storage, 2.5, false, "To its storage for " + name));
         }
+        // In reach and out of sight (E-75a): a step to see it first; with nowhere to see it from, it gets food another way.
+        if (!NativePlayerBody.seen(world, player.getEyePos(), storage, net.minecraft.block.ShapeContext.of(player))) {
+            var stand = entry.storeWalk.next(player, storage, server.getTicks());
+            if (stand.isEmpty()) {
+                noteLife(entry, "I cannot see into my store: " + entry.storeWalk.why());
+                return java.util.Optional.empty();
+            }
+            return java.util.Optional.of(PortalRunCampaign.go(stand.get(), 0.5, false, "To see the " + name + " " + FROM_STORAGE));
+        }
+        entry.storeWalk.seen(storage);
         int each = best.get(DataComponentTypes.FOOD).nutrition(), held = 0;
         for (int slot = 0; slot < chest.size(); slot++) if (chest.getStack(slot).isOf(best.getItem())) held += chest.getStack(slot).getCount();
         int short_ = dev.kindred.core.survival.LifeFirst.FULL + dev.kindred.core.survival.LifeFirst.RESERVE - has;
@@ -9533,6 +9572,7 @@ final class PlayerRuntime {
         entry.lastTacticalObservation = null;
         entry.blocker = "Respawned after dying.";
         KindredMod.LOGGER.info("{} respawned at {}", entry.data.displayName(), body.entity().getBlockPos().toShortString());
+        if (entry.campaign != null) entry.campaign.tellWayToDeath(body.entity(), server.getTicks());
         wokeAtLeftBed(entry, body.entity());
         captureWaking(entry, body);
         persistNativeSaveReceipt(entry);
@@ -10021,6 +10061,7 @@ final class PlayerRuntime {
                 bindBodyBlockScanBudget(body);
                 if (!validateCandidateStillExecutable(entry, body, candidateToDispatch)) {
                     netheriteUnsent(entry, taskCandidates, "no longer executable");
+                    walkOver(entry, candidateToDispatch.skill(), candidateToDispatch.arguments());
                     entry.cachedRoutineCandidates = List.of();
                     entry.routineRefreshPending = true;
                     attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
@@ -10049,11 +10090,13 @@ final class PlayerRuntime {
                     entry.dispatchingForBuild = entry.build != null && entry.buildTasks.containsKey(chosen.id());
                     int res;
                     try {
-                        res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                        res = refuseForTest != null && refuseForTest.test(entry.data.id(), candidateToDispatch.arguments()) ? 0
+                                : dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
                     } finally {
                         entry.dispatchingForBuild = false;
                     }
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
+                    if (res != 1) walkOver(entry, candidateToDispatch.skill(), candidateToDispatch.arguments());
                     if (res != 1 && experience != null) experience.refused(entry.data.id(), server.getTicks());
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
@@ -10792,6 +10835,7 @@ final class PlayerRuntime {
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.wayOffTaskId))
             entry.wayOffHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS; // No walk off from here (F-25c4ik): the step back instead.
+        walkOver(entry, entry.skillId, entry.skillArgs);
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
                 && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
@@ -17252,7 +17296,19 @@ final class PlayerRuntime {
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         var args = new HashMap<String, String>(Map.of("x", String.valueOf(target.getX()), "y", String.valueOf(target.getY()), "z", String.valueOf(target.getZ())));
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(target)) <= 4.5 * 4.5) {
-            if (skill.equals("native_take")) args.clear();
+            // A take from a store out of sight is a step to see it first (E-75a); with nowhere to, it is let be a while.
+            if (skill.equals("native_take") && !body.seesBlock(target)) {
+                var stand = entry.storeWalk.next(player, target, server.getTicks());
+                if (stand.isEmpty()) {
+                    entry.storeAt = now + 1200;
+                    return null;
+                }
+                return List.of(new NativeTaskCandidate(task, "native_goto", SightWalk.to(stand.get())));
+            }
+            if (skill.equals("native_take")) {
+                entry.storeWalk.seen(target);
+                args.clear();
+            }
             args.putAll(what);
             return List.of(new NativeTaskCandidate(task, skill, Map.copyOf(args)));
         }
@@ -17778,6 +17834,21 @@ final class PlayerRuntime {
             return new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 66.0,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         };
+        // In reach and out of sight (E-75a): a step to see it; with nowhere to, what is there cannot be had.
+        java.util.Optional<BlockPos> toSee = java.util.Optional.empty();
+        String unseen = "";
+        if (held < owed && stored > 0 && chest != null && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) <= 4.0 * 4.0
+                && !body.seesBlock(chest)) {
+            toSee = entry.storeWalk.next(player, chest, server.getTicks());
+            if (toSee.isEmpty()) {
+                stored = 0;
+                unseen = " I cannot see into my store.";
+            }
+        }
+        if (chest != null && body.seesBlock(chest)) entry.storeWalk.seen(chest);
+        if (toSee.isPresent()) {
+            return List.of(new NativeTaskCandidate(step.apply("tosee" + toSee.get().asLong()), "native_goto", SightWalk.to(toSee.get())));
+        }
         if (held < owed && stored > 0 && chest != null) {
             if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.0 * 4.0) {
                 return List.of(new NativeTaskCandidate(step.apply("tostore"), "native_goto", Map.of("x", String.valueOf(chest.getX()),
@@ -17787,7 +17858,7 @@ final class PlayerRuntime {
                     "count", String.valueOf(Math.min(owed - held, stored)))));
         }
         if (held == 0) {
-            say(entry, "That is all the " + delivery.name() + " I could get: " + delivery.delivered + " of " + delivery.count + ".", "");
+            say(entry, "That is all the " + delivery.name() + " I could get: " + delivery.delivered + " of " + delivery.count + "." + unseen, "");
             entry.delivery = null;
             return null;
         }
@@ -19848,7 +19919,9 @@ final class PlayerRuntime {
             case "project:ranch", "project:seeds", "project:stable", "project:plot", "project:field" -> null;
             default -> false;
         };
-        return new ExperienceTap.Standing(from, asked, open);
+        var campaign = entry.campaign;
+        return new ExperienceTap.Standing(from, asked, open, campaign == null ? null : campaign.givenPurpose(),
+                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose));
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
@@ -19946,6 +20019,26 @@ final class PlayerRuntime {
         Entry entry = entries.get(id);
         return entry == null ? null : entry.nativeBody;
     }
+
+    /**
+     * A walk over, however: ended, refused as it was sent out or dropped. If it was a step to a sight (E-75a), the next ask
+     * judges it; one never counted was asked for again without end.
+     */
+    private void walkOver(Entry entry, String skill, Map<String, String> arguments) {
+        if (!"native_goto".equals(skill) || arguments == null) return;
+        boolean sought = entry.storeWalk.ended(arguments) | entry.furnaceWalk.ended(arguments);
+        for (var build : new BuildRunner[] {entry.build, entry.baseBuild, entry.hallBuild}) {
+            if (build != null) sought |= build.walkEnded(arguments);
+        }
+        if (!sought) return;
+        // The step that was kept is not sent out again as it was: its asker is asked anew.
+        entry.cachedRoutineCandidates = List.of();
+        entry.routineRefreshPending = true;
+        attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
+    }
+
+    /** For fixtures: a step of the player's own choosing that it says yes to is refused as it is sent out. */
+    java.util.function.BiPredicate<UUID, Map<String, String>> refuseForTest;
 
     /** Its goal's campaign, made as its first plan would make it, for a fixture to stage what the player saw before. */
     PortalRunCampaign campaignForTest(UUID id) {
@@ -23641,6 +23734,10 @@ final class PlayerRuntime {
         String homeBedWorld;
         /** Its home bed in reach tonight, as its night was last weighed. */
         boolean homeInReach;
+        /** The step to a sight of its store, and of a furnace of its own choosing (E-75a). */
+        final SightWalk storeWalk = new SightWalk(), furnaceWalk = new SightWalk();
+        /** A furnace in reach and out of sight that it will step to see. */
+        BlockPos hiddenFurnace, furnaceStand;
         UUID lifeTaskId;
         PortalRunCampaign.Task lifeTask;
         String lifeNote = "";
@@ -23870,7 +23967,7 @@ final class PlayerRuntime {
                 entry.setup.storage().position().y(),
                 entry.setup.storage().position().z());
         if (!world.isChunkLoaded(chestPos)) return;
-        if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25) {
+        if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25 || !body.seesBlock(chestPos)) { // Not a chest it cannot see (E-75a).
             return;
         }
         for (ServerPlayerEntity human : world.getPlayers()) {

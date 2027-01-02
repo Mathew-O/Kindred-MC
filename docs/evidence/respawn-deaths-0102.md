@@ -258,12 +258,16 @@ Written 2027-01-02, before anyone ran it. The five baseline worlds (454770730, 1
 - **Expected: about 90 later deaths within 600 ticks, and no more than 120.** Left over: crowds, arrows, walks with nowhere to go, respawning among the mobs. This is a judgement, not worked out from a model.
 - **Against the repair: 188 or more** (not down by half), or half or more of later deaths still within 600 ticks. Between 121 and 187 it helps less than I think.
 - **Also against it:** more deaths by fall, lava or drowning than the baseline's 2 falls and no lava or drowning; or `native_goto` from `wayOffCandidate` filling over half of a world's ticks.
+- **Walking off, its share of the ticks** (added 2027-01-02 after main `62726c76` was merged in, before any of these games was started). Expected: about 15% over the five worlds, 25% at most. It walked 32 to 47% of the ticks in the scenes with a husk after it throughout, and in a world there is often none. **Above 35% over the five, or above half in any one, is a loss:** it lives, and spends its life leaving. Counted from the starts and ends of `native_goto` steps proposed by `wayOffCandidate`, over all the ticks watched. This is a judgement too.
+- **Settings:** as the baseline's line, one player, no goal, Easy, `view=events`, the experience recorder off. Only the build differs, and it holds all of main since `110e5c7b`, not this repair alone. So a fall in deaths is the build's, and the steps proposed by `wayOffCandidate` are what ties it to this.
 - **Not expected:** a first log, a tool or a project. If deaths fall and nothing else changes, this bought time, and the missing goal is the next fault.
 
 These worlds have been looked at, so this tests the repair and not general play. The held-out worlds stay unopened.
 
 ## Limits
 
+- **It uses two things no client is told** ([E-75](E-75-server-only.md)): that the mob's target is this player, `mob.getTarget() == player` (R1), and a path search by the mob's own rules from where it stands (R2). A person judges both from how the mob moves and from the ground seen.
+- `mobReachingToEat` on main asks the mob's navigation in the way that read a stroll as a way in (the fourth round). It is left alone here.
 - **What the scenes can't show.** Level open ground, one shelf or a shut room, one or two mobs, 900 ticks (45 seconds). No night, trees, water to cross, crowd or cave. The prediction below is the test of those.
 - E-73 and e40c22 differ in more than the goal (worlds, teammates, gear, where deaths happen). The staged case is what sets the goal apart.
 - One mob in the case; 228 of the 365 had more, or another kind, near in some line.
@@ -271,4 +275,4 @@ These worlds have been looked at, so this tests the repair and not general play.
 - Five worlds of one build. Samples are 20 ticks apart.
 - **Against the [E-73 page](E-73.md):** its "every death record has task `nothing`" is true of `eval-result.json`, whose field names a goal's task. The consoles say what ran: `native_wait` 210, `native_retreat` 136, `native_goto` 28 of the 374. Its counts otherwise agree.
 
-Next: one more merge of main, CI, then the five E-73 worlds against the prediction, which are the lead's to run before the merge. Manifest changes: none.
+Next: CI on the merge of main `62726c76`, the three cases counted again on it, then the five E-73 worlds against the prediction, which are the lead's to run before the merge. Manifest changes: none.

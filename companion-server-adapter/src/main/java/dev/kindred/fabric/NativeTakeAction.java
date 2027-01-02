@@ -90,6 +90,7 @@ final class NativeTakeAction extends NativeRecordedAction {
             if (!(world.getBlockEntity(chestPos) instanceof Inventory inventory)) return Step.blocked("The storage is not a container", true);
             container = inventory;
             if (!inReach()) return Step.blocked("The storage is out of reach", true);
+            if (!body.seesBlock(chestPos)) return Step.blocked("The storage is out of sight", true);
             var decision = NativeEdits.decide(player, setup.get(), EditPolicy.Kind.CONTAINER, chestPos, target.blockId(), policy.get());
             if (!decision.allowed()) return Step.blocked("Container edit policy denied: " + decision.reason(), true);
             chestHadBefore = count(container);
@@ -186,7 +187,7 @@ final class NativeTakeAction extends NativeRecordedAction {
 
     private boolean valid() {
         var player = body.entity();
-        if (!body.connected() || !player.isAlive() || !inReach()) return false;
+        if (!body.connected() || !player.isAlive() || !inReach() || !body.seesBlock(chestPos)) return false;
         if (!(player.getServerWorld().getBlockEntity(chestPos) instanceof Inventory inventory) || inventory != container) return false;
         if (!playerBefore.matches(body) || !chestBefore.matches(container)) return false;
         var current = setup.get();
