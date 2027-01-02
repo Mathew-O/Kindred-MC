@@ -1,6 +1,12 @@
 # F-25c4ih: a hand-over offered once holds the early move back for good
 
-2027-01-02, Intelligence. A read, and a fixture that fails on main `110e5c7b3`. **No repair here: it is only outlined.**
+2027-01-02, Intelligence. A read, a fixture that fails on main `110e5c7b3`, a repair and its criteria.
+
+**A narrow base.** 64 of 419 such stands in 7 of 50 games, and 57 of the 64 are one player in one game.
+
+**Not cured:** a hand-over offered on every pass and never chosen still holds the move. None is shown in a game.
+
+**What would count against it,** in the next ten full games: an early move by a player whose own hand-over's step is running or on offer; or hand-overs carried out falling to none. They were 4, 2, 2, 5 and 3 in ten games each (e40c18 to e40c22), so a fall is hard to see.
 
 ## What holds it
 
@@ -37,3 +43,23 @@ None of the eight players' own last lines before it tells of a hand-over being c
 | The class's other cases | pass |
 
 The hook sets the state directly. That a game can come to it is the read above, not this case. The red's own line is in its console ("Still standing: no step of its plan done after 1800 ticks"); its result file names a later error of the same case's retry.
+
+## The repair
+
+In the routine pass, just before hand-overs are asked for, the step last offered is forgotten, unless it is the one sent out, running, or ended and not yet seen to be (`handOverStepUnderWay`). If the hand-over still stands it is offered again in the same pass and holds the move as before. `forgetsUnrunHandOver` turns it off for a fixture's control. Nothing else sets it.
+
+While a hand-over "waits a minute" (no table by it, its teammate far off) nothing is on offer, so the player may move on in that minute. That is meant: three of the seven other stands were such waits.
+
+## Criteria, written before the count, the scenes frozen
+
+Both arms from one commit, `KINDRED_TEST_STALE_HAND_OVER=off` for main's rule. **Forty starts** (`KINDRED_TEST_NO_STEP_START`): ten places in its cell by four ways to look. Main's twenty are every second one.
+
+| Case, all STAGED | Rule off, 20 | Rule on, 40 |
+|---|---|---|
+| A stale offer: a step of its plan done within 1,800 ticks | 2 or fewer | 38 or more |
+| A promised sword in its pack, its teammate 30 blocks off along an open way, promised 150 ticks into the stand: no early move before its toss is done, and it is done | - | 40 of 40 |
+| The same, its teammate shut off in rock, promised at 195 ticks: the walk is on offer and can't be made. No early move while the promise stands, and the hold told at least once | - | every play, at least 20 |
+| The class's seven older cases | - | pass in every play |
+
+- While it walks a hand-over its plan isn't asked at all, so the second case can't show the hold; the third does. With the hold broken on purpose it was red: an early move at 208 ticks, the promise standing.
+- **Seen beside it, before the count, not touched:** in one play of five the giver picked its tossed sword up again itself. The game counts the hand-over as done at the toss. So "done" above is the toss, and whether the teammate has the piece is told.

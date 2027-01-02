@@ -172,6 +172,10 @@ public final class ReplayGameTests implements FabricGameTest {
         return "autonomousEdits=true\nprotectionKnown=true\n" + (dragon ? "dragonFight=true\n" : "");
     }
 
+    /** A stand's hand-over (F-25c4ih), by the player's name: laid with its memory put back, and asked each tick: null while it goes on, else its verdict, "ok" first if good. */
+    interface HandOverStand { void lay(PlayerRuntime runtime, ServerCommandSource source, UUID giver); String verdict(PlayerRuntime runtime, UUID giver, long in); }
+    static final java.util.Map<String, HandOverStand> HAND_OVER = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * One run of a replay: the player made from its state where it died, its goal given, the ticks run. Staged: the
      * scene's mobs are held still (no AI) from the structure's placing until the player is in place, then all let go on
@@ -607,6 +611,7 @@ public final class ReplayGameTests implements FabricGameTest {
                         var hook = ON_RESTORE.get(state.get("player").getAsString());
                         if (hook != null) hook.accept(campaign, dropped);
                         if (state.has("offeredHandOver")) runtime.handOverOfferedForTest(id[0]);
+                        if (state.has("handOver")) HAND_OVER.get(state.get("handOver").getAsString()).lay(runtime, made[0], id[0]);
                         MUST_RESTORE.remove(state.get("player").getAsString());
                     }
                     if (waking) tellOfItsDeath(runtime, id[0], state, boxOrigin, body.getServerWorld(), server.getTicks(), run, name);
@@ -706,6 +711,16 @@ public final class ReplayGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("No step replay {} of {}: has stood {} ticks with no step, {} ticks in", run, name, STOOD, context.getTick() - began[0]);
                         }
                         long in = context.getTick() - began[0];
+                        if (state.has("handOver")) {
+                            String verdict = HAND_OVER.get(state.get("handOver").getAsString()).verdict(runtime, id[0], in);
+                            if (verdict == null) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                            boolean ok = verdict.startsWith("ok");
+                            KindredMod.LOGGER.info("No step hand-over {} of {}: {}; {}", run, name, verdict, progress);
+                            runtime.stop();
+                            tel[0].end(ok ? "pass" : "fail", ok ? null : verdict, true);
+                            if (!ok) throw new net.minecraft.test.GameTestException(verdict);
+                            return;
+                        }
                         // A guard (F-25c4fp): held where it stands by the purpose named, no early move made, for the whole time.
                         if (state.has("hold")) {
                             var stand = runtime.campaignForTest(id[0]).noStepForTest();

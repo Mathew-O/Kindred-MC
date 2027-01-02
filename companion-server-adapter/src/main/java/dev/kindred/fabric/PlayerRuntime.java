@@ -5763,6 +5763,8 @@ final class PlayerRuntime {
         if (night != null) return night;
 
         // 0. Team project task candidates (TEAM-01, TEAM-02)
+        // What was offered of a hand-over and never begun is over unless it is offered again just below (F-25c4ih). Kept, it held the early move back for good.
+        if (forgetsUnrunHandOver && !handOverStepUnderWay(entry)) entry.handOverStepId = null;
         java.util.Optional<SharedTask> currentSharedTask = teamCoordinator.getPlayerCurrentTask(entry.data.id());
         if (currentSharedTask.isPresent() && HandOvers.Piece.of(currentSharedTask.get()) != null) {
             // A piece it promised from a find of its own: made, carried over and handed across, one step at a time.
@@ -12381,6 +12383,15 @@ final class PlayerRuntime {
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 78.0,
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return java.util.Optional.of(new NativeTaskCandidate(candidate, step.skill(), step.args()));
+    }
+
+    /** F-25c4ih; turned off only by a fixture, for its control. */
+    static volatile boolean forgetsUnrunHandOver = true;
+
+    /** Its hand-over's last step is the one chosen, and sent out, running, or ended and not yet seen to be (F-25c4ih). */
+    private static boolean handOverStepUnderWay(Entry entry) {
+        return entry.handOverStepId != null && entry.handOverStepId.equals(entry.currentTaskId)
+                && (entry.nativeWorkPending || entry.runner != null && (runnerBusy(entry) || entry.runner.state() != entry.lastRunnerState));
     }
 
     /** A hand-over's step ended: the toss done is the hand-over done; a failed step counts against it (E-40a). */
@@ -19760,6 +19771,31 @@ final class PlayerRuntime {
     void handOverOfferedForTest(UUID id) {
         requireThread();
         entries.get(id).handOverStepId = UUID.nameUUIDFromBytes("handover: offered, never run".getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** For a fixture: an iron sword {@code giver} promises {@code to}, as a share-out's grant is saved and taken up. */
+    void promiseForTest(UUID giver, UUID to) {
+        requireThread();
+        var grants = List.of(new ShareOut.Grant(to, entries.get(to).data.displayName(), ShareOut.Slot.SWORD, ShareOut.Material.IRON, 2));
+        createSharedProject(HandOvers.project(new ProjectId("share:staged:" + server.getTicks()), giver, ShareOut.Material.IRON, 2, grants)).thenAccept(saved -> {
+            // The iron it was made of, held for it as at a find: a promise is taken up only with its material.
+            teamCoordinator.stockLedger().registerStock(HandOvers.held(giver, HandOvers.materialItem(ShareOut.Material.IRON)), 2);
+            for (var task : saved.tasks().values()) teamCoordinator.claimTask(task.id(), giver, server.getTicks(), HAND_OVER_LEASE);
+            entries.get(giver).cachedRoutineCandidates = List.of();
+            entries.get(giver).routineRefreshPending = true;
+        });
+    }
+
+    /** For a fixture: its promise was kept, its toss done. */
+    boolean handedOverForTest(UUID giver) {
+        requireThread();
+        return teamCoordinator.listProjects().stream().flatMap(p -> p.tasks().values().stream()).anyMatch(t -> HandOvers.givenBy(t, giver) && t.state() == SharedTask.TaskState.COMPLETED);
+    }
+
+    /** For a fixture: the piece it has promised is still its to hand over. */
+    boolean promisesForTest(UUID giver) {
+        requireThread();
+        return teamCoordinator.getPlayerCurrentTask(giver).filter(t -> HandOvers.Piece.of(t) != null).isPresent();
     }
 
     /** Its native body, for a fixture to ask its campaign's steps as they would be asked; null without one. */
