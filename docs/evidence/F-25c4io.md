@@ -94,7 +94,7 @@ From zero, on the twice mended code: eleven cases, 40 rounds with it and 20 with
 ## The table's cell: a change to every crafting table
 
 - **What it changes:** a cell refused for a crafting table because the player's own body was in it is passed over for 20 ticks instead of 2,400. In the Overworld as in the Nether, for any goal. A refusal for any other reason, and every other block, is as before.
-- **Classes that set a table down and stayed green with it,** once each: `CarriedTable`, `CastTable`, `NetherWayHome` (eight cases), `PickaxeBeforePortal` (two), `PickaxeFirst`, `RodFirst` (two), `ShieldWood` (three), `TableAlong` (two), `TableLoop` (three), and in the Nether `NetherStem` and `NetherTable`. Each set a table down in those plays.
+- **Classes that set a table down and stayed green with it,** once each: `CarriedTable`, `CastTable`, `NetherWayHome` (seven cases), `PickaxeBeforePortal` (two), `PickaxeFirst`, `RodFirst` (two), `ShieldWood` (three), `TableAlong` (two), `TableLoop` (three), and in the Nether `NetherStem` and `NetherTable`. Each set a table down in those plays.
 - **None of them met the refusal:** not one table was refused in those plays. **So STOOD IN is this change's only cover there.** In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
 - **Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
 
