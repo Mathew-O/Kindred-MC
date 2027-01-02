@@ -33,7 +33,7 @@
       "dev.kindred.fabric.NativeVoiceGameTests",
       "dev.kindred.fabric.NativeAskGameTests",
       "dev.kindred.fabric.NativeExperienceGameTests",
-      "dev.kindred.fabric.NativeWantsGameTests",
+      "dev.kindred.fabric.NativeWantsGameTests", "dev.kindred.fabric.NativeWantsBarsGameTests",
       "dev.kindred.fabric.NativeBuildBelowFloorGameTests",
       "dev.kindred.fabric.NativeExpressionGameTests",
       "dev.kindred.fabric.NativeEvalPresetsGameTests",

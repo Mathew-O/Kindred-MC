@@ -127,3 +127,22 @@ Where the build differs from the design:
 - **A threat** for the defence want is a current attacker.
 
 Staged pair (`NativeWantsGameTests`, local, 5 runs of each): switched on, an unarmed player by a tree made a wooden sword 5 of 5; switched off, it made nothing 5 of 5. With the recorder on, the want is written as `want:defence` (`default_routine`), with every want offered, each `for` self and from its own state. The recorder's own `offered` count is 1, as the director is given one.
+
+## The pairs, as staged (2027-01-02, before any count)
+
+`NativeWantsBarsGameTests`. Writing them showed one thing the design missed and changed two of its states:
+
+- **A sheep is meat as well as wool.** Food's way is the nearest grown animal of either kind, so a sheep at 12 blocks gives food the shorter way too, and worked case 3 (food 43 against night 36) arises only where no sheep is nearer than the cow. Both animals stand 24 blocks off in the fixtures.
+- **"Morning" in the dusk pair is tick 6600**, not 1000. Before tick 6000 the night want is not offered at all, so a fixed order would pass the pair, and the bar throws such a pair out.
+- **The dusk pair is fed** (food 20), so food is on neither side. The hurt pair and the commitment pair are at food 12, and the commitment pair is hurt to health 13, which keeps the two within the margin through the zombie's blows.
+
+| Pair | Side | Rule takes | Control that gets it wrong |
+| --- | --- | --- | --- |
+| Hurt | health 10 | food | |
+| Hurt | health 20 | night | fixed order and nearest first: food |
+| Dusk | tick 6600 | defence | fixed order: night |
+| Dusk | tick 9000 | night | nearest first: defence |
+| Commitment | night begun | night after the fight | what was begun hidden: food |
+| Commitment | food begun | food after the fight | |
+
+Each case reads the choice once. The player is set playing after five seconds of looking about. All 11 passed in 5 local runs of 5. This is not the 16-of-20 count, and the staying bar, the endings bar and the earned read are not built or run.

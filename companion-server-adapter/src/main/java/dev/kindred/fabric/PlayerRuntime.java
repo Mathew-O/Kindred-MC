@@ -7582,17 +7582,7 @@ final class PlayerRuntime {
         var player = body.entity();
         var seen = new java.util.EnumMap<dev.kindred.core.survival.Ranch.Kind, Integer>(dev.kindred.core.survival.Ranch.Kind.class);
         var food = new java.util.EnumMap<dev.kindred.core.survival.Ranch.Kind, Integer>(dev.kindred.core.survival.Ranch.Kind.class);
-        // Only animals it can see from where it stands, or saw lately: nothing hidden is known. A herd that wandered off
-        // while its wheat grew is the herd it saw (the wheat fixture: the cows out of sight by the harvest).
-        long now = server.getTicks();
-        for (var animal : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.passive.AnimalEntity.class,
-                player.getBoundingBox().expand(RANCH_LOOK), a -> !a.isBaby() && player.canSee(a))) {
-            String type = Registries.ENTITY_TYPE.getId(animal.getType()).toString();
-            for (var kind : dev.kindred.core.survival.Ranch.Kind.values()) {
-                if (kind.entity.equals(type)) entry.herd.put(animal.getUuid(), new Sighting(kind, animal.getBlockPos().toImmutable(), now));
-            }
-        }
-        entry.herd.values().removeIf(sighting -> now - sighting.tick() > HERD_MEMORY);
+        seeHerd(entry, player);
         for (var sighting : entry.herd.values()) seen.merge(sighting.kind(), 1, Integer::sum);
         var inventory = player.getInventory();
         for (var kind : dev.kindred.core.survival.Ranch.Kind.values()) {
@@ -19990,6 +19980,18 @@ final class PlayerRuntime {
         wants = on;
     }
 
+    /** A bar's controls, for fixtures alone: "fixed" order, "nearest" first, or "forgetful" of what was begun. */
+    private String wantControl = "";
+
+    void wantControlForTest(String control) {
+        wantControl = control;
+    }
+
+    String wantBegunForTest(UUID player) {
+        var entry = entries.get(player);
+        return entry == null || entry.wantBegun == null ? "none" : entry.wantBegun.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     /** One thing wanted now: how strongly, how far the way to it is, and the skill asked for its step only if it wins. */
     private record Want(dev.kindred.core.wants.Wants.Kind kind, double need, double blocks, boolean known,
                         java.util.function.Supplier<Optional<PortalRunCampaign.Task>> begin) { }
@@ -20008,6 +20010,7 @@ final class PlayerRuntime {
             if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) armed = true;
             if (stack.isIn(ItemTags.WOOL)) wool += stack.getCount();
         }
+        seeHerd(entry, player);
         var offers = new ArrayList<Want>();
         double food = dev.kindred.core.experience.WantNeeds.food(player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel());
         Double game = nearestSeen(entry, player.getBlockPos(), null);
@@ -20029,7 +20032,10 @@ final class PlayerRuntime {
         if (entry.wantSince == 0) entry.wantSince = server.getTicks();
         offers.add(new Want(dev.kindred.core.wants.Wants.Kind.PAST, dev.kindred.core.wants.Wants.past(server.getTicks() - entry.wantSince), 32, true,
                 () -> campaign.lookFor(body, "new country")));
-        offers.sort(java.util.Comparator.comparingDouble((Want w) -> dev.kindred.core.wants.Wants.ranked(w.kind(), w.need(), w.blocks(), entry.wantBegun)).reversed());
+        offers.sort(wantControl.equals("fixed") ? java.util.Comparator.comparing(Want::kind)
+                : wantControl.equals("nearest") ? java.util.Comparator.comparingDouble(Want::blocks)
+                : java.util.Comparator.comparingDouble((Want w) -> dev.kindred.core.wants.Wants.ranked(w.kind(), w.need(), w.blocks(),
+                        wantControl.equals("forgetful") ? null : entry.wantBegun)).reversed());
         entry.wantFacts = offers.stream().map(w -> dev.kindred.core.experience.Facts.builder()
                 .token("want", w.kind().name().toLowerCase(java.util.Locale.ROOT)).put("need", w.need()).put("blocks", w.blocks()).put("way_known", w.known())
                 .put("score", dev.kindred.core.wants.Wants.score(w.need(), w.blocks())).put("begun", w.kind() == entry.wantBegun)
@@ -20067,6 +20073,21 @@ final class PlayerRuntime {
         if (stickShort) return campaign.craft(body, "stick");
         if (table > 0) return campaign.craft(body, "crafting_table");
         return campaign.craftOrPlaceTable(body, item);
+    }
+
+    /** The grown animals in sight added to those it has seen, and those not seen for long forgotten. */
+    private void seeHerd(Entry entry, ServerPlayerEntity player) {
+        // Only animals it can see from where it stands, or saw lately: nothing hidden is known. A herd that wandered off
+        // while its wheat grew is the herd it saw (the wheat fixture: the cows out of sight by the harvest).
+        long now = server.getTicks();
+        for (var animal : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.passive.AnimalEntity.class,
+                player.getBoundingBox().expand(RANCH_LOOK), a -> !a.isBaby() && player.canSee(a))) {
+            String type = Registries.ENTITY_TYPE.getId(animal.getType()).toString();
+            for (var kind : dev.kindred.core.survival.Ranch.Kind.values()) {
+                if (kind.entity.equals(type)) entry.herd.put(animal.getUuid(), new Sighting(kind, animal.getBlockPos().toImmutable(), now));
+            }
+        }
+        entry.herd.values().removeIf(sighting -> now - sighting.tick() > HERD_MEMORY);
     }
 
     /** Blocks to the nearest grown animal it has seen, of {@code kind} or any it keeps; null where it has seen none. */
